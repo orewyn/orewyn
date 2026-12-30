@@ -8,6 +8,8 @@
         { "title": "Server list entry", "status": "built" },
         { "title": "Login with compression and encryption", "status": "built" },
         { "title": "Online and offline mode", "status": "built" },
+        { "title": "Login cryptography passes published test vectors", "status": "built" },
+        { "title": "Refusing logins from another address", "status": "built" },
         { "title": "Every packet encoded and decoded", "status": "built" },
         { "title": "Resource packs and forms", "status": "built" },
         { "title": "Answering a ping during play", "status": "open" },
@@ -29,6 +31,7 @@
         { "title": "Polar, Slime and Linear formats", "status": "built" },
         { "title": "One conformance suite for every world storage", "status": "built" },
         { "title": "Periodic saves off the tick", "status": "built" },
+        { "title": "Stored chunks load off the tick", "status": "built" },
         { "title": "Whole-file worlds hold each chunk once and are written off the tick", "status": "built" },
         { "title": "The world spawn point keeps its angle", "status": "built" },
         { "title": "Plugins take over portal travel", "status": "built" },
@@ -116,6 +119,7 @@
         { "title": "Plugin entities", "status": "built" },
         { "title": "Bodies for giants and frostbites", "status": "built" },
         { "title": "Swimming guardians, turtles, frogs, tadpoles and nautiluses for plugins", "status": "built" },
+        { "title": "Heads of the Wither that plugins turn", "status": "built" },
         { "title": "Combat poses of monsters for plugins", "status": "built" },
         { "title": "Ender dragon that flies, with hit parts and phases for plugins", "status": "built" },
         { "title": "Shulkers that plugins place and open", "status": "built" },
@@ -192,6 +196,8 @@
         { "title": "Shared player data", "status": "built" },
         { "title": "One player list and chat", "status": "built" },
         { "title": "Draining an instance and rolling upgrades", "status": "built" },
+        { "title": "Link certificate checks pass published test cases", "status": "built" },
+        { "title": "An expired cluster CA opens no link", "status": "open" },
         { "title": "Restart guidance for service managers", "status": "open" }
       ]
     },

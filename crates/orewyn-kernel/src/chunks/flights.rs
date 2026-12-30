@@ -76,6 +76,7 @@ impl WorldChunks {
     /// Makes the next tick hand out and take in these steps, whatever the threads do.
     pub(crate) fn replay_jobs(&mut self, jobs: ChunkJobs) {
         self.offtick.counted = Some(jobs.written);
+        self.loads.follow(jobs.loaded.clone());
         self.flights.script = Some(jobs);
     }
 

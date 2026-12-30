@@ -6,7 +6,7 @@ version = "0.0.2"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:players/read", "host:players/message", "host:schedule/timers"]
+request = ["host:players/read", "host:display/write", "host:schedule/timers"]
 
 [plugin.events."orewyn:player/join"]
 react = true

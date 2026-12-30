@@ -2,26 +2,14 @@
 
 use std::sync::Arc;
 
-use orewyn_shared::world::behaviour::{BlockView as _, DataPacks, JigsawStart, Pos, Side};
+use orewyn_shared::world::behaviour::{BlockView as _, DataPacks, JigsawStart, Pos};
 
+use crate::kernel::blocks::side_named;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{ClientAction, JigsawScreen, JigsawSettings, structure_id};
 
 const BLOCK: &str = "minecraft:jigsaw";
-
-fn side(name: &str) -> Option<Side> {
-    let names = ["down", "up", "north", "south", "west", "east"];
-    let sides = [
-        Side::Down,
-        Side::Up,
-        Side::North,
-        Side::South,
-        Side::West,
-        Side::East,
-    ];
-    Some(sides[names.iter().position(|n| *n == name)?])
-}
 
 impl State {
     /// Takes what the screen of a structure block, a jigsaw block or a sign sends. Returns
@@ -77,7 +65,7 @@ impl State {
         let front = chunks.registry().and_then(|r| {
             let state = r.state(chunks.state(pos)?)?;
             let orientation = state.pairs().find(|p| p.0 == "orientation")?.1;
-            side(orientation.split_once('_')?.0)
+            side_named(orientation.split_once('_')?.0)
         });
         let Some(front) = front else {
             return;

@@ -1,6 +1,7 @@
 //! The session check against a hostile service: answers have a size limit,
 //! redirects are not followed and a bad discovery answer is not kept.
 
+use std::net::{IpAddr, Ipv4Addr};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
@@ -9,6 +10,9 @@ use orewyn_net::auth::session::{SessionError, SessionService};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 use uuid::Uuid;
+
+/// The address of the player who logs in.
+const CLIENT: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
 
 /// Answers every request with what `answer` makes of its bytes, and returns
 /// the address it listens on.
@@ -69,7 +73,8 @@ fn service(url: &str) -> SessionService {
 async fn an_answer_over_the_size_limit_is_refused() {
     let url = stub(1024 * 1024).await;
     let service = service(&url);
-    let Err(SessionError::Unavailable(reason)) = service.has_joined("Steve", "id").await else {
+    let Err(SessionError::Unavailable(reason)) = service.has_joined("Steve", "id", CLIENT).await
+    else {
         panic!("a 1 MiB profile was read");
     };
     assert!(reason.contains("over the limit"), "{reason}");
@@ -80,7 +85,11 @@ async fn a_short_answer_is_read() {
     // 32 zeros are a valid UUID.
     let url = stub(32).await;
     let service = service(&url);
-    let profile = service.has_joined("Steve", "id").await.unwrap().unwrap();
+    let profile = service
+        .has_joined("Steve", "id", CLIENT)
+        .await
+        .unwrap()
+        .unwrap();
     assert!(profile.id.is_nil());
 }
 
@@ -92,11 +101,13 @@ async fn a_failed_request_keeps_its_url_out_of_the_error() {
     let dead = service(&format!("http://{}/discovery", stub.await));
     let no_discovery = service("http://127.0.0.1:1/planted-path?key=planted");
     let errors = [
-        dead.has_joined("Steve", "planted-id").await.map(drop),
+        dead.has_joined("Steve", "planted-id", CLIENT)
+            .await
+            .map(drop),
         dead.by_name("Steve").await.map(drop),
         dead.by_id(Uuid::nil()).await.map(drop),
         no_discovery
-            .has_joined("Steve", "planted-id")
+            .has_joined("Steve", "planted-id", CLIENT)
             .await
             .map(drop),
     ];
@@ -125,10 +136,13 @@ async fn a_redirect_is_not_followed() {
     let discovery_moved = serve(move |_| response(&moved, "")).await;
     let discovery_moved = service(&format!("http://{discovery_moved}/discovery"));
     let answers = [
-        redirected.has_joined("Steve", "id").await.map(drop),
+        redirected.has_joined("Steve", "id", CLIENT).await.map(drop),
         redirected.by_name("Steve").await.map(drop),
         redirected.by_id(Uuid::nil()).await.map(drop),
-        discovery_moved.has_joined("Steve", "id").await.map(drop),
+        discovery_moved
+            .has_joined("Steve", "id", CLIENT)
+            .await
+            .map(drop),
     ];
     assert_eq!(asked.load(Ordering::SeqCst), 0);
     for answer in answers {
@@ -149,6 +163,44 @@ async fn a_bad_discovery_answer_is_not_kept() {
     })
     .await;
     let service = service(&format!("http://{front}/discovery"));
-    assert!(service.has_joined("Steve", "id").await.is_err());
-    assert!(service.has_joined("Steve", "id").await.unwrap().is_none());
+    assert!(service.has_joined("Steve", "id", CLIENT).await.is_err());
+    assert!(
+        service
+            .has_joined("Steve", "id", CLIENT)
+            .await
+            .unwrap()
+            .is_none()
+    );
+}
+
+/// The query of the session check for a player at `address`.
+async fn asked(check: bool, address: &str) -> String {
+    let (sent, query) = std::sync::mpsc::channel();
+    let players = serve(move |head| {
+        sent.send(head.lines().next().unwrap_or_default().to_owned())
+            .unwrap();
+        response("204 No Content", "")
+    })
+    .await;
+    let front = serve(move |_| discovery(&format!("http://{players}/verify"))).await;
+    let service = service(&format!("http://{front}/discovery")).checking_addresses(check);
+    let answer = service.has_joined("Steve", "id", address.parse().unwrap());
+    assert!(answer.await.unwrap().is_none());
+    query.recv().unwrap()
+}
+
+#[tokio::test]
+async fn the_address_is_sent_as_vanilla_writes_it_and_only_when_checked() {
+    let plain = "GET /verify?username=Steve&serverId=id";
+    assert_eq!(asked(false, "192.0.2.7").await, format!("{plain} HTTP/1.1"));
+    for (address, ip) in [
+        ("192.0.2.7", "192.0.2.7"),
+        ("::ffff:192.0.2.7", "192.0.2.7"),
+        ("2001:db8::1", "2001%3Adb8%3A0%3A0%3A0%3A0%3A0%3A1"),
+    ] {
+        assert_eq!(
+            asked(true, address).await,
+            format!("{plain}&ip={ip} HTTP/1.1")
+        );
+    }
 }

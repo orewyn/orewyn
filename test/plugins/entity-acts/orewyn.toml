@@ -6,7 +6,7 @@ version = "0.5.0"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:players/message"]
+request = ["host:display/write"]
 
 [plugin.events."orewyn:player/leash-entity"]
 sets = ["cancel"]
@@ -41,7 +41,7 @@ version = "0.5.0"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:players/message"]
+request = ["host:display/write"]
 
 [plugin.events."orewyn:player/leash-entity"]
 react = true
@@ -79,7 +79,7 @@ version = "0.5.0"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:players/message"]
+request = ["host:display/write"]
 
 [plugin.events."orewyn:player/shear-entity"]
 decide = { drops = ["add", "remove"] }
@@ -96,7 +96,7 @@ version = "0.5.0"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:players/message"]
+request = ["host:display/write"]
 
 [plugin.events."orewyn:player/fish"]
 sets = ["cancel"]
@@ -107,7 +107,7 @@ version = "0.5.0"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:players/message"]
+request = ["host:display/write"]
 
 [plugin.events."orewyn:player/unleash-entity"]
 sets = ["cancel"]
@@ -127,7 +127,7 @@ version = "0.5.0"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:players/message", "host:players/read"]
+request = ["host:display/write", "host:players/read"]
 
 # A query, so that the tick system runs each tick.
 [plugin.queries.players]

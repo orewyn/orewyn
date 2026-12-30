@@ -1,12 +1,13 @@
 //! The mind of a mob that goes through the air in its own way. While a player holds a compass it
 //! goes south: a ghast, a happy ghast and a phantom up to y 68 on the way, a vex level and
 //! through whatever stands there, a blaze up where it is, a breeze in long jumps and the Wither
-//! up to y 68, blue as at its start. Otherwise nothing drives it. The blaze and the breeze push
+//! up to y 68, blue as at its start. Otherwise nothing drives it. While a player holds a stick of bamboo, the
+//! middle head and the left head of a Wither look at them, and the right head at another Wither. The blaze and the breeze push
 //! off with a velocity, as their minds do in vanilla.
 
 use alloc::string::{String, ToString};
 
-use orewyn::chunks::mobs::{Jet, MobAction, MobLooks, MobMind, MobSenses, MobWorld};
+use orewyn::chunks::mobs::{Jet, MobAction, MobLooks, MobMind, MobSenses, MobTarget, MobWorld};
 use orewyn::chunks::physics::Drive;
 
 #[derive(Debug)]
@@ -52,6 +53,21 @@ impl Aviator {
 }
 
 impl Aviator {
+    /// Whom the middle, right and left head of a Wither look at.
+    fn heads(senses: &MobSenses<'_>) -> [MobTarget; 3] {
+        let bamboo = Some("minecraft:bamboo");
+        let holder = senses
+            .players
+            .iter()
+            .find(|p| p.held[0].as_deref() == bamboo);
+        let Some(player) = holder.map(|p| MobTarget::Entity(p.id)) else {
+            return [MobTarget::Nobody; 3];
+        };
+        let other = senses.peers.iter().find(|p| p.id != senses.id);
+        let other = other.map_or(MobTarget::Nobody, |p| MobTarget::Entity(p.id));
+        [player, other, player]
+    }
+
     /// The velocity that a blaze rises with, and that a breeze leaps with from the ground.
     fn push(&self, senses: &MobSenses<'_>) -> Option<[f64; 3]> {
         let [x, y, z] = senses.velocity;
@@ -69,6 +85,7 @@ impl MobMind for Aviator {
         let compass = Some("minecraft:compass");
         let driven = (senses.players.iter()).any(|p| p.held[0].as_deref() == compass);
         let mut action = MobAction::facing(0.0);
+        action.heads = Self::heads(&senses);
         if driven {
             action.drive = self.flight(senses.feet);
             action.jet = self.push(&senses).map(Jet::Push);
