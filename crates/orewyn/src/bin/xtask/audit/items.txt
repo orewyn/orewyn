@@ -52,8 +52,8 @@ goat_horn spyglass | Orewyn | done | Held in use, heard or seen by others, coold
 compass recovery_compass | Orewyn | done | Binds to a lodestone; points to where the player died: `crates/orewyn/tests/it/compasses.rs`
 clock | Orewyn | done | The client draws it from the time that the instance sends: `crates/orewyn/tests/it/day_cycle.rs`
 debug_stick | Orewyn | done | An operator in creative selects a property with a left click and cycles it with a right click, backwards while sneaking: `crates/orewyn-kernel/src/blocks/debug_stick.rs`, `crates/orewyn/tests/it/game_master_blocks/debug_stick.rs`
-*_sword | Orewyn | orewyn#3151 | Melee, wear, enchantments, cobwebs: `crates/orewyn/tests/it/melee/gear.rs` and `crates/orewyn/tests/it/melee_enchanted.rs`. The sweep hurts players only, never mobs (`crates/orewyn-kernel/src/melee/attack.rs`)
-mace | Orewyn | orewyn#3151 | Smash, density and wind burst: `crates/orewyn/tests/it/melee_weapons.rs`. The shockwave of a smash throws players only (`crates/orewyn-kernel/src/melee/mace.rs`)
+*_sword | Orewyn | done | Melee, wear, enchantments, cobwebs: `crates/orewyn/tests/it/melee/gear.rs` and `crates/orewyn/tests/it/melee_enchanted.rs`. The sweep hurts players and mobs: `crates/orewyn/tests/it/melee/around.rs`
+mace | Orewyn | done | Smash, density and wind burst: `crates/orewyn/tests/it/melee_weapons.rs`. The shockwave of a smash throws players and mobs: `crates/orewyn/tests/it/melee/around.rs`
 *_spear | Orewyn | orewyn#3152 | Jab and lunge: `crates/orewyn/tests/it/melee_weapons.rs`. No charge attack while held up, and the jab meets players only (`crates/orewyn-kernel/src/melee/spear.rs`)
 *_axe | Fallow | fallow#263 | Mines, hits, strips, scrapes and unwaxes blocks: `crates/orewyn/tests/it/tools_by_hand.rs`. A copper golem mob cannot be scraped or unwaxed
 wooden_pickaxe stone_pickaxe copper_pickaxe iron_pickaxe diamond_pickaxe netherite_pickaxe | Orewyn | done | Mines by tier and wears; wooden ones are fuel: `crates/orewyn/tests/it/items.rs` and `crates/orewyn/tests/it/block_drops.rs` and `crates/orewyn/src/instance/item_data/items.rs`
