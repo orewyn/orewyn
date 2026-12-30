@@ -1,7 +1,6 @@
 //! `place-hanging`, `edit-stand` and `break-hanging`, on an item frame on a wall.
 
-use crate::common::clock::{InGame, hurry};
-use std::time::Duration;
+use crate::common::clock::hurry;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::Other;
@@ -15,7 +14,7 @@ use common::building::item;
 use common::inventory::Player;
 use common::mobs::removed;
 use common::plugins;
-use common::worlds::entity_kind;
+use common::worlds::{entity_kind, no_others_for, others_until};
 
 /// The wall block that the frame hangs on.
 const WALL: [i32; 3] = [0, 63, 2];
@@ -29,10 +28,6 @@ async fn wall(id: &str) -> (Instance, Player, Player, plugins::Dir) {
     instance.command("give Ann item_frame");
     ann.until(|a| a.own.total(item("item_frame")) == 1).await;
     (instance, ann, bob, dir)
-}
-
-async fn watched(bob: &mut Player) -> Vec<Other> {
-    bob.client.others_in(Duration::from_secs(1)).await.unwrap()
 }
 
 async fn hang(ann: &mut Player) {
@@ -53,7 +48,8 @@ fn frame(seen: &[Other]) -> Option<i32> {
 /// The frame that Ann hangs, as Bob sees it.
 async fn hung(ann: &mut Player, bob: &mut Player) -> i32 {
     hang(ann).await;
-    frame(&watched(bob).await).unwrap()
+    let got = others_until(&mut bob.client, |got| frame(got).is_some()).await;
+    frame(&got).unwrap()
 }
 
 /// Whether the item in the frame was shown to be `name`.
@@ -65,6 +61,12 @@ fn shows(seen: &[Other], frame: i32, name: &str) -> bool {
                 if item.0 == wanted)
         }))
     })
+}
+
+/// What Bob sees until the frame is shown to hold `name`.
+async fn filled(bob: &mut Player, frame: i32, name: &str) {
+    let got = others_until(&mut bob.client, |got| shows(got, frame, name)).await;
+    assert!(shows(&got, frame, name), "{got:?}");
 }
 
 /// Ann holds a diamond where the frame was.
@@ -89,15 +91,14 @@ async fn a_frame_is_hung_filled_and_broken_and_each_is_heard() {
 
     hold_diamond(&instance, &mut ann).await;
     use_frame(&mut ann, id).await;
-    let got = watched(&mut bob).await;
-    assert!(shows(&got, id, "diamond"), "{got:?}");
+    filled(&mut bob, id, "diamond").await;
     told(&mut ann, &["stand put minecraft:diamond"]).await;
 
     // A hit takes the item first, and the next one the frame.
     ann.client.attack(id).await.unwrap();
     told(&mut ann, &["stand take minecraft:diamond"]).await;
     ann.client.attack(id).await.unwrap();
-    let got = watched(&mut bob).await;
+    let got = others_until(&mut bob.client, |got| removed(got, id)).await;
     assert!(removed(&got, id), "{got:?}");
     told(&mut ann, &["break-hanging"]).await;
     instance.shutdown().await;
@@ -107,10 +108,11 @@ async fn a_frame_is_hung_filled_and_broken_and_each_is_heard() {
 async fn a_stopped_frame_is_not_hung() {
     let (instance, mut ann, mut bob, _dir) = wall("test:entity-acts-stop").await;
     hang(&mut ann).await;
-    let got = watched(&mut bob).await;
-    assert_eq!(frame(&got), None, "{got:?}");
-    ann.wait(300).await;
-    assert_eq!(ann.own.total(item("item_frame")), 1, "{:?}", ann.own);
+    ann.synced().await;
+    let spawned = |o: &Other| frame(std::slice::from_ref(o)).is_some();
+    no_others_for(&mut bob.client, 1000, spawned).await;
+    ann.stays(300, |a| a.own.total(item("item_frame")) == 1)
+        .await;
     instance.shutdown().await;
 }
 
@@ -120,21 +122,17 @@ async fn a_kept_frame_keeps_its_item_and_stays() {
     let id = hung(&mut ann, &mut bob).await;
     // Empty, it may be hit, but not broken.
     ann.client.attack(id).await.unwrap();
-    let got = watched(&mut bob).await;
-    assert!(!removed(&got, id), "{got:?}");
+    ann.synced().await;
+    let gone = |o: &Other| removed(std::slice::from_ref(o), id);
+    no_others_for(&mut bob.client, 1000, gone).await;
 
     hold_diamond(&instance, &mut ann).await;
     use_frame(&mut ann, id).await;
-    let got = watched(&mut bob).await;
-    assert!(shows(&got, id, "diamond"), "{got:?}");
+    filled(&mut bob, id, "diamond").await;
     ann.client.attack(id).await.unwrap();
     use_frame(&mut ann, id).await;
-    let got = watched(&mut bob).await;
-    assert!(!removed(&got, id), "{got:?}");
-    assert!(
-        !got.iter()
-            .any(|o| matches!(o, Other::Described { id: of, .. } if *of == id)),
-        "{got:?}"
-    );
+    ann.synced().await;
+    let changed = |o: &Other| gone(o) || matches!(o, Other::Described { id: of, .. } if *of == id);
+    no_others_for(&mut bob.client, 1000, changed).await;
     instance.shutdown().await;
 }
