@@ -57,6 +57,7 @@ const ALL: [&str; 71] = [
     "test:items-stop",
     "test:items-see",
     "test:items-unworn",
+    "test:items-claim",
     "test:effects-stop",
     "test:effects-change",
     "test:effects-see",

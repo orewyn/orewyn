@@ -31,6 +31,8 @@ pub struct ItemCall {
     pub count: u8,
     /// What happens to it.
     pub act: ItemActKind,
+    /// The stack that is consumed, packed as `host:inventory` packs one; empty for the others.
+    pub stack: Vec<u8>,
     /// Which of the things that the kernel holds back this is.
     pub(crate) ticket: u64,
 }

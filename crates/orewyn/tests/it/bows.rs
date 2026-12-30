@@ -16,7 +16,7 @@ use crate::common;
 use common::building::{HOTBAR, handled, joined, start, until_holds, world};
 use common::worlds::others_until;
 
-mod held_uses;
+pub(crate) mod held_uses;
 
 /// Towards positive x, where Bob stands.
 const EAST: f32 = -90.0;

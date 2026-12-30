@@ -56,6 +56,7 @@ mod instance;
 mod interaction;
 mod inventory;
 mod islands;
+mod item_claims;
 mod item_events;
 mod item_flow;
 mod item_slots;

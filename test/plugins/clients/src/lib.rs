@@ -57,7 +57,7 @@ use fakes::Fakes;
 use hide::Hiding;
 use hits::Hits;
 use interaction::Hands;
-use items::{KeepItems, SeeItems, UnwornItems};
+use items::{ClaimItems, KeepItems, SeeItems, UnwornItems};
 use life::{KeepAtDeath, NoDeath, NotYet, ToTheEnd};
 use lightning::LightningStop;
 use links::Links;
@@ -537,6 +537,7 @@ orewyn::export!(
     KeepItems,
     SeeItems,
     UnwornItems,
+    ClaimItems,
     KeepEffects,
     ChangeEffects,
     SeeEffects,

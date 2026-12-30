@@ -58,7 +58,7 @@ fn recipe_of(experience: f32) -> Arc<str> {
     format!("{EXPERIENCE}{thousandths}").into()
 }
 
-pub(super) fn packed<'a>(slots: impl IntoIterator<Item = (u8, &'a ItemStack)>) -> Vec<u8> {
+pub(crate) fn packed<'a>(slots: impl IntoIterator<Item = (u8, &'a ItemStack)>) -> Vec<u8> {
     let mut out = Vec::new();
     for (slot, stack) in slots {
         let entry = orewyn_shared::world::item_stacks::Entry {

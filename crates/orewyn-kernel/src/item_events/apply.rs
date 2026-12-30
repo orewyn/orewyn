@@ -19,7 +19,7 @@ impl State {
         let done = match intent {
             Intent::Drop(from) => self.apply_drop(player, &item, call.count, from),
             Intent::Pickup(entity) => self.apply_pickup(player, entity),
-            Intent::Consume(eating) => self.apply_consume(player, eating),
+            Intent::Consume(eating) => self.apply_consume(player, &eating),
             Intent::Damage { stack, slot, cost } => {
                 let breaks = matches!(call.act, ItemActKind::Damage { breaks: true, .. });
                 self.apply_wear(player, slot, &stack, cost, breaks)

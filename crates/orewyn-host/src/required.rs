@@ -22,7 +22,9 @@ pub(crate) fn check<'a>(
     graph: &Resolved,
     failed: &[(PluginId, String)],
 ) -> Result<(), BootError> {
-    let claims = manifests.iter().filter(|m| !m.blocks.is_empty());
+    let claims = manifests
+        .iter()
+        .filter(|m| !m.blocks.is_empty() || !m.items.is_empty());
     let needed: BTreeSet<String> = generators
         .map(str::to_owned)
         .chain(claims.map(|m| m.id.to_string()))
