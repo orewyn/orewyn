@@ -34,9 +34,9 @@ impl WorldChunks {
         }
         let chunk: &mut Chunk = Arc::make_mut(chunk);
         if next.is_empty() {
-            chunk.data.remove(&block);
+            chunk.data.make_mut().remove(&block);
         } else {
-            chunk.data.insert(block, next);
+            chunk.data.make_mut().insert(block, next);
         }
         entry.version += 1;
         entry.written = true;

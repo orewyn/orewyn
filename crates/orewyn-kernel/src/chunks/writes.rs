@@ -71,6 +71,7 @@ impl WorldChunks {
         let chunk = self.with_heights(chunk);
         if let Some(e) = self.entries.get_mut(&pos) {
             e.chunk = Some(chunk);
+            e.ticking = None;
             e.version += 1;
         }
     }

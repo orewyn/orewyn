@@ -17,7 +17,7 @@ orewyn certs cluster-certs --proxy proxy-1 --game game-1 --game game-2 --service
 | `<name>.pem` | An instance's certificate | That instance |
 | `<name>.key` | Its private key | That instance only |
 
-Run the command again with the same folder to add an instance. It never overwrites a file. Certificates are valid for 365 days, or `--days <n>`; the CA for 10 years. Keys are created readable by their owner only (on Windows, restrict the folder yourself). A start warns when other users can read the key of the instance or a `ca.key` beside it.
+Run the command again with the same folder to add an instance. It never overwrites a file. Certificates are valid for 365 days, or `--days <n>`; the CA for 10 years. No certificate lasts longer than the CA. Once `ca.pem` has expired, no link opens: delete the whole folder, make a new CA and replace every certificate. Keys are created readable by their owner only (on Windows, restrict the folder yourself). A start warns when other users can read the key of the instance or a `ca.key` beside it.
 
 To replace a certificate before it expires, delete that instance's two files, run the command again, copy the new files and restart the instance. There is no revocation: if a key leaks, delete the whole folder, make a new CA and replace every certificate.
 

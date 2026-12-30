@@ -73,8 +73,8 @@ fn loads_what_the_tool_was_given(bytes: &[u8]) {
     assert_eq!(items[0].get("count"), Some(&Nbt::Int(5)));
 
     // The pig and the armour stand.
-    assert_eq!(chunk.entities.as_ref().map(Vec::len), Some(1));
-    assert_eq!(chunk.placed.as_ref().map(Vec::len), Some(1));
+    assert_eq!(chunk.entities.as_ref().map(|list| list.len()), Some(1));
+    assert_eq!(chunk.placed.as_ref().map(|list| list.len()), Some(1));
 }
 
 #[test]

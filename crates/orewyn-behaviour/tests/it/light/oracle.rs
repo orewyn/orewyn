@@ -111,7 +111,7 @@ fn light_of(chunks: &[Chunk], at: usize, lighting: &VanillaLighting) -> Result<C
 fn changed(scene: &Scene, lighting: &VanillaLighting) -> Result<ChunkLight, String> {
     let mut chunks = scene.chunks.clone();
     for (at, chunk) in chunks.iter_mut().enumerate() {
-        chunk.light = light_of(&scene.chunks, at, lighting)?;
+        chunk.light = light_of(&scene.chunks, at, lighting)?.into();
     }
     for &([x, y, z], state) in &scene.changes {
         let pos = ChunkPos::of_block(x, z);
@@ -123,7 +123,7 @@ fn changed(scene: &Scene, lighting: &VanillaLighting) -> Result<ChunkLight, Stri
                 .iter_mut()
                 .find(|c| c.pos == s.chunk)
                 .ok_or("outside")?;
-            let light = &mut chunk.light;
+            let light = chunk.light.make_mut();
             let layer = if s.sky {
                 &mut light.sky
             } else {
@@ -132,7 +132,7 @@ fn changed(scene: &Scene, lighting: &VanillaLighting) -> Result<ChunkLight, Stri
             layer[s.index] = s.light;
         }
     }
-    Ok(chunks.swap_remove(4).light)
+    Ok(chunks.swap_remove(4).light.into_inner())
 }
 
 fn compare(scene: &Scene, lighting: &VanillaLighting) -> Result<(), String> {

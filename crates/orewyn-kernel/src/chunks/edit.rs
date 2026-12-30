@@ -164,12 +164,17 @@ impl WorldChunks {
             self.live.placed_gateways.push([x, y, z]);
         }
         if !same_block && !keeps_block_entity(names) {
-            chunk.data.remove(&Some(at));
-            if let Some(gone) = chunk.block_entities.remove(&at) {
+            // A part is copied for a write, so write only where there is something to change.
+            if chunk.data.contains_key(&Some(at)) {
+                chunk.data.make_mut().remove(&Some(at));
+            }
+            if chunk.block_entities.contains_key(&at)
+                && let Some(gone) = chunk.block_entities.make_mut().remove(&at)
+            {
                 self.taken.insert(at, gone.nbt);
             }
             if let Some(entity) = self.live.takes_up(at, &registry, state) {
-                chunk.block_entities.insert(at, entity);
+                chunk.block_entities.make_mut().insert(at, entity);
             }
         }
         if !same_point {
@@ -179,6 +184,11 @@ impl WorldChunks {
             entry.points.take();
         }
         update_heights(chunk, [x, y, z], &kinds, &found);
+        if let Some(ticking) = &mut entry.ticking {
+            let section = (y - self.settings.dimension.min_y) >> 4;
+            let section = usize::try_from(section).unwrap_or(usize::MAX);
+            ticking.swap(section, old, state, self.ticks.reach());
+        }
         entry.version += 1;
         entry.written = true;
         self.circuits.swap(cp, old, state);
