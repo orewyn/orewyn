@@ -50,6 +50,7 @@ impl State {
         let mut players = BTreeMap::<_, Vec<_>>::new();
         let mut lines = Vec::new();
         let mut scores = Vec::new();
+        let mut saves = Vec::new();
         // The plugin of a line that runs now, which these ops are part of.
         let outer = std::mem::take(&mut self.asked.by);
         for (by, op) in ops {
@@ -86,7 +87,7 @@ impl State {
                 Op::FillLoot(fill) => self.fill_asked(*fill),
                 Op::Wake(plugin) => self.wake(plugin),
                 Op::WorldSound { world, at, sound } => self.play_named(&world, at, &sound),
-                Op::Ticks(change) => self.change_ticks(change),
+                Op::Operate(operation) => self.operate(operation, &mut saves),
                 Op::Scoreboard(change) => self.change_scoreboard(*change, &mut scores),
                 Op::Fetch(fetch) => self.fetch_chunks(fetch),
                 Op::Points(op) => self.points_asked(op),
@@ -114,6 +115,8 @@ impl State {
         self.asked.by = outer;
         self.write_player_data(players);
         self.tell_scoreboard(&scores);
+        // One save for all that asked, with the writes above in it.
+        self.save_asked(saves);
         // After the changes that the same calls asked for, in the order asked.
         for line in lines {
             self.run_asked(&line);

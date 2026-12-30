@@ -67,6 +67,30 @@ ctx.step_ticks(5)?;
 
 Each change applies during the tick and shows in `ctx.ticking()` from the next one. None is saved: a restarted instance ticks 20 times a second ([ADR-0646](../../adr/ADR-0646-plugins-control-the-ticks.md)).
 
+## Stop, save and the idle timeout
+
+With `host:instance/operate` a plugin does what `/stop`, `/save-all`, `/save-off`, `/save-on` and `/setidletimeout` do:
+
+| Call | Does |
+|---|---|
+| `ctx.stop_instance()` | Stops the instance, which saves first |
+| `ctx.save_instance()` | Saves everything, also while the saving between ticks is off |
+| `ctx.set_autosave(false)` | Turns the saving between ticks off |
+| `ctx.set_idle_timeout(n)` | Kicks a player who is idle for `n` minutes; 0 kicks none. A game instance of a cluster refuses it |
+
+`ctx.autosave()` (`host:instance/read`) says whether the saving between ticks is on. `save_instance` gives a ticket. The answer arrives in a later tick at `#[orewyn::saved]`, at the plugin that asked, and is an error when not everything was written. Turn the saving off, save and wait for the answer: the world files are then [at rest for a copy](../worlds.md).
+
+```rust
+# use orewyn::prelude::*;
+# fn f(ctx: &mut Ctx) -> Result<(), Error> {
+ctx.set_autosave(false)?;
+ctx.save_instance()?;
+# Ok(())
+# }
+```
+
+Neither setting is saved: a restarted instance saves between ticks and takes the idle timeout of its config ([ADR-3416](../../adr/ADR-3416-plugins-operate-the-instance.md)).
+
 ## Who is online
 
 `ctx.players()` lists every player who is online, in any world, ordered by name. Each entry has the `handle`, `name`, `uuid`, `world`, `position`, `yaw` and `pitch`, as the last tick left them. It needs `host:players/read` and a `world-plugin` or `stateful-world-plugin` crate. No query in the manifest is needed.

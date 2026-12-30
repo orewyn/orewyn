@@ -67,6 +67,7 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::job]` | to compute a job, in a copy of its own | `input: &[u8]` `-> Result<Vec<u8>, Error>` |
 /// | `#[orewyn::job_done]` | when a job ended | `done: &Answer<Vec<u8>>` |
 /// | `#[orewyn::data_packs_reloaded]` | when a reload of the data packs ended | `reply: &Answer<()>` |
+/// | `#[orewyn::saved]` | when a save that the plugin asked for ended | `reply: &Answer<()>` |
 /// | `#[orewyn::cluster_done]` | with the answer of a cluster call | `answer: &Answer<Plain>` |
 /// | `#[orewyn::located]` | when a structure search ended | `reply: &Answer<Option<BlockPos>>` |
 /// | `#[orewyn::pathed]` | with the paths that the plugin asked for | `reply: &Answer<Vec<PathAnswer>>` |

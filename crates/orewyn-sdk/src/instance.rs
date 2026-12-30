@@ -1,6 +1,7 @@
 //! Facts about the instance that runs the plugin (`host:instance/read`, which
-//! you can call in decide) and its ticks (`host:instance/manage`). Each needs its
-//! permission and a world-aware plugin world.
+//! you can call in decide) and its ticks (`host:instance/manage`). Stop, save and the
+//! idle timeout need `host:instance/operate`. Each needs its permission and a
+//! world-aware plugin world.
 //!
 //! ```
 //! use orewyn::prelude::*;
@@ -14,6 +15,10 @@
 //! }
 //! # let _ = motd;
 //! ```
+
+mod operate;
+
+pub(crate) use operate::{SAVED_SENDER, saved};
 
 #[cfg(orewyn_worlds)]
 mod calls {

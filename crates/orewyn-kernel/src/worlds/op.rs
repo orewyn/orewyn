@@ -20,8 +20,8 @@ pub enum Op {
     },
     /// A change of the scoreboard of the instance, from `host:scoreboard/write`.
     Scoreboard(Box<crate::model::scoreboard::ScoreChange>),
-    /// The tick rate, a freeze, a step or a sprint.
-    Ticks(crate::kernel::ticking::TickChange),
+    /// The ticks, a stop, a save or a setting of the instance, from `host:instance`.
+    Operate(crate::kernel::Operation),
     /// The completions that a plugin has for an argument of its command.
     Suggest {
         /// The plugin that answers.

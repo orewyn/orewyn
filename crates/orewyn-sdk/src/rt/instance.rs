@@ -91,6 +91,8 @@ forwarded! {
     fn sensed(ctx: &mut Ctx, reply: &crate::Answer<Vec<crate::sensors::SenseAnswer>>);
     /// See [`Handlers::heard`].
     fn heard(ctx: &mut Ctx, heard: &[crate::vibrations::Heard]);
+    /// See [`Handlers::saved`].
+    fn saved(ctx: &mut Ctx, reply: &crate::Answer<()>);
     /// See [`Handlers::located`].
     fn located(ctx: &mut Ctx, reply: &crate::Answer<Option<crate::BlockPos>>);
     /// Gives the plugin a rendered picture.

@@ -59,6 +59,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `seed` | `ctx.seed` | |
 | `setworldspawn` | `ctx.set_world_spawn`, with a `Rotation` for the angle | |
 | `spawnpoint` | `ctx.set_respawn_point` | |
+| `stop`, `save-all`, `save-off`, `save-on`, `setidletimeout` | `ctx.stop_instance`, `save_instance` with `#[orewyn::saved]`, `set_autosave`, `autosave`, `set_idle_timeout` ([operate](data.md#stop-save-and-the-idle-timeout)) | The instance still keeps the names: [#3414](https://github.com/orewyn/orewyn/issues/3414) |
 | `spectate` | `ctx.spectate`, `stop_spectating` ([camera](events.md#camera)); refuse a player who is no spectator, as vanilla does | |
 | `spreadplayers` | `ctx.height`, `teleport`, `teleport_any`; to keep teams together, `ctx.team_of` | |
 | `summon` | `ctx.summon` for a mob with its NBT, `strike_lightning`; `ctx.spawn_entity` makes an entity of the plugin | |

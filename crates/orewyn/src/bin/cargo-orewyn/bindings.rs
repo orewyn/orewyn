@@ -72,6 +72,7 @@ const WORLD_AWARE: &[&str] = &[
     "host:http/send",
     "host:instance/read",
     "host:instance/manage",
+    "host:instance/operate",
     "host:views/read",
     "host:data/read",
     "host:data/write",

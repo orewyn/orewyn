@@ -357,6 +357,15 @@ Version 0.1.0; implemented by the host.
 - `step(ticks: u32) -> ()`
 - `sprint(ticks: u32) -> ()`
 
+## `host:instance/operate`
+
+Version 0.1.0; implemented by the host.
+
+- `stop() -> ()`
+- `save-all() -> u64`
+- `set-autosave(on: bool) -> ()`
+- `set-idle-timeout(minutes: u32) -> ()`
+
 ## `host:instance/read`
 
 Version 0.1.0; implemented by the host.
@@ -370,6 +379,7 @@ Version 0.1.0; implemented by the host.
 - `plugin-versions() -> String`
 - `instance-name() -> String`
 - `ticking() -> (f32, bool, u32, u32)`
+- `autosave() -> bool`
 
 ## `host:inventory/read`
 

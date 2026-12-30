@@ -19,6 +19,8 @@ pub struct InstanceFacts {
     pub step_ticks: u32,
     /// The ticks left of a sprint.
     pub sprint_ticks: u32,
+    /// Whether the worlds are saved between ticks.
+    pub autosave: bool,
     /// The plugins that run, sorted, one ID on each line.
     pub plugins: String,
     /// The plugins that run with their versions, sorted, `id version` on each line.

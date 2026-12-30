@@ -72,7 +72,7 @@ pub fn build(
             } else if contract == host_api::DATABASE {
                 let queue = services.database.queue(manifest)?;
                 crate::plugin::host::host_database::link(&mut def, &f, queue, services, worlds)
-            } else if contract == host_api::INSTANCE {
+            } else if crate::plugin::host::host_instance::answers(contract, &f, services) {
                 crate::plugin::host::host_instance::link(&mut def, &f, services, worlds)
             } else if crate::plugin::host::host_structures::answers(contract, &f) {
                 crate::plugin::host::host_structures::link(&mut def, &f, services, worlds)

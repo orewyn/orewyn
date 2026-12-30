@@ -15,7 +15,7 @@ mod stations;
 mod suggests;
 use dispatch::{Role, Traits, impls};
 
-const PLAIN: [&str; 30] = [
+const PLAIN: [&str; 31] = [
     "tick",
     "timer",
     "database",
@@ -30,6 +30,7 @@ const PLAIN: [&str; 30] = [
     "job",
     "job_done",
     "data_packs_reloaded",
+    "saved",
     "cluster_done",
     "profiled",
     "settings_changed",
