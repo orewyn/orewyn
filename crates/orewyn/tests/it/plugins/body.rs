@@ -2,20 +2,20 @@
 //! player's health, food, experience, effects, attributes and velocity
 //! (ADR-0340).
 
-use crate::common::clock::{InGame, hurry};
-use std::time::Duration;
+use crate::common::clock::hurry;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Effected, Fought, Seen, TestClient};
 
 use crate::common;
-use common::movement::{PATIENCE, teleport, walk};
+use common::answers::{command_seen, seen_until};
+use common::fights::effects_until;
+use common::movement::PATIENCE;
 use common::plugins::{self, Dir};
-use common::worlds::{join, seen};
+use common::worlds::{fought_until, join, round_trip};
 
+mod push;
 mod values;
-
-const WINDOW: Duration = Duration::from_millis(700);
 
 const SURVIVAL: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\
     [worlds]\ndefault = \"orewyn:world\"\nview-distance = 2\n\
@@ -30,25 +30,43 @@ async fn start() -> (Instance, Dir, TestClient) {
     let instance = plugins::start(&dir, &settings).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     assert!(ann.wait_for_chunks(25, PATIENCE).await.unwrap());
-    seen(&mut ann, 500).await;
+    // What the join brought is read, so that no test takes it for the answer to a command.
+    round_trip(&mut ann, "Ann").await;
     (instance, dir, ann)
 }
 
-/// Runs `/body what` and returns what the client was shown of effects.
-async fn body(ann: &mut TestClient, what: &str) -> Vec<Effected> {
+/// Runs `/body what` and returns what the client was shown of effects, until `done` holds.
+async fn body(
+    ann: &mut TestClient,
+    what: &str,
+    done: impl Fn(&[Effected]) -> bool,
+) -> Vec<Effected> {
     ann.command(&format!("body {what}")).await.unwrap();
-    ann.effected_in(WINDOW).await.unwrap()
+    effects_until(ann, done).await
 }
 
-/// The reply to `/body what`.
+/// Runs `/body what` and waits until the plugin says that it has done it.
+async fn done(ann: &mut TestClient, what: &str) {
+    ann.command(&format!("body {what}")).await.unwrap();
+    let said = Seen::Message(format!("done {what}"));
+    seen_until(ann, |got| got.contains(&said)).await;
+}
+
+/// The reply to `/body what`, which is not what [`body`] left unread of an earlier command.
 async fn ask(ann: &mut TestClient, what: &str) -> String {
     ann.command(&format!("body {what}")).await.unwrap();
-    let got = seen(ann, 700).await;
-    let said = got.iter().find_map(|s| match s {
-        Seen::Message(m) => Some(m.clone()),
+    let reply = |s: &Seen| match s {
+        Seen::Message(m) if !m.starts_with("done ") => Some(m.clone()),
         _ => None,
-    });
-    said.unwrap_or_else(|| panic!("no reply to {what}: {got:?}"))
+    };
+    let got = seen_until(ann, |got| got.iter().any(|s| reply(s).is_some())).await;
+    got.iter().find_map(reply).expect("a reply")
+}
+
+/// The attribute that the speed effect of `/body boost` changes.
+fn faster(e: &Effected) -> bool {
+    matches!(e, Effected::Attribute { amounts, .. }
+        if amounts.iter().any(|a| (a - 0.4).abs() < 1e-6))
 }
 
 fn count(got: &[Effected], wanted: impl Fn(&Effected) -> bool) -> usize {
@@ -61,10 +79,10 @@ async fn a_plugin_sets_health_food_and_experience() {
     let (instance, _dir, mut ann) = start().await;
     // An operator is not kicked for spam: the spam count decays in real time, and these
     // commands come faster than that on the tests' clock.
-    instance.command("op Ann");
-    seen(&mut ann, 500).await;
+    command_seen(&instance, &mut ann, "op Ann").await;
 
-    let got = body(&mut ann, "hurt").await;
+    let health = |wanted| move |got: &[Effected]| got.contains(&Effected::Health(wanted));
+    let got = body(&mut ann, "hurt", health(5.0)).await;
     assert!(got.contains(&Effected::Health(5.0)), "{got:?}");
     let report = ask(&mut ann, "report").await;
     assert!(
@@ -72,7 +90,7 @@ async fn a_plugin_sets_health_food_and_experience() {
         "{report}"
     );
 
-    let got = body(&mut ann, "mend").await;
+    let got = body(&mut ann, "mend", health(20.0)).await;
     assert!(got.contains(&Effected::Health(20.0)), "{got:?}");
     let report = ask(&mut ann, "report").await;
     assert!(
@@ -81,18 +99,18 @@ async fn a_plugin_sets_health_food_and_experience() {
     );
 
     ann.command("body levels").await.unwrap();
-    let got = seen(&mut ann, 700).await;
-    assert!(
-        got.iter().any(|s| matches!(
+    let level = |s: &Seen| {
+        matches!(
             s,
             Seen::Experience {
                 level: 5,
                 total: 2,
                 ..
             }
-        )),
-        "{got:?}"
-    );
+        )
+    };
+    let got = seen_until(&mut ann, |got| got.iter().any(level)).await;
+    assert!(got.iter().any(level), "{got:?}");
     let report = ask(&mut ann, "report").await;
     assert!(report.contains("level 5 progress 0.6176"), "{report}");
 
@@ -101,8 +119,7 @@ async fn a_plugin_sets_health_food_and_experience() {
         ("take", "level 9 progress 0.537647 total 0 "),
         ("spend", "level 0 progress 0 total 0 "),
     ] {
-        ann.command(&format!("body {what}")).await.unwrap();
-        seen(&mut ann, 700).await;
+        done(&mut ann, what).await;
         let report = ask(&mut ann, "report").await;
         assert!(report.contains(left), "{what}: {report}");
     }
@@ -129,14 +146,13 @@ async fn a_plugin_gives_effects_and_changes_attributes_that_outlast_a_death() {
     hurry();
     let (_instance, _dir, mut ann) = start().await;
 
-    let got = body(&mut ann, "boost").await;
+    let boosted = |got: &[Effected]| {
+        count(got, |e| matches!(e, Effected::Started { .. })) >= 2 && got.iter().any(faster)
+    };
+    let got = body(&mut ann, "boost", boosted).await;
     let started = count(&got, |e| matches!(e, Effected::Started { .. }));
     assert_eq!(started, 2, "{got:?}");
-    let speed = got.iter().any(|e| {
-        matches!(e, Effected::Attribute { amounts, .. }
-            if amounts.iter().any(|a| (a - 0.4).abs() < 1e-6))
-    });
-    assert!(speed, "{got:?}");
+    assert!(got.iter().any(faster), "{got:?}");
     let report = ask(&mut ann, "report").await;
     assert!(
         // Food may already have healed some of the new maximum.
@@ -144,7 +160,8 @@ async fn a_plugin_gives_effects_and_changes_attributes_that_outlast_a_death() {
         "{report}"
     );
 
-    let got = body(&mut ann, "calm").await;
+    let calmed = |got: &[Effected]| count(got, |e| matches!(e, Effected::Ended(_))) >= 2;
+    let got = body(&mut ann, "calm", calmed).await;
     let ended = count(&got, |e| matches!(e, Effected::Ended(_)));
     assert_eq!(ended, 2, "{got:?}");
     let report = ask(&mut ann, "report").await;
@@ -153,19 +170,15 @@ async fn a_plugin_gives_effects_and_changes_attributes_that_outlast_a_death() {
         "{report}"
     );
 
-    body(&mut ann, "boost").await;
+    body(&mut ann, "boost", boosted).await;
     ann.command("body kill").await.unwrap();
-    let fought = ann.fought_in(WINDOW).await.unwrap();
-    assert!(
-        fought.iter().any(|f| matches!(f, Fought::Died(_))),
-        "{fought:?}"
-    );
+    let died = |f: &Fought| matches!(f, Fought::Died(_));
+    let fought = fought_until(&mut ann, |got| got.iter().any(died)).await;
+    assert!(fought.iter().any(died), "{fought:?}");
     ann.respawn().await.unwrap();
-    let got = seen(&mut ann, 1500).await;
-    assert!(
-        got.iter().any(|s| matches!(s, Seen::Attributes(_))),
-        "{got:?}"
-    );
+    let attributes = |s: &Seen| matches!(s, Seen::Attributes(_));
+    let got = seen_until(&mut ann, |got| got.iter().any(attributes)).await;
+    assert!(got.iter().any(attributes), "{got:?}");
     let report = ask(&mut ann, "report").await;
     assert!(
         report.contains("health 30/30 ") && report.contains("effects [] speed 0.25"),
@@ -177,13 +190,13 @@ async fn a_plugin_gives_effects_and_changes_attributes_that_outlast_a_death() {
 async fn a_plugin_adds_reads_and_removes_attribute_modifiers() {
     let (_instance, _dir, mut ann) = start().await;
 
-    let got = body(&mut ann, "modify").await;
     // The client is told the amounts: 0.1 added and 1 of the total.
-    let told = got.iter().any(|e| {
+    let both = |e: &Effected| {
         matches!(e, Effected::Attribute { amounts, .. }
             if amounts.len() == 2 && (amounts[0] - 0.1).abs() < 1e-6)
-    });
-    assert!(told, "{got:?}");
+    };
+    let got = body(&mut ann, "modify", |got| got.iter().any(both)).await;
+    assert!(got.iter().any(both), "{got:?}");
     let report = ask(&mut ann, "modifiers").await;
     assert!(
         report.starts_with("max 30 speed 0.1")
@@ -191,52 +204,10 @@ async fn a_plugin_adds_reads_and_removes_attribute_modifiers() {
         "{report}"
     );
 
-    body(&mut ann, "unmodify").await;
+    done(&mut ann, "unmodify").await;
     let report = ask(&mut ann, "modifiers").await;
     assert!(
         report.starts_with("max 20 speed 0.1") && report.ends_with("[]"),
         "{report}"
     );
-}
-
-#[tokio::test]
-async fn a_launch_is_heard_as_a_push_before_the_next_move() {
-    let (_instance, _dir, mut ann) = start().await;
-    let said = async |ann: &mut TestClient| -> Vec<String> {
-        let got = seen(ann, 700).await.into_iter();
-        got.filter_map(|s| match s {
-            Seen::Message(m) if m.starts_with("push ") || m == "move" => Some(m),
-            _ => None,
-        })
-        .collect()
-    };
-
-    ann.command("body launch").await.unwrap();
-    assert_eq!(said(&mut ann).await, ["push set 0.50 1.50 0.00"]);
-    ann.move_to(0.95, 65.5, 0.5).await.unwrap();
-    assert_eq!(said(&mut ann).await, ["move"]);
-}
-
-#[tokio::test]
-async fn a_launch_is_not_set_back() {
-    let (_instance, _dir, mut ann) = start().await;
-
-    ann.command("body launch").await.unwrap();
-    let fought = ann.fought_in(WINDOW).await.unwrap();
-    let pushed = fought.iter().any(|f| {
-        matches!(f, Fought::Velocity { velocity: (x, y, _), .. }
-            if (x - 0.5).abs() < 0.01 && (y - 1.5).abs() < 0.01)
-    });
-    assert!(pushed, "{fought:?}");
-
-    // The arc that the client flies with that velocity.
-    let (mut at, mut up) = ([0.5, 64.0, 0.5], 1.5);
-    let mut path = Vec::new();
-    for _ in 0..8 {
-        at = [at[0] + 0.45, at[1] + up, at[2]];
-        up = (up - 0.08) * 0.98;
-        path.push(at);
-    }
-    let got = walk(&mut ann, &path).await;
-    assert!(!got.iter().any(teleport), "{got:?}");
 }

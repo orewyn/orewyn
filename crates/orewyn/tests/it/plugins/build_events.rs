@@ -23,8 +23,15 @@ async fn ann_with(id: &str, mode: &str) -> (Instance, Player, plugins::Dir) {
     let dir = only(id);
     common::logs::capture();
     let instance = start_plugins(&dir, &world(mode, 0.5, None)).await;
-    let ann = standing(&instance, "Ann", 500).await;
+    let ann = on_the_floor(&instance, "Ann").await;
     (instance, ann, dir)
+}
+
+/// `name` at the spawn point, once the floor is there: no block is set or used before.
+async fn on_the_floor(instance: &Instance, name: &str) -> Player {
+    let mut player = standing(instance, name, 0).await;
+    player.until(|p| at(&p.client, FLOOR).is_some()).await;
+    player
 }
 
 fn at(client: &TestClient, [x, y, z]: [i32; 3]) -> Option<u32> {
@@ -44,6 +51,15 @@ async fn use_on_floor(ann: &mut Player, sequence: i32) -> Vec<String> {
     ann.until_acked(sequence).await
 }
 
+/// `told`, or if the plugin had said nothing by then, what it says next.
+async fn said(ann: &mut Player, told: Vec<String>) -> Vec<String> {
+    if told.is_empty() {
+        ann.until_said(|_, said| !said.is_empty()).await
+    } else {
+        told
+    }
+}
+
 async fn give(instance: &Instance, ann: &mut Player, name: &str) {
     instance.command(&format!("give Ann {name}"));
     ann.until(|p| p.own.at(36) == some(name, 1)).await;
@@ -52,19 +68,24 @@ async fn give(instance: &Instance, ann: &mut Player, name: &str) {
 #[tokio::test]
 async fn a_cancelled_break_and_place_keep_the_block_for_both_clients() {
     let (instance, mut ann, _dir) = ann_with("test:build-stop", "survival").await;
-    let mut bob = standing(&instance, "Bob", 500).await;
+    let mut bob = on_the_floor(&instance, "Bob").await;
     instance.command("setblock 2 63 0 torch");
-    ann.wait(500).await;
+    let torch = |p: &Player| at(&p.client, ON_FLOOR) == state("torch");
+    ann.until(torch).await;
+    bob.until(torch).await;
     break_at(&mut ann, ON_FLOOR, 1).await;
-    bob.wait(300).await;
+    bob.stays(300, torch).await;
     assert_eq!(at(&ann.client, ON_FLOOR), state("torch"));
     assert_eq!(at(&bob.client, ON_FLOOR), state("torch"));
     assert_eq!(ann.own.total(item("torch")), 0);
 
     instance.command("setblock 2 63 0 air");
+    let air = |p: &Player| at(&p.client, ON_FLOOR) == state("air");
+    ann.until(air).await;
+    bob.until(air).await;
     give(&instance, &mut ann, "stone").await;
     use_on_floor(&mut ann, 2).await;
-    bob.wait(300).await;
+    bob.stays(300, air).await;
     assert_eq!(at(&ann.client, ON_FLOOR), state("air"));
     assert_eq!(at(&bob.client, ON_FLOOR), state("air"));
     assert_eq!(ann.own.at(36), some("stone", 1));
@@ -79,12 +100,14 @@ async fn a_door_and_a_bed_are_each_one_event_with_both_blocks() {
         .await
         .unwrap();
     let told = use_on_floor(&mut ann, 1).await;
+    let told = said(&mut ann, told).await;
     let placed = "place minecraft:oak_door 2";
     assert_eq!(told, [placed]);
     assert_ne!(at(&ann.client, ON_FLOOR), state("air"));
     assert_ne!(at(&ann.client, ABOVE), state("air"));
 
     let told = break_at(&mut ann, ABOVE, 2).await;
+    let told = said(&mut ann, told).await;
     assert_eq!(told, ["break minecraft:oak_door 2"]);
     assert_eq!(at(&ann.client, ON_FLOOR), state("air"));
     assert_eq!(at(&ann.client, ABOVE), state("air"));
@@ -96,9 +119,11 @@ async fn a_door_and_a_bed_are_each_one_event_with_both_blocks() {
         .unwrap();
     let head = [2, 63, 1];
     let told = use_on_floor(&mut ann, 3).await;
+    let told = said(&mut ann, told).await;
     assert_eq!(told, ["place minecraft:red_bed 2"]);
     assert_ne!(at(&ann.client, head), state("air"));
     let told = break_at(&mut ann, ON_FLOOR, 4).await;
+    let told = said(&mut ann, told).await;
     assert_eq!(told, ["break minecraft:red_bed 2"]);
     assert_eq!(at(&ann.client, head), state("air"));
     instance.shutdown().await;
@@ -113,19 +138,29 @@ async fn a_plugin_changes_the_drops_and_the_experience() {
     ] {
         let (instance, mut ann, _dir) = ann_with(id, "survival").await;
         instance.command("setblock 2 63 0 torch");
-        ann.wait(500).await;
+        ann.until(|p| at(&p.client, ON_FLOOR) == state("torch"))
+            .await;
         let told = break_at(&mut ann, ON_FLOOR, 1).await;
         if id == "test:build-see" {
+            let told = said(&mut ann, told).await;
             assert_eq!(told, ["break - 1 minecraft:torch*1"]);
         }
         // Onto what the block dropped.
         ann.client.move_to(2.5, 63.0, 0.5).await.unwrap();
-        ann.wait(1_500).await;
         let kept = if id == "test:build-none" {
             0
         } else {
             diamonds.max(1)
         };
+        let holds = |p: &Player| {
+            p.own.total(item(lies)) == kept
+                && p.own.total(item("diamond")) == diamonds
+                && p.experience.map_or(0, |(_, total)| total) == points
+        };
+        ann.until(holds).await;
+        // Nothing more comes of the drops, and nothing at all of none.
+        let window = if kept == 0 { 1_500 } else { 500 };
+        ann.stays(window, holds).await;
         assert_eq!(ann.own.total(item(lies)), kept, "{id}");
         assert_eq!(ann.own.total(item("diamond")), diamonds, "{id}");
         let total = ann.experience.map_or(0, |(_, total)| total);
