@@ -77,8 +77,9 @@ fn far(pos: ChunkPos) -> Chunk {
         pos: at,
         nbt: vec![10, 0],
     };
-    chunk.block_entities.insert(at, entity);
-    for layer in [&mut chunk.light.sky, &mut chunk.light.block] {
+    chunk.block_entities.make_mut().insert(at, entity);
+    let light = chunk.light.make_mut();
+    for layer in [&mut light.sky, &mut light.block] {
         layer.fill(SectionLight::Uniform(15));
     }
     chunk

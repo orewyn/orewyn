@@ -81,12 +81,11 @@ fn words(values: impl Iterator<Item = u32>) -> Vec<u64> {
 pub fn section_words(blocks: &PalettedContainer) -> Vec<u64> {
     match &blocks.repr {
         Repr::Single(v) => words(core::iter::repeat_n(*v, SECTION_WORDS * 4)),
-        Repr::Indirect {
-            palette, storage, ..
-        } => words(
-            storage
+        Repr::Indirect(inner) => words(
+            inner
+                .storage
                 .values()
-                .map(|i| palette.get(i as usize).copied().unwrap_or(0)),
+                .map(|i| inner.palette.get(i as usize).copied().unwrap_or(0)),
         ),
         Repr::Direct(storage) => words(storage.values()),
     }

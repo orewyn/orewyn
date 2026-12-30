@@ -12,14 +12,14 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::Uuid;
 use orewyn::tools::testclient::{
-    ChatKind, ChatReceived, Joined, LoginOutcome, Seen, StubSessionService, TestClient,
+    ChatKind, ChatReceived, Joined, LoginOutcome, StubSessionService, TestClient,
 };
 
 use crate::common;
 use common::clients::only;
 use common::movement::PATIENCE;
 use common::plugins;
-use common::worlds::{TWO_WORLDS, join, message, seen};
+use common::worlds::{TWO_WORLDS, hears_only, join, message, nothing_for, seen};
 
 pub(crate) const ANN: Uuid = Uuid::from_u128(0xa11);
 pub(crate) const BOB: Uuid = Uuid::from_u128(0xb0b);
@@ -107,10 +107,17 @@ pub(crate) async fn start_session(client: &mut TestClient, stub: &StubSessionSer
     }
 }
 
-/// The lines of chat that reach a client within a short time.
-pub(crate) async fn lines(client: &mut TestClient) -> Vec<ChatReceived> {
-    seen(client, 800).await;
-    client.take_chat()
+/// The lines of chat that reach a client: `count` or more, and those that follow soon.
+pub(crate) async fn lines(client: &mut TestClient, count: usize) -> Vec<ChatReceived> {
+    let deadline = tokio::time::Instant::now() + PATIENCE;
+    let mut got = client.take_chat();
+    while got.len() < count && tokio::time::Instant::now() < deadline {
+        seen(client, 100).await;
+        got.extend(client.take_chat());
+    }
+    nothing_for(client, 800, |_| false).await;
+    got.extend(client.take_chat());
+    got
 }
 
 pub(crate) fn line(kind: ChatKind, text: &str, sender: Option<Uuid>) -> ChatReceived {
@@ -137,8 +144,8 @@ async fn a_signed_message_reaches_every_player_signed() {
         speaker.say(text).await.unwrap();
         let shown = format!("<{name}> {text}");
         let expected = [line(ChatKind::Signed, &shown, Some(from))];
-        assert_eq!(lines(&mut ann).await, expected);
-        assert_eq!(lines(&mut bob).await, expected);
+        assert_eq!(lines(&mut ann, 1).await, expected);
+        assert_eq!(lines(&mut bob, 1).await, expected);
     }
     instance.shutdown().await;
 }
@@ -151,7 +158,7 @@ async fn a_plugin_format_stays_signed_and_a_replaced_text_is_disguised() {
     let instance = plugins::start(&only("test:chat"), &extra).await;
     let mut ann = signer(&instance, &stub, ("Ann", ANN)).await;
     let mut bob = signer(&instance, &stub, ("Bob", BOB)).await;
-    lines(&mut ann).await;
+    lines(&mut ann, 0).await;
     for (typed, expected) in [
         ("hi", line(ChatKind::Signed, "[gold][Ann] hi", Some(ANN))),
         (
@@ -166,7 +173,7 @@ async fn a_plugin_format_stays_signed_and_a_replaced_text_is_disguised() {
     ] {
         ann.say(typed).await.unwrap();
         for client in [&mut ann, &mut bob] {
-            assert_eq!(lines(client).await, std::slice::from_ref(&expected));
+            assert_eq!(lines(client, 1).await, std::slice::from_ref(&expected));
         }
     }
     instance.shutdown().await;
@@ -190,7 +197,7 @@ async fn without_a_session_a_message_is_unsigned_and_off_sends_system_messages()
         ann.say("hi").await.unwrap();
         let ann_id = orewyn::tools::testclient::auth::offline_uuid("Ann");
         let expected = line(kind, "<Ann> hi", sender.then_some(ann_id));
-        assert_eq!(lines(&mut ann).await, [expected]);
+        assert_eq!(lines(&mut ann, 1).await, [expected]);
         instance.shutdown().await;
     }
 }
@@ -204,13 +211,10 @@ async fn require_refuses_a_player_without_a_session_and_relay_lets_them_chat() {
     seen(&mut ann, 300).await;
     seen(&mut bob, 300).await;
     ann.say("hi").await.unwrap();
-    let refused: Vec<Seen> = seen(&mut ann, 800).await;
-    assert_eq!(
-        refused,
-        [message("[red]chat.disabled.missingProfileKey")],
-        "a red line, and no disconnect"
-    );
-    assert_eq!(seen(&mut bob, 300).await, []);
+    // A red line, and no disconnect.
+    let red = message("[red]chat.disabled.missingProfileKey");
+    hears_only(&mut ann, &red).await;
+    nothing_for(&mut bob, 300, |_| true).await;
     instance.shutdown().await;
 
     let instance = start(&stub, "chat-signing = \"relay\"\n").await;
@@ -221,9 +225,10 @@ async fn require_refuses_a_player_without_a_session_and_relay_lets_them_chat() {
     ann.take_chat();
     ann.say("hi").await.unwrap();
     let expected = [line(ChatKind::Unsigned, "<Ann> hi", Some(ANN))];
-    assert_eq!(lines(&mut bob).await, expected);
+    assert_eq!(lines(&mut bob, 1).await, expected);
     bob.say("signed").await.unwrap();
     let expected = line(ChatKind::Signed, "<Bob> signed", Some(BOB));
-    assert_eq!(lines(&mut ann).await.last(), Some(&expected));
+    // Ann's own line comes first.
+    assert_eq!(lines(&mut ann, 2).await.last(), Some(&expected));
     instance.shutdown().await;
 }

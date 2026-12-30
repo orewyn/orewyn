@@ -33,21 +33,21 @@ async fn signed_chat_verifies_after_a_move_to_another_game_instance_and_back() {
     let [mut ann, mut bob] = <[_; 2]>::try_from(clients).ok().unwrap();
     let said = |text: &str| [line(ChatKind::Signed, &format!("<Ann> {text}"), Some(ANN))];
     ann.say("here").await.unwrap();
-    assert_eq!(lines(&mut bob).await, said("here"));
-    assert_eq!(lines(&mut ann).await, said("here"));
+    assert_eq!(lines(&mut bob, 1).await, said("here"));
+    assert_eq!(lines(&mut ann, 1).await, said("here"));
 
     switch(&mut ann, "instance game-2").await;
     seen(&mut ann, 800).await;
     ann.take_chat();
     ann.say("away").await.unwrap();
-    assert_eq!(lines(&mut ann).await, said("away"));
+    assert_eq!(lines(&mut ann, 1).await, said("away"));
 
     switch(&mut ann, "instance game-1").await;
     seen(&mut ann, 800).await;
     ann.take_chat();
     ann.say("back").await.unwrap();
-    assert_eq!(lines(&mut ann).await, said("back"));
-    assert_eq!(lines(&mut bob).await.last(), said("back").first());
+    assert_eq!(lines(&mut ann, 1).await, said("back"));
+    assert_eq!(lines(&mut bob, 1).await.last(), said("back").first());
 
     proxy.shutdown().await;
     for game in games {

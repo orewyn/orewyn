@@ -105,7 +105,7 @@ impl Reference {
             for z in cz - radius..=cz + radius {
                 let nbt = source.read_nbt(x, z).unwrap().unwrap();
                 let mut chunk = self.codec.decode(&nbt).unwrap();
-                chunk.light = ChunkLight::unlit(chunk.sections.len());
+                chunk.light = ChunkLight::unlit(chunk.sections.len()).into();
                 chunk.ticks = orewyn_shared::world::ticks::ChunkTicks::default();
                 let mut bytes = Vec::new();
                 self.codec
