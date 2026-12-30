@@ -1,6 +1,7 @@
 //! The providers that read command storage and environment attributes, with the values that
 //! the Java server 26.4.1 gives for `compute`.
 
+use orewyn_shared::world::BlockPos;
 use orewyn_shared::world::loot::{
     AskedEnvironment, AskedOrigin, AskedReads, NumberBook, StoredNumber,
 };
@@ -61,9 +62,9 @@ fn attribute(name: &str, environment: AskedEnvironment<'_>) -> Result<f32, Strin
 }
 
 /// A place where every cell has the biome that `cell_biome` gives.
-fn in_biome(cell_biome: &dyn Fn([i32; 3]) -> Option<String>) -> AskedOrigin<'_> {
+fn in_biome(cell_biome: &dyn Fn(BlockPos) -> Option<String>) -> AskedOrigin<'_> {
     AskedOrigin {
-        block: [0, 64, 0],
+        block: [0, 64, 0].into(),
         cell_biome,
         world_seed: 1,
     }

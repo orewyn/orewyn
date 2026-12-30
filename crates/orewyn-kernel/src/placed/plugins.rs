@@ -40,8 +40,8 @@ fn seen(placed: &SavedPlaced) -> Seen {
     Seen {
         uuid: u128::from_be_bytes(placed.uuid),
         kind: super::kind(&placed.body),
-        position: placed.position,
-        rotation: placed.rotation,
+        position: placed.position.into(),
+        rotation: placed.rotation.into(),
         turn,
         stacks,
         color,
@@ -97,14 +97,14 @@ impl State {
         };
         match (change, &mut placed.body) {
             (PlacedEdit::Remove, _) => {
-                let [x, _, z] = placed.position;
+                let [x, _, z] = <[f64; 3]>::from(placed.position);
                 let at = crate::kernel::chunks::chunk_of(x, z);
                 if let Some(chunks) = self.chunks.get_mut(world) {
                     chunks.remove_placed(at, placed.uuid);
                 }
             }
             (PlacedEdit::Turn(rotation), PlacedBody::Stand(_)) => {
-                placed.rotation = *rotation;
+                placed.rotation = (*rotation).into();
                 self.keep_placed(world, placed);
             }
             (PlacedEdit::Dress(slots), PlacedBody::Stand(_)) => {

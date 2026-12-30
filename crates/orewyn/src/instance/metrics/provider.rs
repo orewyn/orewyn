@@ -3,6 +3,8 @@
 
 use std::net::SocketAddr;
 use std::sync::Arc;
+
+use crate::clock::{Clock as _, SystemClock};
 use std::time::Duration;
 
 use anyhow::Context as _;
@@ -62,7 +64,7 @@ impl Metrics {
         let meter = provider.meter("orewyn");
         observe::process(&meter);
         Ok(Self {
-            instruments: Instruments::new(&meter),
+            instruments: Instruments::new(&meter, Arc::new(|| SystemClock.now())),
             provider: Some(provider),
             registry,
             address: None,

@@ -29,7 +29,7 @@ fn with_high(x: f64, hi: i32) -> f64 {
 
 /// `StrictMath.log(x)`.
 #[must_use]
-// complexity: 22, from before the limit (#1446)
+// complexity: 22, it keeps the branches of fdlibm's __ieee754_log, to be read against it
 pub fn log(mut x: f64) -> f64 {
     let mut hx = high(x);
     let lx = java::l2i(x.to_bits().cast_signed()).cast_unsigned();

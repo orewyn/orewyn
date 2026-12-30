@@ -1,5 +1,6 @@
 //! How much of a box an explosion sees, as in vanilla.
 
+use orewyn_shared::world::Vec3;
 use orewyn_shared::world::behaviour::BlockView;
 use orewyn_shared::world::physics::{Aabb, Physics};
 
@@ -10,15 +11,16 @@ use crate::kernel::vehicle::block_of;
 /// face of the floor that it stands on.
 fn meets(b: &Aabb, from: [f64; 3], to: [f64; 3]) -> bool {
     let mut span = (0.0_f64, 1.0_f64);
+    let [low, high] = [b.min, b.max].map(<[f64; 3]>::from);
     for a in 0..3 {
         let along = to[a] - from[a];
         if along.abs() < 1.0e-12 {
-            if from[a] < b.min[a] || from[a] > b.max[a] {
+            if from[a] < low[a] || from[a] > high[a] {
                 return false;
             }
             continue;
         }
-        let (near, far) = ((b.min[a] - from[a]) / along, (b.max[a] - from[a]) / along);
+        let (near, far) = ((low[a] - from[a]) / along, (high[a] - from[a]) / along);
         span = (span.0.max(near.min(far)), span.1.min(near.max(far)));
     }
     span.0 <= span.1 && span.0 < 1.0
@@ -42,11 +44,11 @@ fn clear(view: &dyn BlockView, physics: &dyn Physics, from: [f64; 3], to: [f64; 
     let mut cell = cell;
     loop {
         let hit = view.state(cell).is_some_and(|state| {
-            let origin = cell.map(f64::from);
+            let origin: Vec3 = cell.map(f64::from).into();
             physics.boxes(state).iter().any(|b| {
                 let placed = Aabb {
-                    min: std::array::from_fn(|a| b.min[a] + origin[a]),
-                    max: std::array::from_fn(|a| b.max[a] + origin[a]),
+                    min: b.min + origin,
+                    max: b.max + origin,
                 };
                 meets(&placed, from, to)
             })
@@ -70,7 +72,8 @@ pub(super) fn seen(
     center: [f64; 3],
     body: Aabb,
 ) -> f32 {
-    let size: [f64; 3] = std::array::from_fn(|a| body.max[a] - body.min[a]);
+    let low = <[f64; 3]>::from(body.min);
+    let size = <[f64; 3]>::from(body.max - body.min);
     let step = size.map(|s| 1.0 / (s * 2.0 + 1.0));
     // Vanilla shifts the points along x and z to the middle.
     let shift = step.map(|s| (1.0 - (1.0 / s).floor() * s) / 2.0);
@@ -84,7 +87,7 @@ pub(super) fn seen(
         while at[1] <= 1.0 {
             at[2] = 0.0;
             while at[2] <= 1.0 {
-                let mut point: [f64; 3] = std::array::from_fn(|a| body.min[a] + at[a] * size[a]);
+                let mut point: [f64; 3] = std::array::from_fn(|a| low[a] + at[a] * size[a]);
                 point[0] += shift[0];
                 point[2] += shift[2];
                 open += u16::from(clear(view, physics, point, center));
@@ -108,8 +111,8 @@ mod tests {
     #[test]
     fn a_segment_that_ends_on_a_box_does_not_meet_it() {
         let floor = Aabb {
-            min: [0.0, 62.0, 0.0],
-            max: [1.0, 63.0, 1.0],
+            min: [0.0, 62.0, 0.0].into(),
+            max: [1.0, 63.0, 1.0].into(),
         };
         assert!(!meets(&floor, [0.5, 64.5, 0.5], [0.5, 63.0, 0.5]));
         assert!(meets(&floor, [0.5, 64.5, 0.5], [0.5, 62.9, 0.5]));

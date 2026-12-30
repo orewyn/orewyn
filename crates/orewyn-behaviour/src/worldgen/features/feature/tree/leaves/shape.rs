@@ -39,38 +39,43 @@ impl Shape {
 
     /// Calls `face` with each filled cell that has an empty side, and that side: first the sides
     /// along Z, then along Y, then along X, each line from its low end.
-    // complexity: 22, from before the limit (#1446)
     pub(super) fn for_all_faces(&self, mut face: impl FnMut(Pos, Dir)) {
         // The axes of each pass, as `AxisCycle` turns them: outer, inner, along.
         for [a, b, c] in [[0, 1, 2], [2, 0, 1], [1, 2, 0]] {
-            let ends = [
-                [Dir::West, Dir::East],
-                [Dir::Down, Dir::Up],
-                [Dir::North, Dir::South],
-            ];
-            let [negative, positive] = ends[c];
             for i in 0..self.span[a] {
                 for j in 0..self.span[b] {
-                    let cell = |k: i32| {
-                        let mut q = self.lo;
-                        q[a] += i;
-                        q[b] += j;
-                        q[c] += k;
-                        q
-                    };
-                    let mut before = false;
-                    for k in 0..=self.span[c] {
-                        let full = self.holds(cell(k)) == Some(true);
-                        if full && !before {
-                            face(cell(k), negative);
-                        }
-                        if before && !full {
-                            face(cell(k - 1), positive);
-                        }
-                        before = full;
-                    }
+                    let mut start = self.lo;
+                    start[a] += i;
+                    start[b] += j;
+                    self.line_faces(start, c, &mut face);
                 }
             }
+        }
+    }
+
+    /// The faces of the line of cells from `start` along `axis`, from its low end.
+    fn line_faces(&self, start: Pos, axis: usize, face: &mut impl FnMut(Pos, Dir)) {
+        let ends = [
+            [Dir::West, Dir::East],
+            [Dir::Down, Dir::Up],
+            [Dir::North, Dir::South],
+        ];
+        let [negative, positive] = ends[axis];
+        let cell = |k: i32| {
+            let mut q = start;
+            q[axis] += k;
+            q
+        };
+        let mut before = false;
+        for k in 0..=self.span[axis] {
+            let full = self.holds(cell(k)) == Some(true);
+            if full && !before {
+                face(cell(k), negative);
+            }
+            if before && !full {
+                face(cell(k - 1), positive);
+            }
+            before = full;
         }
     }
 }

@@ -1,7 +1,8 @@
 //! Stored chunks that are loaded beside the ticks.
 
+use orewyn_model::clock::{Clock as _, SystemClock, sleep_blocking};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn_shared::world::behaviour::Flags;
 use orewyn_shared::world::{ChunkPos, Status};
@@ -37,16 +38,16 @@ fn stored() -> Arc<Memory> {
 
 /// Ticks at the origin until `done`, and returns what each tick did.
 fn until(w: &mut WorldChunks, pool: &Pool, done: impl Fn(&WorldChunks) -> bool) -> Vec<ChunkJobs> {
-    let started = Instant::now();
+    let started = SystemClock.now();
     let mut ticks = Vec::new();
     while !done(w) {
         assert!(
-            started.elapsed() < Duration::from_secs(30),
+            SystemClock.since(started) < Duration::from_secs(30),
             "the chunks did not come"
         );
         w.tick(pool, &origin());
         ticks.push(w.flights.log.clone());
-        std::thread::sleep(Duration::from_millis(1));
+        sleep_blocking(Duration::from_millis(1));
     }
     ticks
 }
@@ -96,9 +97,12 @@ fn a_write_to_a_chunk_that_is_being_loaded_waits_for_it() {
     assert!(w.hold(write).is_none(), "the chunk is not there yet");
     assert!(w.take_held().is_empty());
     drop(gate);
-    let started = Instant::now();
+    let started = SystemClock.now();
     while w.get(HOME).is_none() {
-        assert!(started.elapsed() < Duration::from_secs(30), "no chunk");
+        assert!(
+            SystemClock.since(started) < Duration::from_secs(30),
+            "no chunk"
+        );
         w.tick(&pool, &[]);
     }
     assert!(w.get(HOME).is_some_and(|c| c.status == Status::Full));

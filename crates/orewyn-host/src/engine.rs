@@ -1,5 +1,6 @@
 //! The Wasmtime engine: pooled allocation, small stacks, an epoch clock.
 
+use orewyn_model::clock::SharedClock;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -18,6 +19,8 @@ const TABLES: u32 = 4;
 pub struct HostEngine {
     engine: Engine,
     clock: Arc<Clock>,
+    /// The time of the instance.
+    pub(crate) time: SharedClock,
     cache: Option<(std::path::PathBuf, Cache)>,
 }
 
@@ -58,6 +61,7 @@ impl HostEngine {
         Ok(Self {
             engine,
             clock,
+            time: SharedClock::default(),
             cache,
         })
     }

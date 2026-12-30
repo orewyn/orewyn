@@ -7,7 +7,7 @@ impl State {
     /// Lets plugins read what each player's body does and how it is.
     pub(super) fn publish_stances(&self) {
         for (&entity, body) in &self.bodies {
-            let Some(row) = self.worlds.client_of(entity) else {
+            let Some(row_uuid) = self.worlds.with_row(entity, |row| row.uuid) else {
                 continue;
             };
             let vitals = self.vitals_of(entity);
@@ -21,22 +21,24 @@ impl State {
             let rotation = at.map_or([0.0, 0.0], |p| [p.yaw, p.pitch]);
             let respawn = self.rest.respawn_point(entity);
             let waypoint = self.waypoint_of(entity);
-            let uuid = if row.uuid.is_nil() {
+            let uuid = if row_uuid.is_nil() {
                 self.uuid_of(entity).unwrap_or_default()
             } else {
-                row.uuid
+                row_uuid
             };
             let shoulders = self.saved_shoulders(entity);
-            if row.uuid != uuid
-                || row.stance != stance
-                || row.position.map(f64::to_bits) != position.map(f64::to_bits)
-                || row.rotation.map(f32::to_bits) != rotation.map(f32::to_bits)
-                || row.vitals != vitals
-                || row.ride != ride
-                || row.respawn.as_ref() != respawn
-                || row.waypoint != waypoint
-                || row.shoulders != shoulders
-            {
+            let changed = self.worlds.with_row(entity, |row| {
+                row.uuid != uuid
+                    || row.stance != stance
+                    || row.position.map(f64::to_bits) != position.map(f64::to_bits)
+                    || row.rotation.map(f32::to_bits) != rotation.map(f32::to_bits)
+                    || row.vitals != vitals
+                    || row.ride != ride
+                    || row.respawn.as_ref() != respawn
+                    || row.waypoint != waypoint
+                    || row.shoulders != shoulders
+            });
+            if changed == Some(true) {
                 self.worlds.set_client(entity, |row| {
                     row.uuid = uuid;
                     row.stance = stance;

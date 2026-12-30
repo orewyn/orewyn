@@ -92,8 +92,23 @@ fn k_cos(x: f64, y: f64) -> f64 {
     }
 }
 
+/// The part of `__ieee754_rem_pio2` for `|x|` below `3 * pi / 4`: one `pi / 2` off.
+fn rem_one_pio2(x: f64, hx: i32, ix: i32) -> (i32, f64, f64) {
+    let sign = if hx > 0 { 1.0 } else { -1.0 };
+    let mut z = x - sign * PIO2_1;
+    let (y0, y1);
+    if ix == 0x3FF9_21FB {
+        z -= sign * PIO2_2;
+        y0 = z - sign * PIO2_2T;
+        y1 = (z - y0) - sign * PIO2_2T;
+    } else {
+        y0 = z - sign * PIO2_1T;
+        y1 = (z - y0) - sign * PIO2_1T;
+    }
+    (if hx > 0 { 1 } else { -1 }, y0, y1)
+}
+
 /// `__ieee754_rem_pio2` for `|x|` up to 12: the quadrant and the remainder as two doubles.
-// complexity: 21, from before the limit (#1446)
 fn rem_pio2(x: f64) -> (i32, f64, f64) {
     let hx = high(x);
     let ix = hx & 0x7FFF_FFFF;
@@ -101,18 +116,7 @@ fn rem_pio2(x: f64) -> (i32, f64, f64) {
         return (0, x, 0.0);
     }
     if ix < 0x4002_D97C {
-        let sign = if hx > 0 { 1.0 } else { -1.0 };
-        let mut z = x - sign * PIO2_1;
-        let (y0, y1);
-        if ix == 0x3FF9_21FB {
-            z -= sign * PIO2_2;
-            y0 = z - sign * PIO2_2T;
-            y1 = (z - y0) - sign * PIO2_2T;
-        } else {
-            y0 = z - sign * PIO2_1T;
-            y1 = (z - y0) - sign * PIO2_1T;
-        }
-        return (if hx > 0 { 1 } else { -1 }, y0, y1);
+        return rem_one_pio2(x, hx, ix);
     }
     let t = x.abs();
     let n = java::d2i(t * INVPIO2 + 0.5);

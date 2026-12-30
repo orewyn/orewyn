@@ -32,7 +32,7 @@ impl Camera {
             Projection::Orthographic(span) => (f64::from(span) / 2.0, false),
         };
         Self {
-            position: view.position,
+            position: view.position.into(),
             forward: [-sy * cp, -sp, cy * cp],
             right: [-cy, 0.0, -sy],
             up: [-sy * sp, cp, cy * sp],
@@ -66,7 +66,7 @@ mod tests {
     #[test]
     fn yaw_and_pitch_are_those_of_a_player() {
         let view = |yaw, pitch| View {
-            position: [0.0; 3],
+            position: [0.0; 3].into(),
             yaw,
             pitch,
             projection: Projection::Perspective(70.0),

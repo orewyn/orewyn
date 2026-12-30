@@ -1,11 +1,11 @@
 //! The calls of `orewyn:world-gen/structures`, which a generator may provide.
 
-use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::{Built, Snapshot};
 use orewyn_shared::world::codec::{
     decode_area, decode_built, decode_found, decode_spawn, encode_chunks, encode_world,
 };
 use orewyn_shared::world::provider::{Found, Sought, WorldCtx};
+use orewyn_shared::world::{BlockPos, ChunkPos};
 
 use crate::plugin::contracts::generated::orewyn_world_gen_structures::WorldGenStructures;
 use crate::plugin::contracts::{ContractError, Handle};
@@ -51,13 +51,13 @@ impl WasmGenerator {
         structure: &str,
         [x, y, z]: [i32; 3],
         radius: i32,
-    ) -> Result<Option<[i32; 3]>, String> {
+    ) -> Result<Option<BlockPos>, String> {
         let answer = self.search(world, |api, h, about| {
             api.locate(h, about, structure.to_owned(), x, y, z, radius)
         });
         let bytes = answer.ok_or("the generator of this world has no structures")??;
         let at = decode_spawn(&bytes).map_err(|e| e.to_string())?;
-        Ok(at.map(|(x, y, z)| [x, y, z]))
+        Ok(at)
     }
 
     pub(super) fn area_of(

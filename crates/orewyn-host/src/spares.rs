@@ -126,7 +126,7 @@ impl Spares {
             let mut state = self.lock();
             let code = Arc::clone(state.code.as_ref()?);
             let idle = take(&mut state.idle, thread);
-            if idle.is_none() && !state.retry.due() {
+            if idle.is_none() && !state.retry.due(&*code.time) {
                 return None;
             }
             (code, idle)
@@ -143,7 +143,7 @@ impl Spares {
                     exception.message = %logs::cut(why),
                     "a spare copy did not start"
                 );
-                self.lock().retry.failed();
+                self.lock().retry.failed(&*code.time);
                 return None;
             }
         };

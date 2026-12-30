@@ -1,6 +1,7 @@
 //! When a phase is worth the workers, and the pause that lets a test hand them any phase
 //! ([ADR-0617](../../../../../docs/adr/ADR-0617-a-test-shares-small-phases-with-the-workers.md)).
 
+use orewyn_model::clock::sleep_blocking;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
@@ -33,5 +34,5 @@ impl Pace {
 pub(super) fn stagger(units: &AtomicU64) {
     let nth = units.fetch_add(1, Ordering::Relaxed);
     let pause = if nth.is_multiple_of(3) { 300 } else { 20 };
-    std::thread::sleep(Duration::from_micros(pause));
+    sleep_blocking(Duration::from_micros(pause));
 }

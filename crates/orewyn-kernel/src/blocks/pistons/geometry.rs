@@ -30,25 +30,29 @@ pub(super) fn at(corner: [f64; 3], axis: usize) -> f64 {
 }
 
 /// The slab that the face of `area` sweeps when it goes `amount` towards `side`.
-pub(super) fn swept(mut area: Aabb, side: Side, amount: f64) -> Aabb {
+pub(super) fn swept(area: Aabb, side: Side, amount: f64) -> Aabb {
     let (axis, sign) = step(side);
     let face = if sign > 0.0 {
-        at(area.max, axis)
+        at(area.max.into(), axis)
     } else {
-        at(area.min, axis) - amount
+        at(area.min.into(), axis) - amount
     };
-    if let (Some(low), Some(high)) = (area.min.get_mut(axis), area.max.get_mut(axis)) {
+    let [mut min, mut max] = [area.min, area.max].map(<[f64; 3]>::from);
+    if let (Some(low), Some(high)) = (min.get_mut(axis), max.get_mut(axis)) {
         (*low, *high) = (face, face + amount);
     }
-    area
+    Aabb {
+        min: min.into(),
+        max: max.into(),
+    }
 }
 
 /// How far a body in `body` is from being out of `area` towards `side`.
 pub(super) fn out_of(area: Aabb, side: Side, body: Aabb) -> f64 {
     let (axis, sign) = step(side);
     if sign > 0.0 {
-        at(area.max, axis) - at(body.min, axis)
+        at(area.max.into(), axis) - at(body.min.into(), axis)
     } else {
-        at(body.max, axis) - at(area.min, axis)
+        at(body.max.into(), axis) - at(area.min.into(), axis)
     }
 }

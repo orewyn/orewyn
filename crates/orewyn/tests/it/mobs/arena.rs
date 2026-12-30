@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use orewyn_shared::world::Chunk;
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_shared::world::{Status, StatusPlan};
+use orewyn_shared::world::{BlockPos, Status, StatusPlan};
 
 use crate::common::flat::Flat;
 
@@ -63,7 +63,7 @@ impl WorldGenerator for Arena {
         Ok(chunk)
     }
 
-    fn spawn(&self, ctx: &WorldCtx) -> Option<(i32, i32, i32)> {
+    fn spawn(&self, ctx: &WorldCtx) -> Option<BlockPos> {
         self.flat.spawn(ctx)
     }
 

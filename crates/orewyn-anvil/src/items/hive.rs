@@ -78,8 +78,8 @@ impl HiveFormat for VanillaContainers {
         c.remove("Motion");
         // What was read is not what is written back.
         let mut saved = compound::read(&c)?;
-        saved.position = position;
-        saved.motion = [0.0; 3];
+        saved.position = position.into();
+        saved.motion = [0.0; 3].into();
         Some((saved, nectar))
     }
 }

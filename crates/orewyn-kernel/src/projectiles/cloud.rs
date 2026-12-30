@@ -169,7 +169,7 @@ impl State {
         let thrown = cloud.thrower.and_then(|t| self.players.get(&t).copied());
         let owner = thrown.or(cloud.owner);
         cloud.victims.retain(|_, again| age < *again);
-        let body = Aabb::of_entity(at, f64::from(cloud.radius) * 2.0, HEIGHT);
+        let body = Aabb::of_entity(at.into(), f64::from(cloud.radius) * 2.0, HEIGHT);
         for player in self.inside(world, at, cloud.radius, &body) {
             if cloud.victims.contains_key(&player) {
                 continue;
@@ -218,7 +218,7 @@ impl State {
             };
             let size = mob_size(e).filter(|_| close(e.position));
             let hit = size.is_some_and(|(width, height)| {
-                body.intersects(&Aabb::of_entity(e.position, width, height))
+                body.intersects(&Aabb::of_entity(e.position.into(), width, height))
             });
             hit && self.mob_at(id).is_some()
         });

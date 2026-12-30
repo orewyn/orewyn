@@ -42,7 +42,7 @@ proptest! {
     #[test]
     fn any_date_is_an_instant_or_none(text in any::<String>(), made in "[-+0-9]{1,20}[- :TZ.+0-9]{0,40}") {
         for date in [&text, &made] {
-            let _ = file_time_passed(date);
+            let _ = file_time_passed(std::time::UNIX_EPOCH, date);
             let _ = parse_iso_time(date);
         }
     }

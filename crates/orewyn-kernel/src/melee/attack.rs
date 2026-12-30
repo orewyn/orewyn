@@ -175,8 +175,8 @@ impl State {
             return Vec::new();
         };
         let area = |b: Aabb| combat::Aabb {
-            min: b.min,
-            max: b.max,
+            min: b.min.into(),
+            max: b.max.into(),
         };
         let others: Vec<EntityId> = self.players.values().copied().collect();
         let mut blows = Vec::new();

@@ -46,7 +46,10 @@ fn unloaded_composter(mem: &Arc<Memory>) -> WorldChunks {
 fn found(w: &WorldChunks, job: &str, occupancy: Occupancy) -> Vec<([i32; 3], i32)> {
     let wanted = [poi_type(job).unwrap()];
     let points = w.points_within([0, 0, 0], 8, &wanted, occupancy);
-    points.iter().map(|p| (p.pos, p.free_tickets)).collect()
+    points
+        .iter()
+        .map(|p| (p.pos.into(), p.free_tickets))
+        .collect()
 }
 
 #[test]

@@ -71,7 +71,9 @@ impl State {
         let half = self.player_height(player) / 2.0;
         [0.0, half].into_iter().any(|up| {
             let to = [feet[0], feet[1] + up, feet[2]];
-            physics.clip(&Blocks(chunks), from, to).is_none()
+            physics
+                .clip(&Blocks(chunks), from.into(), to.into())
+                .is_none()
         })
     }
 }

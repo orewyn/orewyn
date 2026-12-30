@@ -65,7 +65,13 @@ impl PathWorld for Ground<'_> {
         // A world without physics loads no chunks: there is nothing to collide with.
         self.physics.is_some_and(|physics| {
             let blocks = Published::of(self.chunks, self.world);
-            !physics.is_free(&blocks, Aabb { min, max })
+            !physics.is_free(
+                &blocks,
+                Aabb {
+                    min: min.into(),
+                    max: max.into(),
+                },
+            )
         })
     }
 }

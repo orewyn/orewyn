@@ -78,7 +78,7 @@ impl State {
         let body = Body {
             id,
             position: e.position,
-            bounds: Aabb::of_entity(e.position, width, height),
+            bounds: Aabb::of_entity(e.position.into(), width, height),
             solid: !self.climbs(e),
             // Its vehicle carries a rider; one without physics is held where it is.
             moves: physics && e.living.is_some() && vehicle.is_none(),
@@ -103,7 +103,7 @@ impl State {
         let body = Body {
             id: player,
             position,
-            bounds: Aabb::of_entity(position, width, height),
+            bounds: Aabb::of_entity(position.into(), width, height),
             solid: !self.climbable_block(world, position),
             moves: false,
             carries: !self.entities.riding.riders(player).is_empty(),

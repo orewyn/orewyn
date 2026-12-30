@@ -1,5 +1,7 @@
 //! The lists as the management protocol reads and changes them.
 
+use std::time::SystemTime;
+
 use std::collections::BTreeMap;
 use std::net::IpAddr;
 
@@ -31,13 +33,16 @@ impl Lists {
     }
 
     /// The bans that have not run out.
-    pub(super) fn bans(&self) -> impl Iterator<Item = BanRecord> + '_ {
-        let active = self.banned.values().filter(|b| b.entry.active());
+    pub(super) fn bans(&self, now: SystemTime) -> impl Iterator<Item = BanRecord> + '_ {
+        let active = self.banned.values().filter(move |b| b.entry.active(now));
         active.map(Ban::record)
     }
 
-    pub(super) fn ip_bans(&self) -> impl Iterator<Item = IpBanRecord> + '_ {
-        let active = self.banned_ips.iter().filter(|(_, b)| b.entry.active());
+    pub(super) fn ip_bans(&self, now: SystemTime) -> impl Iterator<Item = IpBanRecord> + '_ {
+        let active = self
+            .banned_ips
+            .iter()
+            .filter(move |(_, b)| b.entry.active(now));
         active.map(|(ip, b)| b.record(*ip))
     }
 }
@@ -111,23 +116,25 @@ impl Access {
 
     /// Calls on the banned players.
     pub fn edit_bans(&self, call: ListCall<BanRecord, Uuid>) -> Vec<BanRecord> {
+        let now = self.clock.wall();
         let change = |l: &mut Lists, call| {
             apply(&mut l.banned, call, |b: BanRecord| {
-                (b.player.id, Ban::from_record(b))
+                (b.player.id, Ban::from_record(b, now))
             });
         };
-        let read = |l: &Lists| by_name(l.bans(), |b| &b.player.name);
+        let read = |l: &Lists| by_name(l.bans(now), |b| &b.player.name);
         self.edit(call, change, read)
     }
 
     /// Calls on the banned addresses.
     pub fn edit_ip_bans(&self, call: ListCall<IpBanRecord, IpAddr>) -> Vec<IpBanRecord> {
+        let now = self.clock.wall();
         let change = |l: &mut Lists, call| {
             apply(&mut l.banned_ips, call, |b: IpBanRecord| {
-                (b.ip, IpBan::from_record(b))
+                (b.ip, IpBan::from_record(b, now))
             });
         };
-        self.edit(call, change, |l| l.ip_bans().collect())
+        self.edit(call, change, |l| l.ip_bans(now).collect())
     }
 
     /// The player of a name or an ID, if a list knows them.

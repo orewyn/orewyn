@@ -41,7 +41,7 @@ impl State {
                 let body = || placed_box(p, self.hanging_size(p));
                 let stand = matches!(&p.body, PlacedBody::Stand(s) if breakable(p, s, false));
                 (p.hangs().is_some() || stand)
-                    && impact(blast, chunks, physics, p.position, 0.0, body()).is_some()
+                    && impact(blast, chunks, physics, p.position.into(), 0.0, body()).is_some()
             })
             .collect();
         for placed in reached {

@@ -2,6 +2,7 @@
 //! and reads its answer. What only reads how the plugin is does not queue, so that no tick
 //! waits behind a handler for it.
 
+use orewyn_model::clock::{Clock as _, SystemClock};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -13,7 +14,6 @@ use super::seat::Seat;
 use crate::kernel::claims::{Lent, Level};
 use crate::kernel::plugin::{PluginFault, TrapSignal};
 use crate::kernel::reload::{Code, Prepared};
-use crate::kernel::replay::clock;
 
 /// An answer of the wrong kind, which [`deliver`] never gives.
 fn wrong() -> String {
@@ -34,7 +34,7 @@ impl PluginSlot {
         if limit.is_some() && self.lane.stalled() {
             return Posted::Late;
         }
-        let until = limit.map(|limit| clock::now() + limit);
+        let until = limit.map(|limit| SystemClock.now() + limit);
         let seat = Arc::clone(&self.seat);
         Posted::Waits(self.lane.post(threads, move || work(&seat)), until)
     }

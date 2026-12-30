@@ -78,11 +78,7 @@ impl State {
                     uuid: *uuid,
                     world: self.members.get(&entity)?.clone(),
                     position: self.activity.positions.get(&entity).copied()?,
-                    mode: self
-                        .worlds
-                        .client_of(entity)
-                        .map(|c| c.mode)
-                        .unwrap_or_default(),
+                    mode: self.worlds.with_row(entity, |c| c.mode).unwrap_or_default(),
                     body: self.bodies.get(&entity).copied().unwrap_or_default(),
                 })
             })

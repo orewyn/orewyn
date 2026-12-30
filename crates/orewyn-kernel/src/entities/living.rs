@@ -42,7 +42,7 @@ pub fn walker(name: &str, position: [f64; 3]) -> Option<Mover> {
         step,
         jump,
     };
-    let mut body = Mover::at(build, position);
+    let mut body = Mover::at(build, position.into());
     body.swim = swim_of(name);
     body.drifts = SQUIDS.contains(&name);
     body.strides = LAVA_WALKERS.contains(&name);
@@ -95,8 +95,8 @@ impl Walk<'_> {
         // The next tick heeds the change anew.
         body.drive = self.chosen.or(body.drive);
         // A blaze, a chicken and a parrot flap as they fall, as vanilla does.
-        if self.flaps && !body.on_ground && body.velocity[1] < 0.0 {
-            body.velocity[1] *= 0.6;
+        if self.flaps && !body.on_ground && body.velocity.y < 0.0 {
+            body.velocity.y *= 0.6;
         }
     }
 }
@@ -138,7 +138,7 @@ impl State {
         let physics = chunks.providers.physics.clone()?;
         let mut body = Mover::clone(e.living.as_deref()?);
         // What others changed since the last tick: a move, a push.
-        (body.pos, body.velocity) = (e.position, e.velocity);
+        (body.pos, body.velocity) = (e.position.into(), e.velocity.into());
         [body.yaw, body.pitch] = e.rotation;
         body.effects = move_effects(&e.wounds.effects);
         body.no_gravity = e.no_gravity();
@@ -176,7 +176,7 @@ impl State {
         };
         let [from_x, from, from_z] = e.position;
         let walked = e.on_ground && body.on_ground;
-        (e.position, e.velocity) = (body.pos, body.velocity);
+        (e.position, e.velocity) = (body.pos.into(), body.velocity.into());
         e.on_ground = body.on_ground;
         let drop = from - e.position[1];
         if let Some(clings) = body.clings {

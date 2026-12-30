@@ -89,7 +89,7 @@ impl State {
             planned.entity = self.stand_of_item(player, (used.hand, hotbar), planned.entity);
         }
         if let Some((block, face)) = planned.entity.hangs() {
-            let at = (block, face);
+            let at = (block.into(), face);
             let asked = self.ask_plugins(PLACE_HANGING, |st| {
                 st.asking_hang(player, *used, hotbar, (item, creative), at)
             });
@@ -170,14 +170,14 @@ impl State {
         let pick = usize::try_from(random.next_below(count)).unwrap_or_default();
         Ok(best.get(pick).map(|kind| {
             let body = PlacedBody::Painting {
-                block,
+                block: block.into(),
                 facing: face,
                 variant: kind.name.to_string(),
             };
             let size = [kind.width, kind.height];
-            let at = hanging_middle(block, face, size);
+            let at = hanging_middle(block.into(), face, size);
             let cells = geometry::cells(block, face, size);
-            hanging(body, cells, at, face, "painting", random)
+            hanging(body, cells, at.into(), face, "painting", random)
         }))
     }
 }
@@ -205,7 +205,8 @@ fn taken(
                 }
                 _ => ([1, 1], false),
             };
-            (facing == face || painting && is_painting).then(|| geometry::cells(at, facing, size))
+            (facing == face || painting && is_painting)
+                .then(|| geometry::cells(at.into(), facing, size))
         })
         .flatten()
         .collect()
@@ -231,7 +232,7 @@ fn hanging(
 ) -> Planned {
     let entity = SavedPlaced {
         uuid: uuid(random),
-        position,
+        position: position.into(),
         rotation: hanging_rotation(face),
         body,
         nbt: Vec::new(),

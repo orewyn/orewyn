@@ -35,7 +35,7 @@ pub(crate) struct LiveState {
     pub(crate) hives: BTreeSet<Pos>,
     /// The places of the monster spawners, with the ticks that each has left once one has
     /// counted.
-    pub(crate) spawners: BTreeMap<Pos, Option<crate::kernel::spawners::Counted>>,
+    pub(crate) spawners: BTreeMap<Pos, crate::kernel::spawners::Spawner>,
     /// The end gateways, with their age and their cooldown.
     pub(crate) gateways: BTreeMap<Pos, crate::kernel::portals::Gate>,
     /// The end gateways that were placed since the last tick, which are taken up then.

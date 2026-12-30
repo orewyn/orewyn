@@ -21,7 +21,7 @@ impl State {
         let state = BlockView::state(chunks, at)?;
         let owner = chunks.ticks.claimed.owner(state, BlockHook::Dispense)?;
         let ask = Ask::Dispense {
-            at: packed::block(at),
+            at: packed::block(at.into()),
             facing,
             item: item.to_owned(),
         };

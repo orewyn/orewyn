@@ -9,7 +9,7 @@ impl Step<'_> {
     /// `aiStep` of the Wither, before it moves.
     pub(super) fn damp(&mut self) {
         if self.body.aloft == Aloft::Damps {
-            self.body.velocity[1] *= 0.6;
+            self.body.velocity.y *= 0.6;
         }
     }
 
@@ -38,15 +38,17 @@ impl Step<'_> {
             f64::from(0.91_f32)
         };
         self.push(speed, input);
-        self.shift(self.body.velocity);
-        self.body.velocity = self.body.velocity.map(|v| v * drag);
+        self.shift(self.body.velocity.into());
+        self.body.velocity = <[f64; 3]>::from(self.body.velocity)
+            .map(|v| v * drag)
+            .into();
     }
 
     /// The tick of a body with no physics, as the vex and as `aiStep` of the ender dragon.
     pub(super) fn ghost(&mut self, speed: f32, drag: [f64; 3], input: [f32; 2]) {
         self.push(speed, input);
-        self.body.pos = add(self.body.pos, self.body.velocity);
-        self.body.velocity = times(self.body.velocity, drag);
+        self.body.pos = add(self.body.pos.into(), self.body.velocity.into()).into();
+        self.body.velocity = times(self.body.velocity.into(), drag).into();
         (self.body.on_ground, self.body.wall) = (false, false);
         self.body.support = None;
         self.body.fall = 0.0;

@@ -1,6 +1,7 @@
 //! Whether what hangs still does, as vanilla looks every 100 ticks: its box is free of blocks
 //! and the blocks behind it hold it. What does not drops, unless a plugin keeps it.
 
+use orewyn_shared::world::BlockPos;
 use orewyn_shared::world::SavedPlaced;
 use orewyn_shared::world::physics::Physics;
 
@@ -31,7 +32,7 @@ impl State {
             };
             for chunk in chunks.placed_chunks() {
                 for placed in chunk.placed.iter().flatten() {
-                    let Some(([x, _, z], _)) = placed.hangs() else {
+                    let Some((BlockPos { x, z, .. }, _)) = placed.hangs() else {
                         continue;
                     };
                     // Each at its own tick, so that a wall of frames does not look at once.
@@ -80,7 +81,7 @@ fn survives(
     };
     let body = placed_box(placed, size).shrunk(TOUCH);
     physics.is_free(&Blocks(chunks), body)
-        && geometry::cells(block, face, size)
+        && geometry::cells(block.into(), face, size)
             .into_iter()
             .all(|cell| geometry::supports(chunks, cell, face) != Some(false))
 }

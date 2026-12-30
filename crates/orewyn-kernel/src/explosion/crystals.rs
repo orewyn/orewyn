@@ -18,7 +18,7 @@ impl State {
             .crystals(world)
             .filter(|c| {
                 let body = Aabb::of_entity(c.position, SIZE, SIZE);
-                impact(blast, chunks, physics, c.position, 0.0, body).is_some()
+                impact(blast, chunks, physics, c.position.into(), 0.0, body).is_some()
             })
             .collect();
         for crystal in reached {

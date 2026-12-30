@@ -35,7 +35,13 @@ struct Islands;
 impl Islands {}
 
 /// Puts `name` at `(x, y, z)` if this chunk holds it, and raises the heightmaps to it.
-fn place(chunk: &mut Chunk, heights: &mut [u16; 256], name: &str, x: i32, y: i32) -> Result<(), String> {
+fn place(
+    chunk: &mut Chunk,
+    heights: &mut [u16; 256],
+    name: &str,
+    x: i32,
+    y: i32,
+) -> Result<(), String> {
     if (x >> 4, 0) != (chunk.pos.x, chunk.pos.z) {
         return Ok(());
     }
@@ -66,7 +72,13 @@ impl Islands {
         let mut chunk = decode_chunk(&chunk).map_err(|e| e.to_string())?;
         let mut heights = [0; 256];
         if chunk.dimension.sky_light {
-            place(&mut chunk, &mut heights, "minecraft:grass_block[snowy=false]", 0, Y)?;
+            place(
+                &mut chunk,
+                &mut heights,
+                "minecraft:grass_block[snowy=false]",
+                0,
+                Y,
+            )?;
             let chest = "minecraft:chest[facing=east,type=single,waterlogged=false]";
             place(&mut chunk, &mut heights, chest, 1, Y)?;
             if (chunk.pos.x, chunk.pos.z) == (0, 0) {
@@ -94,6 +106,6 @@ impl Islands {
     }
 
     fn spawn(&mut self, _world: WorldHandle, _about: Vec<u8>) -> Result<Vec<u8>, String> {
-        Ok(encode_spawn(Some((0, Y + 1, 0))))
+        Ok(encode_spawn(Some(BlockPos::new(0, Y + 1, 0))))
     }
 }

@@ -1,7 +1,7 @@
 //! The deadline of one call into a copy.
 
+use orewyn_model::clock::{Clock as _, SystemClock};
 use std::sync::Arc;
-use std::time::Instant;
 
 use wasmtime::Store;
 
@@ -27,13 +27,7 @@ pub(crate) fn arm(
     let soft = millis(shared.limits.soft_deadline);
     let data = store.data_mut();
     data.overrun = false;
-    #[allow(
-        clippy::disallowed_methods,
-        reason = "bounds a wait for a cached value, which decides no output"
-    )]
-    {
-        data.started = Instant::now();
-    }
+    data.started = SystemClock.now();
     let claims = EndClaims(Arc::clone(&data.shared.cache), data.holder);
     store.set_epoch_deadline(soft);
     let spans = EndSpans(store.data().spans.clone());

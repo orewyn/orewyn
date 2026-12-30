@@ -24,8 +24,8 @@ fn cube([x, y, z]: [f64; 3], size: [f64; 3]) -> Aabb {
     let [dx, dy, dz] = size;
     let [x, y, z] = min;
     Aabb {
-        min,
-        max: [x + dx / 16.0, y + dy / 16.0, z + dz / 16.0],
+        min: min.into(),
+        max: [x + dx / 16.0, y + dy / 16.0, z + dz / 16.0].into(),
     }
 }
 
