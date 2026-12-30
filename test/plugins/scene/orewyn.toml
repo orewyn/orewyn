@@ -1,0 +1,14 @@
+# Arranges the scenes of tests on public calls, so that no test needs a built-in command.
+[[plugin]]
+id = "test:scene"
+version = "0.0.1"
+
+[plugin.permissions]
+request = [
+    "host:blocks/read",
+    "host:blocks/write",
+    "host:display/write",
+    "host:inventory/write",
+    "host:log/write",
+    "host:worlds/read",
+]
