@@ -105,7 +105,7 @@ pub trait ClaimedBlocks {
         strike: &Strike,
     ) -> Result<StrikeOutcome, PluginFault>;
 
-    /// Calls `bone-meal` or `grow-tree` of a claimed block; whether the block took it.
+    /// Calls `bone-meal`, `grow-tree` or `lightning-strike` of a claimed block; whether the block took it.
     ///
     /// # Errors
     ///

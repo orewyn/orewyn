@@ -58,7 +58,7 @@ pub enum Ask {
     HeldEnds(Vec<HeldCall>),
     /// Bone meal reaches a claimed block, or a plugin asks for its tree.
     Grow {
-        /// `bone-meal` or `grow-tree`.
+        /// `bone-meal`, `grow-tree` or `lightning-strike`.
         hook: BlockHook,
         /// Where the block is.
         at: u64,

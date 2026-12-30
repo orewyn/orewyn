@@ -12,6 +12,7 @@ mod late;
 mod moving;
 mod sources;
 mod stations;
+mod timing;
 
 use crate::common::clock::count_ticks;
 use std::sync::Arc;

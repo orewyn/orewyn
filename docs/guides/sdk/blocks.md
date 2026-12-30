@@ -97,6 +97,7 @@ A call holds at most 256 starts of one hook. When more wait, the host calls agai
 | `dispense` | `#[orewyn::dispensed]`, returns `Option<DispenseCost>` ([dispensers](#dispensers)) | `facing: u8, item: &str` |
 | `compost` | `#[orewyn::composted]`, returns `true` if the item went in ([composters](#composters)) | `item: &str` |
 | `projectile-hit` | `#[orewyn::struck]`, returns `StrikeOutcome` ([projectiles](#projectiles)) | `strike: &Strike` |
+| `lightning-strike` | `#[orewyn::lightning_struck]`, returns `true` to take the strike ([lightning](#lightning)) | |
 | `build` | `#[orewyn::built]`, returns `true` to take the head ([mobs of blocks](#build-a-mob-from-blocks)) | `head: BlockState, player: Option<PlayerHandle>` |
 
 The hooks `smelt`, `brew`, `enchant`, `smith`, `forge`, `grind`, `weave`, `chart`, `beacon` and `conduit` are the [station blocks](#station-blocks). `loot` is for [containers with a loot table](#containers-with-a-loot-table).
@@ -122,6 +123,23 @@ Set blocks and play effects with `level`. Return what only the core can do:
 | `Break` | breaks the block, with the loot of a block that the projectile broke |
 | `Rang` | counts `bell_ring` for the player who shot |
 | `Signal(1..=15)` | counts `target_hit` for the player who shot, with the advancements of that signal |
+
+### Lightning
+
+A block that claims `lightning-strike` hears that a bolt came down on it. The plugin can change the block and the blocks around it with `level`. Return `true` to take the strike: the core then cleans no copper for it. Return `false` to keep the cleaning of the core. The core still lights fire and powers and sparks a lightning rod ([ADR-3411](../../adr/ADR-3411-plugins-claim-lightning-strikes.md)).
+
+```rust,ignore
+#[orewyn::lightning_struck]
+fn cleaned(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> bool {
+    let cleaned = ctx.block_state("minecraft:copper_block");
+    if let Err(e) = cleaned.and_then(|s| level.set(at, s)) {
+        ctx.warn(format!("could not clean: {e}"));
+    }
+    true
+}
+```
+
+The event `orewyn:world/lightning-strike` comes before the bolt, and a cancel of it leaves no bolt at all.
 
 A block that claims `grow-tree` answers `ctx.grow_tree` of any plugin in place of the core ([ADR-3159](../../adr/ADR-3159-grow-tree-is-a-hook-and-growth-answers.md)). Grow the tree yourself, and return `true` if something grew. The claim is apart from `bone-meal`, so claim both on a sapling that your plugin grows.
 

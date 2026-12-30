@@ -56,6 +56,13 @@ macro_rules! __export_blocks {
             ) -> Result<bool, $crate::__private::String> {
                 $crate::rt::blocks::grow_tree(target, seed, at)
             }
+            fn lightning_strike(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                at: u64,
+            ) -> Result<bool, $crate::__private::String> {
+                $crate::rt::blocks::lightning_strike(target, seed, at)
+            }
             fn build(
                 target: $crate::world::host::types::handles::WorldHandle,
                 seed: u64,
