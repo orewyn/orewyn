@@ -1,6 +1,7 @@
 //! Using the held item for what its provider knows: buckets, bone meal, flint and steel.
 
-use crate::model::{BlockDeed, Face, GameMode, Hand, UseItem};
+use crate::model::item::ItemStack;
+use crate::model::{BlockDeed, Face, GameMode, Hand, UseItem, UseOnBlock};
 use orewyn_shared::world::behaviour::{Held, ItemUse, Pos, Used};
 use orewyn_shared::world::ticks::{Reaction, TickRandom};
 
@@ -57,6 +58,22 @@ impl State {
         self.equip_held(player, used.hand, hotbar);
         self.start_eating(player, used.hand);
         Ok(())
+    }
+
+    /// The items that the kernel itself uses on a block. Returns whether it was one of them.
+    pub(super) fn use_item_on_block(
+        &mut self,
+        player: EntityId,
+        used: &UseOnBlock,
+        hotbar: u8,
+        held: &ItemStack,
+        creative: bool,
+    ) -> Result<bool, String> {
+        Ok(self.click_with_debug_stick(player, used, hotbar, held)
+            || self.cart_from_hand(player, used, hotbar, held, creative)
+            || self.egg_on_block(player, used, hotbar, held, creative)?
+            || self.light_on_block(player, used, hotbar, held, creative)
+            || self.bind_compass(player, used.block, hotbar, held, creative))
     }
 
     pub(super) fn use_random(&self, seed: i64, eyes: [f64; 3]) -> TickRandom {

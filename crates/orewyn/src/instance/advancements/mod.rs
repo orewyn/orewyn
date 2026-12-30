@@ -21,11 +21,12 @@ use orewyn_shared::world::BiomeRegistry;
 use uuid::Uuid;
 
 use crate::config::Config;
+use crate::instance::prepared;
 use crate::model::item::ItemData;
 use crate::model::{AdvancementBook, Advancements, ListedAdvancement, PlayerAdvancements};
 use crate::plugin::{Part, Parts};
 use crate::vanilla::progress::Progress;
-use crate::vanilla::progress::catalogue::Source;
+use crate::vanilla::progress::catalogue::{Files, Source};
 use crate::version::VERSION_NAME;
 pub(in crate::instance) use files::AdvancementFiles;
 use player::Player;
@@ -171,17 +172,20 @@ fn source(
     config: &Config,
     items: &Arc<ItemData>,
     content: &orewyn_datapack::Content,
-) -> Result<Source, crate::vanilla::progress::Error> {
+) -> anyhow::Result<Source> {
     let parts = Parts::of(&config.plugins.toggles).unwrap_or_default();
-    let source = Source::load(&config.data_dir.join(VERSION_NAME), &content.tags);
-    source.map(|s| {
+    let files = prepared::keep(&config.data_dir, &prepared::ADVANCEMENTS, || {
+        Ok(Files::read(&config.data_dir.join(VERSION_NAME))?)
+    })?;
+    let source = Source::new(files, &content.tags);
+    Ok(source.map(|s| {
         let s = if parts.on(Part::Advancements) {
             s
         } else {
             s.without_vanilla()
         };
         packs::over(s, items, &content.advancements)
-    })
+    })?)
 }
 
 fn load(
@@ -193,7 +197,7 @@ fn load(
     clock: Arc<dyn Clock>,
 ) -> Option<Vanilla> {
     let source = source(config, items, content);
-    let book = match source.and_then(|s| book::Book::new(s, Arc::clone(items))) {
+    let book = match source.and_then(|s| Ok(book::Book::new(s, Arc::clone(items))?)) {
         Ok(book) => book,
         Err(e) => {
             tracing::warn!(exception.message = %e, "no advancements");
