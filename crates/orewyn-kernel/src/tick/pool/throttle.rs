@@ -1,6 +1,7 @@
 //! How many generation and lighting steps run at once: fewer while ticks are late, so that the
 //! tick has cores, and more again while they are on time
-//! ([ADR-3309](../../../../../docs/adr/ADR-3309-late-ticks-run-fewer-chunk-steps-at-once.md)).
+//! ([ADR-3309](../../../../../docs/adr/ADR-3309-late-ticks-run-fewer-chunk-steps-at-once.md),
+//! [ADR-3310](../../../../../docs/adr/ADR-3310-five-ticks-on-time-let-one-more-chunk-step-run.md)).
 //!
 //! No thread waits for its turn: over the limit a step is put aside, and a step that ends or a
 //! limit that rises starts it. Reads of stored chunks do not come here.
@@ -11,7 +12,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use super::Pool;
 
 /// Ticks on time in a row that let one more step run.
-const RECOVERY: u32 = 2;
+const RECOVERY: u32 = 5;
 
 type Step = Box<dyn FnOnce() + Send>;
 
