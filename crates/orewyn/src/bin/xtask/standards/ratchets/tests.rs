@@ -25,7 +25,7 @@ fn only_code_counts_in_the_folder_of_its_crate() {
         ("crates/a/src/generated/x.rs", "unsafe fn g() {}"),
     ]);
     let pins = "[unsafe]\n\"crates/a\" = 3\n[allow]\n\"crates/a\" = 2\n\
-                [dropped-errors]\n\"crates/a\" = 1\n\"test/fuzz\" = 1\n";
+                [dropped-errors]\n\"crates/a\" = 1\n\"test/fuzz\" = 1\n[builtin-commands]\n";
     assert_eq!(problems(&found, pins), Vec::<String>::new());
 }
 
@@ -38,12 +38,13 @@ fn a_count_above_or_below_its_pin_fails() {
         [
             "ratchets.toml: there is no ratchet [gone]: remove it",
             "ratchets.toml: [allow] \"crates/a\" has 0, below its pin of 1: remove its line",
+            "ratchets.toml: add the table [builtin-commands]",
             "ratchets.toml: add the table [dropped-errors]",
             "ratchets.toml: [unsafe] \"crates/a\" has 1, above its pin of 0: remove the new ones",
             "ratchets.toml: [unsafe] \"crates/b\" has 0, below its pin of 2: remove its line",
         ]
     );
-    let lower = "[unsafe]\n\"crates/a\" = 2\n[allow]\n[dropped-errors]\n";
+    let lower = "[unsafe]\n\"crates/a\" = 2\n[allow]\n[dropped-errors]\n[builtin-commands]\n";
     assert_eq!(
         problems(&found, lower),
         ["ratchets.toml: [unsafe] \"crates/a\" has 1, below its pin of 2: lower the pin to 1"]
@@ -94,7 +95,7 @@ fn pins_may_rise_to_what_the_code_of_main_has() {
         };
         write(
             FILE,
-            &format!("[unsafe]\n{folder}[allow]\n[dropped-errors]\n"),
+            &format!("[unsafe]\n{folder}[allow]\n[dropped-errors]\n[builtin-commands]\n"),
         );
     };
     let problems = |code: &str| {
@@ -120,4 +121,17 @@ fn pins_may_rise_to_what_the_code_of_main_has() {
         problems("unsafe fn f() {} unsafe fn g() {}"),
         ["ratchets.toml: the pins of [unsafe] add up to 2, and to 1 on main: a pin never rises"]
     );
+}
+
+#[test]
+fn a_built_in_command_counts_in_tests_alone() {
+    let lines = "const A: [&str; 3] = [\"give Ann stick\", \"version\", \"list of kits\"];\n\
+                 fn t() { i.command(\"/time set day\"); i.command(&format!(\"list {x}\")); \
+                 i.command(\"scene give Ann 1 stick\"); e.expect(\"test config\"); }";
+    let found = found(&[
+        ("crates/a/tests/it/main.rs", lines),
+        ("crates/a/src/lib.rs", lines),
+    ]);
+    let pins = "[unsafe]\n[allow]\n[dropped-errors]\n[builtin-commands]\n\"crates/a\" = 3\n";
+    assert_eq!(problems(&found, pins), Vec::<String>::new());
 }
