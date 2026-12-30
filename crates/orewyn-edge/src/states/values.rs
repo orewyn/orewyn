@@ -215,8 +215,8 @@ fn optional(number: Option<i32>) -> EntityDataValue {
     }
 }
 
-/// The entity that a beam reaches or a bobber hangs on. A beam takes its ID itself, a bobber
-/// the ID plus 1, and both 0 for none.
+/// The entity that a beam or a head reaches or a bobber hangs on. A beam and a head take its
+/// ID itself, a bobber the ID plus 1, and all 0 for none.
 fn entity(ctx: &EdgeContext, value: &MetadataValue, at: Option<Hooked>) -> EntityDataValue {
     let plus_one = hooked_id(ctx, at);
     let id = match value {
