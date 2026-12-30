@@ -97,6 +97,25 @@ async fn remove_objective(io: &mut Io<marker::Play>, objective: &str) -> Result<
 }
 
 impl Board {
+    /// Takes away the sidebar, the teams and the objectives that the client has.
+    pub(crate) async fn clear(&mut self, io: &mut Io<marker::Play>) -> Result<(), EdgeError> {
+        self.clear_sidebar(io).await?;
+        let teams = self.teams.keys().chain(self.instance_teams.keys());
+        let teams: BTreeSet<_> = teams.cloned().collect();
+        for team in teams {
+            self.remove_team(io, &team).await?;
+        }
+        let slots: Vec<_> = self.scores.keys().copied().collect();
+        for slot in slots {
+            self.clear_scores(io, slot).await?;
+        }
+        for objective in std::mem::take(&mut self.shared).into_values() {
+            remove_objective(io, &objective).await?;
+        }
+        *self = Self::default();
+        Ok(())
+    }
+
     /// Runs one change to the scoreboard.
     pub(crate) async fn run(
         &mut self,

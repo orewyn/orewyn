@@ -42,7 +42,7 @@ pub(super) fn identifier(id: &str) -> Result<Identifier, EdgeError> {
     Identifier::new(id).map_err(|e| setup(&e))
 }
 
-fn spawn_info(
+pub(super) fn spawn_info(
     ctx: &EdgeContext,
     world: &WorldInfo,
     died: Option<&BlockPlace>,

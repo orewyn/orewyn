@@ -80,6 +80,15 @@ impl MenuView {
         .await
     }
 
+    /// Closes whatever menu is open.
+    pub(crate) async fn shut(&mut self, io: &mut Io<marker::Play>) -> Result<(), EdgeError> {
+        self.open = None;
+        io.send(&ContainerClose {
+            container_id: VarInt(self.container),
+        })
+        .await
+    }
+
     /// The client's screen is gone without a packet, as after a respawn.
     pub(crate) fn forget(&mut self) -> Option<MenuId> {
         self.open.take().map(|o| o.id)

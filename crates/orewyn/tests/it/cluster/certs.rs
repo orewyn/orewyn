@@ -42,3 +42,23 @@ fn the_certs_command_makes_a_ca_and_instances() {
     assert!(!certs(&[at, "--game", "Game_3"]), "bad name");
     assert!(!certs(&["--game", "game-3"]), "no folder");
 }
+
+#[test]
+fn the_certs_command_revokes_one_instance() {
+    let dir = tempfile::tempdir().unwrap();
+    let at = dir.path().to_str().unwrap();
+    assert!(!certs(&[at, "--revoke", "game-1"]), "no CA");
+    assert!(
+        !dir.path().join("ca.pem").exists(),
+        "a revocation makes no CA"
+    );
+    assert!(certs(&[at, "--game", "game-1"]));
+    assert!(!certs(&[at, "--revoke", "game-2"]), "no such instance");
+    assert!(certs(&[at, "--revoke", "game-1"]));
+    assert!(dir.path().join("crl.pem").exists());
+    assert!(!dir.path().join("game-1.key").exists(), "set aside");
+    // A new certificate for the name, also in the run that revokes.
+    assert!(certs(&[at, "--game", "game-1"]));
+    assert!(certs(&[at, "--revoke", "game-1", "--game", "game-1"]));
+    Identity::load(dir.path(), &"game-1".parse().unwrap()).unwrap();
+}

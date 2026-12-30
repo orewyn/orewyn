@@ -31,7 +31,7 @@ Each row says what the model requires and what checks it. A check named `x.rs` w
 | A reader of a shared crash report | Nothing; reads the report and its replay | Secrets and player addresses | `crash.rs` |
 | The supply chain | A crate, a toolchain, a downloaded jar | A dependency with a known advisory, an unknown registry or a wrong checksum | [Dependencies](#dependencies): `cargo deny` |
 
-Trusted: the admin, the config file, the database server not to attack the host ([ADR-2701](../adr/ADR-2701-a-relay-bounds-what-a-database-server-sends.md)), the operating system user of the instance, and a native plugin that the admin compiled in ([operations](operations.md#security)). A certificate of the cluster is trusted until it expires: there is no allow list and no revocation ([clusters](../guides/clusters.md)).
+Trusted: the admin, the config file, the database server not to attack the host ([ADR-2701](../adr/ADR-2701-a-relay-bounds-what-a-database-server-sends.md)), the operating system user of the instance, and a native plugin that the admin compiled in ([operations](operations.md#security)). A certificate of the cluster is trusted until it expires or the CA revokes it on the instance that checks it: there is no allow list ([clusters](../guides/clusters.md)).
 
 ### Known gaps
 
@@ -190,7 +190,8 @@ The messages of [ADR-0291](../adr/ADR-0291-messages-on-the-link.md) and the sign
 - **test** (`orewyn::net::link`): a token's payload is at most 16 KiB. **review**: an instance remembers at most 100,000 accepted tokens for all its links, and a full memory refuses new ones; only a signed token takes a place.
 - **test** (`crates/orewyn-net/tests/it/link/certificates.rs`): an expired certificate opens no link, whether the listener or the dialer shows it.
 - **test** (`crates/orewyn-net/tests/it/link/ca.rs`, [ADR-3274](../adr/ADR-3274-a-cluster-ca-counts-only-within-its-dates.md)): a side whose `ca.pem` is expired or not yet valid opens no link, and no instance certificate is issued under it or past its end.
-- **test** (`crates/orewyn-net/tests/it/link/limbo.rs`): the certificate verification of a link refuses every [x509-limbo](testing.md#published-test-vectors) chain that must be refused, except the cases that `link/limbo/skips.rs` lists with their reason. A link reads no revocation lists.
+- **test** (`crates/orewyn-net/tests/it/link/revocation.rs`, `crates/orewyn/tests/it/cluster/revocation.rs`, [ADR-3275](../adr/ADR-3275-a-cluster-revocation-list.md)): a revoked certificate opens no link from either side, and an open link to it ends. A `crl.pem` that the CA did not sign, or that cannot be read, stops the start and takes nothing back from a running instance.
+- **test** (`crates/orewyn-net/tests/it/link/limbo.rs`): the certificate verification of a link refuses every [x509-limbo](testing.md#published-test-vectors) chain that must be refused, except the cases that `link/limbo/skips.rs` lists with their reason. A link reads no other revocation list than that of its own CA.
 - **test** (`orewyn::net::link`): a message is at most 8 MiB, refused by its length prefix, from a peer that showed a certificate of the cluster. It is read to a depth of 64.
 - **test** (`players/tests.rs`): a player of a proxy may have 32 MiB waiting, then is dropped. A game instance holds at most 256 logins and status requests of one link.
 - **test** (`crates/orewyn-net/tests/it/link/places.rs`): a link listener holds at most 16 connections in the handshake, at most 4 of them from one address (an IPv6 `/64` is one address, [ADR-0614](../adr/ADR-0614-one-address-has-a-share-of-the-link-handshakes.md)). A connection over the share is closed.
@@ -199,6 +200,15 @@ The messages of [ADR-0291](../adr/ADR-0291-messages-on-the-link.md) and the sign
 - **test** (`protocol/tests.rs`, fuzz target `link_messages`): no message makes the reader panic. A token is read by `token::parse` (fuzz target `link_reader`), and its payload only after the signature fits.
 - **review**: there is no key for this; a game instance listens on loopback by default.
 - **review**: a log line names a player's UUID at most, and a message is never logged. A refused identity is logged with the proxy's name and the reason, as `warn` once for each link and as `debug` after that.
+
+The revocation list `crl.pem` ([ADR-3275](../adr/ADR-3275-a-cluster-revocation-list.md)) is a file reader. The [six questions](#before-you-merge-a-change):
+
+1. **Input.** A file in the certificates folder, which the admin writes. Its bytes are parsed only after a size check, and used only if the CA signed them (fuzz target `link_reader`).
+2. **Bound.** At most 1 MiB, read every 5 seconds.
+3. **Identity.** The signature of the CA of this instance. No peer sends it.
+4. **Authority.** It only takes certificates away.
+5. **Failure.** At start, a list that cannot be used stops the instance. While it runs, the instance keeps what it holds and logs a warning.
+6. **Secrets.** It holds serial numbers and times, no key. **review**: the warning names the file and the reason, not its contents.
 
 ### The link between a game instance and the service instance
 

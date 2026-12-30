@@ -125,9 +125,11 @@ pub(super) fn incoming(
             return Some(Refused::StaleMove);
         }
         Serverbound::MovePlayerPos(p) => {
+            control.place.at = Some([p.x, p.y, p.z]);
             return moved(ctx, profile, Some([p.x, p.y, p.z]), None, &p.flags);
         }
         Serverbound::MovePlayerPosRot(p) => {
+            control.place.at = Some([p.x, p.y, p.z]);
             let turned = Some([p.y_rot, p.x_rot]);
             return moved(ctx, profile, Some([p.x, p.y, p.z]), turned, &p.flags);
         }

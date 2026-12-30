@@ -16,10 +16,28 @@ orewyn certs cluster-certs --proxy proxy-1 --game game-1 --game game-2 --service
 | `ca.key` | The CA key, which makes new certificates | Nowhere: keep it off the instances |
 | `<name>.pem` | An instance's certificate | That instance |
 | `<name>.key` | Its private key | That instance only |
+| `crl.pem` | The revoked certificates, once [there is one](#revoke-a-certificate) | Every instance |
 
 Run the command again with the same folder to add an instance. It never overwrites a file. Certificates are valid for 365 days, or `--days <n>`; the CA for 10 years. No certificate lasts longer than the CA. Once `ca.pem` has expired, no link opens: delete the whole folder, make a new CA and replace every certificate. Keys are created readable by their owner only (on Windows, restrict the folder yourself). A start warns when other users can read the key of the instance or a `ca.key` beside it.
 
-To replace a certificate before it expires, delete that instance's two files, run the command again, copy the new files and restart the instance. There is no revocation: if a key leaks, delete the whole folder, make a new CA and replace every certificate.
+To replace a certificate before it expires, [revoke it](#revoke-a-certificate): the same steps make the new one. Do not only delete the two files. The command revokes the certificate that is in the folder, so it cannot revoke one whose file is gone, and that one stays valid until it expires.
+
+## Revoke a certificate
+
+If the key of one instance leaks, revoke its certificate. The other instances keep theirs. If you replaced that certificate earlier and deleted its file, make a new CA instead.
+
+1. On the machine that has `ca.key`, revoke the certificate and make a new one:
+
+   ```sh
+   orewyn certs cluster-certs --revoke game-1 --game game-1
+   ```
+
+2. Copy `crl.pem` to the certificates folder of **every** instance. Copy to a temporary name first, then rename, so that no instance reads half a file.
+3. Copy the new `game-1.pem` and `game-1.key` to that instance and restart it. To replace a key that did not leak, do this before step 2, so that its links do not end early.
+
+A running instance reads `crl.pem` every 5 seconds, ends open links to a revoked instance and opens no new one. It needs no restart. An instance that did not get the list still accepts the old certificate.
+
+Keep `crl.pem` on each instance: an instance that starts without it forgets the revocations. A `crl.pem` that cannot be read, or that another CA signed, stops the start. The command keeps the old files as `game-1.revoked-<serial>.pem` and `.key`. If `ca.key` leaks, delete the whole folder, make a new CA and replace every certificate.
 
 ## Start the instances
 
@@ -202,7 +220,7 @@ The proxy needs the vanilla data in `data-dir`, of the same release as the game 
 
 The `roles` of a plugin's manifest decide where it loads: `proxy` on a proxy, `game` (the default) on a game or standalone instance, `service` on the service instance, or more than one. Each instance reads its own `[plugins]` table and plugin folder, so a plugin goes into the folder of every instance that should run it, and needs its permissions approved there. The log says why a plugin is off.
 
-A proxy raises one event of the server: `orewyn:player/login`, before the game instance raises its own. A proxy plugin can refuse the login, or set `instance` to the name in `cluster.games` or `cluster.external` where the player goes:
+A proxy raises two events of the server: `orewyn:player/login`, before the game instance raises its own, and [`orewyn:player/switch`](#move-with-no-loading-screen). At the login a proxy plugin can refuse the login, or set `instance` to the name in `cluster.games` or `cluster.external` where the player goes:
 
 ```rust
 #[orewyn::on("orewyn:player/login")]
@@ -245,7 +263,35 @@ An operator of level 2 moves players to another game instance, by its name in `c
 /instance game-2 Alex
 ```
 
-The console of a game instance takes the second form too. A plugin on a game instance moves a player with `ctx.send_to_instance(player, "game-2")` and the permission `host:clients/manage` ([cookies and transfers](sdk/events.md#cookies-and-transfers)). The connection stays: the client shows its loading screen and enters the new world. The new instance checks the player as at a login, so its bans, whitelist, player limit and plugins hold; a player that it refuses is told why and stays. The new instance gets the cookies that its plugins list, and without a [service instance](#players-across-instances) each instance keeps its own player data, so a player has another inventory on each.
+The console of a game instance takes the second form too. A plugin on a game instance moves a player with `ctx.send_to_instance(player, "game-2")` and the permission `host:clients/manage` ([cookies and transfers](sdk/events.md#cookies-and-transfers)). The connection stays: the client shows its loading screen and enters the new world, unless a proxy plugin [skips the screen](#move-with-no-loading-screen). The new instance checks the player as at a login, so its bans, whitelist, player limit and plugins hold; a player that it refuses is told why and stays. The new instance gets the cookies that its plugins list, and without a [service instance](#players-across-instances) each instance keeps its own player data, so a player has another inventory on each.
+
+### Move with no loading screen
+
+A plugin of the proxy can keep the client in play on a move between two game instances. The player sees the new instance take the place of the old one, which works best when both hold the same world and put the player at the same spot:
+
+```rust
+#[orewyn::on("orewyn:player/switch")]
+fn switch(&mut self, _: &mut Ctx, ev: &PlayerSwitch) -> Decisions<PlayerSwitch> {
+    match ev.to.as_str() {
+        "game-2" => Decisions::new().skip_loading_screen(),
+        _ => Decisions::new(),
+    }
+}
+```
+
+```toml
+[plugin.events."orewyn:player/switch"]
+decide = { loading-screen = ["cancel"] }
+```
+
+`ev.from` and `ev.to` name the instances. Each instance still saves its own player data: with a [service instance](#players-across-instances) the player keeps position and inventory.
+
+The screen shows in spite of `skip_loading_screen` in two cases:
+
+- The registry data differ, so the client lacks entries. `ev.same_registries` is then `false`.
+- The player lands in a world of another dimension type, such as the Nether, with its own sky and height.
+
+`skip_loading_screen_unchecked` skips the screen in those cases too, and needs `checks = ["cancel"]` in `decide`. The client keeps what it has: an entry that it does not know, or chunks of another height, can end its connection. A move to or from an [external instance](#external-instances) always shows the screen.
 
 ## When a game instance is lost
 

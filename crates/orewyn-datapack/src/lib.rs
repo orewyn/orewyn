@@ -23,6 +23,7 @@ mod meta;
 mod pack;
 mod source;
 mod tags;
+mod walk;
 
 use pack::Pack;
 use source::Source;

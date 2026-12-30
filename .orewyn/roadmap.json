@@ -98,7 +98,8 @@
         { "title": "Item entities and experience orbs", "status": "built" },
         { "title": "Water carries dropped items and experience orbs", "status": "built" },
         { "title": "Using an ominous bottle, a debug stick and a chorus fruit", "status": "open" },
-        { "title": "Elytra wear, turtle helmets and totems on mobs", "status": "open" },
+        { "title": "Elytra wear", "status": "built" },
+        { "title": "Turtle helmets and totems on mobs", "status": "open" },
         { "title": "Sweep attacks, mace smashes and spear charges against mobs", "status": "open" },
         { "title": "Leads between entities and shearing gear off mobs", "status": "open" },
         { "title": "Extending maps", "status": "open" },
@@ -207,12 +208,29 @@
       "items": [
         { "title": "Joining through the proxy", "status": "built" },
         { "title": "Switching instances without a reconnect", "status": "built" },
+        {
+          "title": "Switching instances with no loading screen",
+          "status": "built"
+        },
+        {
+          "title": "World changes with no loading screen",
+          "status": "open"
+        },
+        {
+          "title": "External instances with no loading screen",
+          "status": "open"
+        },
+        {
+          "title": "Mixed registry data with no loading screen",
+          "status": "open"
+        },
         { "title": "Paper and vanilla instances behind the proxy", "status": "built" },
         { "title": "Shared player data", "status": "built" },
         { "title": "One player list and chat", "status": "built" },
         { "title": "Draining an instance and rolling upgrades", "status": "built" },
         { "title": "Link certificate checks pass published test cases", "status": "built" },
         { "title": "An expired cluster CA opens no link", "status": "open" },
+        { "title": "Revoke the certificate of one instance", "status": "built" },
         { "title": "Restart guidance for service managers", "status": "open" }
       ]
     },

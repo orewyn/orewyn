@@ -1,14 +1,17 @@
 //! What the kernel asks the edge to do for a player in play, such as messages and the
 //! changes of `host:clients` ([ADR-0089](../../../../docs/adr/ADR-0089-host-clients-and-the-setback-rule.md)).
 
-use crate::model::{Abilities, BlockPlace, GameMode, PlayerCommand, WorldInfo};
+use crate::model::{Abilities, BlockPlace, GameMode, PlayerCommand};
 use crate::protocol::Uuid;
 use crate::protocol::generated::play::clientbound::LowDiskSpaceWarning;
 use crate::protocol::marker;
 
+mod arrive;
 mod difficulty;
 mod leave;
 mod operator_level;
+mod place;
+mod respawn;
 mod screen;
 mod teleport;
 mod tracked;
@@ -19,7 +22,7 @@ use crate::edge::states::chunks::ChunkOut;
 use crate::edge::states::commands;
 use crate::edge::states::dialog::DialogView;
 use crate::edge::states::environment::Environment;
-use crate::edge::states::menu::{MenuView, closed};
+use crate::edge::states::menu::MenuView;
 use crate::edge::states::message_clicks::MessageClicks;
 use crate::edge::states::others::Others;
 use crate::edge::states::plugin_packs::PluginPacks;
@@ -70,6 +73,8 @@ pub(crate) struct Control {
     operator_level: u8,
     /// Where the player last died, which each join and respawn packet says.
     pub(super) last_death: Option<BlockPlace>,
+    /// Where the client is.
+    pub(super) place: place::Place,
 }
 
 impl Control {
@@ -94,62 +99,6 @@ impl Control {
         })
     }
 
-    /// Puts the client in a world. In its own level it keeps its entities.
-    async fn respawn(
-        &mut self,
-        io: &mut Io<marker::Play>,
-        ctx: &EdgeContext,
-        player: Uuid,
-        to: &WorldInfo,
-        new_level: bool,
-    ) -> Result<(), EdgeError> {
-        self.chunks.clear();
-        if new_level {
-            self.chunks.fakes.clear();
-            self.others.forget_npcs(io, &mut self.board).await?;
-            self.others.respawned();
-        }
-        if let Some(menu) = self.menu.forget() {
-            closed(ctx, player, menu);
-        }
-        self.screens.forget();
-        self.dialog.forget();
-        let died = self.last_death.as_ref();
-        world::respawn(io, ctx, to, died, &mut self.teleports).await?;
-        self.screens.resend_own(io).await?;
-        self.environment.respawned(io, new_level).await?;
-        // The respawn packet makes the client a spectator again.
-        if self.mode != GameMode::Spectator {
-            self.game_mode(io, player, self.mode, self.abilities)
-                .await?;
-        }
-        // Vanilla sends the level again after each respawn.
-        self.tell_operator_level(io).await
-    }
-
-    /// A setback or a revival: moves from before it count only once the client confirms.
-    async fn put(
-        &mut self,
-        io: &mut Io<marker::Play>,
-        ctx: &EdgeContext,
-        player: Uuid,
-        command: PlayerCommand,
-    ) -> Result<(), EdgeError> {
-        match command {
-            PlayerCommand::Teleport { position, rotation } => {
-                self.ordered += 1;
-                self.teleport(io, position, rotation).await
-            }
-            PlayerCommand::Revive { world, new_level } => {
-                self.respawn(io, ctx, player, &world, new_level).await?;
-                self.ordered += 1;
-                self.awaiting = Some(self.teleports);
-                Ok(())
-            }
-            _ => Ok(()),
-        }
-    }
-
     /// Runs one command from the kernel. A kick ends the connection.
     #[allow(clippy::too_many_lines, reason = "one arm a command")]
     pub(crate) async fn run(
@@ -159,6 +108,9 @@ impl Control {
         player: Uuid,
         command: PlayerCommand,
     ) -> Result<(), EdgeError> {
+        let Some(command) = self.arriving(io, ctx, player, command).await? else {
+            return Ok(());
+        };
         match command {
             PlayerCommand::Statistics(s) => super::statistics::send(io, ctx, &s).await,
             PlayerCommand::LowDiskSpace => Ok(io.send(&LowDiskSpaceWarning).await?),
