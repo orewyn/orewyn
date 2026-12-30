@@ -5,6 +5,7 @@ mod commands;
 mod late;
 mod long;
 mod refused;
+mod removal;
 
 use crate::common::clock;
 use std::time::{Duration, UNIX_EPOCH};

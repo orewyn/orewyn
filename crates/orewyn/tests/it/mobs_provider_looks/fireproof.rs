@@ -1,11 +1,10 @@
 //! The fire immune types of vanilla in lava, with the health that `test:herd` gives them.
 
-use std::time::Duration;
-
 use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::Other;
 
 use super::{started, value};
+use crate::common::worlds::{no_others_for, others_until};
 use crate::mobs_hurt::{next, spawned};
 
 const TYPES: [&str; 12] = [
@@ -39,8 +38,15 @@ async fn the_fire_immune_types_of_vanilla_do_not_burn_in_lava() {
     let cow = spawned(&seen, "cow")[0];
     // Their chunks are loaded once the mobs are seen. The cow shows that the lava burns.
     instance.command("fill -8 63 6 24 63 12 lava");
-    seen.extend(ann.others_for(Duration::from_secs(3)).await.unwrap());
+    seen.extend(others_until(&mut ann, |got| got.contains(&Other::Damaged(cow))).await);
     assert!(seen.contains(&Other::Damaged(cow)), "{seen:#?}");
+    let immune = TYPES.map(|kind| spawned(&seen, kind)[0]);
+    let harm = |o: &Other| match o {
+        Other::Damaged(id) => immune.contains(id),
+        Other::Removed(ids) => ids.iter().any(|id| immune.contains(id)),
+        _ => false,
+    };
+    seen.extend(no_others_for(&mut ann, 3_000, harm).await);
     let harmed: Vec<_> = TYPES
         .into_iter()
         .filter(|kind| {

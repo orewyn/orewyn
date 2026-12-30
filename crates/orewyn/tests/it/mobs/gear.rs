@@ -12,6 +12,7 @@ use crate::common;
 use crate::mobs_hurt::{config, next, spawned};
 use common::building::{item, joined, rejoined, start, world};
 use common::mobs::removed;
+use common::worlds::no_others_for;
 
 const MAIN_HAND: u8 = 0;
 const HEAD: u8 = 5;
@@ -77,8 +78,9 @@ async fn armour_lowers_the_damage_that_a_mob_takes() {
         ann.attack(cow).await.unwrap();
         seen.extend(next(&mut ann, |s| s.contains(&Other::Damaged(cow))).await);
     }
-    seen.extend(ann.others_in(Duration::from_secs(1)).await.unwrap());
-    assert!(!seen.contains(&Other::Signalled(cow, DIES)), "{seen:#?}");
+    let death = Other::Signalled(cow, DIES);
+    seen.extend(no_others_for(&mut ann, 1_000, |o| *o == death).await);
+    assert!(!seen.contains(&death), "{seen:#?}");
     instance.shutdown().await;
 }
 

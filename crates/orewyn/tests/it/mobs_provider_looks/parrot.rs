@@ -6,6 +6,7 @@ use std::time::Duration;
 use orewyn::tools::testclient::Other;
 
 use super::{at, started};
+use crate::common::worlds::no_others_for;
 use crate::mobs_hurt::{next, spawned};
 
 #[tokio::test]
@@ -24,13 +25,13 @@ async fn a_parrot_sinks_slowly_unhurt_and_flies_by_a_drive_and_along_a_path() {
         clock::since(dropped)
     );
     seen.extend(down);
-    seen.extend(ann.others_for(Duration::from_secs(1)).await.unwrap());
-    let harmed = seen.iter().any(|o| match o {
+    let harm = |o: &Other| match o {
         Other::Damaged(_) => true,
         Other::Removed(ids) => ids.contains(&parrot),
         _ => false,
-    });
-    assert!(!harmed, "{seen:#?}");
+    };
+    seen.extend(no_others_for(&mut ann, 1_000, harm).await);
+    assert!(!seen.iter().any(harm), "{seen:#?}");
 
     // By its drive: up, then south.
     instance.command("give Ann compass");
