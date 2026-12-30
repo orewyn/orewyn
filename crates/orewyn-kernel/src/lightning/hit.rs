@@ -113,9 +113,7 @@ impl State {
     fn thunder_hit(&mut self, world: &str, id: EntityId) -> Option<EntityId> {
         let entity = self.entities.all.get(&id)?;
         if entity.loose.is_some() {
-            self.entity_destroyed(id);
-            self.spill_bundle(id);
-            self.remove_entity(id);
+            self.destroy_loose(id);
             return None;
         }
         let (kind, at) = (entity.kind.info()?.name, entity.position);
