@@ -1,4 +1,5 @@
-//! `/scene` arranges what a test starts from, on public calls only: `block`, `blocks`, `give` and `item`. The tests call it through `common::scene`.
+//! `/scene` arranges what a test starts from, on public calls only: `block`, `blocks`, `give`, `item`
+//! and `put`. The tests call it through `common::scene`.
 #![no_std]
 
 use orewyn::prelude::*;
@@ -25,6 +26,21 @@ impl Scene {
         let world = ctx.world(WORLD)?;
         let state = ctx.block_state(state)?;
         ctx.set_blocks(world, &[(at, state)], true)
+    }
+
+    /// One `item` into a slot of the container at `at`.
+    #[orewyn::command("scene put <at:block_pos> <slot:int(0..53)> <item:item>")]
+    fn put(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        at: BlockPos,
+        slot: i32,
+        item: &str,
+    ) -> Result<(), Error> {
+        let world = ctx.world(WORLD)?;
+        let slot = u8::try_from(slot).unwrap_or(0);
+        ctx.set_container(world, at, &[(slot, Some(Item::new(item)))])
     }
 
     /// Two sets in one command, the first of `states` at `first`, then the second.

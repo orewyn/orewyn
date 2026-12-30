@@ -57,6 +57,8 @@ pub(crate) struct Stock {
     pub(crate) discs: BTreeSet<Pos>,
     /// The item that each composter of the call takes.
     pub(crate) fed: BTreeMap<Pos, ItemStack>,
+    /// Whether the call is a `compost` hook.
+    pub(crate) composting: bool,
     /// What the player of a `build` call may not change.
     pub(crate) keep_out: Option<KeepOut>,
 }

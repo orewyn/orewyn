@@ -69,6 +69,16 @@ impl crate::kernel::ClaimedBlocks for WasmPlugin {
             .block_use(level, seed, at, player, click, item)
     }
 
+    fn block_compost(
+        &mut self,
+        level: &crate::kernel::Lent,
+        seed: u64,
+        at: u64,
+        item: &str,
+    ) -> Result<bool, PluginFault> {
+        self.locked()?.block_compost(level, seed, at, item)
+    }
+
     fn block_dispense(
         &mut self,
         level: &crate::kernel::Lent,

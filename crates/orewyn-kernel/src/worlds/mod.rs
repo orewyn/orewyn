@@ -54,6 +54,8 @@ pub struct Worlds {
     registry: Table<Option<Arc<orewyn_shared::world::BlockRegistry>>>,
     /// The loot tables that plugins edit and roll.
     loot: Table<Option<Arc<dyn orewyn_shared::world::loot::LootBook>>>,
+    /// Whether a plugin claims `compost` of the composter.
+    composters: Table<bool>,
     /// The command storage, which the tick changes.
     pub(crate) storages: Arc<crate::kernel::nbt_data::SharedStorages>,
     /// The dialogs that plugins show by their ID.
