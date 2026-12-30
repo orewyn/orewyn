@@ -24,6 +24,9 @@ use crate::chunks::BlockRegistry;
 use crate::error::Error;
 use crate::world::host::vanilla_data::files;
 
+/// The most bytes that one [`read_at`] gives.
+const PART: usize = 1 << 20;
+
 /// The names in `folder`, sorted. The name of a folder ends with `/`. The empty string is the
 /// folder of the data itself.
 ///
@@ -44,8 +47,8 @@ pub fn size(path: &str) -> Result<u64, Error> {
     files::size(path).map_err(Error::new)
 }
 
-/// The bytes of the file `path` from `offset`, at most 1 MiB of them. It gives no bytes at
-/// and after the end.
+/// The bytes of the file `path` from `offset`, at most 1 MiB of them. It gives fewer only
+/// when they reach the end, and none at and after the end.
 ///
 /// # Errors
 ///
@@ -60,14 +63,20 @@ pub fn read_at(path: &str, offset: u64) -> Result<Vec<u8>, Error> {
 ///
 /// As [`size`].
 pub fn read(path: &str) -> Result<Vec<u8>, Error> {
-    let mut whole = Vec::new();
-    loop {
-        let part = read_at(path, whole.len() as u64)?;
-        if part.is_empty() {
-            return Ok(whole);
-        }
+    whole(|offset| read_at(path, offset))
+}
+
+/// Joins the parts that `read_at` gives. A part shorter than [`PART`] ends the file, so a
+/// small file takes one call of the host.
+fn whole(mut read_at: impl FnMut(u64) -> Result<Vec<u8>, Error>) -> Result<Vec<u8>, Error> {
+    let mut whole = read_at(0)?;
+    let mut last = whole.len();
+    while last >= PART {
+        let part = read_at(whole.len() as u64)?;
+        last = part.len();
         whole.extend_from_slice(&part);
     }
+    Ok(whole)
 }
 
 /// The block states of the vanilla data, as `BlockRegistry::from_report` makes them from
@@ -81,4 +90,24 @@ pub fn read(path: &str) -> Result<Vec<u8>, Error> {
 pub fn block_registry() -> Result<BlockRegistry, Error> {
     let packed = files::blocks().map_err(Error::new)?;
     BlockRegistry::from_packed(&packed).map_err(|e| Error::new(e.to_string()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_part_short_of_the_most_ends_the_file() {
+        for (size, calls) in [(0, 1), (7, 1), (PART, 2), (PART + 7, 2), (2 * PART, 3)] {
+            let file = alloc::vec![7; size];
+            let mut asked = 0;
+            let read = whole(|offset| {
+                asked += 1;
+                let rest = &file[usize::try_from(offset).unwrap()..];
+                Ok(rest[..rest.len().min(PART)].to_vec())
+            });
+            assert_eq!(read.unwrap(), file);
+            assert_eq!(asked, calls, "{size} bytes");
+        }
+    }
 }

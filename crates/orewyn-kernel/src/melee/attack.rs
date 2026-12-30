@@ -1,12 +1,8 @@
 //! A swing at another player: whether it may happen, and the blows it deals.
 
-use orewyn_shared::world::physics::Aabb;
-
 use crate::model::{EquipmentSlot, GameMode};
 
-use crate::kernel::combat::{
-    self, AttackState, Cause, CombatData, Source, Swing, in_sweep_range, sweep_damage,
-};
+use crate::kernel::combat::{self, AttackState, Cause, CombatData, Source};
 use crate::kernel::combat::{Attribute, Living, Modify};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -29,7 +25,7 @@ impl State {
     }
 
     /// Whether a swing of `attacker` may hit `target`.
-    fn may_attack(&mut self, attacker: EntityId, target: EntityId) -> bool {
+    pub(super) fn may_attack(&mut self, attacker: EntityId, target: EntityId) -> bool {
         self.may_hurt(attacker, target) && self.in_reach(attacker, target)
     }
 
@@ -158,50 +154,6 @@ impl State {
             sweep,
             ..Blow::new(target, source, swing.damage)
         })
-    }
-
-    /// The blows on the players around the target of a sweeping swing.
-    fn sweep(
-        &mut self,
-        data: &CombatData,
-        attacker: EntityId,
-        target: EntityId,
-        state: &AttackState<'_>,
-        swing: &Swing,
-        source: Source,
-    ) -> Vec<Blow> {
-        let (Some((from, ..)), Some((_, hit, _))) = (self.box_of(attacker), self.box_of(target))
-        else {
-            return Vec::new();
-        };
-        let area = |b: Aabb| combat::Aabb {
-            min: b.min.into(),
-            max: b.max.into(),
-        };
-        let others: Vec<EntityId> = self.players.values().copied().collect();
-        let mut blows = Vec::new();
-        for other in others {
-            if other == target || !self.may_attack(attacker, other) {
-                continue;
-            }
-            let Some((at, body, _)) = self.box_of(other) else {
-                continue;
-            };
-            if !in_sweep_range(from.block(), area(hit), area(body), at.block()) {
-                continue;
-            }
-            let living = self.fighter(other).living.clone();
-            let damage = sweep_damage(data, state, swing, &living);
-            blows.push(Blow {
-                attacker: Some(attacker),
-                push: Some(Push {
-                    power: combat::ATTACK_DEFAULT,
-                    yaw: from.yaw,
-                }),
-                ..Blow::new(other, source, damage)
-            });
-        }
-        blows
     }
 }
 
