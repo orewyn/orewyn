@@ -38,36 +38,41 @@ async fn a_plugin_changes_the_lists_as_the_commands_do() {
     let instance = start(&lists).await;
     let (mut ann, _) = join(&instance, "Ann").await;
 
-    change(&mut ann, "op Bob", "operators: Ann 4, Bob 4").await;
+    change(&mut ann, "promote Bob", "operators: Ann 4, Bob 4").await;
     assert!(lists.read("ops.json").contains("Bob"));
-    change(&mut ann, "deop Bob", "operators: Ann 4").await;
+    change(&mut ann, "demote Bob", "operators: Ann 4").await;
 
     let (mut eve, _) = join(&instance, "Eve").await;
-    change(&mut ann, "ban Eve grief", "bans: Eve grief by test:access").await;
+    change(
+        &mut ann,
+        "exile Eve grief",
+        "bans: Eve grief by test:access",
+    )
+    .await;
     assert_eq!(dropped(&mut eve).await, "multiplayer.disconnect.banned");
     assert!(refused(&instance, "Eve").await.unwrap().contains("grief"));
-    change(&mut ann, "pardon Eve", "bans: ").await;
+    change(&mut ann, "forgive Eve", "bans: ").await;
     assert!(refused(&instance, "Eve").await.is_none());
 
     change(
         &mut ann,
-        "ban-ip 203.0.113.9 bots",
+        "exile-ip 203.0.113.9 bots",
         "addresses: 203.0.113.9 bots",
     )
     .await;
     assert!(lists.read("banned-ips.json").contains("203.0.113.9"));
-    change(&mut ann, "pardon-ip 203.0.113.9", "addresses: ").await;
+    change(&mut ann, "forgive-ip 203.0.113.9", "addresses: ").await;
 
     change(&mut ann, "allow Ann", "whitelist: Ann").await;
-    change(&mut ann, "on", "whitelist on: true").await;
+    change(&mut ann, "on", "enforced: true").await;
     assert!(refused(&instance, "Cat").await.is_some());
-    change(&mut ann, "off", "whitelist on: false").await;
+    change(&mut ann, "off", "enforced: false").await;
     lists.write("whitelist.json", "[]");
     change(&mut ann, "reload", "whitelist: ").await;
     change(&mut ann, "allow Cat", "whitelist: Cat").await;
     change(&mut ann, "disallow Cat", "whitelist: ").await;
 
-    let seen = run(&mut ann, "access pardon-ip nonsense").await;
+    let seen = run(&mut ann, "access forgive-ip nonsense").await;
     assert!(
         seen.contains(&message("that is not an address")),
         "{seen:?}"

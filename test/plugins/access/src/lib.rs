@@ -40,21 +40,21 @@ fn change(ctx: &mut Ctx, line: &str) -> Result<(), Error> {
         ..Ban::default()
     };
     match what {
-        "op" | "ban" | "allow" => {
+        "promote" | "exile" | "allow" => {
             let Some(id) = ctx.find_listed_player(name)? else {
                 return Err(Error::new("unknown"));
             };
             match what {
-                "op" => ctx.add_operator(id, name, None),
-                "ban" => ctx.add_ban(id, name, &how),
+                "promote" => ctx.add_operator(id, name, None),
+                "exile" => ctx.add_ban(id, name, &how),
                 _ => ctx.add_to_whitelist(id, name),
             }
         }
-        "deop" => ctx.remove_operator(name),
-        "pardon" => ctx.remove_ban(name),
+        "demote" => ctx.remove_operator(name),
+        "forgive" => ctx.remove_ban(name),
         "disallow" => ctx.remove_from_whitelist(name),
-        "ban-ip" => ctx.add_address_ban(name, &how),
-        "pardon-ip" => ctx.remove_address_ban(name),
+        "exile-ip" => ctx.add_address_ban(name, &how),
+        "forgive-ip" => ctx.remove_address_ban(name),
         "on" => ctx.set_whitelist(true),
         "off" => ctx.set_whitelist(false),
         "reload" => ctx.reload_whitelist(),
@@ -78,6 +78,6 @@ fn lists(ctx: &Ctx) -> Result<[String; 5], Error> {
         format!("bans: {}", bans.join(", ")),
         format!("addresses: {}", addresses.join(", ")),
         format!("whitelist: {}", listed.join(", ")),
-        format!("whitelist on: {}", ctx.whitelist_on()?),
+        format!("enforced: {}", ctx.whitelist_on()?),
     ])
 }
