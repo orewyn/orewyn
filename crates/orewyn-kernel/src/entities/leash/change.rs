@@ -3,7 +3,7 @@
 
 use orewyn_shared::world::behaviour::Pos;
 
-use super::{LEAD, SNAP};
+use super::LEAD;
 use crate::kernel::entity_acts::{Asking, Intent};
 use crate::kernel::events::wire::{EntityAct, HitTarget, LEASH, UNLEASH};
 use crate::kernel::store::EntityId;
@@ -17,6 +17,8 @@ pub(crate) enum Tie {
     Player,
     /// A knot on the fence at this block, which is made if there is none.
     Fence(Pos),
+    /// A mob or a boat.
+    Entity(EntityId),
 }
 
 /// One change of a leash that a player makes.
@@ -78,7 +80,14 @@ impl State {
                 target,
                 fence: match to {
                     Tie::Fence(pos) => Some(pos),
-                    Tie::Player => None,
+                    Tie::Player | Tie::Entity(_) => None,
+                },
+                holder: match to {
+                    Tie::Entity(id) => match self.target_in(&world, id.0)? {
+                        HitTarget::Entity(holder) => Some(holder),
+                        HitTarget::Player(_) => None,
+                    },
+                    Tie::Player | Tie::Fence(_) => None,
                 },
             },
         };
@@ -151,6 +160,7 @@ impl State {
         let (holder, made) = match change.to {
             None => return Ok(None),
             Some(Tie::Player) => (player, false),
+            Some(Tie::Entity(holder)) => (holder, false),
             Some(Tie::Fence(pos)) => {
                 if !self.is_fence(world, pos) {
                     return Err("there is no fence");
@@ -161,9 +171,10 @@ impl State {
                 }
             }
         };
+        let (snap, _) = self.leash_limits(change.mob);
         if self
             .leash_length(change.mob, holder)
-            .is_none_or(|d| d > SNAP)
+            .is_none_or(|d| d > snap)
         {
             if made {
                 self.remove_knot(holder);

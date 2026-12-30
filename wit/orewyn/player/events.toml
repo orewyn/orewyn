@@ -632,7 +632,8 @@ max     = 100000
 world = true
 
 
-# A player is about to tie a lead to an entity, or to move its leash to a fence or back.
+# A player is about to tie a lead to an entity, or to move its leash to a fence, a mob, a boat
+# or back.
 [event."orewyn:player/leash-entity"]
 world = true
 

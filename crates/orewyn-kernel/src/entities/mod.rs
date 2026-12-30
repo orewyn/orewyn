@@ -131,6 +131,8 @@ pub(crate) struct Entities {
     pub knots: BTreeSet<EntityId>,
     /// The mobs whose leash changed since the last tracking.
     pub leashes_changed: BTreeSet<EntityId>,
+    /// Those whose saved holder has not loaded yet.
+    pub(crate) awaited: BTreeMap<EntityId, leash::Awaited>,
     /// The doors that monsters are breaking.
     pub doors: Doors,
     /// What is kept about the loose items and orbs among them.

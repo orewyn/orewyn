@@ -18,7 +18,7 @@ const PLAYER: (f64, f64) = (0.6, 1.8);
 
 impl State {
     /// Shears in the hand cut the leash of `target` and those that it holds, be it a mob, a
-    /// knot or a player. It comes before anything else that a use does, as in vanilla.
+    /// knot or a player. Only names, spawn eggs and a sneaking player who passes leashes on come before it, as in vanilla.
     /// Returns whether there were any.
     pub(super) fn snip(
         &mut self,

@@ -5,7 +5,7 @@ use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::physics::Aabb;
 use uuid::Uuid;
 
-use super::{KNOT_HEIGHT, KNOT_LIFT, KNOT_WIDTH, LEAD, Leashing, Moved, SNAP, Tie};
+use super::{KNOT_HEIGHT, KNOT_LIFT, KNOT_WIDTH, LEAD, Leashing, Moved, Tie};
 use crate::kernel::entities::{Entity, SPAWNED};
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::events::wire::UNLEASH;
@@ -62,7 +62,7 @@ impl State {
             return true;
         }
         // Nobody takes what another player leads.
-        if holder.is_some_and(|h| !self.entities.knots.contains(&h)) {
+        if holder.is_some_and(|h| self.members.contains_key(&h)) {
             return false;
         }
         let lead = self
@@ -113,7 +113,8 @@ impl State {
     ) -> Moved {
         let mut moved = Moved::No;
         for mob in self.led_by(from) {
-            if self.leash_length(mob, holder).is_some_and(|d| d <= SNAP) {
+            let (snap, _) = self.leash_limits(mob);
+            if self.leash_length(mob, holder).is_some_and(|d| d <= snap) {
                 let one = self.leash(player, &tied(mob, from, to));
                 if moved != Moved::Now && one != Moved::No {
                     moved = one;
@@ -217,7 +218,7 @@ impl State {
 }
 
 /// A change that only passes a leash on.
-const fn tied(mob: EntityId, from: EntityId, to: Tie) -> Leashing {
+pub(super) const fn tied(mob: EntityId, from: EntityId, to: Tie) -> Leashing {
     Leashing {
         mob,
         from: Some(from),

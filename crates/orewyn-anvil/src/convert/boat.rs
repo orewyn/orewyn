@@ -1,10 +1,9 @@
 //! The boats in the entity list of a chunk.
 
-use crate::wire::{Nbt, NbtCompound, encode_to_vec};
+use crate::wire::{NbtCompound, encode_to_vec};
 use orewyn_shared::world::{BoatKind, SavedBoat};
 
-use super::entities::compound::{LEASH, fence};
-use super::entity_list;
+use super::{entity_list, leash};
 use crate::entity::Entity;
 use crate::error::AnvilError;
 
@@ -26,7 +25,7 @@ pub(super) fn boat(nbt: &NbtCompound) -> Option<SavedBoat> {
         motion: entity.base.motion.unwrap_or_default().into(),
         rotation: entity.base.rotation.unwrap_or_default().into(),
         nbt: encode_to_vec(&entity.encode()),
-        leash: fence(nbt).map(Into::into),
+        leash: leash::read(nbt),
     })
 }
 
@@ -46,11 +45,6 @@ pub(super) fn compound(boat: &SavedBoat, what: &str) -> Result<NbtCompound, Anvi
     entity.base.motion = Some(boat.motion.into());
     entity.base.rotation = Some(boat.rotation.into());
     let mut out = entity.encode();
-    // A leash to another entity has another form, which is written back as it was.
-    if let Some(pos) = boat.leash {
-        out.insert(LEASH, Nbt::IntArray(<[i32; 3]>::from(pos).to_vec()));
-    } else if matches!(out.get(LEASH), Some(Nbt::IntArray(_))) {
-        out.remove(LEASH);
-    }
+    leash::write(&mut out, boat.leash);
     Ok(out)
 }

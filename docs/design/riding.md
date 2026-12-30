@@ -42,7 +42,7 @@ A dispenser places one on the water in front of it ([redstone](redstone.md#dropp
 - A lily pad that it reaches into breaks into its drops. A fall harms neither the boat nor its riders, as in vanilla ([ADR-2871](../adr/ADR-2871-boats-break-lily-pads-and-take-no-fall-damage.md)).
 - A bubble column moves it after 60 ticks: down, which throws the riders off, or up.
 - A hopper or hopper cart takes from and fills a chest boat that reaches into the block it reads or writes, when no block container or cart is there.
-- A lead ties it to a player or a fence, and pulls it while no player steers. The knot of a fence is saved as vanilla's `leash`.
+- A lead ties it to a player, a fence, a mob or a boat, and pulls it while no player steers. A tie to a fence or a mob is saved as vanilla's `leash`. A ghast or happy ghast holds it from four leashes ([ADR-3147](../adr/ADR-3147-mobs-and-boats-hold-leashes.md)).
 - Plugins hear of it as they do of entities: `orewyn:world/entity-spawned` and `entity-removed`, with its type, UUID and place.
 
 ### Who moves a boat

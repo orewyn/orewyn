@@ -26,10 +26,12 @@ pub(super) fn entity_act_to_wit(call: EntityActCall) -> wit::Body {
             player,
             target,
             fence,
+            holder,
         } => wit::Body::LeashEntity(pe::LeashRequest {
             player: handle_to_wit(player),
             target: entity_to_wit(&target),
             fence: fence.map(position),
+            holder: holder.as_ref().map(entity_to_wit),
         }),
         EntityAct::Unleash { player, target } => wit::Body::UnleashEntity(pe::UnleashRequest {
             player: handle_to_wit(player),

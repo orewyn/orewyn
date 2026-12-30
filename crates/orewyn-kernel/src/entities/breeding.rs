@@ -51,9 +51,10 @@ impl State {
         queued: Option<u8>,
     ) {
         self.note_click(player, target, false);
-        if !self.snip(player, EntityId(target), hand, queued)
-            && !self.name_mob(player, EntityId(target), hand, queued)
+        if !self.name_mob(player, EntityId(target), hand, queued)
             && !self.egg_on_mob(player, EntityId(target), hand, queued)
+            && !self.pass_leashes(player, EntityId(target), hand)
+            && !self.snip(player, EntityId(target), hand, queued)
             && !self.use_leash(player, EntityId(target), hand, queued)
             && !self.click_mind(player, EntityId(target), hand, queued)
             && !self.handwork(player, EntityId(target), hand, queued)
