@@ -1,5 +1,6 @@
 //! A player throws a bottle o' enchanting, and it breaks into experience (issue #975).
 
+use crate::common::answers::seen_until;
 use orewyn::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Other, Seen};
 
@@ -7,7 +8,7 @@ use crate::common;
 use common::building::{HOTBAR, joined, start, world};
 use common::mobs::spawned;
 use common::setups::fill_in_survival;
-use common::worlds::{nothing_for, others_until, seen_until};
+use common::worlds::{nothing_for, others_until};
 
 /// Looks down, so that the bottle breaks at the thrower's feet.
 const DOWN: (f32, f32) = (0.0, 90.0);

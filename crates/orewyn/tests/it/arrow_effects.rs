@@ -1,6 +1,8 @@
 //! Tipped and spectral arrows give their effects, out of a dispenser, a bow and a crossbow
 //! (issue #1158).
 
+use crate::common::answers::up_to_now;
+use crate::common::barriers::effects_until;
 use crate::common::clock::InGame;
 use std::time::Duration;
 
@@ -14,11 +16,11 @@ use orewyn::tools::testclient::{Effected, TestClient};
 use crate::bows::shoot;
 use crate::common;
 use common::building::{
-    HOTBAR, commands_ran, handled, item, joined, passes, registry_id, start, start_plugins, world,
+    HOTBAR, handled, item, joined, passes, registry_id, start, start_plugins, world,
 };
 use common::clients::only;
 use common::logs;
-use common::worlds::{effects_until, no_effect_for};
+use common::worlds::no_effect_for;
 
 /// Towards positive x, where Bob stands.
 const EAST: f32 = -90.0;
@@ -61,7 +63,7 @@ async fn dispensed_at_bob(stack: &str, effect: &str) -> Vec<Effected> {
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut bob = joined(&instance, "Bob").await;
     bob.move_to(5.5, 63.0, 0.5).await.unwrap();
-    handled(&mut bob, 1).await;
+    handled(&mut bob).await;
     dispense(&instance, &mut bob, stack).await;
     let got = effects_until(&mut bob, |got| started(got, effect).is_some()).await;
     instance.shutdown().await;
@@ -92,9 +94,9 @@ async fn pair(
     let mut bob = joined(&instance, "Bob").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     bob.move_to(6.5, 63.0, 0.5).await.unwrap();
-    handled(&mut bob, 1).await;
+    handled(&mut bob).await;
     instance.command("gamemode creative Ann");
-    commands_ran(&instance, &mut ann).await;
+    up_to_now(&instance, &mut ann).await;
     let contents = potion.map(|potion| DataComponent::PotionContents {
         value: PotionContents {
             potion: Some(VarInt(registry_id("potion", potion))),
@@ -109,9 +111,9 @@ async fn pair(
     ann.set_creative_stack(HOTBAR + 1, item(arrow), 1, contents.into_iter().collect())
         .await
         .unwrap();
-    handled(&mut ann, 1).await;
+    handled(&mut ann).await;
     instance.command("gamemode survival Ann");
-    commands_ran(&instance, &mut ann).await;
+    up_to_now(&instance, &mut ann).await;
     (instance, ann, bob)
 }
 
@@ -163,7 +165,7 @@ async fn a_tipped_arrow_that_stuck_for_long_is_a_plain_one() {
     }
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     ann.others_in(Duration::from_millis(500)).await.unwrap();
-    handled(&mut bob, 2).await;
+    handled(&mut bob).await;
     shoot(&mut ann, (EAST, -2.0), 1300).await;
     let hurt = |e: &Effected| matches!(e, Effected::Health(_));
     let got = effects_until(&mut bob, |got| got.iter().any(hurt)).await;
@@ -183,7 +185,7 @@ async fn a_cancelled_arrow_gives_no_effects() {
     let instance = start_plugins(&dir, &settings).await;
     let mut bob = joined(&instance, "Bob").await;
     bob.move_to(5.5, 63.0, 0.5).await.unwrap();
-    handled(&mut bob, 1).await;
+    handled(&mut bob).await;
     // The plugin cancels the damage of operators.
     instance.command("op Bob");
     dispense(&instance, &mut bob, SWIFT).await;

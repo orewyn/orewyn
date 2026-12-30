@@ -1,12 +1,12 @@
 //! A hit does the damage of the attributes that a plugin set (ADR-2709).
 
+use crate::common::answers::seen_until;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Fought, Seen, TestClient};
 
 use super::{Duel, SURVIVAL, duel_on, hurt};
 use crate::common::barriers::ticks_pass;
 use crate::common::plugins;
-use crate::common::worlds::seen_until;
 
 /// The health that `client` is told of last.
 async fn health(client: &mut TestClient) -> f32 {

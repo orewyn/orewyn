@@ -1,5 +1,6 @@
 //! What the enchantments on tools and armour do outside a fight (issue #664).
 
+use crate::common::building::handled;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::SetCreativeModeSlot;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
@@ -10,7 +11,7 @@ use orewyn::tools::testclient::protocol::generated::types::{
 use orewyn::tools::testclient::protocol::{Delimited, Patch, VarInt};
 
 use crate::common;
-use common::barriers::{command_seen, handled};
+use common::barriers::command_seen;
 use common::building::{item, joined, start, state_of, world};
 use common::inventory::Player;
 
@@ -32,7 +33,7 @@ pub(crate) async fn equip(
     damage: i32,
 ) {
     let creative = "gamemode creative Ann";
-    let got = command_seen(instance, &mut ann.client, "Ann", creative).await;
+    let got = command_seen(instance, &mut ann.client, creative).await;
     ann.take(got);
     let levels = vec![EnchantmentLevel {
         enchantment: VarInt(enchantment),
@@ -62,7 +63,7 @@ pub(crate) async fn equip(
     let got = handled(&mut ann.client).await;
     ann.take(got);
     let survival = "gamemode survival Ann";
-    let got = command_seen(instance, &mut ann.client, "Ann", survival).await;
+    let got = command_seen(instance, &mut ann.client, survival).await;
     ann.take(got);
     // The item's cooldown starts over when it comes into the hand.
     let stats = instance.kernel_stats();
@@ -141,7 +142,7 @@ async fn mending_repairs_with_the_experience_of_a_furnace() {
     let mut ann = ann(&instance).await;
     for item in ["furnace", "ancient_debris", "coal"] {
         let give = format!("give Ann {item}");
-        let got = command_seen(&instance, &mut ann.client, "Ann", &give).await;
+        let got = command_seen(&instance, &mut ann.client, &give).await;
         ann.take(got);
     }
     // In the off hand, where it stays while the furnace is used.

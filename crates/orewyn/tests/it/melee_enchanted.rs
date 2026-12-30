@@ -1,5 +1,7 @@
 //! What the enchantments on held and worn items do in a fight (issue #663).
 
+use crate::common::barriers::fights_until;
+use crate::common::building::handled;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::SetCreativeModeSlot;
 use orewyn::tools::testclient::protocol::generated::types::{
     DataComponent, EnchantmentLevel, UntrustedComponentPatch, UntrustedItemStack,
@@ -7,9 +9,8 @@ use orewyn::tools::testclient::protocol::generated::types::{
 use orewyn::tools::testclient::protocol::{Delimited, Patch, VarInt};
 use orewyn::tools::testclient::{Fought, TestClient};
 
-use crate::common::barriers::{command_seen, handled, ticks_pass};
+use crate::common::barriers::{command_seen, ticks_pass};
 use crate::common::building::{item as item_id, start, world};
-use crate::common::worlds::fights_until;
 use crate::melee::{Duel, duel, duel_on, health, hurt, rest};
 
 /// Numbers in the enchantment registry.
@@ -45,7 +46,7 @@ pub(crate) async fn equip(
 pub(crate) async fn give(d: &mut Duel, who: &str, slot: i16, name: &str, component: DataComponent) {
     let client: &mut TestClient = if who == "Ann" { &mut d.ann } else { &mut d.bob };
     let creative = format!("gamemode creative {who}");
-    command_seen(&d.instance, client, who, &creative).await;
+    command_seen(&d.instance, client, &creative).await;
     client
         .send_packet(&SetCreativeModeSlot {
             slot,
@@ -64,7 +65,7 @@ pub(crate) async fn give(d: &mut Duel, who: &str, slot: i16, name: &str, compone
         .unwrap();
     handled(client).await;
     let survival = format!("gamemode survival {who}");
-    command_seen(&d.instance, client, who, &survival).await;
+    command_seen(&d.instance, client, &survival).await;
     // The item's cooldown starts over when it comes into the hand.
     ticks_pass(&d.instance, client, 14).await;
 }

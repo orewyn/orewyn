@@ -1,6 +1,8 @@
 //! A player hits another: health, knockback and what both clients are shown, and the
 //! `orewyn:player/attack` and `orewyn:player/damage` events (issue #196).
 
+use crate::common::barriers::fights_until;
+use crate::common::building::handled;
 use crate::common::clock::InGame;
 use crate::death::spawned as first_spawned;
 use std::time::Duration;
@@ -10,9 +12,9 @@ use orewyn::tools::testclient::{Fought, Other, TestClient};
 
 use crate::common;
 use crate::mobs_hurt::{next, spawned};
-use common::barriers::{command_seen, handled, ticks_pass};
+use common::barriers::{command_seen, ticks_pass};
 use common::clients::only;
-use common::worlds::{fights_until, join, no_fight_for, others_until};
+use common::worlds::{join, no_fight_for, others_until};
 
 mod attributes;
 mod gear;
@@ -204,7 +206,7 @@ async fn a_plugin_cancels_the_damage() {
     let config = format!("ops-file = {ops:?}\n{SURVIVAL}");
     let mut d = duel_on(common::plugins::start(&dir, &config).await, 64.0).await;
     // The operator level reaches Bob's client before the hit.
-    command_seen(&d.instance, &mut d.bob, "Bob", "op Bob").await;
+    command_seen(&d.instance, &mut d.bob, "op Bob").await;
     d.ann.attack(d.bob_seen).await.unwrap();
     handled(&mut d.ann).await;
     // No health, hurt animation or knockback.

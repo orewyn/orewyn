@@ -1,6 +1,7 @@
 //! `orewyn:player/attack` and `interact-entity` on entities: plugins hear what is hit or
 //! used and refuse it (issue #959).
 
+use crate::common::answers::seen_until;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, InteractionHand};
 use orewyn::tools::testclient::{Other, Seen, TestClient};
@@ -8,7 +9,7 @@ use orewyn::tools::testclient::{Other, Seen, TestClient};
 use crate::common::building::{HOTBAR, item, joined, seen_until_ack, start_plugins, world};
 use crate::common::clients::only;
 use crate::common::plugins;
-use crate::common::worlds::{no_other_for, nothing_for, others_until, seen_until};
+use crate::common::worlds::{no_other_for, nothing_for, others_until};
 use crate::minecarts::spawned;
 
 fn messages(got: &[Seen]) -> Vec<String> {

@@ -1,45 +1,37 @@
-//! What a test waits for before its next step, when the client is shown nothing of its own
-//! for it.
+//! What a test waits for that the client is told of its fights, and console commands.
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
-use orewyn::tools::testclient::{Fought, Seen, TestClient};
+use orewyn::tools::testclient::{Effected, Fought, Seen, TestClient};
 
-use super::worlds::{fights_until, message, seen_until};
+use super::answers::up_to_now;
+use super::worlds::until;
 
-/// The sequence number of [`handled`]: above what any test counts to, so that the instance
-/// acknowledges it also when another dig or use shares its tick.
-const BARRIER: i32 = i32::MAX;
-
-/// Runs `command` on the console and waits until `client`, who plays as `name`, is past it.
-/// Returns what it saw meanwhile.
+/// Runs `command` on the console and returns what `client` sees until it has run.
 pub async fn command_seen(
     instance: &Instance,
     client: &mut TestClient,
-    name: &str,
     command: &str,
 ) -> Vec<Seen> {
     instance.command(command);
-    instance.command(&format!("tellraw {name} \"done\""));
-    let got = seen_until(client, |got| got.contains(&message("done"))).await;
-    assert!(got.contains(&message("done")), "{got:?}");
-    got
+    up_to_now(instance, client).await
 }
 
-/// Waits until the instance has handled what `client` sent before this: it takes the actions
-/// of a client in their order, and acknowledges a dig that it is told to give up. Returns
-/// what the client saw meanwhile.
-pub async fn handled(client: &mut TestClient) -> Vec<Seen> {
-    let stage = PlayerActionKind::AbortDestroyBlock;
-    client
-        .dig(stage, [0, 0, 0], BlockFace::Down, BARRIER)
-        .await
-        .unwrap();
-    let ack = Seen::BlockAck(BARRIER);
-    let mut got = seen_until(client, |got| got.contains(&ack)).await;
-    assert!(got.contains(&ack), "{got:?}");
-    got.retain(|s| *s != ack);
-    got
+/// What happens to the client's own player until `done` holds for all of it.
+pub async fn effects_until(
+    client: &mut TestClient,
+    done: impl Fn(&[Effected]) -> bool,
+) -> Vec<Effected> {
+    let read = async |c: &mut TestClient, time| c.effected_for(time).await;
+    until(client, read, done).await
+}
+
+/// What the client sees of fights until `done` holds for all of it.
+pub async fn fights_until(
+    client: &mut TestClient,
+    done: impl Fn(&[Fought]) -> bool,
+) -> Vec<Fought> {
+    let read = async |c: &mut TestClient, time| c.fought_for(time).await;
+    until(client, read, done).await
 }
 
 /// Lets `ticks` ticks of the game pass, as a cooldown takes, while `client` reads what it is

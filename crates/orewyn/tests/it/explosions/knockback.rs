@@ -1,8 +1,10 @@
 //! The push of an explosion, which Blast Protection shortens (issue #2862).
 
-use crate::common::barriers::{command_seen, handled};
+use crate::common::barriers::command_seen;
+use crate::common::barriers::fights_until;
+use crate::common::building::handled;
 use crate::common::building::{joined, start, world};
-use crate::common::worlds::{fights_until, others_until};
+use crate::common::worlds::others_until;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Fought, Other};
 
@@ -35,7 +37,7 @@ async fn blast_protection_shortens_the_push_of_a_player() {
     let mut ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;
     let give = "give Ann diamond_chestplate[enchantments={blast_protection:4}]";
-    command_seen(&instance, &mut ann, "Ann", give).await;
+    command_seen(&instance, &mut ann, give).await;
     // A right click puts the chestplate on.
     ann.use_item(InteractionHand::MainHand, (0.0, 0.0), 1)
         .await

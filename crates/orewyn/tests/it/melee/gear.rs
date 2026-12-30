@@ -1,16 +1,17 @@
 //! What a fight leaves behind: worn weapons, shields and armour, and the health that a
 //! player keeps over a rejoin (issues #578 and #885).
 
+use crate::common::barriers::fights_until;
+use crate::common::building::handled;
 use orewyn::tools::testclient::protocol::generated::types::{
     BlockFace, InteractionHand, PlayerActionKind,
 };
 use orewyn::tools::testclient::{Fought, TestClient};
 
-use crate::common::barriers::handled;
 use crate::common::building::{start, world};
 use crate::common::inventory::Player;
 use crate::common::mobs::removed;
-use crate::common::worlds::{fights_until, join, no_fight_for, others_until};
+use crate::common::worlds::{join, no_fight_for, others_until};
 use crate::melee::{Duel, duel, duel_on, health, hurt, rest};
 use crate::melee_enchanted::equip;
 

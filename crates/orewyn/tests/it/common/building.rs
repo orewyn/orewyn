@@ -2,6 +2,7 @@
 
 use crate::common::clock::count_ticks;
 use std::path::Path;
+use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::{Arc, LazyLock};
 use std::time::{Duration, Instant};
 
@@ -143,28 +144,8 @@ pub async fn until_holds(client: &mut TestClient, slot: i16, name: &str) {
         matches!(s, Seen::Screen(s)
             if s.window == 0 && s.at(slot).is_some_and(|held| held.item == item))
     };
-    let got = seen_until(client, |got| got.iter().any(there)).await;
+    let got = super::answers::seen_until(client, |got| got.iter().any(there)).await;
     assert!(got.iter().any(there), "{name} in {slot}: {got:?}");
-}
-
-/// Waits until the instance has handled what the client sent before, such as a move or a
-/// release: it acknowledges a click that comes after. The hand holds nothing that a click
-/// on a block uses.
-pub async fn handled(client: &mut TestClient, sequence: i32) {
-    client
-        .use_item_on([0, 62, 0], BlockFace::Up, sequence)
-        .await
-        .unwrap();
-    seen_until_ack(client, sequence).await;
-}
-
-/// Waits until the instance has run the commands so far, which have no order with what a
-/// client sends: a block that it places after them shows, and goes again.
-pub async fn commands_ran(instance: &Instance, client: &mut TestClient) {
-    for block in ["stone", "air"] {
-        instance.command(&format!("setblock 3 63 -3 {block}"));
-        passes(client, [3, 63, -3], block).await;
-    }
 }
 
 pub async fn dig(client: &mut TestClient, stage: PlayerActionKind, at: [i32; 3], sequence: i32) {
@@ -189,6 +170,26 @@ pub async fn passes(client: &mut TestClient, at: [i32; 3], want: &str) {
     let time = Duration::from_secs(30);
     let got = client.wait_for_block(at, state, time).await.unwrap();
     assert!(got, "{want} at {at:?} {:#?}", logs::lines());
+}
+
+/// Sends a dig that changes nothing and waits for its acknowledgement: the instance has then
+/// handled all that the client sent before, and the client has read what that showed.
+pub async fn handled(client: &mut TestClient) -> Vec<Seen> {
+    // Far above the sequence numbers that the tests count themselves.
+    static SEQUENCE: AtomicI32 = AtomicI32::new(1_000);
+    let sequence = SEQUENCE.fetch_add(1, Ordering::Relaxed);
+    let stage = PlayerActionKind::AbortDestroyBlock;
+    dig(client, stage, [0, 0, 0], sequence).await;
+    seen_until_ack(client, sequence).await
+}
+
+/// Waits until the client sees all of `want` at once, and checks that it does.
+pub async fn sees(client: &mut TestClient, want: &[([i32; 3], Option<u32>)]) {
+    let holds = |([x, y, z], state): &([i32; 3], Option<u32>), c: &TestClient| {
+        c.block_at(*x, *y, *z) == *state
+    };
+    seen_until(client, |c, _| want.iter().all(|w| holds(w, c))).await;
+    assert_blocks(client, want);
 }
 
 pub fn assert_blocks(client: &TestClient, want: &[([i32; 3], Option<u32>)]) {

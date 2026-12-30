@@ -2,10 +2,11 @@
 //! its particles (issue #199).
 
 use crate::common;
+use crate::common::barriers::effects_until;
 use crate::mobs_hurt::{config, next, ranch};
 use common::building::{item, joined, start, world};
 use common::setups::told;
-use common::worlds::{effects_until, join, no_effect_for, others_until};
+use common::worlds::{join, no_effect_for, others_until};
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;

@@ -1,6 +1,7 @@
 //! More of what the tests of placing, digging and plugins share: worlds with mobs, instances
 //! with plugins, and Ann with items in her hands.
 
+use super::answers::seen_until;
 use crate::common::clock::InGame;
 use crate::common::clock::count_ticks;
 use std::time::Duration;
@@ -11,8 +12,9 @@ use orewyn::tools::testclient::{Screen, Seen, TestClient};
 
 use super::building::{HOTBAR, assert_blocks, item, joined, providers, start, state_of, world};
 use super::inventory::Player;
+use super::movement::PATIENCE;
 use super::plugins::{self, Dir};
-use super::worlds::{join, seen, seen_until};
+use super::worlds::{join, seen};
 
 /// `config`, a [`world`], with the vanilla physics and mobs.
 pub fn with_mobs(config: &str) -> String {
@@ -53,6 +55,21 @@ pub async fn hold_in_survival(
         .unwrap();
     ann.wait(300).await;
     instance.command("gamemode survival Ann");
+}
+
+/// Waits until the console has run what it was told before: it runs its commands in order, so a
+/// message that it sends `player`, named `name`, comes after them. Returns the chat messages that
+/// came before that one.
+pub async fn caught_up(instance: &Instance, player: &mut Player, name: &str) -> Vec<String> {
+    instance.command(&format!("tellraw {name} \"caught up\""));
+    let deadline = tokio::time::Instant::now() + PATIENCE;
+    let mut said = Vec::new();
+    while !said.iter().any(|m| m == "caught up") {
+        assert!(tokio::time::Instant::now() < deadline, "{said:?}");
+        said.extend(player.wait(100).await);
+    }
+    said.retain(|m| m != "caught up");
+    said
 }
 
 /// The player's inventory as the last screen of window 0 in `events` shows it.

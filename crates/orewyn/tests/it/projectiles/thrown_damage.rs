@@ -1,5 +1,6 @@
 //! Ice balls, and the damage that they and snowballs do (issue #2865).
 
+use crate::common::barriers::fights_until;
 use orewyn::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Fought, Other};
 
@@ -10,7 +11,7 @@ use crate::common::plugins;
 use crate::mobs_hurt::{config, next, spawned};
 use crate::plugins::any_entity::health;
 use common::building::{joined, start_plugins};
-use common::worlds::{fights_until, no_other_for, others_until};
+use common::worlds::{no_other_for, others_until};
 
 #[tokio::test]
 async fn another_player_sees_a_thrown_ice_ball() {
@@ -47,7 +48,7 @@ async fn a_snowball_lowers_the_health_of_a_blaze() {
     let blaze = spawned(&seen, "blaze")[0];
     // The mobs of the core give a blaze no health, so a plugin does: here 5.
     let shrink = "any shrink @e[type=blaze]";
-    command_seen(&instance, &mut ann, "Ann", shrink).await;
+    command_seen(&instance, &mut ann, shrink).await;
     ann.use_item(InteractionHand::MainHand, (EAST, 8.0), 1)
         .await
         .unwrap();

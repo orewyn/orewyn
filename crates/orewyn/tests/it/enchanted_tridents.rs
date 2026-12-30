@@ -1,14 +1,16 @@
 //! What the enchantments on a thrown trident do (issue #667).
 
+use crate::common::answers::up_to_now;
+use crate::common::barriers::fights_until;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Fought, TestClient};
 
 use crate::bows::shoot;
 use crate::common;
 use crate::enchanted_tools::{UNBREAKING, ann, equip};
-use common::building::{commands_ran, handled, joined, passes, start, world};
+use common::building::{handled, joined, passes, start, world};
 use common::inventory::Player;
-use common::worlds::{fights_until, next_seen, no_fight_for};
+use common::worlds::{next_seen, no_fight_for};
 
 /// Numbers in the enchantment registry.
 const LOYALTY: i32 = 19;
@@ -23,10 +25,10 @@ async fn pair(enchantment: (i32, i32), bob_at: f64) -> (Instance, Player, TestCl
     let mut bob = joined(&instance, "Bob").await;
     ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();
     bob.move_to(bob_at, 63.0, 0.5).await.unwrap();
-    handled(&mut bob, 1).await;
+    handled(&mut bob).await;
     equip(&instance, &mut ann, HAND, "trident", enchantment, 0).await;
     // Ann is back in survival before she throws.
-    commands_ran(&instance, &mut ann.client).await;
+    up_to_now(&instance, &mut ann.client).await;
     (instance, ann, bob)
 }
 
@@ -70,7 +72,7 @@ async fn unbreaking_spares_a_thrown_trident() {
 async fn a_riptide_trident_carries_its_thrower_into_others_in_water_only() {
     let (instance, mut ann, mut bob) = pair((RIPTIDE, 1), 1.0).await;
     shoot(&mut ann.client, (-90.0, 0.0), 700).await;
-    handled(&mut ann.client, 10).await;
+    handled(&mut ann.client).await;
     no_fight_for(&mut bob, 600, |f| matches!(f, Fought::Health(_))).await;
 
     instance.command("setblock 0 63 0 water");

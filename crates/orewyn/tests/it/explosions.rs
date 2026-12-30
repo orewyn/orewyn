@@ -1,16 +1,18 @@
 //! TNT and explosions as a client sees them (issue #202): what lights TNT, what it takes,
 //! whom it hurts, and a plugin that protects blocks from it.
 
+use crate::common::barriers::fights_until;
+use crate::common::building::handled;
 use crate::common::clock::count_ticks;
 
 use crate::common;
-use common::barriers::{command_seen, handled};
+use common::barriers::command_seen;
 use common::building::{HOTBAR, assert_blocks, item, joined, providers, start, state, world};
 use common::clients::only;
 use common::craters;
 use common::logs;
 use common::plugins;
-use common::worlds::{fights_until, join, others_until};
+use common::worlds::{join, others_until};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
 use orewyn::tools::testclient::{Fought, Other, TestClient};
@@ -68,7 +70,7 @@ fn came_and_went(got: &[Other]) -> usize {
 async fn flint_and_steel_lights_tnt_that_takes_the_ground() {
     let instance = start(&world("creative", 0.5, None), "dirt").await;
     let mut ann = joined(&instance, "Ann").await;
-    command_seen(&instance, &mut ann, "Ann", "setblock 0 63 4 tnt").await;
+    command_seen(&instance, &mut ann, "setblock 0 63 4 tnt").await;
     ann.set_creative_slot(HOTBAR, item("flint_and_steel"))
         .await
         .unwrap();
@@ -122,7 +124,7 @@ async fn tnt_that_may_not_explode_stays() {
     let mut ann = joined(&instance, "Ann").await;
     instance.command("setblock 0 63 4 tnt");
     let powered = "setblock 1 63 4 redstone_block";
-    command_seen(&instance, &mut ann, "Ann", powered).await;
+    command_seen(&instance, &mut ann, powered).await;
     let got = told_for(&instance, &mut ann, 160).await;
     assert!(exploded(&got).is_empty(), "{got:?}");
     assert_blocks(&ann, &[([0, 63, 4], state("tnt"))]);
@@ -191,7 +193,7 @@ async fn breaking_unstable_tnt_primes_it_except_in_creative() {
         let instance = start(&world(mode, 0.5, None), "dirt").await;
         let mut ann = joined(&instance, "Ann").await;
         let placed = "setblock 0 63 4 tnt[unstable=true]";
-        command_seen(&instance, &mut ann, "Ann", placed).await;
+        command_seen(&instance, &mut ann, placed).await;
         ann.dig(
             PlayerActionKind::StartDestroyBlock,
             [0, 63, 4],

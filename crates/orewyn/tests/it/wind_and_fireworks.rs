@@ -1,6 +1,7 @@
 //! Players throw wind charges, and light fireworks on the ground, from an elytra and out of a
 //! crossbow (issue #646).
 
+use crate::common::barriers::fights_until;
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{BlockFace, ContainerInput};
 use orewyn::tools::testclient::{Fought, Other, TestClient};
@@ -14,7 +15,7 @@ use common::building::{
     world,
 };
 use common::inventory::wear_elytra;
-use common::worlds::{fights_until, no_fight_for, no_other_for, others_until, seen};
+use common::worlds::{no_fight_for, no_other_for, others_until, seen};
 
 /// Towards positive x, where Bob stands.
 const EAST: f32 = -90.0;
@@ -25,7 +26,7 @@ async fn pair(held: &str, east: f64) -> (Instance, TestClient, TestClient) {
     let mut bob = joined(&instance, "Bob").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     bob.move_to(0.5 + east, 63.0, 0.5).await.unwrap();
-    handled(&mut bob, 1).await;
+    handled(&mut bob).await;
     if !held.is_empty() {
         instance.command(&format!("give Ann {held}"));
         let name = held.split(' ').next().unwrap_or(held);

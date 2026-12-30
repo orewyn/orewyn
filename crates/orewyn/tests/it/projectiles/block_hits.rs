@@ -1,5 +1,6 @@
 //! What the block that a projectile hits does (issue #2895).
 
+use crate::common::answers::{seen_until, up_to_now};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
@@ -9,8 +10,8 @@ use crate::common::{self, inventory::Player};
 use crate::enchanted_tools::{ann, equip};
 use crate::mobs_hurt::spawned;
 use crate::sounds::{sound, varied};
-use common::building::{commands_ran, passes, registry_id, start_still, state, state_of};
-use common::worlds::{entity_kind, others_until, seen_until};
+use common::building::{passes, registry_id, start_still, state, state_of};
+use common::worlds::{entity_kind, others_until};
 
 /// The block due south of Ann, level with their eyes.
 const AT: [i32; 3] = [0, 64, 3];
@@ -40,7 +41,7 @@ fn there(client: &TestClient) -> Option<u32> {
 /// Throws a snowball due south, level, after what the instance was told before.
 async fn snowball(instance: &Instance, ann: &mut Player, sequence: i32) {
     instance.command("give Ann snowball");
-    commands_ran(instance, &mut ann.client).await;
+    up_to_now(instance, &mut ann.client).await;
     throw(&mut ann.client, (0.0, 0.0), sequence).await;
 }
 
@@ -55,7 +56,7 @@ async fn arrow(instance: &Instance, ann: &mut Player, flame: bool, pitch: f32) {
     let level = i32::from(flame);
     equip(instance, ann, HAND, "bow", (FLAME, level), 0).await;
     instance.command("give Ann arrow");
-    commands_ran(instance, &mut ann.client).await;
+    up_to_now(instance, &mut ann.client).await;
     shoot(&mut ann.client, (0.0, pitch), 1100).await;
 }
 
@@ -144,7 +145,7 @@ async fn a_trident_breaks_pointed_dripstone_and_a_snowball_does_not() {
     ann.stays(1200, |a| there(&a.client) == dripstone).await;
     instance.command("clear Ann");
     instance.command("give Ann trident");
-    commands_ran(&instance, &mut ann.client).await;
+    up_to_now(&instance, &mut ann.client).await;
     shoot(&mut ann.client, (0.0, 0.0), 700).await;
     ann.until(|a| there(&a.client) == state("air")).await;
     assert_eq!(there(&ann.client), state("air"));

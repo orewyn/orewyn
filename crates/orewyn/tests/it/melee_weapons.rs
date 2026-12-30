@@ -1,5 +1,6 @@
 //! The smash of a mace and the stab of a spear, with their enchantments (issue #704).
 
+use crate::common::building::handled;
 use std::time::Duration;
 
 use crate::common::clock::InGame;
@@ -10,7 +11,6 @@ use orewyn::tools::testclient::protocol::generated::types::{
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
-use crate::common::barriers::handled;
 use crate::common::worlds::others_until;
 use crate::melee::{Duel, SURVIVAL, duel, duel_on, health, hurt, rest};
 use crate::melee_enchanted::equip;

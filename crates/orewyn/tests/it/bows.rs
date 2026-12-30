@@ -2,6 +2,8 @@
 //! (issues #643, #644 and #675 for crossbows). The submodule holds the other items that
 //! are used over time.
 
+use crate::common::answers::{seen_until, up_to_now};
+use crate::common::barriers::fights_until;
 use crate::common::clock::InGame;
 use std::time::Duration;
 
@@ -10,8 +12,8 @@ use orewyn::protocol::generated::types::{BlockFace, InteractionHand, PlayerActio
 use orewyn::tools::testclient::{Dropped, Fought, Other, Seen, TestClient};
 
 use crate::common;
-use common::building::{HOTBAR, commands_ran, handled, joined, start, until_holds, world};
-use common::worlds::{fights_until, no_fight_for, no_other_for, others_until, seen_until};
+use common::building::{HOTBAR, handled, joined, start, until_holds, world};
+use common::worlds::{no_fight_for, no_other_for, others_until};
 
 mod held_uses;
 
@@ -25,7 +27,7 @@ async fn duel(east: f64, gives: &[&str]) -> (Instance, TestClient, TestClient) {
     let mut bob = joined(&instance, "Bob").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     bob.move_to(east, 63.0, 0.5).await.unwrap();
-    handled(&mut bob, 1).await;
+    handled(&mut bob).await;
     for item in gives {
         instance.command(&format!("give Ann {item}"));
     }
@@ -118,7 +120,7 @@ async fn an_arrow_in_the_ground_is_picked_up_again() {
 async fn a_bow_without_arrows_shoots_nothing() {
     let (instance, mut ann, mut bob) = duel(6.5, &["bow 1"]).await;
     shoot(&mut ann, (180.0, -10.0), 1100).await;
-    handled(&mut ann, 2).await;
+    handled(&mut ann).await;
     no_other_for(&mut bob, 500, thing).await;
     instance.shutdown().await;
 }
@@ -197,7 +199,7 @@ async fn flies_past(instance: Instance, mut ann: TestClient, mut bob: TestClient
     instance.command("gamerule pvp false");
     // A wall behind Bob, so that what passes them stops where Ann still sees it.
     instance.command("fill 10 63 -2 10 68 3 stone");
-    commands_ran(&instance, &mut ann).await;
+    up_to_now(&instance, &mut ann).await;
     shoot(&mut ann, (EAST, -2.0), ms).await;
     let flown = others_until(&mut ann, |got| farthest(got) > 8.0).await;
     let far = farthest(&flown);

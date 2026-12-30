@@ -1,5 +1,7 @@
 //! Online mode: the X25519 key exchange, the session check, and encryption.
 
+use std::net::IpAddr;
+
 use crate::net::StreamKeys;
 use crate::net::auth::exchange::{Common, KeyPair, PeerInfo, SERVER_NAME, Side, random_salt};
 use crate::net::auth::session::{Profile, SessionService};
@@ -22,6 +24,7 @@ pub(super) async fn run(
     name: String,
     service: &SessionService,
     ctx: &EdgeContext,
+    address: IpAddr,
 ) -> Result<Profile, EdgeError> {
     let timeout = ctx.settings.handshake_timeout;
     let pair = KeyPair::generate()?;
@@ -48,7 +51,10 @@ pub(super) async fn run(
     let session = pair.agree(Side::Server, SERVER_NAME, &client, common)?;
     session.verify_integrity(&answer.signature)?;
 
-    let profile = match service.has_joined(&name, &session.server_id()).await {
+    let profile = match service
+        .has_joined(&name, &session.server_id(), address)
+        .await
+    {
         Ok(Some(profile)) => profile,
         Ok(None) => {
             let reason = translate("multiplayer.disconnect.unverified_username", &[]);

@@ -204,7 +204,7 @@ impl State {
             .stand_with(placed, &data)
             .ok_or("the stand cannot be read")?;
         let uuid = named.uuid;
-        let shown = self.stand_name(&named.nbt);
+        let shown = self.custom_name(&named.nbt);
         self.keep_placed(world, named);
         if let Some(id) = self.placed_number(world, uuid) {
             self.tracking.redescribe(id, shown);

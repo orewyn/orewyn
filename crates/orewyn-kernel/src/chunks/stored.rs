@@ -5,13 +5,12 @@ use orewyn_shared::world::ChunkPos;
 use super::entry::Entry;
 use super::world::WorldChunks;
 use super::writes::square;
-use crate::kernel::tick::pool::Pool;
 
 impl WorldChunks {
-    /// Loads these chunks and their neighbours, which light needs, and lets each leave again
-    /// after `worlds.unload-delay` ticks, saved if it changed.
-    // ponytail: the tick waits for the load. Upgrade path: tickets that answer in a later tick.
-    pub(crate) fn load_stored(&mut self, pool: &Pool, chunks: &[ChunkPos]) {
+    /// Asks for these chunks and their neighbours, which light needs, and lets each leave again
+    /// after `worlds.unload-delay` ticks, saved if it changed. A write to one of them waits
+    /// until it is loaded ([`Self::hold`]).
+    pub(crate) fn load_stored(&mut self, chunks: &[ChunkPos]) {
         if !self.writes_storage() {
             return;
         }
@@ -26,6 +25,5 @@ impl WorldChunks {
                 }
             });
         }
-        self.load(pool);
     }
 }

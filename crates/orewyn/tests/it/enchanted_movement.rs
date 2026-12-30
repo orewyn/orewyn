@@ -133,7 +133,7 @@ async fn respiration_keeps_most_of_the_air_under_water() {
     )
     .await;
     let fill = "fill -2 63 -2 2 64 2 water";
-    command_seen(&instance, &mut ann.client, "Ann", fill).await;
+    command_seen(&instance, &mut ann.client, fill).await;
     let got = ticks_pass(&instance, &mut ann.client, 60).await;
     let air: Vec<i32> = got
         .iter()

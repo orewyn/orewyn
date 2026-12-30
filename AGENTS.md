@@ -37,7 +37,7 @@ Every shortcut carries a `ponytail:` comment that names its upgrade path.
 | `crates/orewyn-shared/src/world` | The chunk model: chunk sections, paletted containers, heightmaps, light, registries, contract byte formats |
 | `crates/orewyn-kernel` | Store, tick loop, queries, plugin scheduler; `orewyn::kernel` (feature `instance`). Its tests that need a vanilla provider are in `crates/orewyn/tests/it/kernel` |
 | `crates/orewyn-contracts` | What is known about plugins without running them: manifest, IDs, toggles, dependency graph, log lines (`orewyn::plugin`) |
-| `crates/orewyn/src/plugin/host` | Wasmtime host: load, link, isolate, time-limit; the shared database of the plugins (`db`) |
+| `crates/orewyn-host` | Wasmtime host: load, link, isolate, time-limit; `orewyn::plugin::host` (feature `instance`); the only crate that ships Wasmtime |
 | `crates/orewyn-contracts/src/contracts` | The registry; contract traits, adapters and proxies are generated from `wit/` when the crate is built |
 | `crates/orewyn-shared/src/ai` | Goal selector and brain of mobs, run by native mobs and plugins alike ([ADR-0273](docs/adr/ADR-0273-goals-and-brains-run-in-the-mob-s-own-code.md)) |
 | `crates/orewyn-shared/src/guest` | Guest bindings for test plugins, one module for each world of `wit/` |
@@ -72,6 +72,7 @@ Every shortcut carries a `ponytail:` comment that names its upgrade path.
 | Lock files outside the workspace | `cargo xtask sync-locks` (after a change to `Cargo.lock`; `cargo xtask check` says when) |
 | Check that vanilla opens a world with plugin values (by hand, accepts the EULA) | `OREWYN_VANILLA_JAVA=<Java 25> cargo nextest run -p orewyn vanilla_opens_a_world_with_values` (after `extract-data` and `plugins`) |
 | Record reference upgrades | `cargo xtask reference-upgrades --accept-eula` (after `extract-data`; for the upgrade parity tests) |
+| Fetch the published test vectors | `.github/scripts/test-vectors.sh` (needs network; once before the tests of the login and link cryptography) |
 | Extract vanilla data | `cargo xtask extract-data` (needs Java 25+ and network; run it once before the tests) |
 | Record vanilla `locate poi` answers | `cargo xtask locate-record --accept-eula` (after `extract-data`; after a change to `crates/orewyn/tests/locate/cases.json`) |
 | Record vanilla selector and `execute` answers | `cargo xtask selector-record --accept-eula` (after `extract-data`; after a change to `crates/orewyn/tests/selectors/cases.json`) |
@@ -87,7 +88,7 @@ Every shortcut carries a `ponytail:` comment that names its upgrade path.
 
 ## Rules
 
-Most rules are enforced by `cargo xtask check`, which GitHub Actions runs ([ADR-2674](docs/adr/ADR-2674-no-agent-skills-git-hooks-or-claude-scripts.md)): formatting, clippy (`pedantic` and the lints of the [coding standards](docs/design/coding-standards.md), no unwrap/expect/panic, at most 80 lines and a complexity of 20 per function), no copied block of 12 lines, no `pub` item or dependency that nothing uses, the same lints in every crate, dependencies stated only in the workspace, generated code and reference docs up to date, at most 250 lines per hand-written Rust file, conventional commit subjects, and a test in every `fix:` commit.
+Most rules are enforced by `cargo xtask check`, which GitHub Actions runs ([ADR-2674](docs/adr/ADR-2674-no-agent-skills-git-hooks-or-claude-scripts.md)): formatting, clippy (`pedantic` and the lints of the [coding standards](docs/design/coding-standards.md), no unwrap/expect/panic, at most 80 lines and a complexity of 20 per function), no copied block of 12 lines, no `pub` item or dependency that nothing uses, the same lints in every crate, dependencies stated only in the workspace, generated code and reference docs up to date, at most 250 lines per hand-written Rust file, conventional commit subjects, a test in every `fix:` commit, and counts that only fall ([ratchets](docs/design/coding-standards.md#ratchets)).
 
 
 - A log line has a constant message and attributes from the registry; read [docs/design/telemetry.md](docs/design/telemetry.md) before you add a log line, a metric or a span.

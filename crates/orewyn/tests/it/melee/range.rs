@@ -1,5 +1,6 @@
 //! How far an attack reaches: vanilla's margin, and what the held item says (issue #1490).
 
+use crate::common::building::handled;
 use orewyn::tools::testclient::protocol::generated::types::{
     AttackRange, AttributeDisplay, AttributeModifierEntry, AttributeOperation, DataComponent,
     EquipmentSlotGroup,
@@ -8,7 +9,6 @@ use orewyn::tools::testclient::protocol::{Identifier, VarInt};
 use orewyn::tools::testclient::{Fought, Other};
 
 use super::{Duel, duel, health, hurt, is_at, is_health, still_cow};
-use crate::common::barriers::handled;
 use crate::common::building::{joined, registry_id, start};
 use crate::common::worlds::{no_fight_for, others_until};
 use crate::melee_enchanted::give;

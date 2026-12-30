@@ -1,5 +1,7 @@
 //! Players throw snowballs and ender pearls, and both clients see what they do (issue #642).
 
+use crate::common::answers::{seen_until, up_to_now};
+use crate::common::barriers::fights_until;
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Fought, Other, Seen, TestClient};
@@ -11,11 +13,9 @@ mod wind_charge_hits;
 use crate::bows::health;
 use crate::common;
 use common::building::{
-    HOTBAR, commands_ran, handled, joined, passes, seen_until_ack, start, state, until_holds, world,
+    HOTBAR, handled, joined, passes, seen_until_ack, start, state, until_holds, world,
 };
-use common::worlds::{
-    fights_until, no_fight_for, no_other_for, others_until, seen_until, stays, until,
-};
+use common::worlds::{no_fight_for, no_other_for, others_until, stays, until};
 
 /// Towards positive x, where Bob stands.
 const EAST: f32 = -90.0;
@@ -27,7 +27,7 @@ async fn pair(held: &str) -> (Instance, TestClient, TestClient) {
     let mut bob = joined(&instance, "Bob").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     bob.move_to(2.0, 63.0, 0.5).await.unwrap();
-    handled(&mut bob, 1).await;
+    handled(&mut bob).await;
     instance.command(&format!("give Ann {held}"));
     let name = held.split(' ').next().unwrap_or(held);
     until_holds(&mut ann, HOTBAR, name).await;
@@ -145,7 +145,7 @@ async fn a_pearl_lands_after_its_thrower_is_taken_far_away() {
 async fn pvp_off_spares_a_player_the_knockback_of_a_snowball() {
     let (instance, mut ann, mut bob) = pair("snowball 16").await;
     instance.command("gamerule pvp false");
-    commands_ran(&instance, &mut ann).await;
+    up_to_now(&instance, &mut ann).await;
     throw(&mut ann, (EAST, 0.0), 1).await;
     // It may hit him in the tick that throws it, so that nobody sees it fly.
     seen_until_ack(&mut ann, 1).await;
@@ -168,7 +168,7 @@ async fn projectiles_break_a_decorated_pot_only_while_the_rule_holds() {
     let pot = ann.block_at(0, 64, 3);
     for (sequence, breaks) in [(1, false), (2, true)] {
         instance.command(&format!("gamerule projectiles_can_break_blocks {breaks}"));
-        commands_ran(&instance, &mut ann).await;
+        up_to_now(&instance, &mut ann).await;
         // Due south, level: it falls little over two and a half blocks.
         throw(&mut ann, (0.0, 0.0), sequence).await;
         if breaks {

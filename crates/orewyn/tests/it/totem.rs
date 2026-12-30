@@ -1,5 +1,7 @@
 //! A totem of undying saves a player from a blow that would kill (issue #1208).
 
+use crate::common::answers::seen_until;
+use crate::common::barriers::{effects_until, fights_until};
 use crate::common::clock::InGame;
 use std::path::Path;
 use std::time::Duration;
@@ -9,7 +11,7 @@ use orewyn::tools::testclient::{Effected, Fought, Other, Seen, TestClient};
 
 use crate::common::building::{item, joined, start, world};
 use crate::common::setups::told;
-use crate::common::worlds::{effects_until, fights_until, no_fight_for, others_until, seen_until};
+use crate::common::worlds::{no_fight_for, others_until};
 use crate::statistics::Screen;
 
 // IDs in vanilla's registry of effects.

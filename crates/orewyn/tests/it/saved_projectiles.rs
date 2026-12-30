@@ -3,6 +3,7 @@
 
 mod airborne;
 
+use crate::common::answers::seen_until;
 use crate::common::clock::InGame;
 use std::path::Path;
 use std::time::Duration;
@@ -19,7 +20,7 @@ use crate::bows::shoot;
 use crate::common::building::{item, joined, start, world};
 use crate::common::inventory::Player;
 use crate::common::movement::PATIENCE;
-use crate::common::worlds::{entity_kind, others_until, seen_until};
+use crate::common::worlds::{entity_kind, others_until};
 use crate::saved_entities::{DIMENSION, doubles, uuid_tag, version, write};
 
 /// Straight down at the feet of the shooter.

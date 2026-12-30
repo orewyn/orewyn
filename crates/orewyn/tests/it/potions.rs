@@ -5,6 +5,7 @@ pub(crate) mod mobs;
 /// Water bottles and the mobs that water hurts.
 mod water;
 
+use crate::common::barriers::{effects_until, fights_until};
 use orewyn::instance::Instance;
 use orewyn::protocol::PrefixedVec;
 use orewyn::protocol::VarInt;
@@ -15,7 +16,7 @@ use crate::common;
 use common::building::{HOTBAR, item, joined, registry_id, start, world};
 use common::inventory::{Player, some};
 use common::setups::fill_in_survival;
-use common::worlds::{effects_until, entity_kind, fights_until, others_until};
+use common::worlds::{entity_kind, others_until};
 
 // IDs in vanilla's mob effect registry.
 const SPEED: i32 = 0;

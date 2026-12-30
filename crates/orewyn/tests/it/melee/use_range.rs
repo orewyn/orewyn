@@ -1,6 +1,8 @@
 //! How far a use of an entity reaches: vanilla's margin, as for an attack, and the wider one
 //! of a screen that stays open (issue #2207).
 
+use crate::common::answers::seen_until;
+use crate::common::building::handled;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{
     BlockFace, DataComponent, InteractionHand,
@@ -9,9 +11,9 @@ use orewyn::tools::testclient::{Seen, TestClient};
 
 use super::range::longer_reach;
 use super::still_cow;
-use crate::common::barriers::{command_seen, handled};
+use crate::common::barriers::command_seen;
 use crate::common::building::{HOTBAR, item, joined, start};
-use crate::common::worlds::{nothing_for, seen_until};
+use crate::common::worlds::nothing_for;
 use crate::mobs_hurt::{config, next, spawned};
 
 /// Ann in survival at x = 0.5, and a cow whose middle is at x = 5.5: 4.6 from the eyes, past
@@ -29,18 +31,18 @@ async fn beside_cart() -> (Instance, TestClient, i32) {
     let mut ann = joined(&instance, "Ann").await;
     instance.command("setblock 5 63 0 rail");
     hold(&instance, &mut ann, "chest_minecart", Vec::new()).await;
-    command_seen(&instance, &mut ann, "Ann", "gamemode creative Ann").await;
+    command_seen(&instance, &mut ann, "gamemode creative Ann").await;
     ann.use_item_on([5, 63, 0], BlockFace::Up, 1).await.unwrap();
     let got = next(&mut ann, |s| !spawned(s, "chest_minecart").is_empty()).await;
     let cart = spawned(&got, "chest_minecart")[0];
-    command_seen(&instance, &mut ann, "Ann", "gamemode survival Ann").await;
+    command_seen(&instance, &mut ann, "gamemode survival Ann").await;
     (instance, ann, cart)
 }
 
 /// Moves Ann so that the cart is `away` blocks farther than from where she joined.
 async fn step_back(instance: &Instance, ann: &mut TestClient, away: f64) -> Vec<Seen> {
     let tp = format!("tp Ann {} 63 0.5", 0.5 - away);
-    command_seen(instance, ann, "Ann", &tp).await
+    command_seen(instance, ann, &tp).await
 }
 
 fn screen_opened(s: &Seen) -> bool {
@@ -71,12 +73,12 @@ async fn hold(
     name: &str,
     component: Vec<DataComponent>,
 ) {
-    command_seen(instance, ann, "Ann", "gamemode creative Ann").await;
+    command_seen(instance, ann, "gamemode creative Ann").await;
     ann.set_creative_stack(HOTBAR, item(name), 1, component)
         .await
         .unwrap();
     handled(ann).await;
-    command_seen(instance, ann, "Ann", "gamemode survival Ann").await;
+    command_seen(instance, ann, "gamemode survival Ann").await;
 }
 
 #[tokio::test]
@@ -102,7 +104,7 @@ async fn creative_mode_reaches_two_blocks_farther() {
     // 7.1 from the eyes: past 6, within 8.
     step_back(&instance, &mut ann, 2.5).await;
     stays_shut(&mut ann, cart).await;
-    command_seen(&instance, &mut ann, "Ann", "gamemode creative Ann").await;
+    command_seen(&instance, &mut ann, "gamemode creative Ann").await;
     opens(&mut ann, cart).await;
     instance.shutdown().await;
 }

@@ -1,5 +1,6 @@
 //! What the enchantments on a bow and a crossbow do (issue #666).
 
+use crate::common::barriers::fights_until;
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{BlockFace, InteractionHand, PlayerActionKind};
 use orewyn::tools::testclient::{Fought, Other, TestClient};
@@ -9,7 +10,7 @@ use crate::common;
 use crate::enchanted_tools::{ann, equip};
 use common::building::{handled, joined, passes, start, world};
 use common::inventory::Player;
-use common::worlds::{fights_until, no_other_for, others_until};
+use common::worlds::{no_other_for, others_until};
 
 /// Numbers in the enchantment registry.
 const FLAME: i32 = 12;
@@ -32,7 +33,7 @@ async fn pair(weapon: &str, enchantment: (i32, i32)) -> (Instance, Player, TestC
     let mut bob = joined(&instance, "Bob").await;
     ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();
     bob.move_to(6.5, 63.0, 0.5).await.unwrap();
-    handled(&mut bob, 1).await;
+    handled(&mut bob).await;
     equip(&instance, &mut ann, HAND, weapon, enchantment, 0).await;
     instance.command("give Ann arrow 1");
     ann.until(|a| a.own.at(37).is_some()).await;
@@ -165,7 +166,7 @@ async fn a_piercing_arrow_hurts_two_players_in_a_row() {
     let (instance, mut ann, mut bob) = pair("crossbow", (PIERCING, 1)).await;
     let mut carl = joined(&instance, "Carl").await;
     carl.move_to(9.5, 63.0, 0.5).await.unwrap();
-    handled(&mut carl, 1).await;
+    handled(&mut carl).await;
     crossbow(&mut ann, 1600).await;
     let (first, second) = tokio::join!(fights_until(&mut bob, hit), fights_until(&mut carl, hit));
     assert!(hit(&first), "{first:?}");

@@ -23,7 +23,7 @@ async fn pair(held: Option<&str>) -> (Instance, TestClient, TestClient) {
     let mut bob = joined(&instance, "Bob").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     bob.move_to(6.5, 63.0, 0.5).await.unwrap();
-    handled(&mut bob, 1).await;
+    handled(&mut bob).await;
     if let Some(held) = held {
         instance.command(&format!("give Ann {held}"));
         until_holds(&mut ann, HOTBAR, held).await;
