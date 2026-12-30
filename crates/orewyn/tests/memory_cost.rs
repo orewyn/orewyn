@@ -3,8 +3,6 @@
 //!
 //! One test only: the counting allocator counts every thread.
 
-#![allow(missing_docs, clippy::unwrap_used, reason = "a test file")]
-
 use std::alloc::System;
 use std::sync::Arc;
 
@@ -57,7 +55,7 @@ fn bytes_of_a_change(top: bool) -> usize {
     let before = village();
     let region = Region::new(ALLOC);
     let chunk = Arc::make_mut(&mut held);
-    chunk.set_block(5, -30, 5, 3).unwrap();
+    assert!(chunk.set_block(5, -30, 5, 3).is_some());
     if top {
         for kind in &HeightmapKind::ALL[2..] {
             chunk.heightmaps.set_map(*kind, [129; 256]);
