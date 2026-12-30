@@ -39,21 +39,21 @@ pub(super) fn run(state: &mut State, stop: &AtomicBool) {
 }
 
 fn ticks(state: &mut State, stop: &AtomicBool) {
-    let mut next = state.time.now() + state.tick_interval();
+    let mut next = state.events.clock().now() + state.tick_interval();
     state.events.wake_this_thread();
     state.worlds.wake_this_thread();
     while !stop.load(Ordering::Relaxed) {
         state.stats.liveness.beat();
         if state.held() {
             sleep_blocking(Duration::from_millis(1));
-            next = state.time.now() + state.tick_interval();
+            next = state.events.clock().now() + state.tick_interval();
             continue;
         }
-        let started = state.time.now();
+        let started = state.events.clock().now();
         state.run_tick();
         state.worlds.settle_signal();
         state.stats.pace().skipped();
-        let took = state.time.since(started);
+        let took = state.events.clock().since(started);
         state.stats.add_busy(took);
         state.tick_times.add(took);
         // What the tick set the rate to counts for the wait after it.
@@ -67,7 +67,7 @@ fn ticks(state: &mut State, stop: &AtomicBool) {
                 "a tick took longer than its interval"
             );
         }
-        let now = state.time.now();
+        let now = state.events.clock().now();
         if next > now {
             take_in_until(state, stop, next);
             next += interval;
@@ -88,14 +88,14 @@ const MARGIN: Duration = Duration::from_millis(5);
 fn take_in_until(state: &mut State, stop: &AtomicBool, next: Instant) {
     state.intake.point = 0;
     while !stop.load(Ordering::Relaxed) {
-        let left = next.saturating_duration_since(state.time.now());
+        let left = next.saturating_duration_since(state.events.clock().now());
         if left.is_zero() {
             break;
         }
         if left > MARGIN && state.can_take_now() {
-            let started = state.time.now();
+            let started = state.events.clock().now();
             state.intake();
-            state.stats.add_busy(state.time.since(started));
+            state.stats.add_busy(state.events.clock().since(started));
         } else {
             std::thread::park_timeout(left);
         }

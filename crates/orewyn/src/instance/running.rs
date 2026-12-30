@@ -15,7 +15,7 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use crate::clock::SystemClock;
+use crate::clock::SharedClock;
 use crate::config::Config;
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
@@ -56,9 +56,9 @@ pub struct Instance {
 /// The channels between the edge and the kernel. The edge waits for one tick,
 /// the hard deadline and a little slack, then answers with its defaults
 /// ([ADR-0027](../../docs/adr/ADR-0027-tick-loop-and-channels.md)).
-fn channel(config: &Config, metrics: &Metrics) -> (EdgeLink, EdgeEvents) {
+fn channel(config: &Config, metrics: &Metrics, clock: SharedClock) -> (EdgeLink, EdgeEvents) {
     let wait = config.tick_length + longest_call(config) + STATUS_SLACK;
-    let (link, events) = crate::model::edge_channel(4096, 256, wait);
+    let (link, events) = crate::model::edge_channel_on(clock, 4096, 256, wait);
     (link.measured(metrics.instruments()), events)
 }
 
@@ -115,12 +115,13 @@ impl Instance {
         cluster::refuse_without_worlds(config)?;
         let mut metrics = Metrics::prepare(config)?;
         let front = Front::prepare(config, &metrics)?;
-        let access = Arc::new(commands::access(config)?);
+        let clock = SharedClock::default();
+        let access = Arc::new(commands::access(config)?.with_clock(clock.clone()));
         let service = cluster::ServiceLink::prepare(config, &access).await?;
         let (shutdown, tasks) = (CancellationToken::new(), TaskTracker::new());
         // Bound before the kernel starts, so that a taken port stops the start.
-        let mut listeners = admin::listen(config, Arc::new(SystemClock)).await?;
-        let (link, events) = channel(config, &metrics);
+        let mut listeners = admin::listen(config, Arc::clone(&clock.0)).await?;
+        let (link, events) = channel(config, &metrics, clock);
         // Before the worlds load, as vanilla.
         let front_instance = !matches!(config.cluster, crate::config::Cluster::Game { .. });
         let notices = access.notices().clone();

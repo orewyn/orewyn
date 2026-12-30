@@ -3,7 +3,7 @@
 
 use std::time::Duration;
 
-use orewyn::clock::{Clock as _, SystemClock};
+use orewyn::clock::{Clock as _, SystemClock, sleep};
 
 use super::collector::Collector;
 use super::traces::{hex, traced};
@@ -29,7 +29,7 @@ async fn the_endpoint_serves_the_metrics_of_a_plugin() {
             SystemClock.since(started) < Duration::from_secs(20),
             "{answer}"
         );
-        tokio::time::sleep(Duration::from_millis(50)).await;
+        sleep(Duration::from_millis(50)).await;
     };
     let of = "plugin_id=\"test:telemetry\"";
     for (series, value) in [

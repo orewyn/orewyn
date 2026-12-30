@@ -39,7 +39,11 @@ impl State {
     /// ([ADR-0486](../../../../docs/adr/ADR-0486-client-events-carry-their-arrival.md)).
     /// Each comes with the number of player events queued before it.
     pub(crate) fn arrivals(&mut self) -> Vec<(u64, Acted)> {
-        let since = self.actions.opens.take().unwrap_or_else(|| self.time.now());
+        let since = self
+            .actions
+            .opens
+            .take()
+            .unwrap_or_else(|| self.events.clock().now());
         self.actions.drained = Some(since);
         // What an intake left for this tick, then what arrived since.
         let mut actions = std::mem::take(&mut self.intake.later);
@@ -52,7 +56,10 @@ impl State {
     /// Up to `max` queued actions, taken between the steps of a tick or between ticks.
     pub(crate) fn arrivals_now(&mut self, max: usize) -> Vec<(u64, Acted)> {
         let mut actions = self.events.drain_some_actions(max);
-        let since = self.actions.drained.unwrap_or_else(|| self.time.now());
+        let since = self
+            .actions
+            .drained
+            .unwrap_or_else(|| self.events.clock().now());
         stamp(&mut actions, since);
         actions
     }

@@ -169,7 +169,9 @@ pub use leash::LeashHolder;
 #[cfg(feature = "instance")]
 pub use link::COMMAND_QUEUE;
 pub use link::Meter;
-pub use link::{EdgeEvent, EdgeEvents, EdgeLink, LoginEvent, StatusEvent, edge_channel};
+pub use link::{
+    EdgeEvent, EdgeEvents, EdgeLink, LoginEvent, StatusEvent, edge_channel, edge_channel_on,
+};
 pub use live::LiveSettings;
 pub use live_tags::{LiveTags, Tags};
 pub use login::{LoginDecision, LoginRequest};

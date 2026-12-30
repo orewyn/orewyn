@@ -120,7 +120,7 @@ mod tests {
     fn dates_are_vanillas_and_zones_count() {
         assert_eq!(format(1_735_689_600), "2025-01-01 00:00:00 +0000");
         assert_eq!(parse("2025-01-01 01:00:00 +0100"), Some(1_735_689_600));
-        let now = UNIX_EPOCH + std::time::Duration::from_secs(1_735_689_600);
+        let now = UNIX_EPOCH + std::time::Duration::from_hours(482_136);
         assert!(file_time_passed(now, "2000-02-29 12:00:00 +0000"));
         assert!(!file_time_passed(now, "forever"));
     }

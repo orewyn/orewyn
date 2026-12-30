@@ -84,8 +84,8 @@ impl State {
             rollback,
         } = plan;
         let mut clock = Clock {
-            started: self.time.now(),
-            time: self.time.clone(),
+            started: self.events.clock().now(),
+            time: self.events.clock(),
             budget: self.cfg.reload_budget,
             slowest: (Duration::ZERO, String::new()),
         };
@@ -106,7 +106,7 @@ impl State {
         self.note_reload(record);
         tracing::info!(
             plugin.ids = %ids.join(", "),
-            minecraft.operation.duration = self.time.since(clock.started).as_secs_f64(),
+            minecraft.operation.duration = clock.time.since(clock.started).as_secs_f64(),
             "reload applied between two ticks"
         );
         Ok(())

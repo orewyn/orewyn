@@ -161,7 +161,7 @@ impl State {
                 for (world, run) in runs {
                     self.pregeneration
                         .all
-                        .insert(world, Active::new(run, self.time.clone()));
+                        .insert(world, Active::new(run, self.events.clock()));
                 }
             }
             Err(e) => {

@@ -2,7 +2,7 @@
 //! restarts it
 //! ([ADR-0330](../../../../docs/adr/ADR-0330-end-a-process-that-no-longer-ticks.md)).
 
-use crate::clock::{Clock as _, SystemClock};
+use crate::clock::{Clock as _, SystemClock, sleep_blocking};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -30,7 +30,7 @@ pub(super) fn wait(stats: &Arc<KernelStats>, limit: Option<Duration>) -> Option<
     let mut since = SystemClock.now();
     let mut panicked = false;
     loop {
-        std::thread::sleep(POLL);
+        sleep_blocking(POLL);
         match liveness.life() {
             Life::Running => {
                 let now = liveness.beats();
@@ -68,7 +68,7 @@ mod tests {
         let watched = Arc::clone(&stats);
         let limit = Some(Duration::from_millis(1));
         let watchdog = crate::kernel::spawn_thread("test", move || wait(&watched, limit)).unwrap();
-        std::thread::sleep(POLL * 3);
+        sleep_blocking(POLL * 3);
         stats.liveness.ended();
         assert_eq!(watchdog.join().unwrap(), None);
     }
