@@ -4,7 +4,8 @@ use crate::common::clock;
 use std::net::{Ipv4Addr, SocketAddr};
 use std::time::Duration;
 
-use crate::common::{self, plugins};
+use crate::common::movement::PATIENCE;
+use crate::common::{self, logs, plugins};
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::net::{TcpSocket, TcpStream};
 
@@ -24,12 +25,19 @@ fn post(path: &str) -> String {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_plugin_answers_requests_below_its_own_path() {
+    logs::capture();
     let dir = plugins::package_of("orewyn_test_http");
     let instance = plugins::start(&dir, "[http]\nenabled = true\nport = 0\n").await;
     let address = instance.http_addr().unwrap();
     // `/later` is answered in a later tick, when the next request arrives.
     let later = tokio::spawn(async move { send(address, &post("later")).await });
-    clock::sleep(Duration::from_millis(500)).await;
+    let deadline = clock::now() + PATIENCE;
+    while !logs::has_line(&["holds a request"]) {
+        assert!(clock::now() < deadline, "{:#?}", logs::lines());
+        clock::sleep(Duration::from_millis(10)).await;
+    }
+    // Time in which an answer that was not held would arrive.
+    clock::ticks_pass(&instance, 10).await;
     assert!(!later.is_finished());
     let now = send(address, &post("now")).await;
     for (path, response) in [("now", now), ("later", later.await.unwrap())] {

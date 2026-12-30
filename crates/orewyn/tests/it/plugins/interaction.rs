@@ -4,9 +4,10 @@
 
 use crate::common;
 
+use common::building::seen_until_ack;
 use common::clients::only;
 use common::plugins;
-use common::worlds::{TWO_WORLDS, join, seen};
+use common::worlds::{TWO_WORLDS, join, nothing_for, seen_until};
 use orewyn::tools::testclient::Seen;
 use orewyn::tools::testclient::protocol::generated::types::{
     BlockFace, InteractionHand, PlayerActionKind,
@@ -43,7 +44,12 @@ async fn a_plugin_sees_what_the_client_does_in_packet_order() {
     ann.use_item_on([-3, 64, 5], BlockFace::North, 3)
         .await
         .unwrap();
-    let got = seen(&mut ann, 800).await;
+    let all = |got: &[Seen]| {
+        let said = got.iter().filter(|s| matches!(s, Seen::Message(_)));
+        got.contains(&Seen::BlockAck(3)) && said.count() >= 6
+    };
+    let got = seen_until(&mut ann, |_, got| all(got)).await;
+    nothing_for(&mut ann, 800, |_| true).await;
     let (acks, said): (Vec<_>, Vec<_>) = got
         .into_iter()
         .partition(|s| matches!(s, Seen::BlockAck(_)));
@@ -89,12 +95,13 @@ async fn a_cancelled_dig_or_use_is_acknowledged_and_nothing_reacts() {
         .await
         .unwrap();
     // The true blocks come back, then the acknowledgement; nothing else.
-    let got = seen(&mut ann, 600).await;
+    let got = seen_until_ack(&mut ann, 8).await;
     assert!(
         got.iter().all(|s| matches!(s, Seen::BlockAck(7 | 8))),
         "{got:?}"
     );
     assert_eq!(got.last(), Some(&Seen::BlockAck(8)));
+    nothing_for(&mut ann, 600, |_| true).await;
     ann.dig(
         PlayerActionKind::AbortDestroyBlock,
         [2, 63, 2],
@@ -103,13 +110,13 @@ async fn a_cancelled_dig_or_use_is_acknowledged_and_nothing_reacts() {
     )
     .await
     .unwrap();
-    assert_eq!(
-        seen(&mut ann, 600).await,
-        [
-            message("dig DigStage::Abort 2 63 2 BlockFace::East"),
-            Seen::BlockAck(9)
-        ]
-    );
+    let want = [
+        message("dig DigStage::Abort 2 63 2 BlockFace::East"),
+        Seen::BlockAck(9),
+    ];
+    let got = seen_until(&mut ann, |_, got| want.iter().all(|w| got.contains(w))).await;
+    assert_eq!(got, want);
+    nothing_for(&mut ann, 600, |_| true).await;
     instance.shutdown().await;
 }
 
@@ -120,6 +127,7 @@ async fn an_action_that_no_plugin_watches_is_only_acknowledged() {
     ann.swing().await.unwrap();
     ann.custom_payload("acme:hello", b"hi").await.unwrap();
     ann.use_item_on([1, 63, 2], BlockFace::Up, 4).await.unwrap();
-    assert_eq!(seen(&mut ann, 600).await, [Seen::BlockAck(4)]);
+    assert_eq!(seen_until_ack(&mut ann, 4).await, [Seen::BlockAck(4)]);
+    nothing_for(&mut ann, 600, |_| true).await;
     instance.shutdown().await;
 }

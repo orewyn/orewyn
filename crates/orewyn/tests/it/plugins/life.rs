@@ -1,20 +1,20 @@
 //! `orewyn:player/death` and `respawn`: a plugin keeps a player alive, keeps what the dead
 //! carry, holds them on the death screen or brings them back in another world (issue #960).
 
-use crate::common::clock::InGame;
 use crate::common::clock::count_ticks;
-use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Fought, Seen, TestClient};
 
 use crate::common;
 use crate::drops::carried as diamonds;
-use common::building::{joined, start, world};
+use common::answers::seen_until;
+use common::building::{joined, start, until_holds, world};
 use common::clients::only;
+use common::fights::no_fight_for;
 use common::plugins::{self, Dir};
 use common::portals;
-use common::worlds::seen;
+use common::worlds::fought_until;
 
 /// Instant damage far past full health.
 const KILL: &str = "effect give Ann instant_damage 1 10";
@@ -37,15 +37,8 @@ async fn ann_with(id: &str) -> (Instance, TestClient, Dir) {
 async fn with_diamonds(instance: &Instance) -> TestClient {
     let mut ann = joined(instance, "Ann").await;
     instance.command("give Ann diamond 5");
-    seen(&mut ann, 500).await;
+    until_holds(&mut ann, 36, "diamond").await;
     ann
-}
-
-async fn fought(client: &mut TestClient) -> Vec<Fought> {
-    client
-        .fought_in(Duration::from_millis(1_500))
-        .await
-        .unwrap()
 }
 
 fn died(got: &[Fought]) -> bool {
@@ -67,10 +60,13 @@ fn respawned(got: &[Seen]) -> Option<(&str, (f64, f64, f64))> {
 async fn a_cancelled_death_leaves_the_player_alive_with_full_health() {
     let (instance, mut ann, _dir) = ann_with("test:death-stop").await;
     instance.command(KILL);
-    let got = fought(&mut ann).await;
-    assert!(got.contains(&Fought::Health(20.0)), "{got:?}");
+    let full = Fought::Health(20.0);
+    let got = fought_until(&mut ann, |got| got.contains(&full)).await;
+    assert!(got.contains(&full), "{got:?}");
     assert!(!got.contains(&Fought::Health(0.0)), "{got:?}");
     assert!(!died(&got), "{got:?}");
+    let dead = |f: &Fought| matches!(f, Fought::Died(_)) || *f == Fought::Health(0.0);
+    no_fight_for(&mut ann, 1_500, dead).await;
     instance.shutdown().await;
 }
 
@@ -78,11 +74,12 @@ async fn a_cancelled_death_leaves_the_player_alive_with_full_health() {
 async fn a_plugin_keeps_the_inventory_of_the_dead() {
     let (instance, mut ann, _dir) = ann_with("test:death-keep").await;
     instance.command(KILL);
-    let got = seen(&mut ann, 1_500).await;
     let told = Seen::Message("died of minecraft:magic, by another: false".into());
+    let got = seen_until(&mut ann, |got| got.contains(&told)).await;
     assert!(got.contains(&told), "{got:?}");
     ann.respawn().await.unwrap();
-    let got = seen(&mut ann, 1_500).await;
+    let back = |got: &[Seen]| respawned(got).is_some() && diamonds(got) == Some(5);
+    let got = seen_until(&mut ann, back).await;
     assert_eq!(respawned(&got).map(|r| r.1), Some(BACK), "{got:?}");
     assert_eq!(diamonds(&got), Some(5), "{got:?}");
     instance.shutdown().await;
@@ -92,12 +89,13 @@ async fn a_plugin_keeps_the_inventory_of_the_dead() {
 async fn a_cancelled_respawn_shows_the_death_screen_again() {
     let (instance, mut ann, _dir) = ann_with("test:respawn-stop").await;
     instance.command(KILL);
-    assert!(died(&fought(&mut ann).await));
+    assert!(died(&fought_until(&mut ann, died).await));
     ann.respawn().await.unwrap();
-    let got = fought(&mut ann).await;
-    assert!(got.contains(&Fought::Died(String::new())), "{got:?}");
+    let again = Fought::Died(String::new());
+    let got = fought_until(&mut ann, |got| got.contains(&again)).await;
+    assert!(got.contains(&again), "{got:?}");
     ann.respawn().await.unwrap();
-    let got = seen(&mut ann, 1_500).await;
+    let got = seen_until(&mut ann, |got| respawned(got).is_some()).await;
     assert_eq!(respawned(&got).map(|r| r.1), Some(BACK), "{got:?}");
     instance.shutdown().await;
 }
@@ -110,15 +108,16 @@ async fn a_plugin_brings_the_dead_back_in_another_world() {
     let instance = portals::start(&plugins::config(&dir, &worlds)).await;
     let mut ann = with_diamonds(&instance).await;
     instance.command(KILL);
-    assert!(died(&fought(&mut ann).await));
+    assert!(died(&fought_until(&mut ann, died).await));
     ann.respawn().await.unwrap();
-    let got = seen(&mut ann, 3_000).await;
+    let told = Seen::Message("asked for orewyn:world".into());
+    let back = |got: &[Seen]| respawned(got).is_some() && got.contains(&told);
+    let got = seen_until(&mut ann, back).await;
     assert_eq!(
         respawned(&got),
         Some(("orewyn:end", (0.5, 127.0, 0.5))),
         "{got:?}"
     );
-    let told = Seen::Message("asked for orewyn:world".into());
     assert!(got.contains(&told), "{got:?}");
     instance.shutdown().await;
 }
@@ -128,7 +127,8 @@ async fn without_a_plugin_on_them_death_and_respawn_stay_as_they_are() {
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = with_diamonds(&instance).await;
     instance.command(KILL);
-    let got = fought(&mut ann).await;
+    let dead = |got: &[Fought]| got.contains(&Fought::Health(0.0)) && died(got);
+    let got = fought_until(&mut ann, dead).await;
     assert!(got.contains(&Fought::Health(0.0)), "{got:?}");
     assert!(died(&got), "{got:?}");
     instance.shutdown().await;
