@@ -33,7 +33,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `difficulty` | `ctx.difficulty`, `set_difficulty`, `local_difficulty` | |
 | `effect` | `ctx.add_effect`, `remove_effect`, `clear_effects`; other entities `add_effect_any` and its like | |
 | `enchant` | `ctx.held_slot`, `inventory`, `set_slot` with the `minecraft:enchantments` component | Reading what another entity holds: `fetch_data` |
-| `execute` | `cmd.run` with a changed source; its chain with `cmd.resolve`; `ctx.blocks`, `biomes`, `dimension` for conditions | `if data` with `fetch_data`, whose answer is empty where nothing matches; `store` into data with `set_data`, into scores: [#1724](https://github.com/orewyn/orewyn/issues/1724); `if function` and `store` of `function` with `cmd.run` and a tag; `if predicate` with `ctx.test_predicate` |
+| `execute` | `cmd.run` with a changed source; its chain with `cmd.resolve`; `ctx.blocks`, `biomes`, `dimension` for conditions | `if data` with `fetch_data`, whose answer is empty where nothing matches; `store` into data with `set_data`, into scores: [#1724](https://github.com/orewyn/orewyn/issues/1724); `if function` and `store` of `function` with `cmd.run` and a tag; `if predicate` with `ctx.test_predicate`, which takes a [written out](data.md#written-out-values) predicate |
 | `experience`, `xp` | `ctx.vitals`, `add_experience`, `set_level`, `set_progress` | |
 | `fill`, `setblock` | `ctx.block_state`, `set_blocks`, `fill`, `set_block_entities`, `break_naturally`; block data typed as text with `ctx.parse_snbt` | |
 | `fillbiome` | `ctx.biome_id`, `set_biomes` with each block of the box; `replace` with `ctx.biomes` | |
@@ -66,7 +66,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `tag` | `ctx.add_tag_any`, `remove_tag_any`, `tags_any`, for players and other entities alike | |
 | `team`, `teammsg` | `ctx.set_instance_team`, `add_team_member`, `remove_team_member`, `remove_instance_team`, `send_team_message`; `deathMessageVisibility` is `Team::death_messages` ([teams](data.md#teams)) | |
 | `teleport`, `tp` | `ctx.teleport`, `move_player_to`; other entities `teleport_any` | |
-| `tellraw`, `title` | `ctx.tell_styled`, `title`, `action_bar`, `clear_title`; a component typed as text with `ctx.parse_text` | |
+| `tellraw`, `title` | `ctx.tell`, `title`, `action_bar`, `clear_title`; a component typed as text with `ctx.parse_text` | |
 | `test` | `ctx.run_test`, `rerun_test`, `reset_test`, `clear_test`, `stop_tests` ([game tests](data.md#run-game-tests)); the block for `run` and the closest block with `ctx.height` and `ctx.block_entities` | |
 | `tick` | `ctx.set_tick_rate`, `set_frozen`, `step_ticks`, `sprint_ticks`; `ctx.ticking` and `tick_time` for `query` | |
 | `time` | `ctx.world_time`, `game_time`, `world_clock`, `set_world_time`, `set_world_clock_rate`, `set_world_clock_paused` | |

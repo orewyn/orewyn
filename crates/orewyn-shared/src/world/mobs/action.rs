@@ -5,7 +5,7 @@ use alloc::vec::Vec;
 
 use super::{
     ClickAnswer, Curl, DoorStrike, Fuse, Graze, Jet, MAX_TYPE_ITEMS, MobAttack, MobAttributes,
-    MobGesture, MobLooks, MobTarget,
+    MobGesture, MobLooks, MobTarget, ThrowBack,
 };
 use crate::world::physics::Drive;
 
@@ -95,6 +95,12 @@ pub struct MobAction {
     /// A list with a name that is no projectile, or with more than [`MAX_TYPE_ITEMS`]
     /// names, is refused. It is not saved. Only a plugin's mind sets it.
     pub turns_away: Option<Vec<String>>,
+    /// The projectiles that the mob throws back from now on, also one that it turns away.
+    /// An empty list is none. `None` changes nothing.
+    ///
+    /// The core refuses it as it does [`turns_away`](Self::turns_away), and for a sound over
+    /// 256 bytes. It is not saved. Only a plugin's mind sets it.
+    pub throws_back: Option<ThrowBack>,
     /// It makes another mob of its type where it stands, without a second parent. The
     /// type needs a [`breeding`](super::MobRules::breeding) rule, whose `rest` both then
     /// take: a baby or a resting mob makes none.
@@ -110,6 +116,10 @@ pub struct MobAction {
     /// mob by ID. An elder guardian has a beam too. Clients draw it there. It does not hurt,
     /// and it is not saved. Nothing for another type. Only a plugin's mind sets it.
     pub aims: MobTarget,
+    /// Whom the heads of the Wither look at from now on: the middle one, the one on its
+    /// right and the one on its left. A head with no target looks ahead. They only look, and
+    /// they are not saved. Nothing for another type. Only a plugin's mind sets it.
+    pub heads: [MobTarget; 3],
 }
 
 impl MobAction {
@@ -142,6 +152,7 @@ impl MobAction {
             answer: None,
             wants: None,
             turns_away: None,
+            throws_back: None,
             duplicate: false,
             becomes: None,
             throws: false,
@@ -150,6 +161,7 @@ impl MobAction {
             level_event: None,
             gesture: None,
             aims: MobTarget::Keep,
+            heads: [MobTarget::Keep; 3],
         }
     }
 }

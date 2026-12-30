@@ -37,13 +37,14 @@ const EXAMPLES: [&str; 7] = [
 ];
 
 /// Paths that only the static checks read.
-pub(super) const STATIC_ONLY: [&str; 6] = [
+pub(super) const STATIC_ONLY: [&str; 7] = [
     "docs/",
     "test/fuzz/",
     ".gitignore",
     ".copier-answers.yml",
     ".config/test-times.toml",
     "LICENSE",
+    "ratchets.toml",
 ];
 
 /// A slow step that runs beside the lints and tests.

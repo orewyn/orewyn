@@ -105,12 +105,6 @@ impl Observed {
         self.slip.extend(r.slip);
     }
 
-    /// Players the instance disconnected, for any reason.
-    #[must_use]
-    pub fn disconnected_count(&self) -> usize {
-        self.disconnected.values().sum()
-    }
-
     /// Why the run is invalid, if it is: the swarm, not the instance, was
     /// the bottleneck. An invalid run is never a pass or a fail.
     #[must_use]

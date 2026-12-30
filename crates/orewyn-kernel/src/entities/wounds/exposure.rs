@@ -8,8 +8,8 @@
 //! [`crate::kernel::environment`] for any body.
 
 use crate::kernel::entities::Role;
-use crate::kernel::entities::dragon;
 use orewyn_contracts::BlockHook;
+use orewyn_shared::world::physics::Aloft;
 
 use super::{
     kinds::fire_immune,
@@ -68,8 +68,9 @@ impl State {
         let mut at = cells.around(feet, width, height);
         cells.above(&mut at, feet, size);
         let e = self.entities.all.get(&id)?;
-        // A dragon flies through blocks, so none suffocates it.
-        at.suffocating &= !dragon::is_dragon(e);
+        // What flies through blocks, as a vex and a dragon do, is smothered by none.
+        let body = e.living.as_deref();
+        at.suffocating &= !body.is_some_and(|m| matches!(m.aloft, Aloft::Ghosts { .. }));
         at.magma = e.on_ground && e.vehicle.is_none() && cells.magma_under(feet);
         Some(at)
     }

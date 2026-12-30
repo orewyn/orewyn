@@ -5,10 +5,11 @@ use std::path::Path;
 
 use serde_json::Value;
 
+use crate::common::answers::{answered, seen_until, up_to_now};
 use crate::common::building::{joined, start, world};
-use crate::common::lists::{Lists, run};
+use crate::common::lists::Lists;
 use crate::common::rcon::Rcon;
-use crate::common::worlds::{message, seen};
+use crate::common::worlds::message;
 use orewyn::tools::testclient::Seen;
 
 const PASSWORD: &str = "eight888";
@@ -41,8 +42,9 @@ async fn selectors_and_execute_answer_as_vanilla_does() {
     assert!(rcon.login(PASSWORD).await.unwrap());
     for line in lines(&cases, "setup") {
         rcon.run(line).await;
+        // A player reads what the command did to it, and confirms a teleport.
         for player in &mut players {
-            seen(player, 100).await;
+            up_to_now(&instance, player).await;
         }
     }
     let answers = lines(&recorded, "answers");
@@ -73,27 +75,25 @@ async fn execute_speaks_as_its_entity_and_the_client_can_complete_it() {
     let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;
-    seen(&mut bob, 500).await;
 
-    run(&mut ann, "execute as Bob run say hello").await;
-    let heard = seen(&mut bob, 800).await;
-    assert!(heard.contains(&message("[Bob] hello")), "{heard:?}");
+    answered(&mut ann, "execute as Bob run say hello").await;
+    let hello = message("[Bob] hello");
+    seen_until(&mut bob, |heard| heard.contains(&hello)).await;
 
     // A chain that forked says nothing about the entities it failed for.
-    let said = run(&mut ann, "execute as @a run msg Nobody hi").await;
+    let said = answered(&mut ann, "execute as @a run msg Nobody hi").await;
     assert_eq!(said, []);
-    let said = run(&mut ann, "gamemode creative @e").await;
+    let said = answered(&mut ann, "gamemode creative @e").await;
     let refused = "Only players may be affected by this command, but the provided selector \
                    includes entities";
     assert_eq!(said, [message(refused)]);
     // Below level 2 no selector is allowed.
-    let said = run(&mut bob, "msg @a hi").await;
+    let said = answered(&mut bob, "msg @a hi").await;
     assert_eq!(said, [message("Selector not allowed")]);
 
     ann.complete("/execute as @a run gamem").await.unwrap();
-    let found = seen(&mut ann, 800).await;
     let gamemode = Seen::Suggestions(19, 5, vec!["gamemode".to_owned()]);
-    assert!(found.contains(&gamemode), "{found:?}");
+    seen_until(&mut ann, |found| found.contains(&gamemode)).await;
     instance.shutdown().await;
 }
 
@@ -107,13 +107,13 @@ async fn a_line_is_bounded_in_what_it_costs_and_where_it_goes() {
     let _bob = joined(&instance, "Bob").await;
 
     let nested = format!("{}execute if entity @s", "execute run ".repeat(2500));
-    let said = run(&mut ann, &nested).await;
+    let said = answered(&mut ann, &nested).await;
     assert_eq!(said, [message("Test passed. Count: 1")]);
     let forks = format!("execute {}run say x", "as @a ".repeat(20));
-    let said = run(&mut ann, &forks).await;
+    let said = answered(&mut ann, &forks).await;
     assert_eq!(said, [message("Too many command forks (maximum 65536)")]);
     let far = "execute positioned 1e308 0 0 positioned ~1e308 ~ ~ run tp @s ~ ~ ~";
-    let said = run(&mut ann, far).await;
+    let said = answered(&mut ann, far).await;
     assert_eq!(said, [message("Invalid position for teleport")]);
     instance.shutdown().await;
 }

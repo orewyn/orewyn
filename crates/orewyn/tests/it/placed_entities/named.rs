@@ -1,6 +1,7 @@
-//! A frame and a painting of a renamed item stay, under their name, over a restart (issue #3178).
+//! A frame and a painting of a renamed item show their name, and stay under it over a restart
+//! (issues #3210 and #3178).
 
-use orewyn::tools::testclient::protocol::generated::types::BlockFace;
+use orewyn::tools::testclient::protocol::generated::types::{BlockFace, EntityDataValue};
 
 use super::shown;
 use super::stands::drops_named;
@@ -27,6 +28,14 @@ async fn a_named_frame_and_painting_survive_a_restart() {
         ann.until(|a| a.own.total(item(kind)) == 0).await;
     }
     let before = shown(&mut ann.client, 2).await;
+    for (entity, (_, kind, name)) in before.iter().zip(HUNG) {
+        let told = entity.metadata.get(&2);
+        assert!(
+            matches!(told, Some(EntityDataValue::OptionalComponent { value: Some(text) })
+                if format!("{text:?}").contains(name)),
+            "{kind}: {entity:?}"
+        );
+    }
     drop(ann);
     instance.shutdown().await;
 

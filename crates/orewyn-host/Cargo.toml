@@ -1,0 +1,39 @@
+[package]
+name = "orewyn-host"
+description = "The plugin host: loads packages with Wasmtime, links their imports, isolates each plugin and limits its time and memory."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+orewyn-config = { path = "../orewyn-config" }
+orewyn-contracts = { path = "../orewyn-contracts", features = ["instance"] }
+orewyn-database = { path = "../orewyn-database" }
+orewyn-datapack = { path = "../orewyn-datapack" }
+orewyn-kernel = { path = "../orewyn-kernel" }
+orewyn-model = { path = "../orewyn-model", features = ["instance"] }
+orewyn-registry = { path = "../orewyn-registry" }
+orewyn-shared = { path = "../orewyn-shared" }
+orewyn-storage = { path = "../orewyn-storage" }
+orewyn-telemetry = { path = "../orewyn-telemetry", features = ["propagation"] }
+opentelemetry = { workspace = true, features = ["logs", "metrics", "trace"] }
+opentelemetry_sdk = { workspace = true, features = ["internal-logs", "logs", "metrics", "trace"] }
+rayon = { workspace = true }
+serde_json = { workspace = true, features = ["preserve_order", "std"] }
+png = { workspace = true }
+thiserror = { workspace = true, features = ["default"] }
+tokio = { workspace = true, features = ["rt-multi-thread", "sync", "time"] }
+tracing = { workspace = true }
+tracing-opentelemetry = { workspace = true }
+uuid = { workspace = true }
+wasmtime = { workspace = true, features = ["runtime", "cranelift", "component-model", "pooling-allocator", "std", "cache", "parallel-compilation"] }
+xxhash-rust = { workspace = true, features = ["xxh64"] }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

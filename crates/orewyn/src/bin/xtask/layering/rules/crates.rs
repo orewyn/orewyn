@@ -145,6 +145,23 @@ pub(in crate::layering) const CRATES: &[ModuleRule] = &[
         "orewyn-polar",
         &["orewyn-model", "orewyn-shared", "orewyn-storage"],
     ),
+    // The plugin host, the only crate that uses Wasmtime
+    // ([ADR-0023](../../../docs/adr/ADR-0023-wasmtime-version.md)).
+    (
+        "orewyn-host",
+        &[
+            "orewyn-config",
+            "orewyn-contracts",
+            "orewyn-database",
+            "orewyn-datapack",
+            "orewyn-kernel",
+            "orewyn-model",
+            "orewyn-registry",
+            "orewyn-shared",
+            "orewyn-storage",
+            "orewyn-telemetry",
+        ],
+    ),
     ("orewyn-telemetry", &[]),
     ("orewyn-witgen", &[]),
     ("orewyn-codegen", &[]),
@@ -156,7 +173,8 @@ pub(in crate::layering) const CRATES: &[ModuleRule] = &[
 
 /// A crate whose modules have rules of their own in [`MODULES`]: its source
 /// folder, and the module that `orewyn` re-exports it as.
-pub(in crate::layering) const SPLIT: [(&str, &str); 2] = [
+pub(in crate::layering) const SPLIT: [(&str, &str); 3] = [
+    ("crates/orewyn-host/src", "plugin::host"),
     ("crates/orewyn-kernel/src", "kernel"),
     ("crates/orewyn-net/src", "net"),
 ];

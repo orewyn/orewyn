@@ -72,6 +72,10 @@ const REST: &[Key] = &[
         doc: "An upgrade of a world from an older version keeps the originals of the files it changes in `<world>/upgrade-backup/<DataVersion>/`. `false` removes that folder when `orewyn upgrade` has upgraded the whole world.",
     },
     Key {
+        name: "worlds.region-file-compression",
+        doc: "How chunks are compressed in region files (vanilla: `region-file-compression`): `\"deflate\"`, `\"lz4\"` (larger files, less processor time) or `\"none\"`. It applies to what is written from now on: each chunk says how it is stored, so a world can hold all three and needs no conversion. The terrain files of `linear:storage` are always zstd; its entity and point of interest files follow this key.",
+    },
+    Key {
         name: "worlds.allowed-links",
         doc: "Folders that a linked folder inside a world may lead into, such as `[\"/mnt/disk\"]` for a `region/` that you linked to another disk. A world with a link to any other folder outside itself is refused: a world from somewhere else can hold one, and a save would write there. A read-only world is not checked.",
     },
@@ -82,6 +86,10 @@ const REST: &[Key] = &[
     Key {
         name: "worlds.unload-delay",
         doc: "Ticks that a chunk with no player near it stays loaded before it saves and unloads.",
+    },
+    Key {
+        name: "worlds.max-chained-neighbor-updates",
+        doc: "Most neighbour updates that one change of a block sets off before the rest of the chain is dropped and the log says so (vanilla: `max-chained-neighbor-updates`, 1000000). `0` for no limit: a circuit that feeds itself then holds the tick until `max-tick-time-ms` ends the process.",
     },
     Key {
         name: "worlds.saved-folder",

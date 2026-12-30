@@ -8,7 +8,6 @@ request = [
     "host:clients/read",
     "host:display/write",
     "host:npcs/write",
-    "host:players/message",
     "host:profiles/read",
     "host:worlds/read",
 ]

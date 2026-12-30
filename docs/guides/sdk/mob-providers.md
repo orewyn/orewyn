@@ -174,7 +174,7 @@ let action = MobAction {
 - The new mob has a new ID, so it gets a new mind. Give its type in `types`, or it stands still.
 - A baby that turns into a type with no babies is grown.
 - The mob's own type, and a name that is not a mob, change nothing.
-- A mob that rides something is asked too. Of its answer, only `looks`, `becomes` and [`turns_away`](#turn-projectiles-away) count.
+- A mob that rides something is asked too. Of its answer, only `looks`, `becomes`, [`turns_away`](#turn-projectiles-away) and [`throws_back`](#throw-projectiles-back) count.
 
 ## Mounts
 
@@ -338,6 +338,16 @@ Hold one that sinks with `Drive::AFLOAT`, and one that holds its height with `Dr
 
 `looks.flag("moving", true)` draws the spikes of a guardian in and beats its tail. `aims` in its `MobAction` points the beam of a guardian, or the tongue of a frog, at a player or a mob: `MobTarget::Entity(id)`, `Nobody` to end it, or `Keep`. It only shows: the damage of a beam and what a frog eats are yours. It is not saved. A frog shows its tongue only in the pose `using_tongue`.
 
+## The heads of the Wither
+
+`heads` in the `MobAction` of a Wither says whom each head looks at: the middle head, the head on its right and the head on its left, in this order. Each is a `MobTarget`, as `aims` is: `Entity(id)` for a player or a mob, `Nobody` to look ahead, or `Keep`.
+
+```rust
+action.heads = [MobTarget::Entity(player), MobTarget::Entity(mob), MobTarget::Keep];
+```
+
+The heads only look: whom the Wither attacks is its `target`, and each skull is a [shot](#fight) of yours. They are not saved.
+
 ## Attributes of one mob
 
 A `MobType` and its `Mount` give values to a whole type. To give one mob its own, set `attributes` in its `MobAction`:
@@ -416,6 +426,30 @@ let shot = MobAttack::Shoot(MobShot {
 | `sees_target` | Whether the mob sees them |
 
 `hurt_by` is about the mob itself. For a pet that fights what attacks its owner, listen to [`orewyn:player/damage`](events.md), whose `attacker_mob` names the mob that hurt a player, and give the ID to the mind of the pet as its target.
+
+## Throw projectiles back
+
+Set `throws_back` to have the mob send projectiles of these types back, as a breeze does. One flies back at half its speed from where it meets the mob, with its look turned by 170 to 190 degrees. The mob is not hit, and no `orewyn:world/projectile-hit` or `orewyn:world/entity-damage` is raised.
+
+```rust,ignore
+use orewyn::chunks::mobs::{MobAction, ThrowBack};
+
+// A breeze: every projectile that you list, but no wind charge.
+let types = ["arrow", "spectral_arrow", "trident", "snowball", "egg"];
+let action = MobAction {
+    throws_back: Some(ThrowBack {
+        projectiles: types.map(Into::into).into(),
+        sound: "entity.breeze.deflect".into(),
+    }),
+    ..MobAction::facing(senses.yaw)
+};
+```
+
+- A projectile that you leave out hits as usual.
+- `sound` plays where it is thrown back. It is empty for no sound.
+- It keeps its owner, so it can hurt the player who shot it.
+- A type that is also in [`turns_away`](#turn-projectiles-away) is thrown back.
+- The names, the limits and how long the list holds are those of `turns_away`. A sound over 256 bytes is refused too.
 
 ## Turn projectiles away
 
@@ -599,6 +633,13 @@ let action = MobAction { looks, ..MobAction::facing(senses.yaw) };
 | `sitting`, `sleeping` | `flag` | `wolf`, `cat`, `parrot`, `fox`, `panda`; `fox` |
 | `crouching`, `interested`, `pouncing`, `faceplanted` | `flag` | `fox`: it crouches, tilts its head, dives in a pounce or sticks head first in the snow. It keeps each one until you set it to `false` |
 | `cold` | `flag` | `strider` |
+| `angry` | `flag` | `bee`: red eyes, until you set it to `false` |
+| `stung` | `flag` | `bee` that has lost its sting |
+| `lying` | `flag` | `cat`, stretched out as on a bed |
+| `relaxed` | `flag` | `cat`, with its head raised, as beside a sleeping player |
+| `active` | `flag` | `creaking` that has noticed a player |
+| `crumbling` | `flag` | `creaking` that falls apart |
+| `anger` | `number` | `warden`: 0 to 150. Its heart beats faster the angrier it is |
 | `tamed` | `flag` | `wolf`, `cat`, `parrot`, `nautilus`, `zombie_nautilus`. It does not give the mob an owner |
 | `sheared` | `flag` | `sheep`, `bogged` |
 | `charged` | `flag` | `creeper`, `blaze`, `ghast` |

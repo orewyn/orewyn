@@ -141,7 +141,7 @@ impl Template {
                 .collect()
         };
         if !missing.is_empty() {
-            let loaded = self.storage.load(&self.key, &missing)?;
+            let loaded = self.storage.load_shared(&self.key, &missing)?;
             let mut cache = self.cache.write().map_err(|_| self.broken())?;
             for (pos, chunk) in missing.into_iter().zip(loaded) {
                 cache.entry(pos).or_insert_with(|| chunk.and_then(shared));
@@ -162,13 +162,13 @@ impl Drop for Template {
     }
 }
 
-fn shared(mut chunk: Chunk) -> Option<Arc<Chunk>> {
+fn shared(mut chunk: Arc<Chunk>) -> Option<Arc<Chunk>> {
     if chunk.status != Status::Full {
         return None;
     }
     let unlit = |l: &[SectionLight]| l.iter().all(|s| matches!(s, SectionLight::Unlit));
     if unlit(&chunk.light.sky) && unlit(&chunk.light.block) {
-        chunk.light = default_light(chunk.dimension).into();
+        Arc::make_mut(&mut chunk).light = default_light(chunk.dimension).into();
     }
-    Some(Arc::new(chunk))
+    Some(chunk)
 }

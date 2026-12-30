@@ -1,12 +1,15 @@
 //! Looking at a parrot, a ghast and the ender dragon through a spyglass earns their
 //! advancements (issue #2153).
 
+use std::time::Duration;
+
 use orewyn::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::TestClient;
 
 use super::Told;
+use crate::common::answers::up_to_now;
 use crate::common::building::{joined, start, world};
-use crate::common::worlds::seen;
+use crate::common::clock::InGame;
 
 /// The yaw of each way that Ann looks, so that no mob stands in the way to another.
 const EAST: f32 = -90.0;
@@ -39,7 +42,7 @@ async fn looking_at_a_mob_through_a_spyglass_earns_its_advancement() {
             "summon {kind} {x} 63 {z} {{NoAI:1b,NoGravity:1b}}"
         ));
     }
-    seen(&mut ann, 600).await;
+    up_to_now(&instance, &mut ann).await;
 
     spy(&mut ann, EAST, 16.0, 1).await;
     told.hear(
@@ -52,7 +55,10 @@ async fn looking_at_a_mob_through_a_spyglass_earns_its_advancement() {
 
     spy(&mut ann, SOUTH, 0.0, 3).await;
     // Many ticks of a use that the wall leaves without a sight of the ghast.
-    told.take(seen(&mut ann, 1_000).await);
+    let end = instance.kernel_stats().ticks() + 20;
+    while instance.kernel_stats().ticks() < end {
+        told.take(ann.seen_in(Duration::from_millis(100)).await.unwrap());
+    }
     assert!(!told.has("adventure/spyglass_at_ghast", "spyglass_at_ghast"));
     instance.command("fill 0 63 3 0 67 3 air");
     told.hear(&mut ann, "adventure/spyglass_at_ghast", "spyglass_at_ghast")

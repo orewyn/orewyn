@@ -178,9 +178,6 @@ pub(super) const MODULES: [ModuleRule; 41] = [
     ("wire", &[]),
 ];
 
-/// An external crate that only these modules may name.
-pub(super) const ONLY_IN: [(&str, &[&str]); 1] = [("wasmtime", &["plugin::host"])];
-
 /// Calls that the listed modules may not make, because a tick must give the same
 /// output every time it is replayed
 /// ([ADR-0052](../../../docs/adr/ADR-0052-the-replay-boundary-at-the-kernels-input.md)).

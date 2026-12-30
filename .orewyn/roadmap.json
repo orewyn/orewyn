@@ -8,6 +8,8 @@
         { "title": "Server list entry", "status": "built" },
         { "title": "Login with compression and encryption", "status": "built" },
         { "title": "Online and offline mode", "status": "built" },
+        { "title": "Login cryptography passes published test vectors", "status": "built" },
+        { "title": "Refusing logins from another address", "status": "built" },
         { "title": "Every packet encoded and decoded", "status": "built" },
         { "title": "Resource packs and forms", "status": "built" },
         { "title": "Answering a ping during play", "status": "open" },
@@ -20,6 +22,7 @@
       "summary": "Vanilla worlds load, save and upgrade.",
       "items": [
         { "title": "Anvil worlds load and save", "status": "built" },
+        { "title": "A choice of region file compression", "status": "built" },
         { "title": "Overworld, Nether and End", "status": "built" },
         { "title": "Light", "status": "built" },
         { "title": "Worlds from 1.18 and newer upgrade as they open", "status": "built" },
@@ -28,6 +31,10 @@
         { "title": "Polar, Slime and Linear formats", "status": "built" },
         { "title": "One conformance suite for every world storage", "status": "built" },
         { "title": "Periodic saves off the tick", "status": "built" },
+        { "title": "Stored chunks load off the tick", "status": "built" },
+        { "title": "Whole-file worlds hold each chunk once and are written off the tick", "status": "built" },
+        { "title": "Heightmaps of new chunks are made a section at a time", "status": "built" },
+        { "title": "Chunks of a plugin generator cost little more than its own work", "status": "open" },
         { "title": "The world spawn point keeps its angle", "status": "built" },
         { "title": "Plugins take over portal travel", "status": "built" },
         { "title": "A block change copies one chunk section", "status": "built" },
@@ -115,14 +122,18 @@
         { "title": "Plugin entities", "status": "built" },
         { "title": "Bodies for giants and frostbites", "status": "built" },
         { "title": "Swimming guardians, turtles, frogs, tadpoles and nautiluses for plugins", "status": "built" },
+        { "title": "Heads of the Wither that plugins turn", "status": "built" },
         { "title": "Combat poses of monsters for plugins", "status": "built" },
         { "title": "Ender dragon that flies, with hit parts and phases for plugins", "status": "built" },
         { "title": "Shulkers that plugins place and open", "status": "built" },
         { "title": "Plugin mobs that turn projectiles away", "status": "built" },
+        { "title": "Plugin mobs that throw projectiles back", "status": "built" },
         { "title": "Plugin mobs that throw projectiles back", "status": "open" },
         { "title": "Velocity and level events for the minds of plugin mobs", "status": "built" },
+        { "title": "Flying mobs for plugins: ghasts, phantoms, vexes, blazes, breezes and the Wither", "status": "built" },
         { "title": "Owners taking the armour of a tamed plugin mob off with shears", "status": "built" },
         { "title": "Gestures of the mobs that plugins run", "status": "built" },
+        { "title": "Angry bees, lying cats, active creakings and angry wardens of plugin mobs", "status": "built" },
         { "title": "Names kept on boats and minecarts", "status": "built" },
         { "title": "Plugin acts and tags on minecarts, boats and placed entities", "status": "built" },
         { "title": "Plugins swing the arm of any living entity", "status": "built" },
@@ -151,7 +162,8 @@
         { "title": "Wind charged, weaving, oozing and infested", "status": "built" },
         { "title": "Mobs keep fire, air and falls over a restart", "status": "built" },
         { "title": "Particles of the potion death effects", "status": "open" },
-        { "title": "Enchantments and damage types that plugins add", "status": "built" }
+        { "title": "Enchantments and damage types that plugins add", "status": "built" },
+        { "title": "Looting and fortune that count for an added enchantment", "status": "open" }
       ]
     },
     {
@@ -162,6 +174,7 @@
         { "title": "The command tree", "status": "built" },
         { "title": "Operator levels and permissions", "status": "built" },
         { "title": "Access lists and bans", "status": "built" },
+        { "title": "Starting from a vanilla server.properties", "status": "built" },
         { "title": "Every argument form of the operator commands", "status": "built" },
         { "title": "Giving, setting and asking experience with a command", "status": "built" },
         { "title": "Plugin commands", "status": "built" },
@@ -172,7 +185,9 @@
         { "title": "Number providers for plugins", "status": "built" },
         { "title": "Number providers that read command storage and environment attributes", "status": "built" },
         { "title": "Removing a signed chat message", "status": "open" },
-        { "title": "Signatures of /msg and its kin", "status": "built" }
+        { "title": "Signatures of /msg and its kin", "status": "built" },
+        { "title": "Chat and command spam limits that the admin sets", "status": "built" },
+        { "title": "Spam limits that plugins change for a player", "status": "open" }
       ]
     },
     {
@@ -185,6 +200,8 @@
         { "title": "Shared player data", "status": "built" },
         { "title": "One player list and chat", "status": "built" },
         { "title": "Draining an instance and rolling upgrades", "status": "built" },
+        { "title": "Link certificate checks pass published test cases", "status": "built" },
+        { "title": "An expired cluster CA opens no link", "status": "open" },
         { "title": "Restart guidance for service managers", "status": "open" }
       ]
     },
@@ -213,7 +230,7 @@
         { "title": "The tick as an event a plugin subscribes to", "status": "built" },
         { "title": "Tick handlers that never hold the tick", "status": "open" },
         { "title": "Loot tables, item modifiers and dialogs written out by a plugin", "status": "built" },
-        { "title": "Predicates written out by a plugin", "status": "open" }
+        { "title": "Predicates written out by a plugin", "status": "built" }
       ]
     }
   ]

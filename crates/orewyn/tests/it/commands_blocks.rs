@@ -3,9 +3,11 @@
 mod place;
 
 use crate::common;
+use orewyn::tools::testclient::TestClient;
 
+use common::answers::{until_client, up_to_now};
 use common::building::{assert_blocks, joined, start, state, world};
-use common::worlds::seen;
+use common::worlds::stays;
 
 #[tokio::test]
 async fn setblock_and_fill_change_what_a_client_sees() {
@@ -16,14 +18,21 @@ async fn setblock_and_fill_change_what_a_client_sees() {
     instance.command("fill 4 63 4 6 63 6 dirt replace stone");
     // Over the limit: nothing changes.
     instance.command("fill 0 63 8 40 100 40 stone");
-    seen(&mut ann, 1200).await;
+    up_to_now(&instance, &mut ann).await;
     let built = [
-        ([2, 63, 0], state("stone")),
-        ([4, 63, 4], state("dirt")),
-        ([5, 65, 5], state("stone")),
-        ([5, 64, 5], state("air")),
-        ([0, 63, 8], state("air")),
+        ([2, 63, 0], "stone"),
+        ([4, 63, 4], "dirt"),
+        ([5, 65, 5], "stone"),
+        ([5, 64, 5], "air"),
+        ([0, 63, 8], "air"),
     ];
-    assert_blocks(&ann, &built);
+    let shows = |c: &TestClient| {
+        let is = |&([x, y, z], name): &([i32; 3], &str)| c.block_at(x, y, z) == state(name);
+        built.iter().all(is)
+    };
+    until_client(&mut ann, shows).await;
+    let untouched = |c: &TestClient| c.block_at(0, 63, 8) == state("air");
+    stays(&mut ann, 600, untouched).await;
+    assert_blocks(&ann, &built.map(|(at, name)| (at, state(name))));
     instance.shutdown().await;
 }

@@ -34,7 +34,7 @@ impl State {
         // Before the shield can be disabled, which lowers it.
         self.wear_gear(&data, blow, &hit);
         let kind = data.damage_type(blow.source.kind);
-        let kind = kind.map(|t| format!("minecraft:{}", t.name));
+        let kind = kind.map(combat::DamageType::id);
         self.exhaust(blow.target, Exertion::Hurt, outcome.exhaustion);
         if let Some(attacker) = blow.attacker.filter(|_| blow.exhausts && outcome.success) {
             self.exhaust(attacker, Exertion::Attack, combat::ATTACK_EXHAUSTION);

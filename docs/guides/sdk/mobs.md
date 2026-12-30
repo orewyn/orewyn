@@ -14,7 +14,7 @@ A mob of a plugin is an entity that the plugin spawned and runs. It looks like a
 | Movement | `ctx.drive_mobs` | `host:entities/write` |
 | What it chooses | `orewyn::mobs::goals` or `orewyn::mobs::brain` | none: they run in the plugin |
 
-A world moves mobs only when its config names `physics = "vanilla:physics"`, and only the types that walk in vanilla, the allay, the bee and the parrot, which also fly, the fish (cod, salmon, tropical fish and pufferfish), which swim, the axolotl and the drowned, which swim and walk, the strider, which also walks on lava, the dolphin, which swims and leaps, and the guardians, turtles, frogs, tadpoles and nautiluses, which [swim](mob-providers.md#guardians-turtles-frogs-tadpoles-and-nautiluses). Other types that fly or swim stay where they are put. A spider and a cave spider also climb any wall that their drive runs them into, and clients see them climb. Cobwebs do not slow them.
+A world moves mobs only when its config names `physics = "vanilla:physics"`, and only the types that walk in vanilla, the allay, the bee and the parrot, which also fly, the fish (cod, salmon, tropical fish and pufferfish), which swim, the axolotl and the drowned, which swim and walk, the strider, which also walks on lava, the dolphin, which swims and leaps, the guardians, turtles, frogs, tadpoles and nautiluses, which [swim](mob-providers.md#guardians-turtles-frogs-tadpoles-and-nautiluses), and the ghast, happy ghast, phantom, vex, blaze, breeze, Wither and ender dragon, which go through the air [in their own way](#other-fliers). The armour stand stays where it is put. A spider and a cave spider also climb any wall that their drive runs them into, and clients see them climb. Cobwebs do not slow them.
 
 ## A body
 
@@ -81,6 +81,21 @@ goals.add(1, Chase);
 A bee, an allay or a parrot flies when its drive has a `flight`: the vertical input, with no gravity. `Drive::HOVER` keeps it where it is; a drive with `flight: None`, such as `Drive::default()`, lets it fall. An allay that nothing drives stays where it is. Ask for a path with `PathMode::Fly` and follow it with `walk.fly(position, width, speed)`, which moves it as the vanilla bee moves: up or down to the next node, and never jumping. The speed of a bee is 0.6 in the air and 0.3 on the ground, and that of a parrot 0.4 and 0.2. A type that neither flies nor swims ignores `flight` and walks.
 
 A fish, an axolotl or a dolphin swims the same way. Its `flight` is what it adds to its speed upwards while it is in water: ask for a path with `PathMode::Swim` (set `in_water` on the query), follow it with `walk.swim(position, width, speed)`, and stay with `Drive::AFLOAT`, which holds it up against its own sinking. Vanilla's fish swim at 0.7 and ease to it by an eighth each tick. Out of water a fish falls, and suffocates.
+
+### Other fliers
+
+These move by the physics of their vanilla type. `side`, `ahead` and `flight` are the inputs that each takes in its own way, and `walk.fly` with `PathMode::Fly` suits the first three rows.
+
+| Type | Air | `flight` | Nothing drives it |
+|---|---|---|---|
+| `ghast`, `happy_ghast`, `phantom` | No gravity. A full input adds 0.02, 0.083 and 0.2 blocks a tick to the speed, and the air takes 9 % of it | Input up or down | Stays and slows down |
+| `vex` | No gravity, and goes through blocks, which do not smother it. A full input adds 0.05 | Input up or down | Stays and slows down |
+| `wither` | As a bee, and it loses 40 % of its speed up and down each tick | Input up or down | Falls slowly |
+| `ender_dragon` | No gravity, and goes through blocks and fluids. A full input adds 0.06 | Input up or down | Stays and slows down |
+| `blaze` | Walks and falls slowly | None: it rises by a [`Jet::Push`](mob-providers.md) of its mind, in vanilla up by 0.3 of what is left to 0.3 | Falls slowly |
+| `breeze` | Walks and jumps | None: a long jump is a `Jet::Push` from the ground | Falls |
+
+None of them is hurt by a fall. The Wither shows its blue start with the look `invulnerable`, the ticks left of 220. `heads` in its [`MobAction`](mob-providers.md#the-heads-of-the-wither) turns its heads.
 
 ```rust
 use orewyn::mobs::{Drive, MobDrive, Walk};
