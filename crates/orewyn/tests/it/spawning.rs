@@ -11,13 +11,14 @@ pub(crate) mod structures;
 
 use crate::common::clock::InGame;
 use std::collections::BTreeMap;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crate::common;
 
 use common::building::{joined, mob_world, start};
 use common::movement::PATIENCE;
 use common::worlds::stays;
+use orewyn::clock::{Clock as _, SystemClock};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, TestClient};
 
@@ -73,10 +74,10 @@ async fn monsters_spawn_in_the_dark_within_the_cap_and_away_from_the_player() {
     // Straight above, more than 128 blocks away, they all despawn.
     instance.command("gamerule spawn_mobs false");
     instance.command("tp Ann 0.5 250 0.5");
-    let deadline = Instant::now() + PATIENCE;
+    let deadline = SystemClock.now() + PATIENCE;
     while !mobs.is_empty() {
         let left = mobs.len();
-        assert!(Instant::now() < deadline, "{left} mobs did not despawn");
+        assert!(SystemClock.now() < deadline, "{left} mobs did not despawn");
         watch(&mut ann, &mut mobs, 250).await;
     }
     stays(&mut ann, 5_000, |c| c.entities().next().is_none()).await;
