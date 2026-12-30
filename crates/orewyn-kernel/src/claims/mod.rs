@@ -42,3 +42,4 @@ pub use steps::Footstep;
 pub use strike::{Strike, StrikeOutcome};
 pub(crate) use table::{Claimed, Claims, Start};
 pub use updates::side_of;
+pub use uses::ClickAt;

@@ -2,18 +2,13 @@
 //! a block's placement reaction inside the call that sets it.
 
 use crate::common::building::{joined, passes, start_plugins, state_of, world};
-use crate::common::plugins::stage;
-use crate::common::scene;
 use crate::common::worlds::stays;
 
-use super::{ABOVE, AT, crops};
+use super::{ABOVE, AT, claiming};
 
 #[tokio::test]
 async fn a_claimed_block_hears_of_its_placing_before_the_next_set() {
-    let dir = stage(&[
-        ("orewyn_test_crops", &[crops("sponge", "\"placing\"")]),
-        ("orewyn_test_scene", &[scene::plugin()]),
-    ]);
+    let dir = claiming("sponge", "\"placing\"");
     let instance = start_plugins(&dir, &world("creative", 0.5, None)).await;
     let mut ann = joined(&instance, "Ann").await;
     let [[x, y, z], [ax, ay, az]] = [AT, ABOVE];
