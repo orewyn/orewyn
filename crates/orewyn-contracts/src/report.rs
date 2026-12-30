@@ -5,8 +5,12 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
+mod claims;
+
+use claims::Groups;
+
 use crate::plugin::band::Band;
-use crate::plugin::events::{DecisionKind, EventDef, MergeRule, host_events};
+use crate::plugin::events::{DecisionKind, EventDef, host_events};
 use crate::plugin::id::PluginId;
 use crate::plugin::manifest::Manifest;
 use crate::plugin::visible::visible;
@@ -140,14 +144,9 @@ impl fmt::Display for Report {
     }
 }
 
-fn find<'a>(id: &str, defs: &'a [&'a EventDef]) -> Option<&'a EventDef> {
-    defs.iter().copied().find(|e| e.id == id)
-}
-
 /// Finds every conflict among the plugins that will run. The result does
 /// not depend on the order of `plugins` or of the config keys.
 #[must_use]
-// complexity: 29, from before the limit (#1446)
 pub fn conflict_report(
     plugins: &[&Manifest],
     bands: &BTreeMap<PluginId, Band>,
@@ -155,68 +154,16 @@ pub fn conflict_report(
 ) -> Report {
     let mut defs: Vec<&EventDef> = host_events().iter().collect();
     defs.extend(plugins.iter().flat_map(|m| m.defines.values()));
-    let band_of = |m: &Manifest| bands.get(&m.id).copied().unwrap_or(m.band);
-    let mut groups: BTreeMap<(String, String, DecisionKind, Band), Vec<PluginId>> = BTreeMap::new();
+    let mut groups = Groups::new();
     let mut report = Report::default();
     for m in plugins {
-        for (event, sub) in &m.events {
-            let Some(def) = find(event, &defs) else {
-                report.errors.push(Problem::Unknown {
-                    plugin: m.id.clone(),
-                    what: format!("subscribes to {event}, which no enabled plugin or host defines"),
-                });
-                continue;
-            };
-            for (field, kinds) in sub.declared(def) {
-                let Some(fd) = def.field(&field) else {
-                    report.errors.push(Problem::Unknown {
-                        plugin: m.id.clone(),
-                        what: format!("{event} has no field `{field}`"),
-                    });
-                    continue;
-                };
-                for kind in kinds {
-                    if kind == DecisionKind::Allow && band_of(m) != Band::Admin {
-                        report.errors.push(Problem::AllowOutsideAdmin {
-                            plugin: m.id.clone(),
-                            event: event.clone(),
-                            field: field.clone(),
-                            band: band_of(m),
-                        });
-                    }
-                    if kind.needs_rank() || fd.rule == MergeRule::Pipeline {
-                        groups
-                            .entry((event.clone(), field.clone(), kind, band_of(m)))
-                            .or_default()
-                            .push(m.id.clone());
-                    }
-                }
-            }
-        }
+        let band = bands.get(&m.id).copied().unwrap_or(m.band);
+        claims::gather(m, band, &defs, &mut report.errors, &mut groups);
     }
-    for ((event, field, kind, band), mut ids) in groups {
-        ids.sort();
-        ids.dedup();
-        if ids.len() < 2 || ids.iter().all(|i| rank.contains(i)) {
-            continue;
-        }
-        report.errors.push(if kind == DecisionKind::Transform {
-            Problem::UnrankedPipeline {
-                event,
-                field,
-                band,
-                plugins: ids,
-            }
-        } else {
-            Problem::Conflict {
-                event,
-                field,
-                kind,
-                band,
-                plugins: ids,
-            }
-        });
-    }
+    let clashes = groups
+        .into_iter()
+        .filter_map(|(key, ids)| claims::clash(key, ids, rank));
+    report.errors.extend(clashes);
     let (warnings, errors): (Vec<_>, Vec<_>) =
         report.errors.into_iter().partition(|p| !p.is_error());
     report.errors = errors;

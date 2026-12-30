@@ -1,6 +1,8 @@
 //! One management client: requests in, answered in order, through a bounded
 //! queue to a writer of its own. A client that does not read is disconnected.
 
+use crate::clock;
+use std::sync::Arc;
 use std::time::Duration;
 
 use crate::model::Notice;
@@ -10,7 +12,6 @@ use futures_util::{SinkExt as _, StreamExt as _};
 use serde_json::Value;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::sync::{broadcast, mpsc};
-use tokio::time::Instant;
 use tokio_tungstenite::WebSocketStream;
 use tokio_tungstenite::tungstenite::error::{CapacityError, Error};
 use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
@@ -114,13 +115,14 @@ where
         }
         let _ = tokio::time::timeout(WRITE_TIMEOUT, sink.close()).await;
     });
-    let mut ping = tokio::time::interval_at(Instant::now() + PING, PING);
-    let mut heard = Instant::now();
+    let clock = Arc::clone(&links.control.clock);
+    let mut ping = clock::ticks(PING);
+    let mut heard = clock.now();
     loop {
         let next = tokio::select! {
             m = source.next() => m,
             _ = ping.tick() => {
-                if heard.elapsed() >= SILENCE {
+                if clock.since(heard) >= SILENCE {
                     break;
                 }
                 // A full queue means answers are on their way already.
@@ -146,7 +148,7 @@ where
                 continue;
             }
         };
-        heard = Instant::now();
+        heard = clock.now();
         let (reply, go_on) = match next {
             Some(Ok(Message::Text(text))) => handle(&links, &text).await,
             // Vanilla ignores binary messages; pings are answered below.

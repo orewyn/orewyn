@@ -8,6 +8,7 @@ mod front;
 mod front;
 mod keep;
 
+use crate::clock::SystemClock;
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::SocketAddr;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -111,12 +112,14 @@ impl Proxy {
             let (identity, set, stop) = (identity.clone(), set.clone(), shutdown.clone());
             let channels = Arc::clone(&channels);
             let instruments = metrics.instruments();
+            let clock = Arc::new(SystemClock);
             tasks.spawn(async move {
                 let game = Game {
                     name,
                     address,
                     front,
                     instruments,
+                    clock,
                 };
                 stop.run_until_cancelled(keep((identity, versions), game, set, channels))
                     .await;

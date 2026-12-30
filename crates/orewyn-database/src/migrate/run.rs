@@ -1,5 +1,6 @@
 //! Locks, reads the history and applies the plan, per database.
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use orewyn_shared::world::db::Migration;
@@ -38,9 +39,9 @@ pub(crate) async fn migrate(
         table,
     };
     match pool {
-        Pool::Sqlite(p) => {
+        Pool::Sqlite(p, clock) => {
             let mut conn = p.acquire().await?.detach();
-            deadline(&mut conn, time).await?;
+            deadline(&mut conn, time, Arc::clone(clock)).await?;
             let done = run.sqlite(&mut conn).await;
             conn.close().await?;
             done

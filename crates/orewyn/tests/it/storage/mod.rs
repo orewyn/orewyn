@@ -12,6 +12,7 @@ mod convert_resume;
 mod diff;
 mod linear_storage;
 mod polar_losses;
+mod prepared_data;
 mod read_only;
 mod upgrade_reference;
 mod upgrade_reference_block_entities;

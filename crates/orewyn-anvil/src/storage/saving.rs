@@ -1,8 +1,6 @@
 //! Writing chunks into the region files of an open world. Threads save at the same time:
 //! only the reads and writes of each region file take turns.
 
-use std::time::{SystemTime, UNIX_EPOCH};
-
 use orewyn_shared::world::Chunk;
 use orewyn_shared::world::poi::points_in;
 
@@ -21,11 +19,9 @@ impl Open {
     pub(super) fn save(
         &self,
         format: RegionFormat,
+        now: u32,
         mut chunks: Vec<(&Chunk, &Held)>,
     ) -> Result<(), String> {
-        let now = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |d| u32::try_from(d.as_secs()).unwrap_or(u32::MAX));
         // Sorted by region, so that a batch shares its region file and its syncs.
         chunks.sort_by_key(|(c, _)| (c.pos.x >> 5, c.pos.z >> 5));
         // Each region file is written once for each batch of its chunks, so a format that

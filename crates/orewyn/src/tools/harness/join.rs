@@ -54,7 +54,7 @@ pub async fn join(
     stats.pace().mark_ticks();
     let gates = connect(plan, instance, shared, players, names).await?;
     #[cfg(test)]
-    tokio::time::sleep(plan.lag).await;
+    crate::clock::sleep(plan.lag).await;
     stats.pace().hold_at_multiple(JOIN_PHASE);
     // The loop may still say that it holds from before its first tick.
     wait::until("the tick loop to hold", || {

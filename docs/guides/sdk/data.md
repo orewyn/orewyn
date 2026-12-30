@@ -789,11 +789,24 @@ With the permission `host:blocks/write` a plugin also causes what the game would
 | `ctx.explode(world, at, Explosion { power, fire, breaks_blocks })` | An explosion of at most power 16 (TNT has 4). It always hurts and pushes; broken blocks drop their loot |
 | `ctx.strike_lightning(world, at, harmless)` | A bolt. A harmless one lights no fire and hurts nothing, but still powers a lightning rod and cleans copper. Plugins hear it as `orewyn:world/lightning-strike` with the cause `command`, and may cancel it |
 | `ctx.break_naturally(world, pos)` | The block breaks into what its loot table gives without a tool, and drops what it holds |
-| `ctx.bone_meal(world, pos)` | One dose of bone meal, with its chance to fail |
-| `ctx.grow_tree(world, pos)` | The tree of the sapling, propagule, azalea or mushroom there grows at once, where it has room. Set the sapling with `ctx.set_blocks` first to grow one anywhere |
+| `ctx.bone_meal(world, pos)` | One dose of bone meal, with its chance to fail. Returns a ticket |
+| `ctx.grow_tree(world, pos)` | The tree of the sapling, propagule, azalea or mushroom there grows at once, where it has room. Set the sapling with `ctx.set_blocks` first to grow one anywhere. Returns a ticket |
 | `ctx.play_level_event(world, pos, event, data)` | Those near see and hear a vanilla level event, such as 2003 for an eye of ender that shatters. It changes nothing and raises no event |
 
 Explosions, lightning, bone meal and trees raise the [events](events.md) that vanilla's own causes raise, such as `orewyn:block/explode` and `orewyn:block/grow`, also to the plugin that asked, so a handler that causes the same again must end somewhere. `break_naturally` raises none, as a block that loses its support does. Nothing happens in a chunk that is not loaded. A plugin causes at most 16 explosions and 256 of the other calls in one tick.
+
+`ctx.bone_meal` and `ctx.grow_tree` tell what happened after the end of the tick, at `#[orewyn::grew]` with the `Answer<bool>` of their ticket. `false` means that the block did not take it: no rule is for the block, a tree has no room or the chunk is not loaded. A bone meal whose roll fails is still taken. A plugin that claims [`bone-meal` or `grow-tree`](blocks.md#the-other-hooks) of the block answers in place of the core.
+
+```rust
+use orewyn::prelude::*;
+
+// In `#[orewyn::handlers]`, marked `#[orewyn::grew]`.
+fn grew(ctx: &mut Ctx, reply: &Answer<bool>) {
+    if reply.result == Ok(false) {
+        ctx.info("nothing grew");
+    }
+}
+```
 
 ## Inventories, containers and items
 

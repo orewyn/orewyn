@@ -3,9 +3,9 @@
 //! A login carries it as a signed token ([`crate::net::link::token`]) and in no
 //! other form, and only an accepted login may join.
 
+use crate::clock::Clock;
 use std::net::IpAddr;
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::SystemTime;
 
 use serde::{Deserialize, Serialize};
 
@@ -29,36 +29,49 @@ pub struct PlayerIdentity {
 pub(crate) struct Voucher {
     signer: TokenSigner,
     game: InstanceName,
+    clock: Arc<dyn Clock>,
 }
 
 impl Voucher {
-    pub(crate) const fn new(signer: TokenSigner, game: InstanceName) -> Self {
-        Self { signer, game }
+    pub(crate) const fn new(
+        signer: TokenSigner,
+        game: InstanceName,
+        clock: Arc<dyn Clock>,
+    ) -> Self {
+        Self {
+            signer,
+            game,
+            clock,
+        }
     }
 
     /// A token that is good once, now, on this game instance.
     pub(crate) fn sign(&self, identity: &PlayerIdentity) -> Result<Vec<u8>, TokenError> {
         // A profile is far under the limit, so this is never `Malformed`.
         let payload = encode(identity).map_err(|_| TokenError::Malformed)?;
-        self.signer.sign(&self.game, &payload, SystemTime::now())
+        self.signer.sign(&self.game, &payload, self.clock.wall())
     }
 }
 
 /// Accepts each token once. A game instance has one for all its links, so
 /// that a token used on one link is refused on every other.
 #[derive(Clone)]
-pub(crate) struct Gate(Arc<Mutex<ReplayGuard>>);
+pub(crate) struct Gate {
+    guard: Arc<Mutex<ReplayGuard>>,
+    clock: Arc<dyn Clock>,
+}
 
 impl Gate {
-    pub(crate) fn new(audience: InstanceName) -> Result<Self, TokenError> {
-        let guard = ReplayGuard::new(audience, Window::default(), SystemTime::now())?;
-        Ok(Self(Arc::new(Mutex::new(guard))))
+    pub(crate) fn new(audience: InstanceName, clock: Arc<dyn Clock>) -> Result<Self, TokenError> {
+        let guard = ReplayGuard::new(audience, Window::default(), clock.wall())?;
+        let guard = Arc::new(Mutex::new(guard));
+        Ok(Self { guard, clock })
     }
 
     /// The identity in a token that `proxy` signed.
     pub(crate) fn open(&self, proxy: &Peer, token: &[u8]) -> Result<PlayerIdentity, TokenError> {
-        let mut guard = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let payload = guard.verify(proxy, token, SystemTime::now())?;
+        let mut guard = self.guard.lock().unwrap_or_else(PoisonError::into_inner);
+        let payload = guard.verify(proxy, token, self.clock.wall())?;
         decode(payload).map_err(|_| TokenError::Malformed)
     }
 }

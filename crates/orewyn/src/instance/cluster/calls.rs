@@ -2,6 +2,7 @@
 //! to the service instance, or is answered here when there is none
 //! ([ADR-0455](../../../../../docs/adr/ADR-0455-cluster-providers-run-on-the-service-instance.md)).
 
+use crate::clock;
 use std::collections::BTreeMap;
 use std::time::Duration;
 
@@ -141,7 +142,7 @@ impl Calls {
         // A plugin waits for it, so a full queue is tried again.
         while let Err(back) = self.kernel.called(reply) {
             reply = back;
-            tokio::time::sleep(FULL).await;
+            clock::sleep(FULL).await;
         }
     }
 }

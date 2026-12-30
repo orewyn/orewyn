@@ -96,7 +96,7 @@ impl TestClient {
     ///
     /// Fails on a closed connection or a bad packet.
     pub async fn effected_for(&mut self, time: Duration) -> Result<Vec<Effected>, ClientError> {
-        let deadline = tokio::time::Instant::now() + time;
+        let deadline = crate::after(time);
         let mut out = Vec::new();
         while let Some(packet) = self.next_play_by(deadline).await? {
             effected(&packet, &mut out);

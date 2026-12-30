@@ -1,17 +1,18 @@
 use std::path::Path;
+use std::sync::Arc;
 use std::time::Duration;
 
+use orewyn_model::clock::{Clock, sleep};
 use orewyn_shared::world::db::{Output, Statement, Value};
 use sqlx::query::Query;
 use sqlx::sqlite::{SqliteArguments, SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
 use sqlx::sqlite::{SqliteRow, SqliteSynchronous};
 use sqlx::{Row as _, Sqlite, SqliteConnection, SqlitePool, TypeInfo as _, ValueRef as _};
-use tokio::time::{Instant, sleep};
 
 use super::run_batch;
 use crate::error::Error;
+use crate::limits::Limits;
 use crate::namespace::Namespace;
-use crate::service::Limits;
 use crate::url::Kind;
 
 const RETRY: Duration = Duration::from_millis(20);
@@ -21,6 +22,7 @@ pub(super) async fn open(
     url: &str,
     schema: Option<&str>,
     limits: &Limits,
+    clock: &dyn Clock,
 ) -> Result<SqlitePool, Error> {
     let mut options: SqliteConnectOptions = url.parse()?;
     if let Some(schema) = schema {
@@ -42,11 +44,11 @@ pub(super) async fn open(
         .acquire_timeout(limits.timeout);
     // Turning a new file to WAL takes a lock that `busy_timeout` does not wait
     // for, so instances that start together try again.
-    let deadline = Instant::now() + limits.timeout;
+    let deadline = clock.now() + limits.timeout;
     loop {
         match pools.clone().connect_with(options.clone()).await {
             Ok(pool) => return Ok(pool),
-            Err(e) if busy(&e) && Instant::now() < deadline => sleep(RETRY).await,
+            Err(e) if busy(&e) && clock.now() < deadline => sleep(RETRY).await,
             Err(e) => return Err(e.into()),
         }
     }
@@ -64,10 +66,14 @@ fn busy(error: &sqlx::Error) -> bool {
 /// Interrupts whatever runs on `conn` after `time`. Dropping a future does not
 /// stop `SQLite`, so a statement that returns no row would keep its connection.
 /// Every user of a connection of the pool sets its own.
-pub(crate) async fn deadline(conn: &mut SqliteConnection, time: Duration) -> Result<(), Error> {
-    let end = Instant::now() + time;
+pub(crate) async fn deadline(
+    conn: &mut SqliteConnection,
+    time: Duration,
+    clock: Arc<dyn Clock>,
+) -> Result<(), Error> {
+    let end = clock.now() + time;
     let mut handle = conn.lock_handle().await?;
-    handle.set_progress_handler(1000, move || Instant::now() < end);
+    handle.set_progress_handler(1000, move || clock.now() < end);
     Ok(())
 }
 
@@ -118,6 +124,7 @@ pub(super) async fn batch(
     ns: &Namespace,
     statements: Vec<Statement>,
     limits: &Limits,
+    clock: &Arc<dyn Clock>,
 ) -> Result<Vec<Output>, Error> {
     // A batch takes the write lock at its start: a transaction that reads and
     // then writes cannot wait for another writer and would fail instead.
@@ -135,7 +142,7 @@ pub(super) async fn batch(
         true,
         async {
             let mut tx = pool.begin_with(begin).await?;
-            deadline(&mut tx, limits.timeout).await?;
+            deadline(&mut tx, limits.timeout, Arc::clone(clock)).await?;
             Ok::<_, Error>(tx)
         },
         bind,

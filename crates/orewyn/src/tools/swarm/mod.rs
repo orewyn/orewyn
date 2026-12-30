@@ -15,9 +15,10 @@ mod player;
 mod rng;
 mod schedule;
 
+use crate::clock::{self, Clock as _, SystemClock};
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 pub use behaviour::{Behaviour, Step};
 pub use builtin::behaviours;
@@ -82,7 +83,7 @@ impl Swarm {
     ) -> Result<Observed, SwarmError> {
         let schedule = Schedule::build(load, behaviours, players)?;
         check_files(schedule.plans.len())?;
-        let start = Instant::now() + LEAD;
+        let start = SystemClock.now() + LEAD;
         let end = start + TICK * schedule.horizon;
         let shared = player::Shared {
             addr,
@@ -108,7 +109,7 @@ impl Swarm {
             }
         }
         // Every run lasts to the end of the schedule, even with no players.
-        tokio::time::sleep_until(tokio::time::Instant::from_std(end)).await;
+        clock::sleep_until(end).await;
         Ok(seen)
     }
 }
