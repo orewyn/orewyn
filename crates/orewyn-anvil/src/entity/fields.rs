@@ -197,7 +197,9 @@ macro_rules! nbt_fields {
 
 #[cfg(test)]
 mod tests {
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
+
+    use orewyn_model::clock::{Clock as _, SystemClock};
 
     use super::*;
 
@@ -206,8 +208,11 @@ mod tests {
     fn the_rest_of_an_entity_of_many_keys_is_taken_at_once() {
         let mut source = NbtCompound::new();
         source.extend((0..300_000).map(|i| (format!("mod:{i}"), Nbt::Int(i))));
-        let started = Instant::now();
+        let started = SystemClock.now();
         assert_eq!(Fields::new(&source).rest(), source);
-        assert!(started.elapsed() < Duration::from_secs(30), "{started:?}");
+        assert!(
+            SystemClock.now().duration_since(started) < Duration::from_secs(30),
+            "{started:?}"
+        );
     }
 }

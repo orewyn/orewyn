@@ -75,6 +75,7 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::point_claimed]` | with the answer of a claim of a point of interest | `reply: &Answer<bool>` |
 /// | `#[orewyn::points_found]` | with the points of interest | `reply: &Answer<Vec<BlockPos>>` |
 /// | `#[orewyn::fetched_biomes]` | when a generator answered with biomes | `reply: &Answer<Vec<u32>>` |
+/// | `#[orewyn::grew]` | after bone meal or a tree that it asked for | `reply: &Answer<bool>` |
 /// | `#[orewyn::located_nearest]` | when a search for the nearest biome or point ended | `reply: &Answer<Option<Nearest>>` |
 /// | `#[orewyn::data_read]` | with the data that the plugin asked for | `reply: &Answer<Vec<Tag>>` |
 /// | `#[orewyn::item_slots_read]` | with the item slots that the plugin asked for | `reply: &Answer<ItemSlots>` |
@@ -101,6 +102,7 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::removed]` | when the block is gone | `old: BlockState` |
 /// | `#[orewyn::block_event]` | when a block event is due | `id: u8, param: u8` |
 /// | `#[orewyn::bone_meal]` | when bone meal reaches the block | none `-> bool` |
+/// | `#[orewyn::grow_tree]` | when a plugin asks for the tree of the block | none `-> bool` |
 /// | `#[orewyn::moving_tick]` | in each tick of a moving block | none |
 /// | `#[orewyn::use_block]` | when a player right-clicks the block | `used: BlockUse, item: &str` `-> bool` |
 /// | `#[orewyn::built]` | when a player or a dispenser sets a block with the claim `build` | `head: BlockState, player: Option<PlayerHandle>` `-> bool` |

@@ -287,6 +287,23 @@ Generation speed shows when the players ask for more than the machine makes. The
 
 The process used about 2 of the 4 cores before and 3.4 to 3.7 after, with the simulated players on the same cores, so generation has what the machine gives. More steps in the queue of each thread (4 in place of 2) did not make it faster. Terrain speed is what is left ([`vanilla:overworld`](#vanillaoverworld)).
 
+### Plugin generators
+
+What Orewyn and WebAssembly add to a chunk of `fallow:world-gen`. Release build on a 4-core cloud x86-64 machine, one generation thread, 32 by 32 chunks, about 16 ms of CPU for each chunk in all:
+
+| Part | CPU for each chunk |
+|---|---|
+| Epoch checks, compared with a build without them | about 1.4 ms |
+| Encoding, decoding and copying at the boundary, both sides | about 0.7 ms |
+| Bounds checks | none expected: guard pages do the check |
+
+The epoch checks stay, and the time of the generator's own code belongs to the plugin ([ADR-3318](../adr/ADR-3318-a-generators-own-time-belongs-to-its-plugin.md)). Two ways to compile the plugin better saved too little to keep, 10 runs each on another machine:
+
+| Change | CPU for each chunk, before and after | Cost |
+|---|---|---|
+| Inlining in Cranelift | 13.41 ms, 13.33 ms | A start takes about 3.9 s, not 2.0 s |
+| `wasm-opt -O3` on the core module | 13.39 ms, 13.13 ms | `cargo orewyn build` would need binaryen |
+
 ### Saving
 
 `world:save` keeps `size` chunks of an `test:flat` world changed and saves every 20 ticks as Anvil ([ADR-0202](../adr/ADR-0202-the-world-save-scenario.md)). Measured on the same machine, 64 to 1,024 changed chunks, three repeats:

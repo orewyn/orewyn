@@ -43,6 +43,7 @@ mod spectate;
 mod stance;
 mod status;
 mod stub;
+mod time;
 mod use_on;
 mod vehicle;
 mod world;
@@ -81,6 +82,7 @@ pub use seen::Seen;
 pub use seen_scoreboard::SeenScoreboard;
 pub use signed::{ChatKind, ChatReceived, PlayerKey, Tamper};
 pub use stub::StubSessionService;
+pub(crate) use time::{after, left};
 
 /// The protocol crate, so tests can name packets and types without
 /// depending on it directly.

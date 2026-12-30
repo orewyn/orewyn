@@ -118,7 +118,7 @@ async fn gone(plugin: &Queue, running: &str) {
         if rows[0].rows[0][0] == Value::Int(0) {
             return;
         }
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        orewyn_model::clock::sleep(Duration::from_millis(100)).await;
     }
     panic!("the server still runs the statement");
 }

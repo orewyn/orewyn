@@ -230,12 +230,19 @@ interface write {
   /// which lands as vanilla's does. The block that is there stays.
   spawn-falling-block: func(target: world-handle, x: s32, y: s32, z: s32, state: u32) -> result<_, string>;
 
-  /// One dose of bone meal. As in vanilla a sapling takes several.
-  bone-meal: func(target: world-handle, x: s32, y: s32, z: s32) -> result<_, string>;
+  /// One dose of bone meal. As in vanilla a sapling takes several. Returns a ticket.
+  ///
+  /// The answer is a message from `host:blocks/grown` after the end of the tick, with the
+  /// ticket as its number: one byte, 1 when the block took the bone meal and 0 when it did
+  /// not, or no rule is for it, or its chunk is not loaded. Not for decide.
+  bone-meal: func(target: world-handle, x: s32, y: s32, z: s32) -> result<u64, string>;
 
   /// Grows the whole tree of the sapling, propagule, azalea or mushroom at the block at
-  /// once, where it has room. Dark and pale oak need four saplings.
-  grow-tree: func(target: world-handle, x: s32, y: s32, z: s32) -> result<_, string>;
+  /// once, where it has room. Dark and pale oak need four saplings. A plugin that claims
+  /// `grow-tree` of the block answers in place of the core. Returns a ticket.
+  ///
+  /// The answer comes as that of `bone-meal` does: 1 when something grew, 0 when nothing did.
+  grow-tree: func(target: world-handle, x: s32, y: s32, z: s32) -> result<u64, string>;
 
   /// Plays a vanilla level event at the block at `x y z`: a sound or particles that the
   /// client knows by number, with what the event takes in `data`. Those near see and hear it.

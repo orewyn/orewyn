@@ -78,7 +78,7 @@ impl ClaimedBlocks for Notes {
         Ok(false)
     }
 
-    fn bone_meal(&mut self, _: &Lent, _: u64, _: u64) -> Result<bool, PluginFault> {
+    fn grow(&mut self, _: &Lent, _: BlockHook, _: u64, _: u64) -> Result<bool, PluginFault> {
         Ok(false)
     }
 

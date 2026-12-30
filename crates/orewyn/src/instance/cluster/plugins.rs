@@ -2,6 +2,7 @@
 //! kernel with no chunks and no players in play
 //! ([ADR-0295](../../../../docs/adr/ADR-0295-plugins-on-a-proxy.md)).
 
+use crate::clock::SystemClock;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -36,7 +37,7 @@ pub(super) fn start(config: &Config, metrics: &Metrics) -> anyhow::Result<(Host,
     let (link, events) = edge_channel(4096, 256, wait);
     let link = link.measured(metrics.instruments());
     let calls = super::calls::refused(&link, "only game instances call cluster contracts");
-    let names = crate::instance::directory::of(config)?;
+    let names = crate::instance::directory::of(config, Arc::new(SystemClock))?;
     let host = Host::start(
         &config.plugins,
         config.plugin_limits,

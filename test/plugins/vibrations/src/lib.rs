@@ -30,8 +30,9 @@ impl Vibrations {
     }
 
     #[orewyn::command("deaf")]
-    fn deaf(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
-        ctx.remove_listeners(&[1])
+    fn deaf(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        ctx.remove_listeners(&[1])?;
+        ctx.tell(cmd.player()?, "deaf")
     }
 
     #[orewyn::heard]

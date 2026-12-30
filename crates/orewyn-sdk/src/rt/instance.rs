@@ -116,6 +116,8 @@ forwarded! {
     fn point_claimed(ctx: &mut Ctx, reply: &crate::Answer<bool>);
     /// See [`Handlers::fetched_biomes`].
     fn fetched_biomes(ctx: &mut Ctx, reply: &crate::Answer<Vec<u32>>);
+    /// See [`Handlers::grew`].
+    fn grew(ctx: &mut Ctx, reply: &crate::Answer<bool>);
     /// See [`Handlers::located_nearest`].
     fn located_nearest(ctx: &mut Ctx, reply: &crate::Answer<Option<crate::blocks::Nearest>>);
     /// See [`Handlers::points_found`].

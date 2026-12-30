@@ -62,6 +62,9 @@ struct Causes {
     grown: u32,
     exploded: u32,
     spawned: Vec<String>,
+    /// What each bone meal and tree was, by its ticket.
+    asked: Vec<(Ticket, &'static str)>,
+    answers: Vec<String>,
 }
 
 #[orewyn::handlers]
@@ -90,9 +93,17 @@ impl Causes {
     fn cause(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
         let world = ctx.world(WORLD)?;
         ctx.break_naturally(world, [2, 63, 4])?;
-        ctx.bone_meal(world, [4, 64, 4])?;
-        ctx.grow_tree(world, [8, 64, 8])?;
-        ctx.grow_tree(world, [40, 63, 8])?;
+        let meal = ctx.bone_meal(world, [4, 64, 4])?;
+        let oak = ctx.grow_tree(world, [8, 64, 8])?;
+        let glass = ctx.grow_tree(world, [40, 63, 8])?;
+        let planks = ctx.bone_meal(world, [40, 63, 4])?;
+        self.asked = [
+            (meal, "wheat"),
+            (oak, "oak"),
+            (glass, "glass"),
+            (planks, "planks"),
+        ]
+        .into();
         let blast = Explosion {
             power: 3.0,
             fire: false,
@@ -165,6 +176,7 @@ impl Causes {
         let grown = self.grown > 0;
         let exploded = self.exploded > 0;
         ctx.tell(player, &format!("grow {grown}, explode {exploded}"))?;
+        ctx.tell(player, &self.answers.join(", "))?;
         let bolt = self.spawned.iter().any(|k| k.ends_with("lightning_bolt"));
         let item = self.spawned.iter().any(|k| k.ends_with("item"));
         ctx.tell(player, &format!("bolt {bolt}, item {item}"))
@@ -227,6 +239,14 @@ impl Causes {
             ctx.tell(player, &format!("powered {powered}"))?;
         }
         Ok(())
+    }
+
+    #[orewyn::grew]
+    fn grew(&mut self, _: &mut Ctx, reply: &Answer<bool>) {
+        let asked = self.asked.iter().find(|(t, _)| *t == reply.ticket);
+        if let (Some((_, what)), Ok(grew)) = (asked, &reply.result) {
+            self.answers.push(format!("{what} {grew}"));
+        }
     }
 
     #[orewyn::on("orewyn:block/grow")]

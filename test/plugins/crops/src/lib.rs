@@ -256,6 +256,17 @@ impl Crops {
         true
     }
 
+    #[orewyn::grow_tree]
+    fn felled(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> bool {
+        mark(ctx, level, at, "minecraft:oxidized_copper");
+        true
+    }
+
+    #[orewyn::grew]
+    fn grew(&mut self, ctx: &mut Ctx, reply: &Answer<bool>) {
+        ctx.info(format!("grew: {:?}", reply.result));
+    }
+
     /// Glowstone does not grow.
     #[orewyn::on("orewyn:block/grow")]
     fn refuse(&mut self, ctx: &mut Ctx, event: &BlockGrow) -> Decisions<BlockGrow> {
@@ -298,7 +309,12 @@ impl Crops {
                 Self::change(ctx, level, Cause::Form, above, "minecraft:bricks");
                 Ok(())
             }
-            "minecraft:emerald" => ctx.bone_meal(level.world(), [at.x, at.y, at.z]),
+            "minecraft:emerald" => ctx
+                .bone_meal(level.world(), [at.x, at.y, at.z])
+                .map(|_| ()),
+            "minecraft:apple" => ctx
+                .grow_tree(level.world(), [at.x, at.y, at.z])
+                .map(|_| ()),
             _ => return false,
         };
         if let Err(e) = done {

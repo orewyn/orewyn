@@ -12,6 +12,7 @@ use orewyn::storage::backup;
 use crate::common;
 use crate::plugins::database::visit;
 use crate::saved_worlds;
+use common::answers::seen_until;
 use common::building::{joined, start, world};
 use common::logs;
 use common::plugins;
@@ -97,9 +98,9 @@ async fn a_restored_backup_puts_a_player_where_it_was_at_the_backup() {
 
     let instance = start(&text, "stone").await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    let got = seen(&mut ann, 500).await;
     let back =
         |s: &Seen| matches!(s, Seen::Teleport { position, .. } if *position == (3.5, 63.0, 0.5));
+    let got = seen_until(&mut ann, |got| got.iter().any(back)).await;
     assert!(got.iter().any(back), "{got:?}");
     instance.shutdown().await;
 }

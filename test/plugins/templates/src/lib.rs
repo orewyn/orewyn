@@ -20,6 +20,10 @@ const UNDO_TAG: u32 = 7;
 /// Where the far-write test writes, and the spawn point beside it.
 const FAR: [i32; 3] = [4000, 70, 1];
 const BY_FAR: &str = "4000.5 71 0.5";
+/// Where the waiting-write tests write: a chunk that no player has been near, and the spawn
+/// point beside it.
+const UNSEEN: [i32; 3] = [81, 70, 1];
+const BY_UNSEEN: &str = "81.5 71 1.5";
 /// A spawn point far outside the template.
 const OUTSIDE: &str = "80.5 70 0.5";
 
@@ -141,6 +145,31 @@ impl Templates {
         ctx.set_blocks(world, &[(AT, gold)], false)
     }
 
+    /// For the waiting-write tests: writes to a chunk that is not loaded in a new world, made
+    /// by the `generator` setting from the template of the `from` one, and at once exports it to
+    /// the file of `export-file` or saves it as a template at `save-waiting`, which the next
+    /// player sees.
+    fn write_waiting(&self, ctx: &mut Ctx, player: PlayerHandle, path: &str) -> Result<(), Error> {
+        if self.joined > 1 {
+            let saved = options("test:saved", None, BY_UNSEEN);
+            Self::create(ctx, player, "test:c", &saved)?;
+            return Ok(());
+        }
+        let gold = ctx.block_state("minecraft:gold_block")?;
+        let options = WorldOptions {
+            template: ctx.setting("from"),
+            generator: ctx.setting("generator"),
+            ..WorldOptions::default()
+        };
+        let world = ctx.create_world_from("test:a", &options)?;
+        ctx.set_blocks(world, &[(UNSEEN, gold)], false)?;
+        if let Some(file) = ctx.setting("export-file") {
+            let region = Some((UNSEEN.into(), UNSEEN.into()));
+            return ctx.export_world(world, ExportFormat::Schem, &file, region);
+        }
+        ctx.save_template(world, "test:saved", path)
+    }
+
     fn step(&mut self, ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
         let gold = ctx.block_state("minecraft:gold_block")?;
         let arena = options(TEMPLATE, None, "");
@@ -192,7 +221,9 @@ impl Templates {
             return;
         }
         self.joined += 1;
-        let done = if let Some(dir) = ctx.setting("export-to") {
+        let done = if let Some(path) = ctx.setting("save-waiting") {
+            self.write_waiting(ctx, event.player, &path)
+        } else if let Some(dir) = ctx.setting("export-to") {
             Self::export(ctx, &dir)
         } else if ctx.setting("void").is_some() {
             Self::build_void(ctx, event.player)

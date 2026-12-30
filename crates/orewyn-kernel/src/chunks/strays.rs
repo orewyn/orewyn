@@ -68,7 +68,7 @@ impl WorldChunks {
     }
 
     /// Takes chunks to `full` before it returns, as far as they can get there.
-    fn settle(&mut self, pool: &Pool, wanted: &[ChunkPos]) {
+    pub(super) fn settle(&mut self, pool: &Pool, wanted: &[ChunkPos]) {
         let needs = plan::required(&self.pipeline, wanted.iter().copied());
         let asked: Vec<ChunkPos> = needs.keys().copied().collect();
         self.load_now(pool, &asked);
