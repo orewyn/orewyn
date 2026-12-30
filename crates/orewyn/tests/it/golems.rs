@@ -1,7 +1,7 @@
 //! Golems and the wither, built by a player or a dispenser: what a client sees.
 
 use crate::common::clock::InGame;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crate::common;
 
@@ -9,6 +9,7 @@ use common::building::{assert_blocks, joined, passes, place, start, state_of, wo
 use common::logs;
 use common::movement::PATIENCE;
 use common::worlds::{entity_kind, no_others_for};
+use orewyn::clock::{Clock as _, SystemClock};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, TestClient};
 
@@ -43,10 +44,10 @@ fn shows(ann: &TestClient, want: &[([i32; 3], Option<u32>)]) -> bool {
 
 /// Reads what Ann sees of others until `done` holds for it and for her blocks.
 async fn settle(ann: &mut TestClient, done: impl Fn(&TestClient, &[Other]) -> bool) -> Vec<Other> {
-    let deadline = Instant::now() + PATIENCE;
+    let deadline = SystemClock.now() + PATIENCE;
     let mut got = Vec::new();
     while !done(ann, &got) {
-        assert!(Instant::now() < deadline, "{got:?} {:#?}", logs::lines());
+        assert!(SystemClock.now() < deadline, "{got:?} {:#?}", logs::lines());
         got.extend(ann.others_in(Duration::from_millis(100)).await.unwrap());
     }
     got
