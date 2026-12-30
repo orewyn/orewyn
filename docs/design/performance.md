@@ -412,6 +412,16 @@ The advancement files are the second table, kept as compact JSON text. Release b
 
 Of the 113 M that are left, 56 M read the section, nearly all of it the SHA-256 in software, because valgrind hides the SHA instructions of the processor. 51 M resolve the tags, as before.
 
+What items, paintings and villager trades take from the data is the third table ([issue 2984](https://github.com/orewyn/orewyn/issues/2984)). Release builds of 8cb53b0 without and with it, the same start on another 4-core x86-64 cloud machine, both with the earlier tables in the file. For the item data, a second start opens no item report, trade, song, instrument or painting file, and no enchantment. The loot tables still read the item reports.
+
+| | From the JSON files | From `prepared.bin` |
+|---|---|---|
+| Instructions of the items and recipes (`item_data::load`) | 246 M | 167 M |
+| Of that, building the recipes, which stays | 84 M | 83 M |
+| Of that, the picks of `behaviour.json`, which stay | 47 M | 47 M |
+| Instructions up to the start of the plugin host | 3.16 G | 3.08 G |
+| Time until the instance listens (median of 15 starts, three sittings) | 329 to 341 ms | 316 to 320 ms |
+
 What a format can save, on the same files (median of seven, one thread; "tree" is a generic tree of values, so a typed table is cheaper):
 
 | Files | Open and read | JSON to a tree | MessagePack to a tree | `postcard` to a tree | `postcard`, JSON kept as text |

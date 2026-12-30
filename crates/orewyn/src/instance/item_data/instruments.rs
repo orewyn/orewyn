@@ -10,7 +10,7 @@ use super::json;
 use crate::model::item::Instrument;
 
 /// Reads the registry that clients are sent, and the data of each instrument.
-pub(super) fn load(version: &Path) -> anyhow::Result<BTreeMap<String, Instrument>> {
+pub(super) fn read(version: &Path) -> anyhow::Result<BTreeMap<String, Instrument>> {
     let network = json(&version.join("network.json"))?;
     let names = network["registries"]["minecraft:instrument"]
         .as_array()

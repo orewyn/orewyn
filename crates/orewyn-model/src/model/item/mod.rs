@@ -27,6 +27,7 @@ mod data_format;
 // Only the kernel reads it.
 #[cfg(feature = "instance")]
 mod entity;
+mod files;
 #[cfg(feature = "instance")]
 pub use entity::{CustomName, ItemEntity, SummonData};
 #[cfg(feature = "instance")]
@@ -70,6 +71,7 @@ pub use container::{
     BeaconData, BrewingTimes, ContainerData, ContainerFormat, CookingSlot, FurnaceTimes,
 };
 pub use data_format::DataFormat;
+pub use files::{ItemFiles, StationFiles, TradeFiles, TradeSetFile};
 pub use gear::{DROP_CHANCE, GEAR_SLOTS, Gear, GearFormat, KEPT_CHANCE, Mount, index_of, slot_for};
 pub use hive::{HiveFormat, Occupant};
 pub use kept::KeptFormat;
