@@ -11,7 +11,7 @@ use crate::plugin::host::ctx::Ctx;
 #[derive(ComponentType, Lift, Clone, Copy)]
 #[component(enum)]
 #[repr(u8)]
-#[allow(dead_code, reason = "lifted from what the guest passes")]
+#[expect(dead_code, reason = "lifted from what the guest passes")]
 enum WitPressing {
     #[component(name = "all")]
     All,
