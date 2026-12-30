@@ -4,7 +4,8 @@ use std::collections::BTreeSet;
 
 use crate::model::Tracked;
 
-use super::deliver::{Outbox, Reseat};
+use super::deliver::Reseat;
+use super::outbox::Outbox;
 use super::scene::Scene;
 use crate::kernel::entity_tracking::Tracker;
 use crate::kernel::store::EntityId;

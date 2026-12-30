@@ -122,8 +122,9 @@ impl State {
     /// them is most of the step. Upgrade path: the boxes of all worlds in one batch.
     pub(crate) fn find_touching(&mut self) {
         let watched = self.watched(STEP);
+        let entities = self.footprint_entities();
         let mut found: BTreeMap<String, Vec<(Toucher, Of)>> = self
-            .touchers()
+            .touchers(&entities)
             .into_iter()
             .map(|(world, t)| (world.to_owned(), t))
             .collect();
