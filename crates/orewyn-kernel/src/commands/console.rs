@@ -85,6 +85,15 @@ impl Consoles {
         self.next
     }
 
+    /// Gives the command `console` of `plugin` the result `value`, if it waits and the
+    /// plugin gave it none.
+    pub(super) fn result_of(&mut self, console: u32, plugin: &str, value: i32) {
+        let found = self.waiting.iter_mut().find(|w| w.is(console, plugin));
+        if let Some(waiting) = found {
+            waiting.result.get_or_insert(value);
+        }
+    }
+
     /// The level of the command `console`, if it waits, is one of `plugin` and was sent by
     /// `sender`: only that plugin runs lines at it, and only for that sender.
     pub(super) fn level(&self, console: u32, plugin: &str, sender: Option<Uuid>) -> Option<u8> {

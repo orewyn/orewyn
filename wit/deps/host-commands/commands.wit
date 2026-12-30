@@ -29,4 +29,19 @@ interface run {
   /// either `values` or `error`. At most 32 KiB; it counts as a line of `run`. Over 128 words,
   /// or words that match over 65536 entities and players together, the answer is an `error`.
   resolve: func(words: string, sender: string, executor: string, %world: string, place: list<u8>, level: u8, console: u32, tag: u32) -> result<_, string>;
+
+  /// Runs a function or a function tag, as the built-in `function` does, also where a plugin
+  /// takes that name. `function` is its ID, with `#` for a tag, and `arguments` is the SNBT
+  /// compound of a macro, or empty. The other arguments are those of `run`. A `return` in the
+  /// function ends it. Where `console` waits for a result and has none, it gets what the
+  /// function returns, or 0.
+  function: func(function: string, arguments: string, sender: string, executor: string, %world: string, place: list<u8>, level: u8, heard: u8, console: u32, tag: u32) -> result<_, string>;
+
+  /// Ends the function that runs the command which asks for this, with `value`, as
+  /// `return <value>` does; `return fail` is 0. Outside a function nothing happens.
+  return-value: func(value: s32) -> result<_, string>;
+
+  /// Runs `line` and ends the function that runs the command which asks for this, with the
+  /// result of the line, as `return run` does. The arguments are those of `run`.
+  return-run: func(line: string, sender: string, executor: string, %world: string, place: list<u8>, level: u8, heard: u8, console: u32) -> result<_, string>;
 }
