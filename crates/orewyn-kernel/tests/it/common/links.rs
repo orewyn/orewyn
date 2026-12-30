@@ -6,6 +6,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use orewyn_contracts::contracts::Handle;
+use orewyn_kernel::Kernel;
 use orewyn_model::model::{
     ConnectionInfo, EdgeLink, PlayerProfile, StatusDecision, StatusRequest, StatusView, Text,
 };
@@ -93,4 +94,12 @@ pub async fn until(mut f: impl FnMut() -> bool) {
         tokio::time::sleep(Duration::from_millis(5)).await;
     }
     panic!("the condition never became true");
+}
+
+/// Waits until the kernel has begun `more` ticks. With two, it has taken and run all that was
+/// sent before.
+pub async fn ticks_pass(kernel: &Kernel, more: u64) {
+    let stats = kernel.stats();
+    let to = stats.ticks() + more;
+    until(|| stats.ticks() >= to).await;
 }

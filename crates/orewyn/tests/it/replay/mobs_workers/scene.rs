@@ -27,8 +27,12 @@ impl Viewer {
     }
 
     async fn read(&mut self) {
-        let got = self.client.others_in(Duration::from_millis(50)).await;
-        self.seen.extend(got.unwrap());
+        let got = self
+            .client
+            .others_in(Duration::from_millis(50))
+            .await
+            .unwrap();
+        self.seen.extend(got);
     }
 
     async fn use_on(&mut self, entity: i32) {
