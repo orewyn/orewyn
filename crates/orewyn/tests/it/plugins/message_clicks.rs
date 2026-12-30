@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use common::clients::only;
 use common::plugins;
-use common::worlds::{TWO_WORLDS, join, seen};
+use common::worlds::{TWO_WORLDS, join, nothing_for, seen};
 use orewyn::protocol::Nbt;
 use orewyn::tools::testclient::{Seen, TestClient};
 
@@ -33,7 +33,7 @@ async fn a_plugin_hears_a_click_as_often_as_it_offered() {
         assert_eq!(next(&mut ann).await, Seen::Message("click 4 duel".into()));
     }
     ann.send_packet(&click).await.unwrap();
-    assert_eq!(seen(&mut ann, 500).await, []);
+    nothing_for(&mut ann, 500, |_| true).await;
     instance.shutdown().await;
 }
 
@@ -52,7 +52,7 @@ async fn a_click_that_was_not_offered_to_the_player_is_dropped() {
         payload.insert("orewyn:token", Nbt::Long(1_000));
     }
     bob.send_packet(&forged).await.unwrap();
-    assert_eq!(seen(&mut bob, 500).await, []);
-    assert_eq!(seen(&mut ann, 100).await, []);
+    nothing_for(&mut bob, 500, |_| true).await;
+    nothing_for(&mut ann, 100, |_| true).await;
     instance.shutdown().await;
 }
