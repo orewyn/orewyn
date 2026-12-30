@@ -1,9 +1,8 @@
-//! A ratchet pins how often a rule is broken in each folder, in `ratchets.toml`.
-//! The count may only fall, so a rule starts at today's count and no new breach
-//! gets in ([ADR-3261](../../../../../../docs/adr/ADR-3261-ratchets-pin-counts-that-only-fall.md)).
+//! A ratchet counts how often a rule is broken. A change may not raise the total
+//! above that of the code where its branch left `origin/main`, so no count is
+//! stored ([ADR-3458](../../../../../../docs/adr/ADR-3458-ratchets-compare-counts-with-main.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fs;
 use std::path::Path;
 
 use anyhow::{Context, Result};
@@ -17,16 +16,13 @@ mod count;
 #[cfg(test)]
 mod tests;
 
-/// The file with the pins, at the root.
-const FILE: &str = "ratchets.toml";
-
 /// The ratchet of built-in commands, which counts in tests alone.
 const BUILTIN: &str = "builtin-commands";
 
 /// How a ratchet counts the tokens of one file.
 type Count = fn(TokenStream) -> usize;
 
-/// Each ratchet: its table in [`FILE`] and how it counts one file.
+/// Each ratchet: its name and how it counts one file.
 const RATCHETS: [(&str, Count); 4] = [
     ("unsafe", count::unsafe_code),
     ("allow", count::allows),
@@ -34,154 +30,90 @@ const RATCHETS: [(&str, Count); 4] = [
     (BUILTIN, commands::uses),
 ];
 
-/// A number for each folder.
-type Counts = BTreeMap<String, usize>;
-/// The folders of each ratchet.
-type Ratchets = BTreeMap<String, Counts>;
+/// What each ratchet counts in each file that has any, in the order of [`RATCHETS`].
+type Counts = BTreeMap<String, [usize; RATCHETS.len()]>;
 
-/// Reports each folder whose count differs from its pin, and each ratchet whose
-/// pins grew since the branch left `origin/main`.
+/// Reports each ratchet whose total is higher than where the branch left
+/// `origin/main`. Without such a commit there is nothing to compare with.
 pub(super) fn check(root: &Path, sources: &[Source], problems: &mut Vec<String>) -> Result<()> {
-    let text = fs::read_to_string(root.join(FILE)).with_context(|| format!("reading {FILE}"))?;
-    let pins = parse(&text)?;
-    compare(&counts(sources)?, &pins, problems);
-    if let Some((base, before)) = on_main(root)? {
-        let before = parse(&before)?;
-        // Reading the code of main takes a while, so only a pin that rose does it.
-        if !rises(&before, &Ratchets::new(), &pins).is_empty() {
-            let code = code_of(root, &base, sources)?;
-            problems.extend(rises(&before, &code, &pins));
-        }
-    }
+    let now = counts(sources)?;
+    let Some(base) = git(root, &["merge-base", "origin/main", "HEAD"])? else {
+        return Ok(());
+    };
+    let before = counts_at(root, base.trim(), &now)?;
+    compare(&before, &now, problems);
     Ok(())
 }
 
-/// The pins of the text of [`FILE`].
-fn parse(text: &str) -> Result<Ratchets> {
-    toml::from_str(text).with_context(|| format!("parsing {FILE}"))
-}
-
-/// The commit where the branch left `origin/main` and its [`FILE`], or `None`
-/// when there is no such file to compare with.
-fn on_main(root: &Path) -> Result<Option<(String, String)>> {
-    let Some(base) = git(root, &["merge-base", "origin/main", "HEAD"])? else {
-        return Ok(None);
-    };
-    let base = base.trim();
-    let pins = git(root, &["show", &format!("{base}:{FILE}")])?;
-    Ok(pins.map(|pins| (base.to_owned(), pins)))
-}
-
-/// What the ratchets count in the code of `base`: the files that the branch left
-/// alone, and the old text of the others.
-fn code_of(root: &Path, base: &str, sources: &[Source]) -> Result<Ratchets> {
-    let diff = ["diff", "--name-only", "--no-renames", base, "--", "*.rs"];
+/// The counts of the code of `base`: those of `now` for the files that the branch
+/// left alone, and those of the old text of the others.
+fn counts_at(root: &Path, base: &str, now: &Counts) -> Result<Counts> {
+    let diff = ["diff", "--name-status", "--no-renames", base, "--", "*.rs"];
+    let diff = git(root, &diff)?.context("git diff failed")?;
     let new = ["ls-files", "--others", "--exclude-standard", "--", "*.rs"];
-    let mut changed = git(root, &diff)?.unwrap_or_default();
-    changed.push_str(&git(root, &new)?.unwrap_or_default());
-    let changed: BTreeSet<&str> = changed.lines().collect();
+    let new = git(root, &new)?.context("git ls-files failed")?;
+    let mut changed: BTreeSet<&str> = new.lines().collect();
     let mut old = Vec::new();
-    for path in &changed {
-        // A file that the branch added has no old text.
-        if let Some(text) = git(root, &["show", &format!("{base}:{path}")])? {
-            let path = (*path).to_owned();
+    for (status, path) in diff.lines().filter_map(|line| line.split_once('\t')) {
+        changed.insert(path);
+        // A file that the branch added has no old text. Every other one has, and
+        // a text that git cannot read must not count as empty.
+        if status != "A" {
+            let text = git(root, &["show", &format!("{base}:{path}")])?
+                .with_context(|| format!("git cannot read {path} of {base}"))?;
+            let path = path.to_owned();
             old.push(Source { path, text });
         }
     }
-    let kept = sources
-        .iter()
-        .filter(|s| !changed.contains(s.path.as_str()));
-    counts(kept.chain(&old))
-}
-
-/// The folder that a file is counted in: its crate, or its folder below `test`.
-fn scope(path: &str) -> String {
-    let depth = if path.starts_with("crates/") || path.starts_with("test/") {
-        2
-    } else {
-        1
-    };
-    path.split('/').take(depth).collect::<Vec<_>>().join("/")
+    let mut before = now.clone();
+    before.retain(|path, _| !changed.contains(path.as_str()));
+    before.extend(counts(&old)?);
+    Ok(before)
 }
 
 /// What every ratchet counts in the hand-written files.
-fn counts<'a>(sources: impl IntoIterator<Item = &'a Source>) -> Result<Ratchets> {
-    let mut found: Ratchets = RATCHETS
-        .iter()
-        .map(|(name, _)| ((*name).to_owned(), Counts::new()))
-        .collect();
-    for source in sources.into_iter().filter(|s| s.is_hand_written()) {
+fn counts(sources: &[Source]) -> Result<Counts> {
+    let mut found = Counts::new();
+    for source in sources.iter().filter(|s| s.is_hand_written()) {
         let tokens: TokenStream = source
             .text
             .parse()
             .map_err(|error| anyhow::anyhow!("parsing {}: {error}", source.path))?;
-        for (name, count) in RATCHETS {
+        let file = RATCHETS.map(|(name, count)| {
             if name == BUILTIN && !commands::arranges_tests(&source.path) {
-                continue;
+                0
+            } else {
+                count(tokens.clone())
             }
-            let n = count(tokens.clone());
-            if n > 0 {
-                let folders = found.entry(name.to_owned()).or_default();
-                *folders.entry(scope(&source.path)).or_default() += n;
-            }
+        });
+        if file != [0; RATCHETS.len()] {
+            found.insert(source.path.clone(), file);
         }
     }
     Ok(found)
 }
 
-/// Reports each folder whose count is not its pin. A folder without a pin has a
-/// pin of zero.
-fn compare(found: &Ratchets, pins: &Ratchets, problems: &mut Vec<String>) {
-    for name in pins.keys().filter(|name| !found.contains_key(*name)) {
-        problems.push(format!("{FILE}: there is no ratchet [{name}]: remove it"));
-    }
-    for (name, folders) in found {
-        let Some(pinned) = pins.get(name) else {
-            problems.push(format!("{FILE}: add the table [{name}]"));
+/// Reports each ratchet whose total rose, with the files whose count rose. Code
+/// may move between files, which leaves the total alone.
+fn compare(before: &Counts, now: &Counts, problems: &mut Vec<String>) {
+    for (index, (name, _)) in RATCHETS.iter().enumerate() {
+        let of = |file: &[usize; RATCHETS.len()]| file.get(index).copied().unwrap_or_default();
+        let total = |counts: &Counts| counts.values().map(of).sum::<usize>();
+        let (was, is) = (total(before), total(now));
+        if is <= was {
             continue;
-        };
-        let all: BTreeSet<&String> = folders.keys().chain(pinned.keys()).collect();
-        for folder in all {
-            let count = folders.get(folder).copied().unwrap_or_default();
-            let pin = pinned.get(folder).copied().unwrap_or_default();
-            if count > pin {
-                problems.push(format!(
-                    "{FILE}: [{name}] \"{folder}\" has {count}, above its pin of {pin}: \
-                     remove the new ones"
-                ));
-            } else if count < pin {
-                let change = if count == 0 {
-                    "remove its line".to_owned()
-                } else {
-                    format!("lower the pin to {count}")
-                };
-                problems.push(format!(
-                    "{FILE}: [{name}] \"{folder}\" has {count}, below its pin of {pin}: {change}"
-                ));
+        }
+        let mut rose = Vec::new();
+        for (path, file) in now {
+            let old = before.get(path).map_or(0, of);
+            if of(file) > old {
+                rose.push(format!("{path} ({old} to {})", of(file)));
             }
         }
+        problems.push(format!(
+            "ratchet {name}: {is} uses, and {was} where the branch left main: remove the new \
+             ones. Rose in {}",
+            rose.join(", ")
+        ));
     }
-}
-
-/// Each ratchet whose pins add up to more than on main. One pin may rise when as
-/// much leaves another, so that code can move between crates. Pins may also rise
-/// to what `code`, that of main, already has: merges side by side can leave main
-/// above its pins. A ratchet that main does not have starts where it likes.
-fn rises(before: &Ratchets, code: &Ratchets, pins: &Ratchets) -> Vec<String> {
-    let total = |folders: &Counts| folders.values().sum::<usize>();
-    let mut problems = Vec::new();
-    for (name, folders) in pins {
-        let Some(old) = before.get(name) else {
-            continue;
-        };
-        let was = total(old).max(code.get(name).map_or(0, total));
-        let is = total(folders);
-        if is > was {
-            problems.push(format!(
-                "{FILE}: the pins of [{name}] add up to {is}, and to {was} on main: a pin \
-                 never rises"
-            ));
-        }
-    }
-    problems
 }

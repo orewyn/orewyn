@@ -240,6 +240,7 @@ impl State {
             Done::Station(answer) => Some(answer),
             Done::Hook
             | Done::Taken(_)
+            | Done::Used(_)
             | Done::Hold(_)
             | Done::Wear(_)
             | Done::Dispense(_)
