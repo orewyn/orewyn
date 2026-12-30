@@ -2,13 +2,13 @@
 //! running world change.
 
 use super::daylight::{eyeblossoms_open, sun_angle};
-use super::heights::{MAPS, counts, update_heights};
+use super::heights::update_heights;
 use std::sync::Arc;
 
-use orewyn_shared::world::behaviour::{BlockView, Pos, Traits};
+use orewyn_shared::world::behaviour::{BlockBehaviour, BlockView, Pos, Traits};
 use orewyn_shared::world::game_rules::GameRules;
 use orewyn_shared::world::poi::poi_of_state;
-use orewyn_shared::world::{BlockPos, Chunk, ChunkPos, HeightmapKind};
+use orewyn_shared::world::{BlockPos, BlockRegistry, Chunk, ChunkPos};
 
 use super::world::WorldChunks;
 
@@ -20,6 +20,16 @@ fn keeps_block_entity((old, new): (Option<&str>, Option<&str>)) -> bool {
             .iter()
             .all(|n| n.is_some_and(|n| n.ends_with(kind)))
     })
+}
+
+/// The first of `providers` that claims the block of a state.
+fn provider_of<'a>(
+    providers: &'a [Arc<dyn BlockBehaviour>],
+    registry: &BlockRegistry,
+    state: u32,
+) -> Option<&'a Arc<dyn BlockBehaviour>> {
+    let name = registry.block_name(state)?;
+    providers.iter().find(|b| b.claims(name))
 }
 
 impl BlockView for WorldChunks {
@@ -123,12 +133,9 @@ impl WorldChunks {
     }
 
     /// The provider that answers for the block of a state.
-    pub(crate) fn behaviour(
-        &self,
-        state: u32,
-    ) -> Option<&Arc<dyn orewyn_shared::world::behaviour::BlockBehaviour>> {
-        let name = self.settings.blocks.as_ref()?.block_name(state)?;
-        self.providers.blocks.iter().find(|b| b.claims(name))
+    pub(crate) fn behaviour(&self, state: u32) -> Option<&Arc<dyn BlockBehaviour>> {
+        let registry = self.settings.blocks.as_ref()?;
+        provider_of(&self.providers.blocks, registry, state)
     }
 
     /// Sets a block of a full chunk, keeps its heightmaps and drops a block entity whose block
@@ -143,15 +150,6 @@ impl WorldChunks {
         let same_block = registry.block_name(old) == registry.block_name(state);
         // A point that stops being one, or becomes another, loses its claims.
         let same_point = poi_of_state(&registry, old) == poi_of_state(&registry, state);
-        let kinds: Vec<(HeightmapKind, bool)> = MAPS
-            .iter()
-            .map(|k| (*k, counts(*k, registry.is_air(state), self.traits(state))))
-            .collect();
-        let found: Vec<(HeightmapKind, Option<i32>)> = kinds
-            .iter()
-            .filter(|(_, matches)| !matches)
-            .map(|(k, _)| (*k, self.top_below(*k, [x, y, z])))
-            .collect();
         let entry = self.entries.get_mut(&cp)?;
         let chunk: &mut Chunk = Arc::make_mut(entry.chunk.as_mut()?);
         chunk.set_block(x, y, z, state)?;
@@ -183,7 +181,12 @@ impl WorldChunks {
             }
             entry.points.take();
         }
-        update_heights(chunk, [x, y, z], &kinds, &found);
+        let providers = &self.providers.blocks;
+        update_heights(chunk, [x, y, z], |state| {
+            let provider = provider_of(providers, &registry, state);
+            let traits = provider.map(|p| p.traits(state));
+            (registry.is_air(state), traits)
+        });
         if let Some(ticking) = &mut entry.ticking {
             let section = (y - self.settings.dimension.min_y) >> 4;
             let section = usize::try_from(section).unwrap_or(usize::MAX);
@@ -197,12 +200,12 @@ impl WorldChunks {
     }
 
     /// The block states of the world.
-    pub(crate) fn registry(&self) -> Option<&orewyn_shared::world::BlockRegistry> {
+    pub(crate) fn registry(&self) -> Option<&BlockRegistry> {
         self.settings.blocks.as_deref()
     }
 
     /// [`Self::registry`], to keep while the chunks change.
-    pub(crate) fn registry_arc(&self) -> Option<Arc<orewyn_shared::world::BlockRegistry>> {
+    pub(crate) fn registry_arc(&self) -> Option<Arc<BlockRegistry>> {
         self.settings.blocks.clone()
     }
 
@@ -227,15 +230,5 @@ impl WorldChunks {
     )> {
         let generator = self.providers.generator.as_ref()?;
         Some((Arc::clone(generator), self.ctx.clone()))
-    }
-
-    /// The y of the first block below `pos` in its column that counts for `kind`.
-    fn top_below(&self, kind: HeightmapKind, [x, y, z]: Pos) -> Option<i32> {
-        let registry = self.settings.blocks.as_ref()?;
-        let min = self.settings.dimension.min_y;
-        (min..y).rev().find(|at| {
-            self.state([x, *at, z])
-                .is_some_and(|s| counts(kind, registry.is_air(s), self.traits(s)))
-        })
     }
 }
