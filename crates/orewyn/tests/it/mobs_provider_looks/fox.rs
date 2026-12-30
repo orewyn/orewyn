@@ -5,7 +5,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 
 use super::{started, value};
 use crate::common::building::item;
-use crate::common::worlds::{others, others_until};
+use crate::common::worlds::{no_others_for, others_until};
 use crate::mobs_hurt::{next, spawned};
 
 /// The index of a fox's flags and of the main hand.
@@ -69,8 +69,8 @@ async fn a_fox_takes_each_pose_and_uses_up_its_berries_one_by_one() {
 
     // One of the two goes, so the hand still holds berries.
     hand(&instance, "bowl");
-    let after = others(&mut ann, 1_000).await;
-    assert_ne!(held(&after, fox), Some(None), "{after:#?}");
+    let emptied = |o: &Other| held(std::slice::from_ref(o), fox) == Some(None);
+    no_others_for(&mut ann, 1_000, emptied).await;
     // The mind has seen the bowl go once the fox crouches again.
     hand(&instance, "stick");
     flags(&mut ann, fox, 0x04).await;

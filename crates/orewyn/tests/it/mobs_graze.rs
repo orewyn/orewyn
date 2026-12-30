@@ -1,8 +1,7 @@
 //! Sheep that eat grass: a client shears a pen of them and sees one lower its head, the
 //! grass go and its wool come back.
 
-use crate::common::clock::{InGame, hurry};
-use std::time::Duration;
+use crate::common::clock::hurry;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
@@ -11,7 +10,8 @@ use orewyn::tools::testclient::{Other, Seen, TestClient};
 use crate::common;
 use common::building::{item, joined, start, state, with_mobs, world};
 use common::mobs::{byte, dropped};
-use common::worlds::{entity_kind, others_until, seen};
+use common::templates::expect;
+use common::worlds::{entity_kind, nothing_for, others_until, until, watch};
 
 /// The metadata index of the looks of a sheep, its bit of a shorn one, and the entity event
 /// of a head that goes down.
@@ -76,32 +76,37 @@ fn regrown(got: &[Other]) -> Option<i32> {
     })
 }
 
-/// Waits for a bite and returns the level events that Ann was told of by then.
-async fn bite(pen: &mut Pen) -> (i32, Vec<(i32, (i32, i32, i32), i32)>) {
+/// Waits for a bite and returns the sheep that took it.
+async fn bite(pen: &mut Pen) -> i32 {
     let got = others_until(&mut pen.bob, |got| regrown(got).is_some()).await;
-    let events = seen(&mut pen.ann, 500).await.into_iter();
-    let events = events.filter_map(|s| match s {
-        Seen::LevelEvent(event, at, data, _) => Some((event, at, data)),
-        _ => None,
-    });
-    (regrown(&got).unwrap(), events.collect())
+    regrown(&got).unwrap()
+}
+
+/// Waits for a bite, and for Ann to be told that `block` broke at `at`.
+async fn breaks(pen: &mut Pen, at: (i32, i32, i32), block: &str) -> i32 {
+    let sheep = bite(pen).await;
+    let block = i32::try_from(state(block).unwrap()).unwrap();
+    let broken = |s: &Seen| matches!(s, Seen::LevelEvent(BROKEN, of, data, _) if *of == at && *data == block);
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let told = until(&mut pen.ann, read, |got| got.iter().any(broken)).await;
+    assert!(told.iter().any(broken), "{told:?}");
+    sheep
 }
 
 #[tokio::test]
 async fn a_shorn_sheep_eats_a_grass_block_and_can_be_shorn_again() {
     let mut pen = pen().await;
     pen.instance.command("setblock 2 62 0 grass_block");
-    let (sheep, events) = bite(&mut pen).await;
+    let sheep = breaks(&mut pen, (2, 62, 0), "grass_block").await;
 
-    let grass = i32::try_from(state("grass_block").unwrap()).unwrap();
-    assert!(events.contains(&(BROKEN, (2, 62, 0), grass)), "{events:?}");
+    expect(&mut pen.ann, [2, 62, 0], "minecraft:dirt").await;
     assert_eq!(pen.ann.block_at(2, 62, 0), state("dirt"));
 
     pen.ann
         .use_entity(sheep, InteractionHand::MainHand)
         .await
         .unwrap();
-    let got = pen.bob.others_in(Duration::from_secs(1)).await.unwrap();
+    let got = watch(&pen.instance, &mut pen.bob, |got| !dropped(got).is_empty()).await;
     let wool = dropped(&got);
     assert!(!wool.is_empty(), "{got:?}");
     assert!(wool.iter().all(|&w| w == item("white_wool")), "{got:?}");
@@ -114,10 +119,9 @@ async fn a_sheep_eats_the_short_grass_that_it_stands_in() {
     let mut pen = pen().await;
     pen.instance.command("setblock 2 62 0 dirt");
     pen.instance.command("setblock 2 63 0 short_grass");
-    let (_, events) = bite(&mut pen).await;
+    breaks(&mut pen, (2, 63, 0), "short_grass").await;
 
-    let plant = i32::try_from(state("short_grass").unwrap()).unwrap();
-    assert!(events.contains(&(BROKEN, (2, 63, 0), plant)), "{events:?}");
+    expect(&mut pen.ann, [2, 63, 0], "minecraft:air").await;
     assert_eq!(pen.ann.block_at(2, 63, 0), state("air"));
     pen.instance.shutdown().await;
 }
@@ -128,9 +132,10 @@ async fn without_mob_griefing_the_grass_stays_and_the_wool_comes_back() {
     let mut pen = pen().await;
     pen.instance.command("gamerule mob_griefing false");
     pen.instance.command("setblock 2 62 0 grass_block");
-    let (_, events) = bite(&mut pen).await;
+    bite(&mut pen).await;
 
-    assert!(events.iter().all(|e| e.0 != BROKEN), "{events:?}");
+    let broken = |s: &Seen| matches!(s, Seen::LevelEvent(BROKEN, ..));
+    nothing_for(&mut pen.ann, 500, broken).await;
     assert_eq!(pen.ann.block_at(2, 62, 0), state("grass_block"));
     pen.instance.shutdown().await;
 }

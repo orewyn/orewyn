@@ -16,11 +16,13 @@ fn trap_on_crash(message: &str) {
 /// message that starts with `only ` decides the message alone, `mumble` takes
 /// its sender out of the recipients, and `crash` traps, so that the call gives
 /// no decision. `/pm` sends a private message on with its sender's signature,
-/// and shouts one that starts with `shout `.
+/// and shouts one that starts with `shout `. `/unsay` removes the last chat
+/// message, or the one with the ID that is given.
 #[orewyn::plugin(id = "test:chat")]
 #[derive(Default)]
 pub(crate) struct Chat {
     cat: Option<PlayerHandle>,
+    last: String,
 }
 
 #[orewyn::handlers(id = "test:chat")]
@@ -30,6 +32,16 @@ impl Chat {
         if r.event.name == "Cat" {
             self.cat = Some(r.event.player);
         }
+    }
+
+    #[orewyn::react("orewyn:player/chat")]
+    fn said(&mut self, _: &mut Ctx, r: &Reaction<PlayerChat>) {
+        self.last.clone_from(&r.event.id);
+    }
+
+    #[orewyn::command("unsay [id:word]")]
+    fn unsay(&mut self, ctx: &mut Ctx, _: &Command, id: Option<&str>) -> Result<(), Error> {
+        ctx.delete_chat_message(id.unwrap_or(&self.last))
     }
 
     #[orewyn::command("pm <to:player> <message:message>", needs_player)]

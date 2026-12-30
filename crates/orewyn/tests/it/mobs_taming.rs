@@ -9,12 +9,14 @@ use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::InteractionHand;
-use orewyn::tools::testclient::{Fought, Other, TestClient};
+use orewyn::tools::testclient::{Fought, Other, Seen, TestClient};
 
 use crate::common;
+use crate::mobs_anger::fight;
 use crate::mobs_hurt::until;
 use common::building::{joined, registry_id, rejoined, start, with_mobs, world};
 use common::mobs::byte;
+use common::worlds::{self, no_others_for, none_in};
 
 /// The entity event of a try that tamed.
 const HEARTS: i8 = 7;
@@ -130,8 +132,8 @@ async fn a_tamed_wolf_sits_until_told_and_then_follows_its_owner() {
 
     // It sits, so it stays where it is when she walks off.
     instance.command("tp Ann 30.5 63 0.5");
-    let seen = ann.others_in(Duration::from_secs(3)).await.unwrap();
-    assert!(x_of(&seen, wolf).is_none_or(|x| x < 10.0), "{seen:#?}");
+    let left = |o: &Other| x_of(std::slice::from_ref(o), wolf).is_some_and(|x| x >= 10.0);
+    no_others_for(&mut ann, 3_000, left).await;
 
     instance.command("tp Ann @e[type=wolf,limit=1]");
     ann.others_in(Duration::from_millis(500)).await.unwrap();
@@ -158,14 +160,14 @@ async fn a_wolf_takes_orders_from_its_owner_only() {
     let (instance, mut ann, wolf) = tamed(&config(None)).await;
     let mut bob = joined(&instance, "Bob").await;
     instance.command("tp Bob @e[type=wolf,limit=1]");
-    let mut seen = bob.others_in(Duration::from_secs(1)).await.unwrap();
-    let wolf_for_bob = wolf_in(&seen).unwrap_or(wolf);
-    click(&mut bob, wolf_for_bob).await;
-    seen.extend(ann.others_in(Duration::from_secs(2)).await.unwrap());
-    assert!(
-        flags(&seen, wolf).is_none_or(|f| f & SITS != 0),
-        "{seen:#?}"
-    );
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    worlds::until(&mut bob, read, |got| {
+        got.iter().any(|s| matches!(s, Seen::Teleport { .. }))
+    })
+    .await;
+    click(&mut bob, wolf).await;
+    let stood = |o: &Other| flags(std::slice::from_ref(o), wolf).is_some_and(|f| f & SITS == 0);
+    no_others_for(&mut ann, 2_000, stood).await;
     instance.shutdown().await;
 }
 
@@ -190,14 +192,14 @@ async fn a_tamed_wolf_is_still_its_owners_and_sits_after_a_restart() {
     instance.shutdown().await;
 }
 
-/// The system messages that the client is told in the next two seconds.
-async fn told(client: &mut TestClient) -> Vec<String> {
-    let got = client.fought_in(Duration::from_secs(2)).await.unwrap();
-    let message = |f| match f {
-        Fought::Translated(message) => Some(message),
-        _ => None,
-    };
-    got.into_iter().filter_map(message).collect()
+fn is_message(f: &Fought) -> bool {
+    matches!(f, Fought::Translated(_))
+}
+
+/// Waits two seconds in which the client must be told no system message.
+async fn untold(client: &mut TestClient) {
+    let read = async |c: &mut TestClient, time| c.fought_for(time).await;
+    none_in(client, 2_000, read, is_message).await;
 }
 
 /// Kills the wolf, and waits for Bob to see it die.
@@ -222,9 +224,12 @@ async fn only_the_owner_is_told_that_a_tamed_wolf_died() {
     hurry();
     let (instance, mut ann, mut bob, wolf) = witnessed("{CustomName:'Rex'}").await;
     kill_wolf(&instance, &mut bob, wolf).await;
-    assert_eq!(told(&mut ann).await, ["death.attack.lava(Rex)"]);
-    let to_bob = told(&mut bob).await;
-    assert!(to_bob.is_empty(), "{to_bob:?}");
+    let mut got = fight(&mut ann, |s| s.iter().any(is_message)).await;
+    got.retain(is_message);
+    let lava = Fought::Translated("death.attack.lava(Rex)".to_owned());
+    assert_eq!(got, [lava]);
+    untold(&mut ann).await;
+    untold(&mut bob).await;
     instance.shutdown().await;
 }
 
@@ -234,7 +239,6 @@ async fn no_owner_is_told_while_death_messages_are_off() {
     let (instance, mut ann, mut bob, wolf) = witnessed("").await;
     instance.command("gamerule show_death_messages false");
     kill_wolf(&instance, &mut bob, wolf).await;
-    let to_ann = told(&mut ann).await;
-    assert!(to_ann.is_empty(), "{to_ann:?}");
+    untold(&mut ann).await;
     instance.shutdown().await;
 }

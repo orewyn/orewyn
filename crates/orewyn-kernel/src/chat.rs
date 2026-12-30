@@ -43,6 +43,11 @@ impl State {
         let ClientAction::Chat(said) = &e.action else {
             return d;
         };
+        // Plugins learn the ID here, and may name it later to remove it.
+        let sender = self.handles.resolve(e.player);
+        if let Some(sender) = sender.and_then(|p| self.uuid_of(p)) {
+            self.worlds.keep_message(sender, said);
+        }
         d.one
             .insert("message".to_owned(), Datum::Str(said.text.clone()));
         d.one
@@ -54,6 +59,21 @@ impl State {
             .collect();
         d.many.insert("recipients".to_owned(), everyone);
         d
+    }
+
+    /// Sends what a plugin says to one player, or to all for `None`.
+    pub(crate) fn send_to(&mut self, player: Option<EntityId>, command: PlayerCommand) {
+        match player {
+            Some(player) if self.clients.contains_key(&player) => {
+                self.send_command(player, command);
+            }
+            Some(_) => {}
+            None => {
+                for player in self.everyone() {
+                    self.send_command(player, command.clone());
+                }
+            }
+        }
     }
 
     /// Shows a line to the recipients. All chat goes through here, so that a
