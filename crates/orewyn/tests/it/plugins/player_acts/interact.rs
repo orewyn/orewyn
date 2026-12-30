@@ -5,11 +5,18 @@ use orewyn::tools::testclient::protocol::generated::types::{
     BlockFace, InteractionHand, PlayerActionKind,
 };
 
-use super::{PLATE, shows, start, told};
+use super::{PLATE, quiet, shows, start, told};
 use crate::common::building::{dig, joined};
 use crate::common::inventory::{Player, some};
 
 const FLOOR: [i32; 3] = [2, 62, 0];
+
+/// The `count` messages of Ann's clicks, after which she is told nothing more.
+async fn clicks(ann: &mut Player, count: usize) -> Vec<String> {
+    let got = told(ann, |_, said| said.len() >= count).await;
+    quiet(ann).await;
+    got
+}
 
 #[tokio::test]
 async fn each_click_is_told_once_for_each_hand() {
@@ -21,7 +28,7 @@ async fn each_click_is_told_once_for_each_hand() {
     ann.until(|p| p.own.at(36) == some("stick", 1)).await;
 
     ann.client.swing().await.unwrap();
-    assert_eq!(told(&mut ann).await, ["LeftClickAir main stick - -"]);
+    assert_eq!(clicks(&mut ann, 1).await, ["LeftClickAir main stick - -"]);
 
     // East and down, at the top of the floor two blocks away.
     ann.client.look(-90.0, 39.0).await.unwrap();
@@ -33,7 +40,7 @@ async fn each_click_is_told_once_for_each_hand() {
         1,
     )
     .await;
-    let got = told(&mut ann).await;
+    let got = clicks(&mut ann, 1).await;
     assert_eq!(got, ["LeftClickBlock main stick stone point"]);
 
     // The client sends both for one click on a block that does nothing with the item.
@@ -42,7 +49,7 @@ async fn each_click_is_told_once_for_each_hand() {
     let hand = InteractionHand::MainHand;
     client.use_item(hand, (0.0, 0.0), 3).await.unwrap();
     client.use_item_on(FLOOR, BlockFace::Up, 4).await.unwrap();
-    let got = told(&mut ann).await;
+    let got = clicks(&mut ann, 2).await;
     assert_eq!(got.len(), 2, "one for each click: {got:?}");
     assert!(
         got.iter()
@@ -51,12 +58,12 @@ async fn each_click_is_told_once_for_each_hand() {
 
     let client = &mut ann.client;
     client.use_item(hand, (0.0, -30.0), 5).await.unwrap();
-    assert_eq!(told(&mut ann).await, ["RightClickAir main stick - -"]);
+    assert_eq!(clicks(&mut ann, 1).await, ["RightClickAir main stick - -"]);
 
     instance.command("setblock 3 63 2 stone_pressure_plate");
     ann.until(|p| shows(p, PLATE, "stone_pressure_plate")).await;
     ann.client.move_to(3.5, 63.0, 2.5).await.unwrap();
-    let got = told(&mut ann).await;
+    let got = clicks(&mut ann, 1).await;
     assert_eq!(got, ["StepOn - - stone_pressure_plate -"]);
     instance.shutdown().await;
 }
