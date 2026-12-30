@@ -44,13 +44,15 @@ pub fn revoke(dir: &Path, name: &InstanceName, clock: &dyn Clock) -> Result<(), 
     dates
         .check(UnixTime::since_unix_epoch(since))
         .map_err(|why| LinkError::Certificate(why.to_owned()))?;
+    // Before the read, so that no other run's revocation is written over.
+    let crl = files::Rewrite::of(dir.join(FILE))?;
     let mut list = RevocationList::read(&dir.join(FILE), &ca)?.unwrap_or_default();
     let at = i64::try_from(since.as_secs()).unwrap_or(i64::MAX);
     list.revoked.entry(serial.clone()).or_insert(at);
     let pem = sign(&list, &Issuer::new(ca_params(now)?, key), now, dates)?;
     // A key that is not of this CA would make a list that no instance takes.
     RevocationList::checked(pem.as_bytes(), &ca)?;
-    files::replace(&dir.join(FILE), &pem)?;
+    crl.write(&pem)?;
     let first = serial
         .iter()
         .take(4)

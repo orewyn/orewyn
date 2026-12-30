@@ -19,4 +19,5 @@
 - An instance that loses `crl.pem` and restarts has forgotten its revocations.
 - A revocation cannot be undone, except by stopping the instances and removing the list.
 - Messages that an instance received before it read the list are still handled.
+- Only a certificate whose `<name>.pem` is in the folder can be revoked. One that was replaced by deleting its files stays valid until it expires.
 - A leaked `ca.key` still needs a new CA.

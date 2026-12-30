@@ -101,8 +101,7 @@ impl<V: ClientCertVerifier + ?Sized> ClientCertVerifier for Dated<V> {
     ) -> Result<ClientCertVerified, Error> {
         self.check(now)?;
         let verified = self.inner.verify_client_cert(leaf, between, now)?;
-        self.check_revocation(leaf)?;
-        Ok(verified)
+        self.check_revocation(leaf).map(|()| verified)
     }
 
     // copy: each of the two TLS traits asks for the signature checks itself

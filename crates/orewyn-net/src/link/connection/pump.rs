@@ -114,23 +114,20 @@ pub(super) async fn read(
             }
         }
     };
-    tokio::select! {
+    let ended = tokio::select! {
         // In this order, so that the reason is told even when the writer saw
         // the revocation first.
         biased;
         () = watch.revocations.revoked(&watch.serial) => {
-            failed.cancel();
-            let why = "its certificate is revoked".to_owned();
-            let _ = queue.send(Err(LinkError::PeerRefused(why))).await;
+            Err(LinkError::PeerRefused("its certificate is revoked".to_owned()))
         }
         // The receiver is gone: no one wants what comes.
-        () = queue.closed() => {}
-        () = failed.cancelled() => {
-            let _ = queue.send(Err(LinkError::Closed)).await;
-        }
-        result = work => if let Err(e) = result {
-            failed.cancel();
-            let _ = queue.send(Err(e)).await;
-        }
+        () = queue.closed() => Ok(()),
+        () = failed.cancelled() => Err(LinkError::Closed),
+        result = work => result,
+    };
+    if let Err(e) = ended {
+        failed.cancel();
+        let _ = queue.send(Err(e)).await;
     }
 }

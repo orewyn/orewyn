@@ -56,7 +56,7 @@ impl RevocationList {
         }
         let (_, ca) = parse_x509_certificate(ca).map_err(bad)?;
         list.verify_signature(ca.public_key())
-            .map_err(|_| bad("the cluster CA did not sign it"))?;
+            .map_err(|e| bad(format!("the cluster CA did not sign it: {e}")))?;
         let number = list
             .crl_number()
             .and_then(|number| u64::try_from(number).ok())
@@ -171,7 +171,7 @@ impl Revocations {
 pub(crate) async fn follow(revocations: Weak<Revocations>, every: Duration) {
     let mut last = None;
     loop {
-        tokio::time::sleep(every).await;
+        orewyn_model::clock::sleep(every).await;
         let Some(held) = revocations.upgrade() else {
             return;
         };

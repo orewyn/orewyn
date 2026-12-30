@@ -83,7 +83,7 @@ async fn an_open_link_ends_when_its_peer_is_revoked() {
             None => std::fs::remove_file(dir.join("crl.pem")).unwrap(),
             Some(text) => std::fs::write(dir.join("crl.pem"), text).unwrap(),
         }
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        orewyn_model::clock::sleep(Duration::from_millis(100)).await;
         let (_, accepted) = open(&listener, &proxy, &game, speaking(1), Limits::default()).await;
         assert!(accepted.is_err());
     }
