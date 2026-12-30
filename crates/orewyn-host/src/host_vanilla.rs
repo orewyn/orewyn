@@ -9,6 +9,7 @@ use std::io::{Read as _, Seek as _, SeekFrom};
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
+use orewyn_shared::world::BlockRegistry;
 use wasmtime::component::LinkerInstance;
 
 use crate::plugin::contracts::{ContractError, Value};
@@ -32,6 +33,8 @@ pub struct VanillaFiles {
     /// `dir` with its links resolved, once the data is known to be current.
     root: OnceLock<PathBuf>,
     cache: Mutex<Cache>,
+    /// The block registry as `blocks` answers it.
+    packed: OnceLock<Vec<u8>>,
 }
 
 #[derive(Default)]
@@ -48,6 +51,29 @@ impl VanillaFiles {
             dir: Some(data_dir.join(crate::version::VERSION_NAME)),
             ..Self::default()
         })
+    }
+
+    /// Has `blocks` answer with the registry of the instance, so that it parses no report.
+    /// It is packed here, so that no plugin waits for that.
+    pub(crate) fn set_blocks(&self, blocks: &BlockRegistry) {
+        match blocks.packed() {
+            Ok(packed) => _ = self.packed.get_or_init(|| packed),
+            Err(why) => tracing::warn!(
+                exception.message = %why,
+                "the block registry was not packed, so the report is read for it"
+            ),
+        }
+    }
+
+    fn blocks(&self) -> Result<Vec<u8>, String> {
+        if let Some(packed) = self.packed.get() {
+            return Ok(packed.clone());
+        }
+        let (report, _) = self.file("reports/blocks.json")?;
+        let text = std::fs::read_to_string(report).map_err(|e| e.to_string())?;
+        let packed = BlockRegistry::from_report(&text).and_then(|b| b.packed());
+        let packed = packed.map_err(|e| e.to_string())?;
+        Ok(self.packed.get_or_init(|| packed).clone())
     }
 
     fn root(&self) -> Result<&Path, String> {
@@ -160,6 +186,11 @@ pub(crate) fn link(
         return def.func_wrap(function, move |_, (path, offset): (String, u64)| {
             let answered = files.read(&path, offset);
             Ok((answered.map_err(|why| failed(why).to_string()),))
+        });
+    }
+    if function == "blocks" {
+        return def.func_wrap(function, move |_, (): ()| {
+            Ok((files.blocks().map_err(|why| failed(why).to_string()),))
         });
     }
     link_dynamic(def, function, move |_, args| files.call(&name, args))

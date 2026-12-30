@@ -2,6 +2,9 @@
 //! ([ADR-2971](../../../../../docs/adr/ADR-2971-vanilla-tables-are-kept-in-a-prepared-binary-file.md)).
 //! Each text and each list of properties is there once. So a read registry shares them, as one
 //! from the report does. The block entities are not stored: they are set from other reports.
+//!
+//! The host hands plugins a registry in the same form
+//! ([ADR-3336](../../../../../docs/adr/ADR-3336-the-host-hands-plugins-the-block-registry.md)).
 
 use alloc::collections::BTreeMap;
 use alloc::sync::Arc;
@@ -10,6 +13,7 @@ use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::{BlockRegistry, Properties, StateInfo};
+use crate::world::error::WorldError;
 use crate::world::prelude::*;
 
 #[derive(Serialize, Deserialize)]
@@ -33,6 +37,27 @@ fn index<K: Ord + Copy, T>(
         all.push(new());
         u32::try_from(all.len() - 1).unwrap_or(u32::MAX)
     })
+}
+
+impl BlockRegistry {
+    /// The registry as bytes, without its block entities: what [`Self::from_packed`] reads.
+    ///
+    /// # Errors
+    ///
+    /// Fails if the registry cannot be encoded.
+    pub fn packed(&self) -> Result<Vec<u8>, WorldError> {
+        postcard::to_allocvec(self).map_err(|e| WorldError::Registry(e.to_string()))
+    }
+
+    /// Reads the bytes of [`Self::packed`] of the same version of Orewyn, which takes a
+    /// fraction of the time of [`Self::from_report`].
+    ///
+    /// # Errors
+    ///
+    /// Fails if the bytes are not a packed registry.
+    pub fn from_packed(bytes: &[u8]) -> Result<Self, WorldError> {
+        postcard::from_bytes(bytes).map_err(|e| WorldError::Registry(e.to_string()))
+    }
 }
 
 impl Serialize for BlockRegistry {
