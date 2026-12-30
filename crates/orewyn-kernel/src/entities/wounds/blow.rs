@@ -152,8 +152,7 @@ impl State {
             resistance: mob.living.equipment.knockback_resistance,
         };
         let velocity = velocity_of(blow, &struck, outcome.knockback, blow.push);
-        let fatal = mob.living.is_dead();
-        let dies = fatal && !self.use_mob_totem(blow.target, &mut mob.living, blow.source.kind);
+        let dies = self.mob_dies(blow.target, &mut mob.living, blow.source.kind);
         let panics = data.is(blow.source.kind, DamageTag::PanicCauses);
         let by_player = blow.attacker.is_some_and(|a| self.members.contains_key(&a));
         let fights_back = self.fights_back(blow.target);

@@ -7,14 +7,15 @@ use crate::kernel::tick::State;
 use crate::model::{Effect, EffectInstance, EquipmentSlot};
 
 impl State {
+    /// Whether the blow that left `living` as it is kills the mob `id`: not one that leaves
+    /// it health, and not one that a totem saves it from.
+    pub(super) fn mob_dies(&mut self, id: EntityId, living: &mut Living, kind: DamageKind) -> bool {
+        living.is_dead() && !self.use_mob_totem(id, living, kind)
+    }
+
     /// Takes a totem from a hand of the mob `id`, whom a blow left with no health in
     /// `living`, and keeps it alive as it would a player. Says whether it did.
-    pub(super) fn use_mob_totem(
-        &mut self,
-        id: EntityId,
-        living: &mut Living,
-        kind: DamageKind,
-    ) -> bool {
+    fn use_mob_totem(&mut self, id: EntityId, living: &mut Living, kind: DamageKind) -> bool {
         if !self.totem_protects(kind) {
             return false;
         }
