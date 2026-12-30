@@ -22,18 +22,18 @@ pub(super) async fn keep_alive(
     (pending, meter): (&mut Option<(i64, Instant)>, &Meter),
 ) -> Result<(), EdgeError> {
     let after = ctx.settings.keep_alive_timeout;
-    let silent = if heard.elapsed() >= after {
+    let silent = if ctx.clock.since(heard) >= after {
         // The client sends nothing at all: the read has no timer of its own.
         "a play packet"
     } else if let Some((_, sent)) = *pending {
-        if sent.elapsed() < after {
+        if ctx.clock.since(sent) < after {
             return Ok(());
         }
         "a keep-alive"
     } else {
-        let id = i64::try_from(start.elapsed().as_millis()).unwrap_or(i64::MAX);
+        let id = i64::try_from(ctx.clock.since(start).as_millis()).unwrap_or(i64::MAX);
         io.send(&KeepAlive { id }).await?;
-        *pending = Some((id, Instant::now()));
+        *pending = Some((id, ctx.clock.now()));
         meter.asked();
         return Ok(());
     };
@@ -51,7 +51,7 @@ pub(super) async fn within_idle_limit(
     idle: &Idle,
 ) -> Result<(), EdgeError> {
     let minutes = ctx.settings.access.live().player_idle_timeout();
-    if !idle.timed_out(minutes, Instant::now()) {
+    if !idle.timed_out(minutes, ctx.clock.now()) {
         return Ok(());
     }
     disconnect(io, "multiplayer.disconnect.idling").await;
@@ -64,10 +64,10 @@ pub(super) async fn within_budget(
     io: &mut Io<marker::Play>,
     (rate, idle): (&mut PacketBudget, &mut Idle),
     packet: &Serverbound,
-    heard: Instant,
+    (heard, now): (Instant, Instant),
 ) -> Result<(), EdgeError> {
     idle.saw(packet, heard);
-    if rate.take(Instant::now()) {
+    if rate.take(now) {
         return Ok(());
     }
     disconnect(io, "disconnect.spam").await;

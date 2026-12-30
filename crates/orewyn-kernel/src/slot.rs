@@ -75,6 +75,12 @@ impl PluginSlot {
     }
 
     /// The kinds that the plugin declared, for each field of an event.
+    /// Whether chat lines wait while this plugin does not answer.
+    pub(crate) fn holds_chat(&self) -> bool {
+        let chat = self.manifest.events.get("orewyn:player/chat");
+        chat.is_some_and(|sub| sub.hold)
+    }
+
     pub(crate) fn declared_kinds(&self, def: &EventDef) -> BTreeMap<String, Vec<DecisionKind>> {
         self.manifest
             .events

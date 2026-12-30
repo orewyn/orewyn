@@ -2,6 +2,7 @@
 //! ([ADR-0302](../../../../docs/adr/ADR-0302-the-newest-login-wins-across-proxies.md)).
 
 use crate::common::clock;
+use orewyn::clock::SystemClock;
 use std::path::Path;
 use std::time::Duration;
 
@@ -31,7 +32,14 @@ impl Cluster {
     async fn start(dir: &Path, name: &str) -> Self {
         certificates(dir);
         let proxy = "proxy-2".parse().unwrap();
-        orewyn::net::link::certs::issue(dir, &proxy, orewyn::net::link::Role::Proxy, 1).unwrap();
+        orewyn::net::link::certs::issue(
+            dir,
+            &proxy,
+            orewyn::net::link::Role::Proxy,
+            1,
+            &SystemClock,
+        )
+        .unwrap();
         let ops = Lists::new(name);
         let service = service_at(dir, "127.0.0.1:0").await;
         let address = service.local_addr().to_string();

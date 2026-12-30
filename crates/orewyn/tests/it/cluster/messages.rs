@@ -1,6 +1,7 @@
 //! Players of a proxy, on the kernel of a game instance, over the link.
 
 use crate::common::clock;
+use orewyn::clock::SystemClock;
 use std::fmt::Write as _;
 use std::net::IpAddr;
 use std::time::Duration;
@@ -64,10 +65,10 @@ pub(super) async fn proxy_before(dir: &Path, front: &str, name: &str, game: Sock
 /// The game instances of a new cluster, which has a certificate for a proxy
 /// `proxy-1` too, and the lines of its `cluster.games`.
 pub(crate) async fn games_of(dir: &Path, games_extra: &[&str]) -> (Vec<Instance>, String) {
-    certs::create_ca(dir).unwrap();
+    certs::create_ca(dir, &SystemClock).unwrap();
     let issue = |instance: &str, role| {
         let name: InstanceName = instance.parse().unwrap();
-        certs::issue(dir, &name, role, 1).unwrap();
+        certs::issue(dir, &name, role, 1, &SystemClock).unwrap();
     };
     issue("proxy-1", Role::Proxy);
     let (mut games, mut addresses) = (Vec::new(), String::new());

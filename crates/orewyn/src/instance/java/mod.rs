@@ -11,6 +11,7 @@ mod settings;
 
 pub(crate) use forwarding::external;
 
+use crate::clock::Clock;
 use std::net::SocketAddr;
 use std::sync::Arc;
 
@@ -33,11 +34,15 @@ pub(super) struct Java {
 }
 
 impl Java {
-    pub(super) fn prepare(config: &Config, metrics: &Metrics) -> anyhow::Result<Self> {
+    pub(super) fn prepare(
+        config: &Config,
+        metrics: &Metrics,
+        clock: &Arc<dyn Clock>,
+    ) -> anyhow::Result<Self> {
         Ok(Self {
             greeting: greeting::load(config)?,
-            auth: settings::auth(config, metrics.instruments())?,
-            chat: settings::chat_signing(config, metrics.instruments())?,
+            auth: settings::auth(config, metrics.instruments(), Arc::clone(clock))?,
+            chat: settings::chat_signing(config, metrics.instruments(), Arc::clone(clock))?,
         })
     }
 
@@ -67,7 +72,7 @@ impl Java {
             parts.link,
             crate::instance::running::random_uuid()?,
             parts.registries,
-            shutdown.clone(),
+            (shutdown.clone(), parts.clock),
         )?))
     }
 

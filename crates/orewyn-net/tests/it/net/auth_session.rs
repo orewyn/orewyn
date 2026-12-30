@@ -1,6 +1,7 @@
 //! The session check against a hostile service: answers have a size limit,
 //! redirects are not followed and a bad discovery answer is not kept.
 
+use orewyn_model::clock::SystemClock;
 use std::net::{IpAddr, Ipv4Addr};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -66,7 +67,7 @@ async fn stub(body_len: usize) -> String {
 }
 
 fn service(url: &str) -> SessionService {
-    SessionService::new(url, Duration::from_secs(5)).unwrap()
+    SessionService::new(url, Duration::from_secs(5), Arc::new(SystemClock)).unwrap()
 }
 
 #[tokio::test]

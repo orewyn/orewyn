@@ -1,6 +1,9 @@
 //! What the enchantments on held and worn items do in a fight (issue #663).
 
-use crate::common::clock::InGame;
+use crate::common::answers::command_seen;
+use crate::common::building::handled;
+use crate::common::fights::fought_for_ticks;
+use crate::common::worlds::fought_until;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::SetCreativeModeSlot;
 use orewyn::tools::testclient::protocol::generated::types::{
     DataComponent, EnchantmentLevel, UntrustedComponentPatch, UntrustedItemStack,
@@ -9,7 +12,7 @@ use orewyn::tools::testclient::protocol::{Delimited, Patch, VarInt};
 use orewyn::tools::testclient::{Fought, TestClient};
 
 use crate::common::building::{item as item_id, start, world};
-use crate::melee::{Duel, duel, duel_on, fought, health};
+use crate::melee::{Duel, duel, duel_on, health, hurt, rest};
 
 /// Numbers in the enchantment registry.
 const FIRE_ASPECT: i32 = 10;
@@ -42,12 +45,9 @@ pub(crate) async fn equip(
 
 /// Gives `who` the item with one component, in a slot of its window.
 pub(crate) async fn give(d: &mut Duel, who: &str, slot: i16, name: &str, component: DataComponent) {
-    d.instance.command(&format!("gamemode creative {who}"));
     let client: &mut TestClient = if who == "Ann" { &mut d.ann } else { &mut d.bob };
-    client
-        .fought_in(std::time::Duration::from_millis(300))
-        .await
-        .unwrap();
+    let creative = format!("gamemode creative {who}");
+    command_seen(&d.instance, client, &creative).await;
     client
         .send_packet(&SetCreativeModeSlot {
             slot,
@@ -64,20 +64,18 @@ pub(crate) async fn give(d: &mut Duel, who: &str, slot: i16, name: &str, compone
         })
         .await
         .unwrap();
-    client
-        .fought_in(std::time::Duration::from_millis(300))
-        .await
-        .unwrap();
-    d.instance.command(&format!("gamemode survival {who}"));
+    handled(client).await;
+    let survival = format!("gamemode survival {who}");
+    command_seen(&d.instance, client, &survival).await;
+    // The item's cooldown starts over when it comes into the hand.
+    fought_for_ticks(&d.instance, client, 14).await;
 }
 
-/// Ann swings once her cooldown is full; what both are told.
-async fn hit(d: &mut Duel) -> (Vec<Fought>, Vec<Fought>) {
-    fought(&mut d.ann).await;
-    fought(&mut d.bob).await;
+/// Ann swings once her cooldown is full; what Bob is told.
+async fn hit(d: &mut Duel) -> Vec<Fought> {
+    rest(d, 30).await;
     d.ann.attack(d.bob_seen).await.unwrap();
-    let bob = fought(&mut d.bob).await;
-    (fought(&mut d.ann).await, bob)
+    hurt(&mut d.bob).await
 }
 
 pub(crate) fn assert_health(got: &[Fought], expected: f32) {
@@ -92,7 +90,7 @@ pub(crate) fn assert_health(got: &[Fought], expected: f32) {
 async fn sharpness_adds_damage() {
     let mut d = duel("").await;
     equip(&mut d, "Ann", HELD, "diamond_sword", SHARPNESS, 5).await;
-    let (_, bob) = hit(&mut d).await;
+    let bob = hit(&mut d).await;
     // 7 of the sword and 3 of Sharpness V.
     assert_health(&bob, 10.0);
     d.instance.shutdown().await;
@@ -104,7 +102,7 @@ async fn protection_takes_damage_away() {
     equip(&mut d, "Ann", HELD, "diamond_sword", SHARPNESS, 0).await;
     // An elytra has no armour points, so only the enchantment counts: 10 of 25 parts.
     equip(&mut d, "Bob", CHEST, "elytra", PROTECTION, 10).await;
-    let (_, bob) = hit(&mut d).await;
+    let bob = hit(&mut d).await;
     assert_health(&bob, 20.0 - 7.0 * 0.6);
     d.instance.shutdown().await;
 }
@@ -117,18 +115,19 @@ async fn fire_aspect_burns_and_thorns_hurts_back() {
     equip(&mut d, "Ann", HELD, "diamond_sword", FIRE_ASPECT, 2).await;
     // A level that returns every hit.
     equip(&mut d, "Bob", CHEST, "elytra", THORNS, 10).await;
-    let (ann, bob) = hit(&mut d).await;
+    let bob = hit(&mut d).await;
     assert_health(&bob, 13.0);
+    let ann = hurt(&mut d.ann).await;
     let returned = health(&ann).first().copied();
     assert!(
         returned.is_some_and(|h| (15.0..=19.0).contains(&h)),
         "{ann:?}"
     );
-    let later = d
-        .bob
-        .fought_in(std::time::Duration::from_millis(2_500))
-        .await
-        .unwrap();
-    assert!(health(&later).iter().any(|h| *h < 13.0), "{later:?}");
+    let burnt = |got: &[Fought]| health(got).iter().any(|h| *h < 13.0);
+    let mut later = bob;
+    if !burnt(&later) {
+        later.extend(fought_until(&mut d.bob, burnt).await);
+    }
+    assert!(burnt(&later), "{later:?}");
     d.instance.shutdown().await;
 }

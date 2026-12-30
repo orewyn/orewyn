@@ -2,6 +2,7 @@
 //! ([ADR-2615](../../../../docs/adr/ADR-2615-plugins-add-registry-entries-as-data.md)).
 
 use crate::common::clock;
+use orewyn::clock::SystemClock;
 use std::fmt::Write as _;
 use std::path::Path;
 use std::time::Duration;
@@ -40,12 +41,19 @@ fn packed(world: &Path, pack: &str) -> String {
 /// The game instances `game-1` and on of a new cluster, each with a pack of its own, and the
 /// lines of its `cluster.games`.
 async fn games(dir: &Path, extra: &str, worlds: &[String]) -> (Vec<Instance>, String) {
-    certs::create_ca(dir).unwrap();
-    certs::issue(dir, &"proxy-1".parse().unwrap(), Role::Proxy, 1).unwrap();
+    certs::create_ca(dir, &SystemClock).unwrap();
+    certs::issue(
+        dir,
+        &"proxy-1".parse().unwrap(),
+        Role::Proxy,
+        1,
+        &SystemClock,
+    )
+    .unwrap();
     let (mut games, mut addresses) = (Vec::new(), String::new());
     for (n, world) in worlds.iter().enumerate() {
         let name = format!("game-{}", n + 1);
-        certs::issue(dir, &name.parse().unwrap(), Role::Game, 1).unwrap();
+        certs::issue(dir, &name.parse().unwrap(), Role::Game, 1, &SystemClock).unwrap();
         let game = start_game(dir, &name, extra, "", world).await;
         writeln!(addresses, "{name} = \"{}\"", game.local_addr()).unwrap();
         games.push(game);

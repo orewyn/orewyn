@@ -1,6 +1,7 @@
 //! A link without a valid certificate of this cluster is refused.
 
 use crate::link::common;
+use orewyn_model::clock::SystemClock;
 
 use std::sync::Arc;
 
@@ -156,9 +157,9 @@ fn keys_are_owner_only_and_nothing_is_overwritten() {
     cluster.identity("proxy-1", Role::Proxy);
     let dir = cluster.0.path();
     let ca = std::fs::read(dir.join("ca.key")).unwrap();
-    assert!(!certs::create_ca(dir).unwrap());
-    assert!(certs::issue(dir, &name, Role::Game, 1).is_err());
-    assert!(certs::issue(dir, &"ca".parse().unwrap(), Role::Game, 1).is_err());
+    assert!(!certs::create_ca(dir, &SystemClock).unwrap());
+    assert!(certs::issue(dir, &name, Role::Game, 1, &SystemClock).is_err());
+    assert!(certs::issue(dir, &"ca".parse().unwrap(), Role::Game, 1, &SystemClock).is_err());
     assert_eq!(std::fs::read(dir.join("ca.key")).unwrap(), ca);
     #[cfg(unix)]
     for key in ["ca.key", "proxy-1.key"] {

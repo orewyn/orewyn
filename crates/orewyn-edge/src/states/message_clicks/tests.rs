@@ -1,3 +1,7 @@
+use std::time::SystemTime;
+
+use orewyn_model::clock::{Clock as _, ManualClock};
+
 use super::*;
 use crate::model::{Click, Extra, Hover, Span};
 use crate::protocol::{Identifier, LengthPrefixed, NbtCompound, OptionalNbt};
@@ -40,7 +44,7 @@ fn click(token: i64) -> CustomClickAction {
 
 #[test]
 fn a_click_is_taken_as_often_and_as_long_as_offered() {
-    let now = Instant::now();
+    let now = ManualClock::new(SystemTime::UNIX_EPOCH).now();
     let mut clicks = MessageClicks::default();
     let tokens = offered(&mut clicks, vec![button(2, "a:b"), button(2, "a:b")], now);
     // Both spans of one button share the number and its uses.
@@ -57,7 +61,7 @@ fn a_click_is_taken_as_often_and_as_long_as_offered() {
 
 #[test]
 fn another_connection_and_a_text_of_no_plugin_get_nothing() {
-    let now = Instant::now();
+    let now = ManualClock::new(SystemTime::UNIX_EPOCH).now();
     let mut ann = MessageClicks::default();
     let token = offered(&mut ann, vec![button(1, "a:b")], now).remove(0);
     assert!(
@@ -70,7 +74,7 @@ fn another_connection_and_a_text_of_no_plugin_get_nothing() {
 
 #[test]
 fn a_button_of_an_earlier_connection_presses_nothing() {
-    let now = Instant::now();
+    let now = ManualClock::new(SystemTime::UNIX_EPOCH).now();
     let old = offered(&mut MessageClicks::default(), vec![button(1, "a:b")], now).remove(0);
     let mut new = MessageClicks::default();
     offered(&mut new, vec![button(1, "a:b")], now);
@@ -97,7 +101,7 @@ fn only_a_sent_message_keeps_a_click_and_hovers_never_do() {
 
 #[test]
 fn a_client_holds_only_so_many_clicks() {
-    let now = Instant::now();
+    let now = ManualClock::new(SystemTime::UNIX_EPOCH).now();
     let mut clicks = MessageClicks::default();
     let first = offered(&mut clicks, vec![button(1, "a:b")], now).remove(0);
     for _ in 0..MAX_OFFERS {

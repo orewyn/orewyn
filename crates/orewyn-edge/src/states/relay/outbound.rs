@@ -25,7 +25,10 @@ pub(crate) async fn deliver(
     command: PlayerCommand,
 ) -> Result<(), EdgeError> {
     match command {
-        PlayerCommand::Message(text) => control.message_clicks.send(io, text).await,
+        PlayerCommand::Message(text) => {
+            let now = ctx.clock.now();
+            control.message_clicks.send(io, text, now).await
+        }
         PlayerCommand::Chat(line) => show(io, ctx, control, *line).await,
         PlayerCommand::DeleteChat(signature) if ctx.settings.chat.is_some() => {
             delete(io, &signature).await
@@ -54,7 +57,10 @@ async fn show(
     line: ChatLine,
 ) -> Result<(), EdgeError> {
     if ctx.settings.chat.is_none() {
-        return control.message_clicks.send(io, line.line).await;
+        return control
+            .message_clicks
+            .send(io, line.line, ctx.clock.now())
+            .await;
     }
     if control.relay.muted {
         return Ok(());
@@ -72,7 +78,7 @@ async fn show(
             })
             .await
         }
-        (_, None) => disguised(io, control, line.line).await,
+        (_, None) => disguised(io, control, line.line, ctx.clock.now()).await,
     }
 }
 
@@ -95,8 +101,9 @@ async fn disguised(
     io: &mut Io<marker::Play>,
     control: &mut Control,
     mut line: Text,
+    now: Instant,
 ) -> Result<(), EdgeError> {
-    control.message_clicks.offer(&mut line, Instant::now());
+    control.message_clicks.offer(&mut line, now);
     io.send(&DisguisedChat {
         message: crate::edge::states::world::component(&line)?,
         chat_type: wire::plain_type()?,
@@ -140,7 +147,7 @@ async fn player_chat(
         sender: sender.player,
         index: VarInt(sender.message.signed.as_ref().map_or(0, |s| s.index)),
         signature: signed.as_ref().map(Signed::signature),
-        body: wire::body(cache, &sender.message.text, signed.as_ref())?,
+        body: wire::body(cache, &sender.message.text, signed.as_ref(), &*ctx.clock)?,
         unsigned_content: None,
         filter_mask: FilterMask::PassThrough,
         chat_type,

@@ -57,7 +57,7 @@ async fn run(
         && !ctx
             .shared
             .logins
-            .allow(connection.remote_ip, std::time::Instant::now())
+            .allow(connection.remote_ip, ctx.clock.now())
     {
         let reason = plain("You are logging in too often. Wait a moment and try again.");
         return Err(disconnect(&mut io, reason).await);

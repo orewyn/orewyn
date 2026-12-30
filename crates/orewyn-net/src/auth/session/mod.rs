@@ -12,8 +12,10 @@ mod lookup;
 mod profile;
 mod textures;
 
+use orewyn_model::clock::Clock;
 use std::net::IpAddr;
-use std::time::{Duration, Instant};
+use std::sync::Arc;
+use std::time::Duration;
 
 use tokio::sync::Mutex;
 
@@ -62,6 +64,7 @@ fn as_vanilla_writes(address: IpAddr) -> String {
 pub struct SessionService {
     http: reqwest::Client,
     instruments: Instruments,
+    clock: Arc<dyn Clock>,
     discovery_url: Secret,
     /// Whether the session check names the address of the player.
     check_address: bool,
@@ -71,12 +74,16 @@ pub struct SessionService {
 
 impl SessionService {
     /// A client that reads the discovery document at `discovery_url` and
-    /// gives each request at most `timeout`.
+    /// gives each request at most `timeout`, and reads the time from `clock`.
     ///
     /// # Errors
     ///
     /// Fails if the HTTP client cannot be built.
-    pub fn new(discovery_url: &str, timeout: Duration) -> Result<Self, SessionError> {
+    pub fn new(
+        discovery_url: &str,
+        timeout: Duration,
+        clock: Arc<dyn Clock>,
+    ) -> Result<Self, SessionError> {
         let http = reqwest::Client::builder()
             .timeout(timeout)
             // A redirect could leave TLS, or take the request to a host that
@@ -88,6 +95,7 @@ impl SessionService {
         Ok(Self {
             http,
             instruments: Instruments::default(),
+            clock,
             discovery_url: discovery_url.into(),
             check_address: false,
             discovery: Mutex::new(None),
@@ -123,7 +131,7 @@ impl SessionService {
             url.port_or_known_default().unwrap_or_default(),
         );
         let method = request.method().clone();
-        let started = Instant::now();
+        let started = self.clock.now();
         let span = tracing::info_span!(
             "http.client.request",
             otel.name = %method,
@@ -151,7 +159,7 @@ impl SessionService {
         }
         let server = (server.0.as_str(), server.1);
         self.instruments
-            .http_client(started.elapsed(), method.as_str(), server, result);
+            .http_client(self.clock.since(started), method.as_str(), server, result);
         answer
     }
 

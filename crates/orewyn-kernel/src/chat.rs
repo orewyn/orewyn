@@ -2,7 +2,10 @@
 //! to its recipients ([ADR-0155](../../../docs/adr/ADR-0155-unsigned-chat.md),
 //! [ADR-2622](../../../docs/adr/ADR-2622-signed-chat-is-relayed.md)).
 
+mod held;
 mod line;
+
+pub(crate) use held::Held;
 
 use line::{FORMAT, line_of};
 
@@ -131,6 +134,10 @@ impl State {
         let Some(sender) = self.handles.resolve(e.player) else {
             return;
         };
+        if self.chat_is_held(work) {
+            self.hold_chat(sender, said);
+            return;
+        }
         let (mut message, mut format) = (said.text.clone(), Text::plain(FORMAT));
         // Only decided fields are in the result. A set that the decisions
         // emptied has no field either, only its winners.
@@ -157,7 +164,7 @@ impl State {
         // A plugin that says who reads a line means players of this instance.
         // One that did not answer may have meant to say so
         // ([ADR-3197](../../../docs/adr/ADR-3197-a-line-stays-when-its-readers-are-unknown.md)).
-        if decided || work.unanswered.contains("recipients") {
+        if decided || work.unanswered.iter().any(|(_, f)| f == "recipients") {
             self.deliver_chat(&recipients, &line);
         } else {
             self.deliver_to_cluster(&line);
