@@ -110,3 +110,24 @@ impl ChangeDrops {
             .set_experience(7)
     }
 }
+
+/// Says each item that is used on a block, and stops cobblestone.
+#[orewyn::plugin(id = "test:item-on-block")]
+#[derive(Default)]
+pub(crate) struct ItemsOnBlocks;
+
+#[orewyn::handlers(id = "test:item-on-block")]
+impl ItemsOnBlocks {
+    #[orewyn::on("orewyn:player/use-item-on-block")]
+    fn used(
+        &mut self,
+        ctx: &mut Ctx,
+        e: &PlayerUseItemOnBlock,
+    ) -> Decisions<PlayerUseItemOnBlock> {
+        let _ = ctx.tell(e.player, &format!("on {} {}", e.item, e.block_id));
+        match e.item.as_str() {
+            "minecraft:cobblestone" => Decisions::new().cancel(),
+            _ => Decisions::new(),
+        }
+    }
+}

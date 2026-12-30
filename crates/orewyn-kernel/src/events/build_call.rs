@@ -4,6 +4,8 @@ use orewyn_shared::world::behaviour::Pos;
 
 use orewyn_contracts::contracts::Handle;
 
+use crate::model::Face;
+
 /// What a player is about to do to blocks.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BuildAct {
@@ -29,6 +31,19 @@ pub enum BuildAct {
     Bucket {
         /// The ID of the bucket.
         item: String,
+    },
+    /// `orewyn:player/use-item-on-block`. It changes no block of its own.
+    ItemOnBlock {
+        /// The block that was clicked.
+        block: Pos,
+        /// The side that was clicked.
+        face: Face,
+        /// Where on the block, as the bits of each `f32`.
+        cursor: [u32; 3],
+        /// The ID of the held item.
+        item: String,
+        /// The ID of the clicked block.
+        block_id: String,
     },
     /// `orewyn:player/ignite`.
     Ignite {

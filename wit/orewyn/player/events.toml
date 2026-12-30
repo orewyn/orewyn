@@ -787,6 +787,17 @@ merge   = "veto"
 kinds   = ["allow", "cancel"]
 timeout = "open"
 
+# A player is about to use the item in its main hand on a block, whose own use took nothing or
+# was skipped by sneaking. A cancel stops what the core does with the item.
+[event."orewyn:player/use-item-on-block"]
+world = true
+
+[event."orewyn:player/use-item-on-block".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
 # A player steps on a pressure plate or a tripwire, or tramples farmland. A cancel leaves it.
 [event."orewyn:player/step-on-block"]
 world = true

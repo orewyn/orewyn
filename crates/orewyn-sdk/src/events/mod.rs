@@ -155,7 +155,7 @@ pub use set_command::{CommandBlockMode, CommandHolder, PlayerSetCommand};
 pub use sign_answer::PlayerSignAnswer;
 pub use status::PING_FIELDS;
 pub use status::{SampleEntry, StatusPing, StatusView};
-pub use use_item::{PlayerIgnite, PlayerUseBucket};
+pub use use_item::{PlayerIgnite, PlayerUseBucket, PlayerUseItemOnBlock};
 pub use world_events::{EventEntity, WorldEvent, WorldEventKind, WorldSetting};
 
 /// A decision on one field of one event.
