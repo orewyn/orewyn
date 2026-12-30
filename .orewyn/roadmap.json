@@ -67,6 +67,7 @@
       "items": [
         { "title": "Breaking and placing", "status": "built" },
         { "title": "Neighbour and shape updates", "status": "built" },
+        { "title": "The kernel finds who answers for a block with one read", "status": "built" },
         { "title": "Light updates", "status": "built" },
         { "title": "Scheduled and random ticks", "status": "built" },
         { "title": "Falling blocks", "status": "built" },

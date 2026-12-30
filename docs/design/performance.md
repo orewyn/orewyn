@@ -83,6 +83,26 @@ The runs differ by more than the two builds do. A chunk of a flat world holds li
 
 A kept view costs the tick a count of its chunks every 20 ticks.
 
+## Finding who answers for a block
+
+The kernel asks who answers for a block state, and what the state is, at least 13 times for each block that is set, and with every tick of a block. A world reads this once for each state, when it is made and when a reload replaces providers, and keeps two bytes for each state: the place of its facts among the few that differ. A lookup compares no name (`cargo bench -p orewyn-kernel`, 4 cores, 28,000 states and one provider):
+
+| One lookup | Before | After |
+|---|---|---|
+| The provider of a state | 5.5 ns | 2.3 ns |
+| Its traits | 10.1 ns | 2.2 ns |
+
+[Gauge](https://github.com/orewyn/gauge)'s `block_churn` behaviour, as above but measured on 4 cores on another day, so compare the columns and not the two tables: 200 players, each placing or breaking a block every 250 ms, 60 s measured, median of 3 runs.
+
+| | Before | After |
+|---|---|---|
+| CPU time, user and system | 76.4 s | 72.7 s |
+| Tick duration, 99th percentile | 30 ms | 30 ms |
+| Block acknowledgement, median and 99th percentile | 5.3 ms, 33 ms | 3.8 ms, 29 ms |
+| Resident memory under load | 206 MB | 213 MB |
+
+An idle instance holds the same memory before and after. The 7 MB under load showed in all three runs and is not explained: the tables of a world are under 100 KB.
+
 ## Measured unit costs
 
 Measured on an Intel Xeon 2.30 GHz, 4 cores, 15 GiB, Linux, with the `metrics` feature, one instance at a time, the simulated players and the instance on the same machine. A unit cost is the slope through the origin of the marginal cost (minus the idle instance) against size, so a fixed cost does not count. The CPU and tick figures are for 20 TPS and hold for this machine only; the packet, byte and allocation counts are exact and hold everywhere.
