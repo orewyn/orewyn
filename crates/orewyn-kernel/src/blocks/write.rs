@@ -76,14 +76,14 @@ impl<'a> Editor<'a> {
     /// The state that `state` turns into at `pos` when it sees the blocks around it. A state
     /// that would turn into air stays.
     pub(crate) fn shaped(&self, pos: Pos, state: u32) -> u32 {
+        let view = self.chunks.near();
         let shaped = Side::SHAPE_ORDER.iter().fold(state, |state, side| {
-            let (Some(provider), Some(other)) = (
-                self.chunks.behaviour(state),
-                self.chunks.state(side.from(pos)),
-            ) else {
+            let (Some(provider), Some(other)) =
+                (self.chunks.behaviour(state), view.state(side.from(pos)))
+            else {
                 return state;
             };
-            provider.update_shape(&*self.chunks, pos, state, *side, other)
+            provider.update_shape(&view, pos, state, *side, other)
         });
         if shaped == self.chunks.air() {
             state
@@ -102,7 +102,7 @@ impl<'a> Editor<'a> {
             let Some(provider) = self.chunks.behaviour(state).cloned() else {
                 break;
             };
-            let mut next = provider.update_shape(&*self.chunks, pos, state, side, other);
+            let mut next = provider.update_shape(&self.chunks.near(), pos, state, side, other);
             if let Some(live) = provider.live().filter(|l| l.acts(state) && next != air) {
                 next = live.update_shape(self, pos, next, side);
             }
@@ -205,7 +205,7 @@ impl<'a> Editor<'a> {
     /// What the block's provider sets right after a block was set.
     fn on_place(&self, pos: Pos, state: u32) -> Vec<(Pos, u32)> {
         let provider = self.chunks.behaviour(state);
-        provider.map_or_else(Vec::new, |p| p.on_place(&*self.chunks, pos, state))
+        provider.map_or_else(Vec::new, |p| p.on_place(&self.chunks.near(), pos, state))
     }
 
     /// Notes what players hear of the block at `pos` when it turns into `next`.

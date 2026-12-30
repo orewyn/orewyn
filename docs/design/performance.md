@@ -532,7 +532,23 @@ Since [ADR-0551](../adr/ADR-0551-entities-indexed-by-role.md) the steps of the t
 
 - A heightmap changes in place, and a column is scanned only when the changed block was its top for that map.
 - The vanilla provider finds the growth rules of a block once, when it reads its data, and not by class name on every update.
-- Most of the time that is left is the reads of the blocks around a change through the chunk map ([issue 383](https://github.com/orewyn/orewyn/issues/383)). Their provider is [found by the state number](#finding-who-answers-for-a-block).
+- The hooks around a change read its neighbours [without a search for each read](#block-reads). Their provider is [found by the state number](#finding-who-answers-for-a-block).
+
+### Block reads
+
+A block hook reads through a view that keeps the chunk and the chunk section of its last read (`WorldChunks::near`). The place of a value in a packed section is a multiplication and no division. `cargo bench -p orewyn-kernel --bench reads` reads the 3 x 3 x 3 blocks around a position in a loaded world, from the world and through that view. Measured on 4 cores of a 2.1 GHz Xeon; "before" is the world at `8ca0407`.
+
+| For each read | Before | From the world | Through the view of a hook |
+|---|---|---|---|
+| Block state | 18 ns | 14 to 16 ns | 7.5 ns |
+| Light | 22 ns | 17 to 19 ns | 9 to 14 ns |
+| Biome | 20 ns | 18 ns | 7 to 9 ns |
+
+About 1.5 ns of each figure is the loop of the benchmark. The view has not reached 5 ns for each read: what is left is the virtual call, the check of the section and the look through its palette.
+
+`cargo bench -p orewyn --bench block_edit` also places 16 water sources, lets them flow for 60 ticks, takes them away for 60 ticks, and prints the mean tick. Median of five runs of each build, the two taking turns: 1.01 ms before and 0.81 ms after, of which an idle tick is about 0.14 ms. The time of a changed block did not change beyond the noise.
+
+The hooks of live blocks, such as redstone, write while they read, so they still search the chunk map for each read.
 
 ### Entities that plugins read
 
