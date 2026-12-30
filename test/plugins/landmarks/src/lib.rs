@@ -206,7 +206,7 @@ impl Landmarks {
         if sought == TREASURE_MAPS {
             let found = Found {
                 id: "minecraft:buried_treasure".to_string(),
-                at: TREASURE,
+                at: TREASURE.into(),
             };
             return Ok(encode_found(Some(&found)));
         }
