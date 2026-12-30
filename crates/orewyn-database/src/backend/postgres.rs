@@ -1,4 +1,6 @@
 use orewyn_shared::world::db::{Output, Statement, Value};
+use std::sync::Arc;
+
 use sqlx::encode::{Encode, IsNull};
 use sqlx::error::BoxDynError;
 use sqlx::postgres::types::Oid;
@@ -9,9 +11,11 @@ use sqlx::{AssertSqlSafe, PgPool, Postgres, Row as _, Type, TypeInfo as _, Value
 
 use super::relay::{self, Relay};
 use super::run_batch;
+use orewyn_model::clock::Clock;
+
 use crate::error::Error;
+use crate::limits::Limits;
 use crate::namespace::Namespace;
-use crate::service::Limits;
 use crate::url::Kind;
 
 /// Connects, and for a schema creates it and makes it the search path.
@@ -19,8 +23,9 @@ pub(super) async fn open(
     url: &str,
     schema: Option<&str>,
     limits: &Limits,
+    clock: &Arc<dyn Clock>,
 ) -> Result<(PgPool, Option<Relay>), Error> {
-    let (options, relay) = relay::postgres(url.parse()?, limits.timeout)?;
+    let (options, relay) = relay::postgres(url.parse()?, limits.timeout, clock)?;
     match connect(options, schema, limits).await {
         Ok(pool) => Ok((pool, relay)),
         Err(error) => Err(match relay {
