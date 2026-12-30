@@ -786,14 +786,17 @@ It comes after the block's own use: a lever, a door or a chest is used first, an
 - `take(cost)` takes the use. The core does nothing with the item, takes the `orewyn::blocks::ItemCost` from it, counts it as used and raises the `item_used_on_block` advancement trigger. Creative mode pays nothing, and Unbreaking and `orewyn:player/damage-item` apply. You change the blocks yourself.
 
 ```rust
-#[orewyn::on("orewyn:player/use-item-on-block")]
-fn wax(&mut self, _ctx: &mut Ctx, e: &PlayerUseItemOnBlock) -> Decisions<PlayerUseItemOnBlock> {
+use orewyn::blocks::ItemCost;
+use orewyn::prelude::*;
+
+fn wax(e: &PlayerUseItemOnBlock) -> Decisions<PlayerUseItemOnBlock> {
     if e.item == "minecraft:honeycomb" && e.block_id == "minecraft:copper_block" {
         Decisions::new().take(ItemCost::UseOne)
     } else {
         Decisions::new()
     }
 }
+# let _ = wax;
 ```
 
 The manifest asks with `sets = ["cancel", "cost"]` under `[plugin.events."orewyn:player/use-item-on-block"]`. While a plugin watches it, the use happens one tick later than in vanilla.
