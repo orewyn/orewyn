@@ -228,19 +228,4 @@ impl State {
         .react(reaction);
         Ok(())
     }
-
-    /// What the use costs in survival mode.
-    pub(super) fn spend(&mut self, player: EntityId, hotbar: u8, held: Held) {
-        match held {
-            Held::Keep => return,
-            Held::UseOne => self.inventory(player).use_one(hotbar),
-            Held::Becomes(item) => {
-                self.replace_one(player, hotbar, &item);
-                self.bucket_deed(player, item);
-            }
-            Held::Edited(edit) => self.edit_one(player, hotbar, &edit),
-            Held::Damage(cost) => self.wear_held(player, hotbar, cost),
-        }
-        self.show_window(player);
-    }
 }

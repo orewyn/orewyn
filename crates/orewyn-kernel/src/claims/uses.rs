@@ -1,6 +1,18 @@
 //! The clicks that reach the plugin that claims a block.
 
+/// Where and with which hand a player clicked a claimed block.
+#[derive(Debug, Clone, Copy)]
+pub struct ClickAt {
+    /// The side (down, up, north, south, west, east).
+    pub face: u8,
+    /// Where on the block, from 0 to 1 on each axis.
+    pub cursor: [f32; 3],
+    /// Whether with the off hand.
+    pub off_hand: bool,
+}
+
 use orewyn_contracts::BlockHook;
+use orewyn_shared::world::behaviour::Held;
 
 use crate::kernel::blocks::place::{side, within_block};
 use crate::kernel::inventory::OFF_HAND;
@@ -8,15 +20,16 @@ use crate::kernel::slot::port::{Ask, Done};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
-use crate::model::{GameMode, Hand, UseOnBlock};
+use crate::model::{BlockDeed, GameMode, Hand, UseOnBlock};
 
 impl State {
     /// A player right-clicks a block with `held` in the hand that used it. Returns whether
-    /// the plugin that claims the block took the use.
+    /// the plugin that claims the block took the use, and takes what it said the use costs.
     pub(crate) fn use_claimed(
         &mut self,
         player: EntityId,
         used: &UseOnBlock,
+        hotbar: u8,
         held: Option<&ItemStack>,
     ) -> bool {
         let found = self.members.get(&player).and_then(|world| {
@@ -29,18 +42,52 @@ impl State {
             return false;
         };
         let at = orewyn_shared::world::packed::block(used.block.into());
-        let hand = (side(used.face) as u8, used.hand == Hand::Off);
+        let click = ClickAt {
+            face: side(used.face) as u8,
+            cursor: used.cursor,
+            off_hand: used.hand == Hand::Off,
+        };
         let item = held.map_or("", |h| h.kind.name.as_str());
-        let player = self.handles.ensure(player);
         let ask = Ask::Use {
             at,
-            player,
-            hand,
+            player: self.handles.ensure(player),
+            click,
             item: item.to_owned(),
         };
         let taken = self.lend(&world, owner, ask);
         self.run_claimed();
-        matches!(taken, Some(Done::Taken(true)))
+        let Some(Done::Used(Some(cost))) = taken else {
+            return false;
+        };
+        self.pay_use(player, used, hotbar, held, cost);
+        true
+    }
+
+    /// Counts a use that a plugin took and takes its cost, as for the core's own use of a
+    /// block: an item that the block left as it was is not used.
+    fn pay_use(
+        &mut self,
+        player: EntityId,
+        used: &UseOnBlock,
+        hotbar: u8,
+        held: Option<&ItemStack>,
+        cost: Held,
+    ) {
+        let kept = held.is_none() || matches!(cost, Held::Keep);
+        let how = if kept {
+            BlockDeed::UsedWithoutItem
+        } else {
+            BlockDeed::ItemUsedOn
+        };
+        self.block_deed(player, how, used.block, held);
+        self.block_deed(player, BlockDeed::Used, used.block, held);
+        let Some(held) = held.filter(|_| !kept) else {
+            return;
+        };
+        self.used(player, &held.kind.name);
+        if self.game_mode(player) != GameMode::Creative {
+            self.spend_hand(player, used.hand, hotbar, cost);
+        }
     }
 
     /// A use with the off hand, which reaches only the plugin that claims the block.
@@ -64,7 +111,8 @@ impl State {
         if self.holds_on(player, used, hotbar, off.as_ref()) {
             return Ok(());
         }
-        if self.reaches(player, used.block) && self.use_claimed(player, used, off.as_ref()) {
+        if self.reaches(player, used.block) && self.use_claimed(player, used, hotbar, off.as_ref())
+        {
             self.swing(player, Hand::Off);
         }
         Ok(())

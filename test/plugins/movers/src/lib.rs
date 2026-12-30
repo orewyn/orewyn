@@ -9,7 +9,7 @@ extern crate alloc;
 
 use alloc::vec::Vec;
 
-use orewyn::blocks::{BlockState, DispenseCost, Level};
+use orewyn::blocks::{BlockState, ItemCost, Level};
 use orewyn::handles::PlayerHandle;
 use orewyn::inventory::Container;
 use orewyn::prelude::*;
@@ -156,12 +156,12 @@ impl Movers {
         at: BlockPos,
         _facing: u8,
         item: &str,
-    ) -> Option<DispenseCost> {
+    ) -> Option<ItemCost> {
         let (turned, cost) = match item {
-            "minecraft:shears" => ("minecraft:carved_pumpkin", DispenseCost::Damage(1)),
+            "minecraft:shears" => ("minecraft:carved_pumpkin", ItemCost::Damage(1)),
             "minecraft:glass_bottle" => (
                 "minecraft:melon",
-                DispenseCost::Becomes("minecraft:honey_bottle".into()),
+                ItemCost::Becomes("minecraft:honey_bottle".into()),
             ),
             _ => return None,
         };

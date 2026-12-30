@@ -86,11 +86,11 @@ fn claimed(
         Ask::Use {
             at,
             player,
-            hand,
+            click,
             item,
         } => plugin
-            .block_use(level, seed, at, player, hand, &item)
-            .map(Done::Taken),
+            .block_use(level, seed, at, player, click, &item)
+            .map(Done::Used),
         Ask::Dispense { at, facing, item } => plugin
             .block_dispense(level, seed, at, facing, &item)
             .map(Done::Dispense),

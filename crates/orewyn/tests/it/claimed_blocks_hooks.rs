@@ -6,6 +6,7 @@ mod growth;
 mod held;
 mod lightning;
 mod projectiles;
+mod uses;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Dropped, Seen, TestClient};
@@ -15,6 +16,7 @@ use crate::common::building::{
 };
 use crate::common::logs;
 use crate::common::plugins::{Dir, stage};
+use crate::common::scene;
 use crate::common::worlds::{nothing_for, seen, until};
 use crate::environment::teleported;
 
@@ -36,7 +38,10 @@ async fn start_in(mode: &str, block: &str, hooks: &str) -> (Dir, Instance, TestC
          [blocks]\n\"minecraft:{block}\" = [{hooks}]\n\
          [events.\"orewyn:block/grow\"]\nsets = [\"cancel\"]\n"
     );
-    let dir = stage(&[("orewyn_test_crops", &[manifest])]);
+    let dir = stage(&[
+        ("orewyn_test_crops", &[manifest]),
+        ("orewyn_test_scene", &[scene::plugin()]),
+    ]);
     let extra = format!("{}[tick]\nrandom-tick-speed = 0\n", world(mode, 0.5, None));
     let instance = start_plugins(&dir, &extra).await;
     let client = joined(&instance, "Ann").await;
