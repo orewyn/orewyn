@@ -108,6 +108,7 @@
         { "title": "Changing block states with the debug stick", "status": "built" },
         { "title": "Elytra wear", "status": "built" },
         { "title": "Plugins save a dying player or mob as a totem does", "status": "built" },
+        { "title": "Plugins decide what an item does to a block after the block's own use", "status": "built" },
         { "title": "Sweep attacks and mace smashes against mobs", "status": "built" },
         { "title": "Spear stabs and charges against mobs", "status": "built" },
         { "title": "Spear stabs and charges against boats, minecarts and crystals", "status": "open" },
@@ -159,6 +160,7 @@
         { "title": "Names kept on boats and minecarts", "status": "built" },
         { "title": "Plugin acts and tags on minecarts, boats and placed entities", "status": "built" },
         { "title": "Plugins swing the arm of any living entity", "status": "built" },
+        { "title": "Plugins count the entities that press a block", "status": "built" },
         { "title": "Every entity type with its body and mind as in vanilla", "status": "open" },
         { "title": "Boats that break lily pads", "status": "built" },
         { "title": "Shears and buckets take what a sulfur cube or copper golem wears", "status": "built" }

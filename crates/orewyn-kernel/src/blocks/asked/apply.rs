@@ -44,8 +44,12 @@ impl State {
 
     /// A cancel, or a refusal: nothing happened, and the client is shown that.
     pub(crate) fn cancel_build(&mut self, call: &BuildCall) {
-        if let Some(waiting) = self.blocks.asked.held.remove(&call.ticket) {
-            self.undo_prediction(waiting.player, &waiting.updates);
+        let Some(waiting) = self.blocks.asked.held.remove(&call.ticket) else {
+            return;
+        };
+        match waiting.intent {
+            Intent::ItemOnBlock(item) => self.refuse_item_on_block(waiting.player, item.used()),
+            _ => self.undo_prediction(waiting.player, &waiting.updates),
         }
     }
 
@@ -73,6 +77,9 @@ impl State {
             return Err("the block changed before the event was decided".to_owned());
         }
         match waiting.intent {
+            Intent::ItemOnBlock(item) => {
+                self.finish_item_on_block(player, waiting.sequence, *item, res)
+            }
             Intent::Use(using) => {
                 let held = self.inventory(player).hotbar(using.hotbar);
                 // Another use of this tick may have worn it.
