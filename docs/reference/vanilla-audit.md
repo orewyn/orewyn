@@ -416,7 +416,7 @@ The block classes of `reports/block_classes.json`. Rows: 49 done in Fallow, 22 o
 
 ## Items
 
-The registry `minecraft:item`. Rows: 102 done in Fallow, 75 open in Fallow, 154 done in Orewyn, 19 open in Orewyn.
+The registry `minecraft:item`. Rows: 102 done in Fallow, 75 open in Fallow, 155 done in Orewyn, 18 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -468,7 +468,7 @@ The registry `minecraft:item`. Rows: 102 done in Fallow, 75 open in Fallow, 154 
 | `goat_horn`, `spyglass` | Orewyn | done | Held in use, heard or seen by others, cooldown and advancement: `crates/orewyn/tests/it/bows/held_uses.rs` and `crates/orewyn/tests/it/advancements/spyglass.rs` |
 | `compass`, `recovery_compass` | Orewyn | done | Binds to a lodestone; points to where the player died: `crates/orewyn/tests/it/compasses.rs` |
 | `clock` | Orewyn | done | The client draws it from the time that the instance sends: `crates/orewyn/tests/it/day_cycle.rs` |
-| `debug_stick` | Orewyn | open: [orewyn#3150](https://github.com/orewyn/orewyn/issues/3150) | An operator in creative cycles block states with it. Nothing handles the use; only the upgrade of old data knows the item |
+| `debug_stick` | Orewyn | done | An operator in creative selects a property with a left click and cycles it with a right click, backwards while sneaking: `crates/orewyn-kernel/src/blocks/debug_stick.rs`, `crates/orewyn/tests/it/game_master_blocks/debug_stick.rs` |
 | `*_sword` | Orewyn | open: [orewyn#3151](https://github.com/orewyn/orewyn/issues/3151) | Melee, wear, enchantments, cobwebs: `crates/orewyn/tests/it/melee/gear.rs` and `crates/orewyn/tests/it/melee_enchanted.rs`. The sweep hurts players only, never mobs (`crates/orewyn-kernel/src/melee/attack.rs`) |
 | `mace` | Orewyn | open: [orewyn#3151](https://github.com/orewyn/orewyn/issues/3151) | Smash, density and wind burst: `crates/orewyn/tests/it/melee_weapons.rs`. The shockwave of a smash throws players only (`crates/orewyn-kernel/src/melee/mace.rs`) |
 | `*_spear` | Orewyn | open: [orewyn#3152](https://github.com/orewyn/orewyn/issues/3152) | Jab and lunge: `crates/orewyn/tests/it/melee_weapons.rs`. No charge attack while held up, and the jab meets players only (`crates/orewyn-kernel/src/melee/spear.rs`) |
