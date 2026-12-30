@@ -8,6 +8,9 @@ use super::decode;
 
 const CONTENTS: &str = "minecraft:potion_contents";
 const SCALE: &str = "minecraft:potion_duration_scale";
+const OMINOUS: &str = "minecraft:ominous_bottle_amplifier";
+/// The highest level of an ominous bottle, less one.
+const MAX_OMINOUS: u8 = 4;
 /// An item comes from a client, so its custom effects are limited.
 const MAX_CUSTOM: usize = 32;
 
@@ -49,4 +52,12 @@ pub(super) fn potion(components: &[u8]) -> PotionContents {
         _ => None,
     };
     out
+}
+
+/// Zero without the component, as an ominous bottle's own is.
+pub(super) fn ominous_amplifier(components: &[u8]) -> u8 {
+    match decode(components).get(OMINOUS) {
+        Some(Nbt::Int(v)) => u8::try_from(*v).map_or(0, |v| v.min(MAX_OMINOUS)),
+        _ => 0,
+    }
 }

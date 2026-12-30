@@ -189,6 +189,8 @@ pub trait ContainerFormat:
     fn attribute_modifiers(&self, components: &[u8]) -> Option<Vec<ItemModifier>>;
     /// The potion components of an item with these components.
     fn potion(&self, components: &[u8]) -> PotionContents;
+    /// The level of bad omen, less one, of an ominous bottle with these components.
+    fn ominous_amplifier(&self, components: &[u8]) -> u8;
 
     /// The `instrument` component of an item with these components, if it has its own.
     fn instrument(&self, components: &[u8]) -> Option<InstrumentRef>;

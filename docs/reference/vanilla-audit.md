@@ -416,7 +416,7 @@ The block classes of `reports/block_classes.json`. Rows: 49 done in Fallow, 22 o
 
 ## Items
 
-The registry `minecraft:item`. Rows: 102 done in Fallow, 75 open in Fallow, 156 done in Orewyn, 17 open in Orewyn.
+The registry `minecraft:item`. Rows: 102 done in Fallow, 75 open in Fallow, 157 done in Orewyn, 16 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -499,7 +499,7 @@ The registry `minecraft:item`. Rows: 102 done in Fallow, 75 open in Fallow, 156 
 | `chorus_fruit` | Orewyn | open: [orewyn#3142](https://github.com/orewyn/orewyn/issues/3142) | Eaten and smelted into popped chorus fruit. Missing: the random teleport and the one second cooldown (`crates/orewyn-kernel/src/combat/foods.rs`) |
 | `suspicious_stew` | Orewyn | open: [orewyn#3143](https://github.com/orewyn/orewyn/issues/3143) | Eaten, leaves the bowl. Missing: the effects of `suspicious_stew_effects` are not given (`crates/orewyn-kernel/src/combat/foods.rs`) |
 | `potion` | Fallow | open: [fallow#580](https://github.com/orewyn/fallow/issues/580) | Drunk, brewed, fills cauldrons, makes mud from a dispenser: `crates/orewyn/tests/it/brewing.rs` and `crates/orewyn/tests/it/dispensers.rs`. Missing: a water bottle used by hand on dirt makes no mud; death effects of some potions are orewyn#2861 |
-| `ominous_bottle` | Orewyn | open: [orewyn#3144](https://github.com/orewyn/orewyn/issues/3144) | Vanilla drinks it for bad omen. Missing: it cannot be drunk, as it is not in `crates/orewyn-kernel/src/combat/foods.rs`; raids are fallow#315 |
+| `ominous_bottle` | Orewyn | done | Drunk, it gives bad omen at the level of the bottle and breaks: `crates/orewyn-kernel/src/combat/foods.rs` and `crates/orewyn-kernel/src/hunger/eat.rs` and `crates/orewyn/tests/it/potions/ominous.rs`; raids are fallow#315 |
 | `wheat` | Fallow | open: [fallow#275](https://github.com/orewyn/fallow/issues/275) | Composted, crafted, breeds cows, sheep and goats (Fallow `plugins/fallow-mobs/src/animals.rs`). Missing: horses; llamas are fallow#273 |
 | `wheat_seeds`, `beetroot_seeds`, `melon_seeds`, `pumpkin_seeds`, `pitcher_pod` | Fallow | open: [fallow#294](https://github.com/orewyn/fallow/issues/294) | Planted (`crates/orewyn/tests/vanilla/blocks/cases/plants.json`), composted, breed chickens (Fallow `plugins/fallow-mobs/src/animals.rs`). Missing: taming parrots |
 | `torchflower_seeds` | Fallow | open: [fallow#292](https://github.com/orewyn/fallow/issues/292) | Planted, composted, breeds chickens. Missing: breeding sniffers; parrots are fallow#294 |

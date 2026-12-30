@@ -149,6 +149,8 @@ const FOODS: &[Food] = &[
     Food::new("milk_bucket", 0, 0.0).always().with(Clear),
     Food::new("mushroom_stew", 6, 0.6),
     Food::new("mutton", 2, 0.3),
+    // A drink: its level of bad omen is a component of the stack.
+    Food::new("ominous_bottle", 0, 0.0).always(),
     Food::new("poisonous_potato", 2, 0.3).with(Give(0.6, &[(Poison, 0, 100)])),
     Food::new("porkchop", 3, 0.3),
     Food::new("potato", 1, 0.3),

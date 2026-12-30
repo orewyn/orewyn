@@ -2,6 +2,8 @@
 
 mod deaths;
 pub(crate) mod mobs;
+/// Ominous bottles.
+mod ominous;
 /// Water bottles and the mobs that water hurts.
 mod water;
 

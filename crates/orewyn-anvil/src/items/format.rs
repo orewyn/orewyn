@@ -179,6 +179,10 @@ impl ContainerFormat for VanillaContainers {
         potion::potion(components)
     }
 
+    fn ominous_amplifier(&self, components: &[u8]) -> u8 {
+        potion::ominous_amplifier(components)
+    }
+
     fn instrument(&self, components: &[u8]) -> Option<InstrumentRef> {
         instrument::instrument(components)
     }

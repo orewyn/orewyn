@@ -1,12 +1,18 @@
 //! Eating and drinking: a food is used for its ticks, then it feeds.
 
-use crate::model::{CombatCommand, GameMode, Hand, PlayerCommand};
+use crate::model::item::PotionContents;
+use crate::model::{
+    CombatCommand, Effect, EffectInstance, GameMode, Hand, NamedSound, PlayerCommand, SoundCategory,
+};
 use orewyn_contracts::Part;
 
 use crate::kernel::combat::{Food, Potion, food};
 use crate::kernel::item_events::CONSUME;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+
+/// How long the bad omen of an ominous bottle lasts.
+const OMEN_TICKS: i32 = 120_000;
 
 /// What a player is eating.
 #[derive(Debug, Clone, Copy)]
@@ -109,9 +115,7 @@ impl State {
     fn consume(&mut self, player: EntityId, eating: Eating) {
         let roll = chance(self.tick, player);
         // Read before it is used up.
-        let potion = (eating.food.name == "potion")
-            .then(|| self.held_potion(player, eating.slot))
-            .flatten();
+        let drink = self.held_drink(player, eating);
         let feeds = self.cfg.parts.on(Part::Hunger);
         let fighter = self.fighter(player);
         if feeds {
@@ -132,15 +136,50 @@ impl State {
         }
         self.send_command(player, PlayerCommand::Combat(CombatCommand::Consumed));
         // Last: a drinker that dies of it has the bottle in what it drops.
-        if let Some(potion) = potion {
-            self.apply_drink(player, &potion);
+        if let Some(drink) = drink {
+            self.apply_drink(player, &drink);
+        }
+        if eating.food.name == "ominous_bottle" {
+            self.dispose_sound(player);
         }
         self.send_vitals(player);
     }
 
-    fn held_potion(&self, player: EntityId, slot: usize) -> Option<Potion> {
+    /// The effects that the stack of a drink gives.
+    fn held_drink(&self, player: EntityId, eating: Eating) -> Option<Potion> {
         let held = self.inventories.players.get(&player)?;
-        Some(self.potion_of(held.own.get(slot)?.as_ref()?))
+        let stack = held.own.get(eating.slot)?.as_ref()?;
+        match eating.food.name {
+            "potion" => Some(self.potion_of(stack)),
+            "ominous_bottle" => {
+                let format = self.inventories.data.format.as_ref();
+                let level = format.map_or(0, |f| f.ominous_amplifier(&stack.components));
+                let mut omen = EffectInstance::new(Effect::BadOmen, level, OMEN_TICKS);
+                omen.particles = false;
+                let contents = PotionContents {
+                    custom_effects: vec![omen],
+                    ..PotionContents::default()
+                };
+                Some(Potion::of(contents, 1.0))
+            }
+            _ => None,
+        }
+    }
+
+    /// The bottle breaks, which those around hear.
+    fn dispose_sound(&mut self, player: EntityId) {
+        let (Some(at), Some(world)) = (self.feet_of(player), self.members.get(&player).cloned())
+        else {
+            return;
+        };
+        let sound = NamedSound {
+            name: "minecraft:item.ominous_bottle.dispose".to_owned(),
+            category: SoundCategory::Player,
+            volume: 1.0,
+            pitch: 1.0,
+            seed: self.tick.cast_signed(),
+        };
+        self.play_named(&world, at, &sound);
     }
 
     /// The drinker gets all of the potion's effects.

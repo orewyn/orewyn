@@ -171,6 +171,7 @@
         { "title": "Arrows and blasts take down shulker bullets", "status": "open" },
         { "title": "Blocks that answer a projectile, such as TNT, candles and bells", "status": "built" },
         { "title": "Potions and effects", "status": "built" },
+        { "title": "Ominous bottles that give bad omen", "status": "built" },
         { "title": "Wind charged, weaving, oozing and infested", "status": "built" },
         { "title": "Mobs keep fire, air and falls over a restart", "status": "built" },
         { "title": "Particles of the potion death effects", "status": "open" },
