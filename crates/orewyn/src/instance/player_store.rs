@@ -191,7 +191,7 @@ pub(crate) fn settings(
     let crafting = Parts::of(&config.plugins.toggles)?.on(Part::Crafting);
     let items = crate::instance::item_data::load(&config.data_dir, ids, crafting, content)?;
     let version = config.data_dir.join(crate::version::VERSION_NAME);
-    let combat = crate::kernel::combat::CombatData::load_with(&version, &content.tags)?;
+    let combat = crate::kernel::combat::CombatData::load_with(&version, content)?;
     let (scoreboard, saved_scoreboard) = scoreboard(config)?;
     Ok(PlayerSettings {
         scoreboard,
