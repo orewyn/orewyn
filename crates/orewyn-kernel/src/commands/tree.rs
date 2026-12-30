@@ -45,13 +45,7 @@ impl State {
     /// plugin command, which needs a player, and no `@s` or `@p`, which name
     /// the sender.
     pub(crate) fn complete_console(&self, line: &str) -> command::Suggestions {
-        let mut specs = self.specs(CONSOLE_LEVEL).to_vec();
-        // Of the plugins' commands, only what runs without a player.
-        specs.retain_mut(|s| {
-            let name = s.name.clone();
-            s.syntaxes.retain(|x| !self.needs_player(&name, x));
-            !s.syntaxes.is_empty()
-        });
+        let specs = self.runnable(CONSOLE_LEVEL, false);
         let mut found = command::suggest(&specs, &self.online_names(None), line);
         found.items.retain(|i| i != "@s" && i != "@p");
         found

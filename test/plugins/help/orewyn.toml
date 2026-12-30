@@ -1,0 +1,19 @@
+# Takes `stop`, the name of a command that operates the instance, lists commands with `guide`,
+# and adds commands of a second plugin for it to list, for the integration tests.
+[[plugin]]
+id = "test:help"
+version = "0.1.0"
+
+[plugin.permissions]
+request = ["host:commands/run", "host:display/write"]
+
+[[plugin]]
+id = "test:help/vault"
+version = "0.1.0"
+
+[plugin.permissions]
+# Both plugins are one component, so each asks for what it imports.
+request = ["host:commands/run", "host:display/write"]
+
+[plugin.named-permissions]
+"test:vault" = 2
