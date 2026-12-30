@@ -1,6 +1,6 @@
 # What the core is
 
-Orewyn is only the core: what every game needs, whatever it is. It is complete without any plugin, and it knows no plugin by name. Everything that only vanilla survival needs belongs in plugins outside this repository, built with the public SDK ([ADR-0554](../adr/ADR-0554-orewyn-is-only-the-core.md)).
+Orewyn is only the core: what every game needs, whatever it is. It is complete without any plugin, and it knows no plugin by name. Everything that only vanilla survival needs belongs in plugins outside this repository, built with the public SDK ([ADR-0554](../adr/ADR-0554-orewyn-is-only-the-core.md)). [Fallow](https://github.com/orewyn/fallow) owns vanilla behaviour, and Orewyn owns what enables it ([ADR-3375](../adr/ADR-3375-fallow-owns-vanilla-behaviour-and-orewyn-owns-what-enables-it.md)).
 
 ## Where a behaviour belongs
 
@@ -12,7 +12,7 @@ Ask in this order. The first yes decides.
 4. **Is it an engine that several plugins need, and that only the instance can run well?** The engine is core, with no content in it. The rules and data that make it vanilla are a plugin's.
 5. Otherwise it is a plugin's.
 
-None of these is a reason to build behaviour here ([ADR-3375](../adr/ADR-3375-plugins-run-what-items-tools-and-hands-do.md)):
+None of these is a reason to build behaviour here ([ADR-3375](../adr/ADR-3375-fallow-owns-vanilla-behaviour-and-orewyn-owns-what-enables-it.md)):
 
 - The client knows the item or shows the act by itself.
 - The item data holds the rule.

@@ -67,7 +67,6 @@ impl Reader<'_> {
             self.ingredient(value).map(Some)
         };
         Ok(match kind {
-            "minecraft:crafting_shaped" => self.shaped(recipe)?.pattern,
             "minecraft:crafting_shapeless" => {
                 let all = self.shapeless(recipe)?.ingredients;
                 all.into_iter().map(Some).collect()
@@ -97,15 +96,6 @@ impl Reader<'_> {
         let Some((book, category)) = tab(kind, text("category").unwrap_or_default()) else {
             return Ok(None);
         };
-        let shape = match kind {
-            "minecraft:crafting_shaped" => {
-                let shaped = self.shaped(recipe)?;
-                let height = shaped.pattern.len() / shaped.width.max(1);
-                Some((u8::try_from(shaped.width)?, u8::try_from(height)?))
-            }
-            "minecraft:crafting_imbue" => Some((3, 3)),
-            _ => None,
-        };
         let look = match kind {
             "minecraft:crafting_dye" => Look::Dyed,
             "minecraft:crafting_imbue" => Look::Potion { source: POTION },
@@ -131,7 +121,16 @@ impl Reader<'_> {
             BookKind::Smoker => "minecraft:smoker",
         };
         let station = self.items.get(station).context("no station item")?.id;
-        let ingredients = self.places(kind, recipe)?;
+        // A shaped recipe is read once for both, as its ingredients take the longest.
+        let (ingredients, shape) = if kind == "minecraft:crafting_shaped" {
+            let shaped = self.shaped(recipe)?;
+            let height = shaped.pattern.len() / shaped.width.max(1);
+            let shape = (u8::try_from(shaped.width)?, u8::try_from(height)?);
+            (shaped.pattern, Some(shape))
+        } else {
+            let imbue = (kind == "minecraft:crafting_imbue").then_some((3, 3));
+            (self.places(kind, recipe)?, imbue)
+        };
         // A transmute without a result item keeps its input's.
         let named = recipe.get("result").and_then(|r| r.get("id")).is_some();
         let (item, count) = if named {
