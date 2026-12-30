@@ -47,7 +47,7 @@ fn replace(
     let shared = start::code(env, component, manifest, Arc::clone(&provider.traps))
         .map_err(|e| format!("{id}: {e}"))?;
     let change = Change::Replace {
-        manifest: manifest.clone(),
+        manifest: Arc::clone(manifest),
         code: shared,
     };
     Ok((change, provider))
@@ -145,7 +145,7 @@ fn compile_set(
                     changes.push(change);
                 } else {
                     let (change, provider) = replace(ctx, live, &env, component, manifest)?;
-                    registers.push((manifest.clone(), provider));
+                    registers.push((Arc::clone(manifest), provider));
                     changes.push(change);
                 }
             }
@@ -205,7 +205,7 @@ pub(crate) fn build(ctx: &Context, live: &Live, c: Candidate) -> Result<Option<B
         .iter()
         .filter_map(|id| {
             Some((
-                manifest_of(&c, id)?.clone(),
+                Arc::clone(manifest_of(&c, id)?),
                 next.providers.get(id)?.clone(),
             ))
         })

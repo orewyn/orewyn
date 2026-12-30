@@ -14,6 +14,8 @@ use crate::common;
 use common::worlds::join;
 use common::{logs, plugins};
 
+mod removed;
+
 /// A world in `dir` that the faulty generator makes, with its chunks saved.
 fn world(dir: &Path) -> String {
     format!(
@@ -207,43 +209,5 @@ async fn a_toggle_does_not_hide_an_approval_taken_from_a_plugin_in_use() {
         clock::sleep(Duration::from_millis(50)).await;
     }
     assert!(logs::has_line(&refused), "{:#?}", logs::lines());
-    instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn new_limits_for_a_removed_package_in_use_wait_for_the_next_start() {
-    logs::capture();
-    let area = tempfile::tempdir().unwrap();
-    let mut dir = plugins::package_of("orewyn_test_faulty");
-    let file = area.path().join("orewyn.toml");
-    let mut extra = world(area.path());
-    extra.push_str("[plugin-reload]\npoll-ms = 25\ndebounce-ms = 25\n");
-    std::fs::write(&file, plugins::config_text(&dir, &extra)).unwrap();
-    let config = plugins::load(&file);
-    let instance = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default())
-        .await
-        .inspect(count_ticks)
-        .unwrap();
-    let from = logs::lines().len();
-    // Its bytes are gone, so no new copy of it can start.
-    std::fs::remove_file(dir.path.join("orewyn_test_faulty.wasm")).unwrap();
-    let raise = "raise-limits = true\n".to_owned();
-    dir.extra.push(("test:faulty".to_owned(), raise));
-    std::fs::write(&file, plugins::config_text(&dir, &extra)).unwrap();
-    let kept = ["the package of test:faulty is gone"];
-    for _ in 0..600 {
-        if logs::has_line_since(from, &kept) {
-            break;
-        }
-        clock::sleep(Duration::from_millis(50)).await;
-    }
-    assert!(logs::has_line_since(from, &kept), "{:#?}", logs::lines());
-    // Time for the two files to settle into one set and for that set to end.
-    clock::sleep(Duration::from_secs(1)).await;
-    assert!(
-        !logs::has_line_since(from, &["reload refused"]),
-        "{:#?}",
-        logs::lines()
-    );
     instance.shutdown().await;
 }

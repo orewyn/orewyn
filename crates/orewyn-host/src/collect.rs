@@ -42,7 +42,7 @@ pub(crate) fn collect(
     for (n, p) in packages.iter().enumerate() {
         for m in &p.manifests {
             origins.insert(m.id.clone(), Origin::Wasm(n));
-            manifests.push(m.clone());
+            manifests.push(Arc::clone(m));
         }
     }
     let mut native_map: BTreeMap<PluginId, Box<dyn NativePlugin>> = BTreeMap::new();
