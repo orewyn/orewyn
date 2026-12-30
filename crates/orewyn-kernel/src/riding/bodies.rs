@@ -53,7 +53,7 @@ impl State {
             && self.used_item(player, hand, queued).is_none()
             && self.use_reaches(
                 player,
-                Aabb::of_entity(hull.position, hull.width, hull.height),
+                Aabb::of_entity(hull.position.into(), hull.width, hull.height),
             );
         may && self.sit_on(player, mob, hull, 1)
     }

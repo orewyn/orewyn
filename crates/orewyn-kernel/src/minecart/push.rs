@@ -9,7 +9,7 @@ const AROUND: f64 = 0.200_000_002_980_232_24;
 
 impl Cart {
     pub(crate) fn body(&self) -> Aabb {
-        Aabb::of_entity(self.position, WIDTH, HEIGHT)
+        Aabb::of_entity(self.position.into(), WIDTH, HEIGHT)
     }
 
     fn add_motion(&mut self, x: f64, z: f64) {
@@ -88,8 +88,8 @@ impl Carts {
         let Some(cart) = self.all.get(&id) else {
             return;
         };
-        let reach = cart.body().expanded([AROUND, 0.0, AROUND]);
-        let reach = reach.expanded([-AROUND, 0.0, -AROUND]);
+        let reach = cart.body().expanded([AROUND, 0.0, AROUND].into());
+        let reach = reach.expanded([-AROUND, 0.0, -AROUND].into());
         let mut near: Vec<u64> = self
             .around(chunk_at(cart.position))
             .filter(|&o| {
@@ -115,7 +115,7 @@ impl Carts {
     /// The cart that moves is not in the store.
     // ponytail: the carts after the blocks, where vanilla clips each axis against both at once, and
     // players and mobs are not in the way. Upgrade path: entity boxes in `vanilla:physics`.
-    pub(super) fn stop_at(&self, mut body: Aabb, moved: [f64; 3]) -> [f64; 3] {
+    pub(super) fn stop_at(&self, body: Aabb, moved: [f64; 3]) -> [f64; 3] {
         /// How far boxes may overlap and still only touch.
         const EPSILON: f64 = 1.0e-7;
         let order = if moved[0].abs() < moved[2].abs() {
@@ -124,22 +124,24 @@ impl Carts {
             [1, 0, 2]
         };
         let mut cut = moved;
-        let near: Vec<Aabb> = self
-            .around(chunk_at(body.min))
+        let near: Vec<[[f64; 3]; 2]> = self
+            .around(chunk_at(body.min.into()))
             .filter_map(|id| self.all.get(&id).map(Cart::body))
+            .map(|other| [other.min, other.max].map(<[f64; 3]>::from))
             .collect();
+        let [mut low, mut high] = [body.min, body.max].map(<[f64; 3]>::from);
         for axis in order {
-            for other in &near {
+            for [other_low, other_high] in &near {
                 let beside = (0..3).filter(|&a| a != axis).any(|a| {
-                    body.max[a] - EPSILON <= other.min[a] || body.min[a] + EPSILON >= other.max[a]
+                    high[a] - EPSILON <= other_low[a] || low[a] + EPSILON >= other_high[a]
                 });
                 if beside {
                     continue;
                 }
                 let gap = if cut[axis] > 0.0 {
-                    other.min[axis] - body.max[axis]
+                    other_low[axis] - high[axis]
                 } else {
-                    other.max[axis] - body.min[axis]
+                    other_high[axis] - low[axis]
                 };
                 if cut[axis] > 0.0 && gap >= -EPSILON {
                     cut[axis] = cut[axis].min(gap);
@@ -147,8 +149,8 @@ impl Carts {
                     cut[axis] = cut[axis].max(gap);
                 }
             }
-            body.min[axis] += cut[axis];
-            body.max[axis] += cut[axis];
+            low[axis] += cut[axis];
+            high[axis] += cut[axis];
         }
         cut
     }

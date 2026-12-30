@@ -7,6 +7,7 @@ use super::{SavedCloud, SavedEffect, SavedShot};
 use crate::world::mobs::{Life, MobAttributes, Tame};
 use crate::world::prelude::{Box, String, Vec};
 use crate::world::spawning::Category;
+use crate::world::{BlockPos, Rotation, Vec3};
 
 /// One entity, with those that ride it.
 #[derive(Debug, Clone, Default)]
@@ -16,17 +17,17 @@ pub struct SavedEntity {
     /// Its UUID.
     pub uuid: [u8; 16],
     /// Where it is.
-    pub position: [f64; 3],
+    pub position: Vec3,
     /// Blocks per tick.
-    pub motion: [f64; 3],
-    /// `[yaw, pitch]`.
-    pub rotation: [f32; 2],
+    pub motion: Vec3,
+    /// The way it faces.
+    pub rotation: Rotation,
     /// Whether it stands on a block.
     pub on_ground: bool,
     /// Whether it never despawns, as vanilla's `PersistenceRequired`.
     pub persistent: bool,
     /// The fence block whose knot holds its leash, as vanilla's `leash`.
-    pub leash: Option<[i32; 3]>,
+    pub leash: Option<BlockPos>,
     /// The age and love of an animal, as vanilla's `Age` and `InLove`.
     pub life: Life,
     /// Who tamed it, as vanilla's `Owner` and `Sitting`.
@@ -105,9 +106,9 @@ pub struct SavedNatural {
 impl SavedEntity {
     /// What two states of an entity are compared by: its numbers by their bits.
     fn key(&self) -> ([u64; 6], [u32; 2], bool, bool) {
-        let [x, y, z] = self.position.map(f64::to_bits);
-        let [vx, vy, vz] = self.motion.map(f64::to_bits);
-        let turn = self.rotation.map(f32::to_bits);
+        let [x, y, z] = <[f64; 3]>::from(self.position).map(f64::to_bits);
+        let [vx, vy, vz] = <[f64; 3]>::from(self.motion).map(f64::to_bits);
+        let turn = <[f32; 2]>::from(self.rotation).map(f32::to_bits);
         ([x, y, z, vx, vy, vz], turn, self.on_ground, self.persistent)
     }
 }

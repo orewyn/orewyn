@@ -68,7 +68,7 @@ fn items(found: Vec<SeenItem>) -> Vec<u8> {
         host_items::pack(&mut item, std::iter::once((0, &seen.stack)));
         LooseItemRow {
             uuid: seen.uuid,
-            position: seen.position,
+            position: seen.position.into(),
             item,
         }
     };
@@ -79,7 +79,7 @@ fn mobs(found: Vec<SeenMob>) -> Vec<u8> {
     let row = |seen: SeenMob| NearMobRow {
         uuid: seen.uuid,
         kind: seen.kind.to_owned(),
-        position: seen.position,
+        position: seen.position.into(),
     };
     db::encode(&found.into_iter().map(row).collect::<Vec<_>>())
 }
@@ -88,8 +88,8 @@ fn carts(found: Vec<SeenCart>) -> Vec<u8> {
     let row = |seen: SeenCart| CartRow {
         uuid: seen.uuid.as_u128(),
         kind: seen.kind.to_owned(),
-        position: seen.position,
-        velocity: seen.velocity,
+        position: seen.position.into(),
+        velocity: seen.velocity.into(),
     };
     db::encode(&found.into_iter().map(row).collect::<Vec<_>>())
 }

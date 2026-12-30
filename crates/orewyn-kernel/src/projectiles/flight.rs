@@ -4,6 +4,7 @@
 //! as an arrow does and stays nowhere. The recordings in
 //! `tests/vanilla/projectiles` hold both to vanilla, tick for tick.
 
+use orewyn_shared::world::Vec3;
 use orewyn_shared::world::physics::{Aabb, BlockReader, Physics};
 
 use super::climb::{LIFT, SPEED_UP};
@@ -50,7 +51,7 @@ impl Flight {
     pub fn body(&self) -> Aabb {
         let [x, y, z] = self.position;
         let at = [x, y - self.numbers.sunk, z];
-        Aabb::of_entity(at, self.numbers.size, self.numbers.size)
+        Aabb::of_entity(at.into(), self.numbers.size, self.numbers.size)
     }
 
     /// A box around all that it can meet in its next tick: what [`Flight::advance`] may
@@ -64,8 +65,8 @@ impl Flight {
             .velocity
             .map(|v| v.abs() * SPEED_UP + gravity.abs() + thrust + LIFT + f64::from(MARGIN));
         Aabb {
-            min: std::array::from_fn(|a| self.position[a] - far[a]),
-            max: std::array::from_fn(|a| self.position[a] + far[a]),
+            min: std::array::from_fn(|a| self.position[a] - far[a]).into(),
+            max: std::array::from_fn(|a| self.position[a] + far[a]).into(),
         }
     }
 
@@ -106,9 +107,9 @@ impl Flight {
             self.velocity = self.velocity.map(|v| v * drag);
         }
         let mut hit = None;
-        if let Some(point) = physics.clip(blocks, from, to) {
-            to = point;
-            hit = Some(Hit::Block(Struck::at(from, point)));
+        if let Some(point) = physics.clip(blocks, from.into(), to.into()) {
+            to = point.into();
+            hit = Some(Hit::Block(Struck::at(from, point.into())));
         }
         // An entity before the block is hit instead.
         if let Some((t, index)) = self.entity_on_way(blocks, physics, from, to, targets) {
@@ -176,14 +177,22 @@ impl Flight {
         for (index, target) in targets.iter().enumerate() {
             let limit = nearest.map_or(1.0, |(t, _)| t);
             // An arrow that only grazes the grown box needs a clear way to the middle.
-            let own = as_arrow.then(|| target.entered(from, to, limit)).flatten();
+            let own = as_arrow
+                .then(|| target.entered(from.into(), to.into(), limit))
+                .flatten();
             let found = own.or_else(|| {
-                let t = target.shrunk(-margin).entered(from, to, limit)?;
-                let middle = [0, 1, 2].map(|a| {
-                    let ends = target.min.get(a).zip(target.max.get(a));
-                    ends.map_or(0.0, |(min, max)| f64::midpoint(*min, *max))
-                });
-                let hidden = as_arrow && physics.clip(blocks, along(from, to, t), middle).is_some();
+                let t = target
+                    .shrunk(-margin)
+                    .entered(from.into(), to.into(), limit)?;
+                let middle = Vec3::new(
+                    f64::midpoint(target.min.x, target.max.x),
+                    f64::midpoint(target.min.y, target.max.y),
+                    f64::midpoint(target.min.z, target.max.z),
+                );
+                let hidden = as_arrow
+                    && physics
+                        .clip(blocks, along(from, to, t).into(), middle)
+                        .is_some();
                 (!hidden).then_some(t)
             });
             if let Some(t) = found {

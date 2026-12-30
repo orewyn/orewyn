@@ -107,7 +107,7 @@ impl State {
         let level = (y + hull.height).floor();
         // As vanilla: nobody is put into water.
         let under = block_of([tx, level - 1.0, tz]);
-        if physics.water_height(&blocks, under).is_some() {
+        if physics.water_height(&blocks, under.into()).is_some() {
             return top;
         }
         // Floors: the block at the level of the rim and the one below it.
@@ -116,8 +116,9 @@ impl State {
             .flat_map(|floor| [floor + 1.0, floor])
             .map(|feet| [tx, feet, tz])
             .find(|&spot| {
-                let body = Aabb::of_entity(spot, RIDER[0], RIDER[1]);
-                let under = Aabb::of_entity([spot[0], spot[1] - 0.05, spot[2]], RIDER[0], 0.05);
+                let body = Aabb::of_entity(spot.into(), RIDER[0], RIDER[1]);
+                let under =
+                    Aabb::of_entity([spot[0], spot[1] - 0.05, spot[2]].into(), RIDER[0], 0.05);
                 physics.is_free(&blocks, body) && !physics.is_free(&blocks, under)
             })
             .unwrap_or(top)

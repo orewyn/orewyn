@@ -107,7 +107,9 @@ impl Reactor<'_> {
         for pos in reaction.falls {
             self.editor.fall(pos);
         }
-        self.editor.changed.spawns.extend(reaction.spawns);
+        let spawns = reaction.spawns.into_iter();
+        let spawns = spawns.map(|(kind, at, yaw)| (kind, at.into(), yaw));
+        self.editor.changed.spawns.extend(spawns);
         self.editor.changed.releases.extend(reaction.releases);
         for pos in reaction.primes {
             self.editor.light_tnt(pos, self.actor);

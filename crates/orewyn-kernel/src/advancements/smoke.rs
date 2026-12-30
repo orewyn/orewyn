@@ -39,7 +39,7 @@ impl State {
                 physics
                     .boxes(state)
                     .iter()
-                    .any(|b| across(b.min[0], b.max[0]) && across(b.min[2], b.max[2]))
+                    .any(|b| across(b.min.x, b.max.x) && across(b.min.z, b.max.z))
             })
         };
         for down in 1..=REACH {

@@ -9,7 +9,7 @@
 use crate::world::behaviour::{BlockView, Built, Snapshot};
 use crate::world::chunk::Chunk;
 use crate::world::dimension::DimensionType;
-use crate::world::pos::ChunkPos;
+use crate::world::pos::{BlockPos, ChunkPos};
 use crate::world::prelude::*;
 use crate::world::preset::Preset;
 use crate::world::status::{Status, StatusPlan, Step};
@@ -119,7 +119,7 @@ pub trait WorldGenerator: Send + Sync {
     }
 
     /// The spawn point, if the generator finds one.
-    fn spawn(&self, world: &WorldCtx) -> Option<(i32, i32, i32)>;
+    fn spawn(&self, world: &WorldCtx) -> Option<BlockPos>;
 
     /// The position of the nearest start of `structure` (`namespace:name`) from `from`, searching
     /// `radius` placement cells in each direction. Returns `None` when there is none in reach or
@@ -134,9 +134,9 @@ pub trait WorldGenerator: Send + Sync {
         &self,
         _world: &WorldCtx,
         _structure: &str,
-        _from: [i32; 3],
+        _from: BlockPos,
         _radius: i32,
-    ) -> Result<Option<[i32; 3]>, String> {
+    ) -> Result<Option<BlockPos>, String> {
         Err("the generator of this world has no structures".into())
     }
 
@@ -151,7 +151,7 @@ pub trait WorldGenerator: Send + Sync {
         &self,
         _world: &WorldCtx,
         _sought: Sought<'_>,
-        _from: [i32; 3],
+        _from: BlockPos,
     ) -> Result<Option<Found>, String> {
         Err("the generator of this world cannot be searched".into())
     }
@@ -167,7 +167,7 @@ pub trait WorldGenerator: Send + Sync {
         &self,
         _world: &WorldCtx,
         _structure: &str,
-        _at: [i32; 3],
+        _at: BlockPos,
         _view: &dyn BlockView,
     ) -> Result<Option<Built>, String> {
         Err("The generator of this world has no structures".into())
@@ -190,7 +190,7 @@ pub trait WorldGenerator: Send + Sync {
         &self,
         _world: &WorldCtx,
         _structure: &str,
-        _at: [i32; 3],
+        _at: BlockPos,
     ) -> Result<Option<(ChunkPos, ChunkPos)>, String> {
         Err("The generator of this world has no structures".into())
     }
@@ -205,7 +205,7 @@ pub trait WorldGenerator: Send + Sync {
         &self,
         world: &WorldCtx,
         structure: &str,
-        at: [i32; 3],
+        at: BlockPos,
         around: &Snapshot,
     ) -> Result<Option<Built>, String> {
         self.place_structure(world, structure, at, around)

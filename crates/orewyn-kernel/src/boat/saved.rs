@@ -28,28 +28,28 @@ impl Vehicle for Boat {
     fn saved(&self) -> SavedBoat {
         SavedBoat {
             kind: self.kind,
-            position: self.position,
-            motion: self.velocity,
-            rotation: [self.yaw, self.pitch],
+            position: self.position.into(),
+            motion: self.velocity.into(),
+            rotation: [self.yaw, self.pitch].into(),
             nbt: self.nbt.clone(),
-            leash: self.tied,
+            leash: self.tied.map(Into::into),
         }
     }
 
     fn restored(saved: &SavedBoat) -> Self {
-        let [yaw, pitch] = saved.rotation;
+        let [yaw, pitch] = <[f32; 2]>::from(saved.rotation);
         Self {
-            velocity: saved.motion,
+            velocity: saved.motion.into(),
             pitch,
             nbt: saved.nbt.clone(),
             gravity: Gravity::stored(&saved.nbt),
-            tied: saved.leash,
-            ..Self::at(saved.kind, saved.position, yaw)
+            tied: saved.leash.map(Into::into),
+            ..Self::at(saved.kind, saved.position.into(), yaw)
         }
     }
 
     fn saved_position(saved: &SavedBoat) -> [f64; 3] {
-        saved.position
+        saved.position.into()
     }
 
     fn list(chunk: &mut Chunk) -> &mut Option<Vec<SavedBoat>> {

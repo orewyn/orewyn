@@ -6,8 +6,8 @@ use std::sync::Arc;
 use orewyn_shared::world::preset::Flat;
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
 use orewyn_shared::world::{
-    BiomeRegistry, BlockRegistry, Chunk, DimensionType, PalettedContainer, Preset, Status,
-    StatusPlan,
+    BiomeRegistry, BlockPos, BlockRegistry, Chunk, DimensionType, PalettedContainer, Preset,
+    Status, StatusPlan,
 };
 
 /// The generator. What it makes is the `flat` preset of the world ([`WorldCtx::preset`]):
@@ -100,7 +100,7 @@ impl WorldGenerator for FlatGenerator {
         Ok(chunk)
     }
 
-    fn spawn(&self, world: &WorldCtx) -> Option<(i32, i32, i32)> {
+    fn spawn(&self, world: &WorldCtx) -> Option<BlockPos> {
         // ponytail: the bottom of the three dimension types of vanilla. Upgrade path: ask with
         // the dimension type of the world, when a data pack can change it.
         let bottom = if world.dimension == DimensionType::OVERWORLD {
@@ -109,7 +109,7 @@ impl WorldGenerator for FlatGenerator {
             0
         };
         let height = self.plan_of(&world.preset).ok()?.layers.len();
-        Some((0, bottom + i32::try_from(height).ok()?, 0))
+        Some(BlockPos::new(0, bottom + i32::try_from(height).ok()?, 0))
     }
 }
 

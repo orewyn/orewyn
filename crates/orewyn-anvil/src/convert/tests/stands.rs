@@ -23,8 +23,8 @@ fn a_stand_of_the_running_world_keeps_what_it_wears() {
     stand.equipment[HEAD] = worn.clone();
     let placed = SavedPlaced {
         uuid: [7; 16],
-        position: [0.5, 64.0, 0.5],
-        rotation: [0.0; 2],
+        position: [0.5, 64.0, 0.5].into(),
+        rotation: [0.0; 2].into(),
         body: PlacedBody::Stand(Box::new(stand)),
         nbt: Vec::new(),
         values: Vec::new(),

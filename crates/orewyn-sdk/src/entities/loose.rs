@@ -46,7 +46,7 @@ fn loose_item(row: &LooseItemRow) -> Result<LooseItem, Error> {
         .ok_or_else(|| Error::new("a loose item has no stack"))?;
     Ok(LooseItem {
         id: Uuid(row.uuid),
-        position: row.position.into(),
+        position: row.position,
         item,
     })
 }
@@ -99,8 +99,8 @@ impl Ctx {
         let cart = |row: CartRow| Minecart {
             id: Uuid(row.uuid),
             kind: row.kind,
-            position: row.position.into(),
-            velocity: row.velocity.into(),
+            position: row.position,
+            velocity: row.velocity,
         };
         Ok(rows.into_iter().map(cart).collect())
     }

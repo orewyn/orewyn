@@ -62,7 +62,7 @@ impl State {
             && e.world() == world
             && !e.wounds.is_dying();
         let (width, height) = target_size(e.kind.info()?.name, e)?;
-        there.then(|| Aabb::of_entity(e.position, width, height))
+        there.then(|| Aabb::of_entity(e.position.into(), width, height))
     }
 
     /// The plugin's offers of the player's trade screen.

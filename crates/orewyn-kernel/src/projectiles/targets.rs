@@ -24,7 +24,7 @@ impl State {
         let at = self.activity.positions.get(&player)?.block();
         let height = if sneaking { SNEAKING } else { STANDING };
         (there && mode != Some(GameMode::Spectator) && !self.deaths.is_dead(player))
-            .then(|| Aabb::of_entity(at, PLAYER, height))
+            .then(|| Aabb::of_entity(at.into(), PLAYER, height))
     }
 
     /// The box of the player or mob `id` of `world` that a thing can hit.
@@ -39,7 +39,7 @@ impl State {
     /// The boats that a thing can hit, with their boxes.
     pub(super) fn boat_boxes(&self, world: &str) -> impl Iterator<Item = (EntityId, Aabb)> {
         let boats = self.known_boats(world).into_iter();
-        boats.map(|(id, at)| (id, Aabb::of_entity(at, boat::WIDTH, boat::HEIGHT)))
+        boats.map(|(id, at)| (id, Aabb::of_entity(at.into(), boat::WIDTH, boat::HEIGHT)))
     }
 
     /// Whether the thrower is still in the way that the thing is about to fly.
@@ -48,7 +48,7 @@ impl State {
         let way = shot
             .flight
             .body()
-            .expanded(shot.flight.velocity)
+            .expanded(shot.flight.velocity.into())
             .shrunk(-1.0);
         owner.is_some_and(|owner| way.intersects(&owner))
     }
@@ -82,7 +82,7 @@ impl State {
             .known_carts(world)
             .into_iter()
             .filter(|&(id, _)| !shot.has_passed(id))
-            .map(|(id, at)| (id, Aabb::of_entity(at, WIDTH, HEIGHT)));
+            .map(|(id, at)| (id, Aabb::of_entity(at.into(), WIDTH, HEIGHT)));
         // Nobody shoots what they sit in.
         let own = shot.owner.and_then(|o| self.entities.riding.vehicle_of(o));
         let boats = self
@@ -122,7 +122,7 @@ fn mob_box(e: &Entity) -> Option<Aabb> {
         (width * e.scale(), height * e.scale())
     };
     Some(e.opened(Aabb::of_entity(
-        e.position,
+        e.position.into(),
         f64::from(width),
         f64::from(height),
     )))

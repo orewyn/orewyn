@@ -148,7 +148,7 @@ impl State {
         let below = chunks.state([x, y - 1, z]);
         let top = below
             .zip(chunks.providers.physics.as_ref())
-            .and_then(|(s, p)| p.boxes(s).iter().map(|b| b.max[1]).reduce(f64::max));
+            .and_then(|(s, p)| p.boxes(s).iter().map(|b| b.max.y).reduce(f64::max));
         traits.is_some_and(|t| t.replaceable) && top.is_some_and(|t| (t - 1.0).abs() < 1e-6)
     }
 
@@ -178,7 +178,7 @@ impl State {
             2
         } else {
             let around = Aabb::of_entity(
-                [x, y - CROWD, z],
+                [x, y - CROWD, z].into(),
                 host.width + 2.0 * CROWD,
                 host.height + 2.0 * CROWD,
             );

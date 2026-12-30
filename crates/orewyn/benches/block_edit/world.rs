@@ -50,8 +50,8 @@ impl WorldGenerator for Ground {
         Ok(chunk)
     }
 
-    fn spawn(&self, _: &WorldCtx) -> Option<(i32, i32, i32)> {
-        Some((0, GROUND + 1, 0))
+    fn spawn(&self, _: &WorldCtx) -> Option<orewyn_shared::world::BlockPos> {
+        Some([0, GROUND + 1, 0].into())
     }
 }
 

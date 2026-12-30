@@ -103,7 +103,7 @@ impl State {
         for _ in 0..=random.next_below(hardness + 1) {
             let mob = NewMob {
                 kind: "phantom".to_owned(),
-                position,
+                position: position.into(),
                 yaw: 0.0,
                 width: 0.9,
                 height: 0.5,

@@ -77,7 +77,7 @@ impl State {
         let (width, height, _) = living_size(kind).unwrap_or_default();
         let [width, height] = [width, height].map(|v| f64::from(v) * scale);
         let near = self.members.get(&player) == Some(&world)
-            && self.use_reaches(player, Aabb::of_entity(at, width, height));
+            && self.use_reaches(player, Aabb::of_entity(at.into(), width, height));
         if own || !near || (milks && baby) {
             if milks {
                 // The client has filled its vessel already.

@@ -1,6 +1,8 @@
 //! A body that moves by itself from tick to tick: what the client of a player
 //! keeps between two moves.
 
+use crate::world::{BlockPos, Vec3};
+
 mod aloft;
 mod effects;
 mod keys;
@@ -113,9 +115,9 @@ pub struct Mover {
     /// The size.
     pub build: Build,
     /// Where the feet are.
-    pub pos: [f64; 3],
+    pub pos: Vec3,
     /// The speed in blocks per tick.
-    pub velocity: [f64; 3],
+    pub velocity: Vec3,
     /// The yaw in degrees.
     pub yaw: f32,
     /// The pitch in degrees.
@@ -168,9 +170,9 @@ pub struct Mover {
     /// How far it has fallen.
     pub fall: f64,
     /// What a cobweb or a bush leaves of the next move.
-    pub stuck: Option<[f64; 3]>,
+    pub stuck: Option<Vec3>,
     /// The block it stands on.
-    pub support: Option<[i32; 3]>,
+    pub support: Option<BlockPos>,
     /// It stood on nothing at the last look.
     pub unsupported: bool,
     /// How many ticks of freezing powder snow has added up.
@@ -186,11 +188,11 @@ pub struct Mover {
 impl Mover {
     /// A body at rest.
     #[must_use]
-    pub fn at(build: Build, pos: [f64; 3]) -> Self {
+    pub fn at(build: Build, pos: Vec3) -> Self {
         Self {
             build,
             pos,
-            velocity: [0.0; 3],
+            velocity: Vec3::default(),
             yaw: 0.0,
             pitch: 0.0,
             glider: false,

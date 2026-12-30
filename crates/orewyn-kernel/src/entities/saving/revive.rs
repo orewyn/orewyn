@@ -27,7 +27,7 @@ impl State {
         at: Option<ChunkPos>,
         saved: SavedEntity,
     ) -> Result<EntityId, Option<Box<SavedEntity>>> {
-        let [x, y, z] = saved.position;
+        let [x, y, z] = <[f64; 3]>::from(saved.position);
         let here =
             [x, y, z].iter().all(|v| v.is_finite()) && at.is_none_or(|p| chunk_of(x, z) == p);
         let kind = EntityKind::by_name(&saved.kind).filter(|_| here);
@@ -70,7 +70,7 @@ impl State {
             world.to_owned(),
             self.free_uuid(saved.uuid, id),
             kind,
-            saved.position,
+            saved.position.into(),
         );
         restore(&mut entity, &saved, loose);
         self.show_stored(&mut entity, &saved);
@@ -97,7 +97,7 @@ impl State {
         self.entities.add(id, entity);
         self.raise_entity(SPAWNED, id);
         if let Some(fence) = saved.leash {
-            self.tie_again(world, id, fence);
+            self.tie_again(world, id, fence.into());
         }
         self.revive_riders(world, id, saved.passengers);
         Ok(id)

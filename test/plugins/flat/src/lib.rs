@@ -15,10 +15,10 @@ use alloc::vec::Vec;
 
 use orewyn::Error;
 use orewyn::cache;
+use orewyn::chunks::codec::{decode_chunk, encode_chunk, encode_spawn};
+use orewyn::chunks::{BlockPos, HeightmapKind, PalettedContainer, Status, StatusPlan};
 use orewyn::world::host::blocks::read;
 use orewyn::world::host::types::handles::WorldHandle;
-use orewyn::chunks::codec::{decode_chunk, encode_chunk, encode_spawn};
-use orewyn::chunks::{HeightmapKind, PalettedContainer, Status, StatusPlan};
 
 /// The blocks of ground above the bedrock at the bottom of the world.
 const GROUND: i32 = 126;
@@ -98,6 +98,6 @@ impl Flat {
 
     fn spawn(&mut self, _world: WorldHandle, _about: Vec<u8>) -> Result<Vec<u8>, String> {
         // ponytail: the spawn point of an overworld; another dimension sets `spawn`.
-        Ok(encode_spawn(Some((0, OVERWORLD_TOP + 1, 0))))
+        Ok(encode_spawn(Some(BlockPos::new(0, OVERWORLD_TOP + 1, 0))))
     }
 }

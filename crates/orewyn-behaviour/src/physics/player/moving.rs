@@ -1,5 +1,6 @@
 //! The blocks stop the body, hold it at edges, bounce it and slow it.
 
+use orewyn_shared::world::BlockPos;
 use orewyn_shared::world::physics::{Aabb, Pose};
 
 use super::Step;
@@ -8,14 +9,14 @@ use crate::vanilla::physics::block::{Inside, Kind, Traits};
 use crate::vanilla::physics::collide::floor;
 
 impl Step<'_> {
-    fn traits(&self, [x, y, z]: [i32; 3]) -> Traits {
+    pub(in crate::physics::player) fn traits(&self, [x, y, z]: [i32; 3]) -> Traits {
         self.physics.traits_of(self.blocks.block(x, y, z))
     }
 
     /// The block `below` under the feet, or the one that holds the body up.
     pub(super) fn under(&self, below: f32) -> [i32; 3] {
-        let y = floor(self.body.pos[1] - f64::from(below));
-        let Some([sx, sy, sz]) = self.body.support else {
+        let y = floor(self.body.pos.y - f64::from(below));
+        let Some([sx, sy, sz]) = self.body.support.map(<[i32; 3]>::from) else {
             let [x, _, z] = self.feet();
             return [x, y, z];
         };
@@ -65,11 +66,12 @@ impl Step<'_> {
         let b = self.bounds();
         let area = Aabb {
             min: [
-                b.min[0] + 1.0e-7 + x,
-                b.min[1] - height - 1.0e-7,
-                b.min[2] + 1.0e-7 + z,
-            ],
-            max: [b.max[0] - 1.0e-7 + x, b.min[1], b.max[2] - 1.0e-7 + z],
+                b.min.x + 1.0e-7 + x,
+                b.min.y - height - 1.0e-7,
+                b.min.z + 1.0e-7 + z,
+            ]
+            .into(),
+            max: [b.max.x - 1.0e-7 + x, b.min.y, b.max.z - 1.0e-7 + z].into(),
         };
         self.physics
             .no_collision(self.blocks, area, Some(self.who()))
@@ -103,9 +105,10 @@ impl Step<'_> {
     }
 
     /// The block whose box under the feet is nearest, which holds the body up.
-    fn supporting(&self, area: Aabb) -> Option<[i32; 3]> {
+    fn supporting(&self, area: Aabb) -> Option<BlockPos> {
+        let feet = <[f64; 3]>::from(self.body.pos);
         let from_centre = |p: [i32; 3]| {
-            let d = [0, 1, 2].map(|a| f64::from(p[a]) + 0.5 - self.body.pos[a]);
+            let d = [0, 1, 2].map(|a| f64::from(p[a]) + 0.5 - feet[a]);
             length_squared(d)
         };
         // A tie goes to the larger position: by y, then z, then x.
@@ -114,13 +117,15 @@ impl Step<'_> {
             let by_distance = from_centre(a).total_cmp(&from_centre(b));
             by_distance.then_with(|| order(b).cmp(&order(a))).is_lt()
         };
-        let mut found: Option<[i32; 3]> = None;
+        let mut found: Option<BlockPos> = None;
         self.physics
             .around(self.blocks, area, Some(self.who()), |at, shape, origin| {
-                if shape.iter().any(|b| b.moved(origin).intersects(&area))
-                    && found.is_none_or(|best| nearer(at, best))
+                if shape
+                    .iter()
+                    .any(|b| b.moved(origin.into()).intersects(&area))
+                    && found.is_none_or(|best| nearer(at, best.into()))
                 {
-                    found = Some(at);
+                    found = Some(at.into());
                 }
             });
         found
@@ -134,14 +139,14 @@ impl Step<'_> {
         }
         let b = self.bounds();
         let area = Aabb {
-            min: [b.min[0], b.min[1] - 1.0e-6, b.min[2]],
-            max: [b.max[0], b.min[1], b.max[2]],
+            min: [b.min.x, b.min.y - 1.0e-6, b.min.z].into(),
+            max: [b.max.x, b.min.y, b.max.z].into(),
         };
         let found = self.supporting(area);
         self.body.support = if found.is_some() || self.body.unsupported {
             found
         } else {
-            self.supporting(area.moved([-moved[0], 0.0, -moved[2]]))
+            self.supporting(area.moved([-moved[0], 0.0, -moved[2]].into()))
         };
         self.body.unsupported = self.body.support.is_none();
     }
@@ -168,14 +173,14 @@ impl Step<'_> {
 
     /// The ground, a wall or a ceiling stops the speed, or throws it back.
     fn bounce(&mut self, under: Traits, stopped: [bool; 3], moved: [f64; 3]) {
-        let mut v = self.body.velocity;
+        let mut v = <[f64; 3]>::from(self.body.velocity);
         for axis in [0, 2] {
             if stopped[axis] {
                 v[axis] = -v[axis] * 0.0;
             }
         }
         if stopped[1] {
-            let fell = self.body.velocity[1];
+            let fell = self.body.velocity.y;
             let springs = fell < 0.0
                 && -fell > super::travel::GRAVITY
                 && !self.body.keys.sneak
@@ -193,14 +198,14 @@ impl Step<'_> {
                 0.0
             };
         }
-        self.body.velocity = v;
+        self.body.velocity = v.into();
     }
 
     /// `move(MoverType.SELF, wanted)`.
     pub(super) fn shift(&mut self, mut wanted: [f64; 3]) {
         if let Some(stuck) = self.body.stuck.take() {
-            wanted = times(wanted, stuck);
-            self.body.velocity = [0.0; 3];
+            wanted = times(wanted, stuck.into());
+            self.body.velocity = [0.0; 3].into();
         }
         wanted = self.back_off(wanted);
         let moved = if length_squared(wanted) == 0.0 {
@@ -214,8 +219,8 @@ impl Step<'_> {
         let length = length_squared(moved);
         if length > 1.0e-7 || length_squared(wanted) - length < 1.0e-7 {
             let from = self.body.pos;
-            self.body.pos = add(from, moved);
-            self.moved.push((from, self.body.pos, wanted));
+            self.body.pos = add(from.into(), moved).into();
+            self.moved.push((from.into(), self.body.pos.into(), wanted));
         }
         let differs = |a: usize| (wanted[a] - moved[a]).abs() >= f64::from(1.0e-5_f32);
         #[expect(clippy::float_cmp, reason = "vanilla compares them exactly")]
@@ -230,18 +235,12 @@ impl Step<'_> {
             self.bounce(under, stopped, moved);
         }
         let slow = f64::from(self.speed_factor());
-        self.body.velocity = times(self.body.velocity, [slow, 1.0, slow]);
-    }
-
-    /// Whether any fluid is in the area.
-    pub(super) fn liquid_in(&self, area: Aabb) -> bool {
-        let cells = |a: usize| floor(area.min[a])..=floor(area.max[a].ceil() - 1.0);
-        cells(0).any(|x| cells(1).any(|y| cells(2).any(|z| self.traits([x, y, z]).fluid.is_some())))
+        self.body.velocity = times(self.body.velocity.into(), [slow, 1.0, slow]).into();
     }
 
     /// The box of the body with its feet at `at`.
     pub(super) fn bounds_at(&self, at: [f64; 3], pose: Pose) -> Aabb {
         let width = f64::from(self.body.build.width);
-        Aabb::of_entity(at, width, f64::from(super::size(self.body, pose).0))
+        Aabb::of_entity(at.into(), width, f64::from(super::size(self.body, pose).0))
     }
 }

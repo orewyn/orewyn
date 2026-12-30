@@ -93,7 +93,7 @@ impl Level {
             return Ok(false);
         }
         // In the way of the next one.
-        let body = Aabb::of_entity(feet, width.into(), height.into());
+        let body = Aabb::of_entity(feet.into(), width.into(), height.into());
         around.bodies.get_or_insert_default().push(body);
         spawns.push(spawn);
         Ok(true)
@@ -113,12 +113,16 @@ impl Level {
         max: [f64; 3],
     ) -> Result<u32, String> {
         self.check(world)?;
-        let area = Aabb { min, max };
+        let area = Aabb {
+            min: min.into(),
+            max: max.into(),
+        };
         let wild = &self.stock.wild;
         let size = living_size(kind);
         let new = wild.spawns.iter().filter(|s| {
             let (width, height, _) = size.unwrap_or_default();
-            s.kind == kind && area.intersects(&Aabb::of_entity(s.feet, width.into(), height.into()))
+            s.kind == kind
+                && area.intersects(&Aabb::of_entity(s.feet.into(), width.into(), height.into()))
         });
         let new = new.count();
         let there = count_in(

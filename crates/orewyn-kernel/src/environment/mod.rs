@@ -5,6 +5,7 @@
 //! melee hit.
 
 use crate::model::{CombatCommand, GameMode, PlayerCommand};
+use orewyn_shared::world::Vec3;
 use orewyn_shared::world::border::Bounds;
 use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::ticks::TickRandom;
@@ -104,15 +105,16 @@ impl State {
     fn border_harm(&mut self, player: EntityId) -> Option<f32> {
         let p = *self.activity.positions.get(&player)?;
         let height = self.player_height(player);
-        let body = Aabb::of_entity([p.x, p.y, p.z], surroundings::WIDTH, height);
+        let body = Aabb::of_entity([p.x, p.y, p.z].into(), surroundings::WIDTH, height);
         let area = Bounds {
-            min_x: body.min[0],
-            min_z: body.min[2],
-            max_x: body.max[0],
-            max_z: body.max[2],
+            min_x: body.min.x,
+            min_z: body.min.z,
+            max_x: body.max.x,
+            max_z: body.max.z,
         };
         let world = self.members.get(&player)?.clone();
-        self.border_of(&world).damage((p.x, p.z), area)
+        self.border_of(&world)
+            .damage(Vec3::new(p.x, 0.0, p.z), area)
     }
 
     /// Tells the clients about the flames, the air bubbles and the frost.

@@ -41,7 +41,7 @@ fn boxes(at: [f64; 3], yaw: f32, head_drop: f64) -> [Aabb; 8] {
     let (sin, cos) = f64::from(yaw).to_radians().sin_cos();
     let [x, y, z] = at;
     let part = |dx: f64, dy: f64, dz: f64, width: f64, height: f64| {
-        Aabb::of_entity([x + dx, y + dy, z + dz], width, height)
+        Aabb::of_entity([x + dx, y + dy, z + dz].into(), width, height)
     };
     // `ahead` is towards the head, `side` across.
     let along = |ahead: f64, dy: f64, width: f64, height: f64| {
@@ -97,8 +97,8 @@ mod tests {
     #[test]
     fn the_head_is_behind_the_yaw() {
         let [head, _, body, tail, ..] = boxes([0.0; 3], 0.0, 0.0);
-        assert!((head.min[2] - -7.0).abs() < 1e-9);
-        assert!((body.min[2] - -3.0).abs() < 1e-9);
-        assert!((tail.min[2] - 2.5).abs() < 1e-9);
+        assert!((head.min.z - -7.0).abs() < 1e-9);
+        assert!((body.min.z - -3.0).abs() < 1e-9);
+        assert!((tail.min.z - 2.5).abs() < 1e-9);
     }
 }

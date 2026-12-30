@@ -28,7 +28,7 @@ impl State {
         let Some((world, owner)) = found else {
             return false;
         };
-        let at = orewyn_shared::world::packed::block(used.block);
+        let at = orewyn_shared::world::packed::block(used.block.into());
         let hand = (side(used.face) as u8, used.hand == Hand::Off);
         let item = held.map_or("", |h| h.kind.name.as_str());
         let player = self.handles.ensure(player);

@@ -21,8 +21,8 @@ impl ShoulderFormat for VanillaContainers {
         c.insert("Pos", Nbt::List(NbtList::new(at).ok()?));
         c.remove("Motion");
         let mut saved = compound::read(&c)?;
-        saved.position = position;
-        saved.motion = [0.0; 3];
+        saved.position = position.into();
+        saved.motion = [0.0; 3].into();
         Some(saved)
     }
 

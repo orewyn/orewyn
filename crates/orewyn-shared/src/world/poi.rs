@@ -12,7 +12,7 @@ use crate::world::registry::BlockRegistry;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Point {
     /// The block.
-    pub pos: [i32; 3],
+    pub pos: BlockPos,
     /// What it is.
     pub kind: &'static PoiType,
     /// The claims that are still free.
@@ -183,7 +183,7 @@ pub fn points_in(
 ) -> Vec<Point> {
     let kind = |state| poi_of_state(registry, state).filter(|k| wanted(k));
     let found = chunk.find_blocks(|state| kind(state).is_some());
-    let point = |pos @ [x, y, z]: [i32; 3]| {
+    let point = |pos @ BlockPos { x, y, z }| {
         let kind = kind(chunk.block(x, y, z)?)?;
         let taken = chunk.claims.get(&BlockPos { x, y, z }).copied();
         let free_tickets = (kind.max_tickets - taken.unwrap_or(0)).clamp(0, kind.max_tickets);

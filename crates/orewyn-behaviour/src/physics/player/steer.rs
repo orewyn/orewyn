@@ -14,11 +14,11 @@ impl Step<'_> {
             self.body.gliding |= may && !self.wet.in_liquid();
         }
         if self.wet.in_water() && keys.sneak && !self.body.flying {
-            self.body.velocity[1] -= f64::from(0.04_f32);
+            self.body.velocity.y -= f64::from(0.04_f32);
         }
         if self.body.flying && keys.jump != keys.sneak {
             let way: f32 = if keys.jump { 1.0 } else { -1.0 };
-            self.body.velocity[1] += f64::from(way * FLY_SPEED * 3.0);
+            self.body.velocity.y += f64::from(way * FLY_SPEED * 3.0);
         }
     }
 

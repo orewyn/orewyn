@@ -87,12 +87,12 @@ impl Fluids<'_> {
         let boxes = state.map_or(&[][..], |s| self.physics.shape(s));
         boxes.iter().any(|b| {
             let face = match (dx, dz) {
-                (1, _) => b.max[0] >= 1.0 && b.min[2] <= 0.0 && b.max[2] >= 1.0,
-                (-1, _) => b.min[0] <= 0.0 && b.min[2] <= 0.0 && b.max[2] >= 1.0,
-                (_, 1) => b.max[2] >= 1.0 && b.min[0] <= 0.0 && b.max[0] >= 1.0,
-                _ => b.min[2] <= 0.0 && b.min[0] <= 0.0 && b.max[0] >= 1.0,
+                (1, _) => b.max.x >= 1.0 && b.min.z <= 0.0 && b.max.z >= 1.0,
+                (-1, _) => b.min.x <= 0.0 && b.min.z <= 0.0 && b.max.z >= 1.0,
+                (_, 1) => b.max.z >= 1.0 && b.min.x <= 0.0 && b.max.x >= 1.0,
+                _ => b.min.z <= 0.0 && b.min.x <= 0.0 && b.max.x >= 1.0,
             };
-            face && b.min[1] <= 0.0 && b.max[1] >= 1.0
+            face && b.min.y <= 0.0 && b.max.y >= 1.0
         })
     }
 
@@ -177,14 +177,15 @@ impl Fluids<'_> {
 
     /// How the body in `bounds` with its eyes at `eyes` touches fluids.
     fn survey(&self, bounds: Aabb, eyes: [f64; 3]) -> Wet {
-        let feet = bounds.min[1];
+        let feet = bounds.min.y;
         let area = bounds.shrunk(0.001);
         let mut wet = Wet::default();
-        let cells = |a: usize| floor(area.min[a])..=floor(area.max[a].ceil() - 1.0);
+        let [low, high] = [area.min, area.max].map(<[f64; 3]>::from);
+        let cells = |a: usize| floor(low[a])..=floor(high[a].ceil() - 1.0);
         for x in cells(0) {
             for y in cells(1) {
                 for z in cells(2) {
-                    self.soak(&mut wet, [x, y, z], [area.min[1], feet], eyes);
+                    self.soak(&mut wet, [x, y, z], [area.min.y, feet], eyes);
                 }
             }
         }

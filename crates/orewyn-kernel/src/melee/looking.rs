@@ -51,7 +51,7 @@ impl State {
     fn hidden(&self, world: &str, from: [f64; 3], to: [f64; 3]) -> bool {
         self.chunks.get(world).is_some_and(|chunks| {
             let physics = chunks.providers.physics.as_ref();
-            physics.is_some_and(|p| p.clip(&Blocks(chunks), from, to).is_some())
+            physics.is_some_and(|p| p.clip(&Blocks(chunks), from.into(), to.into()).is_some())
         })
     }
 
@@ -70,15 +70,15 @@ impl State {
             Some((id, body, eyes))
         });
         let carts = self.known_carts(world).into_iter().map(|(id, at)| {
-            let body = Aabb::of_entity(at, WIDTH, HEIGHT);
+            let body = Aabb::of_entity(at.into(), WIDTH, HEIGHT);
             (id, body, HEIGHT * EYES)
         });
         let boats = self.known_boats(world).into_iter().map(|(id, at)| {
-            let body = Aabb::of_entity(at, boat::WIDTH, boat::HEIGHT);
+            let body = Aabb::of_entity(at.into(), boat::WIDTH, boat::HEIGHT);
             (id, body, boat::HEIGHT * EYES)
         });
         let crystals = self.crystal_boxes(world).map(|(id, body)| {
-            let eyes = (body.max[1] - body.min[1]) * EYES;
+            let eyes = (body.max.y - body.min.y) * EYES;
             (id, body, eyes)
         });
         players
@@ -97,7 +97,7 @@ fn shape(entity: &Entity) -> Option<(Aabb, f64)> {
     let eyes = living_size(kind).map_or(height * EYES, |(.., eyes)| {
         f64::from(eyes) * f64::from(entity.scale())
     });
-    let body = entity.opened(Aabb::of_entity(entity.position, width, height));
+    let body = entity.opened(Aabb::of_entity(entity.position.into(), width, height));
     Some((body, eyes))
 }
 
@@ -105,16 +105,17 @@ fn shape(entity: &Entity) -> Option<(Aabb, f64)> {
 fn first(all: Vec<Seen>, from: [f64; 3], to: [f64; 3]) -> Option<(EntityId, [f64; 3])> {
     let mut best: Option<(f64, EntityId, [f64; 3])> = None;
     for (id, body, eyes) in all {
-        let inside = (0..3).all(|a| (body.min[a]..body.max[a]).contains(&from[a]));
+        let [low, high] = [body.min, body.max].map(<[f64; 3]>::from);
+        let inside = (0..3).all(|a| (low[a]..high[a]).contains(&from[a]));
         let limit = best.map_or(1.0, |(t, ..)| t);
         let hit = if inside {
             Some(0.0)
         } else {
-            body.entered(from, to, limit)
+            body.entered(from.into(), to.into(), limit)
         };
         if let Some(t) = hit {
-            let middle = |a: usize| f64::midpoint(body.min[a], body.max[a]);
-            best = Some((t, id, [middle(0), body.min[1] + eyes, middle(2)]));
+            let middle = |a: usize| f64::midpoint(low[a], high[a]);
+            best = Some((t, id, [middle(0), low[1] + eyes, middle(2)]));
         }
     }
     best.map(|(_, id, eyes)| (id, eyes))

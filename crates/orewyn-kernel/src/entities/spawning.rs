@@ -1,6 +1,7 @@
 //! The spawn cycle in the tick: despawns the mobs that left the players, then spawns as
 //! each world's provider says ([ADR-0275](../../../../docs/adr/ADR-0275-the-spawn-cycle.md)).
 
+use orewyn_shared::world::Vec3;
 use std::collections::{BTreeMap, BTreeSet};
 
 mod add;
@@ -73,7 +74,10 @@ impl State {
         }
         let day_time = self.time_of(world).day;
         let border = self.border_of(world).bounds();
-        let spawn_point = self.worlds.row(world).map(|r| r.spawn.into());
+        let spawn_point = self.worlds.row(world).map(|r| {
+            let (x, y, z) = r.spawn;
+            Vec3::new(x, y, z)
+        });
         let mut chunks = self.spawn_chunks(world, players);
         let (mobs, bodies) = self.living_in(world, players);
         self.index_structures(world, &mut chunks);
@@ -85,11 +89,12 @@ impl State {
         };
         let plugins = self.spawn_rules();
         let declared: Vec<&SpawnRule> = plugins.iter().map(|(_, rule)| *rule).collect();
+        let feet: Vec<Vec3> = players.iter().map(|&p| p.into()).collect();
         let cycle = Cycle {
             seed: view.seed(),
             tick: self.tick,
             day_time,
-            players,
+            players: &feet,
             mobs: &mobs,
             rules: &declared,
             bodies: &bodies,
@@ -168,7 +173,7 @@ impl State {
         let (width, height) = PLAYER;
         let mut bodies: Vec<Aabb> = players
             .iter()
-            .map(|&p| Aabb::of_entity(p, width, height))
+            .map(|&p| Aabb::of_entity(p.into(), width, height))
             .collect();
         for (_, e) in self.entities.all.of(world) {
             bodies.extend(crate::kernel::spawners::body_of(e));
@@ -178,7 +183,7 @@ impl State {
                 mobs.push(Counted {
                     kind: kind.name,
                     category: mob.category,
-                    position: e.position,
+                    position: e.position.into(),
                 });
             }
         }

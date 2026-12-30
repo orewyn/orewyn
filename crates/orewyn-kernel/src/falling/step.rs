@@ -55,9 +55,9 @@ impl Faller {
             self.velocity[1] = 0.0;
         }
         let [_, from_y, _] = block_of(self.position);
-        let body = Aabb::of_entity(self.position, SIZE, SIZE);
+        let body = Aabb::of_entity(self.position.into(), SIZE, SIZE);
         let way = [x, motion, z];
-        let done = physics.collide(&Blocks(chunks), body, way, 0.0, false);
+        let done = <[f64; 3]>::from(physics.collide(&Blocks(chunks), body, way.into(), 0.0, false));
         self.position = std::array::from_fn(|a| self.position[a] + done[a]);
         let moved = done[1];
         for a in [0, 2] {

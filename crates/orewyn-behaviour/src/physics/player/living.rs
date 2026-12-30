@@ -11,13 +11,13 @@ use crate::vanilla::physics::VanillaPhysics;
 impl Step<'_> {
     /// The move of a swimmer in water, after what its move control adds upwards.
     pub(super) fn swim(&mut self, swim: Swim, input: [f32; 2]) {
-        self.body.velocity[1] += f64::from(self.body.flight.unwrap_or(0.0));
+        self.body.velocity.y += f64::from(self.body.flight.unwrap_or(0.0));
         let push = swim.push.unwrap_or_else(|| self.speed());
         self.push(push, input);
-        self.shift(self.body.velocity);
-        self.body.velocity = self.body.velocity.map(|v| v * 0.9);
+        self.shift(self.body.velocity.into());
+        self.body.velocity = <[f64; 3]>::from(self.body.velocity).map(|v| v * 0.9).into();
         if swim.sinks {
-            self.body.velocity[1] -= 0.005;
+            self.body.velocity.y -= 0.005;
         }
         self.body.fall = 0.0;
     }
@@ -25,10 +25,10 @@ impl Step<'_> {
     /// One tick of a squid: it only moves, and out of water gravity pulls it straight down.
     pub(super) fn drift(&mut self) {
         if !self.wet.in_water() {
-            let y = self.body.velocity[1];
-            self.body.velocity = [0.0, (y - self.gravity(y)) * f64::from(0.98_f32), 0.0];
+            let y = self.body.velocity.y;
+            self.body.velocity = [0.0, (y - self.gravity(y)) * f64::from(0.98_f32), 0.0].into();
         }
-        self.shift(self.body.velocity);
+        self.shift(self.body.velocity.into());
     }
 
     /// One tick of a living entity that is no player: it has no keys to sneak, sprint or swim
@@ -67,13 +67,13 @@ impl Step<'_> {
             return;
         }
         let [x, y, z] = self.feet();
-        let surfaced = self.body.pos[1] > f64::from(y) + 0.5 - f64::from(1.0e-5_f32)
+        let surfaced = self.body.pos.y > f64::from(y) + 0.5 - f64::from(1.0e-5_f32)
             && !self.physics.is_lava_at(self.blocks, [x, y + 1, z]);
         if surfaced {
             self.body.on_ground = true;
         } else {
-            let [vx, vy, vz] = self.body.velocity;
-            self.body.velocity = [vx * 0.5, vy * 0.5 + 0.05, vz * 0.5];
+            let [vx, vy, vz]: [f64; 3] = self.body.velocity.into();
+            self.body.velocity = [vx * 0.5, vy * 0.5 + 0.05, vz * 0.5].into();
         }
     }
 }

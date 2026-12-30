@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_shared::world::{Chunk, ChunkPos, Status, StatusPlan};
+use orewyn_shared::world::{BlockPos, Chunk, ChunkPos, Status, StatusPlan};
 
 use super::mock::{Memory, Test};
 use super::{origin, providers, settings, world};
@@ -105,7 +105,7 @@ impl WorldGenerator for Gate {
         self.inner.generate(ctx, chunk, status, near)
     }
 
-    fn spawn(&self, _: &WorldCtx) -> Option<(i32, i32, i32)> {
+    fn spawn(&self, _: &WorldCtx) -> Option<BlockPos> {
         None
     }
 }
@@ -192,7 +192,7 @@ fn a_panic_in_the_generator_fails_its_chunk_only() {
             assert_ne!(chunk.pos, ChunkPos { x: 2, z: 2 }, "a bad chunk");
             self.0.generate(ctx, chunk, status, near)
         }
-        fn spawn(&self, _: &WorldCtx) -> Option<(i32, i32, i32)> {
+        fn spawn(&self, _: &WorldCtx) -> Option<BlockPos> {
             None
         }
     }

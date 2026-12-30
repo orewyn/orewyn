@@ -12,7 +12,7 @@ use orewyn::tools::testclient::{LoginOutcome, TestClient};
 
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
 use orewyn_shared::world::{
-    BlockRegistry, Chunk, DimensionType, HeightmapKind, Status, StatusPlan,
+    BlockPos, BlockRegistry, Chunk, DimensionType, HeightmapKind, Status, StatusPlan,
 };
 
 /// An instance's config for one world of `storage` at `path`, which this generator makes.
@@ -130,8 +130,8 @@ impl WorldGenerator for Flat {
         Ok(chunk)
     }
 
-    fn spawn(&self, _: &WorldCtx) -> Option<(i32, i32, i32)> {
-        Some((0, 63, 0))
+    fn spawn(&self, _: &WorldCtx) -> Option<BlockPos> {
+        Some([0, 63, 0].into())
     }
 
     fn dimension_types(&self, _: &WorldCtx) -> Result<Vec<String>, String> {

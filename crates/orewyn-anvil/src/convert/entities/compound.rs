@@ -61,12 +61,12 @@ pub(crate) fn read(nbt: &NbtCompound) -> Option<SavedEntity> {
     Some(SavedEntity {
         kind: id.strip_prefix("minecraft:").unwrap_or(id).to_owned(),
         uuid,
-        position: entity.base.pos?,
-        motion: entity.base.motion.unwrap_or_default(),
-        rotation: entity.base.rotation.unwrap_or_default(),
+        position: entity.base.pos?.into(),
+        motion: entity.base.motion.unwrap_or_default().into(),
+        rotation: entity.base.rotation.unwrap_or_default().into(),
         on_ground: entity.base.on_ground.unwrap_or_default(),
         persistent: matches!(nbt.get(PERSISTENT), Some(Nbt::Byte(1))),
-        leash: fence(nbt),
+        leash: fence(nbt).map(Into::into),
         life,
         tame: tame::read(nbt),
         // An item and an orb have a `Health` of their own, which is a short.
@@ -107,12 +107,12 @@ pub(crate) fn write(saved: &SavedEntity, what: &str) -> Result<NbtCompound, Anvi
         *out = i32::from_be_bytes(*part);
     }
     entity.base.uuid = Some(uuid);
-    entity.base.pos = Some(saved.position);
+    entity.base.pos = Some(saved.position.into());
     // A field that was left out stays left out while it has its default, so that an entity
     // that did not change is written as it was.
     let new = saved.nbt.is_empty();
-    keep(&mut entity.base.motion, saved.motion, new);
-    keep(&mut entity.base.rotation, saved.rotation, new);
+    keep(&mut entity.base.motion, saved.motion.into(), new);
+    keep(&mut entity.base.rotation, saved.rotation.into(), new);
     keep(&mut entity.base.on_ground, saved.on_ground, new);
     entity.base.tags = (!saved.tags.is_empty()).then(|| saved.tags.clone());
     if let Some(loose) = &saved.loose {
@@ -142,7 +142,7 @@ pub(crate) fn write(saved: &SavedEntity, what: &str) -> Result<NbtCompound, Anvi
     cloud::write(saved.cloud.as_deref(), &mut out);
     // A leash to another entity has another form, which is written back as it was.
     if let Some(pos) = saved.leash {
-        out.insert(LEASH, Nbt::IntArray(pos.to_vec()));
+        out.insert(LEASH, Nbt::IntArray(<[i32; 3]>::from(pos).to_vec()));
     } else if matches!(out.get(LEASH), Some(Nbt::IntArray(_))) {
         out.remove(LEASH);
     }
