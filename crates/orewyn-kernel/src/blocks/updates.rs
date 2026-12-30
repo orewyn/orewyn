@@ -19,7 +19,7 @@ impl Editor<'_> {
                 }
                 let provider = self.chunks.behaviour(state);
                 let next = provider.map_or_else(Vec::new, |b| {
-                    b.neighbour_changed(&*self.chunks, pos, state, source)
+                    b.neighbour_changed(&self.chunks.near(), pos, state, source)
                 });
                 for (at, next) in next {
                     if self.holds_back(at, next) {
@@ -52,7 +52,7 @@ impl Editor<'_> {
         let Some(provider) = self.chunks.behaviour(state).cloned() else {
             return;
         };
-        let mut next = provider.update_shape(&*self.chunks, pos, state, side, other);
+        let mut next = provider.update_shape(&self.chunks.near(), pos, state, side, other);
         let air = self.chunks.air();
         let live = provider.live().filter(|l| l.acts(state));
         if let Some(live) = live.filter(|_| next != air) {

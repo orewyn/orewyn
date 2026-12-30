@@ -1,7 +1,8 @@
 //! Benchmark of block writes: a native plugin places or removes 1,024 glowstone blocks on flat
 //! ground in every tick, 16 in each of 64 chunks, so that the numbers are the cost of the kernel
 //! and not of WebAssembly. It prints the time of a tick and the allocations and bytes for each
-//! changed block, above what an idle tick costs. Run with
+//! changed block, above what an idle tick costs. Then it prints the mean tick while water
+//! flows ([`flood`]). Run with
 //! `cargo bench -p orewyn --bench block_edit` after `cargo xtask extract-data`.
 
 #![expect(
@@ -15,6 +16,8 @@
 
 #[path = "../../orewyn-kernel/tests/it/common/mod.rs"]
 mod common;
+#[path = "block_edit/flood.rs"]
+mod flood;
 #[path = "block_edit/world.rs"]
 mod world;
 
@@ -45,6 +48,8 @@ const CALLED: &str = "[permissions]\nrequest = [\"host:players/read\"]\n\
 #[derive(Default)]
 struct Order {
     on: AtomicBool,
+    /// Whether it writes the water of [`flood`] and not the glowstone.
+    flood: AtomicBool,
     calls: AtomicU64,
 }
 
@@ -71,10 +76,16 @@ fn stand(order: &Arc<Order>) -> (Stepper, Receiver<PlayerCommand>) {
             && order.on.load(Ordering::Relaxed)
         {
             let round = order.calls.fetch_add(1, Ordering::Relaxed);
-            let next = if round % 2 == 0 { glowstone } else { 0 };
-            let world = worlds.handles().ensure_world(worlds.default_world());
-            let blocks = at.iter().map(|p| (*p, next)).collect();
-            worlds.set_blocks(&by(), world, blocks, true).unwrap();
+            let blocks = if order.flood.load(Ordering::Relaxed) {
+                flood::write(round)
+            } else {
+                let next = if round % 2 == 0 { glowstone } else { 0 };
+                Some(at.iter().map(|p| (*p, next)).collect())
+            };
+            if let Some(blocks) = blocks {
+                let world = worlds.handles().ensure_world(worlds.default_world());
+                worlds.set_blocks(&by(), world, blocks, true).unwrap();
+            }
         }
         Ok(TickOutput::default())
     });
@@ -135,4 +146,6 @@ fn main() {
         (busy.1 - idle.1) / changed,
         (busy.2 - idle.2) / changed,
     );
+    let water = flood::measure(&order, &mut stepper, &mut commands);
+    println!("water from 16 sources: {water:?} for each tick");
 }

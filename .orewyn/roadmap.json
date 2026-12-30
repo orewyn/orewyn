@@ -75,6 +75,7 @@
         { "title": "The kernel finds who answers for a block with one read", "status": "built" },
         { "title": "Light updates", "status": "built" },
         { "title": "Scheduled and random ticks", "status": "built" },
+        { "title": "A block hook reads its neighbours without a search for each read", "status": "built" },
         { "title": "Falling blocks", "status": "built" },
         { "title": "Plugins build mobs of blocks", "status": "built" },
         { "title": "Plugins grow the trees of the saplings they claim", "status": "built" },

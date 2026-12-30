@@ -209,8 +209,8 @@ impl Reactor<'_> {
             let [x, y, z] = pos.map(|v| i64::from(v).cast_unsigned());
             let mut source = TickRandom::new(&[seed, queue.salt(), x, y, z, now.cast_unsigned()]);
             let reaction = match queue {
-                Queue::Blocks => provider.scheduled_tick(chunks, pos, state, &mut source),
-                Queue::Fluids => provider.fluid_tick(chunks, pos, state, &mut source),
+                Queue::Blocks => provider.scheduled_tick(&chunks.near(), pos, state, &mut source),
+                Queue::Fluids => provider.fluid_tick(&chunks.near(), pos, state, &mut source),
             };
             self.react(reaction);
         }
