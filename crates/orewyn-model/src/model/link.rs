@@ -22,10 +22,11 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, SyncSender, TrySendError, sync_channel};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::thread::Thread;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use tokio::sync::{Notify, mpsc};
 
+use crate::clock::SharedClock;
 use crate::model::action::Acted;
 use crate::model::profile::{ConnectionInfo, PlayerProfile};
 use crate::model::window::Quiet;
@@ -73,6 +74,14 @@ pub struct EdgeEvents {
     acts: Arc<Acts>,
 }
 
+impl EdgeEvents {
+    /// The clock of the instance.
+    #[must_use]
+    pub fn clock(&self) -> SharedClock {
+        self.acts.clock.clone()
+    }
+}
+
 /// The actions that the edge has queued, for a reader that waits between its ticks.
 #[derive(Debug)]
 struct Acts {
@@ -88,6 +97,7 @@ struct Acts {
     shares: Shares,
     /// The places of client changes in the presence queue.
     changes: Shares,
+    clock: SharedClock,
     /// The lines about a full status queue and a full login queue.
     status_full: Quiet,
     login_full: Quiet,
@@ -110,6 +120,19 @@ pub fn edge_channel(
     status_capacity: usize,
     status_wait: Duration,
 ) -> (EdgeLink, EdgeEvents) {
+    let clock = SharedClock::default();
+    edge_channel_on(clock, presence_capacity, status_capacity, status_wait)
+}
+
+/// As [`edge_channel`], with the clock of the instance, which both ends and the kernel
+/// read the time from.
+#[must_use]
+pub fn edge_channel_on(
+    clock: SharedClock,
+    presence_capacity: usize,
+    status_capacity: usize,
+    status_wait: Duration,
+) -> (EdgeLink, EdgeEvents) {
     let (presence_tx, presence_rx) = sync_channel(presence_capacity);
     let (status_tx, status_rx) = sync_channel(status_capacity);
     let (login_tx, login_rx) = sync_channel(status_capacity);
@@ -117,7 +140,7 @@ pub fn edge_channel(
         sync_channel(presence_capacity.saturating_mul(ACTIONS_PER_PLAYER));
     let said = cookies::Said::default();
     let bell = Bell::default();
-    let meters = Meters::default();
+    let meters = Meters::new(clock.clone());
     let acts = Arc::new(Acts {
         queued: AtomicU64::new(0),
         seen: AtomicU64::new(0),
@@ -126,8 +149,9 @@ pub fn edge_channel(
         order: Mutex::new(()),
         shares: Shares::actions(),
         changes: Shares::changes(presence_capacity),
-        status_full: Quiet::default(),
-        login_full: Quiet::default(),
+        status_full: Quiet::new(clock.clone()),
+        login_full: Quiet::new(clock.clone()),
+        clock,
         reader: OnceLock::new(),
         barriers: AtomicU64::new(0),
         ticking: tokio::sync::watch::Sender::default(),
@@ -219,7 +243,7 @@ impl EdgeLink {
     /// never blocks: a full queue drops the action, and so does a player who already has
     /// their share of the queue waiting. An action without an arrival time arrived now.
     pub fn acted(&self, mut acted: Acted) {
-        acted.received.get_or_insert_with(Instant::now);
+        acted.received.get_or_insert_with(|| self.acts.clock.now());
         if !self.acts.shares.take(acted.uuid) {
             tracing::debug!(
                 user.id = %acted.uuid,

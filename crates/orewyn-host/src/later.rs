@@ -1,6 +1,7 @@
 //! Links the host functions that only start a job: the answer comes in a later tick, so a
 //! decide handler cannot call them.
 
+use orewyn_model::clock::sleep_blocking;
 use std::time::Duration;
 
 use wasmtime::component::LinkerInstance;
@@ -53,6 +54,6 @@ pub(crate) fn deliver(
 ) {
     while let Err(back) = send(reply) {
         reply = back;
-        std::thread::sleep(Duration::from_millis(5));
+        sleep_blocking(Duration::from_millis(5));
     }
 }

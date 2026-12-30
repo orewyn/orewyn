@@ -2,9 +2,8 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-fn seconds() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
+fn seconds(at: SystemTime) -> i64 {
+    at.duration_since(UNIX_EPOCH)
         .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
 }
 
@@ -95,22 +94,22 @@ pub(super) fn iso_from_file(expires: &str) -> Option<String> {
     parse(expires).map(iso_time)
 }
 
-/// The time now.
-pub(super) fn now() -> String {
-    format(seconds())
+/// The wall time `now`, in the format of the files.
+pub(super) fn stamp(now: SystemTime) -> String {
+    format(seconds(now))
 }
 
-/// The time `seconds_from_now`, in the format of the files.
+/// The time `seconds_from_now` after `now`, in the format of the files.
 #[must_use]
-pub fn file_time_in(seconds_from_now: i64) -> String {
-    format(seconds().saturating_add(seconds_from_now))
+pub fn file_time_in(now: SystemTime, seconds_from_now: i64) -> String {
+    format(seconds(now).saturating_add(seconds_from_now))
 }
 
 /// Whether an `expires` value lies in the past. `forever` and a value that
 /// is no date never pass.
 #[must_use]
-pub fn file_time_passed(expires: &str) -> bool {
-    parse(expires).is_some_and(|at| at < seconds())
+pub fn file_time_passed(now: SystemTime, expires: &str) -> bool {
+    parse(expires).is_some_and(|at| at < seconds(now))
 }
 
 #[cfg(test)]
@@ -121,8 +120,9 @@ mod tests {
     fn dates_are_vanillas_and_zones_count() {
         assert_eq!(format(1_735_689_600), "2025-01-01 00:00:00 +0000");
         assert_eq!(parse("2025-01-01 01:00:00 +0100"), Some(1_735_689_600));
-        assert!(file_time_passed("2000-02-29 12:00:00 +0000"));
-        assert!(!file_time_passed("forever"));
+        let now = UNIX_EPOCH + std::time::Duration::from_secs(1_735_689_600);
+        assert!(file_time_passed(now, "2000-02-29 12:00:00 +0000"));
+        assert!(!file_time_passed(now, "forever"));
     }
 
     #[test]
@@ -132,7 +132,7 @@ mod tests {
             "2025-01-01 9000000000000000000:00:00 +0000",
             "2025-01-01 00:00:00 +9000000000000000000",
         ] {
-            assert!(!file_time_passed(text), "{text}");
+            assert!(!file_time_passed(UNIX_EPOCH, text), "{text}");
         }
         assert_eq!(parse_iso_time("9000000000000000000-01-01T00:00:00Z"), None);
     }

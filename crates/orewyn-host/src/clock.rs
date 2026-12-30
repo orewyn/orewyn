@@ -10,6 +10,7 @@
 //! [`QUIET`] looks with no call it parks, and an instance whose plugins are idle is not woken
 //! ([ADR-0314](../../../../docs/adr/ADR-0314-the-epoch-clock-dozes-between-calls.md)).
 
+use orewyn_model::clock::sleep_blocking;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::thread::JoinHandle;
@@ -95,15 +96,15 @@ fn keep(state: &State, engine: &Engine) {
     let mut quiet = 0;
     while !state.stop.load(Ordering::SeqCst) {
         if state.running.load(Ordering::SeqCst) > 0 {
-            std::thread::sleep(EPOCH);
+            sleep_blocking(EPOCH);
             engine.increment_epoch();
             state.ticks.fetch_add(1, Ordering::Relaxed);
         } else if state.called.swap(false, Ordering::Relaxed) {
             quiet = 0;
-            std::thread::sleep(DOZE);
+            sleep_blocking(DOZE);
         } else if quiet < QUIET {
             quiet += 1;
-            std::thread::sleep(DOZE);
+            sleep_blocking(DOZE);
         } else {
             state.parked.store(true, Ordering::SeqCst);
             // An unpark between the check and the park makes the park return at once.
@@ -132,7 +133,7 @@ mod tests {
 
     fn passed(clock: &Clock, wait: Duration) -> u64 {
         let before = clock.state.ticks.load(Ordering::Relaxed);
-        std::thread::sleep(wait);
+        sleep_blocking(wait);
         clock.state.ticks.load(Ordering::Relaxed) - before
     }
 
@@ -150,7 +151,7 @@ mod tests {
         );
         drop(outer);
         // The epoch that was under way may still end.
-        std::thread::sleep(EPOCH * 20);
+        sleep_blocking(EPOCH * 20);
         assert_eq!(passed(&clock, Duration::from_millis(20)), 0);
         let _again = clock.run();
         assert!(passed(&clock, Duration::from_millis(50)) > 0);
@@ -161,7 +162,7 @@ mod tests {
         let clock = Clock::start(Engine::default()).unwrap();
         let becomes = |parked: bool| {
             (0..10_000).any(|_| {
-                std::thread::sleep(EPOCH);
+                sleep_blocking(EPOCH);
                 clock.state.parked.load(Ordering::SeqCst) == parked
             })
         };

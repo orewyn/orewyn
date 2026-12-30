@@ -153,6 +153,7 @@ fn start(st: &mut State, world_set: &WorldSet) {
     reason = "one line for each field of the state"
 )]
 pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
+    let time = parts.events.clock();
     let catalog = declared::declared(&mut parts);
     (parts.worlds).keep_command_storage(parts.players.command_storage.clone());
     let mut st = State {
@@ -228,6 +229,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         lookups: crate::kernel::commands::Lookups::default(),
         functions: crate::kernel::commands::function::FunctionState::default(),
         clocks: crate::kernel::clock::Clocks::default(),
+        time,
         rules: crate::kernel::rules::WorldRules::default(),
         borders: crate::kernel::border::Borders::default(),
         weather: crate::kernel::weather::WorldWeather::default(),

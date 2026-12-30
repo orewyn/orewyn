@@ -2,10 +2,10 @@
 //! restarts it
 //! ([ADR-0330](../../../../docs/adr/ADR-0330-end-a-process-that-no-longer-ticks.md)).
 
+use crate::clock::{Clock as _, SystemClock};
 use std::sync::Arc;
 use std::time::Duration;
 
-use crate::kernel::replay::clock;
 use crate::kernel::{KernelStats, Life};
 
 /// How often the watchdog looks.
@@ -27,7 +27,7 @@ pub(super) enum Failure {
 pub(super) fn wait(stats: &Arc<KernelStats>, limit: Option<Duration>) -> Option<Failure> {
     let liveness = &stats.liveness;
     let mut beats = liveness.beats();
-    let mut since = clock::now();
+    let mut since = SystemClock.now();
     let mut panicked = false;
     loop {
         std::thread::sleep(POLL);
@@ -35,17 +35,17 @@ pub(super) fn wait(stats: &Arc<KernelStats>, limit: Option<Duration>) -> Option<
             Life::Running => {
                 let now = liveness.beats();
                 if now != beats {
-                    (beats, since) = (now, clock::now());
-                } else if limit.is_some_and(|l| since.elapsed() > l) {
-                    return Some(Failure::Hung(since.elapsed()));
+                    (beats, since) = (now, SystemClock.now());
+                } else if limit.is_some_and(|l| SystemClock.since(since) > l) {
+                    return Some(Failure::Hung(SystemClock.since(since)));
                 }
             }
             // The save has as long as a tick has.
             Life::Panicked => {
                 if !panicked {
-                    (panicked, since) = (true, clock::now());
+                    (panicked, since) = (true, SystemClock.now());
                 }
-                if since.elapsed() > limit.unwrap_or(PANIC_SAVE) {
+                if SystemClock.since(since) > limit.unwrap_or(PANIC_SAVE) {
                     return Some(Failure::Panicked);
                 }
             }

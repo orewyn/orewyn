@@ -1,12 +1,13 @@
 //! A banned player or address, as vanilla's files hold it.
 
 use std::net::IpAddr;
+use std::time::SystemTime;
 
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::BanBy;
-use super::time::{file_time, file_time_passed, iso_from_file, now};
+use super::time::{file_time, file_time_passed, iso_from_file, stamp};
 use crate::model::management::{BanRecord, IpBanRecord, ManagedPlayer};
 
 fn forever() -> String {
@@ -27,9 +28,9 @@ pub(super) struct BanEntry {
 }
 
 impl BanEntry {
-    fn new(by: BanBy<'_>) -> Self {
+    fn new(by: BanBy<'_>, now: SystemTime) -> Self {
         Self {
-            created: now(),
+            created: stamp(now),
             source: by.source.to_owned(),
             expires: forever(),
             reason: by.reason.to_owned(),
@@ -37,9 +38,9 @@ impl BanEntry {
     }
 
     /// A ban that the management protocol gave; `expires` is ISO 8601.
-    fn given(source: String, reason: String, expires: Option<&str>) -> Self {
+    fn given(source: String, reason: String, expires: Option<&str>, now: SystemTime) -> Self {
         Self {
-            created: now(),
+            created: stamp(now),
             source,
             expires: expires.and_then(file_time).unwrap_or_else(forever),
             reason,
@@ -47,8 +48,8 @@ impl BanEntry {
     }
 
     /// Whether the ban has not run out.
-    pub(super) fn active(&self) -> bool {
-        !file_time_passed(&self.expires)
+    pub(super) fn active(&self, now: SystemTime) -> bool {
+        !file_time_passed(now, &self.expires)
     }
 }
 
@@ -62,11 +63,11 @@ pub(super) struct Ban {
 }
 
 impl Ban {
-    pub(super) fn new(uuid: Uuid, name: &str, by: BanBy<'_>) -> Self {
+    pub(super) fn new(uuid: Uuid, name: &str, by: BanBy<'_>, now: SystemTime) -> Self {
         Self {
             uuid,
             name: name.to_owned(),
-            entry: BanEntry::new(by),
+            entry: BanEntry::new(by, now),
         }
     }
 
@@ -82,11 +83,11 @@ impl Ban {
         }
     }
 
-    pub(super) fn from_record(b: BanRecord) -> Self {
+    pub(super) fn from_record(b: BanRecord, now: SystemTime) -> Self {
         Self {
             uuid: b.player.id,
             name: b.player.name,
-            entry: BanEntry::given(b.source, b.reason, b.expires.as_deref()),
+            entry: BanEntry::given(b.source, b.reason, b.expires.as_deref(), now),
         }
     }
 }
@@ -99,10 +100,10 @@ pub(super) struct IpBan {
 }
 
 impl IpBan {
-    pub(super) fn new(ip: IpAddr, by: BanBy<'_>) -> Self {
+    pub(super) fn new(ip: IpAddr, by: BanBy<'_>, now: SystemTime) -> Self {
         Self {
             ip: ip.to_string(),
-            entry: BanEntry::new(by),
+            entry: BanEntry::new(by, now),
         }
     }
 
@@ -116,10 +117,10 @@ impl IpBan {
         }
     }
 
-    pub(super) fn from_record(b: IpBanRecord) -> Self {
+    pub(super) fn from_record(b: IpBanRecord, now: SystemTime) -> Self {
         Self {
             ip: b.ip.to_string(),
-            entry: BanEntry::given(b.source, b.reason, b.expires.as_deref()),
+            entry: BanEntry::given(b.source, b.reason, b.expires.as_deref(), now),
         }
     }
 }

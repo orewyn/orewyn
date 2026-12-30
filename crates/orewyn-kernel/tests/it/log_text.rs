@@ -21,7 +21,7 @@ async fn the_error_of_a_plugin_that_fails_each_tick_is_cut_and_limited() {
     });
     let running = start(vec![slot], 3);
     while calls.load(Ordering::Relaxed) < 150 {
-        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        orewyn_model::clock::sleep(std::time::Duration::from_millis(10)).await;
     }
     drop(running);
 

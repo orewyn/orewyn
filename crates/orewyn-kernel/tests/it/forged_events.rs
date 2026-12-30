@@ -119,7 +119,7 @@ async fn a_plugin_raises_only_its_own_events_within_the_limit() {
     run.link.console("execute run forge".to_owned());
     until(|| ran.load(Ordering::Relaxed)).await;
     until(|| !sales.lock().unwrap().is_empty() && !own.lock().unwrap().is_empty()).await;
-    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    orewyn_model::clock::sleep(std::time::Duration::from_millis(100)).await;
     run.kernel.shutdown();
     assert_eq!(*sales.lock().unwrap(), [(9, 1)], "forged sales arrived");
     assert_eq!(*own.lock().unwrap(), [(0, 1)], "oversized events arrived");

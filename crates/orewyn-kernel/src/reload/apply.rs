@@ -2,17 +2,18 @@
 
 use crate::kernel::slot::PluginSlot;
 use orewyn_contracts::logs;
+use orewyn_model::clock::SharedClock;
 use std::time::{Duration, Instant};
 
 use orewyn_contracts::{Manifest, PluginId};
 
 use super::swap::{Parked, Staged};
 use super::{Change, Code, ReloadPlan, ReloadRequest};
-use crate::kernel::replay::clock;
 use crate::kernel::tick::State;
 
 /// Where the time of step 4 went.
 pub(super) struct Clock {
+    pub(super) time: SharedClock,
     pub(super) started: Instant,
     pub(super) budget: Option<Duration>,
     pub(super) slowest: (Duration, String),
@@ -20,9 +21,9 @@ pub(super) struct Clock {
 
 impl Clock {
     pub(super) fn step<T>(&mut self, what: String, f: impl FnOnce() -> T) -> T {
-        let t = clock::now();
+        let t = self.time.now();
         let out = f();
-        let took = t.elapsed();
+        let took = self.time.since(t);
         if took >= self.slowest.0 {
             self.slowest = (took, what);
         }
@@ -31,9 +32,9 @@ impl Clock {
 
     pub(super) fn check(&self) -> Result<(), String> {
         match self.budget {
-            Some(b) if self.started.elapsed() > b => Err(format!(
+            Some(b) if self.time.since(self.started) > b => Err(format!(
                 "the reload took {:?}, over the budget of {b:?}; the slowest step was {} at {:?}",
-                self.started.elapsed(),
+                self.time.since(self.started),
                 self.slowest.1,
                 self.slowest.0
             )),
@@ -83,7 +84,8 @@ impl State {
             rollback,
         } = plan;
         let mut clock = Clock {
-            started: clock::now(),
+            started: self.time.now(),
+            time: self.time.clone(),
             budget: self.cfg.reload_budget,
             slowest: (Duration::ZERO, String::new()),
         };
@@ -104,7 +106,7 @@ impl State {
         self.note_reload(record);
         tracing::info!(
             plugin.ids = %ids.join(", "),
-            minecraft.operation.duration = clock.started.elapsed().as_secs_f64(),
+            minecraft.operation.duration = self.time.since(clock.started).as_secs_f64(),
             "reload applied between two ticks"
         );
         Ok(())

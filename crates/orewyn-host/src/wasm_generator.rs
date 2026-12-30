@@ -12,6 +12,7 @@
 //! `ponytail:` a generator with state hooks keeps one copy, so it makes one chunk at a time.
 //! Upgrade path: restore its last save into each spare.
 
+use orewyn_model::clock::sleep_blocking;
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
@@ -157,7 +158,7 @@ impl WasmGenerator {
         let handle = b.handles.ensure_world(&world.world);
         for _ in 0..TRIES {
             match f(b.api.as_ref(), handle) {
-                Err(ContractError::Busy(_)) => std::thread::sleep(PAUSE),
+                Err(ContractError::Busy(_)) => sleep_blocking(PAUSE),
                 other => return other.map_err(|e| e.to_string()),
             }
         }

@@ -168,6 +168,8 @@ pub(crate) struct State {
     pub(crate) held: Option<crate::kernel::commands::Held>,
     /// The day cycle of each world.
     pub clocks: crate::kernel::clock::Clocks,
+    /// The time of the instance.
+    pub(crate) time: orewyn_model::clock::SharedClock,
     /// The game rules of each world.
     pub rules: crate::kernel::rules::WorldRules,
     /// The world border of each world.

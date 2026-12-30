@@ -70,7 +70,7 @@ async fn chain(max_depth: u32) -> (u32, Vec<String>) {
     };
     let run = start_full(vec![slot], WorldSet::default(), 3, settings);
     until(|| applies.load(Ordering::Relaxed) >= max_depth).await;
-    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    orewyn_model::clock::sleep(std::time::Duration::from_millis(100)).await;
     let notes = texts(&run, "max-child-depth");
     run.kernel.shutdown();
     (applies.load(Ordering::Relaxed), notes)
@@ -137,7 +137,7 @@ async fn a_take_that_fails_its_check_at_apply_is_dropped() {
     );
     let run = start_full(vec![slot], WorldSet::default(), 3, EventSettings::default());
     until(|| stock.load(Ordering::Relaxed) == 0).await;
-    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    orewyn_model::clock::sleep(std::time::Duration::from_millis(100)).await;
     let dropped = run
         .kernel
         .stats()
@@ -211,7 +211,7 @@ async fn a_decide_call_cannot_raise_events() {
     );
     let run = start_full(vec![slot], WorldSet::default(), 3, EventSettings::default());
     until(|| applies.load(Ordering::Relaxed) >= 1).await;
-    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    orewyn_model::clock::sleep(std::time::Duration::from_millis(100)).await;
     assert_eq!(
         applies.load(Ordering::Relaxed),
         1,

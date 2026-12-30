@@ -1,9 +1,10 @@
 //! Chunks that are made beside the ticks.
 
+use orewyn_model::clock::{Clock as _, SystemClock, sleep_blocking};
 use std::collections::BTreeMap;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
 use orewyn_shared::world::{Chunk, ChunkPos, Status, StatusPlan};
@@ -27,23 +28,29 @@ fn beside() -> Settings {
 
 /// Ticks at `at` until `done`.
 fn until(w: &mut WorldChunks, pool: &Pool, at: &[ChunkPos], done: impl Fn(&WorldChunks) -> bool) {
-    let started = Instant::now();
+    let started = SystemClock.now();
     while !done(w) {
-        assert!(started.elapsed() < PATIENCE, "the chunks did not come");
+        assert!(
+            SystemClock.since(started) < PATIENCE,
+            "the chunks did not come"
+        );
         w.tick(pool, at);
-        std::thread::sleep(Duration::from_millis(1));
+        sleep_blocking(Duration::from_millis(1));
     }
 }
 
 /// Ticks at the origin until the generator is called, which the load of a chunk comes before.
 fn until_called(w: &mut WorldChunks, pool: &Pool, calls: &Receiver<ChunkPos>) -> ChunkPos {
-    let started = Instant::now();
+    let started = SystemClock.now();
     loop {
         w.tick(pool, &origin());
         if let Ok(pos) = calls.recv_timeout(Duration::from_millis(1)) {
             return pos;
         }
-        assert!(started.elapsed() < PATIENCE, "the generator was not called");
+        assert!(
+            SystemClock.since(started) < PATIENCE,
+            "the generator was not called"
+        );
     }
 }
 
@@ -112,11 +119,14 @@ fn ticks_go_on_while_the_generator_is_blocked() {
     let pool = Pool::single();
     // The nearest chunk goes first.
     assert_eq!(until_called(&mut w, &pool, &calls), HOME);
-    let started = Instant::now();
+    let started = SystemClock.now();
     for _ in 0..200 {
         assert_eq!(w.tick(&pool, &origin()), super::super::Report::default());
     }
-    assert!(started.elapsed() < Duration::from_secs(5), "ticks waited");
+    assert!(
+        SystemClock.since(started) < Duration::from_secs(5),
+        "ticks waited"
+    );
     assert!(calls.try_recv().is_err(), "the generator is still blocked");
     drop(open);
     until(&mut w, &pool, &origin(), settled);
@@ -146,11 +156,11 @@ fn few_steps_are_out_at_a_time() {
     let mut w = world(p, beside());
     let pool = Pool::single().with_beside(3);
     // The first steps go out once the chunks are loaded.
-    let started = Instant::now();
+    let started = SystemClock.now();
     while w.flights.log.handed_out.is_empty() {
-        assert!(started.elapsed() < PATIENCE, "no step went out");
+        assert!(SystemClock.since(started) < PATIENCE, "no step went out");
         w.tick(&pool, &origin());
-        std::thread::sleep(Duration::from_millis(1));
+        sleep_blocking(Duration::from_millis(1));
     }
     let mut out = w.flights.log.handed_out.len();
     for _ in 0..5 {

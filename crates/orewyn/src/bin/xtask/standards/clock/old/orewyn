@@ -24,7 +24,6 @@ crates/orewyn/src/instance/otlp/records.rs 1
 crates/orewyn/src/instance/plugin_http/exchange.rs 2
 crates/orewyn/src/instance/rcon/mod.rs 1
 crates/orewyn/src/instance/seed.rs 1
-crates/orewyn/src/instance/watchdog.rs 5
 crates/orewyn/src/tools/harness/join.rs 1
 crates/orewyn/src/tools/harness/steps.rs 1
 crates/orewyn/src/tools/harness/wait.rs 1

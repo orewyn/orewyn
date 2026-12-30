@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+use crate::clock::{Clock as _, SystemClock};
 use crate::model::ManagedPlayer;
 use crate::model::access::{file_time_in, file_time_passed};
 
@@ -56,7 +57,10 @@ impl UserCache {
     pub(super) fn get(&self, name: &str) -> Option<ManagedPlayer> {
         self.entries
             .iter()
-            .find(|e| e.name.eq_ignore_ascii_case(name) && !file_time_passed(&e.expires_on))
+            .find(|e| {
+                e.name.eq_ignore_ascii_case(name)
+                    && !file_time_passed(SystemClock.wall(), &e.expires_on)
+            })
             .map(|e| ManagedPlayer {
                 id: e.uuid,
                 name: e.name.clone(),
@@ -70,7 +74,7 @@ impl UserCache {
         let entry = Entry {
             name: player.name,
             uuid: player.id,
-            expires_on: file_time_in(LIFETIME_SECONDS),
+            expires_on: file_time_in(SystemClock.wall(), LIFETIME_SECONDS),
         };
         self.entries.insert(0, entry);
         self.entries.truncate(MAX_ENTRIES);

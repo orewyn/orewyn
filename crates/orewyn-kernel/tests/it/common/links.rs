@@ -90,7 +90,7 @@ pub async fn until(mut f: impl FnMut() -> bool) {
         if f() {
             return;
         }
-        tokio::time::sleep(Duration::from_millis(5)).await;
+        orewyn_model::clock::sleep(Duration::from_millis(5)).await;
     }
     panic!("the condition never became true");
 }
