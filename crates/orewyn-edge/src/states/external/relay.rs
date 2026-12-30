@@ -94,7 +94,9 @@ async fn carry(
         let mut told = None;
         tokio::select! {
             frame = client.read_frame() => {
-                let level = ctx.settings.access.level(player.profile.id);
+                // Without `/instance` the line is the instance's to answer, as anyone's is.
+                let on = ctx.shared.has_command("instance");
+                let level = if on { ctx.settings.access.level(player.profile.id) } else { 0 };
                 let counted = Some((&mut budget, &*ctx.clock));
                 let sent = forward(frame?, client, instance, counted, |frame| {
                     match watch.client_sent(frame, level, &mut player.connection.client) {
