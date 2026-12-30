@@ -101,6 +101,8 @@ impl State {
     }
 
     pub(crate) fn save_template(&mut self, world: &str, id: &str, path: &str) {
+        // The template holds what was written before it was asked for, as an export does.
+        self.finish_loads(world);
         self.settle_entities(world);
         let Some(chunks) = self.chunks.get(world) else {
             return;

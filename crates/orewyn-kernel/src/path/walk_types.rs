@@ -73,31 +73,35 @@ impl<W: PathWorld + ?Sized> Ctx<'_, W> {
         fallback
     }
 
+    /// The type of one cell of the mob's box, as this mob takes it.
+    fn kind_in_box(&mut self, cell: BlockPos) -> PathType {
+        let kind = self.cell_kind(cell);
+        let doors = self.mover.can_pass_doors;
+        if kind == PathType::DoorWoodClosed && self.mover.can_open_doors && doors {
+            return PathType::WalkableDoor;
+        }
+        if kind == PathType::DoorOpen && !doors {
+            return PathType::Blocked;
+        }
+        if kind == PathType::Rail {
+            let at = self.mob_pos();
+            if self.cell_kind(at) != PathType::Rail
+                && self.cell_kind(offset(at, 0, -1, 0)) != PathType::Rail
+            {
+                return PathType::UnpassableRail;
+            }
+        }
+        kind
+    }
+
     /// The set of cell types inside the mob's box at `pos`, as bits.
-    // complexity: 26, from before the limit (#1446)
     fn kinds_in_box(&mut self, pos: BlockPos) -> u32 {
         let (width, height) = self.size;
         let mut set = 0u32;
         for dx in 0..width {
             for dy in 0..height {
                 for dz in 0..width {
-                    let mut kind = self.cell_kind(offset(pos, dx, dy, dz));
-                    let doors = self.mover.can_pass_doors;
-                    if kind == PathType::DoorWoodClosed && self.mover.can_open_doors && doors {
-                        kind = PathType::WalkableDoor;
-                    }
-                    if kind == PathType::DoorOpen && !doors {
-                        kind = PathType::Blocked;
-                    }
-                    if kind == PathType::Rail {
-                        let at = self.mob_pos();
-                        if self.cell_kind(at) != PathType::Rail
-                            && self.cell_kind(offset(at, 0, -1, 0)) != PathType::Rail
-                        {
-                            kind = PathType::UnpassableRail;
-                        }
-                    }
-                    set |= kind.bit();
+                    set |= self.kind_in_box(offset(pos, dx, dy, dz)).bit();
                 }
             }
         }

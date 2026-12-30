@@ -7,23 +7,26 @@ use super::{Cx, Dice, Growth, off};
 use crate::vanilla::blocks::level::World;
 use crate::vanilla::worldgen::features::State;
 
+/// What the block `ground` below a crop or beside that one gives it.
+fn farmland(cx: Cx<'_>, ground: State) -> f32 {
+    if !cx.w.tagged(ground, "grows_crops") {
+        0.0
+    } else if cx.number(ground, "moisture") > 0 {
+        3.0
+    } else {
+        1.0
+    }
+}
+
 /// More for farmland around, wet farmland most, halved when the same crop is planted in a block and
 /// not in rows.
-// complexity: 21, from before the limit (#1446)
 pub(super) fn growth_speed(cx: Cx<'_>) -> f32 {
     let below = Side::Down.from(cx.pos);
     let mut speed = 1.0;
     for dx in -1..=1 {
         for dz in -1..=1 {
             let ground = cx.at(off(below, dx, 0, dz));
-            let mut gives = 0.0;
-            if cx.w.tagged(ground, "grows_crops") {
-                gives = if cx.number(ground, "moisture") > 0 {
-                    3.0
-                } else {
-                    1.0
-                };
-            }
+            let mut gives = farmland(cx, ground);
             if dx != 0 || dz != 0 {
                 gives /= 4.0;
             }

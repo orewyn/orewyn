@@ -2,8 +2,9 @@
 
 use std::io;
 use std::path::PathBuf;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
+use orewyn_model::clock::{Clock, sleep};
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::{TcpStream, UnixStream};
 
@@ -50,12 +51,16 @@ impl Server {
         }
     }
 
-    pub(super) async fn connect(&self, timeout: Duration) -> Result<Box<dyn Stream>, Error> {
+    pub(super) async fn connect(
+        &self,
+        timeout: Duration,
+        clock: &dyn Clock,
+    ) -> Result<Box<dyn Stream>, Error> {
         let (Self::MySql(address) | Self::Postgres(address, _)) = self;
         match address {
             Address::Tcp(host, port) => {
                 let connect = || TcpStream::connect((host.as_str(), *port));
-                let stream = patient(connect, timeout).await.map_err(io_error)?;
+                let stream = patient(connect, timeout, clock).await.map_err(io_error)?;
                 stream.set_nodelay(true).map_err(io_error)?;
                 match self {
                     Self::MySql(_) => Ok(Box::new(stream)),
@@ -64,7 +69,7 @@ impl Server {
             }
             Address::Unix(path) => {
                 let connect = || UnixStream::connect(path);
-                let stream = patient(connect, timeout).await.map_err(io_error)?;
+                let stream = patient(connect, timeout, clock).await.map_err(io_error)?;
                 match self {
                     Self::MySql(_) => Ok(Box::new(stream)),
                     Self::Postgres(_, tls) => tls.upgrade(stream).await,
@@ -76,17 +81,22 @@ impl Server {
 
 /// Tries again while the server refuses, as the pool of the driver does when
 /// it connects by itself: a database can start after the instance.
-async fn patient<S, F>(connect: impl Fn() -> F, timeout: Duration) -> io::Result<S>
+async fn patient<S, F>(
+    connect: impl Fn() -> F,
+    timeout: Duration,
+    clock: &dyn Clock,
+) -> io::Result<S>
 where
     F: Future<Output = io::Result<S>>,
 {
-    let started = Instant::now();
+    let started = clock.now();
     loop {
         match connect().await {
             Err(e)
-                if e.kind() == io::ErrorKind::ConnectionRefused && started.elapsed() < timeout => {}
+                if e.kind() == io::ErrorKind::ConnectionRefused
+                    && clock.since(started) < timeout => {}
             done => return done,
         }
-        tokio::time::sleep(RETRY).await;
+        sleep(RETRY).await;
     }
 }

@@ -47,42 +47,67 @@ impl State {
         world.is_some_and(|w| self.climbable_block(w, at))
     }
 
-    // complexity: 21, from before the limit (#1446)
     pub(crate) fn count_move(&mut self, player: EntityId, step: &Step) {
         let [fx, fy, fz] = step.from.block();
         let [x, y, z] = step.to.block();
-        let (dx, dy, dz) = (x - fx, y - fy, z - fz);
-        if step.was_on_ground && !step.on_ground && dy > 0.0 {
+        let delta = [x - fx, y - fy, z - fz];
+        if step.was_on_ground && !step.on_ground && delta[1] > 0.0 {
             self.custom(player, "minecraft:jump", 1);
             self.jumped(player, step.stance.sprinting);
         }
+        if let Some(travel) = self.travel_of(player, step) {
+            self.travelled(player, travel, delta);
+        }
+        if let Some((key, distance)) = self.distance_of(player, step, delta)
+            && distance > 0
+        {
+            self.custom(player, key, distance);
+        }
+    }
+
+    /// The movement of a step that costs food, if it does.
+    fn travel_of(&self, player: EntityId, step: &Step) -> Option<Travel> {
+        let [x, y, z] = step.to.block();
+        let stance = step.stance;
+        if stance.swimming {
+            return Some(Travel::Swimming);
+        }
+        if self.water_at(player, [x, y + EYES, z]) {
+            return Some(Travel::Submerged);
+        }
+        if self.water_at(player, [x, y, z]) {
+            return Some(Travel::Wading);
+        }
+        (step.on_ground && stance.sprinting && !self.climbable_at(player, [x, y, z]))
+            .then_some(Travel::Sprinting)
+    }
+
+    /// The counter of the distance of a step, and the centimetres to add to it.
+    fn distance_of(
+        &self,
+        player: EntityId,
+        step: &Step,
+        [dx, dy, dz]: [f64; 3],
+    ) -> Option<(&'static str, i32)> {
+        let [x, y, z] = step.to.block();
         let flat = centimetres(dx.mul_add(dx, dz * dz));
         let all = centimetres(dy.mul_add(dy, dx.mul_add(dx, dz * dz)));
         let stance = step.stance;
-        let costs = if stance.swimming {
-            Some(Travel::Swimming)
-        } else if self.water_at(player, [x, y + EYES, z]) {
-            Some(Travel::Submerged)
-        } else if self.water_at(player, [x, y, z]) {
-            Some(Travel::Wading)
-        } else {
-            (step.on_ground && stance.sprinting && !self.climbable_at(player, [x, y, z]))
-                .then_some(Travel::Sprinting)
-        };
-        if let Some(travel) = costs {
-            self.travelled(player, travel, [dx, dy, dz]);
+        if stance.swimming {
+            return Some(("minecraft:swim_one_cm", all));
         }
-        let (key, distance) = if stance.swimming {
-            ("minecraft:swim_one_cm", all)
-        } else if self.water_at(player, [x, y + EYES, z]) {
-            ("minecraft:walk_under_water_one_cm", all)
-        } else if self.water_at(player, [x, y, z]) {
-            ("minecraft:walk_on_water_one_cm", flat)
-        } else if self.climbable_at(player, [x, y, z]) {
+        if self.water_at(player, [x, y + EYES, z]) {
+            return Some(("minecraft:walk_under_water_one_cm", all));
+        }
+        if self.water_at(player, [x, y, z]) {
+            return Some(("minecraft:walk_on_water_one_cm", flat));
+        }
+        if self.climbable_at(player, [x, y, z]) {
             #[allow(clippy::cast_possible_truncation, reason = "a distance; saturates")]
             let up = (dy * 100.0).round() as i32;
-            ("minecraft:climb_one_cm", up)
-        } else if step.on_ground {
+            return Some(("minecraft:climb_one_cm", up));
+        }
+        if step.on_ground {
             let key = if stance.sprinting {
                 "minecraft:sprint_one_cm"
             } else if stance.sneaking {
@@ -90,16 +115,11 @@ impl State {
             } else {
                 "minecraft:walk_one_cm"
             };
-            (key, flat)
-        } else if stance.gliding {
-            ("minecraft:aviate_one_cm", all)
-        } else if flat > 25 {
-            ("minecraft:fly_one_cm", flat)
-        } else {
-            return;
-        };
-        if distance > 0 {
-            self.custom(player, key, distance);
+            return Some((key, flat));
         }
+        if stance.gliding {
+            return Some(("minecraft:aviate_one_cm", all));
+        }
+        (flat > 25).then_some(("minecraft:fly_one_cm", flat))
     }
 }

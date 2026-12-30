@@ -83,18 +83,13 @@ fn cell_of(at: Vector) -> [i32; 3] {
     at.map(|v| v.floor() as i32)
 }
 
-/// The colour that one ray sees.
+/// How far along the ray the first block boundary is, for each axis.
 #[expect(
     clippy::indexing_slicing,
     reason = "every index is an axis, 0 to 2, of an array of 3"
 )]
-// complexity: 25, from before the limit (#1446)
-fn trace(grid: &Grid<'_>, paints: &Paints, view: &View, from: Vector, towards: Vector) -> [u8; 3] {
-    let mut cell = cell_of(from);
-    let step = towards.map(|d| if d < 0.0 { -1 } else { 1 });
-    // How far along the ray one block is, and the next block boundary, for each axis.
-    let apart = towards.map(|d| 1.0 / d.abs());
-    let mut next: Vector = std::array::from_fn(|i| {
+fn first_boundaries(cell: [i32; 3], from: Vector, towards: Vector, apart: Vector) -> Vector {
+    std::array::from_fn(|i| {
         let into = from[i] - f64::from(cell[i]);
         let left = if towards[i] < 0.0 { into } else { 1.0 - into };
         if towards[i] == 0.0 {
@@ -102,7 +97,41 @@ fn trace(grid: &Grid<'_>, paints: &Paints, view: &View, from: Vector, towards: V
         } else {
             left * apart[i]
         }
-    });
+    })
+}
+
+/// The axis whose next boundary the ray reaches first.
+fn nearest_axis(next: Vector) -> usize {
+    if next[0] < next[1] && next[0] < next[2] {
+        0
+    } else if next[1] < next[2] {
+        1
+    } else {
+        2
+    }
+}
+
+/// The shade of the face that a ray enters by a step along `axis`.
+fn face_of(axis: usize, step: [i32; 3]) -> u16 {
+    match axis {
+        0 => EAST_WEST,
+        1 if step[1] < 0 => TOP,
+        1 => BOTTOM,
+        _ => NORTH_SOUTH,
+    }
+}
+
+/// The colour that one ray sees.
+#[expect(
+    clippy::indexing_slicing,
+    reason = "every index is an axis, 0 to 2, of an array of 3"
+)]
+fn trace(grid: &Grid<'_>, paints: &Paints, view: &View, from: Vector, towards: Vector) -> [u8; 3] {
+    let mut cell = cell_of(from);
+    let step = towards.map(|d| if d < 0.0 { -1 } else { 1 });
+    // How far along the ray one block is, and the next block boundary, for each axis.
+    let apart = towards.map(|d| 1.0 / d.abs());
+    let mut next = first_boundaries(cell, from, towards, apart);
     let mut face = NORTH_SOUTH;
     let mut tint: Option<([u8; 3], u16)> = None;
     let end = f64::from(view.distance);
@@ -121,24 +150,13 @@ fn trace(grid: &Grid<'_>, paints: &Paints, view: &View, from: Vector, towards: V
                 Paint::Solid(colour) => return finish(shade(colour, face), tint),
             }
         }
-        let axis = if next[0] < next[1] && next[0] < next[2] {
-            0
-        } else if next[1] < next[2] {
-            1
-        } else {
-            2
-        };
+        let axis = nearest_axis(next);
         if next[axis] > end {
             return finish(SKY, tint);
         }
         cell[axis] += step[axis];
         next[axis] += apart[axis];
-        face = match axis {
-            0 => EAST_WEST,
-            1 if step[1] < 0 => TOP,
-            1 => BOTTOM,
-            _ => NORTH_SOUTH,
-        };
+        face = face_of(axis, step);
     }
 }
 

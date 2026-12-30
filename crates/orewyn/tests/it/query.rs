@@ -1,9 +1,11 @@
 //! The Query protocol, over UDP, against the recorded answers of the vanilla server.
 
 use std::net::SocketAddr;
-use std::time::Duration;
+use std::sync::Arc;
+use std::time::{Duration, SystemTime};
 
 use crate::common;
+use orewyn::clock::ManualClock;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{LoginOutcome, TestClient};
 use serde_json::Value;
@@ -120,6 +122,23 @@ async fn the_stats_name_the_players_and_a_token_belongs_to_one_socket() {
 
     let other = socket(query).await;
     assert_eq!(ask(&other, &stat(token, false)).await, None);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn the_full_stat_is_kept_for_five_seconds_of_the_instances_clock() {
+    let clock = ManualClock::new(SystemTime::UNIX_EPOCH);
+    let instance = common::start_on(CONFIG, Arc::<ManualClock>::clone(&clock)).await;
+    let asker = socket(instance.query_addr().expect("Query is on")).await;
+    let token = token(&asker).await;
+    let empty = ask(&asker, &stat(token, true)).await.unwrap();
+    let mut player = TestClient::connect(instance.local_addr()).await.unwrap();
+    player.join_offline("Bo").await.unwrap();
+
+    assert_eq!(ask(&asker, &stat(token, true)).await.unwrap(), empty);
+    clock.advance(Duration::from_secs(5));
+    let full = ask(&asker, &stat(token, true)).await.unwrap();
+    assert!(full.ends_with(b"\x01player_\0\0Bo\0\0"), "{full:?}");
     instance.shutdown().await;
 }
 

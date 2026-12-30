@@ -4,18 +4,22 @@
 //! process that no longer ticks
 //! ([ADR-0330](../../../docs/adr/ADR-0330-end-a-process-that-no-longer-ticks.md)).
 
+use crate::clock::{self, Clock, SystemClock};
 use std::fmt::Write as _;
-use std::io::{self, BufWriter, Write as _};
-use std::path::{Path, PathBuf};
+use std::io::{self, Write as _};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::time::{Duration, UNIX_EPOCH};
 
 use tokio::sync::oneshot;
 
+mod files;
+use files::copy;
+pub(crate) use files::private_file;
+
 use crate::config::Config;
 use crate::kernel::KernelStats;
-use crate::storage::file::private_options;
 
 use crate::instance::watchdog::{self, Failure};
 use crate::instance::{Instance, redact};
@@ -46,6 +50,8 @@ pub struct CrashReporter {
     max_tick_time: Option<Duration>,
     running: Mutex<Option<Running>>,
     written: AtomicU32,
+    /// The clock of the watched instance.
+    clock: OnceLock<Arc<dyn Clock>>,
 }
 
 impl CrashReporter {
@@ -66,12 +72,14 @@ impl CrashReporter {
             max_tick_time: config.max_tick_time,
             running: Mutex::new(None),
             written: AtomicU32::new(0),
+            clock: OnceLock::new(),
         })
     }
 
     /// Adds the plugin list of a started instance to later reports.
     pub fn watch(&self, instance: &Instance) {
         let report = instance.load_report();
+        let _ = self.clock.set(instance.clock());
         *self.running.lock().unwrap_or_else(PoisonError::into_inner) = Some(Running {
             stats: instance.kernel_stats(),
             loaded: report.loaded.clone(),
@@ -90,19 +98,19 @@ impl CrashReporter {
     pub fn guard(self: &Arc<Self>, instance: &Instance) -> io::Result<oneshot::Receiver<()>> {
         let (tell, told) = oneshot::channel();
         let (reporter, stats) = (Arc::clone(self), instance.kernel_stats());
-        let limit = self.max_tick_time;
+        let (limit, clock) = (self.max_tick_time, instance.clock());
         crate::kernel::spawn_thread("orewyn-watchdog", move || {
-            let Some(failure) = watchdog::wait(&stats, limit) else {
+            let Some(failure) = watchdog::wait(&stats, limit, &*clock) else {
                 return;
             };
             // Armed before any output: a log that nobody reads blocks its writer.
             let _backstop = crate::kernel::spawn_thread("orewyn-watchdog-exit", || {
-                std::thread::sleep(EXIT_BACKSTOP);
+                clock::sleep_blocking(EXIT_BACKSTOP);
                 std::process::exit(1);
             });
             reporter.failed(failure);
             let _ = tell.send(());
-            std::thread::sleep(EXIT_GRACE);
+            clock::sleep_blocking(EXIT_GRACE);
             std::process::exit(1);
         })?;
         Ok(told)
@@ -158,9 +166,12 @@ impl CrashReporter {
             return Ok(None);
         }
         std::fs::create_dir_all(&self.dir)?;
-        let unix_ms = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .map_or(0, |d| d.as_millis());
+        // A panic before the start has no instance to ask.
+        let wall = self
+            .clock
+            .get()
+            .map_or_else(|| SystemClock.wall(), |c| c.wall());
+        let unix_ms = wall.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis());
         let stem = format!("crash-{unix_ms}-{}-{n}", std::process::id());
         let replay = self.copy_replay(&stem);
         // The stack of the watchdog says nothing about the tick.
@@ -220,29 +231,11 @@ impl CrashReporter {
         let Some(source) = &self.recording else {
             return "recording is off (`replay.record` or `--record` turns it on)".to_owned();
         };
-        std::thread::sleep(REPLAY_DRAIN);
+        clock::sleep_blocking(REPLAY_DRAIN);
         let name = format!("{stem}.orewynrpl");
         match copy(source, &self.dir.join(&name)) {
             Ok(ticks) => format!("{name}, {ticks} ticks, addresses removed"),
             Err(e) => format!("not copied from {}: {e}", source.display()),
         }
     }
-}
-
-fn copy(from: &Path, to: &Path) -> anyhow::Result<usize> {
-    let size = std::fs::metadata(from)?.len();
-    anyhow::ensure!(
-        size <= MAX_REPLAY_BYTES,
-        "the recording has {size} bytes, over the limit of {MAX_REPLAY_BYTES}"
-    );
-    let bytes = std::fs::read(from)?;
-    let mut out = BufWriter::new(private_file(to)?);
-    let ticks = crate::kernel::replay::rewrite(&bytes, &mut out, redact::replay)?;
-    out.flush()?;
-    Ok(ticks)
-}
-
-/// A new file that only the instance's user can read.
-pub(crate) fn private_file(path: &Path) -> io::Result<std::fs::File> {
-    private_options().create_new(true).open(path)
 }

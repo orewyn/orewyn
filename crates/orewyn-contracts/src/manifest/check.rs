@@ -2,12 +2,12 @@
 
 mod cluster;
 mod names;
+mod queries;
 
 use crate::plugin::error::ManifestError;
-use crate::plugin::events::{HOST_COMPONENTS, PLAYERS_READ, host_events};
+use crate::plugin::events::host_events;
 use crate::plugin::files::{FILE_PATH_RULE, valid_file_path};
 use crate::plugin::manifest::{DatabaseRequest, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB, Manifest};
-use crate::plugin::permissions::WRITE_PREFIX;
 
 /// The largest row of a component, in bytes.
 const MAX_COMPONENT_SIZE: u32 = 1024;
@@ -50,7 +50,7 @@ pub(super) fn run(m: &Manifest) -> Result<(), ManifestError> {
     }
     limits(m, &invalid)?;
     components(m, &invalid)?;
-    queries(m, &invalid)?;
+    queries::check(m, &invalid)?;
     events(m, &invalid)
 }
 
@@ -106,50 +106,6 @@ fn components(
             return Err(invalid(format!(
                 "component {name} is both defined and dropped"
             )));
-        }
-    }
-    Ok(())
-}
-
-// complexity: 25, from before the limit (#1446)
-fn queries(m: &Manifest, invalid: &dyn Fn(String) -> ManifestError) -> Result<(), ManifestError> {
-    for (name, q) in &m.queries {
-        if q.read.is_empty() && q.write.is_empty() && q.with.is_empty() {
-            return Err(invalid(format!(
-                "query `{name}` reads, writes or filters nothing"
-            )));
-        }
-        for c in q.read.iter().chain(&q.with).chain(&q.without) {
-            let host = c.starts_with("host:");
-            if host && !HOST_COMPONENTS.iter().any(|(h, _)| h == c) {
-                return Err(invalid(format!(
-                    "query `{name}`: {c} is not a host component"
-                )));
-            }
-            if c.starts_with("host:player/") && !m.permissions.request.contains(PLAYERS_READ) {
-                return Err(invalid(format!(
-                    "query `{name}` reads {c}, which needs the permission {PLAYERS_READ}"
-                )));
-            }
-        }
-        if let Some(c) = q.read_versions.keys().find(|c| !q.read.contains(c)) {
-            return Err(invalid(format!(
-                "query `{name}` gives a version for {c}, which it does not read"
-            )));
-        }
-        for c in &q.write {
-            if c.starts_with("host:") {
-                return Err(invalid(format!(
-                    "query `{name}` writes {c}; the host owns host components"
-                )));
-            }
-            let grant = format!("{WRITE_PREFIX}{c}");
-            if !m.components.contains_key(c) && !m.permissions.request.contains(&grant) {
-                return Err(invalid(format!(
-                    "query `{name}` writes {c}, which the plugin does not define; \
-                     ask for the permission {grant} and have the admin approve it"
-                )));
-            }
         }
     }
     Ok(())

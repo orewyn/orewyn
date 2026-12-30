@@ -8,9 +8,10 @@
 use orewyn_shared::world::behaviour::{Effect, Pos};
 use orewyn_shared::world::ticks::Reaction;
 
+use crate::vanilla::blocks::by_state::ByState;
 use crate::vanilla::blocks::families::fluid::Fluid;
 use crate::vanilla::blocks::level::World;
-use crate::vanilla::worldgen::features::State;
+use crate::vanilla::worldgen::features::{State, StateRegistry};
 
 mod bamboo;
 mod bonemeal;
@@ -90,15 +91,21 @@ const TABLE: &[(&str, &dyn Growth)] = &[
     ("SnifferEggBlock", &eggs::Sniffer),
 ];
 
+/// The row of [`TABLE`] of each state, or its length for copper that ages.
+pub(crate) fn by_state(states: &StateRegistry) -> ByState {
+    ByState::new(states, |state| {
+        if is_ageing_copper(states.name(state)) {
+            return Some(TABLE.len());
+        }
+        TABLE.iter().position(|(c, _)| states.is_class(state, c))
+    })
+}
+
 /// The rules of the block of a state; `None` for a block that does not change by itself.
 pub(crate) fn rules(w: &World<'_>, state: State) -> Option<&'static dyn Growth> {
-    if is_ageing_copper(w.name(state)) {
-        return Some(&copper::Copper);
-    }
-    TABLE
-        .iter()
-        .find(|(class, _)| w.is(state, class))
-        .map(|(_, rules)| *rules)
+    let row = w.data.growth.row(state)?;
+    let copper: &'static dyn Growth = &copper::Copper;
+    Some(TABLE.get(row).map_or(copper, |(_, rules)| *rules))
 }
 
 /// Whether a block that loses its support breaks in a scheduled tick and not at once.

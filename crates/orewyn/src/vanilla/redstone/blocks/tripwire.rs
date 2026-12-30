@@ -1,8 +1,11 @@
 //! Tripwires and the line between two hooks.
 
+mod line;
+
 use orewyn_shared::world::BlockPos;
 use orewyn_shared::world::behaviour::TouchBox;
 
+use self::line::Line;
 use crate::vanilla::redstone::state::{Kind, Prop, Side};
 use crate::vanilla::redstone::{Direction, Entities, Flags, Host, Redstone, TickPriority, offset};
 
@@ -103,7 +106,6 @@ impl Redstone {
 
     /// Reads the line from the hook `state` at `pos` and sets both hooks and the tripwires between
     /// them.
-    // complexity: 27, from before the limit (#1446)
     pub(crate) fn calculate_line<H: Host>(
         &self,
         h: &mut H,
@@ -114,41 +116,12 @@ impl Redstone {
         let i = self.table.info(state);
         let dir = i.facing;
         let removed = change == Change::Removed;
-        let mut attached = !removed;
-        let mut powered = false;
-        // The distance of the other hook, and the tripwires on the way.
-        let mut receiver = 0;
-        let mut wires = [None; REACH];
-        let mut at = pos;
-        for (distance, slot) in wires.iter_mut().enumerate().skip(1) {
-            at = offset(at, dir);
-            let here = h.state(at);
-            let other = self.table.info(here);
-            if other.kind == Kind::TripwireHook {
-                if other.facing == dir.opposite() {
-                    receiver = distance;
-                }
-                break;
-            }
-            let changed = match change {
-                Change::Wire(source, wire) if source == distance => Some(wire),
-                _ => None,
-            };
-            if other.kind != Kind::Tripwire && changed.is_none() {
-                attached = false;
-                continue;
-            }
-            let wire = changed.unwrap_or(here);
-            let w = self.table.info(wire);
-            powered |= !w.disarmed && w.powered;
-            *slot = Some(wire);
-            if changed.is_some() {
-                h.schedule_tick(pos, i.block, RECHECK, TickPriority::Normal);
-                attached &= !w.disarmed;
-            }
-        }
-        attached &= receiver > 1;
-        powered &= attached;
+        let Line {
+            receiver,
+            wires,
+            attached,
+            powered,
+        } = self.read_line(h, pos, state, change);
         let new = self.table.with_bool(state, Prop::Attached, attached);
         let new = self.table.with_bool(new, Prop::Powered, powered);
         if receiver > 0 {
@@ -169,17 +142,7 @@ impl Redstone {
             }
         }
         if i.attached != attached {
-            let mut at = pos;
-            for wire in wires.iter().take(receiver).skip(1) {
-                at = offset(at, dir);
-                let now = self.table.info(h.state(at)).kind;
-                if let Some(wire) = *wire
-                    && matches!(now, Kind::Tripwire | Kind::TripwireHook)
-                {
-                    let wire = self.table.with_bool(wire, Prop::Attached, attached);
-                    h.set_state(at, wire, Flags::ALL);
-                }
-            }
+            self.attach_wires(h, pos, dir, wires.iter().take(receiver), attached);
         }
     }
 

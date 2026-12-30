@@ -186,10 +186,7 @@ pub(crate) trait Family: Sync {
 
 /// The family of the block of a state.
 pub(crate) fn family(w: &World<'_>, state: State) -> &'static dyn Family {
-    w.data
-        .families
-        .of(state)
-        .map_or(&families::Plain, |(_, family)| family)
+    families::of(&w.data.families, state).map_or(&families::Plain, |(_, family)| family)
 }
 
 /// What an item that places `blocks` does.

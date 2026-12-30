@@ -1,5 +1,6 @@
 //! How connections are taken.
 
+use crate::clock;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -29,7 +30,7 @@ pub(super) async fn run(
                 // Accept fails on resource exhaustion (such as too many
                 // open files); back off instead of spinning.
                 tracing::warn!(exception.message = %e, "accept failed");
-                tokio::time::sleep(Duration::from_millis(100)).await;
+                clock::sleep(Duration::from_millis(100)).await;
             }
         }
     }
