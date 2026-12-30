@@ -51,6 +51,9 @@ impl State {
         });
         self.next_point();
         self.timed("chunks", |st| {
+            // What commands did to claimed blocks is answered before the clock of blocks
+            // moves on, so their plugins count their ticks from where the core does (ADR-0651).
+            st.run_claimed();
             st.begin_block_tick(paused);
             let changed = st.tick_chunks_and_runs(autosave);
             for (world, report) in &changed {
