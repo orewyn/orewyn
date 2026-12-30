@@ -4,6 +4,7 @@ mod cluster;
 mod names;
 mod queries;
 
+use crate::Part;
 use crate::plugin::error::ManifestError;
 use crate::plugin::events::{EventDef, host_events};
 use crate::plugin::files::{FILE_PATH_RULE, valid_file_path};
@@ -31,6 +32,7 @@ pub(super) fn run(m: &Manifest) -> Result<(), ManifestError> {
         let needs = "[spawns] needs the permission `host:entities/write`";
         return Err(invalid(needs.to_owned()));
     }
+    replaces(m, &invalid)?;
     if m.permissions.network {
         return Err(ManifestError::Unsupported {
             plugin,
@@ -54,6 +56,20 @@ pub(super) fn run(m: &Manifest) -> Result<(), ManifestError> {
     components(m, &invalid)?;
     queries::check(m, &invalid)?;
     events(m, &invalid)
+}
+
+fn replaces(m: &Manifest, invalid: &dyn Fn(String) -> ManifestError) -> Result<(), ManifestError> {
+    let totem = Part::Totem.id();
+    if let Some(other) = m.replaces.iter().find(|part| *part != totem) {
+        return Err(invalid(format!(
+            "replaces: `{other}` cannot be replaced; only `{totem}` can"
+        )));
+    }
+    if !m.replaces.is_empty() && !m.permissions.request.contains("host:players/change") {
+        let needs = "replaces needs the permission `host:players/change`";
+        return Err(invalid(needs.to_owned()));
+    }
+    Ok(())
 }
 
 fn limits(m: &Manifest, invalid: &dyn Fn(String) -> ManifestError) -> Result<(), ManifestError> {
@@ -192,4 +208,29 @@ pub(super) fn no_scaling(scaling: Option<&toml::Value>, plugin: &str) -> Result<
             "`[scaling] safe` is gone: the plugin now runs once, so delete the `[scaling]` table"
                 .to_owned(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::plugin::Manifest;
+
+    #[test]
+    fn replaces_names_the_totem_and_needs_the_permission() {
+        let parse = |permission: &str, part: &str| {
+            let text = format!(
+                "id = \"a:b\"\nversion = \"1.0.0\"\nreplaces = [\"{part}\"]\n\
+                 [permissions]\nrequest = [{permission}]\n"
+            );
+            Manifest::parse(&text).map_err(|e| e.to_string())
+        };
+        let held = "\"host:players/change\"";
+        assert!(parse(held, "vanilla:totem").is_ok());
+        for (permission, part, why) in [
+            ("", "vanilla:totem", "needs the permission"),
+            (held, "vanilla:mobs", "cannot be replaced"),
+        ] {
+            let error = parse(permission, part).expect_err(part);
+            assert!(error.contains(why), "{error}");
+        }
+    }
 }

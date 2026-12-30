@@ -2,6 +2,17 @@
 
 use orewyn_contracts::contracts::Handle;
 
+/// The state of a dying player or mob.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Doomed {
+    /// Whether the last damage bypasses invulnerability, such as the void.
+    pub bypasses_invulnerability: bool,
+    /// The item ID in its main hand.
+    pub main_hand: Option<String>,
+    /// The item ID in its off hand.
+    pub off_hand: Option<String>,
+}
+
 /// What a death or respawn event carries.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LifeCall {
@@ -15,6 +26,8 @@ pub enum LifeCall {
         kind: String,
         /// What the world's `keep_inventory` game rule says.
         keep_inventory: bool,
+        /// What a plugin can know to save the player.
+        doomed: Doomed,
     },
     /// `orewyn:player/respawn`: a dead player asked to come back.
     Respawn {

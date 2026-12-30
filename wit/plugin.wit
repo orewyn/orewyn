@@ -112,6 +112,12 @@ interface types {
     drops: list<block-drop>,
     /// The experience points that it leaves, which drop as orbs.
     experience: u32,
+    /// Whether the last damage bypasses invulnerability, such as the void.
+    bypasses-invulnerability: bool,
+    /// The item ID in the main hand.
+    main-hand: option<string>,
+    /// The item ID in the off hand.
+    off-hand: option<string>,
   }
 
   /// An answer or a notice of the host: a due timer, or the reply to a

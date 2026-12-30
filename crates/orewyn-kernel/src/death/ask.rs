@@ -13,7 +13,7 @@ use crate::kernel::events::wire::{Body, Datum, LifeCall};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
-use super::Slayer;
+use super::{Saving, Slayer};
 
 pub(crate) const DEATH: &str = "orewyn:player/death";
 const RESPAWN: &str = "orewyn:player/respawn";
@@ -104,7 +104,8 @@ impl State {
             let kind = data.as_ref().and_then(|d| d.damage_type(dying.last.kind));
             let kind = kind.map(|t| format!("minecraft:{}", t.name));
             let killer = dying.killer.as_ref().map(|k| k.id);
-            calls.push((DEATH, player, killer, kind.unwrap_or_default()));
+            let last = dying.last.kind;
+            calls.push((DEATH, player, killer, kind.unwrap_or_default(), Some(last)));
         }
         let asked = |r: &Returning| matches!(r, Returning::Asked);
         let waiting: Vec<EntityId> = self
@@ -116,14 +117,15 @@ impl State {
             .collect();
         for player in waiting {
             self.deaths.returning.insert(player, Returning::Raised);
-            calls.push((RESPAWN, player, None, self.expected_world(player)));
+            calls.push((RESPAWN, player, None, self.expected_world(player), None));
         }
         calls
             .into_iter()
-            .filter_map(|(event, player, killer, text)| {
+            .filter_map(|(event, player, killer, text, last)| {
                 let world = self.members.get(&player)?.clone();
+                let doomed = last.map(|kind| self.doomed(player, kind));
                 let player = self.handles.ensure(player);
-                let call = if event == DEATH {
+                let call = if let Some(doomed) = doomed {
                     let keep_inventory = self.rules_of(&world).bool(KEEP_INVENTORY);
                     LifeCall::Death {
                         keep_inventory,
@@ -133,6 +135,7 @@ impl State {
                             .filter(|k| self.members.contains_key(k))
                             .map(|k| self.handles.ensure(k)),
                         kind: text,
+                        doomed,
                     }
                 } else {
                     LifeCall::Respawn { player, to: text }
@@ -198,18 +201,24 @@ impl State {
         Applied::Ok(Vec::new())
     }
 
-    /// A cancelled death leaves the player alive with full health. A cancelled respawn
-    /// leaves it dead, with a new death screen, whose button works again.
-    pub(crate) fn cancel_life(&mut self, call: &LifeCall) {
+    /// A cancelled death leaves the player alive, with full health unless a plugin set
+    /// one. A cancelled respawn leaves it dead, with a new death screen, whose button
+    /// works again.
+    pub(crate) fn cancel_life(&mut self, call: &LifeCall, res: &Resolution) {
         let Some(player) = self.handles.resolve(call.player()) else {
             return;
         };
         match call {
             LifeCall::Death { .. } => {
                 if self.deaths.dying.remove(&player).is_some() {
+                    let saving = Saving::of(res);
                     let living = self.living(player);
-                    living.health = living.max_health();
+                    let most = living.max_health();
+                    living.health = saving.health.map_or(most, |h| h.min(most));
                     self.send_vitals(player);
+                    if let Some(item) = saving.totem {
+                        self.show_totem(player, &item);
+                    }
                 }
             }
             LifeCall::Respawn { .. } => {

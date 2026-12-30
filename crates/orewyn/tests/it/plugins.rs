@@ -92,6 +92,7 @@ mod rest;
 mod run_fishing;
 mod run_hives;
 mod run_shoulders;
+mod saves;
 mod screenless;
 mod sent;
 mod server_list;

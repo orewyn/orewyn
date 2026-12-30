@@ -9,6 +9,7 @@ use orewyn_shared::world::ticks::TickRandom;
 use super::effects::show;
 use crate::kernel::blocks::asked::decided_experience;
 use crate::kernel::combat::Source;
+use crate::kernel::death::Saving;
 use crate::kernel::entities::{Cube, event_entity};
 use crate::kernel::entity_acts::totals;
 use crate::kernel::events::chain::{Applied, New};
@@ -156,11 +157,14 @@ impl State {
                     blaster,
                 } = dying;
                 let e = self.entities.all.get(&id)?;
-                let (world, entity) = (e.world().clone(), event_entity(e)?);
+                let world = e.world().clone();
                 let data = self.player_settings.combat.as_ref();
                 let damage = data.and_then(|d| d.damage_type(last.kind));
                 let named = damage.map_or_else(String::new, |t| format!("minecraft:{}", t.name));
                 let spoils = self.spoils(id, killer, last);
+                let doomed = self.doomed(id, last.kind);
+                let e = self.entities.all.get(&id)?;
+                let entity = event_entity(e)?;
                 let seq = self.melee.numbered.take();
                 let by_mob = killer.and_then(|k| self.entities.all.get(&k));
                 let blown = blaster.as_ref().map(|b| b.mob.clone());
@@ -175,6 +179,7 @@ impl State {
                     drops: totals(&spoils.drops),
                     experience: spoils.experience,
                     seq,
+                    doomed,
                 };
                 let fallen = Fallen {
                     id,
@@ -207,18 +212,26 @@ impl State {
         Applied::Ok(Vec::new())
     }
 
-    /// A cancelled death leaves the mob alive with full health.
-    pub(crate) fn cancel_mob_death(&mut self, call: &MobDeathCall) {
+    /// A cancelled death leaves the mob alive, with full health unless a plugin set one.
+    pub(crate) fn cancel_mob_death(&mut self, call: &MobDeathCall, res: &Resolution) {
         let Some(fallen) = self.melee.fallen.remove(&call.seq) else {
             return;
         };
+        let saving = Saving::of(res);
         if let Some(e) = self.entities.all.get_mut(&fallen.id) {
             e.wounds.health = None;
         }
-        if let Some(mob) = self.mob_at(fallen.id)
+        if let Some(mut mob) = self.mob_at(fallen.id)
             && let Some(e) = self.entities.all.get_mut(&fallen.id)
         {
+            if let Some(health) = saving.health {
+                let health = health.min(mob.living.max_health());
+                (mob.living.health, e.wounds.health) = (health, Some(health));
+            }
             show(e, &mob.living);
+        }
+        if let Some(item) = saving.totem {
+            self.show_totem(fallen.id, &item);
         }
     }
 }

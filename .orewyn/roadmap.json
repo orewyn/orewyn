@@ -106,7 +106,7 @@
         { "title": "Plugins put items on cooldown", "status": "open" },
         { "title": "Changing block states with the debug stick", "status": "built" },
         { "title": "Elytra wear", "status": "built" },
-        { "title": "Plugins save a dying player or mob as a totem does", "status": "open" },
+        { "title": "Plugins save a dying player or mob as a totem does", "status": "built" },
         { "title": "Sweep attacks and mace smashes against mobs", "status": "built" },
         { "title": "Spear stabs and charges against mobs", "status": "open" },
         { "title": "Plugins tie leashes to mobs and boats", "status": "open" },

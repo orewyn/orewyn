@@ -1054,6 +1054,12 @@ interface events {
     killer: option<player-handle>,
     /// The damage type, such as `minecraft:fall`.
     kind: string,
+    /// Whether the last damage bypasses invulnerability, such as the void.
+    bypasses-invulnerability: bool,
+    /// The item ID in the main hand.
+    main-hand: option<string>,
+    /// The item ID in the off hand.
+    off-hand: option<string>,
   }
 
   /// A dead player that asked to come back: the body of `orewyn:player/respawn`. The
