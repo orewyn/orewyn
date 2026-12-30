@@ -18,18 +18,18 @@ mod check;
 mod commands;
 mod cookies;
 mod engine;
+mod items;
 mod parts;
 mod role;
-mod items;
 mod spawns;
 mod subscription;
 
 pub use crate::model::is_identifier;
 pub use blocks::BlockHook;
-pub use items::ItemClaim;
 pub use commands::{CodeCommand, declare};
 pub use commands::{CommandDecl, CommandSyntax};
 pub use engine::ENGINE_CONTRACTS;
+pub use items::ItemClaim;
 
 pub use parts::{
     CallLimits, ComponentDef, DatabaseRequest, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB, Permissions,

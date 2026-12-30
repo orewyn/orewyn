@@ -75,7 +75,11 @@ mod tests {
             ("", stick, "needs the permission"),
             (held, "stick = {}", "is not an item"),
             (held, "\"minecraft:stick\" = { ticks = 0 }", "needs 1 to"),
-            (held, "\"minecraft:stick\" = { eat = true }", "unknown field"),
+            (
+                held,
+                "\"minecraft:stick\" = { eat = true }",
+                "unknown field",
+            ),
         ];
         for (permission, items, why) in cases {
             let error = parse(permission, items).expect_err(items);

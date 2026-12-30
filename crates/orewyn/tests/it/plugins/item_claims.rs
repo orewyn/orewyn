@@ -55,9 +55,10 @@ async fn a_claimed_item_is_used_for_its_time_and_gives_only_what_its_plugin_give
     use_item(&mut ann, 4).await;
     hears(&mut ann, "claim minecraft:golden_apple Sour").await;
     ann.until(|p| p.own.at(36).is_none()).await;
-    ann.wait(500).await;
     let absorption = registry_id("attribute", "max_absorption");
-    let given = ann.attributes.get(&absorption);
-    assert!(given.is_none_or(Vec::is_empty), "{given:?}");
+    ann.stays(500, |p| {
+        p.attributes.get(&absorption).is_none_or(Vec::is_empty)
+    })
+    .await;
     instance.shutdown().await;
 }
