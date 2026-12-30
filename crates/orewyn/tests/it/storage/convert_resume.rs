@@ -162,7 +162,7 @@ fn kill_a_converter(job: &str, batches: usize, delay: Duration) {
         );
         seen += usize::from(line.contains("converted "));
     }
-    clock::sleep_blocking(delay);
+    clock::blocking::sleep(delay);
     child.kill().unwrap();
     child.wait().unwrap();
 }

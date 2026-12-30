@@ -1,6 +1,7 @@
 //! What players no longer get from the core: hunger, vanilla's recipes, unlocked recipes,
 //! statistics and vanilla's advancements.
 
+use crate::common::clock;
 use crate::common::clock::InGame;
 use std::time::Duration;
 
@@ -45,8 +46,8 @@ async fn never_fought(client: &mut TestClient, ms: u64, wrong: impl Fn(&Fought) 
 
 /// Whether the client is told in `time` that the cobblestone earned an advancement.
 async fn told_within(client: &mut TestClient, told: &mut Told, time: Duration) -> bool {
-    let end = tokio::time::Instant::now() + time;
-    while tokio::time::Instant::now() < end {
+    let end = clock::now() + time;
+    while clock::now() < end {
         let got = client.seen_in(Duration::from_millis(100)).await.unwrap();
         for seen in got {
             told.take(vec![seen]);

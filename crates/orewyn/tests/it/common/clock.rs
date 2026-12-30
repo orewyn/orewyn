@@ -6,8 +6,8 @@ use std::cell::{Cell, RefCell};
 use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime};
 
+pub use orewyn::clock::sleep;
 use orewyn::clock::{Clock, SystemClock};
-pub use orewyn::clock::{sleep, sleep_blocking};
 use orewyn::config::Config;
 use orewyn::instance::Instance;
 use orewyn::kernel::KernelStats;
@@ -28,6 +28,14 @@ const SPEED: u32 = 5;
 
 /// The least a wait lasts: what is sent in a tick still has to arrive.
 const LEAST: Duration = Duration::from_millis(100);
+
+/// The sleep that holds its thread, as a slow or hung process does, and for a thread that
+/// has no runtime.
+pub mod blocking {
+    pub fn sleep(duration: std::time::Duration) {
+        std::thread::sleep(duration);
+    }
+}
 
 /// The time of the test, from the clock that the instances read too.
 pub fn now() -> Instant {

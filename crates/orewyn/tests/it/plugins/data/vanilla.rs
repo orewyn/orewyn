@@ -125,7 +125,7 @@ async fn vanilla_opens_a_world_with_values_and_keeps_its_own_data() {
 
     let mut server = Vanilla::start(&java, save.path());
     server.reply("forceload add 0 0");
-    clock::sleep_blocking(Duration::from_secs(5));
+    clock::blocking::sleep(Duration::from_secs(5));
     let chest = server.reply("data get block 2 63 0");
     assert!(
         chest.contains("orewyn:data") && chest.contains("test:data/group"),
@@ -141,7 +141,7 @@ async fn vanilla_opens_a_world_with_values_and_keeps_its_own_data() {
     client.login("Ann", |_, _| {}).await.unwrap();
     client.configure(None).await.unwrap();
     client.join().await.unwrap();
-    clock::sleep_blocking(Duration::from_secs(2));
+    clock::blocking::sleep(Duration::from_secs(2));
     let pockets = server.reply("data get entity Ann Inventory");
     assert!(pockets.contains("orewyn:data"), "{pockets}");
     // A change makes vanilla write the chunk again.

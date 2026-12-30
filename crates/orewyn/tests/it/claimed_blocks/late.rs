@@ -32,7 +32,7 @@ struct Sleeper(Refused);
 impl Sleeper {
     fn sleep_and_set(&self, level: &Lent, at: u64) {
         #[allow(clippy::disallowed_methods, reason = "a slow plugin")]
-        clock::sleep_blocking(Duration::from_secs(1));
+        clock::blocking::sleep(Duration::from_secs(1));
         let set = level.with(|l| l.set(l.world(), at, 1, 3));
         self.0.lock().unwrap().push(set.is_err());
     }

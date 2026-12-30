@@ -80,7 +80,7 @@ fn kill_writers(format: RegionFormat) {
             line.clear();
             assert!(out.read_line(&mut line).unwrap() > 0);
         }
-        clock::sleep_blocking(Duration::from_millis(delay));
+        clock::blocking::sleep(Duration::from_millis(delay));
         child.kill().unwrap();
         child.wait().unwrap();
         let mut file = open(&path, false);

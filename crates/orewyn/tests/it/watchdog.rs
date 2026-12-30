@@ -43,7 +43,7 @@ impl PluginInstance for Broken {
         }
         match self.0 {
             // Longer than the test waits for the process to end.
-            Fail::Hang => clock::sleep_blocking(Duration::from_secs(3600)),
+            Fail::Hang => clock::blocking::sleep(Duration::from_secs(3600)),
             Fail::Panic => panic!("planted panic"),
         }
         Ok(TickOutput::default())

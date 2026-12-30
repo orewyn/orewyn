@@ -32,7 +32,7 @@ fn arenas(operators: Option<&str>) -> String {
     let started = clock::now();
     while TcpStream::connect(addr).is_err() {
         assert!(clock::since(started) < Duration::from_mins(1), "no port");
-        clock::sleep_blocking(Duration::from_millis(20));
+        clock::blocking::sleep(Duration::from_millis(20));
     }
     let environ = std::fs::read_to_string(format!("/proc/{}/environ", child.id())).unwrap();
     child.kill().unwrap();

@@ -119,7 +119,7 @@ fn killed_writer(path: &Path, delay: u64) -> u64 {
     let mut last = rounds.next().unwrap();
     // The pipe is read while the writer runs, so that it never waits for room.
     let killer = std::thread::spawn(move || {
-        clock::sleep_blocking(Duration::from_millis(delay));
+        clock::blocking::sleep(Duration::from_millis(delay));
         child.kill().unwrap();
         child.wait().unwrap();
     });

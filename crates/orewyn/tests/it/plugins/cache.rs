@@ -101,7 +101,7 @@ async fn a_file_that_appears_in_the_cache_is_not_a_compilation() {
                 }
                 let name = format!("{n}.wip-atomic-write-stats");
                 std::fs::write(compiled.join(name), b"stats").unwrap();
-                clock::sleep_blocking(Duration::from_micros(100));
+                clock::blocking::sleep(Duration::from_micros(100));
             }
         }
     });
