@@ -2,7 +2,7 @@
 //! ([ADR-0262](../../../../../docs/adr/ADR-0262-placed-entities-live-in-their-chunk.md)).
 //!
 //! What is placed takes the custom name of its item, and gives it back when it breaks. A stand
-//! also takes the `entity_data` of its item.
+//! also takes the `entity_data` of its item, and a painting its `painting/variant`.
 //!
 //! `ponytail:` frames and paintings do not take the `entity_data` of their item. Upgrade path:
 //! as for stands.
@@ -12,12 +12,13 @@ mod crystal;
 mod frame;
 mod geometry;
 mod id;
+mod painting;
 mod stand;
 mod survive;
 
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::ticks::TickRandom;
-use orewyn_shared::world::{PlacedBody, SavedPlaced, hanging_middle, hanging_rotation};
+use orewyn_shared::world::{PlacedBody, SavedPlaced, hanging_rotation};
 
 use crate::kernel::entity_acts::PLACE_HANGING;
 use crate::model::item::PaintingKind;
@@ -61,6 +62,8 @@ impl State {
         {
             return Ok(false);
         }
+        let held = self.held_in(player, used.hand, hotbar);
+        let named = held.and_then(|s| s.painting_variant());
         let world = self.members.get(&player).ok_or("the player is nowhere")?;
         let chunks = self.chunks.get(world).ok_or("this world has no blocks")?;
         let [x, y, z] = used.block.map(i32::cast_unsigned);
@@ -78,7 +81,9 @@ impl State {
         let planned = match short {
             "armor_stand" => self.plan_stand(player, used, &mut random)?,
             "end_crystal" => self.plan_crystal(player, used.block, &mut random)?,
-            "painting" => self.plan_painting(chunks, used.block, face, &mut random)?,
+            "painting" => {
+                self.plan_painting(chunks, named.as_deref(), used.block, face, &mut random)?
+            }
             _ => self.plan_frame(chunks, used.block, face, glowing, &mut random),
         };
         // An error resends the inventory, in which the client may have taken one.
@@ -140,53 +145,10 @@ impl State {
         }
         Ok(())
     }
-
-    fn plan_painting(
-        &self,
-        chunks: &WorldChunks,
-        clicked: Pos,
-        face: u8,
-        random: &mut TickRandom,
-    ) -> Result<Option<Planned>, String> {
-        if face < 2 {
-            return Err("a painting hangs on a wall".to_owned());
-        }
-        let block = geometry::step(clicked, face, 1);
-        let kinds = &self.player_settings.items.paintings;
-        let others = taken(chunks, kinds, block, face, true);
-        let fits: Vec<&PaintingKind> = kinds
-            .iter()
-            .filter(|k| {
-                let cells = geometry::cells(block, face, [k.width, k.height]);
-                geometry::holds(chunks, &cells, face) && !cells.iter().any(|c| others.contains(c))
-            })
-            .collect();
-        let area = |k: &PaintingKind| u16::from(k.width) * u16::from(k.height);
-        let Some(largest) = fits.iter().map(|k| area(k)).max() else {
-            return Ok(None);
-        };
-        let best: Vec<_> = fits.into_iter().filter(|k| area(k) == largest).collect();
-        let count = u32::try_from(best.len()).unwrap_or(u32::MAX);
-        let pick = usize::try_from(random.next_below(count)).unwrap_or_default();
-        Ok(best.get(pick).map(|kind| {
-            let body = PlacedBody::Painting {
-                block: block.into(),
-                facing: face,
-                variant: kind.name.to_string(),
-            };
-            let size = [kind.width, kind.height];
-            let at = hanging_middle(block.into(), face, size);
-            let cells = geometry::cells(block, face, size);
-            hanging(body, cells, at.into(), face, "painting", random)
-        }))
-    }
 }
 
 /// The blocks near `block` that no new hanging entity of this face can take: those of the
 /// ones that face the same way, and for a painting those of every painting.
-///
-/// `ponytail:` a painting of a variant that the data does not list takes one block. Upgrade
-/// path: the sizes of every variant.
 fn taken(
     chunks: &WorldChunks,
     kinds: &[PaintingKind],

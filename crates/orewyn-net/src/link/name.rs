@@ -80,6 +80,13 @@ pub(crate) fn dns_name(name: &InstanceName, role: Role) -> String {
     format!("{name}.{}.{SUFFIX}", role.as_str())
 }
 
+/// The serial number of `cert`, by which a revocation list names it.
+pub(crate) fn serial_of(cert: &CertificateDer<'_>) -> Result<Vec<u8>, LinkError> {
+    let (_, parsed) = x509_parser::parse_x509_certificate(cert)
+        .map_err(|e| LinkError::PeerRefused(format!("unreadable certificate: {e}")))?;
+    Ok(parsed.tbs_certificate.serial.to_bytes_be())
+}
+
 fn parse_dns_name(dns: &str) -> Option<(InstanceName, Role)> {
     let mut labels = dns.split('.');
     let (name, role, suffix) = (labels.next()?, labels.next()?, labels.next()?);
@@ -98,6 +105,7 @@ pub struct Peer {
     /// The instance role.
     pub role: Role,
     pub(crate) certificate: CertificateDer<'static>,
+    pub(crate) serial: Vec<u8>,
 }
 
 impl Peer {
@@ -116,6 +124,7 @@ impl Peer {
         Ok(Self {
             name,
             role,
+            serial: serial_of(cert)?,
             certificate: cert.clone().into_owned(),
         })
     }

@@ -198,6 +198,8 @@ pub struct PaintingKind {
     pub width: u8,
     /// In blocks.
     pub height: u8,
+    /// Whether an item that names no variant can hang it.
+    pub placeable: bool,
 }
 
 /// Everything the instance knows about items.
@@ -209,7 +211,7 @@ pub struct ItemData {
     pub recipes: Recipes,
     /// Where plugins change the recipes; `None` where they cannot.
     pub edits: Option<Arc<dyn RecipeEdits>>,
-    /// The painting variants that a placed painting can have, in name order.
+    /// Every painting variant, in name order.
     pub paintings: Vec<PaintingKind>,
     /// How block entities keep items; `None` where no storage does.
     pub format: Option<Arc<dyn ContainerFormat>>,
