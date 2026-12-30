@@ -71,9 +71,7 @@ impl WorldTicks {
 impl WorldChunks {
     /// The ticks of a world whose states `self.providers` answers for.
     pub(crate) fn find_random_states(&mut self) {
-        let states = self
-            .registry()
-            .map_or(0, orewyn_shared::world::BlockRegistry::state_count);
+        let states = self.registry().map_or(0, BlockRegistry::state_count);
         let randomly: Vec<bool> = (0..states)
             .map(|s| {
                 let s = u32::try_from(s).unwrap_or(u32::MAX);

@@ -113,12 +113,13 @@ impl TickQueue {
         at: i64,
         priority: TickPriority,
     ) -> bool {
-        let chunk = ChunkPos::of_block(due.pos[0], due.pos[2]);
+        let Due { pos, name } = due;
+        let chunk = ChunkPos::of_block(pos[0], pos[2]);
         let Some(queue) = self.chunks.get_mut(&chunk) else {
             return false;
         };
         let before = queue.first_at();
-        let added = queue.add(due.pos, due.name.as_ref(), (at, priority, self.next));
+        let added = queue.add(pos, name.as_ref(), (at, priority, self.next));
         if added {
             self.next += 1;
             let after = queue.first_at();

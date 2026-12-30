@@ -97,3 +97,44 @@ fn saved_ticks_keep_their_delay_and_order() {
     assert_eq!(xs(&later.collect(100, MAX_PER_TICK, &all())), [3]);
     assert_eq!(xs(&later.collect(120, MAX_PER_TICK, &all())), [2, 1, 9]);
 }
+
+/// A waiting tick keeps its place as a few numbers: it comes back where it was, also west and
+/// north of the origin and below it.
+#[test]
+fn a_tick_comes_back_where_it_was() {
+    let chunk = ChunkPos { x: -2, z: -1 };
+    let mut q = TickQueue::default();
+    q.open(chunk, &[], 0);
+    for pos in [[-32, -64, -16], [-17, 319, -1]] {
+        let due = Due {
+            pos,
+            name: "minecraft:water",
+        };
+        assert!(q.schedule(due, 1, TickPriority::Normal));
+        assert!(q.has(pos, "minecraft:water") && !q.has(pos, "minecraft:lava"));
+    }
+    let saved = q.saved(chunk, 0).unwrap_or_default();
+    let at: Vec<Pos> = saved.iter().map(|t| [t.pos.x, t.pos.y, t.pos.z]).collect();
+    assert_eq!(at, [[-32, -64, -16], [-17, 319, -1]]);
+    let taken = q.collect(1, MAX_PER_TICK, &[chunk].into());
+    let at: Vec<Pos> = taken.due.iter().map(|d| d.pos).collect();
+    assert_eq!(at, [[-32, -64, -16], [-17, 319, -1]]);
+}
+
+/// The chunks are kept by when their first tick is due, also after an earlier tick arrives,
+/// after some of a chunk's ticks ran and when a chunk opens again.
+#[test]
+fn a_chunk_is_looked_at_when_its_first_tick_is_due() {
+    let mut q = open();
+    q.schedule(due(1), 9, TickPriority::Normal);
+    q.schedule(due(2), 3, TickPriority::Normal);
+    q.schedule(due(16), 5, TickPriority::Normal);
+    let first = |q: &TickQueue| q.first.iter().map(|&(at, c)| (at, c.x)).collect::<Vec<_>>();
+    assert_eq!(first(&q), [(3, 0), (5, 1)]);
+    assert_eq!(xs(&q.collect(3, MAX_PER_TICK, &all())), [2]);
+    assert_eq!(first(&q), [(5, 1), (9, 0)]);
+    q.open(THERE, &[], 4);
+    assert_eq!(first(&q), [(9, 0)]);
+    assert_eq!(xs(&q.collect(9, MAX_PER_TICK, &all())), [1]);
+    assert!(first(&q).is_empty());
+}

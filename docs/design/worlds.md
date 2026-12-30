@@ -114,7 +114,7 @@ What happens near a listener of a plugin reaches it through `host:vibrations/lis
 
 Each tick, in the chunks within the simulation distance of a player, the kernel runs the scheduled block ticks that are due, then random ticks. A test can freeze both and run one tick at a time.
 
-- Scheduled ticks run in vanilla's order: due tick, priority, order added. One tick waits for each position and block, and a tick whose block is gone is dropped. They are saved in chunk data, and those of a vanilla save run in Orewyn.
+- Scheduled ticks run in vanilla's order: due tick, priority, order added. One tick waits for each position and block, and a tick whose block is gone is dropped. They are saved in chunk data, and those of a vanilla save run in Orewyn. A waiting tick is a few numbers, and a tick of the world looks only at the chunks whose first tick is due ([ADR-3388](../adr/ADR-3388-a-waiting-tick-is-a-few-numbers.md)).
 - Fluid ticks run after block ticks, from their own queue. A tick or a use of an item can set blocks, ask for more ticks, let blocks fall and offer changes that plugins cancel ([ADR-0209](../adr/ADR-0209-block-events-and-fluid-ticks.md)).
 - Random ticks pick `random_tick_speed` positions ([game rules](world-rules.md#game-rules)) in each chunk section that has a block that ticks randomly, from a seed of the world, the chunk and the tick.
 - Each chunk counts those blocks in each of its sections, and each block change keeps the count, so that a tick reads no palette. The chunks that tick are kept until a player goes to another chunk, the simulation distance changes or a ticket comes or goes ([ADR-0118](../adr/ADR-0118-ticks-cost-what-changed.md)).

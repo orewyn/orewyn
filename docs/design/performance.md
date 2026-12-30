@@ -700,6 +700,18 @@ Measured on the same 4-core machine, release build, seed 1, with `cargo test --r
 
 The demand passes what 4 cores make between 4 and 8 players who all fly: the packet and byte counts stop growing with the players at 16, and the tick is over its 50 ms at the 99th percentile. The median tick grows faster than linearly in that range (exponent 2.7). These figures are from before [ADR-0550](../adr/ADR-0550-chunks-are-made-beside-the-ticks.md): since then no tick waits for a chunk. The scenario has not been measured again.
 
+## Scheduled ticks
+
+`cargo bench -p orewyn --bench ticks` (after `cargo xtask extract-data`) has two loads: 16 water sources that are poured and taken away every 80 ticks, and clocks of two observers. The numbers are allocations above an idle tick, for each source or clock and tick. Measured on 4 shared cores, release build without link-time optimisation, before and after [ADR-3388](../adr/ADR-3388-a-waiting-tick-is-a-few-numbers.md):
+
+| Load | Before | After |
+|---|---|---|
+| 16 water sources | 144 allocations, 9,233 bytes | 16 allocations, 2,211 bytes |
+| 256 clocks | 3.26 allocations, 303 bytes | 0.42 allocations, 149 bytes |
+| 1,024 clocks | 3.17 allocations, 289 bytes | 0.34 allocations, 135 bytes |
+
+The water flood also gained from a path search that keeps its cells as bits, not as lists.
+
 ## Crops that a plugin grows
 
 [ADR-0561](../adr/ADR-0561-plugins-give-blocks-their-behaviour.md) gives a claimed block's random ticks to its plugin in one call for each world and tick. Measured on 2026-12-26 on the real kernel with a release build (4 cores of a 2.3 GHz Xeon, without link-time optimisation), with 9,999 wheat on farmland in the simulation distance of one player, as the median time of the whole block step of the kernel (scheduled, random and weather ticks of all chunks), with the test plugin `test:crops` claiming the wheat and, for the native figures, claiming nothing.

@@ -2,7 +2,7 @@
 //! fluid by its place in the chunk's list of names.
 
 use std::cmp::Reverse;
-use std::collections::{BinaryHeap, HashSet};
+use std::collections::{BTreeSet, BinaryHeap};
 use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::Pos;
@@ -39,7 +39,7 @@ impl Tick {
 }
 
 /// What a waiting tick is known by: where it is in the chunk, and its name.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 struct Spot {
     y: i32,
     /// The place in [`ChunkQueue::names`].
@@ -65,7 +65,7 @@ impl Spot {
 pub(super) struct ChunkQueue {
     ticks: BinaryHeap<Reverse<Tick>>,
     /// One tick waits for each position and name at most.
-    waiting: HashSet<Spot>,
+    waiting: BTreeSet<Spot>,
     /// The names that ticks of this chunk have had, each once.
     names: Vec<Arc<str>>,
 }
@@ -133,7 +133,6 @@ impl ChunkQueue {
         self.waiting.remove(&tick.spot());
         if self.ticks.is_empty() {
             self.ticks.shrink_to(KEPT);
-            self.waiting.shrink_to(KEPT);
         }
         let name = Arc::clone(self.names.get(usize::from(tick.name))?);
         Some(Due {

@@ -2,6 +2,8 @@
 //! says, and what its ticks cost. The plugin is native, so that the numbers are the cost of the
 //! kernel and not of WebAssembly.
 
+#![expect(clippy::cast_precision_loss, reason = "counts far below 2^52")]
+
 mod world;
 
 use std::alloc::System;
