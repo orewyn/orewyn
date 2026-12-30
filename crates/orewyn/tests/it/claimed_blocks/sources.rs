@@ -12,15 +12,13 @@ use orewyn::tools::testclient::{Effected, TestClient};
 use crate::common::building::{joined, registry_id, start_plugins, world};
 use crate::common::plugins::stage;
 
-/// An instance in which the plugin claims both blocks and `vanilla:crafting` is off.
+/// An instance in which the plugin claims both blocks.
 async fn start() -> (Instance, TestClient) {
     let manifest = "id = \"test:stations\"\nversion = \"1.0.0\"\n\
          [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:log/write\", \"host:recipes/read\"]\n\
          [blocks]\n\"minecraft:beacon\" = [\"beacon\"]\n\"minecraft:conduit\" = [\"conduit\"]\n";
     let dir = stage(&[("orewyn_test_stations", &[manifest.to_owned()])]);
-    let extra = world("survival", 0.5, None)
-        + "lighting = \"vanilla:lighting\"\n\
-           [plugins.\"vanilla:crafting\"]\nenabled = false\n";
+    let extra = world("survival", 0.5, None) + "lighting = \"vanilla:lighting\"\n";
     let instance = start_plugins(&dir, &extra).await;
     let ann = joined(&instance, "Ann").await;
     (instance, ann)

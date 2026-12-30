@@ -47,8 +47,7 @@ async fn put_from(ann: &mut Player, from: i16) {
 
 #[tokio::test]
 async fn a_claimed_grindstone_makes_and_pays_what_its_plugin_says() {
-    let off = "[plugins.\"vanilla:crafting\"]\nenabled = false\n";
-    let (_dir, instance, mut ann) = at_a_grindstone(&["iron_sword"], off).await;
+    let (_dir, instance, mut ann) = at_a_grindstone(&["iron_sword"], "").await;
     put_from(&mut ann, 31).await;
     ann.until_shows(&[(2, some("emerald", 1))]).await;
     let window = ann.window();

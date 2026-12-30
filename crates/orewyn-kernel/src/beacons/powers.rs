@@ -1,6 +1,6 @@
-//! Which powers a pyramid of a height allows, and what a beacon gives with them.
+//! Which powers a pyramid of a height allows.
 
-use crate::model::{Effect, EffectInstance};
+use crate::model::Effect;
 
 /// The powers by the layers that they need: `POWERS[n]` needs `n + 1`.
 const POWERS: [&[Effect]; 4] = [
@@ -28,29 +28,6 @@ pub(crate) fn allowed(primary: Option<Effect>, secondary: Option<Effect>, levels
         && (second == 0 || second == 4 || secondary == primary)
 }
 
-/// The effects that a beacon with a pyramid of `levels` layers gives each time.
-pub(super) fn effects(
-    levels: u8,
-    primary: Option<Effect>,
-    secondary: Option<Effect>,
-) -> Vec<EffectInstance> {
-    let Some(first) = primary.filter(|_| levels > 0) else {
-        return Vec::new();
-    };
-    let duration = (9 + i32::from(levels) * 2) * 20;
-    let give = |effect, amplifier| EffectInstance {
-        ambient: true,
-        ..EffectInstance::new(effect, amplifier, duration)
-    };
-    let full = levels >= 4;
-    let doubled = full && secondary == primary;
-    let mut out = vec![give(first, u8::from(doubled))];
-    if let Some(second) = secondary.filter(|_| full && !doubled) {
-        out.push(give(second, 0));
-    }
-    out
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -68,17 +45,5 @@ mod tests {
         assert!(allowed(speed, speed, 4));
         assert!(!allowed(speed, strength, 4));
         assert!(!allowed(Some(Effect::Poison), None, 4));
-    }
-
-    #[test]
-    fn a_full_pyramid_doubles_the_first_power_or_adds_the_second() {
-        let speed = Some(Effect::Speed);
-        let doubled = effects(4, speed, speed);
-        assert_eq!(doubled.len(), 1);
-        assert_eq!((doubled[0].amplifier, doubled[0].duration), (1, 340));
-        let both = effects(4, speed, Some(Effect::Regeneration));
-        assert_eq!(both.iter().map(|e| e.amplifier).collect::<Vec<_>>(), [0, 0]);
-        assert_eq!(effects(1, speed, None)[0].duration, 220);
-        assert!(effects(0, speed, None).is_empty());
     }
 }

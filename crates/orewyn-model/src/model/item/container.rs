@@ -27,7 +27,6 @@ pub trait ContainerFormat:
     + super::ShoulderFormat
     + super::SpawnerFormat
     + crate::model::GatewayFormat
-    + super::AnvilFormat
     + crate::model::AppearanceFormat
     + crate::model::DisplayFormat
     + crate::model::JigsawBlockFormat

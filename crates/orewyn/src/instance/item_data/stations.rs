@@ -1,43 +1,17 @@
 //! What the grindstone and the loom take from the data.
 
 use std::collections::BTreeMap;
-use std::path::Path;
 use std::sync::Arc;
 
 use crate::model::item::{Ingredient, ItemTable, Recipes, StationFiles};
 use crate::storage::anvil::crafting::{Grind, Loom};
-use anyhow::Context as _;
 use serde_json::Value;
 
+use super::Tags;
 use super::items::BannerPatterns;
-use super::{Tags, json};
 
-pub(super) fn read(
-    version: &Path,
-    banner_patterns: BannerPatterns,
-) -> anyhow::Result<StationFiles> {
-    let dir = version.join("data/minecraft/enchantment");
-    let mut enchantments = BTreeMap::new();
-    let files = std::fs::read_dir(&dir).with_context(|| format!("reading {}", dir.display()))?;
-    for file in files {
-        let path = file?.path();
-        let cost = json(&path)?;
-        let number = |key: &str| {
-            let value = cost.get("min_cost").and_then(|c| c.get(key));
-            let value = value
-                .and_then(Value::as_i64)
-                .and_then(|v| i32::try_from(v).ok());
-            value.with_context(|| format!("{}: no min_cost.{key}", path.display()))
-        };
-        let name = path.file_stem().and_then(|n| n.to_str());
-        let name = name.context("an enchantment file has no name")?;
-        let entry = (number("base")?, number("per_level_above_first")?);
-        enchantments.insert(format!("minecraft:{name}"), entry);
-    }
-    Ok(StationFiles {
-        enchantments,
-        banner_patterns,
-    })
+pub(super) fn read(banner_patterns: BannerPatterns) -> StationFiles {
+    StationFiles { banner_patterns }
 }
 
 /// Puts both stations into `recipes`.
@@ -47,10 +21,7 @@ pub(super) fn load(
     tags: &orewyn_datapack::Tags,
     recipes: &mut Recipes,
 ) -> anyhow::Result<()> {
-    recipes.grinding = Some(Arc::new(Grind {
-        book: items.get("minecraft:book").map(Arc::clone),
-        costs: files.enchantments.clone(),
-    }));
+    recipes.grinding = Some(Arc::new(Grind));
     recipes.weaving = Some(Arc::new(loom(files, items, tags)?));
     Ok(())
 }

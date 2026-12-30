@@ -138,12 +138,6 @@ mod vibrations;
 mod virtual_screens;
 mod weather;
 mod world_events;
-/// The rules of the anvil, for the test that compares them with vanilla's answers
-/// through the item data of the instance.
-#[doc(hidden)]
-pub mod anvil {
-    pub use super::inventory::anvil::rules::{Inputs, forge};
-}
 mod world_settings;
 mod world_values;
 mod worlds;

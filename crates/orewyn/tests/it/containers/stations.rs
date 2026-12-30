@@ -1,7 +1,6 @@
 //! The stations, the special recipes and the campfire: what a client sees at each
 //! (milestone 0.2.2).
 
-mod grindstone;
 mod unclaimed;
 
 use crate::common;

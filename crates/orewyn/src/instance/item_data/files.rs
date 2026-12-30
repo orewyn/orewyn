@@ -14,7 +14,7 @@ pub(super) fn read(version: &Path, ids: &BTreeMap<String, i32>) -> anyhow::Resul
         items,
         instruments: instruments::read(version)?,
         paintings: paintings::read(version)?,
-        stations: stations::read(version, banner_patterns)?,
+        stations: stations::read(banner_patterns),
         trades: trades::read(version)?,
     })
 }
