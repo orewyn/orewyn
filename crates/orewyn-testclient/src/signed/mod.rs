@@ -28,6 +28,8 @@ pub enum ChatKind {
     Disguised,
     /// A `system_chat` in the chat.
     System,
+    /// A `delete_chat` of a line that was verified: the line is that one.
+    Deleted,
 }
 
 /// One line that the client was shown in its chat.
@@ -65,6 +67,8 @@ pub(crate) struct ChatState {
     /// The IDs of the chat type registry.
     pub(crate) chat_types: Vec<String>,
     received: Vec<ChatReceived>,
+    /// The verified lines by their signature, for `delete_chat`.
+    lines: Vec<(crate::net::auth::chat::Signature, ChatReceived)>,
     /// The client sends no `chat_ack` of its own.
     silent: bool,
     salt: i64,
