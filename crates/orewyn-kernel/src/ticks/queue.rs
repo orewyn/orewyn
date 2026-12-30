@@ -6,46 +6,25 @@
 
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
+use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::ticks::{SavedTick, TickPriority};
 use orewyn_shared::world::{BlockPos, ChunkPos};
 
+mod chunk;
+
+use chunk::ChunkQueue;
+
 /// Vanilla's limit on the ticks of one kind that one world runs in one tick.
 pub(crate) const MAX_PER_TICK: usize = 65_536;
 
-/// When a tick is due, its priority, and the order added.
-type Key = (i64, TickPriority, i64);
-
-/// A tick that is due.
+/// A tick to schedule, or one that is due.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Due {
+pub(crate) struct Due<N = Arc<str>> {
     pub pos: Pos,
     /// The block or fluid that asked for it.
-    pub name: String,
-}
-
-#[derive(Debug, Default)]
-struct ChunkQueue {
-    ticks: BTreeMap<Key, Due>,
-    /// One tick waits for each position and name at most.
-    waiting: BTreeSet<(Pos, String)>,
-}
-
-impl ChunkQueue {
-    fn add(&mut self, key: Key, due: Due) -> bool {
-        let new = self.waiting.insert((due.pos, due.name.clone()));
-        if new {
-            self.ticks.insert(key, due);
-        }
-        new
-    }
-
-    /// The order of the first tick among chunks, if it is due at `now`.
-    fn head(&self, now: i64) -> Option<(TickPriority, i64)> {
-        let (&(at, priority, order), _) = self.ticks.first_key_value()?;
-        (at <= now).then_some((priority, order))
-    }
+    pub name: N,
 }
 
 /// The scheduled ticks of the open chunks of a world.
@@ -56,38 +35,35 @@ pub(crate) struct TickQueue {
     next: i64,
     /// The chunks whose ticks changed since [`TickQueue::take_changed`].
     changed: BTreeSet<ChunkPos>,
-    /// The chunks that have ticks waiting, so that a tick looks at no other.
-    busy: BTreeSet<ChunkPos>,
+    /// The chunks that have ticks waiting, by when their first one is due, so that a tick
+    /// looks at no other.
+    first: BTreeSet<(i64, ChunkPos)>,
 }
 
 impl TickQueue {
     /// Takes over the ticks of a chunk that reached `full` at `now`. They run before ticks of
     /// the same priority that are added later, in the order that chunk data lists them.
     pub(crate) fn open(&mut self, chunk: ChunkPos, saved: &[SavedTick], now: i64) {
+        self.close(chunk);
         let mut queue = ChunkQueue::default();
         let count = i64::try_from(saved.len()).unwrap_or(i64::MAX);
         for (order, tick) in (-count..).zip(saved) {
             let BlockPos { x, y, z } = tick.pos;
-            let due = Due {
-                pos: [x, y, z],
-                name: tick.name.clone(),
-            };
             let at = now.saturating_add(i64::from(tick.delay));
-            queue.add((at, tick.priority, order), due);
+            queue.add([x, y, z], &tick.name, (at, tick.priority, order));
         }
-        if queue.ticks.is_empty() {
-            self.busy.remove(&chunk);
-        } else {
-            self.busy.insert(chunk);
+        if let Some(at) = queue.first_at() {
+            self.first.insert((at, chunk));
         }
         self.chunks.insert(chunk, queue);
-        self.changed.insert(chunk);
     }
 
     /// Drops the ticks of a chunk that leaves memory.
     pub(crate) fn close(&mut self, chunk: ChunkPos) {
-        self.chunks.remove(&chunk);
-        self.busy.remove(&chunk);
+        let queue = self.chunks.remove(&chunk);
+        if let Some(at) = queue.and_then(|q| q.first_at()) {
+            self.first.remove(&(at, chunk));
+        }
         self.changed.insert(chunk);
     }
 
@@ -101,62 +77,68 @@ impl TickQueue {
         self.chunks.keys().copied()
     }
 
-    /// The ticks of a chunk that wait: where, when due, the priority and the order added.
+    /// The ticks of a chunk that wait, in no order: where, when due, the priority and the
+    /// order added.
     pub(crate) fn waiting(
         &self,
         chunk: ChunkPos,
     ) -> impl Iterator<Item = (Pos, i64, TickPriority, i64)> {
         let queue = self.chunks.get(&chunk).into_iter();
-        queue.flat_map(|q| {
-            q.ticks
-                .iter()
-                .map(|(&(at, priority, order), due)| (due.pos, at, priority, order))
-        })
+        queue.flat_map(move |q| q.waiting(chunk))
     }
 
     /// Whether a chunk has ticks that wait.
     pub(crate) fn waits(&self, chunk: ChunkPos) -> bool {
-        self.chunks.get(&chunk).is_some_and(|q| !q.ticks.is_empty())
+        self.chunks
+            .get(&chunk)
+            .is_some_and(|q| q.first_at().is_some())
     }
 
     /// The ticks of an open chunk as chunk data holds them, in the order that they would run.
     pub(crate) fn saved(&self, chunk: ChunkPos, now: i64) -> Option<Vec<SavedTick>> {
-        let queue = self.chunks.get(&chunk)?;
-        let saved = queue.ticks.iter().map(|(&(at, priority, _), due)| {
-            let [x, y, z] = due.pos;
-            let delay = at.saturating_sub(now);
-            SavedTick {
-                pos: BlockPos { x, y, z },
-                name: due.name.clone(),
-                delay: i32::try_from(delay).unwrap_or(if delay < 0 { i32::MIN } else { i32::MAX }),
-                priority,
-            }
-        });
-        Some(saved.collect())
+        Some(self.chunks.get(&chunk)?.saved(chunk, now))
     }
 
     /// Whether a tick for the position and name waits.
     pub(crate) fn has(&self, pos: Pos, name: &str) -> bool {
         let chunk = ChunkPos::of_block(pos[0], pos[2]);
-        self.chunks
-            .get(&chunk)
-            .is_some_and(|q| q.waiting.contains(&(pos, name.to_owned())))
+        self.chunks.get(&chunk).is_some_and(|q| q.has(pos, name))
     }
 
     /// Schedules a tick at `at`. Returns false, and adds nothing, when the chunk is not open or
     /// a tick for the position and name already waits.
-    pub(crate) fn schedule(&mut self, due: Due, at: i64, priority: TickPriority) -> bool {
+    pub(crate) fn schedule<N: AsRef<str>>(
+        &mut self,
+        due: Due<N>,
+        at: i64,
+        priority: TickPriority,
+    ) -> bool {
         let chunk = ChunkPos::of_block(due.pos[0], due.pos[2]);
         let Some(queue) = self.chunks.get_mut(&chunk) else {
             return false;
         };
-        let added = queue.add((at, priority, self.next), due);
-        self.next += i64::from(added);
+        let before = queue.first_at();
+        let added = queue.add(due.pos, due.name.as_ref(), (at, priority, self.next));
         if added {
+            self.next += 1;
+            let after = queue.first_at();
+            self.moved(chunk, before, after);
             self.changed.insert(chunk);
-            self.busy.insert(chunk);
         }
         added
+    }
+
+    /// Keeps `first` right after the first tick of a chunk may have changed.
+    fn moved(&mut self, chunk: ChunkPos, before: Option<i64>, after: Option<i64>) {
+        if before == after {
+            return;
+        }
+        if let Some(at) = before {
+            self.first.remove(&(at, chunk));
+        }
+        if let Some(at) = after {
+            self.first.insert((at, chunk));
+        }
     }
 
     /// Takes the ticks of the `active` chunks that are due at `now`, at most `limit`, in the
@@ -168,11 +150,11 @@ impl TickQueue {
         limit: usize,
         active: &BTreeSet<ChunkPos>,
     ) -> Collected {
-        let mut heads: BinaryHeap<Reverse<((TickPriority, i64), ChunkPos)>> = self
-            .busy
+        let due = self.first.iter().take_while(|&&(at, _)| at <= now);
+        let due: Vec<(i64, ChunkPos)> = due.filter(|(_, c)| active.contains(c)).copied().collect();
+        let mut heads: BinaryHeap<Reverse<((TickPriority, i64), ChunkPos)>> = due
             .iter()
-            .filter(|c| active.contains(c))
-            .filter_map(|&c| Some(Reverse((self.chunks.get(&c)?.head(now)?, c))))
+            .filter_map(|&(_, c)| Some(Reverse((self.chunks.get(&c)?.head(now)?, c))))
             .collect();
         let mut out = Collected::default();
         while out.due.len() < limit {
@@ -182,20 +164,20 @@ impl TickQueue {
             let Some(queue) = self.chunks.get_mut(&chunk) else {
                 continue;
             };
-            let Some((_, due)) = queue.ticks.pop_first() else {
+            let Some(taken) = queue.pop(chunk) else {
                 continue;
             };
-            queue.waiting.remove(&(due.pos, due.name.clone()));
-            if queue.ticks.is_empty() {
-                self.busy.remove(&chunk);
-            }
             if let Some(head) = queue.head(now) {
                 heads.push(Reverse((head, chunk)));
             }
             out.chunks.insert(chunk);
-            out.due.push(due);
+            out.due.push(taken);
         }
         out.left = !heads.is_empty();
+        for (at, chunk) in due {
+            let after = self.chunks.get(&chunk).and_then(ChunkQueue::first_at);
+            self.moved(chunk, Some(at), after);
+        }
         self.changed.extend(&out.chunks);
         out
     }

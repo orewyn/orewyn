@@ -179,7 +179,7 @@ impl Reactor<'_> {
                 continue;
             };
             if queue == Queue::Blocks
-                && chunks.registry().and_then(|r| r.block_name(state)) == Some(name.as_str())
+                && chunks.registry().and_then(|r| r.block_name(state)) == Some(&*name)
                 && self
                     .editor
                     .chunks
@@ -198,7 +198,7 @@ impl Reactor<'_> {
                 Queue::Blocks => chunks.registry().and_then(|r| r.block_name(state)),
                 Queue::Fluids => provider.fluid_of(state),
             };
-            if there != Some(name.as_str()) {
+            if there != Some(&*name) {
                 continue;
             }
             if queue == Queue::Blocks && provider.live().is_some_and(|l| l.acts(state)) {

@@ -1,12 +1,18 @@
 //! What a world's chunks keep for ticks: the queues, and which states random ticks reach.
 
-use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 use orewyn_shared::world::ticks::{ChunkTicks, TickPriority};
+use orewyn_shared::world::{BlockRegistry, ChunkPos};
 
 use super::active::KeptActive;
 use super::queue::{Due, TickQueue};
 use crate::kernel::chunks::WorldChunks;
+
+/// The name of the block with `index` in the block registry.
+fn block_at_index(registry: &BlockRegistry, index: u32) -> Option<&str> {
+    let name = registry.block_names().get(usize::try_from(index).ok()?)?;
+    Some(name.as_str())
+}
 
 /// The states that random ticks reach, natively or by a claim.
 #[derive(Debug, Clone, Copy)]
@@ -111,48 +117,49 @@ impl WorldChunks {
 
     /// Schedules a tick of the block that is at `pos`, `delay` ticks from now.
     pub(crate) fn schedule_tick(&mut self, pos: Pos, delay: u32, priority: TickPriority) {
-        let Some(name) = self
-            .state(pos)
-            .and_then(|s| self.registry()?.block_name(s))
-            .map(str::to_owned)
-        else {
+        let (Some(state), Some(registry)) = (self.state(pos), self.registry_arc()) else {
             return;
         };
-        self.schedule_tick_of(pos, name, delay, priority);
+        if let Some(name) = registry.block_name(state) {
+            self.schedule_named(pos, name, delay, priority);
+        }
     }
 
-    /// The name of the block with `index` in the block registry.
-    pub(crate) fn block_name_at_index(&self, index: u32) -> Option<String> {
-        let names = self.registry()?.block_names();
-        names.get(usize::try_from(index).ok()?).cloned()
-    }
-
-    /// Schedules a tick of the block `name` at `pos`, whether or not it is there yet.
+    /// Schedules a tick of the block with `index` in the block registry at `pos`, whether or
+    /// not it is there yet. Returns false when there is no such block.
     pub(crate) fn schedule_tick_of(
         &mut self,
         pos: Pos,
-        name: String,
+        index: u32,
         delay: u32,
         priority: TickPriority,
-    ) {
+    ) -> bool {
+        let Some(registry) = self.registry_arc() else {
+            return false;
+        };
+        let name = block_at_index(&registry, index);
+        if let Some(name) = name {
+            self.schedule_named(pos, name, delay, priority);
+        }
+        name.is_some()
+    }
+
+    fn schedule_named(&mut self, pos: Pos, name: &str, delay: u32, priority: TickPriority) {
         let at = self.now().saturating_add(i64::from(delay));
         if self.ticks.blocks.schedule(Due { pos, name }, at, priority) {
             self.touch(ChunkPos::of_block(pos[0], pos[2]));
         }
     }
 
-    /// Whether a tick of the block `name` at `pos` waits.
-    pub(crate) fn has_tick_of(&self, pos: Pos, name: &str) -> bool {
-        self.ticks.blocks.has(pos, name)
+    /// Whether a tick of the block with `index` in the block registry at `pos` waits.
+    pub(crate) fn has_tick_of(&self, pos: Pos, index: u32) -> bool {
+        let name = self.registry().and_then(|r| block_at_index(r, index));
+        name.is_some_and(|name| self.ticks.blocks.has(pos, name))
     }
 
     /// Schedules a tick of the fluid that is at `pos`, `delay` ticks from now.
     pub(crate) fn schedule_fluid_tick(&mut self, pos: Pos, delay: u32, priority: TickPriority) {
-        let Some(name) = self
-            .state(pos)
-            .and_then(|s| self.behaviour(s)?.fluid_of(s))
-            .map(str::to_owned)
-        else {
+        let Some(name) = self.state(pos).and_then(|s| self.behaviour(s)?.fluid_of(s)) else {
             return;
         };
         let at = self.now().saturating_add(i64::from(delay));

@@ -6,7 +6,7 @@ const THERE: ChunkPos = ChunkPos { x: 1, z: 0 };
 fn due(x: i32) -> Due {
     Due {
         pos: [x, 0, 0],
-        name: "minecraft:stone".to_owned(),
+        name: "minecraft:stone".into(),
     }
 }
 
@@ -49,7 +49,7 @@ fn a_position_and_name_waits_once() {
     assert!(q.schedule(due(1), 5, TickPriority::Normal));
     assert!(!q.schedule(due(1), 1, TickPriority::High));
     let other = Due {
-        name: "minecraft:sand".to_owned(),
+        name: "minecraft:sand".into(),
         ..due(1)
     };
     assert!(q.schedule(other, 5, TickPriority::Normal));
