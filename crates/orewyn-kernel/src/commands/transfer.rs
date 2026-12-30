@@ -5,7 +5,7 @@
 use crate::model::command::Invocation;
 use crate::model::{PlayerCommand, Travel};
 
-use super::Source;
+use super::{Connections, Source};
 use crate::kernel::tick::State;
 
 /// The port when none is given.
@@ -40,13 +40,15 @@ pub(super) fn transfer(st: &mut State, by: &Source, i: &Invocation) {
 }
 
 impl State {
-    /// Answers a console of a game instance that runs the proxy's command.
-    pub(super) fn left_to_proxy(&mut self, console: &Source, line: &str) -> bool {
+    /// Runs a line of a console, except that a game instance only says who
+    /// has the proxy's command.
+    pub(super) fn run_unless_proxys(&mut self, console: &Source, line: &str) {
         let name = line.strip_prefix('/').unwrap_or(line).split(' ').next();
-        let proxys = self.commands.proxied && name == Some("instance");
-        if proxys {
+        if self.commands.connections == Connections::Proxy && name == Some("instance") {
             self.reply(console, "The proxy has /instance");
+        } else {
+            // Why it did not run is part of what it said.
+            let _ = self.run_from(console, line);
         }
-        proxys
     }
 }

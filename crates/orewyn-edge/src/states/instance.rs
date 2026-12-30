@@ -53,12 +53,16 @@ pub(crate) async fn take(
 
 /// The tree of an external instance with the command in it, or `None` when it
 /// stays as the instance sent it.
-pub(crate) fn in_tree(ctx: &EdgeContext, player: Uuid, mut tree: Commands) -> Option<Vec<u8>> {
+pub(crate) fn in_tree(
+    ctx: &EdgeContext,
+    player: Uuid,
+    mut tree: Commands,
+) -> Result<Option<Vec<u8>>, EdgeError> {
     if !may(ctx, player) {
-        return None;
+        return Ok(None);
     }
-    commands::add(&mut tree, &node()).ok()?;
-    Some(payload(&tree))
+    commands::add(&mut tree, &node())?;
+    Ok(Some(payload(&tree)))
 }
 
 /// The command as [`suggest`] and [`tree`] read it.

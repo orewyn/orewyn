@@ -72,8 +72,8 @@ pub use asked::{AskKind, Asked};
 pub(crate) use beside::{Held, Reply};
 pub(crate) use completion::Completions;
 pub(crate) use console::Consoles;
-pub use env::CommandEnv;
 pub use env::game_commands;
+pub use env::{CommandEnv, Connections};
 pub(crate) use locate::Locating;
 pub(crate) use lookup::Lookups;
 pub(crate) use moderation::REASON;
@@ -112,10 +112,7 @@ impl State {
             rcon,
             ..self.source(None)
         };
-        // Why it did not run is part of what it said.
-        if !self.left_to_proxy(&source, line) {
-            let _ = self.run_from(&source, line);
-        }
+        self.run_unless_proxys(&source, line);
         self.consoles.answer.take().unwrap_or_default()
     }
 

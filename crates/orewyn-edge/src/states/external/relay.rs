@@ -11,6 +11,9 @@ use tokio_util::sync::CancellationToken;
 
 use super::Relayed;
 use super::watch::{Said, Watch};
+mod pass;
+
+use self::pass::Pass;
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::{Io, payload};
@@ -21,7 +24,7 @@ use crate::edge::states::{commands, world};
 use crate::model::{ConnectionInfo, Text};
 use crate::net::Connection;
 use crate::net::auth::session::Profile;
-use crate::protocol::{Packet, marker};
+use crate::protocol::marker;
 
 /// The player whom the proxy carries.
 pub(crate) struct Carried<'a> {
@@ -140,8 +143,12 @@ async fn carry(
                         told.get_or_insert(to);
                         Pass::Stop
                     }
-                    Some(Said::Tree(tree)) => instance::in_tree(ctx, player.profile.id, *tree)
-                        .map_or(Pass::On, Pass::Instead),
+                    Some(Said::Tree(tree)) => {
+                        match instance::in_tree(ctx, player.profile.id, *tree) {
+                            Ok(tree) => tree.map_or(Pass::On, Pass::Instead),
+                            Err(e) => Pass::Fail(e),
+                        }
+                    }
                     Some(_) => Pass::Stop,
                     None => Pass::On,
                 })
@@ -196,37 +203,6 @@ async fn drain(from: &mut Connection, to: &mut Connection) -> Result<(), EdgeErr
     }
 }
 
-/// What becomes of a frame that one side sent.
-enum Pass {
-    /// The other side gets it.
-    On,
-    /// It goes no further.
-    Stop,
-    /// The other side gets this one in its place.
-    Instead(Vec<u8>),
-}
-
-impl Pass {
-    const fn when(on: bool) -> Self {
-        if on { Self::On } else { Self::Stop }
-    }
-
-    /// Keeps back a frame that the proxy has an `answer` to, which goes into
-    /// `answers`. One that cannot be built is left out.
-    fn answered<P: Packet>(
-        answer: Option<Result<P, EdgeError>>,
-        answers: &mut Vec<Vec<u8>>,
-    ) -> Self {
-        match answer {
-            Some(answer) => {
-                answers.extend(answer.ok().map(|a| payload(&a)));
-                Self::Stop
-            }
-            None => Self::On,
-        }
-    }
-}
-
 /// Queues `first` and every frame that arrived with it, and writes them. A
 /// frame that `carried` returns `false` for is the proxy's and goes no further.
 async fn forward(
@@ -249,6 +225,7 @@ async fn forward(
             Pass::On => Some(payload),
             Pass::Stop => None,
             Pass::Instead(other) => Some(other),
+            Pass::Fail(e) => return Err(e),
         };
         if let Some(payload) = carried {
             if !to.can_frame(&payload) {

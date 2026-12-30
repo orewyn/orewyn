@@ -12,7 +12,7 @@ use super::switch::ask;
 use crate::common::clock;
 use crate::common::lists::{Lists, offline, told};
 use crate::common::logs;
-use crate::common::worlds::{message, seen};
+use crate::common::worlds::message;
 
 fn listed(client: &TestClient) -> Vec<&String> {
     let tree = client.command_tree().iter();
@@ -62,8 +62,8 @@ async fn the_proxy_provides_the_instance_command() {
     // `Ann` is an operator, `Bob` is not.
     let mut bob = join(proxy.local_addr(), "Bob").await;
     let mut ann = join(proxy.local_addr(), "Ann").await;
-    seen(&mut bob, 400).await;
-    seen(&mut ann, 400).await;
+    told(&mut bob, "list", "players online").await;
+    told(&mut ann, "list", "players online").await;
 
     assert!(!listed(&ann).is_empty(), "{:?}", ann.command_tree());
     assert!(listed(&bob).is_empty(), "{:?}", listed(&bob));
@@ -103,7 +103,7 @@ async fn a_game_instance_cannot_raise_the_level_of_the_proxy() {
     let extra = offline(&ops, "");
     let (games, proxy) = cluster_with(dir.path(), &[&extra, &extra], &nobody.toml()).await;
     let mut ann = join(proxy.local_addr(), "Ann").await;
-    seen(&mut ann, 400).await;
+    told(&mut ann, "list", "players online").await;
 
     assert!(listed(&ann).is_empty(), "{:?}", listed(&ann));
     let got = told(&mut ann, "instance game-2", "Unknown or incomplete").await;

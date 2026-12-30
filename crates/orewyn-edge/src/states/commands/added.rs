@@ -67,8 +67,8 @@ pub(crate) fn add(packet: &mut Commands, roots: &[Node]) -> Result<(), EdgeError
         children.push(tree.push(root)?);
     }
     if let Some(root) = tree.nodes.get_mut(at) {
-        root.children = PrefixedVec::new(children).map_err(|_| setup(&"too many commands"))?;
+        root.children = PrefixedVec::new(children).map_err(|e| setup(&e))?;
     }
-    packet.nodes = PrefixedVec::new(tree.nodes).map_err(|_| setup(&"too many commands"))?;
+    packet.nodes = PrefixedVec::new(tree.nodes).map_err(|e| setup(&e))?;
     Ok(())
 }

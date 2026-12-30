@@ -17,8 +17,8 @@ use uuid::Uuid;
 pub struct CommandEnv {
     /// Whether a recording runs again: what a thread answered is then taken when it was.
     pub replaying: bool,
-    /// Whether a proxy holds the players, as on a game instance of a cluster.
-    pub proxied: bool,
+    /// Who holds the connections of the players.
+    pub connections: Connections,
     /// The functions and function tags of the default world's data packs.
     pub functions: Arc<crate::model::function::Functions>,
     /// The config's `function-permission-level`; `None` is vanilla's default of 2.
@@ -84,6 +84,16 @@ pub struct CommandEnv {
     pub offline_id: Option<fn(&str) -> Uuid>,
     /// Who a name belongs to, in online mode.
     pub directory: Option<Arc<dyn Directory>>,
+}
+
+/// Who holds the connections of the players.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Connections {
+    /// This instance does.
+    #[default]
+    Here,
+    /// A proxy does, as on a game instance of a cluster.
+    Proxy,
 }
 
 /// The built-in commands that change a game, which `vanilla:commands` turns off.

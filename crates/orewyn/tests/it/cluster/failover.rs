@@ -12,7 +12,7 @@ use orewyn::tools::testclient::{Seen, TestClient};
 use super::crashes::killable;
 use super::messages::{WAIT, linked_games, proxy_in_cluster, start_game};
 use super::play::join;
-use super::players::{carries, certificates, proxy_of, proxy_with, start_linked};
+use super::players::{carries, certificates, proxy_with, start_linked};
 use super::service::{certify, service_at};
 use crate::common::lists::{Lists, offline, run};
 

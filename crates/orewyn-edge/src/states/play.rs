@@ -4,12 +4,8 @@ use std::time::Duration;
 
 use crate::model::{BlockPlace, CombatCommand, ConnectionInfo, PlayerCommand};
 
-use crate::edge::rate::PacketBudget;
 use crate::edge::states::budget;
-use crate::edge::states::chat::ChatGate;
 use crate::edge::states::handover::Handover;
-use crate::edge::states::health;
-use crate::edge::states::idle::Idle;
 use crate::edge::states::kick;
 use crate::edge::states::switch::{Moves, Next};
 use crate::protocol::marker;
@@ -81,18 +77,7 @@ pub(crate) async fn run(
         connection.client.chat_mode != "full" && !connection.client.chat_mode.is_empty();
     let start = ctx.clock.now();
     let mut heard = start;
-    let mut inbound = Inbound {
-        gate: ChatGate::new(
-            s.chat_spam_threshold_seconds,
-            s.command_spam_threshold_seconds,
-            start,
-        ),
-        rate: PacketBudget::new(s.max_packets_per_second, start),
-        idle: Idle::new(start),
-        pending,
-        meter: ctx.link.meter(profile.id),
-        burst: health::Burst::default(),
-    };
+    let mut inbound = Inbound::new(ctx, profile.id, pending, start);
     let mut batch = Batch::new(ctx);
     loop {
         tokio::select! {
