@@ -14,6 +14,7 @@ mod entity_tick;
 mod hold;
 mod lent;
 mod level;
+mod lightning;
 mod meal;
 mod moves;
 mod run;

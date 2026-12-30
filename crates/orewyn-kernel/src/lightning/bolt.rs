@@ -72,6 +72,15 @@ impl State {
         {
             editor.live(state, |live, level| live.lightning(level, pos));
         }
+        let part = match part {
+            Part::Struck if self.strike_claimed(world, pos) => Part::Taken,
+            part => part,
+        };
+        let Some(chunks) = self.chunks.get_mut(world) else {
+            return;
+        };
+        let changed = self.blocks.changed.entry(world.to_owned()).or_default();
+        let editor = Editor::new(chunks, changed);
         let chunks = &*editor.chunks;
         let reactions: Vec<Reaction> = chunks
             .block_providers()
