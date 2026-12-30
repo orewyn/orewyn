@@ -8,9 +8,6 @@ use crate::model::{CombatCommand, EquipmentSlot, PlayerCommand, SoundCategory};
 
 /// Blocks fallen over which a hit is a smash.
 pub(super) const SMASH_FALL: f64 = 1.5;
-/// How far around the target a smash throws others, and the speed up that it gives.
-const SHOCK: f64 = 3.5;
-const UP: f64 = 0.7;
 /// The radius of a wind burst.
 const BURST: f32 = 3.5;
 
@@ -74,33 +71,6 @@ impl State {
         {
             let by = Some(attacker);
             self.wind_burst(&world, from, BURST, multiplier, by, "minecraft:player");
-        }
-    }
-
-    /// Throws the players near the target away from it.
-    fn shock(&mut self, attacker: EntityId, target: EntityId, at: [f64; 3], fallen: f64) {
-        let near: Vec<EntityId> = self.players.values().copied().collect();
-        for other in near {
-            if other == target || !self.may_hurt(attacker, other) {
-                continue;
-            }
-            let Some(there) = self.activity.positions.get(&other).map(Position::block) else {
-                continue;
-            };
-            let [x, y, z]: [f64; 3] = std::array::from_fn(|a| there[a] - at[a]);
-            let distance = (x * x + y * y + z * z).sqrt();
-            let flat = x.hypot(z);
-            if distance > SHOCK || flat == 0.0 {
-                continue;
-            }
-            let heavy = if fallen > 5.0 { 2.0 } else { 1.0 };
-            let resistance = self.equipment_of(other).knockback_resistance;
-            let power = (SHOCK - distance) * UP * heavy * (1.0 - resistance);
-            if power > 0.0 {
-                let push = [x / flat * power, UP, z / flat * power];
-                let push = CombatCommand::Impulse(push);
-                self.send_command(other, PlayerCommand::Combat(push));
-            }
         }
     }
 }

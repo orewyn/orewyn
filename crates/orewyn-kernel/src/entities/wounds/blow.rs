@@ -220,8 +220,10 @@ impl State {
     }
 
     /// What a mob that was hit does: a squid that a player hit while it swam at
-    /// `swam` squirts ink, and one left alive turns on who struck, if it is one that does.
+    /// `swam` squirts ink, and one left alive turns on who struck, if it is one that does. A
+    /// sweeping swing goes on to those beside it.
     fn answer_blow(&mut self, blow: &Blow, dies: bool, swam: Option<[f64; 3]>) {
+        self.strike_sweep(blow);
         if let Some(velocity) = swam {
             self.squirt(blow.target, velocity);
         }

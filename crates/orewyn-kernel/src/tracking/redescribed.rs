@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use super::deliver::Outbox;
+use super::outbox::Outbox;
 use super::scene::Scene;
 use crate::kernel::entity_tracking::Tracker;
 use crate::kernel::store::EntityId;
