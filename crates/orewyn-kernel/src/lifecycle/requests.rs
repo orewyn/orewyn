@@ -92,11 +92,7 @@ impl State {
                 Op::Points(op) => self.points_asked(op),
                 Op::Nbt(call) => self.nbt_call(*call),
                 Op::ItemSlots(call) => self.item_slots_call(*call),
-                Op::Tell { entity, command } => {
-                    if self.clients.contains_key(&entity) {
-                        self.send_command(entity, *command);
-                    }
-                }
+                Op::Tell { entity, command } => self.send_to(entity, *command),
                 op @ (Op::Console { .. } | Op::CommandSuccess(_) | Op::Suggest { .. }) => {
                     self.answered(op);
                 }
