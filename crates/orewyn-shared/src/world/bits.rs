@@ -10,6 +10,8 @@ pub struct BitStorage {
     bits: u8,
     size: usize,
     per_word: usize,
+    /// `2^64 / per_word`, rounded up: see [`BitStorage::place`].
+    inverse: u64,
     words: Vec<u64>,
 }
 
@@ -23,6 +25,7 @@ impl BitStorage {
             bits,
             size,
             per_word,
+            inverse: inverse(per_word),
             words: vec![0; size.div_ceil(per_word)],
         }
     }
@@ -47,6 +50,7 @@ impl BitStorage {
             bits,
             size,
             per_word,
+            inverse: inverse(per_word),
             words,
         })
     }
@@ -91,15 +95,31 @@ impl BitStorage {
         (1u64 << self.bits) - 1
     }
 
+    /// The word that holds the value at `index`, and the shift of the value in it.
+    ///
+    /// A division takes longer than the rest of a read. It is a multiplication by the inverse
+    /// here, which is exact for an `index` below 2^32. A storage has far fewer values.
+    #[expect(clippy::inline_always, reason = "every block read goes through here")]
+    #[inline(always)]
+    fn place(&self, index: usize) -> (usize, usize) {
+        let product = u128::from(self.inverse) * index as u128;
+        let word = usize::try_from(product >> 64).unwrap_or(usize::MAX);
+        let value = index.wrapping_sub(word.wrapping_mul(self.per_word));
+        (word, value * usize::from(self.bits))
+    }
+
     /// The value at `index`, or 0 outside the storage.
     #[must_use]
+    #[expect(clippy::inline_always, reason = "every block read goes through here")]
+    #[inline(always)]
     pub fn get(&self, index: usize) -> u32 {
         if index >= self.size {
             return 0;
         }
-        let shift = (index % self.per_word) * usize::from(self.bits);
-        let word = self.words.get(index / self.per_word).copied().unwrap_or(0);
-        u32::try_from((word >> shift) & self.mask()).unwrap_or(0)
+        let (at, shift) = self.place(index);
+        let word = self.words.get(at).copied().unwrap_or(0);
+        // The mask has at most 32 bits, so the cut changes nothing and costs no check.
+        u32::try_from((word >> shift) & self.mask() & u64::from(u32::MAX)).unwrap_or(0)
     }
 
     /// Stores `value` (cut to `bits` bits) at `index`. Outside the storage it does nothing.
@@ -107,9 +127,9 @@ impl BitStorage {
         if index >= self.size {
             return;
         }
-        let shift = (index % self.per_word) * usize::from(self.bits);
+        let (at, shift) = self.place(index);
         let mask = self.mask();
-        if let Some(word) = self.words.get_mut(index / self.per_word) {
+        if let Some(word) = self.words.get_mut(at) {
             *word = (*word & !(mask << shift)) | ((u64::from(value) & mask) << shift);
         }
     }
@@ -131,6 +151,11 @@ impl BitStorage {
         }
         storage
     }
+}
+
+/// The [`BitStorage::inverse`] of a number of values in a word, which is 2 or more.
+fn inverse(per_word: usize) -> u64 {
+    u64::MAX / per_word as u64 + 1
 }
 
 /// Unpacks `out.len()` values of `bits` bits each from words packed as [`BitStorage`] packs
@@ -169,6 +194,18 @@ pub fn pack(bits: u8, values: &[u32]) -> Vec<u64> {
 mod tests {
     use super::*;
     use proptest::prelude::*;
+
+    #[test]
+    fn places_match_the_division_for_every_width() {
+        for bits in 1..=32 {
+            let storage = BitStorage::new(bits, 0);
+            let per_word = 64 / usize::from(bits);
+            for index in (0..70_000).chain([u32::MAX as usize]) {
+                let shift = (index % per_word) * usize::from(bits);
+                assert_eq!(storage.place(index), (index / per_word, shift));
+            }
+        }
+    }
 
     proptest! {
         /// The bulk forms agree with reading and writing one value at a time.

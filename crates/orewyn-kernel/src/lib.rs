@@ -195,14 +195,14 @@ pub const SETTINGS_SENDER: &str = "host:settings";
 /// The permission of a plugin that serves HTTP.
 pub const HTTP_PERMISSION: &str = "host:http/serve";
 
-pub use worlds::Seen;
-pub use worlds::{Awaited, Job, PointSearch, Scene, Searchable};
+pub use worlds::{Awaited, Job, PointSearch, Scene, Searchable, Seen};
 pub use worlds::{Reading, Sent};
 
 pub use blocks::causes::{AskedTick, Deed};
 pub use chunks::{
-    ChunkWorld, CopyRequest, ExportFormat, ExportJob, Exporter, Providers, Record, Region, Report,
-    SavedWorlds, Settings, Template, TemplateWorlds, WorldChunks, storage_key, valid_saved_id,
+    ChunkWorld, CopyRequest, ExportFormat, ExportJob, Exporter, Near, Providers, Record, Region,
+    Report, SavedWorlds, Settings, Template, TemplateWorlds, WorldChunks, storage_key,
+    valid_saved_id,
 };
 pub use claims::{
     Answer, Brewed, Charted, ClaimedBlocks, ContainerChoice, Footstep, Gift, HeldCall, Lent, Level,

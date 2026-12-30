@@ -101,6 +101,13 @@ fn a_batch_round_trips() {
             ..MobSense::default()
         }]),
     };
+    let mobs: Vec<&MobSense> = batch.mobs.iter().collect();
+    assert_eq!(batch.encode_with(&mobs), encode(&batch));
+    let none = MobBatch {
+        mobs: Vec::new(),
+        ..batch.clone()
+    };
+    assert_eq!(batch.encode_with(&[]), encode(&none));
     assert_eq!(decode(&encode(&batch)), Some(batch));
 }
 

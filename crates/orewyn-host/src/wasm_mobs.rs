@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::Duration;
 
-use orewyn_shared::world::db::{Wire, decode, encode};
+use orewyn_shared::world::db::{Wire, decode};
 use orewyn_shared::world::mobs::{MobAnswer, MobBatch, MobSense, MobType, RemoteMobs, SpawnList};
 
 use crate::kernel::{PluginAnswer, PluginCall, SharedHandles, deliver_mobs};
@@ -148,11 +148,10 @@ impl WasmMobs {
         &self,
         bound: &Bound,
         world: Handle,
-        batch: &mut MobBatch,
-        mobs: &[MobSense],
+        batch: &MobBatch,
+        mobs: &[&MobSense],
     ) -> Option<Vec<MobAnswer>> {
-        batch.mobs = mobs.to_vec();
-        let bytes = encode(batch);
+        let bytes = batch.encode_with(mobs);
         let answer = patiently(|| {
             let batch = bytes.clone();
             answered(bound.api.as_ref(), PluginCall::Think { world, batch })
@@ -190,20 +189,17 @@ impl RemoteMobs for WasmMobs {
         let turn = |turn| {
             let mobs = batch.mobs.iter();
             mobs.filter(|m| broken.turn(m.number, now) == turn)
-                .cloned()
                 .collect::<Vec<_>>()
         };
         let (together, alone) = (turn(Turn::Together), turn(Turn::Alone));
-        let mut shared = MobBatch {
-            mobs: Vec::new(),
-            ..batch.clone()
-        };
-        let mut call = |mobs: &[MobSense]| self.ask(bound, handle, &mut shared, mobs);
+        let mut call = |mobs: &[&MobSense]| self.ask(bound, handle, batch, mobs);
         let (mut answers, culprits) = isolate::isolate(&together, &mut call);
-        let mut trapped: Vec<&MobSense> =
-            culprits.iter().filter_map(|&n| together.get(n)).collect();
-        for mob in &alone {
-            match call(std::slice::from_ref(mob)) {
+        let mut trapped: Vec<&MobSense> = culprits
+            .iter()
+            .filter_map(|&n| together.get(n).copied())
+            .collect();
+        for mob in alone {
+            match call(&[mob]) {
                 Some(more) => {
                     broken.healed(mob.number);
                     answers.extend(more);

@@ -45,6 +45,7 @@
         { "title": "Unchanged chunks of a world with no storage leave memory", "status": "built" },
         { "title": "Chunks of the vanilla generator with no storage leave memory", "status": "open" },
         { "title": "A block change writes its heightmaps in place", "status": "built" },
+        { "title": "A mob that a plugin runs allocates about as much as a built-in one", "status": "built" },
         { "title": "A block change costs under 1 µs in the kernel", "status": "open" },
         { "title": "Worlds from before 1.18", "status": "open" }
       ]
@@ -78,6 +79,7 @@
         { "title": "The kernel finds who answers for a block with one read", "status": "built" },
         { "title": "Light updates", "status": "built" },
         { "title": "Scheduled and random ticks", "status": "built" },
+        { "title": "A block hook reads its neighbours without a search for each read", "status": "built" },
         { "title": "Falling blocks", "status": "built" },
         { "title": "Plugins build mobs of blocks", "status": "built" },
         { "title": "Plugins grow the trees of the saplings they claim", "status": "built" },

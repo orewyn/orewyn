@@ -145,8 +145,19 @@ impl Chunk {
         Some((s, low(x)?, low(rel)?, low(z)?))
     }
 
+    /// The chunk section that holds the world height `y`, or `None` outside the chunk.
+    #[must_use]
+    pub fn section_at(&self, y: i32) -> Option<&ChunkSection> {
+        let rel = y.checked_sub(self.dimension.min_y)?;
+        if !(0..self.dimension.height).contains(&rel) {
+            return None;
+        }
+        self.sections.get(usize::try_from(rel >> 4).ok()?)
+    }
+
     /// The block state at a world position, or `None` outside the chunk.
     #[must_use]
+    #[inline]
     pub fn block(&self, x: i32, y: i32, z: i32) -> Option<u32> {
         let (s, bx, by, bz) = self.locate(x, y, z)?;
         Some(self.sections.get(s)?.block(bx, by, bz))
