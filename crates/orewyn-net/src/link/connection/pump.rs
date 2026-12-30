@@ -115,19 +115,56 @@ pub(super) async fn read(
         }
     };
     let ended = tokio::select! {
-        // In this order, so that the reason is told even when the writer saw
-        // the revocation first.
-        biased;
-        () = watch.revocations.revoked(&watch.serial) => {
-            Err(LinkError::PeerRefused("its certificate is revoked".to_owned()))
-        }
+        () = watch.revocations.revoked(&watch.serial) => Ok(()),
         // The receiver is gone: no one wants what comes.
         () = queue.closed() => Ok(()),
         () = failed.cancelled() => Err(LinkError::Closed),
         result = work => result,
     };
+    // Asked here, whatever ended the link: the list changes before it wakes its
+    // waiters, one at a time, so the writer can end the link first.
+    let ended = if watch.revocations.revokes(&watch.serial) {
+        Err(LinkError::PeerRefused(
+            "its certificate is revoked".to_owned(),
+        ))
+    } else {
+        ended
+    };
     if let Err(e) = ended {
         failed.cancel();
         let _ = queue.send(Err(e)).await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The writer can end the link for a revocation before the reader is woken
+    /// for it: the list wakes its waiters one at a time.
+    #[tokio::test]
+    async fn a_revoked_link_says_so_before_the_reader_is_woken() {
+        let (stream, _peer) = tokio::io::duplex(64);
+        let (queue, mut ended) = mpsc::channel(1);
+        let watch = Watch {
+            revocations: Revocations::none(),
+            serial: vec![1],
+        };
+        let failed = CancellationToken::new();
+        let reader = tokio::spawn(read(
+            stream,
+            BytesMut::new(),
+            queue,
+            watch.clone(),
+            Limits::default(),
+            failed.clone(),
+            None,
+        ));
+        tokio::task::yield_now().await;
+        watch.revocations.revoke_unannounced(&watch.serial);
+        failed.cancel();
+        reader.await.unwrap();
+        let ended = ended.recv().await.unwrap().map(|(message, _)| message);
+        assert!(matches!(ended, Err(LinkError::PeerRefused(_))), "{ended:?}");
     }
 }

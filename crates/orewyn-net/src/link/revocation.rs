@@ -127,6 +127,16 @@ impl Revocations {
         self.current.borrow().revokes(serial)
     }
 
+    /// Revokes `serial` and wakes no one: what a waiter that is not woken yet
+    /// sees.
+    #[cfg(test)]
+    pub(crate) fn revoke_unannounced(&self, serial: &[u8]) {
+        self.current.send_if_modified(|held| {
+            held.revoked.insert(serial.to_vec(), 0);
+            false
+        });
+    }
+
     /// Ends when `serial` is revoked.
     pub(crate) async fn revoked(&self, serial: &[u8]) {
         let mut changes = self.current.subscribe();
