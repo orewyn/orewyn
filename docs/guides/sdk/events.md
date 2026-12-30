@@ -768,7 +768,7 @@ The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/
 | `orewyn:world/break-entity` | `BreakEntity` | `target`, `cause`, `loss`, `player` | `cancel` |
 | `orewyn:player/place-hanging` | `PlayerPlaceHanging` | `player`, `item`, `block`, `face` | `cancel` |
 
-- `shear-entity` is also raised when the owner of a tamed mob takes its armour off with shears. `drops` is then the armour.
+- `shear-entity` is also raised when a player takes a saddle, harness or armour off a mob with shears, and when the owner of a tamed mob takes its armour off. `drops` is then what comes off.
 - `leash-entity` also covers moving a leash to a fence (`fence` is set) and back into the hand. `unleash-entity` is raised once for each lead that comes off, by hand, with shears or with the knot.
 - To run fishing yourself, see [Run fishing](#run-fishing).
 - `state` of `fish` is `Cast`, `Bite`, `ReelIn` or `Miss`. `catch` and `experience` are set on `ReelIn` after a bite. A cancelled bite starts a new wait. A cancelled miss keeps the fish on the hook.

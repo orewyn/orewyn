@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use super::{Food, Resists, Tool};
+use crate::model::EquipmentSlot;
 
 /// Where an item can be worn.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -34,6 +35,10 @@ pub struct ItemKind {
     /// The sound of putting it on, without `minecraft:`.
     #[serde(default)]
     pub equip_sound: Option<String>,
+    /// The slot that shears take it off, and the sound of that without `minecraft:`: the
+    /// `can_be_sheared` and `shearing_sound` fields of the `equippable` component.
+    #[serde(default)]
+    pub sheared: Option<(EquipmentSlot, String)>,
     /// Who wears it can glide: the `glider` component.
     #[serde(default)]
     pub glider: bool,
@@ -99,6 +104,7 @@ impl ItemKind {
             equip: None,
             swappable: false,
             equip_sound: None,
+            sheared: None,
             glider: false,
             tool: None,
             repairable: Vec::new(),
@@ -117,7 +123,7 @@ impl ItemKind {
     }
 }
 
-impl From<Equip> for crate::model::EquipmentSlot {
+impl From<Equip> for EquipmentSlot {
     fn from(at: Equip) -> Self {
         match at {
             Equip::Head => Self::Head,

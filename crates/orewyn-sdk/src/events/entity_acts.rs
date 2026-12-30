@@ -41,7 +41,8 @@ pub struct PlayerUnleashEntity {
     pub target: TargetEntity,
 }
 
-/// `orewyn:player/shear-entity`: a player is about to shear an entity.
+/// `orewyn:player/shear-entity`: a player is about to shear an entity, or to take what it
+/// wears off with shears.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlayerShearEntity {
     /// The player.

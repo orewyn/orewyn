@@ -6,6 +6,7 @@ mod anvil_recorded;
 mod book;
 mod brewing;
 mod edits;
+mod equippable;
 mod instruments;
 mod items;
 mod load;

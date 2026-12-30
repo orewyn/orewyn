@@ -93,7 +93,8 @@ Another part is not checked: the catalogue lists it, and a pack or plugin advanc
 | `target_hit` | A player's projectile hitting a target block, with the signal of the hit and the way from the player |
 | `avoid_vibration` | Vibrations |
 | `bred_animals` | A baby of two animals that the player fed. A condition on more than the type of the parents or the child is undecided |
-| `tame_animal`, `cured_zombie_villager`, `player_interacted_with_entity`, `player_sheared_equipment`, `thrown_item_picked_up_by_entity`, `thrown_item_picked_up_by_player`, `allay_drop_item_on_block`, `bee_nest_destroyed`, `hero_of_the_village`, `voluntary_exile` | Mobs and what players do with them |
+| `tame_animal`, `cured_zombie_villager`, `player_interacted_with_entity`, `thrown_item_picked_up_by_entity`, `thrown_item_picked_up_by_player`, `allay_drop_item_on_block`, `bee_nest_destroyed`, `hero_of_the_village`, `voluntary_exile` | Mobs and what players do with them |
+| `player_sheared_equipment` | Shears taking a saddle, harness or armour off a mob |
 | `summoned_entity` | A golem or the wither built from blocks, told to the players within 5 blocks of a golem and 50 of the wither |
 | `construct_beacon` | A beacon beginning to shine, told to the players near its pyramid |
 | `brewed_potion` | Taking a potion out of a bottle slot of a brewing stand |

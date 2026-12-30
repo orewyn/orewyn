@@ -54,6 +54,7 @@ impl State {
         if !self.snip(player, EntityId(target), hand, queued)
             && !self.name_mob(player, EntityId(target), hand, queued)
             && !self.egg_on_mob(player, EntityId(target), hand, queued)
+            && !self.shear_gear(player, EntityId(target), hand, queued)
             && !self.use_leash(player, EntityId(target), hand, queued)
             && !self.click_mind(player, EntityId(target), hand, queued)
             && !self.handwork(player, EntityId(target), hand, queued)

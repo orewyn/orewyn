@@ -4,11 +4,9 @@
 //! [ADR-3028](../../../../docs/adr/ADR-3028-the-owner-shears-the-armour-off-a-pet.md)).
 
 use super::handwork::SHEARS;
-use super::sizes::living_size;
+use super::shear_gear::Worn;
 use super::using::Used;
 use crate::kernel::combat::{CombatData, DamageTag, PendingHit};
-use crate::kernel::entity_acts::SHEAR;
-use crate::kernel::item_flow::Cause;
 use crate::kernel::melee::Blow;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -92,41 +90,15 @@ impl State {
         let bound = self.binds(&worn) && self.mode_of(player) != GameMode::Creative;
         let sneaking = self.body(player).stance.sneaking;
         let ours = armor.items.iter().any(|i| *i == worn.kind.name);
-        let (Some((slot, _)), true) = (&used.held, ours && !bound && !sneaking) else {
+        if !ours || bound || sneaking {
             return false;
-        };
-        let slot = *slot;
-        let drops = vec![worn];
-        let asked = self.ask_plugins(SHEAR, |st| {
-            st.asking_shear(player, target, slot, drops.clone())
-        });
-        let Some(decided) = asked else {
-            return true;
-        };
-        self.strip_armor(&used.world, target, decided.drops.unwrap_or(drops), sound);
-        self.wear_used(player, slot, 1);
-        self.swing(player, hand);
-        true
-    }
-
-    /// Empties the body slot of the mob and drops `drops` from the top of it.
-    fn strip_armor(&mut self, world: &str, id: EntityId, drops: Vec<ItemStack>, sound: &str) {
-        let Some(e) = self.entities.all.get(&id) else {
-            return;
-        };
-        let [x, y, z] = e.position;
-        let height = e.kind.info().and_then(|k| living_size(k.name));
-        let up = height.map_or(0.0, |s| f64::from(s.1));
-        self.set_gear(id, EquipmentSlot::Body, None);
-        if !sound.is_empty() {
-            let by = SoundCategory::Player;
-            self.sound_near(world, [x, y, z], sound, by, (1.0, 1.0));
         }
-        for stack in drops {
-            self.making(Cause::Loot, |st| {
-                st.drop_from_entity(world, [x, y + up, z], stack);
-            });
-        }
+        let worn = Worn {
+            slot: EquipmentSlot::Body,
+            stack: worn,
+            sound: sound.to_owned(),
+        };
+        self.shear_off((player, target), hand, used, &worn)
     }
 
     /// Has the armour of the mob `id` take `hit` instead of its health, if it wears one that

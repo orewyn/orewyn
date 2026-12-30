@@ -5,6 +5,7 @@
 mod camel;
 mod falls;
 mod outfit;
+mod shears;
 mod taming;
 
 use orewyn::instance::Instance;

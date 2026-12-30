@@ -4,10 +4,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use crate::model::appearance::DYES;
-use crate::model::item::{Equip, Food, ItemKind, ItemTable, Resists, Tool, ToolRule};
+use crate::model::item::{Food, ItemKind, ItemTable, Resists, Tool, ToolRule};
 use anyhow::Context as _;
 use serde_json::Value;
 
+use super::equippable;
 use super::songs::Songs;
 use super::{Tags, json};
 
@@ -58,32 +59,6 @@ fn speed(value: Option<&Value>) -> Option<f32> {
 fn dye(components: &Value) -> Option<u8> {
     let name = components.get("minecraft:dye")?.as_str()?;
     u8::try_from(DYES.iter().position(|d| *d == name)?).ok()
-}
-
-fn equip(components: &Value) -> Option<Equip> {
-    let slot = components.get("minecraft:equippable")?.get("slot")?;
-    Some(match slot.as_str()? {
-        "head" => Equip::Head,
-        "chest" => Equip::Chest,
-        "legs" => Equip::Legs,
-        "feet" => Equip::Feet,
-        "offhand" => Equip::OffHand,
-        _ => return None,
-    })
-}
-
-fn equip_sound(components: &Value) -> Option<String> {
-    let sound = components.get("minecraft:equippable")?.get("equip_sound");
-    // The reports leave out the default.
-    let sound = sound.map_or(Some("item.armor.equip_generic"), Value::as_str)?;
-    Some(sound.strip_prefix("minecraft:").unwrap_or(sound).to_owned())
-}
-
-fn swappable(components: &Value) -> bool {
-    components.get("minecraft:equippable").is_some_and(|e| {
-        // The reports leave out the default.
-        e.get("swappable").and_then(Value::as_bool).unwrap_or(true)
-    })
 }
 
 fn tool(components: &Value, blocks: &Tags<'_>) -> anyhow::Result<Option<Tool>> {
@@ -199,9 +174,10 @@ pub(super) fn load(
             .unwrap_or(1);
         let mut item = ItemKind::plain(name.clone(), *id, max_stack);
         item.max_damage = number(c.get("minecraft:max_damage")).unwrap_or(0);
-        item.equip = equip(c);
-        item.swappable = swappable(c);
-        item.equip_sound = equip_sound(c);
+        item.equip = equippable::equip(c);
+        item.swappable = equippable::swappable(c);
+        item.sheared = equippable::sheared(c);
+        item.equip_sound = equippable::equip_sound(c);
         item.glider = c.get("minecraft:glider").is_some();
         item.tool = tool(c, blocks).with_context(|| name.clone())?;
         item.repairable = repairable(c, item_tags).with_context(|| name.clone())?;

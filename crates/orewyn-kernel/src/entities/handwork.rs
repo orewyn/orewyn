@@ -44,8 +44,24 @@ impl State {
         }
     }
 
+    /// Runs a use of shears once more, after the plugins have decided on it.
+    pub(crate) fn shear_again(
+        &mut self,
+        player: EntityId,
+        target: EntityId,
+        hand: Hand,
+        hotbar: u8,
+    ) {
+        let queued = Some(hotbar);
+        if !self.shear_gear(player, target, hand, queued)
+            && !self.handwork(player, target, hand, queued)
+        {
+            self.armor_pet(player, target, hand, queued);
+        }
+    }
+
     /// Returns whether the item in the hand took something from the mob `target`.
-    pub(crate) fn handwork(
+    pub(super) fn handwork(
         &mut self,
         player: EntityId,
         target: EntityId,

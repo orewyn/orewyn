@@ -94,3 +94,12 @@ async fn a_plugin_changes_what_shearing_drops() {
     assert_eq!(byte(&used.got, farm.mob, SHEEP), Some(0x10), "{used:?}");
     farm.instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_plugin_changes_what_shears_take_off_a_mob() {
+    let worn = "{equipment:{saddle:{id:\"minecraft:saddle\"}}}";
+    let (mut farm, _dir) = farm("test:entity-acts-change", "pig", worn, "shears").await;
+    let used = farm.click().await;
+    assert_eq!(dropped(&used.got), [item("diamond")], "{used:?}");
+    farm.instance.shutdown().await;
+}
