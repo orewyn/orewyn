@@ -55,6 +55,12 @@ pub(crate) struct Relayed {
     name: String,
 }
 
+impl Relayed {
+    pub(crate) fn name(&self) -> &str {
+        &self.name
+    }
+}
+
 /// An external instance that took a player who moves there, and whose login
 /// waits for the client to leave its world.
 pub(crate) struct LoggedIn {

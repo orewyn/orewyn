@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use crate::protocol::Uuid;
+use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 
 /// The connection of each player in play. A proxy has one table for the edges
@@ -26,6 +27,18 @@ struct Current {
     /// The game instance whose kernel has the player, `None` between two.
     game: Option<Uuid>,
     replaced: CancellationToken,
+    /// The name of the player and of the instance that they are on, on a proxy.
+    at: Option<(String, String)>,
+    /// Takes where the connection is asked to move to.
+    ask: mpsc::Sender<String>,
+}
+
+/// A player of a proxy, and the instance that they are on.
+#[derive(Debug)]
+pub(crate) struct Listed {
+    pub(crate) id: Uuid,
+    pub(crate) name: String,
+    pub(crate) instance: String,
 }
 
 /// One connection's entry in [`Sessions`].
@@ -36,6 +49,9 @@ pub(crate) struct Session<'a> {
     serial: u64,
     game: Option<Uuid>,
     replaced: CancellationToken,
+    /// Where the connection is asked to move to. A second ask while one
+    /// waits is dropped.
+    pub(crate) asked: mpsc::Receiver<String>,
 }
 
 impl Sessions {
@@ -50,6 +66,7 @@ impl Sessions {
         joined: impl FnOnce() -> T,
     ) -> (Session<'_>, T) {
         let replaced = CancellationToken::new();
+        let (ask, asked) = mpsc::channel(1);
         let mut current = self.lock();
         let serial = current
             .get(&player)
@@ -58,6 +75,8 @@ impl Sessions {
             serial,
             game: Some(game),
             replaced: replaced.clone(),
+            at: None,
+            ask,
         };
         if let Some(old) = current.insert(player, new) {
             old.replaced.cancel();
@@ -70,8 +89,31 @@ impl Sessions {
             serial,
             game: Some(game),
             replaced,
+            asked,
         };
         (session, out)
+    }
+
+    /// The players whose connection said where they are.
+    pub(crate) fn players(&self) -> Vec<Listed> {
+        let current = self.lock();
+        let listed = current.iter().filter_map(|(id, now)| {
+            let (name, instance) = now.at.clone()?;
+            Some(Listed {
+                id: *id,
+                name,
+                instance,
+            })
+        });
+        listed.collect()
+    }
+
+    /// Asks the connection of `player` to move to the instance `to`.
+    pub(crate) fn ask(&self, player: Uuid, to: &str) {
+        if let Some(now) = self.lock().get(&player) {
+            // A full queue holds an ask that the connection has not taken yet.
+            let _ = now.ask.try_send(to.to_owned());
+        }
     }
 
     fn lock(&self) -> MutexGuard<'_, BTreeMap<Uuid, Current>> {
@@ -83,6 +125,16 @@ impl Session<'_> {
     /// Cancelled when the player logged in again on another connection.
     pub(crate) fn replaced(&self) -> CancellationToken {
         self.replaced.clone()
+    }
+
+    /// Says that the player `name` is on the instance `instance`.
+    pub(crate) fn at(&self, name: &str, instance: &str) {
+        let mut current = self.sessions.lock();
+        if let Some(now) = current.get_mut(&self.player)
+            && now.serial == self.serial
+        {
+            now.at = Some((name.to_owned(), instance.to_owned()));
+        }
     }
 
     /// The player leaves the game instance that they are on, and keeps the

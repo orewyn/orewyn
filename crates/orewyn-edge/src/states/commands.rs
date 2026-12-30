@@ -1,10 +1,12 @@
 //! The command tree and the completions as packets.
 
-use crate::model::command::{ArgKind, Node, NodeKind, Redirect, Suggestions};
-use crate::protocol::generated::play::clientbound::{CommandSuggestions, Commands};
+mod added;
+
+use crate::model::command::{ArgKind, Node, NodeKind, Redirect};
+use crate::protocol::generated::play::clientbound::Commands;
 use crate::protocol::generated::types::{
     ArgumentParser, CommandArgument, CommandNode, DoubleBounds, EntityArgumentOptions, IntBounds,
-    SuggestionEntry, SuggestionProvider,
+    SuggestionProvider,
 };
 use crate::protocol::{BoundedString, Identifier, PrefixedVec, VarInt, marker};
 
@@ -119,6 +121,8 @@ fn parser(kind: &ArgKind) -> (ArgumentParser, Option<SuggestionProvider>) {
     }
 }
 
+pub(crate) use added::{add, suggestions, suggestions_packet};
+
 /// The nodes of the tree as the packet numbers them.
 #[derive(Default)]
 struct Numbered {
@@ -210,29 +214,6 @@ pub(crate) async fn tree(io: &mut Io<marker::Play>, roots: &[Node]) -> Result<()
     io.send(&Commands {
         nodes: PrefixedVec::new(tree.nodes).map_err(|_| setup(&"too many commands"))?,
         root_index: VarInt(0),
-    })
-    .await
-}
-
-pub(crate) async fn suggestions(
-    io: &mut Io<marker::Play>,
-    id: i32,
-    found: &Suggestions,
-) -> Result<(), EdgeError> {
-    let number = |n: usize| VarInt(i32::try_from(n).unwrap_or(i32::MAX));
-    let suggestions = found
-        .items
-        .iter()
-        .map(|s| SuggestionEntry {
-            text: BoundedString::truncated(s),
-            tooltip: None,
-        })
-        .collect();
-    io.send(&CommandSuggestions {
-        id: VarInt(id),
-        start: number(found.start),
-        length: number(found.length),
-        suggestions: PrefixedVec::new(suggestions).map_err(|_| setup(&"too many completions"))?,
     })
     .await
 }

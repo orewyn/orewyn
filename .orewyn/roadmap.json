@@ -227,6 +227,7 @@
       "summary": "One cluster, many instances.",
       "items": [
         { "title": "Joining through the proxy", "status": "built" },
+        { "title": "/instance provided by the proxy alone", "status": "built" },
         { "title": "Switching instances without a reconnect", "status": "built" },
         {
           "title": "Switching instances with no loading screen",
