@@ -9,7 +9,7 @@ use anyhow::Context as _;
 use orewyn_datapack::{Content, Packs};
 
 use crate::config::Config;
-use crate::instance::vanilla::added;
+use crate::instance::vanilla::added::{self, files_of, keep_numbered};
 use crate::instance::vanilla::plugins::{Added, Problems};
 use crate::model::RegistrySync;
 use crate::plugin::PluginId;
@@ -179,11 +179,9 @@ fn content(
     for (at, why) in tags {
         plugins.tag_refused(at, why);
     }
-    let mut biomes = biome_files(&candidates);
-    // A file that would replace one of these is refused, and must not be read either.
-    if let Some(ids) = vanilla.get("worldgen/biome") {
-        biomes.retain(|id, _| !ids.contains_key(id.as_str()));
-    }
+    let mut biomes = files_of(&candidates, "worldgen/biome", &vanilla);
+    let mut enchantments = files_of(&candidates, "enchantment", &vanilla);
+    let mut damage_types = files_of(&candidates, "damage_type", &vanilla);
     for r in added::add(candidates, sync, &vanilla, &content, blocks)? {
         if !plugins.entry_refused(&r.registry, &r.id, &r.why) {
             added::left_out(&r.registry, &r.id, &r.why);
@@ -191,9 +189,12 @@ fn content(
     }
     vanilla = entries(sync);
     // One that was refused got no number.
-    let numbered = vanilla.get("worldgen/biome");
-    biomes.retain(|id, _| numbered.is_some_and(|ids| ids.contains_key(id.as_str())));
+    keep_numbered(&mut biomes, "worldgen/biome", &vanilla);
+    keep_numbered(&mut enchantments, "enchantment", &vanilla);
+    keep_numbered(&mut damage_types, "damage_type", &vanilla);
     content.added_biomes = biomes;
+    content.added_enchantments = enchantments;
+    content.added_damage_types = damage_types;
     if content.tags.from_packs() != 0 {
         for registry in content.tags.registries() {
             let Some(ids) = vanilla.get(registry) else {
@@ -208,13 +209,6 @@ fn content(
         }
     }
     Ok(Arc::new(content))
-}
-
-/// The file of each biome that is asked for, the last of an ID over the others.
-fn biome_files(candidates: &[Candidate]) -> BTreeMap<String, serde_json::Value> {
-    let biomes = candidates.iter().filter(|c| c.registry == "worldgen/biome");
-    let files = biomes.filter_map(|c| Some((orewyn_registry::full(&c.id), c.json.clone().ok()?)));
-    files.collect()
 }
 
 /// The loot tables of blocks, containers and plugins, with the tags and recipes of

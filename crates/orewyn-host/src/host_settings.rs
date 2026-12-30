@@ -66,15 +66,17 @@ fn add(
     else {
         return Err(bad(function));
     };
-    if !valid_file_path(path) || std::path::Path::new(path).extension() != Some("toml".as_ref()) {
-        return Err(failed(format!("`{path}` is not a TOML file of the folder")));
+    let extension = std::path::Path::new(path).extension();
+    let takes_keys = ["toml", "json", "yml", "yaml"];
+    if !valid_file_path(path) || !takes_keys.iter().any(|e| extension == Some(e.as_ref())) {
+        return Err(failed(format!(
+            "`{path}` is not a TOML, JSON or YAML file of the folder"
+        )));
     }
     let folder = worlds.plugin_folder(plugin).unwrap_or_default();
-    if set_in_another_format(&folder, path, key)? {
-        return Ok(Value::Bool(false));
-    }
+    let path = admins_file(&folder, path)?;
     let old = text(worlds, plugin, path)?.unwrap_or_default();
-    let added = crate::config::add_key(&old, key, value, comment)
+    let added = crate::config::add_key(path, &old, key, value, comment)
         .map_err(|e| failed(format!("{path}: {e}")))?;
     let Some(new) = added else {
         return Ok(Value::Bool(false));
@@ -82,7 +84,7 @@ fn add(
     let others: u64 = folder
         .files
         .iter()
-        .filter(|(p, _)| *p != path)
+        .filter(|(p, _)| p.as_str() != path)
         .map(|(_, f)| f.len() as u64)
         .sum();
     let count = folder.files.len() + usize::from(!folder.files.contains_key(path));
@@ -91,7 +93,7 @@ fn add(
     }
     worlds.add_folder_key(FolderWrite {
         plugin: plugin.to_owned(),
-        path: path.clone(),
+        path: path.to_owned(),
         key: key.clone(),
         value: value.clone(),
         comment: comment.clone(),
@@ -100,35 +102,19 @@ fn add(
     Ok(Value::Bool(true))
 }
 
-/// Whether `path` is a settings file that the admin has in another format, which
-/// holds `key`. Adding a key that it lacks would give the folder both.
-fn set_in_another_format(
-    folder: &PluginFolder,
-    path: &str,
-    key: &str,
-) -> Result<bool, ContractError> {
-    let settings = crate::config::SETTINGS_FILES;
-    let other = settings
-        .iter()
-        .filter(|name| settings.contains(&path) && **name != path)
-        .find_map(|name| folder.files.get_key_value(*name));
-    let Some((name, bytes)) = other else {
-        return Ok(false);
-    };
-    let tree = std::str::from_utf8(bytes)
-        .ok()
-        .and_then(|t| crate::config::plugin_tree(name, t).ok());
-    if tree.is_some_and(|tree| tree.get(key).is_some()) {
-        return Ok(true);
+/// The file that gets the key: for a settings file, the one that the admin has,
+/// in whichever format. Adding to another would give the folder two.
+fn admins_file<'a>(folder: &PluginFolder, path: &'a str) -> Result<&'a str, ContractError> {
+    if !crate::config::SETTINGS_FILES.contains(&path) {
+        return Ok(path);
     }
-    Err(failed(format!(
-        "the admin's settings are in {name}, which no key is added to"
-    )))
+    let there = crate::config::settings_file(|name| folder.files.contains_key(name));
+    Ok(there.map_err(failed)?.unwrap_or(path))
 }
 
 /// The file with the key, when it still lacks it and still fits.
 fn edit(old: &str, write: &FolderWrite) -> Option<Edited> {
-    let text = crate::config::add_key(old, &write.key, &write.value, &write.comment)
+    let text = crate::config::add_key(&write.path, old, &write.key, &write.value, &write.comment)
         .ok()
         .flatten()?;
     if text.len() as u64 > MAX_BYTES {

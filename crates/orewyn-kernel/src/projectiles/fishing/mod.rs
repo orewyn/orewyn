@@ -16,7 +16,6 @@ use orewyn_shared::world::ticks::TickRandom;
 use uuid::Uuid;
 
 use super::launch::{narrow, unit};
-use crate::kernel::combat::Enchant;
 use crate::kernel::entities::{Entity, SPAWNED};
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::region::Position;
@@ -134,17 +133,14 @@ impl State {
         let id = self.staged.spawn(&mut self.store, &world);
         self.entities.add(id, entity);
         let on = self.enchantments_of(rod);
-        let level = |kind| {
-            let found = on.iter().find(|e| e.kind == kind);
-            found.map_or(0, |e| i32::from(e.level))
-        };
+        let (lure, luck) = self.fishing_gifts(&on);
         let throw = 0.4 / (between(&mut random, 0.0, 0.4) + 0.8);
         let bobber = Bobber {
             entity: id,
             owner,
             phase: Phase::Flying,
-            luck: level(Enchant::LuckOfTheSea),
-            lure: level(Enchant::Lure).saturating_mul(LURE),
+            luck,
+            lure,
             ticks: 0,
             on_ground: false,
             left_owner: false,

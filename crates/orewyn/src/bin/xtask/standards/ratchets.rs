@@ -40,8 +40,13 @@ pub(super) fn check(root: &Path, sources: &[Source], problems: &mut Vec<String>)
     let text = fs::read_to_string(root.join(FILE)).with_context(|| format!("reading {FILE}"))?;
     let pins = parse(&text)?;
     compare(&counts(sources)?, &pins, problems);
-    if let Some(before) = on_main(root)? {
-        rises(&parse(&before)?, &pins, problems);
+    if let Some((base, before)) = on_main(root)? {
+        let before = parse(&before)?;
+        // Reading the code of main takes a while, so only a pin that rose does it.
+        if !rises(&before, &Ratchets::new(), &pins).is_empty() {
+            let code = code_of(root, &base, sources)?;
+            problems.extend(rises(&before, &code, &pins));
+        }
     }
     Ok(())
 }
@@ -51,13 +56,37 @@ fn parse(text: &str) -> Result<Ratchets> {
     toml::from_str(text).with_context(|| format!("parsing {FILE}"))
 }
 
-/// [`FILE`] as it was where the branch left `origin/main`, or `None` when there
-/// is no such file to compare with.
-fn on_main(root: &Path) -> Result<Option<String>> {
+/// The commit where the branch left `origin/main` and its [`FILE`], or `None`
+/// when there is no such file to compare with.
+fn on_main(root: &Path) -> Result<Option<(String, String)>> {
     let Some(base) = git(root, &["merge-base", "origin/main", "HEAD"])? else {
         return Ok(None);
     };
-    git(root, &["show", &format!("{}:{FILE}", base.trim())])
+    let base = base.trim();
+    let pins = git(root, &["show", &format!("{base}:{FILE}")])?;
+    Ok(pins.map(|pins| (base.to_owned(), pins)))
+}
+
+/// What the ratchets count in the code of `base`: the files that the branch left
+/// alone, and the old text of the others.
+fn code_of(root: &Path, base: &str, sources: &[Source]) -> Result<Ratchets> {
+    let diff = ["diff", "--name-only", "--no-renames", base, "--", "*.rs"];
+    let new = ["ls-files", "--others", "--exclude-standard", "--", "*.rs"];
+    let mut changed = git(root, &diff)?.unwrap_or_default();
+    changed.push_str(&git(root, &new)?.unwrap_or_default());
+    let changed: BTreeSet<&str> = changed.lines().collect();
+    let mut old = Vec::new();
+    for path in &changed {
+        // A file that the branch added has no old text.
+        if let Some(text) = git(root, &["show", &format!("{base}:{path}")])? {
+            let path = (*path).to_owned();
+            old.push(Source { path, text });
+        }
+    }
+    let kept = sources
+        .iter()
+        .filter(|s| !changed.contains(s.path.as_str()));
+    counts(kept.chain(&old))
 }
 
 /// The folder that a file is counted in: its crate, or its folder below `test`.
@@ -71,12 +100,12 @@ fn scope(path: &str) -> String {
 }
 
 /// What every ratchet counts in the hand-written files.
-fn counts(sources: &[Source]) -> Result<Ratchets> {
+fn counts<'a>(sources: impl IntoIterator<Item = &'a Source>) -> Result<Ratchets> {
     let mut found: Ratchets = RATCHETS
         .iter()
         .map(|(name, _)| ((*name).to_owned(), Counts::new()))
         .collect();
-    for source in sources.iter().filter(|s| s.is_hand_written()) {
+    for source in sources.into_iter().filter(|s| s.is_hand_written()) {
         let tokens: TokenStream = source
             .text
             .parse()
@@ -126,15 +155,19 @@ fn compare(found: &Ratchets, pins: &Ratchets, problems: &mut Vec<String>) {
     }
 }
 
-/// Reports each ratchet whose pins add up to more than on main. One pin may rise
-/// when as much leaves another, so that code can move between crates. A ratchet
-/// that main does not have starts where it likes.
-fn rises(before: &Ratchets, pins: &Ratchets, problems: &mut Vec<String>) {
+/// Each ratchet whose pins add up to more than on main. One pin may rise when as
+/// much leaves another, so that code can move between crates. Pins may also rise
+/// to what `code`, that of main, already has: merges side by side can leave main
+/// above its pins. A ratchet that main does not have starts where it likes.
+fn rises(before: &Ratchets, code: &Ratchets, pins: &Ratchets) -> Vec<String> {
+    let total = |folders: &Counts| folders.values().sum::<usize>();
+    let mut problems = Vec::new();
     for (name, folders) in pins {
         let Some(old) = before.get(name) else {
             continue;
         };
-        let (was, is): (usize, usize) = (old.values().sum(), folders.values().sum());
+        let was = total(old).max(code.get(name).map_or(0, total));
+        let is = total(folders);
         if is > was {
             problems.push(format!(
                 "{FILE}: the pins of [{name}] add up to {is}, and to {was} on main: a pin \
@@ -142,4 +175,5 @@ fn rises(before: &Ratchets, pins: &Ratchets, problems: &mut Vec<String>) {
             ));
         }
     }
+    problems
 }

@@ -49,7 +49,7 @@ impl State {
         let combat = self.player_settings.combat.as_ref();
         let damage = combat
             .and_then(|d| d.damage_type(last.kind))
-            .map(|t| format!("minecraft:{}", t.name));
+            .map(crate::kernel::combat::DamageType::id);
         let direct = last.direct.map(|d| format!("minecraft:{d}"));
         let loot = EntityLoot {
             world,
