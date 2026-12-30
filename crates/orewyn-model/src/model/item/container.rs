@@ -220,6 +220,10 @@ pub trait ContainerFormat:
     /// What a cauldron asks of an item with these components.
     fn facts(&self, components: &[u8]) -> ItemFacts;
 
+    /// The property of `block` that a debug stick with these components changes, if it chose
+    /// one.
+    fn debug_property(&self, components: &[u8], block: &str) -> Option<String>;
+
     /// The components of an item after `edit`.
     fn edited(&self, components: &[u8], edit: &ItemEdit) -> Vec<u8>;
 

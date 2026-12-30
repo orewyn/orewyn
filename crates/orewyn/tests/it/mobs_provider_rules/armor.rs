@@ -8,7 +8,6 @@ use orewyn::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Other, TestClient};
 
 use super::healing::{fetch, has, healths, hit, wait};
-use crate::advancements::Told;
 use crate::common::building::item;
 use crate::common::clock::InGame;
 use crate::common::inventory::Player;
@@ -137,23 +136,6 @@ async fn shears_leave_armor_that_has_the_curse_of_binding() {
     let mut ann = Player::new(ann);
     instance.command("give Ann stick");
     ann.until(|p| damage(p, "stick").is_some() && damage(p, "shears") == Some(0))
-        .await;
-    instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn shearing_the_armor_off_a_wolf_earns_its_advancement() {
-    let (instance, mut ann) = herd_world().await;
-    let wolf = mobs_taming::tame(&instance, &mut ann, "").await;
-    instance.command("clear Ann");
-    instance.command("give Ann wolf_armor");
-    instance.command("give Ann shears");
-    offer(&instance, &mut ann, wolf, 0).await;
-    wait(&mut ann, |got| wears(got, wolf, Some(item("wolf_armor")))).await;
-
-    offer(&instance, &mut ann, wolf, 1).await;
-    Told::default()
-        .hear(&mut ann, "husbandry/remove_wolf_armor", "remove_wolf_armor")
         .await;
     instance.shutdown().await;
 }

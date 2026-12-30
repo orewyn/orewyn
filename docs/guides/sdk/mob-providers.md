@@ -119,8 +119,6 @@ Set `shears_off` to let the owner take the armour off with shears. It drops as i
 
 A mob that somebody rides takes its armour from [`Mount::wears`](#mounts) instead.
 
-Shears also take off any mob a worn item whose `equippable` component has `can_be_sheared`, such as a saddle, without a rule of yours. Armour that `armor` names stays with `shears_off`.
-
 ```rust,ignore
 use orewyn::chunks::mobs::{BodyArmor, Repair};
 

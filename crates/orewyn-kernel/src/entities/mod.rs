@@ -52,7 +52,6 @@ mod plugins;
 mod points;
 mod rules;
 pub(crate) mod saving;
-mod shear_gear;
 mod shear_yield;
 use shear_yield::fleece;
 mod shearing;

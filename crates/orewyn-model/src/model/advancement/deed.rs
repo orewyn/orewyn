@@ -206,8 +206,6 @@ pub enum Deed {
         /// What it gave.
         item: DeedItem,
     },
-    /// Shears took this off a mob of this type, with its namespace.
-    ShearedEquipment(DeedItem, String),
     /// The player lay down in a bed.
     SleptInBed,
     /// Two animals that the player fed had a baby: their type, with its namespace.

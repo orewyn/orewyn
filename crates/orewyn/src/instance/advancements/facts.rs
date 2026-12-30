@@ -225,7 +225,6 @@ pub(super) fn events(
         | Deed::ContainerLoot(_)
         | Deed::Crafted(_)
         | Deed::Unlocked(_)
-        | Deed::Traded { .. }
-        | Deed::ShearedEquipment(..) => items::events(data, &event, deed),
+        | Deed::Traded { .. } => items::events(data, &event, deed),
     }
 }

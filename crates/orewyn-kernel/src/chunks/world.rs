@@ -58,6 +58,8 @@ pub struct WorldChunks {
     pub(super) behind: BTreeSet<(u64, ChunkPos)>,
     /// Entries that nobody wants, by the tick from which they may leave memory.
     pub(super) leaving: BTreeSet<(u64, ChunkPos)>,
+    /// The chunks whose entities are simulated, once a tick has made the set.
+    pub(super) simulated: Option<super::simulated::Simulated>,
     /// Entries that reached `full` since the last report.
     pub(super) ready: BTreeSet<ChunkPos>,
     /// Chunks that the generator finished since the last report.
@@ -152,6 +154,7 @@ impl WorldChunks {
             unloaded: Vec::new(),
             behind: BTreeSet::new(),
             leaving: BTreeSet::new(),
+            simulated: None,
             ready: BTreeSet::new(),
             newborn: BTreeSet::new(),
             generated: BTreeSet::new(),

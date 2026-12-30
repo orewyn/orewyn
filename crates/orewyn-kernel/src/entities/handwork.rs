@@ -44,7 +44,8 @@ impl State {
         }
     }
 
-    /// Runs a use of shears once more, after the plugins have decided on it.
+    /// Runs a use of shears once more, after the plugins have decided on it: on what the
+    /// mob gives, else on the armour of a pet.
     pub(crate) fn shear_again(
         &mut self,
         player: EntityId,
@@ -52,11 +53,8 @@ impl State {
         hand: Hand,
         hotbar: u8,
     ) {
-        let queued = Some(hotbar);
-        if !self.shear_gear(player, target, hand, queued)
-            && !self.handwork(player, target, hand, queued)
-        {
-            self.armor_pet(player, target, hand, queued);
+        if !self.handwork(player, target, hand, Some(hotbar)) {
+            self.armor_pet(player, target, hand, Some(hotbar));
         }
     }
 
