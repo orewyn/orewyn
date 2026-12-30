@@ -65,7 +65,7 @@ impl WorldChunks {
         };
         let pos = BlockPos { x, y, z };
         if chunk.block_entities.contains_key(&pos) {
-            if let Some(gone) = Arc::make_mut(chunk).block_entities.remove(&pos) {
+            if let Some(gone) = Arc::make_mut(chunk).block_entities.make_mut().remove(&pos) {
                 self.taken.insert(pos, gone.nbt);
             }
             entry.version += 1;
@@ -84,6 +84,6 @@ impl WorldChunks {
         };
         let pos = BlockPos { x, y, z };
         let entity = orewyn_shared::world::BlockEntity { pos, nbt };
-        chunk.block_entities.insert(pos, entity);
+        chunk.block_entities.make_mut().insert(pos, entity);
     }
 }

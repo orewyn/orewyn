@@ -52,8 +52,8 @@ fn flat(x: i32) -> Saving {
             chunk.set_block(x * 16 + i % 16, y, i / 16, block);
         }
     }
-    chunk.light.sky.fill(SectionLight::Uniform(15));
-    chunk.light.block.fill(SectionLight::Uniform(0));
+    chunk.light.make_mut().sky.fill(SectionLight::Uniform(15));
+    chunk.light.make_mut().block.fill(SectionLight::Uniform(0));
     Saving {
         chunk: Arc::new(chunk),
         held: Held {

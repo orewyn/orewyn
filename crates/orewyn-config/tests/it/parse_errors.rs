@@ -49,9 +49,9 @@ fn a_plugin_config_is_not_quoted_either() {
     let text = format!("a = 1\ntoken = \"{SECRET}\n");
     told(&plugin_values("config.toml", &text).unwrap_err(), 2);
     told(&plugin_tree("config.toml", &text).unwrap_err(), 2);
-    told(&add_key(&text, "b", "1", "").unwrap_err(), 2);
+    told(&add_key("a.toml", &text, "b", "1", "").unwrap_err(), 2);
     told(
-        &add_key("", "b", &format!("\"{SECRET}"), "").unwrap_err(),
+        &add_key("a.toml", "", "b", &format!("\"{SECRET}"), "").unwrap_err(),
         1,
     );
     let number = plugin_tree("config.toml", "a = 1\npin = 99999999999999999999\n").unwrap_err();
