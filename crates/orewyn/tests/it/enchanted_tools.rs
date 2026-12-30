@@ -1,5 +1,6 @@
 //! What the enchantments on tools and armour do outside a fight (issue #664).
 
+use crate::common::recipes;
 use crate::common::answers::command_seen;
 use crate::common::building::handled;
 use orewyn::instance::Instance;
@@ -138,7 +139,8 @@ async fn a_bound_item_stays_on_and_a_vanishing_one_is_gone_at_death() {
 
 #[tokio::test]
 async fn mending_repairs_with_the_experience_of_a_furnace() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let (_world, config) = recipes::given(&world("survival", 0.5, None));
+    let instance = start(&config, "stone").await;
     let mut ann = ann(&instance).await;
     for item in ["furnace", "ancient_debris", "coal"] {
         let give = format!("give Ann {item}");

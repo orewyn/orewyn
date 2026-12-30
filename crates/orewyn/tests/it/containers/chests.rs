@@ -1,6 +1,7 @@
 //! Chests, the crafting grids and the furnace: what a client sees and what is kept
 //! (milestone 0.2.2).
 
+use crate::common::recipes;
 use crate::common;
 use crate::common::clock::hurry;
 
@@ -102,7 +103,8 @@ async fn two_chests_side_by_side_are_one_large_chest() {
 
 #[tokio::test]
 async fn a_client_crafts_planks_and_then_a_chest_at_a_table() {
-    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
+    let (_world, config) = recipes::given(&world("survival", 0.5, None));
+    let instance = scene::start(&config, "stone").await;
     let mut ann = survivor(&instance, "Ann").await;
     scene::give(&instance, "Ann", "oak_log", 2);
     ann.until(|p| p.own.at(36) == some("oak_log", 2)).await;
@@ -153,6 +155,7 @@ async fn a_client_crafts_planks_and_then_a_chest_at_a_table() {
 async fn a_furnace_smelts_iron_and_keeps_it_over_a_restart() {
     hurry();
     let dir = tempfile::tempdir().unwrap();
+    recipes::pack(&dir.path().join("world"));
     let config = world("survival", 0.5, Some(&dir.path().join("world")));
     let instance = scene::start(&config, "stone").await;
     let mut ann = survivor(&instance, "Ann").await;

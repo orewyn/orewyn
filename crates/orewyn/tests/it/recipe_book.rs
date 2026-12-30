@@ -3,6 +3,7 @@
 
 mod setup;
 
+use crate::common::recipes;
 use crate::common;
 use crate::common::clock::count_ticks;
 use setup::{added, adds, craft_planks, open, place_planks, unlock, with_book};
@@ -20,6 +21,7 @@ const PLACED: [i32; 3] = [2, 63, 0];
 #[tokio::test]
 async fn a_crafted_recipe_is_unlocked_placed_from_the_book_and_kept_over_a_restart() {
     let dir = tempfile::tempdir().unwrap();
+    recipes::pack(&dir.path().join("world"));
     let config = world("survival", 0.5, Some(&dir.path().join("world")));
     let instance = start(&config, "stone").await;
     let mut ann = with_book(&instance, "Ann", 3).await;
@@ -81,7 +83,8 @@ async fn a_crafted_recipe_is_unlocked_placed_from_the_book_and_kept_over_a_resta
 
 #[tokio::test]
 async fn a_table_takes_the_pattern_of_a_recipe_and_shows_a_ghost_without_the_items() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let (_world, config) = recipes::given(&world("survival", 0.5, None));
+    let instance = start(&config, "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     let chest = unlock(&instance, &mut ann, "chest").await;
     let pickaxe = unlock(&instance, &mut ann, "wooden_pickaxe").await;
@@ -128,7 +131,8 @@ async fn a_table_takes_the_pattern_of_a_recipe_and_shows_a_ghost_without_the_ite
 
 #[tokio::test]
 async fn a_furnace_takes_the_input_of_a_recipe_and_unlocks_what_it_cooked() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let (_world, config) = recipes::given(&world("survival", 0.5, None));
+    let instance = start(&config, "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     let iron = unlock(&instance, &mut ann, "iron_ingot_from_smelting_raw_iron").await;
     open(&instance, &mut ann, "furnace", PLACED).await;
@@ -186,7 +190,9 @@ async fn a_furnace_takes_the_input_of_a_recipe_and_unlocks_what_it_cooked() {
 async fn a_plugin_that_cancels_clicks_in_a_container_stops_the_book_too() {
     // `test:hands` cancels clicks in containers west of x = 0.
     let dir = only("test:hands");
-    let config = plugins::config(&dir, &world("survival", 0.5, None));
+    let folder = dir.path.join("world");
+    recipes::pack(&folder);
+    let config = plugins::config(&dir, &world("survival", 0.5, Some(&folder)));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
         .inspect(count_ticks)
