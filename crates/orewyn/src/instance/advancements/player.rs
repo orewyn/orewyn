@@ -1,5 +1,6 @@
 //! One player's advancements, as the kernel drives them.
 
+use crate::clock::Clock;
 use std::sync::{Arc, PoisonError};
 use std::time::SystemTime;
 
@@ -82,8 +83,8 @@ impl Player {
     }
 }
 
-fn now() -> Timestamp {
-    let since = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH);
+fn now(clock: &dyn Clock) -> Timestamp {
+    let since = clock.wall().duration_since(SystemTime::UNIX_EPOCH);
     let seconds = since.map_or(0, |d| d.as_secs());
     Timestamp::utc(i64::try_from(seconds).unwrap_or(i64::MAX))
 }
@@ -129,10 +130,13 @@ fn find(
 impl PlayerAdvancements for Player {
     fn happen(&mut self, doer: &Doer, deed: &Deed) -> Vec<Earned> {
         let catalogue = &self.catalogue;
+        let clock = &*self.shared.clock;
         let mut completed = Vec::new();
         for event in facts::events(&self.shared.biomes, &self.shared.items, doer, deed) {
             // ponytail: conditions that only loot code could check stay undecided.
-            let outcome = self.progress.handle(catalogue, &event, now(), &NoExternal);
+            let outcome = self
+                .progress
+                .handle(catalogue, &event, now(clock), &NoExternal);
             completed.extend(outcome.completed);
         }
         completed
@@ -148,10 +152,11 @@ impl PlayerAdvancements for Player {
         let was = self.progress.is_done(adv);
         match criterion {
             Some(c) => {
-                self.progress.grant(catalogue, c, now());
+                self.progress.grant(catalogue, c, now(&*self.shared.clock));
             }
             None => {
-                self.progress.grant_all(catalogue, adv, now());
+                self.progress
+                    .grant_all(catalogue, adv, now(&*self.shared.clock));
             }
         }
         let completed = !was && self.progress.is_done(adv);

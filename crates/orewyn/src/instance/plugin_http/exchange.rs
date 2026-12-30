@@ -1,6 +1,8 @@
 //! One request and its response.
 
-use std::time::{Duration, Instant};
+use crate::clock::Clock;
+use std::sync::Arc;
+use std::time::Duration;
 
 use crate::model::EdgeLink;
 use http_body_util::{BodyExt as _, Full, Limited};
@@ -27,11 +29,12 @@ pub(super) struct Exchange {
     pub(super) link: EdgeLink,
     /// The listener is on localhost, so only localhost is a valid `Host`.
     pub(super) local_only: bool,
+    pub(super) clock: Arc<dyn Clock>,
 }
 
 impl Exchange {
     pub(super) async fn answer(&self, request: Request<Incoming>) -> Response<Full<Bytes>> {
-        let (started, method) = (Instant::now(), request.method().clone());
+        let (started, method) = (self.clock.now(), request.method().clone());
         let span = tracing::info_span!(
             parent: None,
             "http.server.request",
@@ -54,9 +57,11 @@ impl Exchange {
         let status = response.status();
         span.record("http.response.status_code", status.as_u16());
         spans::failed(&span, status.is_server_error().then_some("server_error"));
-        self.link
-            .instruments
-            .http_server(started.elapsed(), method.as_str(), status.as_u16());
+        self.link.instruments.http_server(
+            self.clock.since(started),
+            method.as_str(),
+            status.as_u16(),
+        );
         response
     }
 

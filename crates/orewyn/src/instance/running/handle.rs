@@ -1,5 +1,6 @@
 //! What a running instance can be asked and told.
 
+use crate::clock::Clock;
 use std::net::SocketAddr;
 use std::sync::Arc;
 
@@ -82,5 +83,11 @@ impl Instance {
     #[must_use]
     pub fn outbox(&self) -> Option<cluster::Outbox> {
         self.outbox.clone()
+    }
+
+    /// The clock that the instance reads the time from.
+    #[must_use]
+    pub fn clock(&self) -> Arc<dyn Clock> {
+        Arc::clone(&self.clock)
     }
 }
