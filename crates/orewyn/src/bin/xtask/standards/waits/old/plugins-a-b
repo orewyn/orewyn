@@ -1,6 +1,0 @@
-crates/orewyn/tests/it/plugins/advancements.rs 9
-crates/orewyn/tests/it/plugins/arrival.rs 1
-crates/orewyn/tests/it/plugins/biomes.rs 1
-crates/orewyn/tests/it/plugins/blocks.rs 1
-crates/orewyn/tests/it/plugins/body.rs 25
-crates/orewyn/tests/it/plugins/build_events.rs 3
