@@ -12,6 +12,7 @@ use crate::model::{ClientAction, Deed, PlayerCommand};
 use orewyn_contracts::Part;
 
 use super::container::Kind;
+use crate::kernel::statistics::facts::Fact;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -189,6 +190,7 @@ impl State {
             .iter()
             .find(|r| r.kind == BookKind::Crafting && r.result.0 == result && r.takes(grid));
         if let Some(recipe) = made {
+            self.tell_fact(player, Fact::UsedRecipe(&recipe.name));
             if self.cfg.parts.on(Part::RecipeBook) {
                 self.award_recipes(player, [&*recipe.name]);
             }

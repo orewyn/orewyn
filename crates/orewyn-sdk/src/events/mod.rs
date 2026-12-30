@@ -122,6 +122,7 @@ pub use exertion::PlayerExertion;
 pub use facts::{
     Fact, Killer, PlayerBroke, PlayerCrafted, PlayerDied, PlayerDropped, PlayerFell, PlayerHit,
     PlayerHurt, PlayerInteracted, PlayerMined, PlayerPickedUp, PlayerQuit, PlayerUsed,
+    PlayerUsedRecipe,
 };
 pub use flow::{ItemCause, ItemFlow, ItemOwner};
 pub use gateway::{GatewayEntry, GatewayTraveller};
@@ -153,8 +154,7 @@ pub use rest::{PlayerRespawnPoint, PlayerSleep, PlayerWake, REST_FIELDS, WakeRea
 pub use ride::{DismountReason, PlayerDismount, PlayerMount, PlayerVehicleMove};
 pub use set_command::{CommandBlockMode, CommandHolder, PlayerSetCommand};
 pub use sign_answer::PlayerSignAnswer;
-pub use status::PING_FIELDS;
-pub use status::{SampleEntry, StatusPing, StatusView};
+pub use status::{PING_FIELDS, SampleEntry, StatusPing, StatusView};
 pub use use_item::{PlayerIgnite, PlayerUseBucket};
 pub use world_events::{EventEntity, WorldEvent, WorldEventKind, WorldSetting};
 

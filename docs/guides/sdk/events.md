@@ -504,6 +504,7 @@ These events tell what has happened, also with `vanilla:statistics` off, so a pl
 |---|---|---|---|
 | `orewyn:player/used` | `PlayerUsed` | `item` | an item was used and did something |
 | `orewyn:player/crafted` | `PlayerCrafted` | `item`, `count` | a crafting slot, a station or a furnace gave something out, by a shift click too |
+| `orewyn:player/used-recipe` | `PlayerUsedRecipe` | `recipe` | a crafting grid or a furnace gave out what a recipe of the recipe book made; once for each recipe that a furnace counted |
 | `orewyn:player/dropped` | `PlayerDropped` | `item`, `count` | a stack left as a drop: thrown, lost at death, or thrown out of a screen or a full inventory |
 | `orewyn:player/picked-up` | `PlayerPickedUp` | `item`, `count` | a stack went into the inventory; `count` is the whole stack, also when only a part fit |
 | `orewyn:player/mined` | `PlayerMined` | `block` | a block broken in survival dropped |
