@@ -1,5 +1,7 @@
 //! Chunks to the client: a world with a generator sends the chunks around the player.
 
+mod storageless;
+
 use crate::common;
 use crate::common::clock;
 use crate::common::clock::InGame;
