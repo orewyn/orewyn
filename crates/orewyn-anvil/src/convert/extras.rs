@@ -128,7 +128,9 @@ fn filtered(c: &NbtCompound, keep: impl Fn(&str) -> bool) -> NbtCompound {
 
 #[cfg(test)]
 mod tests {
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
+
+    use orewyn_model::clock::{Clock as _, SystemClock};
 
     use super::*;
 
@@ -138,11 +140,14 @@ mod tests {
     fn a_compound_of_many_keys_is_read_and_written_at_once() {
         let mut chunk = NbtCompound::new();
         chunk.extend((0..300_000).map(|i| (format!("mod:{i}"), Nbt::Int(i))));
-        let started = Instant::now();
+        let started = SystemClock.now();
         let opaque = read_opaque(&chunk, None);
         let mut out = NbtCompound::new().with("mod:7", Nbt::Int(-1));
         write_opaque(&opaque, &mut out, "a chunk").unwrap();
-        assert!(started.elapsed() < Duration::from_secs(30), "{started:?}");
+        assert!(
+            SystemClock.now().duration_since(started) < Duration::from_secs(30),
+            "{started:?}"
+        );
         assert_eq!(out.len(), 300_000);
         assert_eq!(out.get("mod:7"), Some(&Nbt::Int(7)));
     }

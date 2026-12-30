@@ -160,6 +160,14 @@ async fn a_panic_writes_a_redacted_report_with_the_replay() {
     let config = Config::load(&file).unwrap();
     let crashes = CrashReporter::new(&config);
     crashes.install();
+    // Says when the hook is done, so that the report and the replay are whole.
+    let report_hook = std::panic::take_hook();
+    let written = std::sync::Arc::new(tokio::sync::Notify::new());
+    let done = std::sync::Arc::clone(&written);
+    std::panic::set_hook(Box::new(move |info| {
+        report_hook(info);
+        done.notify_one();
+    }));
     let instance = Instance::start_with(&config, vec![Box::new(Bomb)])
         .await
         .inspect(count_ticks)
@@ -175,13 +183,9 @@ async fn a_panic_writes_a_redacted_report_with_the_replay() {
     tokio::time::sleep(Duration::from_millis(300)).await;
     let mut ping = TestClient::connect(instance.local_addr()).await.unwrap();
     let _ = ping.status().await;
-    for _ in 0..100 {
-        if reports(&out).len() == 2 {
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(100)).await;
-    }
-    tokio::time::sleep(Duration::from_millis(200)).await;
+    tokio::time::timeout(Duration::from_mins(1), written.notified())
+        .await
+        .expect("the panic is reported");
     // Back to the default hook, so that a failed assert prints as usual.
     drop(std::panic::take_hook());
 

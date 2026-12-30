@@ -5,7 +5,7 @@ use crate::common;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use common::{manifest, plugin, start_full, until};
+use common::{manifest, plugin, start_full, ticks_pass, until};
 use orewyn_contracts::{CommandDecl, CommandSyntax};
 use orewyn_kernel::events::chain::MAX_PAYLOAD;
 use orewyn_kernel::{Command, EventSettings, PluginSlot, TickInput, TickOutput};
@@ -67,7 +67,7 @@ fn shop(seen: Seen) -> PluginSlot {
 
 /// Attacks from a system call (1), its apply hook (2), a react handler (3) and a
 /// command (4).
-fn thief(seen: Seen, ran: Arc<AtomicBool>) -> PluginSlot {
+fn thief(seen: Seen, ran: Arc<AtomicBool>, echoed: Arc<AtomicBool>) -> PluginSlot {
     let once = AtomicBool::new(false);
     let mut manifest = manifest("t:thief", &defining(OWN));
     let syntax = CommandSyntax {
@@ -91,6 +91,7 @@ fn thief(seen: Seen, ran: Arc<AtomicBool>) -> PluginSlot {
             });
         }
         if input.react.iter().any(|r| r.event == OWN) {
+            echoed.store(true, Ordering::Relaxed);
             return Ok(attack(3));
         }
         if !input.react.is_empty() {
@@ -110,16 +111,17 @@ fn thief(seen: Seen, ran: Arc<AtomicBool>) -> PluginSlot {
 #[tokio::test]
 async fn a_plugin_raises_only_its_own_events_within_the_limit() {
     let (sales, own) = (Seen::default(), Seen::default());
-    let ran = Arc::new(AtomicBool::new(false));
+    let (ran, echoed) = (Arc::<AtomicBool>::default(), Arc::<AtomicBool>::default());
     let slots = vec![
         shop(Arc::clone(&sales)),
-        thief(Arc::clone(&own), Arc::clone(&ran)),
+        thief(Arc::clone(&own), Arc::clone(&ran), Arc::clone(&echoed)),
     ];
     let run = start_full(slots, WorldSet::default(), 3, EventSettings::default());
     run.link.console("execute run forge".to_owned());
-    until(|| ran.load(Ordering::Relaxed)).await;
+    until(|| ran.load(Ordering::Relaxed) && echoed.load(Ordering::Relaxed)).await;
     until(|| !sales.lock().unwrap().is_empty() && !own.lock().unwrap().is_empty()).await;
-    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    // Every path has attacked: what got through arrives within these ticks.
+    ticks_pass(&run.kernel, 3).await;
     run.kernel.shutdown();
     assert_eq!(*sales.lock().unwrap(), [(9, 1)], "forged sales arrived");
     assert_eq!(*own.lock().unwrap(), [(0, 1)], "oversized events arrived");

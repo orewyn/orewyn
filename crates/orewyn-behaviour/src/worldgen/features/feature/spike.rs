@@ -54,20 +54,13 @@ impl Spike {
         }
     }
 
-    // complexity: 23, from before the limit (#1446)
     fn cone(&self, ctx: &mut Ctx, [x, y, z]: [i32; 3], height: i32, width: i32) {
         for dy in 0..height {
             let scale = (1.0 - java::i2f(dy) / java::i2f(height)) * java::i2f(width);
             let reach = java::f2i(scale.ceil());
             for dx in -reach..=reach {
-                let fx = java::i2f(dx.abs()) - 0.25;
                 for dz in -reach..=reach {
-                    let fz = java::i2f(dz.abs()) - 0.25;
-                    if (dx != 0 || dz != 0) && fx * fx + fz * fz > scale * scale {
-                        continue;
-                    }
-                    let edge = dx.abs() == reach || dz.abs() == reach;
-                    if edge && ctx.random.next_float() > 0.75 {
+                    if !in_disc(ctx, [dx, dz], reach, scale) {
                         continue;
                     }
                     self.fill(ctx, [x + dx, y + dy, z + dz]);
@@ -107,4 +100,16 @@ impl Spike {
             }
         }
     }
+}
+
+/// Whether a layer of the cone takes the cell at an offset from its centre. The cells on the
+/// edge of its square are left out at random.
+fn in_disc(ctx: &mut Ctx, [dx, dz]: [i32; 2], reach: i32, scale: f32) -> bool {
+    let fx = java::i2f(dx.abs()) - 0.25;
+    let fz = java::i2f(dz.abs()) - 0.25;
+    if (dx != 0 || dz != 0) && fx * fx + fz * fz > scale * scale {
+        return false;
+    }
+    let edge = dx.abs() == reach || dz.abs() == reach;
+    !(edge && ctx.random.next_float() > 0.75)
 }

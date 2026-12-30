@@ -10,20 +10,33 @@ use super::flow;
 use super::names::Names;
 
 /// The lines of the fixed waits in `text` that an assertion relies on.
-pub(super) fn fixed_waits(text: &str) -> syn::Result<Vec<usize>> {
+pub(super) fn fixed_waits(path: &str, text: &str) -> syn::Result<Vec<usize>> {
+    let windows: &[&str] = if path.starts_with(SHARED) {
+        &WINDOWS
+    } else {
+        &[]
+    };
     let file = syn::parse_file(text)?;
     let mut names = Names::of(&file);
     loop {
-        let found = read(&file, &names);
+        let found = read(&file, &names, windows);
         if !names.learn(found.functions, found.methods) {
             return Ok(found.lines.into_iter().collect());
         }
     }
 }
 
-fn read(file: &File, names: &Names) -> Found {
+/// The folder of the helpers that the tests of the instance share.
+const SHARED: &str = "crates/orewyn/tests/it/common/";
+
+/// The shared helpers whose fixed wait is what they are for: they assert in a window that
+/// nothing comes or changes.
+const WINDOWS: [&str; 2] = ["none_in", "stays"];
+
+fn read(file: &File, names: &Names, windows: &[&str]) -> Found {
     let mut functions = Functions {
         names,
+        windows,
         found: Found::default(),
     };
     functions.visit_file(file);
@@ -41,14 +54,17 @@ struct Found {
 /// Reads each function of a file.
 struct Functions<'a> {
     names: &'a Names,
+    windows: &'a [&'a str],
     found: Found,
 }
 
 impl Functions<'_> {
     /// Reads one function and says whether it ends in a fixed wait.
-    fn read(&mut self, block: &Block) -> bool {
+    fn read(&mut self, name: &str, block: &Block) -> bool {
         let (mut refused, ends) = flow::read(self.names, block);
-        self.found.lines.append(&mut refused);
+        if !self.windows.contains(&name) {
+            self.found.lines.append(&mut refused);
+        }
         ends
     }
 }
@@ -56,15 +72,17 @@ impl Functions<'_> {
 impl<'ast> Visit<'ast> for Functions<'_> {
     fn visit_item_fn(&mut self, f: &'ast ItemFn) {
         visit::visit_item_fn(self, f);
-        if self.read(&f.block) {
-            self.found.functions.insert(f.sig.ident.to_string());
+        let name = f.sig.ident.to_string();
+        if self.read(&name, &f.block) {
+            self.found.functions.insert(name);
         }
     }
 
     fn visit_impl_item_fn(&mut self, f: &'ast ImplItemFn) {
         visit::visit_impl_item_fn(self, f);
-        if self.read(&f.block) {
-            self.found.methods.insert(f.sig.ident.to_string());
+        let name = f.sig.ident.to_string();
+        if self.read(&name, &f.block) {
+            self.found.methods.insert(name);
         }
     }
 }

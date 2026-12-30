@@ -1,5 +1,6 @@
 //! One simulated player: a task that runs its plan against the instance.
 
+use crate::clock::{self, Clock as _, SystemClock};
 use std::net::SocketAddr;
 use std::time::{Duration, Instant};
 
@@ -46,9 +47,7 @@ pub async fn run(plan: Plan, shared: Shared) -> PlayerReport {
     for (tick, action) in actions {
         let due = shared.start + TICK * tick;
         p.wait_until(due).await;
-        p.report
-            .slip
-            .push(Instant::now().saturating_duration_since(due.max(p.floor)));
+        p.report.slip.push(SystemClock.since(due.max(p.floor)));
         p.act(action).await;
     }
     p.wait_until(shared.end).await;
@@ -69,7 +68,7 @@ impl Player {
     /// Reads packets, if connected, until `due`.
     async fn wait_until(&mut self, due: Instant) {
         let Some(client) = self.client.as_mut() else {
-            tokio::time::sleep_until(tokio::time::Instant::from_std(due)).await;
+            clock::sleep_until(due).await;
             return;
         };
         match client.pump_play(due).await {
@@ -129,7 +128,7 @@ impl Player {
 
     async fn join(&mut self, cycle: u32) {
         let name = self.plan.name(cycle);
-        let started = Instant::now();
+        let started = SystemClock.now();
         let mut client = match TestClient::connect(self.shared.addr).await {
             Ok(c) => c,
             Err(e) => return self.refuse(&e),
@@ -140,12 +139,12 @@ impl Player {
         match client.join_offline(&name).await {
             Ok(()) => {
                 self.report.reached_play = true;
-                self.report.join_latency.push(started.elapsed());
+                self.report.join_latency.push(SystemClock.since(started));
                 self.client = Some(client);
             }
             Err(e) => self.refuse(&e),
         }
-        self.floor = Instant::now();
+        self.floor = SystemClock.now();
     }
 
     fn note_codec(&mut self, e: &ClientError) {
@@ -199,7 +198,7 @@ async fn ping(addr: SocketAddr, verify: bool, name: String) -> PlayerReport {
                 return r;
             }
             Err(e) if attempt == PING_TRIES => r.status_failed.push(e.to_string()),
-            Err(_) => tokio::time::sleep(Duration::from_millis(50)).await,
+            Err(_) => clock::sleep(Duration::from_millis(50)).await,
         }
     }
     r

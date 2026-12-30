@@ -226,11 +226,13 @@ pub(crate) fn read_dimension_type(data_dir: &Path, id: &str) -> anyhow::Result<D
     DimensionType::from_json(id, &text).map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))
 }
 
-/// The block states of the vanilla block report.
+/// The block states of the vanilla block report, from the prepared data file when it fits.
 pub(crate) fn read_blocks(data_dir: &Path) -> anyhow::Result<BlockRegistry> {
-    let path = data_dir.join(VERSION_NAME).join("reports/blocks.json");
-    let text = extracted(&path)?;
-    BlockRegistry::from_report(&text).with_context(|| path.display().to_string())
+    crate::instance::prepared::keep(data_dir, &crate::instance::prepared::BLOCKS, || {
+        let path = data_dir.join(VERSION_NAME).join("reports/blocks.json");
+        let text = extracted(&path)?;
+        BlockRegistry::from_report(&text).with_context(|| path.display().to_string())
+    })
 }
 
 /// The block states of `blocks` with their block entities, and the biomes of `sync`.

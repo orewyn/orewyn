@@ -142,7 +142,7 @@ async fn answer(mut stream: TcpStream, addr: SocketAddr, state: Arc<State>) {
         "/verify" => verify(query, &state),
         "/player-keys" => {
             let delay = state.keys_delay.load(Ordering::Relaxed);
-            tokio::time::sleep(Duration::from_millis(delay)).await;
+            orewyn_model::clock::sleep(Duration::from_millis(delay)).await;
             ("200 OK", state.services.public_keys())
         }
         _ => path

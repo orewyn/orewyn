@@ -10,7 +10,6 @@ use crate::vanilla::worldgen::features::predicate::Dir;
 use crate::vanilla::worldgen::features::promote::update_at;
 
 /// Sets the leaf distances of the tree in `p` and updates the shapes at its edge.
-// complexity: 23, from before the limit (#1446)
 pub(super) fn update(p: &mut Placer) {
     let all: Vec<Pos> = [&p.roots, &p.trunks, &p.foliage, &p.decorations]
         .iter()
@@ -30,6 +29,16 @@ pub(super) fn update(p: &mut Placer) {
             shape.fill(*q);
         }
     }
+    spread(p, &mut shape);
+    for q in p.foliage.insertion_order() {
+        shape.fill(*q);
+    }
+    update_edges(p, &shape);
+}
+
+/// Lowers the distance of the leaves that the logs reach, nearest first, and fills them into
+/// `shape`.
+fn spread(p: &mut Placer, shape: &mut Shape) {
     let mut check = p.trunks.java_order();
     let mut next: Vec<Pos> = Vec::new();
     let mut distance = 0;
@@ -42,19 +51,7 @@ pub(super) fn update(p: &mut Placer) {
         let nd = distance + 1;
         for dir in Dir::ALL {
             let n = dir.from(at);
-            if shape.holds(n) != Some(false) {
-                continue;
-            }
-            let state = p.get(n);
-            let existing = p
-                .region
-                .shared
-                .registry
-                .get(state, "distance")
-                .and_then(|d| d.parse::<i32>().ok());
-            if existing.is_some_and(|e| e >= nd) {
-                let new = p.with(state, "distance", &nd.to_string());
-                p.region.set(n[0], n[1], n[2], new);
+            if shape.holds(n) == Some(false) && shorten(p, n, nd) {
                 shape.fill(n);
                 if nd + 1 < 7 {
                     next.push(n);
@@ -62,10 +59,23 @@ pub(super) fn update(p: &mut Placer) {
             }
         }
     }
-    for q in p.foliage.insertion_order() {
-        shape.fill(*q);
+}
+
+/// Sets the leaf distance of the block at `n` to `nd`, if it has one that is not lower.
+fn shorten(p: &mut Placer, n: Pos, nd: i32) -> bool {
+    let state = p.get(n);
+    let existing = p
+        .region
+        .shared
+        .registry
+        .get(state, "distance")
+        .and_then(|d| d.parse::<i32>().ok());
+    if existing.is_none_or(|e| e < nd) {
+        return false;
     }
-    update_edges(p, &shape);
+    let new = p.with(state, "distance", &nd.to_string());
+    p.region.set(n[0], n[1], n[2], new);
+    true
 }
 
 /// For each face of the tree, the block inside and then the block outside take the shape the other

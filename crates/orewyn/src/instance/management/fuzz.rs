@@ -1,6 +1,7 @@
 //! A management client's handshake and messages, on anything, for the fuzz targets and
 //! the property tests.
 
+use crate::clock::SystemClock;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -67,7 +68,7 @@ pub fn management_call(index: usize, params: &str) {
 fn run(call: Call) {
     let (kernel, events) = edge_channel(1, 1, Duration::ZERO);
     drop(events);
-    let control = Arc::new(Control::new(0));
+    let control = Arc::new(Control::new(0, Arc::new(SystemClock)));
     control.set_started();
     let links = Links {
         kernel,

@@ -14,10 +14,8 @@ crates/orewyn-kernel/src/step_times.rs 1
 crates/orewyn-kernel/src/tick/beside.rs 1
 crates/orewyn-kernel/src/tick/pool.rs 1
 crates/orewyn-kernel/src/tick/pool/pace.rs 1
-crates/orewyn-kernel/tests/it/chain.rs 3
 crates/orewyn-kernel/tests/it/common/links.rs 1
 crates/orewyn-kernel/tests/it/decisions.rs 2
-crates/orewyn-kernel/tests/it/forged_events.rs 1
 crates/orewyn-kernel/tests/it/late.rs 5
 crates/orewyn-kernel/tests/it/log_text.rs 1
-crates/orewyn-kernel/tests/it/replay.rs 2
+crates/orewyn-kernel/tests/it/replay.rs 1

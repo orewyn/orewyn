@@ -68,15 +68,21 @@ impl State {
         (!self.is_bed(&asleep.world, asleep.bed)).then_some(WakeReason::BedGone)
     }
 
-    // complexity: 21, from before the limit (#1446)
     fn count_sleepers(&mut self) {
         if self.rest.asleep.is_empty() && self.rest.told.is_empty() {
             return;
         }
         let players: Vec<(EntityId, String)> =
             self.members.iter().map(|(&p, w)| (p, w.clone())).collect();
+        for (world, count) in self.sleepers_by_world(&players) {
+            self.end_count(&world, count, &players);
+        }
+    }
+
+    /// Who is in each world, and how long each sleeper of it has slept.
+    fn sleepers_by_world(&mut self, players: &[(EntityId, String)]) -> BTreeMap<String, Sleepers> {
         let mut worlds: BTreeMap<String, Sleepers> = BTreeMap::new();
-        for (player, world) in &players {
+        for (player, world) in players {
             let spectator = self.game_mode(*player) == GameMode::Spectator;
             let slept = self
                 .rest
@@ -88,31 +94,34 @@ impl State {
                 .or_default()
                 .count(spectator, slept);
         }
-        for (world, count) in worlds {
-            let rules = self.rules_of(&world);
-            let before = self.rest.told.get(&world).copied().unwrap_or_default();
-            if count.sleeping == 0 {
-                self.rest.told.remove(&world);
+        worlds
+    }
+
+    /// Tells the players of `world` of a changed count, and skips the night if enough sleep.
+    fn end_count(&mut self, world: &str, count: Sleepers, players: &[(EntityId, String)]) {
+        let rules = self.rules_of(world);
+        let before = self.rest.told.get(world).copied().unwrap_or_default();
+        if count.sleeping == 0 {
+            self.rest.told.remove(world);
+        } else {
+            self.rest.told.insert(world.to_owned(), count);
+        }
+        let needed = count.needed(rules.int(PERCENTAGE));
+        if count.announces(before, &rules) {
+            let (key, args): (_, &[u32]) = if count.sleeping >= needed {
+                ("sleep.skipping_night", &[])
             } else {
-                self.rest.told.insert(world.clone(), count);
+                ("sleep.players_sleeping", &[count.sleeping, needed])
+            };
+            for (player, _) in players.iter().filter(|(_, w)| w == world) {
+                self.tell_line(*player, key, args, true);
             }
-            let needed = count.needed(rules.int(PERCENTAGE));
-            if count.announces(before, &rules) {
-                let (key, args): (_, &[u32]) = if count.sleeping >= needed {
-                    ("sleep.skipping_night", &[])
-                } else {
-                    ("sleep.players_sleeping", &[count.sleeping, needed])
-                };
-                for (player, _) in players.iter().filter(|(_, w)| *w == world) {
-                    self.tell_line(*player, key, args, true);
-                }
+        }
+        if let Some(skip) = count.night_skip(&rules, self.raining(world)) {
+            if skip.clear_weather {
+                self.weather_of(world).reset();
             }
-            if let Some(skip) = count.night_skip(&rules, self.raining(&world)) {
-                if skip.clear_weather {
-                    self.weather_of(&world).reset();
-                }
-                self.skip_night(&world, skip.wake_time);
-            }
+            self.skip_night(world, skip.wake_time);
         }
     }
 

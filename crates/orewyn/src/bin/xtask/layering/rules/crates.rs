@@ -145,6 +145,8 @@ pub(in crate::layering) const CRATES: &[ModuleRule] = &[
         "orewyn-polar",
         &["orewyn-model", "orewyn-shared", "orewyn-storage"],
     ),
+    // Its tests name the crate itself, to use its public API.
+    ("orewyn-prepared", &["orewyn-prepared", "orewyn-storage"]),
     // The plugin host, the only crate that uses Wasmtime
     // ([ADR-0023](../../../docs/adr/ADR-0023-wasmtime-version.md)).
     (
@@ -167,7 +169,12 @@ pub(in crate::layering) const CRATES: &[ModuleRule] = &[
     ("orewyn-codegen", &[]),
     (
         "orewyn-testclient",
-        &["orewyn-net", "orewyn-protocol", "orewyn-shared"],
+        &[
+            "orewyn-model",
+            "orewyn-net",
+            "orewyn-protocol",
+            "orewyn-shared",
+        ],
     ),
 ];
 

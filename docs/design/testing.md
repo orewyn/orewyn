@@ -17,7 +17,7 @@ Rules:
 - An exact value is asserted only when a player observes that value. Examples: the damage a player takes, the blocks that world generation makes.
 - Tests use only public interfaces: the protocol, contracts and events. Thus a refactor does not break a test.
 - Property tests check rules that apply to all inputs. Examples: the order of decisions does not change a merge result; a codec round trip gives the same packet.
-- Tests are deterministic: fixed seed, fixed tick count. A failed test saves a replay.
+- Tests are deterministic: fixed seed, fixed tick count. A failed test saves a replay and prints how to run it again ([below](#a-failed-test)).
 - Tier 1 tests are integration tests.
 - The SDK test harness (`orewyn::test`) lets each plugin ship its own integration tests. A scenario holds inputs only and the result is an observation log ([ADR-0072](../adr/ADR-0072-the-observation-log.md)). `.keep_players()` saves the default world of a run, so that a plugin can test what it stores on a player ([ADR-0519](../adr/ADR-0519-a-scenario-that-keeps-its-players-saves-its-default-world.md)). The examples are tested by `cargo xtask examples`. Guide: [testing plugins](../guides/sdk/testing.md).
 
@@ -65,9 +65,27 @@ A test waits until what it expects is there, and gives up only after a long limi
 | That something does not come | `worlds::nothing_for`, `no_others_for`, `none_in` for another reader |
 | That something does not change | `worlds::stays`, `Player::stays` |
 
+The check lets `none_in`, which `nothing_for` and `no_others_for` use, and `stays` of that folder assert after a fixed wait, because that wait is what they are for ([ADR-3042](../adr/ADR-3042-the-shared-window-helpers-may-assert-after-a-fixed-wait.md)). `seen_until_ack`, `Player::use_side`, `Player::until_acked` and `Player::close` also end in a short fixed wait, which promises nothing: after one of them, wait for what you assert with a helper of this table.
+
 To expect that something does not come, first wait for the last thing that does, then call `nothing_for`, `no_others_for` or `stays`. Never make a fixed wait longer to make a test pass.
 
 When you change a test in a file that a list in `crates/orewyn/src/bin/xtask/standards/waits/old/` names, lower its count there.
+
+## A failed test
+
+nextest prints one command below the output of every failed test ([ADR-3262](../adr/ADR-3262-tests-run-on-a-fixed-seed-and-print-how-to-run-again.md)). For a property test of `orewyn-nbt` it looks like this:
+
+```sh
+PROPTEST_RNG_SEED=2 cargo nextest run -p orewyn-nbt --all-features --lib -E 'test(=snbt::tests::<test>)'
+```
+
+The same seed gives the same cases and shrinks to the same case. proptest also prints that case (`minimal failing input`). An integration test of `orewyn` also prints the command that [replays its recording](../guides/replay.md#failed-tests).
+
+The seed is 0 unless `PROPTEST_RNG_SEED` says otherwise. The full sweep also runs the tests that take a seed on seeds 1, 2 and 3: the unit tests, the property tests of `tests/it` and the swarm tests. The job is named after its seed. To run them all on one seed:
+
+```sh
+PROPTEST_RNG_SEED=2 cargo nextest run --profile seeds --workspace --all-features
+```
 
 ## Published test vectors
 
@@ -88,7 +106,7 @@ The files of NIST never change. To replace them, copy the `CFB8*128.rsp` files o
 - **Layout**: the integration tests of a crate are modules of one test binary, `tests/it/`, and `cargo xtask check` runs them with nextest, one process for each test ([ADR-0189](../adr/ADR-0189-the-check-runs-its-tests-with-nextest.md)). Select some with `cargo test -p <crate> --test it <module>`. A change runs only the tests it wrote ([ADR-0602](../adr/ADR-0602-threads-run-only-the-tests-they-wrote.md)). The instances of the `orewyn` tests tick 20 times a second. A test that only waits for timers of the game calls `common::clock::hurry`: its instances tick five times as fast, the ticks of a wait run back to back, and ticks too slow for 20 a second fail it ([ADR-2652](../adr/ADR-2652-a-test-asks-for-the-fast-clock.md)).
 - **Integration tests**: `crates/orewyn/tests/it/`. Each test starts an instance in the same process on a free port and drives it with `orewyn::tools::testclient`.
 - **Property tests**: every generated packet round-trips (`decode(encode(p)) == p`). VarInt, VarLong, NBT and text components round-trip.
-- **Clock**: a test of code that takes a `Clock` passes a `ManualClock` and moves it by hand, so that it does not wait. A test of code that waits on a tokio timer runs with `#[tokio::test(start_paused = true)]`, and `SystemClock` follows that time. A file that a list in `crates/orewyn/src/bin/xtask/standards/clock/old/` names gets a lower count when it loses a call ([ADR-3265](../adr/ADR-3265-time-comes-from-a-clock-that-tests-control.md)).
+- **Clock**: a test of code that takes a `Clock` passes a `ManualClock` and moves it by hand, so that it does not wait. A test of code that waits on a tokio timer runs with `#[tokio::test(start_paused = true)]`, and `SystemClock` follows that time. A test of an instance passes its clock to `Instance::start_on` (`common::start_on` in the `orewyn` tests): the instance and its listeners read the time from it, while ticks and waits still run on tokio's time. A file that a list in `crates/orewyn/src/bin/xtask/standards/clock/old/` names gets a lower count when it loses a call ([ADR-3265](../adr/ADR-3265-time-comes-from-a-clock-that-tests-control.md)).
 - **Time**: the game also runs between the waits of a test, so a test does not expect an exact count of what time alone makes, such as smelted items.
 - **Capture tests**: traffic recorded from a vanilla server (`cargo xtask capture`) decodes and encodes again to the same bytes. Without a capture, the test prints a note and passes.
 - **Fuzz tests**: `fuzz/` has one target per state and direction. They must not panic or allocate above the limits.

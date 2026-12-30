@@ -1,5 +1,6 @@
 //! Keeping one game instance linked.
 
+use crate::clock::{self, Clock};
 use std::collections::BTreeSet;
 use std::sync::{Arc, PoisonError};
 use std::time::Duration;
@@ -26,6 +27,7 @@ pub(super) struct Game {
     pub(super) address: String,
     pub(super) front: Arc<Front>,
     pub(super) instruments: Instruments,
+    pub(super) clock: Arc<dyn Clock>,
 }
 
 /// Keeps one game instance linked, for as long as the proxy runs.
@@ -40,6 +42,7 @@ pub(super) async fn keep(
         address,
         front,
         instruments,
+        clock,
     } = game;
     let mut wait = RETRY.0;
     // The receivers are gone only when the proxy is.
@@ -60,7 +63,8 @@ pub(super) async fn keep(
                 };
                 let players = front.game(name.as_str(), edge.clone(), linked.clone());
                 set(Some(edge));
-                let voucher = Voucher::new(identity.signer().clone(), name.clone());
+                let voucher =
+                    Voucher::new(identity.signer().clone(), name.clone(), Arc::clone(&clock));
                 // The block owns the edge, which leaves with the link.
                 let ended = async move {
                     forward::forward(sender, receiver, events, voucher, &players).await
@@ -85,7 +89,7 @@ pub(super) async fn keep(
                 );
             }
         }
-        tokio::time::sleep(wait).await;
+        clock::sleep(wait).await;
         wait = (wait * 2).min(RETRY.1);
     }
 }

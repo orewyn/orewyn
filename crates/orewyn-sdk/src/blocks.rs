@@ -68,6 +68,7 @@ pub use causes::Explosion;
 pub(crate) use claims::{CLAIMS, claimed};
 pub use fetch::{BlockEntity, Light};
 pub(crate) use fetch::{POINTS, SENDER, points, reply};
+pub(crate) use grown::{GROWN, grown};
 #[cfg(orewyn_blocks)]
 pub use level::Level;
 #[cfg(orewyn_blocks)]
@@ -189,6 +190,7 @@ mod causes;
 mod claims;
 #[cfg(orewyn_worlds)]
 mod gateway;
+mod grown;
 #[cfg(orewyn_worlds)]
 mod heights;
 #[cfg(orewyn_worlds)]

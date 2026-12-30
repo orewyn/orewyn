@@ -40,9 +40,20 @@ fn unit(i: u16) -> f64 {
     f64::from(f32::from(i) / f32::from(SIDE - 1) * 2.0 - 1.0)
 }
 
+/// The direction of each ray, through the outer shell of the cube, in vanilla's order.
+fn directions() -> impl Iterator<Item = [f64; 3]> {
+    let edge = |i: u16| i == 0 || i == SIDE - 1;
+    (0..SIDE).flat_map(move |i| {
+        (0..SIDE).flat_map(move |j| {
+            (0..SIDE)
+                .filter(move |&k| edge(i) || edge(j) || edge(k))
+                .map(move |k| [unit(i), unit(j), unit(k)])
+        })
+    })
+}
+
 /// Every position that a ray of the explosion still has strength at, air included, each once.
 /// `random` gives the next float, drawn once for each ray in vanilla's order.
-// complexity: 23, from before the limit (#1446)
 pub(crate) fn exploded(
     center: [f64; 3],
     radius: f32,
@@ -51,29 +62,23 @@ pub(crate) fn exploded(
 ) -> Vec<Pos> {
     let mut seen = BTreeSet::new();
     let mut out = Vec::new();
-    let edge = |i: u16| i == 0 || i == SIDE - 1;
-    for i in 0..SIDE {
-        for j in 0..SIDE {
-            for k in (0..SIDE).filter(|&k| edge(i) || edge(j) || edge(k)) {
-                let toward = [unit(i), unit(j), unit(k)];
-                let length = toward.iter().map(|v| v * v).sum::<f64>().sqrt();
-                let step = toward.map(|v| v / length * STEP);
-                let mut at = center;
-                let mut strength = radius * (0.7 + random() * 0.6);
-                while strength > 0.0 {
-                    let pos = block_of(at);
-                    match met(pos) {
-                        Met::Outside => break,
-                        Met::Air => {}
-                        Met::Block(resistance) => strength -= (resistance + 0.3) * 0.3,
-                    }
-                    if strength > 0.0 && seen.insert(pos) {
-                        out.push(pos);
-                    }
-                    at = std::array::from_fn(|a| at[a] + step[a]);
-                    strength -= FADE;
-                }
+    for toward in directions() {
+        let length = toward.iter().map(|v| v * v).sum::<f64>().sqrt();
+        let step = toward.map(|v| v / length * STEP);
+        let mut at = center;
+        let mut strength = radius * (0.7 + random() * 0.6);
+        while strength > 0.0 {
+            let pos = block_of(at);
+            match met(pos) {
+                Met::Outside => break,
+                Met::Air => {}
+                Met::Block(resistance) => strength -= (resistance + 0.3) * 0.3,
             }
+            if strength > 0.0 && seen.insert(pos) {
+                out.push(pos);
+            }
+            at = std::array::from_fn(|a| at[a] + step[a]);
+            strength -= FADE;
         }
     }
     out

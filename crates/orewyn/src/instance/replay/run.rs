@@ -121,7 +121,8 @@ fn start(
         crate::instance::vanilla::read(config, &natives).map_err(ReplayRunError::Data)?;
     let providers = crate::instance::WorldProviders::default();
     let seeds = Some(&file.header.seeds);
-    let chunked = chunked(config, &read, &providers, seeds).map_err(ReplayRunError::Data)?;
+    let chunked = chunked(config, &read, &providers, seeds, &crate::clock::SystemClock)
+        .map_err(ReplayRunError::Data)?;
     let (registries, packs, content) = (read.registries, read.packs, read.content);
     let mut worlds = crate::instance::settings::with_spawns(
         crate::instance::settings::world_set(config),

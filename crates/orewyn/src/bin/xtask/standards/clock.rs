@@ -24,7 +24,7 @@ const RULE: Ratchet = Ratchet {
     old: "crates/orewyn/src/bin/xtask/standards/clock/old",
     what: "direct calls to the time",
     instead: "take the time from a `Clock` (`orewyn_model::clock`), so that a test can move it",
-    find: calls::lines,
+    find: |_, text| calls::lines(text),
 };
 
 /// Reports the direct calls that are neither allowed nor in the lists.
