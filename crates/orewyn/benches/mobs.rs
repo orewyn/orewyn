@@ -4,19 +4,11 @@
 //! Run with `cargo bench -p orewyn --features metrics,testclient --bench mobs` after
 //! `cargo xtask plugins`.
 
-#![allow(
-    clippy::disallowed_methods,
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::print_stdout,
-    clippy::cast_precision_loss,
-    reason = "a benchmark prints"
-)]
-
 mod common;
 
 use std::alloc::System;
 use std::fmt::Write as _;
+use std::io::Write as _;
 use std::time::Duration;
 
 use common::{package_bytes, temp};
@@ -29,26 +21,25 @@ use stats_alloc::{INSTRUMENTED_SYSTEM, Region, StatsAlloc};
 #[global_allocator]
 static GLOBAL: &StatsAlloc<System> = &INSTRUMENTED_SYSTEM;
 
-const COWS: u64 = 800;
+const COWS: u32 = 800;
 /// The cows of a row, one block apart, in a pen of 32 blocks.
-const ROW: u64 = 30;
+const ROW: u32 = 30;
 const MEASURE: Duration = Duration::from_secs(20);
 
-fn config(mobs: &str) -> Config {
-    let dir = temp(mobs.split(':').next().unwrap());
+fn config(mobs: &str) -> anyhow::Result<Config> {
+    let dir = temp(&mobs.replace(':', "-"));
     let mut tables = String::new();
     for package in ["orewyn_test_flat", "orewyn_test_herd"] {
         let bytes = package_bytes(package);
-        for manifest in manifests_from_wasm(&bytes).unwrap() {
+        for manifest in manifests_from_wasm(&bytes)? {
             let approved: Vec<_> = manifest.permissions.request.iter().collect();
             let id = manifest.id;
             writeln!(
                 tables,
                 "[plugins.\"{id}\"]\npermissions = {{ approved = {approved:?} }}"
-            )
-            .unwrap();
+            )?;
         }
-        std::fs::write(dir.join(format!("{package}.wasm")), bytes).unwrap();
+        std::fs::write(dir.join(format!("{package}.wasm")), bytes)?;
     }
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
     let text = format!(
@@ -59,7 +50,7 @@ fn config(mobs: &str) -> Config {
          [plugins]\ndir = {:?}\ncache-dir = \"\"\n{tables}",
         dir.display().to_string(),
     );
-    Config::from_toml(&text).unwrap()
+    Ok(Config::from_toml(&text)?)
 }
 
 /// Allocations and microseconds in `native_mobs` for one tick, over a while.
@@ -68,18 +59,19 @@ async fn a_tick(instance: &Instance) -> (f64, f64) {
     let _ = stats.steps().take();
     let (from, region) = (stats.ticks(), Region::new(GLOBAL));
     tokio::time::sleep(MEASURE).await;
-    let ticks = (stats.ticks() - from) as f64;
-    let allocations = region.change().allocations as f64;
+    let ticks = f64::from(u32::try_from(stats.ticks() - from).unwrap_or(u32::MAX));
+    let allocations = f64::from(u32::try_from(region.change().allocations).unwrap_or(u32::MAX));
     let mobs = stats.steps().take().get("native_mobs").copied();
-    (allocations / ticks, mobs.unwrap_or(0) as f64 / 1e3 / ticks)
+    let micros = Duration::from_nanos(mobs.unwrap_or(0)).as_secs_f64() * 1e6;
+    (allocations / ticks, micros / ticks)
 }
 
-async fn run(mobs: &str) {
-    let instance = Instance::start(&config(mobs)).await.unwrap();
-    let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
-    client.login("Ann", |_, _| {}).await.unwrap();
-    client.configure(None).await.unwrap();
-    client.join().await.unwrap();
+async fn run(mobs: &str) -> anyhow::Result<()> {
+    let instance = Instance::start(&config(mobs)?).await?;
+    let mut client = TestClient::connect(instance.local_addr()).await?;
+    client.login("Ann", |_, _| {}).await?;
+    client.configure(None).await?;
+    client.join().await?;
     tokio::spawn(async move { while client.others_for(MEASURE).await.is_ok() {} });
     tokio::time::sleep(Duration::from_secs(3)).await;
     // The ticket keeps the pen active, though no player is near.
@@ -90,24 +82,27 @@ async fn run(mobs: &str) {
     tokio::time::sleep(Duration::from_secs(2)).await;
     let (empty, _) = a_tick(&instance).await;
     for n in 0..COWS {
-        let (x, z) = ((n % ROW) as f64 - 14.5, (n / ROW) as f64 - 13.5);
+        let (x, z) = (f64::from(n % ROW) - 14.5, f64::from(n / ROW) - 13.5);
         instance.command(&format!("summon cow {x} 63 {z}"));
     }
     tokio::time::sleep(Duration::from_secs(10)).await;
     let found = instance.kernel_stats().gauges().mobs;
-    assert_eq!(found, COWS, "the cows are in the world");
+    anyhow::ensure!(found == u64::from(COWS), "{found} cows are in the world");
     let (all, mind) = a_tick(&instance).await;
-    let each = (all - empty) / COWS as f64;
-    println!(
+    let each = (all - empty) / f64::from(COWS);
+    writeln!(
+        std::io::stdout(),
         "  {mobs:<14} {empty:>8.0} allocations a tick with no cows, {all:>8.0} with {COWS}, \
          {each:>6.1} for each cow, native_mobs {mind:>7.0} us"
-    );
+    )?;
     instance.shutdown().await;
+    Ok(())
 }
 
 #[tokio::main]
-async fn main() {
+async fn main() -> anyhow::Result<()> {
     for mobs in ["vanilla:mobs", "test:herd"] {
-        run(mobs).await;
+        run(mobs).await?;
     }
+    Ok(())
 }
