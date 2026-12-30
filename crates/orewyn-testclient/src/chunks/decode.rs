@@ -2,6 +2,8 @@
 
 use super::block_entities;
 use crate::protocol::generated::play::clientbound::{ChunksBiomes, LevelChunkWithLight};
+use orewyn_shared::world::Shared;
+use std::sync::Arc;
 
 use crate::protocol::generated::types::LightData;
 use crate::protocol::{read_varint, take};
@@ -63,9 +65,9 @@ pub(super) fn light(data: &LightData, sections: usize, open_above: bool) -> Chun
             .map(|i| {
                 if bit(mask, i) {
                     next.next().map_or(SectionLight::Unlit, |b| {
-                        let mut a = Box::new([0u8; 2048]);
+                        let mut a = [0u8; 2048];
                         a.copy_from_slice(&b[..2048.min(b.len())]);
-                        SectionLight::Data(a)
+                        SectionLight::Data(Arc::new(a))
                     })
                 } else if bit(empty, i) {
                     SectionLight::Uniform(0)
@@ -160,18 +162,18 @@ pub(super) fn decode(p: &LevelChunkWithLight, f: ChunkFormat) -> Result<Chunk, C
         pos: ChunkPos { x: p.x, z: p.z },
         dimension: f.dimension,
         status: Status::Full,
-        light: light(&p.light, sections.len(), f.dimension.sky_light),
+        light: light(&p.light, sections.len(), f.dimension.sky_light).into(),
         sections,
         heightmaps,
-        block_entities: block_entities::decode(p),
+        block_entities: block_entities::decode(p).into(),
         falling: None,
         minecarts: None,
         boats: None,
         placed: None,
         entities: None,
         claims: std::collections::BTreeMap::new(),
-        data: std::collections::BTreeMap::new(),
-        opaque: Vec::new(),
+        data: Shared::default(),
+        opaque: Shared::default(),
         formats,
     })
 }
