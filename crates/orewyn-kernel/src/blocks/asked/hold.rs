@@ -2,6 +2,7 @@
 
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 
+use super::item::ITEM_ON_BLOCK;
 use super::using::{IGNITE, USE_BUCKET};
 use super::{Asked, BREAK_BLOCK, Intent, Mined, PLACE_BLOCK, Placing, Waiting};
 use crate::kernel::blocks::write::{Changed, Editor};
@@ -168,6 +169,7 @@ impl State {
                     BuildAct::Place { .. } => PLACE_BLOCK,
                     BuildAct::Bucket { .. } => USE_BUCKET,
                     BuildAct::Ignite { .. } => IGNITE,
+                    BuildAct::ItemOnBlock { .. } => ITEM_ON_BLOCK,
                 };
                 Some(New {
                     event: event.to_owned(),

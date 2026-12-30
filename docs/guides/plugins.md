@@ -83,6 +83,9 @@ Permissions:
 | `host:http/send` | Sending HTTP requests to the hosts that the config lists ([Send HTTP](#send-http)). |
 | `host:instance/read` | Reading facts about the instance: offline mode, versions, tick time, player limit, instance name and the plugins that run with their versions. |
 | `host:instance/manage` | Setting the ticks of the instance: rate, freeze, step and sprint. A frozen or sprinting instance affects every player. |
+| `host:instance/backups` | Starting a backup, and reading how backups ended and their names. |
+| `host:instance/pregeneration` | Starting, pausing, resuming and cancelling pre-generation runs, which take CPU and disk. |
+| `host:instance/profiler` | Starting and stopping the profiler, and reading what each plugin costs. |
 | `host:old-chunks/read` | Reading the chunks of an older version, for a generator that blends with them. |
 | `host:registry/read` | Reading properties of blocks and items, names and climates of biomes, and tags of blocks, items, fluids, biomes, enchantments and entity types. |
 | `host:registry/write` | Adding enchantments, biomes and other registry entries from the package ([Add registry entries](sdk/data.md#add-registry-entries)). A bad entry can keep every client out. |
@@ -367,6 +370,9 @@ The instance refuses `worlds` and `scope` in a plugin's table (`the plugin now r
 | `host:http/send` | `host:http/send` | `send` an HTTP request; the answer comes in a later tick ([Send HTTP](#send-http)); decide cannot call it |
 | `host:instance/read` | `host:instance/read` | `offline-mode`: whether players join without an account (`online-mode = false` and no proxy forwarding); `orewyn-version` and `minecraft-version`; `tick-time-micros`: the average of the last 100 ticks, 0 before the first ends; `max-players`; `plugins`: the IDs of the plugins that run, one on each line; `plugin-versions`: `id version` of each, one on each line; `instance-name`: `cluster.name`, empty when unset. `ticking`: the tick rate, whether the game is frozen, and the ticks left of a step and a sprint. Decide may call all of them |
 | `host:instance/manage` | `host:instance/manage` | `set-tick-rate` (1 to 10000), `set-frozen`, `step` and `sprint`, as `/tick` does ([ticks](sdk/data.md#the-ticks-of-the-instance)); they apply during the tick and are not saved; decide cannot call them |
+| `host:instance/backups` | `host:instance/backups` | `start` a backup and read `status` ([operations](sdk/data.md#backups-pre-generation-and-the-profiler)); decide cannot call them |
+| `host:instance/pregeneration` | `host:instance/pregeneration` | `start-around-spawn`, `start-around`, `start-border`, `pause`, `resume`, `cancel` and `runs`; decide cannot call them |
+| `host:instance/profiler` | `host:instance/profiler` | `start`, `stop`, `running` and `report`; decide cannot call them |
 | `host:rays/query` | `host:rays/read` | `trace`: the first block, fluid, entity or player on each of many lines, with the point and the side, in the call; decide may call it ([rays](sdk/data.md#rays)) |
 | `host:vibrations/listen` | `host:vibrations/read` | Listeners in blocks and in the plugin's mobs hear steps, landings, blocks, chests, projectiles and gliding players, one tick later for each block ([vibrations](sdk/data.md#hear-vibrations)) |
 | `host:registry/read` | `host:registry/read` | `block` and `item` (properties), `tag` and `tagged` (block, item, fluid, biome, enchantment and entity type tags, with what data packs add), `correct-tool`, `with-property` (a state with one property changed), `biome-id`, `biome-name` and `biome-climate`; decide may call them |

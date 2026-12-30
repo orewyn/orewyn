@@ -100,11 +100,13 @@ async fn last_packet(
         operator: 0,
     };
     let play = async move {
+        let (_ask, mut asked) = mpsc::channel(1);
         let mut io = Io::carried(server);
         let end = End {
             commands,
             replaced,
             handover: None,
+            asked: &mut asked,
         };
         let result = run(&mut io, ctx, &profile, end, &mut connection, 1).await;
         assert!(result.is_err(), "an ended connection does not move");
