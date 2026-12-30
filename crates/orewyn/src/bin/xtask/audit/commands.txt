@@ -11,7 +11,7 @@ compute | Fallow | fallow#531 | No command
 damage kill | Fallow | done | Fallow `plugins/fallow-commands/tests/it/harm.rs`
 data | Fallow | fallow#216 |
 datapack | Fallow | fallow#227 | No command, `create` among the forms
-debug | Fallow | none | Times ticks and traces functions for the makers of the game and of packs; `/profiler` measures what plugins cost
+debug | Fallow | none | Times ticks and traces functions for the makers of the game and of packs; Orewyn's profiler measures what plugins cost
 defaultgamemode fillbiome | Fallow | done | Fallow `plugins/fallow-commands/tests/it/world.rs`
 deop op pardon whitelist | Fallow | fallow#643 | Only Orewyn's own command
 dialog | Fallow | fallow#525 | Only Orewyn's own, which takes no written dialog
@@ -31,7 +31,7 @@ jfr | Fallow | none | Java Flight Recorder profiles a Java process
 list | Fallow | fallow#642 | Only Orewyn's own command
 me msg say tell teammsg tm w | Fallow | orewyn#2623 | The message goes out without the player's signature
 particle | Fallow | fallow#219 |
-perf | Fallow | none | Writes a report about the Java server; `/profiler` and the metrics measure Orewyn
+perf | Fallow | none | Writes a report about the Java server; the profiler and the metrics measure Orewyn
 place | Fallow | done | Fallow `plugins/fallow-commands/tests/it/place.rs`
 playsound | Fallow | fallow#523 | No `minVolume`
 posteffect | Fallow | fallow#529 | No command

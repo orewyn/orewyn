@@ -70,7 +70,7 @@ The commands of `reports/commands.json`, aliases included. Rows: 13 done in Fall
 | `damage`, `kill` | Fallow | done | Fallow `plugins/fallow-commands/tests/it/harm.rs` |
 | `data` | Fallow | open: [fallow#216](https://github.com/orewyn/fallow/issues/216) |  |
 | `datapack` | Fallow | open: [fallow#227](https://github.com/orewyn/fallow/issues/227) | No command, `create` among the forms |
-| `debug` | Fallow | nobody builds it | Times ticks and traces functions for the makers of the game and of packs; `/profiler` measures what plugins cost |
+| `debug` | Fallow | nobody builds it | Times ticks and traces functions for the makers of the game and of packs; Orewyn's profiler measures what plugins cost |
 | `defaultgamemode`, `fillbiome` | Fallow | done | Fallow `plugins/fallow-commands/tests/it/world.rs` |
 | `deop`, `op`, `pardon`, `whitelist` | Fallow | open: [fallow#643](https://github.com/orewyn/fallow/issues/643) | Only Orewyn's own command |
 | `dialog` | Fallow | open: [fallow#525](https://github.com/orewyn/fallow/issues/525) | Only Orewyn's own, which takes no written dialog |
@@ -90,7 +90,7 @@ The commands of `reports/commands.json`, aliases included. Rows: 13 done in Fall
 | `list` | Fallow | open: [fallow#642](https://github.com/orewyn/fallow/issues/642) | Only Orewyn's own command |
 | `me`, `msg`, `say`, `tell`, `teammsg`, `tm`, `w` | Fallow | open: [orewyn#2623](https://github.com/orewyn/orewyn/issues/2623) | The message goes out without the player's signature |
 | `particle` | Fallow | open: [fallow#219](https://github.com/orewyn/fallow/issues/219) |  |
-| `perf` | Fallow | nobody builds it | Writes a report about the Java server; `/profiler` and the metrics measure Orewyn |
+| `perf` | Fallow | nobody builds it | Writes a report about the Java server; the profiler and the metrics measure Orewyn |
 | `place` | Fallow | done | Fallow `plugins/fallow-commands/tests/it/place.rs` |
 | `playsound` | Fallow | open: [fallow#523](https://github.com/orewyn/fallow/issues/523) | No `minVolume` |
 | `posteffect` | Fallow | open: [fallow#529](https://github.com/orewyn/fallow/issues/529) | No command |
