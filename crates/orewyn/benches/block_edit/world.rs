@@ -90,6 +90,7 @@ pub(crate) fn world() -> ChunkWorld {
             read_only: false,
             lights_portals: true,
             beside_ticks: false,
+            max_chained_neighbor_updates: 1_000_000,
         },
         portals: PortalLinks::default(),
     }
