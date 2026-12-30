@@ -396,6 +396,20 @@ Since [ADR-0551](../adr/ADR-0551-entities-indexed-by-role.md) the steps of the t
 - The SDK gives a plugin a `memcmp` that compares eight bytes at a time ([issue 1571](https://github.com/orewyn/orewyn/issues/1571)). In a small WebAssembly module built as a plugin is (`opt-level = "s"`), 1,000 lookups in an ordered map with 1,000 block-like names went from 0.71 to 0.22 ms, and comparing equal ranges of 1 KiB from 1.25 to 0.18 µs each. Two ranges of four bytes that differ in the last one take about a seventh longer (6.6 to 7.5 ns).
 - The whole instance with walking players (`orewyn-bench`, the `walker` behaviour, 100 to 400 players, no plugin) uses 8.4 µs of CPU for each player and tick. The tick loop is 1.2 µs of that. The rest is the network side, which wakes once for each packet.
 
+### Block writes
+
+`cargo bench -p orewyn --bench block_edit` (after `cargo xtask extract-data`): a native plugin places or removes 1,024 glowstone blocks on flat stone in every tick, 16 in each of 64 chunks, with neighbour updates, while one player watches. The numbers are what a changed block costs above an idle tick. Measured on 4 shared cores, one run each. "Before" is the chunk sharing of [ADR-3243](../adr/ADR-3243-a-chunk-clone-shares-its-parts.md) alone:
+
+| For each changed block | Before | After |
+|---|---|---|
+| Time | 3.9 µs | 2.0 µs |
+| Allocations | 6.5 | 1.2 |
+| Bytes | 2,536 | 524 |
+
+- A heightmap changes in place, and a column is scanned only when the changed block was its top for that map.
+- The vanilla provider finds the growth rules of a block once, when it reads its data, and not by class name on every update.
+- Most of the time that is left is the reads of the blocks around a change through the chunk map ([issue 383](https://github.com/orewyn/orewyn/issues/383)) and the search for their provider by name ([issue 380](https://github.com/orewyn/orewyn/issues/380)).
+
 ### Entities that plugins read
 
 After each tick the kernel publishes what plugins read in the next: their own entities, the values of every entity and the boxes that rays hit. Each is a map that stays, and a tick writes only what changed ([ADR-0576](../adr/ADR-0576-publish-what-changed.md)). `cargo bench -p orewyn --features metrics --bench load` owns armour stands with `test:horde`, which also traces a ray and reads an entity by UUID, so all three maps are published. Measured on 4 shared cores, one run, release build without link-time optimisation; "before" is `f73291d`:

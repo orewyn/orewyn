@@ -206,6 +206,10 @@ required-features = ["xtask"]
 workspace = true
 
 [[bench]]
+name = "block_edit"
+harness = false
+
+[[bench]]
 name = "calls"
 harness = false
 
