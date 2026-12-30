@@ -1,23 +1,27 @@
-//! What a change of one block allocates in a chunk that readers hold: one section and the
-//! spine of the chunk, not the whole chunk (#322).
+//! The memory budgets of `docs/design/performance.md`, counted by the allocator, so they do
+//! not depend on the machine or its load: what the vanilla tables, the advancement files and a
+//! lit chunk keep, and what a change of one block allocates in a chunk that readers hold. When
+//! a change lowers a figure, lower its budget.
 //!
 //! One test only: the counting allocator counts every thread.
 
 use std::alloc::System;
+use std::path::Path;
 use std::sync::Arc;
 
+use orewyn::vanilla::light::{LightProps, VanillaLighting};
+use orewyn::vanilla::progress::catalogue::Source;
 use orewyn_shared::world::{
-    BlockEntity, BlockPos, Chunk, ChunkPos, Dimension, Formats, HeightmapKind, SectionLight,
-    Status, Strategy,
+    BlockEntity, BlockPos, BlockRegistry, Chunk, ChunkPos, Dimension, Formats, HeightmapKind,
+    SectionLight, Status, Strategy,
 };
 use stats_alloc::{INSTRUMENTED_SYSTEM, Region, StatsAlloc};
 
 #[global_allocator]
 static ALLOC: &StatsAlloc<System> = &INSTRUMENTED_SYSTEM;
 
-/// An overworld chunk as a village has it: eight sections of a dozen states, six heightmaps,
-/// light, block entities and data that Orewyn does not understand.
-fn village() -> Chunk {
+/// An overworld chunk with ground: eight sections of a dozen states and six heightmaps.
+fn ground() -> Chunk {
     let formats = Formats {
         blocks: Strategy::Blocks { global_bits: 15 },
         biomes: Strategy::Biomes { global_bits: 7 },
@@ -31,6 +35,13 @@ fn village() -> Chunk {
     for kind in HeightmapKind::ALL {
         chunk.heightmaps.set_map(kind, [128; 256]);
     }
+    chunk
+}
+
+/// The ground as a village has it: with light, block entities and data that Orewyn does not
+/// understand.
+fn village() -> Chunk {
+    let mut chunk = ground();
     for light in chunk.light.make_mut().sky.iter_mut().take(10) {
         light.set(0, 0, 0, 7);
     }
@@ -67,11 +78,65 @@ fn bytes_of_a_change(top: bool) -> usize {
     change.bytes_allocated + change.bytes_reallocated.unsigned_abs()
 }
 
+/// What `work` leaves allocated, in bytes, with what it made.
+fn kept<T>(work: impl FnOnce() -> T) -> (usize, T) {
+    let region = Region::new(ALLOC);
+    let made = work();
+    let change = region.change();
+    // A reallocation is already in one of these two.
+    let bytes = change.bytes_allocated;
+    (bytes.saturating_sub(change.bytes_deallocated), made)
+}
+
+/// What the block registry and the light table, the advancement files and one lit chunk keep.
+/// The first two are read from an extraction.
+fn what_stays(version: &Path) -> anyhow::Result<[usize; 3]> {
+    let report = |name: &str| std::fs::read_to_string(version.join("reports").join(name));
+    let (tables, read) = kept(|| {
+        let blocks = BlockRegistry::from_report(&report("blocks.json")?)?;
+        let light = LightProps::from_report(&report("light.json")?).map_err(anyhow::Error::msg)?;
+        anyhow::Ok((blocks, Arc::new(light)))
+    });
+    let (_blocks, light) = read?;
+    let content = orewyn_datapack::Content::vanilla(version)?;
+    let (advancements, source) = kept(|| Source::load(version, &content.tags));
+    let _source = source?;
+    let lighting = VanillaLighting::new(light);
+    let lit = || {
+        let mut chunk = ground();
+        chunk.pack();
+        let light = lighting
+            .light_chunk(&chunk, &[])
+            .map_err(anyhow::Error::msg)?;
+        chunk.light = light.into();
+        anyhow::Ok(chunk)
+    };
+    // Once first, for the work space that the lighting keeps.
+    drop(lit()?);
+    let (chunk, held) = kept(lit);
+    let _held = held?;
+    Ok([tables, advancements, chunk])
+}
+
 #[test]
-fn a_block_change_copies_one_section_of_a_chunk_that_is_read() {
+fn memory_stays_within_the_documented_budgets() {
     let buried = bytes_of_a_change(false);
     let top = bytes_of_a_change(true);
     println!("{buried} bytes for a block change, {top} with four new heightmaps");
     assert!(buried <= 4096, "{buried} bytes for one block change");
     assert!(top <= 6144, "{top} bytes with four new heightmaps");
+
+    let version = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla/26.4.1");
+    if !version.join("version.json").exists() {
+        println!("skipped: no data/vanilla (run `cargo xtask extract-data`)");
+        return;
+    }
+    let [tables, advancements, chunk] = what_stays(&version).unwrap();
+    println!("tables {tables} bytes, advancements {advancements}, a lit chunk {chunk}");
+    assert!(tables <= 2_700_000, "the tables keep {tables} bytes");
+    assert!(
+        advancements <= 2_700_000,
+        "the advancement files keep {advancements} bytes"
+    );
+    assert!(chunk <= 28_000, "a lit chunk keeps {chunk} bytes");
 }

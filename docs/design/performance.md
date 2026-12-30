@@ -19,7 +19,7 @@ Unit costs. These are estimates for stressors that do not exist yet (chunks, mob
 
 | Unit | Estimated cost |
 |---|---|
-| Hot chunk (simulated), memory | 60–80 KB (a loaded overworld chunk with no entities is 30 KB, [measured](#memory)) |
+| Hot chunk (simulated), memory | 60–80 KB (a lit overworld chunk with no entities keeps 25 KB, [measured](#memory)) |
 | Warm chunk (beyond the simulation distance and unused), memory | about 3 KB packed, and its frame of about 3 KB for each variant ([ADR-0537](../adr/ADR-0537-a-chunk-nobody-uses-is-held-packed.md)) |
 | Mob tick, CPU | about 5 µs |
 | New chunk generation, CPU | 2–10 ms |
@@ -442,21 +442,20 @@ What [ADR-0186](../adr/ADR-0186-tables-are-shared-and-chunks-are-packed.md) chan
 | The same with `MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072`, resident | | 45 MB (peak 65 MB) |
 | 300 players in a void world, resident for each player | 40 KB | 40 KB |
 
-The figures that the gate holds (`cargo test --release -p orewyn --test memory_cost -- --nocapture`), which are bytes that stay allocated and so the same on every machine:
+`memory_cost` holds what stays allocated (`cargo test --release -p orewyn --test memory_cost -- --nocapture`, after `cargo xtask extract-data`). These bytes are the same on every machine.
 
-| What | Before | After | Budget |
+| What | Before | Now | Budget |
 |---|---|---|---|
-| Block registry and light table | 12.4 MB, and the instance held the registry three times | 2.4 MB, once | 2.7 MB |
-| The first generator of a seed | 6.1 MB | 10.1 MB with structures and features (4.2 MB before them): features keep a second table of the block states, 4.8 MB, which the next step is to read from the block registry | 10.5 MB |
-| The generator of one more worker, with the work space of its lighting, caches empty | 5.9 MB | 1.6 MB: 0.85 MB of structures and features (0.4 MB before them; 5.4 MB with features until their library was shared) and 0.8 MB that the lighting keeps for each worker | 1.75 MB |
-| A full biome grid cache, for each worker | 12.6 MB | 0.8 MB | |
-| A generated and lit overworld chunk | 50 KB | 30 KB | 33 KB |
-| Vanilla's advancement files and tags, kept for the advancements of plugins | 12.0 MB, as trees of JSON values | 2.5 MB, the files as text | 2.7 MB |
+| Block registry and light table | 12.4 MB, and the instance held the registry three times | 2.5 MB, once | 2.7 MB |
+| A lit overworld chunk with ground in eight sections | | 25 KB | 28 KB |
+| Vanilla's advancement files and tags, kept for the advancements of plugins | 12.0 MB, as trees of JSON values | 2.4 MB, the files as text | 2.7 MB |
+
+The world generators left the core ([ADR-0564](../adr/ADR-0564-the-core-does-not-generate-vanilla-terrain.md)), so no test here holds what they keep. Before they left, the first generator of a seed kept 10.1 MB, each further worker 1.6 MB, a full biome grid cache 0.8 MB for each worker, and a generated chunk 30 KB.
 
 What the measurements say:
 
 - Before, the chunks were 18 MB of 127 MB of heap. Fixed tables and what each worker copied were the rest, so memory grew with the core count and not with the world.
-- Of the 30 KB of a chunk, block states are about 16 KB (eight chunk sections that are not one state, 2 KiB each at vanilla's 4 bits), biomes about 3 KB, the six heightmaps 3 KB, light 2.6 KB and the fixed part of 24 chunk sections 4 KB.
+- Of the 30 KB of a generated chunk, block states are about 16 KB (eight chunk sections that are not one state, 2 KiB each at vanilla's 4 bits), biomes about 3 KB, the six heightmaps 3 KB, light 2.6 KB and the fixed part of 24 chunk sections 4 KB.
 - A player costs about 40 KB of resident memory, almost none of it heap that stays: it is what the join allocates (4.8 MB in 543 allocations) and the allocator keeps.
 - The resident size under load is three times the heap in use. The difference is memory that the terrain and light steps allocate and free for each chunk (17 MB a chunk for terrain) and glibc keeps for each thread. The two environment variables in the table give most of it back, for about a tenth more CPU while chunks generate ([run guide](../guides/run.md#memory)). The lasting fix is for those steps to reuse their buffers.
 - Not measured: the memory of the vanilla server under the same load after these changes, and the heap of a world with entities, which do not exist yet.
@@ -608,8 +607,8 @@ Measured on the same 4-core machine, one core unless said, release build, seed 1
 | Unit cost | Value |
 |---|---|
 | Terrain, surface, carvers and biomes for one chunk (one step to `carvers`), neighbouring chunks, CPU on one core | about 5 ms on a 2.1 GHz Xeon with AVX-512, `cargo test --release -p orewyn --test worldgen terrain_time -- --ignored --nocapture` |
-| Memory allocated for one chunk | 2.8 MB in 1,400 calls (9.4 MB before density was kept by cell, 53 MB before the ore veins); gated by `cargo test -p orewyn --test terrain_cost` |
-| Conversion of a chunk to the chunk model and its heightmaps, part of the first row | 11 million instructions, about 1.2 ms (98 million, about 10 ms, while each block was written by itself); its allocations are gated by `cargo test -p orewyn --test provider_cost` |
+| Memory allocated for one chunk | 2.8 MB in 1,400 calls (9.4 MB before density was kept by cell, 53 MB before the ore veins) |
+| Conversion of a chunk to the chunk model and its heightmaps, part of the first row | 11 million instructions, about 1.2 ms (98 million, about 10 ms, while each block was written by itself) |
 | First chunk of a worker, with its generator built | about 100 ms |
 | Light for one chunk of generated terrain (3 by 3 chunks read) | 0.05 to 0.10 ms, see below |
 | Spawn search (climate search, then the walk over generated chunks) | a few chunks, so about 1 s |
