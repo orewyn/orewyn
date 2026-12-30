@@ -68,7 +68,7 @@ async fn a_hit_that_counts_wears_the_weapon_once() {
         let mut d = duel("").await;
         equip(&mut d, "Ann", HELD, weapon, SHARPNESS, 0).await;
         fought(&mut d.ann).await;
-        assert_eq!(wear_of_ann(d).await, Some(wear), "{weapon}");
+        assert_eq!(Box::pin(wear_of_ann(d)).await, Some(wear), "{weapon}");
     }
 }
 
@@ -96,7 +96,7 @@ async fn unbreaking_spares_the_weapon() {
     // At this level a point of wear is taken once in 256 times.
     equip(&mut d, "Ann", HELD, "iron_axe", UNBREAKING, 255).await;
     fought(&mut d.ann).await;
-    assert!(wear_of_ann(d).await < Some(2));
+    assert!(Box::pin(wear_of_ann(d)).await < Some(2));
 }
 
 #[tokio::test]
@@ -105,7 +105,7 @@ async fn a_plugin_decides_whether_the_weapon_wears() {
         let mut d = duel(plugin).await;
         equip(&mut d, "Ann", HELD, "diamond_sword", SHARPNESS, 0).await;
         fought(&mut d.ann).await;
-        assert_eq!(wear_of_ann(d).await, Some(wear), "{plugin}");
+        assert_eq!(Box::pin(wear_of_ann(d)).await, Some(wear), "{plugin}");
     }
 }
 
