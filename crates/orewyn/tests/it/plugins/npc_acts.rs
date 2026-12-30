@@ -2,13 +2,10 @@
 //! Hits and uses of one are in `melee/hits.rs`.
 
 use crate::common;
-use crate::common::clock::InGame;
-
-use std::time::Duration;
 
 use common::clients::only;
 use common::plugins;
-use common::worlds::{TWO_WORLDS, join, others_until};
+use common::worlds::{TWO_WORLDS, join, no_others_for, others_until};
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 /// The entity that the client shows the NPC as, once it does.
@@ -77,11 +74,14 @@ async fn an_npc_is_dressed_and_loses_its_name_for_those_who_see_it() {
     others_until(&mut ann, |s| slots(s, npc).len() >= 2).await;
     // The same items in another order change nothing, and nobody is dropped.
     ann.command("act redress").await.unwrap();
-    let seen = ann.others_in(Duration::from_millis(400)).await.unwrap();
-    assert!(slots(&seen, npc).is_empty(), "{seen:?}");
+    let dressed = |o: &Other| matches!(o, Other::Equipped { id, .. } if *id == npc);
+    let mut unchanged = no_others_for(&mut ann, 400, dressed).await;
     ann.command("act nameless").await.unwrap();
     let seen = others_until(&mut ann, hides_name).await;
     assert!(hides_name(&seen), "{seen:?}");
+    // Nor did the redress change them while the next act was on its way.
+    unchanged.extend(seen);
+    assert!(slots(&unchanged, npc).is_empty(), "{unchanged:?}");
     // One who comes later sees it as it is now.
     let (mut bob, _) = join(&instance, "Bob").await;
     let worn = |s: &[Other]| {

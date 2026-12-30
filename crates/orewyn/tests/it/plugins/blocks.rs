@@ -9,7 +9,7 @@ use orewyn_shared::world::provider::OldChunks;
 
 use common::clients::only;
 use common::plugins;
-use common::worlds::{join, seen};
+use common::worlds::{join, nothing_for, seen, seen_until};
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::{Seen, TestClient};
 use orewyn_shared::world::{
@@ -86,7 +86,7 @@ fn far(pos: ChunkPos) -> Chunk {
     chunk
 }
 
-/// The messages up to the one that starts with `last`, and what comes shortly after it.
+/// The messages up to the one that starts with `last`, which no other message follows.
 async fn messages_until(client: &mut TestClient, last: &str) -> Vec<String> {
     let deadline = clock::now() + Duration::from_secs(30);
     let mut got: Vec<Seen> = Vec::new();
@@ -97,7 +97,7 @@ async fn messages_until(client: &mut TestClient, last: &str) -> Vec<String> {
         assert!(clock::now() < deadline, "no `{last}` in {got:?}");
         got.extend(seen(client, 100).await);
     }
-    got.extend(seen(client, 300).await);
+    nothing_for(client, 300, |s| matches!(s, Seen::Message(_))).await;
     got.into_iter()
         .filter_map(|s| match s {
             Seen::Message(m) => Some(m),
@@ -138,6 +138,8 @@ async fn a_plugin_reads_blocks_heights_and_biomes_of_loaded_chunks() {
         ]
     );
     let air = common::flat::registry().state_id("minecraft:air", &[]);
+    // The block may come after what the plugin says of it.
+    seen_until(&mut client, |c, _| c.block_at(5, 62, 5) == air).await;
     assert_eq!(client.block_at(5, 62, 5), air);
     instance.shutdown().await;
 }

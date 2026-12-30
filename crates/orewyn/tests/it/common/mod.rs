@@ -82,6 +82,7 @@ pub mod reload;
 pub mod replays;
 pub mod sets;
 pub mod setups;
+pub mod sky;
 pub mod status;
 pub mod steering;
 pub mod templates;

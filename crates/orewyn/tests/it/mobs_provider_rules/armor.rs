@@ -11,7 +11,8 @@ use super::healing::{fetch, has, healths, hit, wait};
 use crate::common::building::item;
 use crate::common::clock::InGame;
 use crate::common::inventory::Player;
-use crate::common::mobs::herd_world;
+use crate::common::mobs::{dropped, herd_world};
+use crate::common::plugins;
 use crate::common::worlds::{join, no_others_for};
 use crate::mobs_taming;
 
@@ -136,5 +137,37 @@ async fn shears_leave_armor_that_has_the_curse_of_binding() {
     instance.command("give Ann stick");
     ann.until(|p| damage(p, "stick").is_some() && damage(p, "shears") == Some(0))
         .await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_plugin_changes_what_shears_take_off_a_wolf() {
+    let packages = [
+        "orewyn_test_flat",
+        "orewyn_test_herd",
+        "orewyn_test_entity_acts",
+    ];
+    // Only the one that changes drops listens.
+    let others = ["stop", "see", "slack", "keep", "guard"];
+    let dir = others
+        .iter()
+        .fold(plugins::packages_of(&packages), |d, one| {
+            d.toggle(&format!("test:entity-acts-{one}"), false)
+        });
+    let config = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\ngame-mode = \"survival\"\n\
+         generator = \"test:flat\"\nphysics = \"vanilla:physics\"\nmobs = \"test:herd\"\n\
+         spawn = [0.5, 63.0, 0.5]\n";
+    let instance = plugins::start(&dir, config).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    let wolf = mobs_taming::tame(&instance, &mut ann, "").await;
+    instance.command("clear Ann");
+    instance.command("give Ann wolf_armor");
+    instance.command("give Ann shears");
+    offer(&instance, &mut ann, wolf, 0).await;
+    wait(&mut ann, |got| wears(got, wolf, Some(item("wolf_armor")))).await;
+
+    offer(&instance, &mut ann, wolf, 1).await;
+    let diamond = |got: &[Other]| dropped(got).contains(&item("diamond"));
+    wait(&mut ann, diamond).await;
     instance.shutdown().await;
 }

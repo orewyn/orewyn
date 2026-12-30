@@ -5,11 +5,12 @@
 use crate::common;
 use crate::pack_content::put;
 
+use common::answers;
 use common::building::{joined, start_plugins, world};
 use common::folders::pack_meta;
 use common::plugins;
 use common::reload;
-use common::worlds::{join, seen, until};
+use common::worlds::{join, nothing_for, seen_until, until};
 use orewyn::tools::testclient::{Seen, TestClient};
 
 const EDITOR: &str = "test:loot";
@@ -26,6 +27,14 @@ fn assert_tells(got: &[Seen], tables: [&str; 3]) {
     assert_eq!(texts.get(..3).unwrap_or_default(), tables, "{texts:?}");
     assert_eq!(texts.len(), 4, "{texts:?}");
     assert!(texts[3].contains("unknown item"), "{texts:?}");
+}
+
+/// What a player is told when it joins: [`assert_tells`] of all up to the refusal.
+async fn tells(client: &mut TestClient, tables: [&str; 3]) {
+    let last = |s: &Seen| matches!(s, Seen::Message(text) if text.contains("unknown item"));
+    let got = seen_until(client, |_, got| got.iter().any(last)).await;
+    assert_tells(&got, tables);
+    nothing_for(client, 500, |_| true).await;
 }
 
 const CHANGED: [&str; 3] = [
@@ -50,7 +59,7 @@ async fn a_plugin_changes_tables_and_its_removal_undoes_them() {
     );
     let mut running = reload::start(dir, &extra).await;
     let (mut ann, _) = join(&running.instance, "Ann").await;
-    assert_tells(&seen(&mut ann, 1000).await, CHANGED);
+    tells(&mut ann, CHANGED).await;
 
     // Turned off, the editor's edits go.
     let from = common::logs::lines().len();
@@ -58,7 +67,7 @@ async fn a_plugin_changes_tables_and_its_removal_undoes_them() {
     running.save_config();
     assert!(running.reload_applied(from, EDITOR).await);
     let (mut bob, _) = join(&running.instance, "Bob").await;
-    assert_tells(&seen(&mut bob, 1000).await, VANILLA);
+    tells(&mut bob, VANILLA).await;
 
     // Turned on again, it is asked for its edits again.
     let from = common::logs::lines().len();
@@ -66,14 +75,15 @@ async fn a_plugin_changes_tables_and_its_removal_undoes_them() {
     running.save_config();
     assert!(running.reload_applied(from, EDITOR).await);
     let (mut cara, _) = join(&running.instance, "Cara").await;
-    assert_tells(&seen(&mut cara, 1000).await, CHANGED);
+    tells(&mut cara, CHANGED).await;
     running.shutdown().await;
 }
 
 /// Runs `command` and returns the messages that answer it.
 async fn answer(player: &mut TestClient, command: &str) -> String {
     player.command(command).await.unwrap();
-    format!("{:?}", seen(player, 1000).await)
+    let said = |got: &[Seen]| got.iter().any(|s| matches!(s, Seen::Message(_)));
+    format!("{:?}", answers::seen_until(player, said).await)
 }
 
 #[tokio::test]

@@ -1,5 +1,6 @@
 //! `test:flow` keeps what `orewyn:world/item-flow` says. Hotbar slot 7 tells the player each flow
-//! since the last time, and how many of each item the flows add up to; slot 8 gives a gift.
+//! since the last time, how many of each item the flows add up to and then `end`; slot 8 gives a
+//! gift.
 #![no_std]
 extern crate alloc;
 
@@ -59,6 +60,7 @@ impl Flow {
                 let totals = self.totals.iter().filter(|(_, n)| **n != 0);
                 let mut lines = core::mem::take(&mut self.heard);
                 lines.extend(totals.map(|(item, n)| format!("total {item} {n}")));
+                lines.push("end".into());
                 lines.iter().try_for_each(|line| ctx.tell(player, line))
             }
             8 => ctx.give_items(player, &[Item::new("diamond").count(3)]),

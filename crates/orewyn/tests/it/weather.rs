@@ -6,20 +6,15 @@ use crate::common::clock;
 use crate::common::clock::count_ticks;
 
 use common::building::{joined, start, state, state_of, world};
+use common::holds::until_holds;
 use common::logs;
 use common::plugins;
-use common::worlds::{TWO_WORLDS, join, respawn, seen};
+use common::worlds::{TWO_WORLDS, join, respawn, seen, seen_until, stays};
 use orewyn::config::Config;
 use orewyn::instance::Instance;
 use orewyn::storage::anvil::WorldFolder;
 use orewyn::tools::testclient::{Seen, TestClient};
 use std::time::Duration;
-
-/// Runs a console line and lets the client hear what follows.
-async fn run(instance: &Instance, client: &mut TestClient, line: &str, ms: u64) {
-    instance.command(line);
-    seen(client, ms).await;
-}
 
 #[tokio::test]
 async fn players_see_rain_and_thunder_and_a_restart_keeps_them() {
@@ -27,12 +22,16 @@ async fn players_see_rain_and_thunder_and_a_restart_keeps_them() {
     let extra = world("creative", 0.5, Some(dir.path()));
     let instance = start(&extra, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    seen(&mut ann, 400).await;
-    assert!(!ann.sky().raining);
+    stays(&mut ann, 400, |c| !c.sky().raining).await;
 
     let from = logs::lines().len();
-    // The levels take five seconds to rise.
-    run(&instance, &mut ann, "weather thunder 1000s", 6000).await;
+    // The levels take five seconds of ticks to rise.
+    instance.command("weather thunder 1000s");
+    let storms = |c: &TestClient| {
+        let sky = c.sky();
+        sky.raining && sky.rain > 0.9 && sky.thunder > 0.9
+    };
+    until_holds(&mut ann, storms).await;
     assert!(logs::has_line_since(
         from,
         &["Set the weather to rain & thunder"]
@@ -45,7 +44,7 @@ async fn players_see_rain_and_thunder_and_a_restart_keeps_them() {
 
     // One who joins in a storm sees it at once.
     let mut bob = joined(&instance, "Bob").await;
-    seen(&mut bob, 400).await;
+    until_holds(&mut bob, |c| c.sky().raining && c.sky().rain > 0.9).await;
     assert!(bob.sky().raining && bob.sky().rain > 0.9);
 
     drop((ann, bob));
@@ -58,9 +57,10 @@ async fn players_see_rain_and_thunder_and_a_restart_keeps_them() {
 
     let instance = start(&extra, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    seen(&mut ann, 400).await;
+    until_holds(&mut ann, |c| c.sky().raining).await;
     assert!(ann.sky().raining, "{:?}", ann.sky());
-    run(&instance, &mut ann, "weather clear", 6000).await;
+    instance.command("weather clear");
+    until_holds(&mut ann, |c| !c.sky().raining && c.sky().rain < 0.1).await;
     let sky = ann.sky();
     assert!(!sky.raining && sky.rain < 0.1, "{sky:?}");
     instance.shutdown().await;
@@ -82,7 +82,8 @@ async fn one_who_moves_to_a_world_where_it_rains_is_told_of_the_rain() {
     let instance = plugins::start(&dir, &config).await;
     // Ann is moved to the arena, and the rain starts where Ann is.
     let (mut ann, _) = join(&instance, "Ann").await;
-    seen(&mut ann, 500).await;
+    let arena = respawn("orewyn:arena", (0.5, 100.0, 0.5));
+    seen_until(&mut ann, |_, got| got.contains(&arena)).await;
     instance.command("execute at Ann run weather rain 1000s");
     // The client counts the rain once its level passes 0.2.
     let deadline = clock::now() + Duration::from_secs(90);
@@ -92,8 +93,11 @@ async fn one_who_moves_to_a_world_where_it_rains_is_told_of_the_rain() {
     }
 
     let (mut bob, _) = join(&instance, "Bob").await;
-    let got = seen(&mut bob, 1000).await;
-    let arena = respawn("orewyn:arena", (0.5, 100.0, 0.5));
+    let got = seen_until(&mut bob, |_, got| {
+        let at = got.iter().position(|s| *s == arena);
+        at.is_some_and(|at| got.len() > at + 1)
+    })
+    .await;
     let at = got.iter().position(|s| *s == arena).unwrap();
     assert_eq!(got.get(at + 1), Some(&Seen::Weather(1, 0.0)), "{got:?}");
     instance.shutdown().await;
@@ -185,7 +189,6 @@ async fn snow_grows_as_high_as_the_rule_lets_it() {
     let high = state_of("snow[layers=3]");
     shows(&mut ann, &[([4, -60, 4], &[high])]).await;
     // It snows on, and the column stays at the bound.
-    seen(&mut ann, 3000).await;
-    assert_eq!(ann.block_at(4, -60, 4), high);
+    stays(&mut ann, 3000, |c| c.block_at(4, -60, 4) == high).await;
     instance.shutdown().await;
 }

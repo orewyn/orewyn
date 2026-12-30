@@ -12,10 +12,11 @@ use orewyn::tools::testclient::{Seen, TestClient};
 use orewyn_shared::world::behaviour::Pos;
 
 use crate::common;
+use common::answers::command_seen;
 use common::building::{assert_blocks, joined, state, state_of};
 use common::logs;
 use common::portals::{INSIDE, arrives, becomes, build_frame, click, light, rested, save, start};
-use common::worlds::seen;
+use common::worlds::{seen, seen_for_ticks};
 
 /// Where the client stands in it.
 const STAND: (f64, f64, f64) = (2.0, 64.0, 3.5);
@@ -83,7 +84,7 @@ async fn a_player_lights_a_portal_travels_and_returns_to_the_same_one() {
     // An eighth of the way, within the reach of the search and of a new portal.
     assert!(x.abs() < 24.0 && z.abs() < 24.0, "{nether:?}");
     // The player that stays in the portal does not travel again.
-    let quiet = seen(&mut ann, 1500).await;
+    let quiet = seen_for_ticks(&instance, &mut ann, 30).await;
     assert!(!quiet.iter().any(|s| matches!(s, Seen::Respawn { .. })));
 
     step_out_and_in(&instance, &mut ann, nether.position).await;
@@ -116,10 +117,9 @@ async fn survival_waits_in_the_portal_and_a_broken_frame_ends_it() {
     let mut ann = joined(&instance, "Ann").await;
     build_frame(&mut ann).await;
     light(&mut ann).await;
-    instance.command("gamemode survival Ann");
-    seen(&mut ann, 300).await;
+    command_seen(&instance, &mut ann, "gamemode survival Ann").await;
     enter(&mut ann, STAND).await;
-    let early = seen(&mut ann, 2000).await;
+    let early = seen_for_ticks(&instance, &mut ann, 40).await;
     assert!(
         !early.iter().any(|s| matches!(s, Seen::Respawn { .. })),
         "{early:?}"

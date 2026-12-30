@@ -3,12 +3,14 @@
 
 use crate::common;
 
-use common::building::{item, start_plugins};
+use common::building::{item, joined, start_plugins, state_of};
+use common::clock;
 use common::inventory::{Player, some};
 use common::plugins::{self, Dir};
-use common::worlds::join;
+use common::worlds::{join, none_in};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
+use orewyn::tools::testclient::{Seen, TestClient};
 
 /// A flat survival world with a floor under the chest.
 const WORLD: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\n\
@@ -30,17 +32,30 @@ async fn start(plugin: &str) -> (Instance, Dir) {
     (instance, dir)
 }
 
+/// Says a word to the plugin.
+async fn tell(ann: &mut Player, word: &str) {
+    ann.client.say(word).await.unwrap();
+}
+
 /// Says a word to the plugin and returns the messages that answer it.
 async fn heard(ann: &mut Player, word: &str) -> Vec<String> {
-    ann.client.say(word).await.unwrap();
-    let mut told = ann.wait(500).await;
-    told.retain(|m| !m.starts_with('<'));
+    tell(ann, word).await;
+    let answers = |m: &String| !m.starts_with('<');
+    let mut told = ann.until_said(|_, said| said.iter().any(answers)).await;
+    told.retain(answers);
     told
 }
 
 /// What [`heard`] returns, as one text.
 async fn say(ann: &mut Player, word: &str) -> String {
     heard(ann, word).await.join("\n")
+}
+
+/// Waits until the client shows the chest, which it has to before it can use it.
+async fn until_chest(ann: &mut Player) {
+    let [x, y, z] = CHEST;
+    let chest = state_of("chest");
+    ann.until(|p| p.client.block_at(x, y, z) == chest).await;
 }
 
 #[tokio::test]
@@ -56,7 +71,13 @@ async fn a_plugin_gives_a_kit_reads_it_back_and_clears_it() {
         matches!(&*answer, [only] if only.starts_with("chat.type.advancement.task(Ann,")),
         "{answer:?}"
     );
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let more = |s: &Seen| matches!(s, Seen::Message(m) if !m.starts_with('<'));
+    let got = none_in(&mut ann.client, 500, read, more).await;
+    ann.take(got);
     // The client sees it: the helmet worn, the items in the hotbar.
+    ann.until(|p| p.own.at(5).is_some() && p.own.at(37).is_some())
+        .await;
     assert_eq!(
         ann.own.at(5).map(|s| (s.item, s.damage)),
         Some((item("iron_helmet"), 3))
@@ -69,10 +90,12 @@ async fn a_plugin_gives_a_kit_reads_it_back_and_clears_it() {
          37 minecraft:player_head 1 "
     );
 
-    say(&mut ann, "take").await;
+    tell(&mut ann, "take").await;
+    ann.until(|p| p.own.at(36) == some("bread", 6)).await;
     assert_eq!(ann.own.at(36), some("bread", 6));
 
-    say(&mut ann, "strip").await;
+    tell(&mut ann, "strip").await;
+    ann.until(|p| p.own.slots.is_empty()).await;
     assert_eq!(ann.own.slots, []);
     assert_eq!(say(&mut ann, "read").await, "held 2: ");
 
@@ -85,22 +108,26 @@ async fn a_plugin_gives_a_kit_reads_it_back_and_clears_it() {
 #[tokio::test]
 async fn a_plugin_fills_a_chest_that_players_see() {
     let (instance, _dir) = start("test:kit").await;
-    let (client, _) = join(&instance, "Ann").await;
+    // With its chunks, so that the chest has where to stand.
+    let client = joined(&instance, "Ann").await;
     let mut ann = Player::new(client);
     let none = say(&mut ann, "look").await;
     assert!(none.contains("no container"), "{none}");
 
     instance.command("setblock 2 63 0 chest");
-    ann.wait(300).await;
+    until_chest(&mut ann).await;
     ann.use_on(CHEST).await;
-    say(&mut ann, "fill").await;
+    tell(&mut ann, "fill").await;
+    let filled = [(0, some("diamond", 5)), (26, some("stone", 64))];
+    ann.until_shows(&filled).await;
     assert_eq!(ann.screen().at(0), some("diamond", 5));
     assert_eq!(ann.screen().at(26), some("stone", 64));
     assert_eq!(
         say(&mut ann, "look").await,
         "27: 0 minecraft:diamond 5 Gem; 26 minecraft:stone 64 "
     );
-    say(&mut ann, "empty").await;
+    tell(&mut ann, "empty").await;
+    ann.until_shows(&[(0, None), (26, None)]).await;
     assert_eq!(say(&mut ann, "look").await, "27: ");
     instance.shutdown().await;
 }
@@ -116,13 +143,16 @@ fn next(state: &mut u32) -> u32 {
 #[tokio::test]
 async fn a_plugin_that_edits_during_clicks_duplicates_nothing() {
     let (instance, _dir) = start("test:editor").await;
-    let (client, _) = join(&instance, "Ann").await;
+    // With its chunks, so that the chest has where to stand.
+    let client = joined(&instance, "Ann").await;
     let mut ann = Player::new(client);
     ann.wait(300).await;
     instance.command("setblock 2 63 0 chest");
     instance.command("give Ann diamond 40");
     instance.command("give Ann emerald 7");
-    ann.wait(400).await;
+    until_chest(&mut ann).await;
+    ann.until(|p| p.own.total(item("diamond")) == 40 && p.own.total(item("emerald")) == 7)
+        .await;
     ann.use_on(CHEST).await;
     let window = ann.window();
 
@@ -142,12 +172,14 @@ async fn a_plugin_that_edits_during_clicks_duplicates_nothing() {
         ann.click(window, slot, button, input).await;
         // Several clicks often arrive in one tick.
         if round % 3 == 0 {
-            ann.wait(60).await;
+            // By ticks: a slow tick would else gather more clicks than the plugin may edit.
+            clock::ticks_pass(&instance, 1).await;
         }
     }
     ann.wait(500).await;
     ann.close().await;
     ann.use_on(CHEST).await;
+    ann.until(|p| p.open.is_some()).await;
     let screen = ann.screen();
     assert_eq!(screen.total(item("diamond")), 40, "{screen:?}");
     assert_eq!(screen.total(item("emerald")), 7, "{screen:?}");

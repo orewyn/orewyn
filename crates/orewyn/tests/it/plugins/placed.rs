@@ -1,17 +1,16 @@
 //! `host:entities`: a plugin finds the armour stands, frames, paintings, carts and boats that
 //! a player placed, turns and dresses a stand and changes a frame, and the changes are saved.
 
-use crate::common::clock::InGame;
-use std::time::Duration;
-
 use super::made::run;
 use crate::common;
 
 use common::beds::spawned;
-use common::building::{HOTBAR, item, joined, place, start_plugins, world};
+use common::building::{HOTBAR, handled, item, joined, place, start_plugins, world};
+use common::clock::ticks_pass;
+use common::holds::until_holds;
 use common::inventory::Player;
 use common::plugins::{self, Dir};
-use common::worlds::{entity_kind, others_until, seen};
+use common::worlds::{entity_kind, others_until};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{
     BlockFace, EntityDataValue, InteractionHand,
@@ -30,7 +29,7 @@ async fn start(dir: &Dir, config: &str) -> Instance {
 async fn put(client: &mut TestClient, name: &str, at: [i32; 3], face: BlockFace, sequence: i32) {
     client.set_creative_slot(HOTBAR, item(name)).await.unwrap();
     client.use_item_on(at, face, sequence).await.unwrap();
-    seen(client, 200).await;
+    handled(client).await;
 }
 
 fn shown(client: &TestClient, name: &str) -> ShownEntity {
@@ -58,7 +57,16 @@ async fn place_each(ann: &mut TestClient) {
     ann.use_item(InteractionHand::MainHand, east, 26)
         .await
         .unwrap();
-    seen(ann, 500).await;
+    let kinds = [
+        "armor_stand",
+        "item_frame",
+        "painting",
+        "chest_minecart",
+        "oak_boat",
+    ]
+    .map(entity_kind);
+    let all = |c: &TestClient| kinds.iter().all(|k| c.entities().any(|e| e.kind == *k));
+    until_holds(ann, all).await;
 }
 
 fn line<'a>(said: &'a [String], kind: &str) -> &'a str {
@@ -86,15 +94,16 @@ async fn a_plugin_finds_and_changes_placed_entities() {
         run(&mut ann, "stand decorate", "decorated").await.last(),
         Some(&"decorated, refused [true, true]".to_owned())
     );
-    let others = ann.others_in(Duration::from_secs(1)).await.unwrap();
+    let helmeted = |others: &[Other]| {
+        others.iter().any(|o| {
+            matches!(o, Other::Equipped { slots, .. }
+                if slots.contains(&(5, Some(item("golden_helmet")))))
+        })
+    };
+    let others = others_until(&mut ann, helmeted).await;
+    until_holds(&mut ann, decorated).await;
     assert!((shown(&ann, "armor_stand").yaw - 45.0).abs() < 0.1);
-    assert!(
-        others
-            .iter()
-            .any(|o| matches!(o, Other::Equipped { slots, .. }
-            if slots.contains(&(5, Some(item("golden_helmet")))))),
-        "{others:?}"
-    );
+    assert!(helmeted(&others), "{others:?}");
     assert_framed(&shown(&ann, "item_frame"));
     let said = run(&mut ann, "stand placed", "listed").await;
     assert_eq!(
@@ -111,12 +120,12 @@ async fn a_plugin_finds_and_changes_placed_entities() {
     // What the plugin changed was saved.
     let instance = start(&dir, &config).await;
     let mut ann = joined(&instance, "Ann").await;
-    seen(&mut ann, 1000).await;
+    until_holds(&mut ann, decorated).await;
     assert!((shown(&ann, "armor_stand").yaw - 45.0).abs() < 0.1);
     assert_framed(&shown(&ann, "item_frame"));
     run(&mut ann, "stand strip", "stripped").await;
     // The changes apply at the end of the tick.
-    seen(&mut ann, 500).await;
+    ticks_pass(&instance, 2).await;
     let said = run(&mut ann, "stand placed", "listed").await;
     assert_eq!(
         line(&said, "armor_stand"),
@@ -135,24 +144,38 @@ async fn a_slot_that_a_plugin_filled_although_shut_stays_shut_to_players() {
     let got = others_until(&mut ann.client, |got| spawned(got).is_some()).await;
     let id = spawned(&got).unwrap();
     run(&mut ann.client, "stand decorate", "decorated").await;
-    ann.wait(500).await;
+    ticks_pass(&instance, 2).await;
     ann.client
         .use_entity(id, InteractionHand::MainHand)
         .await
         .unwrap();
-    ann.wait(1000).await;
+    ann.synced().await;
     let helmet = item("golden_helmet");
-    assert!(
-        ann.own.slots.iter().all(|(_, s)| s.item != helmet),
-        "{:?}",
-        ann.own.slots
-    );
+    ann.stays(1000, |p| p.own.slots.iter().all(|(_, s)| s.item != helmet))
+        .await;
     let said = run(&mut ann.client, "stand placed", "listed").await;
     assert!(
         line(&said, "armor_stand").contains("head=golden_helmet"),
         "{said:?}"
     );
     instance.shutdown().await;
+}
+
+/// Whether the client shows the stand turned and the frame filled, as `stand decorate` leaves
+/// them.
+fn decorated(client: &TestClient) -> bool {
+    let of = |name| {
+        let kind = entity_kind(name);
+        client.entities().find(|e| e.kind == kind)
+    };
+    let turned = of("armor_stand").is_some_and(|e| (e.yaw - 45.0).abs() < 0.1);
+    let framed = of("item_frame").is_some_and(|e| {
+        matches!(
+            e.metadata.get(&FRAME_ITEM),
+            Some(EntityDataValue::ItemStack { .. })
+        ) && e.metadata.contains_key(&FRAME_TURN)
+    });
+    turned && framed
 }
 
 fn assert_framed(frame: &ShownEntity) {

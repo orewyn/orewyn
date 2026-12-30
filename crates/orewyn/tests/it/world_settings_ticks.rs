@@ -2,19 +2,19 @@
 //! (`config/play.rs`), as a client of the game sees them.
 
 use crate::common::clock;
-use crate::common::clock::InGame;
 use std::path::Path;
 use std::time::Duration;
 
+use orewyn::tools::testclient::Fought;
 use orewyn::tools::testclient::protocol::generated::types::Difficulty;
-use orewyn::tools::testclient::{Fought, TestClient};
 use serde_json::json;
 
 use crate::common;
 use crate::world_settings::{joined, places, set, started};
+use common::holds::until_holds;
 use common::lists::Lists;
 use common::management::connect;
-use common::worlds::seen;
+use common::worlds::{fought_until, round_trip, seen, seen_for_ticks};
 
 #[tokio::test]
 async fn the_worlds_stand_still_while_nobody_is_online() {
@@ -39,21 +39,12 @@ async fn the_clients_hear_of_the_difficulty_and_the_simulation_distance() {
     let mut management = connect(addr).await;
     let (mut ann, _) = joined(&instance, "Ann").await;
     set(&mut management, "difficulty", json!("hard")).await;
-    let told = ann.fought_in(Duration::from_secs(1)).await.unwrap();
-    assert!(
-        told.contains(&Fought::Difficulty(Difficulty::Hard)),
-        "{told:?}"
-    );
+    let hard = Fought::Difficulty(Difficulty::Hard);
+    let told = fought_until(&mut ann, |got| got.contains(&hard)).await;
+    assert!(told.contains(&hard), "{told:?}");
     set(&mut management, "simulation_distance", json!(4)).await;
-    seen(&mut ann, 800).await;
-    assert_eq!(ann.simulation_distance(), Some(4));
+    until_holds(&mut ann, |c| c.simulation_distance() == Some(4)).await;
     instance.shutdown().await;
-}
-
-/// How many entities the client shows after it has listened for a moment.
-async fn shown(client: &mut TestClient) -> usize {
-    seen(client, 800).await;
-    client.entities().count()
 }
 
 #[tokio::test]
@@ -68,10 +59,13 @@ async fn a_smaller_broadcast_range_shows_players_less_far() {
         bob.move_to(x, 63.0, 0.5).await.unwrap();
         clock::sleep(Duration::from_millis(60)).await;
     }
-    assert_eq!(shown(&mut ann).await, 1, "vanilla's range");
+    // Until the instance has Bob where he went, and has told Ann of it.
+    round_trip(&mut bob, "Bob").await;
+    seen_for_ticks(&instance, &mut ann, 16).await;
+    assert_eq!(ann.entities().count(), 1, "vanilla's range");
     // 32 chunks at 10 percent are 51 blocks.
     set(&mut management, "entity_broadcast_range", json!(10)).await;
-    assert_eq!(shown(&mut ann).await, 0);
+    until_holds(&mut ann, |c| c.entities().count() == 0).await;
     instance.shutdown().await;
 }
 
@@ -90,7 +84,7 @@ async fn nothing_is_saved_between_ticks_while_autosave_is_off() {
     let (mut ann, _) = joined(&instance, "Ann").await;
     assert!(places(&mut ann, 3, 1).await);
     // Two save intervals.
-    clock::sleep(Duration::from_secs(2)).await;
+    clock::ticks_pass(&instance, 40).await;
     let region = Path::new(&store).join("dimensions/minecraft/overworld/region/r.0.0.mca");
     assert!(!region.exists(), "saved while autosave was off");
     set(&mut management, "autosave", json!(true)).await;
