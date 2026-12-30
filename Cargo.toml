@@ -75,6 +75,7 @@ sqlx-core = { version = "0.9.1", default-features = false }
 stats_alloc = "0.1.10"
 syn = "2.0.119"
 tempfile = "3"
+thread-priority = "3"
 thiserror = { version = "2.0.21", default-features = false }
 time = "0.3"
 tokio = "1.54.2"

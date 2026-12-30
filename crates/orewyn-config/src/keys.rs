@@ -161,7 +161,7 @@ const REST: &[Key] = &[
     },
     Key {
         name: "tick.generation-threads",
-        doc: "Threads that generate and light chunks beside the ticks, at most 256. 0 is as many as `tick.workers`. No tick waits for them, and on Linux they run at a lower priority than the ticks. Set fewer when the instance shares the machine, or when its container has a CPU quota. The chunks do not depend on this number.",
+        doc: "Threads that generate and light chunks beside the ticks, at most 256. 0 is as many as `tick.workers`. No tick waits for them, and on Linux all but one of them run only on processor time that nothing else wants. Set fewer when the instance shares the machine, or when its container has a CPU quota. The chunks do not depend on this number.",
     },
     Key {
         name: "tick.random-tick-speed",

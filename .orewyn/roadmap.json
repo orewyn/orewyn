@@ -219,7 +219,8 @@
         { "title": "Plugin settings in TOML or JSON", "status": "built" },
         { "title": "Plugin settings in YAML", "status": "built" },
         { "title": "Plugins write JSON and YAML settings", "status": "built" },
-        { "title": "The time of each tick step", "status": "built" }
+        { "title": "The time of each tick step", "status": "built" },
+        { "title": "Full speed while players fly into new land", "status": "open" }
       ]
     },
     {
