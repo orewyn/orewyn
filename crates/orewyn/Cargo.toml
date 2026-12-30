@@ -264,6 +264,11 @@ harness = false
 required-features = ["metrics"]
 
 [[bench]]
+name = "mobs"
+harness = false
+required-features = ["metrics", "testclient"]
+
+[[bench]]
 name = "path"
 harness = false
 
