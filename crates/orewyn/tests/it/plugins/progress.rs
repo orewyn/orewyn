@@ -6,7 +6,7 @@ use crate::common;
 use crate::common::clock::{InGame, hurry};
 use crate::mobs_hurt::{next, spawned};
 
-use common::building::{item, with_mobs};
+use common::building::{item, joined, with_mobs};
 use common::inventory::Player;
 use common::plugins;
 use common::reload;
@@ -27,7 +27,7 @@ async fn a_plugin_changes_advancements_and_statistics_and_shows_toasts() {
     let dir = plugins::package_of("orewyn_test_progress");
     let extra = format!("keep-alive-interval-ms = 100\n{}{WORLD}", reload::FAST);
     let running = reload::start_on(dir, &extra, "stone").await;
-    let (mut ann, _) = join(&running.instance, "Ann").await;
+    let mut ann = joined(&running.instance, "Ann").await;
     ann.seen_in(Duration::from_millis(1000)).await.unwrap();
 
     let told = pick(&mut ann, 1).await;
@@ -123,29 +123,31 @@ async fn a_plugin_gives_and_takes_the_recipes_of_the_recipe_book() {
     let dir = plugins::package_of("orewyn_test_progress");
     let extra = format!("keep-alive-interval-ms = 100\n{}{WORLD}", reload::FAST);
     let running = reload::start_on(dir, &extra, "stone").await;
-    let mut ann = Player::new(join(&running.instance, "Ann").await.0);
-    ann.wait(1_500).await;
+    let mut ann = Player::new(joined(&running.instance, "Ann").await);
+    ann.synced().await;
     ann.book.clear();
 
     ann.client.select_slot(8).await.unwrap();
-    ann.wait(1_000).await;
     let chest = item("chest");
-    let given = ann.book.iter().find_map(|seen| match seen {
-        BookSeen::Added {
-            replace: false,
-            recipes,
-        } => recipes.iter().find(|r| r.result == Some((chest, 1))),
-        _ => None,
-    });
-    let given = given.unwrap_or_else(|| panic!("{:?}", ann.book)).id;
+    let added = |p: &Player| {
+        p.book
+            .iter()
+            .find_map(|seen| match seen {
+                BookSeen::Added {
+                    replace: false,
+                    recipes,
+                } => recipes.iter().find(|r| r.result == Some((chest, 1))),
+                _ => None,
+            })
+            .map(|r| r.id)
+    };
+    ann.until(|p| added(p).is_some()).await;
+    let given = added(&ann).unwrap_or_else(|| panic!("{:?}", ann.book));
 
     ann.book.clear();
     ann.client.select_slot(0).await.unwrap();
-    ann.wait(1_000).await;
-    let taken = ann.book.last();
-    assert!(
-        matches!(taken, Some(BookSeen::Removed(ids)) if ids.contains(&given)),
-        "{taken:?}"
-    );
+    let taken =
+        |p: &Player| matches!(p.book.last(), Some(BookSeen::Removed(ids)) if ids.contains(&given));
+    ann.until(taken).await;
     running.shutdown().await;
 }

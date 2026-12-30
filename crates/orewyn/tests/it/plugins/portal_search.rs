@@ -13,7 +13,7 @@ use common::building::{item, joined, state};
 use common::lists::run;
 use common::plugins;
 use common::portals::{becomes, build_frame, click, light, start};
-use common::worlds::{message, seen};
+use common::worlds::{message, nothing_for, seen, seen_until};
 
 /// An overworld and a Nether in different folders, so that no portal links them.
 fn unlinked(save: &Path, default: &str) -> String {
@@ -79,12 +79,12 @@ async fn a_player_that_a_plugin_moves_into_a_portal_does_not_travel_at_once() {
     let mut ann = joined(&instance, "Ann").await;
     build_frame(&mut ann).await;
     light(&mut ann).await;
-    let mut got = run(&mut ann, "into").await;
-    got.extend(seen(&mut ann, 1500).await);
-    assert!(
-        !got.contains(&message("this portal leads nowhere")),
-        "{got:?}"
-    );
+    ann.command("into").await.unwrap();
+    let moved = |s: &Seen| matches!(s, Seen::Teleport { .. });
+    let got = seen_until(&mut ann, |_, got| got.iter().any(moved)).await;
+    let nowhere = message("this portal leads nowhere");
+    assert!(!got.contains(&nowhere), "{got:?}");
+    nothing_for(&mut ann, 1500, |s| *s == nowhere).await;
     instance.shutdown().await;
 }
 
