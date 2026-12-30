@@ -29,18 +29,22 @@ interface read {
   tree: func(path: string) -> result<list<u8>, string>;
 }
 
-/// Adds keys to the TOML files of the plugin's own folder. Needs the
-/// permission `host:settings/write`. Decide may not call it.
+/// Adds keys to the TOML, JSON and YAML files of the plugin's own folder.
+/// Needs the permission `host:settings/write`. Decide may not call it.
 ///
 /// orewyn:contract host
 interface write {
-  /// Only TOML files are written. Of `config.toml` in a folder that has the
-  /// settings in JSON or YAML, the call gives `false` for a key that they set
-  /// and an error for any other.
+  /// A call that names `config.toml`, `config.json`, `config.yml` or
+  /// `config.yaml` goes to the one of them that the folder has, so a plugin
+  /// does not ask which format the admin has.
   ///
-  /// Adds `value`, written as TOML, at the dotted `key` of the file when
-  /// nothing is there, under `comment`. What the file holds stays as it is,
-  /// and a file that is not there is made. `false` when the key is set. The
-  /// key, at most 16 parts, is there from the next tick.
+  /// Adds `value`, written as TOML for each format, at the dotted `key` of the
+  /// file when nothing is there, under `comment`. JSON has no comments, so the
+  /// comment is left out there. What the file holds stays as it is, and a file
+  /// that is not there is made. `false` when the key is set. The key, at most
+  /// 16 parts, is there from the next tick. An error, with the file left as it
+  /// was, when the key cannot be added without changing what is there: a YAML
+  /// table written as `{...}`, or a key or a table of it that is `null` or has
+  /// no value. `inf` and `nan` are added to TOML only.
   add: func(path: string, key: string, value: string, comment: string) -> result<bool, string>;
 }
