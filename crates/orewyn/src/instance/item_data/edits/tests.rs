@@ -84,8 +84,8 @@ fn edits_apply_once_and_leave_with_their_plugin() {
 fn a_plugins_edit_wins_over_a_pack() {
     let version = data().join(VERSION_NAME);
     let mut content = Content::vanilla(&version).unwrap();
-    let json = serde_json::from_str(&of_dirt(r#"{"id":"minecraft:diamond"}"#)).unwrap();
-    let packed = orewyn_datapack::Document { json, pack: true };
+    let text = of_dirt(r#"{"id":"minecraft:diamond"}"#).into();
+    let packed = orewyn_datapack::Document { text, pack: true };
     content.recipes.insert("acme:gem".to_owned(), packed);
     let base = vanilla();
     let editor = Editor::new(true, version, base.table.clone(), Arc::new(content));
