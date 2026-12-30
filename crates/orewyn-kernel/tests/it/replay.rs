@@ -204,7 +204,7 @@ async fn what_was_taken_between_ticks_replays_to_the_same_digests() {
         full: true,
     });
     let kernel = Kernel::start(parts).unwrap();
-    let pause = || tokio::time::sleep(Duration::from_millis(50));
+    let pause = || orewyn_model::clock::sleep(Duration::from_millis(50));
     pause().await;
     let (ann, _ann_sees) = join_rx(&link, "Ann");
     pause().await;

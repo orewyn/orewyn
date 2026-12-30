@@ -7,6 +7,7 @@
 //! count changes the time of a phase and never its result. The threads of the plugins are
 //! apart from the workers.
 
+use orewyn_model::clock::{Clock as _, SystemClock};
 use std::io;
 use std::sync::atomic::AtomicU64;
 use std::sync::{Arc, OnceLock};
@@ -21,7 +22,6 @@ mod plugins;
 pub use pace::Pace;
 
 use super::beside::{Beside, Kind};
-use crate::kernel::replay::clock;
 
 /// Starts a named thread. Every thread of the kernel and the host starts
 /// here, so clippy's `disallowed-methods` can reject `std::thread::spawn`
@@ -190,9 +190,9 @@ impl Pool {
             if self.share_small {
                 pace::stagger(&shared);
             }
-            let start = clock::now();
+            let start = SystemClock.now();
             let result = f(unit);
-            (start.elapsed(), result)
+            (SystemClock.since(start), result)
         };
         let done: Vec<(Duration, R)> = if self.share_small || pace.worth_sharing(units.len()) {
             self.map(units, timed)

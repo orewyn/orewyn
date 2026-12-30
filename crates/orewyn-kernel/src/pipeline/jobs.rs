@@ -9,6 +9,7 @@
 //! that the phase published.
 
 use orewyn_contracts::logs::{self, Quote};
+use orewyn_model::clock::{Clock as _, SystemClock};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Duration;
@@ -93,8 +94,8 @@ impl State {
         let packing = packing.clone();
         let work = move |seat: &Seat| {
             let _in = tracing::info_span!(parent: &phase, "plugin.call", plugin.id = %id).entered();
-            let started = crate::kernel::replay::clock::now();
-            (packing.run(seat, call), started.elapsed())
+            let started = SystemClock.now();
+            (packing.run(seat, call), SystemClock.since(started))
         };
         Some((job.slot, slot.post(limit, work)))
     }

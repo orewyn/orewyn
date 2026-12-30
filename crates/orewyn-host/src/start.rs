@@ -106,6 +106,7 @@ pub(crate) fn code(
         limits: limits_of(env, manifest),
         telemetry: Arc::clone(&env.services.telemetry),
         clock: env.engine.clock(),
+        time: env.engine.time.clone(),
         cache: Arc::new(SharedCache::new(env.limits.shared_cache_mib)),
         state_max: env.state_max,
         traps,

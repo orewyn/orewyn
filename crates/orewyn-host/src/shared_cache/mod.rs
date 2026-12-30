@@ -3,10 +3,11 @@
 //! a number of bytes, the value used longest ago goes first, and claims so that two copies do
 //! not compute one value.
 
+use orewyn_model::clock::{Clock as _, SystemClock};
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 /// The longest key.
 pub(crate) const MAX_KEY: usize = 256;
@@ -129,18 +130,14 @@ impl SharedCache {
     /// The value of `key`, after waiting at most `limit` for the copy that claimed it. `None`
     /// when nobody else computes it, when that copy waits for `holder`, or after `limit`.
     pub(crate) fn wait(&self, holder: u64, key: &[u8], limit: Duration) -> Option<Arc<[u8]>> {
-        #[allow(
-            clippy::disallowed_methods,
-            reason = "ends a wait, after which the value is computed: it decides no output"
-        )]
-        let start = Instant::now();
+        let start = SystemClock.now();
         let mut state = self.lock();
         loop {
             if let Some(value) = state.get(key) {
                 state.waiting.remove(&holder);
                 return Some(value);
             }
-            let left = limit.saturating_sub(start.elapsed());
+            let left = limit.saturating_sub(SystemClock.since(start));
             if !state.claims.contains_key(key)
                 || left.is_zero()
                 || state.would_wait_for_itself(holder, key)
