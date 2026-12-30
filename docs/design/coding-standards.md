@@ -33,7 +33,7 @@ The project is **Orewyn**. A product name starts with a capital wherever a perso
 | Lint inheritance | `cargo xtask check`, step "coding standards" | Every workspace member has `[lints] workspace = true`; `orewyn_shared::guest` and `orewyn-sdk` repeat the table apart from `unsafe_code`; a crate's own `clippy.toml` repeats the root file |
 | Plugin builds | `cargo xtask plugins`, `examples`, and the `cargo-orewyn` test `own_wit_warnings` | A plugin builds for `wasm32-wasip2` with every warning denied, generated bindings included ([ADR-0162](../adr/ADR-0162-plugin-builds-deny-warnings.md)) |
 | Dependencies | `cargo xtask check`, step "coding standards" | An external dependency is stated once, in `[workspace.dependencies]`, and every workspace crate takes it with `workspace = true`; path dependencies between members may be written directly |
-| Ratchets | `cargo xtask check`, step "coding standards" | No folder holds more `unsafe`, `#[allow]` or `map_err(\|_\|)` than `ratchets.toml` pins, and no pin is above its count ([Ratchets](#ratchets)) |
+| Ratchets | `cargo xtask check`, step "coding standards" | A change does not raise the total of `unsafe`, `#[allow]`, `map_err(\|_\|)` or built-in commands above that of main ([Ratchets](#ratchets)) |
 | Lock files | `cargo xtask check`, step "coding standards" | Each plugin workspace under `test/plugins/` has a committed lock file with the versions of the root `Cargo.lock` ([ADR-0207](../adr/ADR-0207-every-plugin-lock-file-is-committed.md)); `cargo xtask sync-locks` writes them |
 | Test layout | `cargo xtask check`, step "coding standards" | A crate's integration tests are one binary, `tests/it/`, and every file in it is compiled ([ADR-0189](../adr/ADR-0189-the-check-runs-its-tests-with-nextest.md)) |
 | ADR numbers | `cargo xtask check`, step "coding standards" | A record is `ADR-0671-title.md` and no two share a number ([ADR-0347](../adr/ADR-0347-adrs-are-numbered-in-each-repository.md)). On a pull request, the number of a new one is that of an issue it closes or its own ([ADR-2564](../adr/ADR-2564-an-adr-takes-the-number-of-its-issue.md)). A record on main is never edited, renamed or deleted ([ADR-0605](../adr/ADR-0605-adrs-are-immutable.md)) |
@@ -63,28 +63,25 @@ The project is **Orewyn**. A product name starts with a capital wherever a perso
 
 ## Ratchets
 
-A ratchet is a rule that the code breaks already. `ratchets.toml` pins how often each folder breaks it, and the number only falls ([ADR-3261](../adr/ADR-3261-ratchets-pin-counts-that-only-fall.md)). A folder is a crate, or a folder below `test/`. Only hand-written Rust counts, and no comment or string does.
+A ratchet is a rule that the code breaks already, and the number of breaches only falls. No count is stored: `cargo xtask check` counts each ratchet in the working tree and in the code where the branch left `origin/main` ([ADR-3458](../adr/ADR-3458-ratchets-compare-counts-with-main.md)). Only hand-written Rust counts, and no comment does. A string counts only in `builtin-commands`.
 
 | Ratchet | What it counts |
 |---|---|
 | `unsafe` | The keyword `unsafe` |
 | `allow` | The `allow`s of attributes, also inside `cfg_attr`; an `expect` does not count ([Lint exceptions](#lint-exceptions)) |
 | `dropped-errors` | `map_err(\|_\| ...)`: keep the source in the error type |
+| `builtin-commands` | A line of a built-in command other than `version` in tests, test plugins and the harness. These commands leave ([#3419](https://github.com/orewyn/orewyn/issues/3419)): arrange the scene with `common::scene`, and add to `test/plugins/scene` what it lacks |
 
-`cargo xtask check` fails when:
+`cargo xtask check` fails when the total of a ratchet is higher than where the branch left main. The failure names both totals and the files whose count rose: remove the new ones. A lower or equal total passes, so code may move between files and crates.
 
-- a folder has more than its pin. Remove the new ones. A folder without a pin has a pin of zero.
-- a folder has fewer than its pin. Lower the pin in the same change, or remove the line at zero.
-- the pins of a ratchet add up to more than where the branch left main. One pin may rise when as much leaves another, so that code can move between crates. The pins may also rise to what the code of main already has, because merges side by side can leave main above its pins ([ADR-3290](../adr/ADR-3290-ratchet-pins-take-what-main-has.md)).
+Without a merge base there is nothing to compare with, and the ratchets pass. A file of main that git cannot read stops the check.
 
 To add a ratchet:
 
 1. Add its name and its count to `RATCHETS` in `crates/orewyn/src/bin/xtask/standards/ratchets.rs`, with the count in `ratchets/count.rs` and a test.
-2. Add an empty table of that name to `ratchets.toml`.
-3. Run `cargo xtask check --changed --fast`. Each problem names a folder and its count: add them to the table.
-4. Add it to the table above.
+2. Add it to the table above.
 
-A ratchet whose table is empty is a hard rule: no folder has a pin, so one breach fails. Then, where the compiler or clippy has a lint for it, turn that on in `[workspace.lints]` and remove the ratchet.
+A ratchet whose total is zero is a hard rule: one breach fails. Then, where the compiler or clippy has a lint for it, turn that on in `[workspace.lints]` and remove the ratchet.
 
 ## Lint exceptions
 

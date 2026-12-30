@@ -54,8 +54,33 @@ impl State {
         let aliases = replaced.map_or_else(Vec::new, |b| b.spec().aliases);
         aliases
             .into_iter()
-            .filter(|a| !self.takes_name(a))
+            .filter(|a| !self.takes_name(a) && !self.off(a))
             .collect()
+    }
+
+    /// Whether the admin turned off the commands of a name.
+    fn off(&self, name: &str) -> bool {
+        self.commands.disabled.contains(name)
+    }
+
+    /// Publishes the commands for the first time, and says which names of
+    /// `commands.disabled` no command has.
+    pub(crate) fn start_commands(&mut self) {
+        self.publish_commands();
+        let built_in = |name: &str| builtin::ALL.iter().any(|b| b.spec().is_called(name));
+        let of_plugin = |name: &str| {
+            self.manifests().any(|m| {
+                let mut ways = m.commands.values().flat_map(|c| &c.syntaxes);
+                m.commands.contains_key(name) || ways.any(|s| s.alias_of.as_deref() == Some(name))
+            })
+        };
+        let disabled = self.commands.disabled.iter();
+        for name in disabled.filter(|n| !built_in(n) && !of_plugin(n)) {
+            tracing::warn!(
+                minecraft.command.name = name.as_str(),
+                "commands.disabled names no command"
+            );
+        }
     }
 
     /// The built-in command of a name, unless a plugin takes its place.
@@ -71,7 +96,11 @@ impl State {
         let mut out = Vec::new();
         for m in self.manifests() {
             for (name, c) in &m.commands {
-                for s in &c.syntaxes {
+                // An alias goes with the name it stands for.
+                let on = c.syntaxes.iter().filter(|s| {
+                    !self.off(name) && !s.alias_of.as_ref().is_some_and(|of| self.off(of))
+                });
+                for s in on {
                     let needed = s
                         .permission
                         .as_ref()
@@ -98,12 +127,12 @@ impl State {
     fn build_specs(&self, level: u8) -> Vec<CommandSpec> {
         let builtins = builtin::ALL
             .iter()
-            .filter(|b| !self.commands.disabled.contains(b.name))
+            .filter(|b| !self.off(b.name) && !self.commands.absent.contains(b.name))
             .filter(|b| !self.plugin_commands.iter().any(|c| c.name == b.name))
             .map(|b| {
                 let mut spec = b.spec();
                 spec.aliases
-                    .retain(|a| !self.plugin_commands.iter().any(|c| c.name == *a));
+                    .retain(|a| !self.off(a) && !self.plugin_commands.iter().any(|c| c.name == *a));
                 spec
             });
         let mut out: Vec<CommandSpec> = builtins

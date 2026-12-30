@@ -3,9 +3,9 @@
 //! ([ADR-0735](../../../../../docs/adr/ADR-0735-the-provider-of-mobs-carries-items-and-answers-clicks.md)).
 
 use orewyn_shared::world::game_rules::MOB_GRIEFING;
-use orewyn_shared::world::mobs::GearSlot;
 use orewyn_shared::world::ticks::TickRandom;
 
+use super::equipment;
 use crate::kernel::entities::wounds::mob_size;
 use crate::kernel::item_flow::{Cause, Holder};
 use crate::kernel::store::EntityId;
@@ -182,7 +182,7 @@ impl State {
         let mut random = TickRandom::new(&[self.tick, SALT, id.0]);
         let mut filled = Vec::new();
         for piece in pieces {
-            let slot = slot_of(piece.slot);
+            let slot = equipment(piece.slot);
             if filled.contains(&slot) || random.next_below(piece.one_in) != 0 {
                 continue;
             }
@@ -194,16 +194,5 @@ impl State {
             self.made_flow(&stack, Cause::Loot);
             self.set_gear(id, slot, Some(stack));
         }
-    }
-}
-
-const fn slot_of(slot: GearSlot) -> EquipmentSlot {
-    match slot {
-        GearSlot::MainHand => EquipmentSlot::MainHand,
-        GearSlot::OffHand => EquipmentSlot::OffHand,
-        GearSlot::Feet => EquipmentSlot::Feet,
-        GearSlot::Legs => EquipmentSlot::Legs,
-        GearSlot::Chest => EquipmentSlot::Chest,
-        GearSlot::Head => EquipmentSlot::Head,
     }
 }

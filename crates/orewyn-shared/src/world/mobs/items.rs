@@ -66,7 +66,7 @@ pub enum ClickAnswer {
     Take,
 }
 
-/// A slot of the gear that a mob spawns with.
+/// A slot of the gear of a mob.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GearSlot {
     /// The held item.
@@ -81,6 +81,10 @@ pub enum GearSlot {
     Chest,
     /// A helmet or whatever else is on the head.
     Head,
+    /// What covers the body of an animal, and the block of a sulfur cube.
+    Body,
+    /// The saddle, and the antenna of a copper golem.
+    Saddle,
 }
 
 /// A piece that a new mob of a type can have. The first piece of a slot that the dice give

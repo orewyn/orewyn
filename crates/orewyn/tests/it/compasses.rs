@@ -3,8 +3,9 @@
 
 use crate::common;
 use common::beds::{die_and_respawn, killer, stand, target, walk_to_ann};
-use common::building::{start, world};
+use common::building::world;
 use common::inventory::{Player, some};
+use common::scene;
 use common::status::online;
 use common::worlds::seen_until;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
@@ -29,10 +30,10 @@ fn held(player: &Player, slot: usize) -> Option<Stack> {
 
 #[tokio::test]
 async fn a_lodestone_binds_one_compass_until_it_is_gone() {
-    let instance = start(&world("survival", 8.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 8.5, None), "stone").await;
     let mut bob = Player::new(stand(&instance, "Bob", 0.5).await);
-    instance.command("setblock 2 63 0 lodestone");
-    instance.command("give Bob compass 2");
+    scene::block(&instance, [2, 63, 0], "minecraft:lodestone");
+    scene::give(&instance, "Bob", "compass", 2);
     bob.until(|p| held(p, FIRST) == some("compass", 2)).await;
 
     bob.client.use_item_on(AT, BlockFace::Up, 1).await.unwrap();
@@ -61,7 +62,7 @@ async fn a_lodestone_binds_one_compass_until_it_is_gone() {
     let bound = components(&bob, FIRST + 1);
     assert!(bound.contains("x: 2, y: 63, z: 0"), "{bound}");
 
-    instance.command("setblock 2 63 0 air");
+    scene::block(&instance, [2, 63, 0], "minecraft:air");
     bob.until(|p| !components(p, FIRST + 1).contains("x: 2"))
         .await;
     let lost = components(&bob, FIRST + 1);
@@ -73,7 +74,7 @@ async fn a_lodestone_binds_one_compass_until_it_is_gone() {
 async fn a_client_hears_where_it_died_on_respawn_and_on_the_next_join() {
     let dir = tempfile::tempdir().unwrap();
     let config = world("survival", 8.5, Some(&dir.path().join("world")));
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut ann = killer(&instance).await;
     let mut bob = stand(&instance, "Bob", 0.5).await;
     assert_eq!(bob.last_death, None);

@@ -104,6 +104,8 @@ hooks! {
     Build = "build" => "build",
     /// A projectile hits the block.
     ProjectileHit = "projectile-hit" => "projectile-hit",
+    /// A lightning bolt strikes the block.
+    LightningStrike = "lightning-strike" => "lightning-strike",
     /// A container that has a loot table is about to be filled. A claim may name a cart or a
     /// chest boat too, such as `minecraft:chest_minecart`.
     Loot = "loot" => "fill-loot",
