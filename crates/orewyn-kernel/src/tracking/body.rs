@@ -4,7 +4,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::deliver::Outbox;
+use super::outbox::Outbox;
 use super::redescribed::Redescribed;
 use super::scene::{Player, Scene};
 use super::source::Source;

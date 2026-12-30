@@ -1,8 +1,8 @@
 //! Writing certificate files: never over an existing one, keys owner-only.
 
-use std::fs::{DirBuilder, OpenOptions};
+use std::fs::{DirBuilder, File, OpenOptions};
 use std::io::Write as _;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::net::link::error::LinkError;
 
@@ -44,4 +44,52 @@ pub(super) fn create(
             .map_err(|e| fail(&path, e))?;
     }
     Ok(())
+}
+
+/// A file that one writer at a time writes anew, through a new file beside
+/// it, so that a reader sees the old file or the new one. Holding it keeps
+/// other writers out, so take it before reading what the new file builds on.
+pub(super) struct Rewrite {
+    path: PathBuf,
+    beside: PathBuf,
+    file: File,
+    written: bool,
+}
+
+impl Rewrite {
+    pub(super) fn of(path: PathBuf) -> Result<Self, LinkError> {
+        let mut beside = path.as_os_str().to_owned();
+        beside.push(".tmp");
+        let beside = PathBuf::from(beside);
+        let file = OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&beside)
+            .map_err(|e| LinkError::Certificate(format!("{}: {e}", beside.display())))?;
+        Ok(Self {
+            path,
+            beside,
+            file,
+            written: false,
+        })
+    }
+
+    pub(super) fn write(mut self, content: &str) -> Result<(), LinkError> {
+        self.file
+            .write_all(content.as_bytes())
+            .and_then(|()| self.file.sync_all())
+            .and_then(|()| std::fs::rename(&self.beside, &self.path))
+            .map_err(|e| LinkError::Certificate(format!("{}: {e}", self.path.display())))?;
+        self.written = true;
+        Ok(())
+    }
+}
+
+impl Drop for Rewrite {
+    fn drop(&mut self) {
+        // After `write` a file beside is another writer's.
+        if !self.written {
+            drop(std::fs::remove_file(&self.beside));
+        }
+    }
 }

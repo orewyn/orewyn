@@ -13,7 +13,7 @@ mod stances;
 mod views;
 mod world;
 
-pub use names::{JOIN, LOGIN, LOOT_LOAD, PING, RECIPE_LOAD, TICK};
+pub use names::{JOIN, LOGIN, LOOT_LOAD, PING, RECIPE_LOAD, SWITCH, TICK};
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -242,6 +242,6 @@ impl State {
         self.timed("tap", Self::close_tap);
         self.timed("tick_view", Self::publish_tick_view);
         self.timed("mark", |st| st.mark_tick());
-        self.timed("gauges", |st| st.publish_gauges());
+        self.timed("gauges", Self::publish_gauges);
     }
 }

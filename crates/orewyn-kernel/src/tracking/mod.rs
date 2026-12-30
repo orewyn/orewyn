@@ -14,6 +14,7 @@ mod hidden;
 mod leashes;
 mod loose_scene;
 mod npcs;
+mod outbox;
 mod outline;
 mod placed;
 mod redescribed;
@@ -26,15 +27,13 @@ mod tab_list;
 mod tab_overrides;
 mod waypoints;
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use crate::model::{PlayerCommand, Stance, Tracked};
 
-use crate::kernel::entities::Grids;
 use crate::kernel::entity_tracking::Tracker;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use scene::Scene;
 
 /// What the kernel keeps about each player's body.
 #[derive(Debug, Clone, Copy, Default)]
@@ -44,6 +43,8 @@ pub(crate) struct Body {
     pub on_ground: bool,
     /// The client holds the forward key.
     pub pushing: bool,
+    /// The ticks of the glide that goes on.
+    pub glided: u32,
 }
 
 /// What tracking keeps between ticks.
@@ -54,8 +55,6 @@ pub(crate) struct Tracking {
     pub(crate) tab: tab_list::TabList,
     hidden: hidden::Hidden,
     outlines: outline::Outlines,
-    /// The spatial grid of each region.
-    pub(crate) grids: Grids,
     /// The stance that watchers were last told, by entity.
     stances: BTreeMap<EntityId, Stance>,
     /// The entity ID of each falling block, by world and number.
@@ -179,7 +178,6 @@ impl State {
         // client is told.
         self.resolve_hidden(&players);
         let mut outbox = self.tab_list_changes(&players);
-        self.fill_grids(&scenes);
         self.update_worn(&players);
         // The viewers are those of the last tick: who sees a miner that has only now come
         // into view hears of its cracks a tick later.
@@ -196,18 +194,6 @@ impl State {
         }
         // After the spawns, which the outline of a new entity follows.
         self.show_outlines(&players);
-    }
-
-    /// Files each entity in the grid of its world.
-    fn fill_grids(&mut self, scenes: &BTreeMap<String, Scene>) {
-        let mut live = BTreeSet::new();
-        for (world, scene) in scenes {
-            for e in &scene.entities {
-                self.tracking.grids.set(e.id, world, e.position);
-                live.insert(e.id);
-            }
-        }
-        self.tracking.grids.retain(|e| live.contains(&e));
     }
 }
 

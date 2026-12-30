@@ -15,6 +15,9 @@ pub enum LinkError {
     /// The certificate files or keys cannot be used.
     #[error("cannot use the certificate or key: {0}")]
     Certificate(String),
+    /// The revocation list cannot be read, or the CA did not sign it.
+    #[error("cannot use the revocation list: {0}")]
+    RevocationList(String),
     /// The peer's certificate does not name an instance, or names a role
     /// that this side does not accept.
     #[error("peer refused: {0}")]

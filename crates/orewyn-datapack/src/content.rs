@@ -14,6 +14,7 @@ use crate::Packs;
 use crate::changes::{Changes, Kind, Loot};
 use crate::classify::{File, classify};
 use crate::tags::{Builder, Tags, valid};
+use crate::walk::walk;
 
 /// The longest tag, recipe, loot or advancement file of a pack that is read.
 pub(crate) const MAX_DOCUMENT: u64 = 1 << 20;
@@ -65,27 +66,8 @@ pub struct Content {
     pub added_enchantments: BTreeMap<String, Value>,
     /// The files of the added damage types, filled in the same way.
     pub added_damage_types: BTreeMap<String, Value>,
-}
-
-/// The `.json` files under `dir`, each named `prefix/<path>`, in name order.
-fn walk(dir: &Path, prefix: &str, out: &mut Vec<(String, std::path::PathBuf)>) -> io::Result<()> {
-    if !dir.is_dir() {
-        return Ok(());
-    }
-    let mut entries = std::fs::read_dir(dir)?
-        .map(|e| Ok(e?.path()))
-        .collect::<io::Result<Vec<_>>>()?;
-    entries.sort();
-    for path in entries {
-        let name = path.file_name().unwrap_or_default().to_string_lossy();
-        let name = format!("{prefix}/{name}");
-        if path.is_dir() {
-            walk(&path, &name, out)?;
-        } else {
-            out.push((name, path));
-        }
-    }
-    Ok(())
+    /// The files of the added painting variants: placing one needs its size.
+    pub added_paintings: BTreeMap<String, Value>,
 }
 
 fn left_out(file: &str, why: &str) {
@@ -186,6 +168,7 @@ impl Reading {
             added_biomes: BTreeMap::new(),
             added_enchantments: BTreeMap::new(),
             added_damage_types: BTreeMap::new(),
+            added_paintings: BTreeMap::new(),
         }
     }
 

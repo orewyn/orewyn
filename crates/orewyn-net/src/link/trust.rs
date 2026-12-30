@@ -12,6 +12,7 @@ use rustls::server::danger::ClientCertVerifier;
 
 use crate::net::link::dated::Dated;
 use crate::net::link::error::LinkError;
+use crate::net::link::revocation::Revocations;
 use crate::net::link::validity::CaDates;
 
 /// The verification of the other side's certificate, for one cluster CA. The
@@ -32,6 +33,14 @@ impl Trust {
     ///
     /// Fails if `roots` is empty or one of them cannot be a CA.
     pub fn new(roots: Vec<CertificateDer<'_>>) -> Result<Self, LinkError> {
+        Self::with_revocations(roots, Revocations::none())
+    }
+
+    /// Like [`Trust::new`], and refuses what `revocations` revokes.
+    pub(crate) fn with_revocations(
+        roots: Vec<CertificateDer<'_>>,
+        revocations: Arc<Revocations>,
+    ) -> Result<Self, LinkError> {
         let bad =
             |e: &dyn std::fmt::Display| LinkError::Certificate(format!("CA certificate: {e}"));
         let mut store = RootCertStore::empty();
@@ -55,8 +64,13 @@ impl Trust {
             server: Arc::new(Dated {
                 cas: Arc::clone(&cas),
                 inner: server,
+                revocations: Arc::clone(&revocations),
             }),
-            client: Arc::new(Dated { cas, inner: client }),
+            client: Arc::new(Dated {
+                cas,
+                inner: client,
+                revocations,
+            }),
         })
     }
 

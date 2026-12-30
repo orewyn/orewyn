@@ -51,6 +51,7 @@ impl State {
             Body::Custom(payload) if def.id == DONE => self.apply_completed(payload),
             Body::Custom(payload) => self.apply_hook(def, core, payload, res),
             Body::Ping(_)
+            | Body::Switch(_)
             | Body::Join(_)
             | Body::World(_)
             | Body::Console(_)

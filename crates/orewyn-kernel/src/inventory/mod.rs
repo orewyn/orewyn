@@ -200,12 +200,21 @@ impl State {
 
     /// Whether a player wears something to glide with, which its next damage does not break.
     pub(crate) fn can_glide(&mut self, player: EntityId) -> bool {
-        self.inventory(player).own[WORN].iter().flatten().any(|s| {
-            let kind = &s.kind;
-            // ponytail: a changed `glider` component of the stack is not read. Upgrade path:
-            // typed components, with the item components of 0.3.
-            kind.glider && (kind.max_damage == 0 || s.damage + 1 < kind.max_damage)
-        })
+        self.glider_place(player).is_some()
+    }
+
+    /// The place in the inventory of what [`Self::can_glide`] with.
+    pub(crate) fn glider_place(&mut self, player: EntityId) -> Option<usize> {
+        let worn = &self.inventory(player).own[WORN];
+        let at = worn.iter().position(|slot| {
+            slot.as_ref().is_some_and(|s| {
+                let kind = &s.kind;
+                // ponytail: a changed `glider` component of the stack is not read. Upgrade
+                // path: typed components, with the item components of 0.3.
+                kind.glider && (kind.max_damage == 0 || s.damage + 1 < kind.max_damage)
+            })
+        })?;
+        Some(WORN.start + at)
     }
 
     /// What is saved of a player's items.

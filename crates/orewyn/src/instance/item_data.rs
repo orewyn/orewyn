@@ -117,7 +117,7 @@ pub(crate) fn load(
         edits: Some(edits),
         table,
         recipes,
-        paintings: paintings::load(&version, &tags("painting_variant"))?,
+        paintings: paintings::load(&version, &tags("painting_variant"), content)?,
         format: Some(format),
         picks: picks(&version)?,
         trades,

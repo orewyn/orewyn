@@ -27,6 +27,18 @@ impl Route {
             },
         }
     }
+
+    /// A move to `game-2` or `game-4` keeps the client in play, and one from
+    /// `game-1` to `game-4` goes on whatever differs. One to `game-3` traps.
+    #[orewyn::on("orewyn:player/switch")]
+    fn switch(&mut self, _: &mut Ctx, ev: &PlayerSwitch) -> Decisions<PlayerSwitch> {
+        assert!(ev.to != "game-3", "a plugin that fails");
+        match ev.to.as_str() {
+            "game-4" if ev.from == "game-1" => Decisions::new().skip_loading_screen_unchecked(),
+            "game-2" | "game-4" => Decisions::new().skip_loading_screen(),
+            _ => Decisions::new(),
+        }
+    }
 }
 
 #[orewyn::plugin(id = "test:route-game")]

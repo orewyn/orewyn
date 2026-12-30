@@ -2,6 +2,8 @@
 
 use crate::common;
 
+mod elytra;
+
 use common::clients::only;
 use common::inventory::wear_elytra;
 use common::worlds::{join, others_until, seen_until, watch};

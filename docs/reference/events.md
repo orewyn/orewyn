@@ -687,6 +687,15 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
+## `orewyn:player/switch`
+
+Raised with a world: no.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `checks` | flag | veto | allow, cancel | open: the field keeps its default |
+| `loading-screen` | flag | veto | allow, cancel | open: the field keeps its default |
+
 ## `orewyn:player/take-lectern-book`
 
 Raised with a world: yes.

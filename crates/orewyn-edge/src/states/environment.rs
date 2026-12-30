@@ -82,6 +82,20 @@ impl Environment {
         }
     }
 
+    /// Takes away the weather and the border that the client shows.
+    pub(crate) async fn clear(&mut self, io: &mut Io<marker::Play>) -> Result<(), EdgeError> {
+        let rains = self.world_weather != Default::default() || self.weather.is_some();
+        let bounded = self.world_border.is_some() || self.border.is_some();
+        *self = Self::default();
+        if rains {
+            send_weather(io, Default::default()).await?;
+        }
+        if bounded {
+            border::send(io, &Border::default()).await?;
+        }
+        Ok(())
+    }
+
     /// After a respawn. In a new level the client lost the weather and border of
     /// the old one, and the kernel tells the new world's weather after this if it
     /// rains there.
