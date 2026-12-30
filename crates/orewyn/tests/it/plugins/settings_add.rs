@@ -2,6 +2,7 @@
 //! that is set is left alone, a replay repeats the change and the folder's
 //! limit holds.
 
+use crate::common::clock;
 use std::time::Duration;
 
 use crate::common;
@@ -45,7 +46,7 @@ async fn becomes(dir: &Dir, name: &str, want: &str) {
     while text(dir, name) != want {
         tries += 1;
         assert!(tries < 100, "{name}: {}", text(dir, name));
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        clock::sleep(Duration::from_millis(100)).await;
     }
 }
 

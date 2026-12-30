@@ -1,10 +1,11 @@
 //! Setup of the tests that break and place blocks: a flat world and a creative hotbar.
 
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 use std::path::Path;
 use std::sync::atomic::{AtomicI32, Ordering};
 use std::sync::{Arc, LazyLock};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::config::Config;
 use orewyn::instance::{Instance, WorldProviders};
@@ -30,7 +31,7 @@ pub fn plain(extra: &str) -> Config {
     let text = format!(
         "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{extra}"
     );
-    super::clock::fast(Config::from_toml(&text).expect("test config"))
+    clock::fast(Config::from_toml(&text).expect("test config"))
 }
 
 /// The ID of an item in the registry of the data generator.
@@ -134,13 +135,13 @@ pub async fn ack_of(client: &mut TestClient, sequence: i32) -> Option<i32> {
 /// promise nothing: a caller that asserts anything but the acknowledgement waits for it, as
 /// with [`passes`] or [`seen_until`](super::answers::seen_until).
 pub async fn seen_until_ack(client: &mut TestClient, sequence: i32) -> Vec<Seen> {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let mut got = Vec::new();
     while !got
         .iter()
         .any(|s| matches!(s, Seen::BlockAck(n) if *n >= sequence))
     {
-        assert!(Instant::now() < deadline, "{got:?} {:#?}", logs::lines());
+        assert!(clock::now() < deadline, "{got:?} {:#?}", logs::lines());
         got.extend(seen(client, 100).await);
     }
     got.extend(seen(client, 300).await);

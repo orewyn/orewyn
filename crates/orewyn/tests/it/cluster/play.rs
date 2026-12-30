@@ -1,9 +1,10 @@
 //! Clients of a proxy see what clients of a standalone instance see
 //! ([ADR-0293](../../../../docs/adr/ADR-0293-the-client-view-in-the-proxy.md)).
 
+use crate::common::clock;
 use orewyn::clock::SystemClock;
 use std::net::SocketAddr;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::net::link::{Role, certs};
 use orewyn::protocol::generated::{login, play};
@@ -20,21 +21,21 @@ use crate::pack_content::{id, put, tag};
 /// A client in play, keeping every frame it got.
 pub(crate) async fn join(address: SocketAddr, name: &str) -> TestClient {
     // A game instance that just started takes no identity for a few seconds.
-    let started = Instant::now();
+    let started = clock::now();
     loop {
         let mut client = TestClient::connect(address).await.unwrap();
         client.record();
         match client.join_offline(name).await {
             Ok(()) => return client,
-            Err(e) => assert!(started.elapsed() < WAIT, "{e}"),
+            Err(e) => assert!(clock::since(started) < WAIT, "{e}"),
         }
-        tokio::time::sleep(Duration::from_millis(500)).await;
+        clock::sleep(Duration::from_millis(500)).await;
     }
 }
 
 async fn pump(client: &mut TestClient) {
     let seen = client
-        .pump_play(Instant::now() + Duration::from_secs(3))
+        .pump_play(clock::now() + Duration::from_secs(3))
         .await
         .unwrap();
     assert!(!seen.closed, "{:?}", seen.reason);
@@ -159,15 +160,15 @@ async fn a_client_of_a_proxy_gets_the_tags_of_the_game_instance_s_data_packs() {
     let proxy = start_proxy(dir.path(), "proxy-1", &games, "").await;
 
     // Until the game instance is linked and takes identities, a login is refused.
-    let started = Instant::now();
+    let started = clock::now();
     let mut client = loop {
         let mut client = TestClient::connect(proxy.local_addr()).await.unwrap();
         let outcome = client.login("Ann", |_, _| {}).await;
         if matches!(outcome, Ok(LoginOutcome::Finished(_))) {
             break client;
         }
-        assert!(started.elapsed() < WAIT, "{outcome:?}");
-        tokio::time::sleep(Duration::from_millis(500)).await;
+        assert!(clock::since(started) < WAIT, "{outcome:?}");
+        clock::sleep(Duration::from_millis(500)).await;
     };
     let configured = client.configure(None).await.unwrap();
 
@@ -186,7 +187,7 @@ async fn the_whitelist_of_a_game_instance_holds_behind_a_proxy() {
     let list = dir.path().join("whitelist.json");
     let extra = format!("white-list = true\nwhitelist-file = '{}'\n", list.display());
     let (game, proxy, _) = cluster(dir.path(), &extra).await;
-    let started = Instant::now();
+    let started = clock::now();
     let refused = loop {
         let mut client = TestClient::connect(proxy.local_addr()).await.unwrap();
         let error = client
@@ -195,10 +196,10 @@ async fn the_whitelist_of_a_game_instance_holds_behind_a_proxy() {
             .unwrap_err()
             .to_string();
         // Before that, the game instance takes no identity at all.
-        if error.contains("white-listed") || started.elapsed() > WAIT {
+        if error.contains("white-listed") || clock::since(started) > WAIT {
             break error;
         }
-        tokio::time::sleep(Duration::from_millis(500)).await;
+        clock::sleep(Duration::from_millis(500)).await;
     };
     assert!(refused.contains("white-listed"), "{refused}");
     proxy.shutdown().await;

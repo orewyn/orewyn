@@ -1,5 +1,6 @@
 //! A service instance and the game instances that link to it.
 
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 use orewyn::clock::SystemClock;
 use std::path::Path;
@@ -110,7 +111,7 @@ async fn newer_backup(folder: &Path, last: Option<&str>) -> String {
             if let Some(name) = newest.filter(|name| Some(name.as_str()) != last) {
                 return name;
             }
-            tokio::time::sleep(Duration::from_millis(100)).await;
+            clock::sleep(Duration::from_millis(100)).await;
         }
     };
     tokio::time::timeout(WAIT, newer).await.unwrap()

@@ -1,6 +1,7 @@
 //! The vanilla settings of who stays connected and what the server list shows
 //! (`config/sessions.rs`), as a client of the game sees them.
 
+use crate::common::clock;
 use std::net::SocketAddr;
 use std::time::Duration;
 
@@ -168,7 +169,7 @@ async fn a_new_operator_gets_the_configured_level() {
             if ops.to_string().contains("Bob") {
                 return ops;
             }
-            tokio::time::sleep(Duration::from_millis(50)).await;
+            clock::sleep(Duration::from_millis(50)).await;
         }
     };
     let ops = tokio::time::timeout(Duration::from_secs(10), with_bob)
@@ -187,10 +188,13 @@ async fn an_idle_player_is_kicked_and_a_walking_one_stays() {
     let (mut idler, _) = join(&instance, "Bob").await;
     let (x, y, z) = joined.position;
     let slice = Duration::from_secs(2);
-    let start = tokio::time::Instant::now();
+    let start = clock::now();
     let (mut step, mut turn) = (0.0, 0.0);
     let why = loop {
-        assert!(start.elapsed() < Duration::from_secs(90), "Bob was kept");
+        assert!(
+            clock::since(start) < Duration::from_secs(90),
+            "Bob was kept"
+        );
         (step, turn) = (1.0 - step, 90.0 - turn);
         walker.move_to(x + step, y, z).await.unwrap();
         // Turning the head is no action.
@@ -202,6 +206,9 @@ async fn an_idle_player_is_kicked_and_a_walking_one_stays() {
         }
     };
     assert_eq!(why, "multiplayer.disconnect.idling");
-    assert!(start.elapsed() > Duration::from_secs(55), "Bob went early");
+    assert!(
+        clock::since(start) > Duration::from_secs(55),
+        "Bob went early"
+    );
     instance.shutdown().await;
 }

@@ -1,10 +1,11 @@
 //! The registry entries that each game instance adds, as a player of a proxy gets them
 //! ([ADR-2615](../../../../docs/adr/ADR-2615-plugins-add-registry-entries-as-data.md)).
 
+use crate::common::clock;
 use orewyn::clock::SystemClock;
 use std::fmt::Write as _;
 use std::path::Path;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::config::Cluster;
 use orewyn::instance::{Instance, Proxy, protocol};
@@ -77,7 +78,7 @@ fn has_only(seen: &Configured, name: &str) {
 /// Logs in and configures. A game instance that just started takes no identity for a few
 /// seconds, so the first tries may fail.
 async fn configured(proxy: &Proxy) -> (TestClient, Configured) {
-    let started = Instant::now();
+    let started = clock::now();
     loop {
         let mut client = TestClient::connect(proxy.local_addr()).await.unwrap();
         if client.login("Ann", |_, _| {}).await.is_ok()
@@ -85,8 +86,8 @@ async fn configured(proxy: &Proxy) -> (TestClient, Configured) {
         {
             return (client, seen);
         }
-        assert!(started.elapsed() < WAIT, "no login");
-        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert!(clock::since(started) < WAIT, "no login");
+        clock::sleep(Duration::from_millis(200)).await;
     }
 }
 
@@ -136,10 +137,10 @@ async fn a_game_instance_with_added_entries_refuses_a_proxy_of_an_older_link() {
     };
     member.link_version = Some(protocol::OLDEST.0);
     let proxy = Proxy::start(&config).await.unwrap();
-    let started = Instant::now();
+    let started = clock::now();
     while !logs::has_line(&["link lost", "upgrade the proxy"]) {
-        assert!(started.elapsed() < WAIT, "{:#?}", logs::lines());
-        tokio::time::sleep(Duration::from_millis(30)).await;
+        assert!(clock::since(started) < WAIT, "{:#?}", logs::lines());
+        clock::sleep(Duration::from_millis(30)).await;
     }
     assert!(proxy.linked().borrow().is_empty());
     proxy.shutdown().await;

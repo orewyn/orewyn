@@ -1,5 +1,6 @@
 //! Pushing the metrics to a collector.
 
+use crate::common::clock;
 use std::net::SocketAddr;
 use std::time::Duration;
 
@@ -14,7 +15,7 @@ async fn run_an_instance(protocol: &str, collector: SocketAddr) {
     ))
     .await;
     assert!(instance.metrics_addr().is_none(), "no endpoint unasked");
-    tokio::time::sleep(Duration::from_millis(200)).await;
+    clock::sleep(Duration::from_millis(200)).await;
     instance.shutdown().await;
 }
 

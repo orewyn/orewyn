@@ -2,6 +2,7 @@
 //! native plugins ([ADR-0061](../../../../docs/adr/ADR-0061-the-reload-trigger-and-reload-sets.md)).
 
 use crate::common;
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 
 use std::time::Duration;
@@ -105,7 +106,7 @@ async fn a_toggle_of_a_native_foundation_is_not_applied_and_the_log_says_so() {
         if common::logs::has_line(&["native plugin", "test:native-greeter", "restart"]) {
             break;
         }
-        tokio::time::sleep(Duration::from_millis(50)).await;
+        clock::sleep(Duration::from_millis(50)).await;
     }
     assert!(common::logs::has_line(&[
         "native plugin",
@@ -143,7 +144,7 @@ async fn one_failing_package_keeps_the_whole_set_from_applying() {
     );
     run.wait_for_log(&["reload refused", "test:missing/api"])
         .await;
-    tokio::time::sleep(Duration::from_millis(200)).await;
+    clock::sleep(Duration::from_millis(200)).await;
     assert!(
         run.motd().await.contains("v1 frame"),
         "neither package changed"

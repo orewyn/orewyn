@@ -1,8 +1,8 @@
 //! What clients see of mobs and of what they drop.
 
+use crate::common::clock;
 use std::time::Duration;
 
-use orewyn::clock::{Clock as _, SystemClock};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::protocol::generated::types::ItemStack;
@@ -122,9 +122,9 @@ pub async fn logged(client: &mut TestClient, parts: &[&str]) {
 /// Sends Ann to the drops until `clear` finds the one diamond among what she picked up.
 pub async fn finds_the_diamond(instance: &Instance, ann: &mut TestClient) {
     let found = ["minecraft.command.name=\"clear\"", "Found 1"];
-    let deadline = SystemClock.now() + PATIENCE;
+    let deadline = clock::now() + PATIENCE;
     while !logs::has_line(&found) {
-        assert!(SystemClock.now() < deadline, "{:#?}", logs::lines());
+        assert!(clock::now() < deadline, "{:#?}", logs::lines());
         instance.command("tp Ann @e[type=item,limit=1]");
         ann.others_for(Duration::from_millis(600)).await.unwrap();
         instance.command("clear Ann diamond 0");

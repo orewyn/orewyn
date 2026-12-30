@@ -1,7 +1,8 @@
 //! The creative client that does the steps of a case.
 
+use crate::common::clock;
 use crate::common::clock::InGame;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::UseItemOn;
@@ -36,9 +37,9 @@ impl Player {
         self.sequence += 1;
         let abort = PlayerActionKind::AbortDestroyBlock;
         dig(&mut self.client, abort, ORIGIN, self.sequence).await;
-        let deadline = Instant::now() + PATIENCE;
+        let deadline = clock::now() + PATIENCE;
         loop {
-            let left = deadline.saturating_duration_since(Instant::now());
+            let left = deadline.saturating_duration_since(clock::now());
             match self.client.next_seen(left).await.unwrap() {
                 Some(Heard::BlockAck(n)) if n >= self.sequence => return,
                 Some(_) => {}
@@ -124,15 +125,15 @@ impl Player {
         instance.command(&format!("setblock {x} {y} {z} lava"));
         instance.command("gamemode survival Ann");
         instance.command(&format!("tp Ann {x}.5 {y} {z}.5"));
-        let deadline = Instant::now() + PATIENCE;
+        let deadline = clock::now() + PATIENCE;
         let hurt = |f: &Fought| matches!(f, Fought::Health(h) if *h < 20.0);
         while !self.client.fought_in(POLL).await.unwrap().iter().any(hurt) {
-            assert!(Instant::now() < deadline, "the lava did not burn");
+            assert!(clock::now() < deadline, "the lava did not burn");
         }
         let before = self.sees(at);
         let [x, y, z] = world_pos(at);
         instance.command(&format!("tp Ann {x}.5 {y} {z}.5"));
-        while self.sees(at) == before && Instant::now() < deadline {
+        while self.sees(at) == before && clock::now() < deadline {
             self.client.fought_in(POLL).await.unwrap();
         }
         instance.command("gamemode creative Ann");

@@ -2,6 +2,7 @@
 //! fetches chunks that are not loaded, and sets blocks in bounded batches (milestone 0.2.1).
 
 use crate::common;
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 use orewyn::model::world_storage::{WorldMeta, WorldStorage};
 use orewyn_shared::world::provider::OldChunks;
@@ -16,7 +17,7 @@ use orewyn_shared::world::{
     Status, Strategy,
 };
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 /// The world that `test:far` stores. The instance keeps files of its own under `path`,
 /// so the caller gives a temporary folder.
@@ -87,13 +88,13 @@ fn far(pos: ChunkPos) -> Chunk {
 
 /// The messages up to the one that starts with `last`, and what comes shortly after it.
 async fn messages_until(client: &mut TestClient, last: &str) -> Vec<String> {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let mut got: Vec<Seen> = Vec::new();
     while !got
         .iter()
         .any(|s| matches!(s, Seen::Message(m) if m.starts_with(last)))
     {
-        assert!(Instant::now() < deadline, "no `{last}` in {got:?}");
+        assert!(clock::now() < deadline, "no `{last}` in {got:?}");
         got.extend(seen(client, 100).await);
     }
     got.extend(seen(client, 300).await);

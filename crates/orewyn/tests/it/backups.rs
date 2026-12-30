@@ -2,6 +2,7 @@
 //! keeps only the newest ones ([ADR-0452]), and the saved worlds and the database of plugins
 //! are in it too ([ADR-0454]).
 
+use crate::common::clock;
 use std::path::Path;
 use std::time::Duration;
 
@@ -42,7 +43,7 @@ async fn waits_for(from: usize, answer: &str) {
         if logs::has_line_since(from, &[answer]) {
             return;
         }
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        clock::sleep(Duration::from_millis(100)).await;
     }
     panic!("nothing said `{answer}`: {:#?}", logs::lines());
 }
@@ -120,7 +121,7 @@ async fn a_schedule_backs_up_and_keeps_the_newest() {
         if made.len() >= 4 {
             break;
         }
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        clock::sleep(Duration::from_millis(100)).await;
     }
     instance.shutdown().await;
     assert!(made.len() >= 4, "{made:?}: {:#?}", logs::lines());

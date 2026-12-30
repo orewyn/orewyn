@@ -1,6 +1,7 @@
 //! `pregenerate`: an area is generated with nobody there, the run goes on after a restart, and
 //! its chunks are the ones that a player would have made ([ADR-0334]).
 
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -31,7 +32,7 @@ async fn waits_for(from: usize, answer: &str) {
         if logs::has_line_since(from, &[answer]) {
             return;
         }
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        clock::sleep(Duration::from_millis(100)).await;
     }
     panic!("nothing said `{answer}`: {:#?}", logs::lines());
 }
@@ -41,7 +42,7 @@ async fn some_done(instance: &Instance) {
     let from = logs::lines().len();
     for _ in 0..3000 {
         instance.command("pregenerate status");
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        clock::sleep(Duration::from_millis(100)).await;
         let said = logs::lines().split_off(from);
         let status = "Pregenerating orewyn:world: ";
         if said

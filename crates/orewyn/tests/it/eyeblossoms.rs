@@ -1,9 +1,8 @@
 //! Eyeblossoms open at night and close by day, in the ground and in a flower pot.
 
 use crate::common;
+use crate::common::clock;
 use crate::common::clock::count_ticks;
-
-use std::time::Instant;
 
 use common::building::{joined, plain, providers, registry_id, state, world};
 use common::movement::PATIENCE;
@@ -18,14 +17,14 @@ const POT: [i32; 3] = [3, 63, 0];
 /// told of the `sound` if one is named.
 async fn turns(client: &mut TestClient, flower: &str, pot: &str, sound: Option<&str>) -> Vec<Seen> {
     let want = [(FLOWER, state(flower)), (POT, state(pot))];
-    let deadline = Instant::now() + PATIENCE;
+    let deadline = clock::now() + PATIENCE;
     let mut all = Vec::new();
     while want
         .iter()
         .any(|([x, y, z], s)| client.block_at(*x, *y, *z) != *s)
         || sound.is_some_and(|sound| !told(&all, sound))
     {
-        assert!(Instant::now() < deadline, "no {flower} and {pot}");
+        assert!(clock::now() < deadline, "no {flower} and {pot}");
         all.extend(seen(client, 100).await);
     }
     all

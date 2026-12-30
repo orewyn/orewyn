@@ -2,6 +2,7 @@
 //! is what says that an instance ticks 20 times a second (ADR-0840). It gets the whole
 //! machine (`.config/nextest.toml`).
 
+use crate::common::clock;
 use orewyn_model::clock::{Clock, SystemClock};
 use std::time::Duration;
 
@@ -20,7 +21,7 @@ async fn reaches(stats: &KernelStats, ticks: u64) {
             "only {} ticks",
             stats.ticks()
         );
-        tokio::time::sleep(Duration::from_millis(5)).await;
+        clock::sleep(Duration::from_millis(5)).await;
     }
 }
 

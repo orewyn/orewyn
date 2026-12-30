@@ -1,11 +1,11 @@
 //! What a plugin changes of the attributes of a mob and a player is saved with it, and a mob
 //! heeds its speed (ADR-2535).
 
+use crate::common::clock;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, Seen, TestClient};
-use tokio::time::Instant;
 
 use crate::common::building::{HOTBAR, item, joined, start_plugins};
 use crate::common::clock::InGame;
@@ -15,7 +15,7 @@ use crate::mobs_hurt::{config, next, spawned};
 
 /// Runs `any <line>` until `ann` is told a line with `wanted`.
 async fn told(instance: &Instance, ann: &mut TestClient, line: &str, wanted: &str) {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     loop {
         instance.command(&format!("any {line}"));
         let seen = ann.seen_in(Duration::from_millis(500)).await.unwrap();
@@ -29,7 +29,7 @@ async fn told(instance: &Instance, ann: &mut TestClient, line: &str, wanted: &st
         if messages.iter().any(|m| m.contains(wanted)) {
             return;
         }
-        assert!(Instant::now() < deadline, "{line}: {messages:#?}");
+        assert!(clock::now() < deadline, "{line}: {messages:#?}");
     }
 }
 
@@ -104,9 +104,9 @@ async fn places(
     time: Duration,
     done: impl Fn((f64, f64, f64)) -> bool,
 ) -> Vec<(f64, f64, f64)> {
-    let deadline = Instant::now() + time;
+    let deadline = clock::now() + time;
     let mut places = Vec::new();
-    while Instant::now() < deadline && !places.last().is_some_and(|&p| done(p)) {
+    while clock::now() < deadline && !places.last().is_some_and(|&p| done(p)) {
         for seen in ann.others_in(Duration::from_millis(100)).await.unwrap() {
             if let Other::Moved { id, position, .. } = seen
                 && id == of

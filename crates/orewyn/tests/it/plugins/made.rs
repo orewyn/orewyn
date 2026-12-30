@@ -2,7 +2,8 @@
 //! falling blocks and minecarts that the core runs, and finds, takes and pushes them. It
 //! also summons a mob with NBT.
 
-use std::time::{Duration, Instant};
+use crate::common::clock;
+use std::time::Duration;
 
 use crate::common;
 use crate::minecarts::{open, others};
@@ -109,7 +110,7 @@ async fn guard_in(client: &mut TestClient) {
     let helmet = registry_id("item", "iron_helmet");
     let sword = registry_id("item", "iron_sword");
     let mut seen = Vec::new();
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = clock::now() + Duration::from_secs(10);
     loop {
         let found = seen.iter().find_map(|o| match o {
             Other::Spawned { id, kind, .. } if *kind == zombie => Some(*id),
@@ -131,7 +132,7 @@ async fn guard_in(client: &mut TestClient) {
             return;
         }
         let more = client.others_for(Duration::from_millis(300)).await.unwrap();
-        assert!(Instant::now() < deadline, "no guard: {seen:?} {more:?}");
+        assert!(clock::now() < deadline, "no guard: {seen:?} {more:?}");
         seen.extend(more);
     }
 }
@@ -160,7 +161,7 @@ async fn a_summoned_mob_has_its_name_and_gear_also_after_a_restart() {
 async fn named_cart_in(client: &mut TestClient) -> i32 {
     let cart = entity_kind("chest_minecart");
     let mut seen = Vec::new();
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = clock::now() + Duration::from_secs(10);
     loop {
         let found = seen.iter().find_map(|o| match o {
             Other::Spawned { id, kind, .. } if *kind == cart => Some(*id),
@@ -178,7 +179,7 @@ async fn named_cart_in(client: &mut TestClient) -> i32 {
         }
         let more = client.others_for(Duration::from_millis(300)).await.unwrap();
         assert!(
-            Instant::now() < deadline,
+            clock::now() < deadline,
             "no named cart: {seen:?} {more:?} {:#?}",
             common::logs::lines()
         );

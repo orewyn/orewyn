@@ -5,9 +5,10 @@ mod credit;
 mod crowding;
 mod name_tags;
 
+use crate::common::clock;
 use crate::common::clock::{InGame, hurry};
 use std::path::Path;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, TestClient};
@@ -30,9 +31,9 @@ pub(crate) async fn until(
     seen: &mut Vec<Other>,
     done: impl Fn(&[Other]) -> bool,
 ) {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     while !done(seen) {
-        assert!(Instant::now() < deadline, "{seen:#?}");
+        assert!(clock::now() < deadline, "{seen:#?}");
         seen.extend(client.others_in(Duration::from_millis(100)).await.unwrap());
     }
 }
@@ -88,10 +89,10 @@ pub(crate) async fn hunt(
     ann: &mut TestClient,
     id: i32,
 ) -> Vec<Other> {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let mut seen = Vec::new();
     while !removed(&seen, id) {
-        assert!(Instant::now() < deadline, "{seen:#?}");
+        assert!(clock::now() < deadline, "{seen:#?}");
         seen.extend(ann.others_in(BETWEEN_SWINGS).await.unwrap());
         if !seen.contains(&Other::Signalled(id, 3)) {
             instance.command(&format!("tp Ann @e[type={kind},limit=1]"));

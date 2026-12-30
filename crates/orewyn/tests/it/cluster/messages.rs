@@ -1,5 +1,6 @@
 //! Players of a proxy, on the kernel of a game instance, over the link.
 
+use crate::common::clock;
 use orewyn::clock::SystemClock;
 use std::fmt::Write as _;
 use std::net::IpAddr;
@@ -154,7 +155,7 @@ async fn join(edge: &EdgeLink, name: &str) -> (PlayerProfile, Receiver<PlayerCom
     // A game instance that just started takes no identity for a few seconds.
     tokio::time::timeout(WAIT, async {
         while edge.login(request.clone()).await != LoginDecision::Allow {
-            tokio::time::sleep(Duration::from_millis(500)).await;
+            clock::sleep(Duration::from_millis(500)).await;
         }
     })
     .await

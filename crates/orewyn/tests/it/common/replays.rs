@@ -4,6 +4,7 @@
 //! The files are `target/replays/<test>.orewynrpl`, the config as
 //! `<test>.toml` and a copy of the plugin packages and folders in `<test>-plugins/`.
 
+use crate::common::clock;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, Once};
 use std::thread::ThreadId;
@@ -149,7 +150,7 @@ pub async fn traffic(addr: std::net::SocketAddr) {
     let mut s = TestClient::connect(addr).await.unwrap();
     s.status().await.unwrap();
     drop(c);
-    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    clock::sleep(std::time::Duration::from_millis(200)).await;
 }
 
 pub fn motd_plugin() -> super::plugins::Dir {

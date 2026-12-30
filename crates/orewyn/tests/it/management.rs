@@ -8,6 +8,7 @@ mod settings;
 mod start;
 pub mod state;
 
+use crate::common::clock;
 use std::net::SocketAddr;
 use std::time::Duration;
 
@@ -66,7 +67,7 @@ async fn the_status_names_the_players_online() {
             if !result["players"].is_null() {
                 return result;
             }
-            tokio::time::sleep(Duration::from_millis(50)).await;
+            clock::sleep(Duration::from_millis(50)).await;
         }
     };
     let online = tokio::time::timeout(Duration::from_secs(10), online);

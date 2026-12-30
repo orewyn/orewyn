@@ -1,5 +1,6 @@
 //! World and chunk events and the chunks that a plugin keeps (ADR-0368), on a saved world.
 
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 use std::path::Path;
 use std::time::Duration;
@@ -32,7 +33,7 @@ async fn heard(what: &str) {
         if logs::has_line(&[&line]) {
             return;
         }
-        tokio::time::sleep(Duration::from_millis(50)).await;
+        clock::sleep(Duration::from_millis(50)).await;
     }
     panic!("the plugin never heard {what}: {:#?}", logs::lines());
 }
@@ -64,7 +65,7 @@ async fn a_plugin_hears_worlds_and_chunks_load_and_go_once() {
         if logs::has_line_since(from, &[&gone]) {
             break;
         }
-        tokio::time::sleep(Duration::from_millis(50)).await;
+        clock::sleep(Duration::from_millis(50)).await;
     }
     let new: Vec<String> = logs::lines().split_off(from);
     for what in [
@@ -103,7 +104,7 @@ async fn a_kept_chunk_ticks_until_its_plugin_is_turned_off() {
     running.save_config();
     running.wait_for_log(&["plugin removed by a reload"]).await;
     // The chunk leaves `unload-delay` ticks later.
-    tokio::time::sleep(Duration::from_secs(3)).await;
+    clock::sleep(Duration::from_secs(3)).await;
     answers(
         &running.instance,
         "setblock 1000 80 1000 stone",

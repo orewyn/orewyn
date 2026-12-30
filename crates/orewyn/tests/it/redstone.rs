@@ -1,6 +1,7 @@
 //! A player builds a circuit and a client sees it work, with `vanilla:redstone` on and off.
 
 use crate::common;
+use crate::common::clock;
 use crate::common::clock::InGame;
 
 use std::time::Duration;
@@ -155,7 +156,7 @@ pub(crate) async fn item_at(
     known: &mut Option<(i32, f64)>,
     there: impl Fn(f64) -> bool,
 ) -> f64 {
-    let deadline = tokio::time::Instant::now() + PATIENCE;
+    let deadline = clock::now() + PATIENCE;
     loop {
         for other in client.others_in(Duration::from_secs(2)).await.unwrap() {
             match other {
@@ -171,7 +172,7 @@ pub(crate) async fn item_at(
             }
         }
         let found = known.is_some_and(|k| there(k.1));
-        if found || tokio::time::Instant::now() >= deadline {
+        if found || clock::now() >= deadline {
             return known.expect("an item").1;
         }
     }

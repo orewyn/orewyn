@@ -1,6 +1,7 @@
 //! `host:entities/any` and `/tag` act on minecarts, boats and placed entities (ADR-2769).
 
-use std::time::{Duration, Instant};
+use crate::common::clock;
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, InteractionHand};
@@ -18,7 +19,7 @@ const KINDS: [&str; 3] = ["armor_stand", "minecart", "oak_boat"];
 
 /// Runs `line` until `ann` is told `wanted`: a read sees the last tick.
 async fn told(instance: &Instance, ann: &mut TestClient, line: &str, wanted: &str) {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let mut heard = Vec::new();
     loop {
         instance.command(line);
@@ -31,7 +32,7 @@ async fn told(instance: &Instance, ann: &mut TestClient, line: &str, wanted: &st
             return;
         }
         assert!(
-            Instant::now() < deadline,
+            clock::now() < deadline,
             "{line}: wanted {wanted:?}, heard {heard:?}"
         );
     }
@@ -39,7 +40,7 @@ async fn told(instance: &Instance, ann: &mut TestClient, line: &str, wanted: &st
 
 /// Asks what a player is told of the placed stand until it is `wanted`.
 async fn reads_stand(ann: &mut TestClient, wanted: &str) {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     loop {
         ann.command("stand placed").await.unwrap();
         let got = ann.seen_for(Duration::from_millis(200)).await.unwrap();
@@ -49,31 +50,28 @@ async fn reads_stand(ann: &mut TestClient, wanted: &str) {
         {
             return;
         }
-        assert!(
-            Instant::now() < deadline,
-            "wanted {wanted:?}, heard {got:?}"
-        );
+        assert!(clock::now() < deadline, "wanted {wanted:?}, heard {got:?}");
     }
 }
 
 /// Reads until the only `kind` that `ann` shows stands where `there` says.
 async fn until_at(ann: &mut TestClient, kind: &str, there: impl Fn((f64, f64, f64)) -> bool) {
     let wanted = entity_kind(kind);
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     while !ann
         .entities()
         .any(|e| e.kind == wanted && there(e.position))
     {
-        assert!(Instant::now() < deadline, "{kind} does not get there");
+        assert!(clock::now() < deadline, "{kind} does not get there");
         seen(ann, 50).await;
     }
 }
 
 async fn gone(ann: &mut TestClient, kind: &str) {
     let wanted = entity_kind(kind);
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     while ann.entity_of_kind(wanted).is_some() {
-        assert!(Instant::now() < deadline, "{kind} stays");
+        assert!(clock::now() < deadline, "{kind} stays");
         seen(ann, 100).await;
     }
 }

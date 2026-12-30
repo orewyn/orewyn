@@ -1,9 +1,10 @@
 //! A plugin runs a hive with `vanilla:hives` off: it takes a bee in and lets it out with the
 //! data it went in with (issue #2361).
 
+use crate::common::clock;
 use crate::common::clock::InGame;
 use crate::common::clock::count_ticks;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, TestClient};
@@ -29,14 +30,10 @@ async fn bee_after(instance: &Instance, ann: &mut TestClient, command: &str) -> 
 /// commands in order on the live state, so one run is enough.
 async fn taken(instance: &Instance, ann: &mut TestClient, command: &str, of: i32) {
     instance.command(command);
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let mut seen = Vec::new();
     while !gone(&seen, of) {
-        assert!(
-            Instant::now() < deadline,
-            "{of} stays: {:#?}",
-            logs::lines()
-        );
+        assert!(clock::now() < deadline, "{of} stays: {:#?}", logs::lines());
         seen.extend(ann.others_in(Duration::from_millis(100)).await.unwrap());
     }
 }

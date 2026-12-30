@@ -9,8 +9,8 @@ use orewyn::tools::testclient::{
     ClientError, Fought, Joined, LoginOutcome, Other, Seen, TestClient,
 };
 
-use super::logs;
 use super::movement::PATIENCE;
+use super::{clock, logs};
 
 /// How long a test waits for something that needs a generated world. It only ends a hang: a
 /// dev build does not optimise the generator (ADR-0387), and the other tests share the cores.
@@ -57,9 +57,9 @@ pub async fn until<T>(
     mut read: impl AsyncFnMut(&mut TestClient, Duration) -> Result<Vec<T>, ClientError>,
     done: impl Fn(&[T]) -> bool,
 ) -> Vec<T> {
-    let deadline = tokio::time::Instant::now() + PATIENCE;
+    let deadline = clock::now() + PATIENCE;
     let mut got = Vec::new();
-    while !done(&got) && tokio::time::Instant::now() < deadline {
+    while !done(&got) && clock::now() < deadline {
         got.extend(read(client, Duration::from_millis(100)).await.unwrap());
     }
     got
@@ -82,7 +82,7 @@ pub async fn none_in<T: std::fmt::Debug>(
     read: impl AsyncFnMut(&mut TestClient, Duration) -> Result<Vec<T>, ClientError>,
     wrong: impl Fn(&T) -> bool,
 ) -> Vec<T> {
-    let got = super::clock::during(client, ms, read).await;
+    let got = clock::during(client, ms, read).await;
     let found: Vec<&T> = got.iter().filter(|s| wrong(s)).collect();
     assert!(found.is_empty(), "{found:?}");
     got
@@ -120,10 +120,10 @@ pub async fn seen_until(
     client: &mut TestClient,
     done: impl Fn(&TestClient, &[Seen]) -> bool,
 ) -> Vec<Seen> {
-    let deadline = tokio::time::Instant::now() + PATIENCE;
+    let deadline = clock::now() + PATIENCE;
     let mut got = Vec::new();
     while !done(client, &got) {
-        let late = tokio::time::Instant::now() >= deadline;
+        let late = clock::now() >= deadline;
         assert!(!late, "{got:?} {:#?}", logs::lines());
         got.extend(seen(client, 100).await);
     }
@@ -162,13 +162,13 @@ pub async fn watch(
 /// What the client sees of others in the next `ms` milliseconds.
 pub async fn others(client: &mut TestClient, ms: u64) -> Vec<Other> {
     let read = async |c: &mut TestClient, time| c.others_for(time).await;
-    super::clock::during(client, ms, read).await
+    clock::during(client, ms, read).await
 }
 
 /// What the client sees in the next `ms` milliseconds.
 pub async fn seen(client: &mut TestClient, ms: u64) -> Vec<Seen> {
     let read = async |c: &mut TestClient, time| c.seen_for(time).await;
-    let mut got = super::clock::during(client, ms, read).await;
+    let mut got = clock::during(client, ms, read).await;
     got.retain(shown);
     got
 }

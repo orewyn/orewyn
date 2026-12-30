@@ -2,6 +2,7 @@
 //! with plugins, and Ann with items in her hands.
 
 use super::answers::seen_until;
+use crate::common::clock;
 use crate::common::clock::InGame;
 use crate::common::clock::count_ticks;
 use std::time::Duration;
@@ -62,10 +63,10 @@ pub async fn hold_in_survival(
 /// came before that one.
 pub async fn caught_up(instance: &Instance, player: &mut Player, name: &str) -> Vec<String> {
     instance.command(&format!("tellraw {name} \"caught up\""));
-    let deadline = tokio::time::Instant::now() + PATIENCE;
+    let deadline = clock::now() + PATIENCE;
     let mut said = Vec::new();
     while !said.iter().any(|m| m == "caught up") {
-        assert!(tokio::time::Instant::now() < deadline, "{said:?}");
+        assert!(clock::now() < deadline, "{said:?}");
         said.extend(player.wait(100).await);
     }
     said.retain(|m| m != "caught up");

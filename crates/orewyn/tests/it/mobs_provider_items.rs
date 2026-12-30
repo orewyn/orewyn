@@ -5,8 +5,9 @@ mod allay;
 mod gestures;
 mod golem;
 
+use crate::common::clock;
 use crate::common::clock::InGame;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{InteractionHand, PlayerActionKind};
@@ -59,7 +60,7 @@ fn worn(seen: &[Other], entity: i32, slot: u8) -> Option<Option<i32>> {
 
 /// Reads on until the window of Ann holds what `done` wants.
 async fn window(ann: &mut TestClient, done: impl Fn(&Screen) -> bool) {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let mut seen = Vec::new();
     loop {
         let last = seen.iter().rev().find_map(|e| match e {
@@ -69,7 +70,7 @@ async fn window(ann: &mut TestClient, done: impl Fn(&Screen) -> bool) {
         if last.is_some_and(&done) {
             return;
         }
-        assert!(Instant::now() < deadline, "{seen:#?}");
+        assert!(clock::now() < deadline, "{seen:#?}");
         seen.extend(ann.seen_in(Duration::from_millis(100)).await.unwrap());
     }
 }

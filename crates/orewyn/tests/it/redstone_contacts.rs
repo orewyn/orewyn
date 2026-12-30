@@ -6,13 +6,13 @@ mod mobs;
 
 use crate::bows::shoot;
 use crate::common;
+use crate::common::clock;
 use crate::sounds::{heard, sound, start_three};
 
 use common::building::{HOTBAR, assert_blocks, dig, item, joined, passes, start, state_of, world};
 use common::inventory::Player;
 use common::movement::PATIENCE;
 use common::worlds::{seen, seen_for_ticks, stays};
-use std::time::Instant;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{ContainerInput, PlayerActionKind};
@@ -23,8 +23,8 @@ async fn becomes(client: &mut TestClient, at: [i32; 3], want: &str) -> Vec<Seen>
     let want = state_of(want);
     let [x, y, z] = at;
     let mut got = Vec::new();
-    let deadline = Instant::now() + PATIENCE;
-    while client.block_at(x, y, z) != want && Instant::now() < deadline {
+    let deadline = clock::now() + PATIENCE;
+    while client.block_at(x, y, z) != want && clock::now() < deadline {
         got.extend(seen(client, 100).await);
     }
     assert_blocks(client, &[(at, want)]);

@@ -1,7 +1,7 @@
 //! Waits of the command tests for what a plugin answers and what the access lists say.
 
+use crate::common::clock;
 use orewyn::tools::testclient::{Seen, TestClient};
-use tokio::time::Instant;
 
 use crate::common;
 use common::answers::{answered, seen_until};
@@ -32,13 +32,13 @@ pub async fn reply(client: &mut TestClient, line: &str) -> Vec<Seen> {
 
 /// The list `file` once `done` holds for it: a list may be written after the answer.
 pub async fn list_when(lists: &Lists, file: &str, done: impl Fn(&str) -> bool) -> String {
-    let deadline = Instant::now() + PATIENCE;
+    let deadline = clock::now() + PATIENCE;
     loop {
         let text = lists.read(file);
         if done(&text) {
             return text;
         }
-        assert!(Instant::now() < deadline, "{file}: {text}");
-        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        assert!(clock::now() < deadline, "{file}: {text}");
+        clock::sleep(std::time::Duration::from_millis(50)).await;
     }
 }

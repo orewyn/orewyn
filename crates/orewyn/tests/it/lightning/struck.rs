@@ -1,9 +1,10 @@
 //! What a bolt leaves of the blocks around it, as clients see it, and the stage that
 //! every strike of a case starts from.
 
+use crate::common::clock;
 use crate::common::clock::InGame;
 use std::path::Path;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::TestClient;
@@ -55,7 +56,7 @@ fn watched(states: &StateRegistry, case: &Value, recorded: &Value) -> Watched {
 
 /// Waits until the watched blocks are as recorded.
 async fn shows(client: &mut TestClient, name: &Value, watched: &Watched) {
-    let deadline = Instant::now() + Duration::from_secs(10);
+    let deadline = clock::now() + Duration::from_secs(10);
     let differs = |c: &TestClient| {
         watched
             .iter()
@@ -66,10 +67,7 @@ async fn shows(client: &mut TestClient, name: &Value, watched: &Watched) {
             .iter()
             .map(|&([x, y, z], _)| client.block_at(x, y, z))
             .collect();
-        assert!(
-            Instant::now() < deadline,
-            "{name}: {got:?}, want {watched:?}"
-        );
+        assert!(clock::now() < deadline, "{name}: {got:?}, want {watched:?}");
         client.seen_in(Duration::from_millis(50)).await.unwrap();
     }
 }

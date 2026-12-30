@@ -1,11 +1,12 @@
 //! The trace of a login through a proxy. Traces belong to the process, so each
 //! instance of the cluster is a run of the binary.
 
+use crate::common::clock;
 use orewyn::clock::SystemClock;
 use std::net::SocketAddr;
 use std::path::Path;
 use std::process::Stdio;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::net::link::{Role, certs};
 use orewyn::tools::testclient::TestClient;
@@ -44,15 +45,15 @@ async fn stop(mut child: Child) {
 
 /// Joins once the cluster is linked and takes identities.
 async fn join(proxy: SocketAddr) -> TestClient {
-    let started = Instant::now();
+    let started = clock::now();
     loop {
         if let Ok(mut client) = TestClient::connect(proxy).await
             && client.join_offline("Ann").await.is_ok()
         {
             return client;
         }
-        assert!(started.elapsed() < WAIT, "nobody can join");
-        tokio::time::sleep(Duration::from_millis(500)).await;
+        assert!(clock::since(started) < WAIT, "nobody can join");
+        clock::sleep(Duration::from_millis(500)).await;
     }
 }
 

@@ -1,5 +1,6 @@
 //! The enchantments and damage types that a data pack adds, in a fight (issue #2620).
 
+use crate::common::clock;
 use std::time::Duration;
 
 use orewyn::tools::testclient::Fought;
@@ -127,7 +128,7 @@ async fn a_plugin_deals_damage_with_an_added_types_data() {
     let fed = |f: &Fought| matches!(f, Fought::Food { saturation, .. } if *saturation == 0.0);
     assert!(got.iter().any(fed), "no exhaustion: {got:?}");
     // Longer than the invulnerability after a hit.
-    tokio::time::sleep(Duration::from_secs(1)).await;
+    clock::sleep(Duration::from_secs(1)).await;
     d.instance.command("any zap-dead Bob");
     let got = fought(&mut d.bob).await;
     let died = Fought::Died("death.attack.zap(Bob)".to_owned());

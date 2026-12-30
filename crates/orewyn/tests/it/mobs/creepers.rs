@@ -2,8 +2,9 @@
 //! one hits twice as far, griefing keeps or
 //! takes the blocks, and a cat drives one off.
 
+use crate::common::clock;
 use crate::common::clock::{InGame, count_ticks, hurry};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::EntityDataValue;
@@ -125,9 +126,9 @@ async fn a_charged_creeper_explodes_twice_as_far() {
 
 /// What the death screen says, once it comes.
 async fn died(client: &mut TestClient) -> String {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     loop {
-        assert!(Instant::now() < deadline, "no death");
+        assert!(clock::now() < deadline, "no death");
         let got = client.fought_in(Duration::from_millis(100)).await.unwrap();
         let message = got.into_iter().find_map(|f| match f {
             Fought::Died(message) => Some(message),
