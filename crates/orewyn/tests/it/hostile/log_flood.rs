@@ -25,14 +25,14 @@ async fn bad_handshakes_give_no_info_line() {
         // The instance closes; a reset is as good as an end.
         let _ = peer.read_to_end(&mut Vec::new()).await;
     }
-    // The line of a connection is written after it closes.
-    tokio::time::sleep(Duration::from_millis(500)).await;
+    // The line of a connection is written after it closes, and a stop waits for the
+    // connections to be done with.
+    instance.shutdown().await;
     let lines = common::logs::lines().split_off(start);
     assert!(
         !lines.iter().any(|l| l.contains("connection failed")),
         "{lines:#?}"
     );
-    instance.shutdown().await;
 }
 
 fn connection() -> ConnectionInfo {

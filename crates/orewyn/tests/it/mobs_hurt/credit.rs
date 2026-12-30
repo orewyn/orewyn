@@ -13,6 +13,7 @@ use crate::enchanted_tools::{self, equip};
 use crate::looting::dropped;
 use common::building::{joined, start};
 use common::mobs::removed;
+use common::worlds::watch;
 
 /// A rabbit drops its foot one time in ten, and only for a player's kill. So many of them
 /// leave none behind only if none of their deaths counts as one.
@@ -39,11 +40,10 @@ async fn a_mob_that_no_player_hurt_drops_nothing_meant_for_a_player() {
         let (x, z) = (n % 10, 4 + n / 10);
         instance.command(&format!("summon rabbit {x}.5 75 {z}.5"));
     }
-    let mut seen = next(&mut ann, |s| {
+    let seen = watch(&instance, &mut ann, |s| {
         spawned(s, "rabbit").len() == RABBITS && gone(s) >= RABBITS
     })
     .await;
-    seen.extend(ann.others_in(Duration::from_millis(500)).await.unwrap());
     assert!(dropped(&seen, "rabbit_hide") > 0, "{seen:?}");
     assert_eq!(dropped(&seen, "rabbit_foot"), 0, "{seen:?}");
     instance.shutdown().await;
