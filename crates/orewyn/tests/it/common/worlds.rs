@@ -74,19 +74,34 @@ pub async fn fought_until(
     until(client, read, done).await
 }
 
-/// Waits `ms` milliseconds for what must not come: a test fails when the client sees something
-/// that is `wrong`. There is nothing to wait for, so this wait is a fixed one.
-pub async fn nothing_for(client: &mut TestClient, ms: u64, wrong: impl Fn(&Seen) -> bool) {
-    let got = seen(client, ms).await;
-    let found: Vec<&Seen> = got.iter().filter(|s| wrong(s)).collect();
+/// Waits `ms` milliseconds, fixed as there is nothing to wait for, and fails when `read`
+/// gathers something that is `wrong`. Returns all that it gathered.
+pub async fn none_in<T: std::fmt::Debug>(
+    client: &mut TestClient,
+    ms: u64,
+    read: impl AsyncFnMut(&mut TestClient, Duration) -> Result<Vec<T>, ClientError>,
+    wrong: impl Fn(&T) -> bool,
+) -> Vec<T> {
+    let got = super::clock::during(client, ms, read).await;
+    let found: Vec<&T> = got.iter().filter(|s| wrong(s)).collect();
     assert!(found.is_empty(), "{found:?}");
+    got
 }
 
-/// [`nothing_for`] for what the client sees of others.
-pub async fn no_others_for(client: &mut TestClient, ms: u64, wrong: impl Fn(&Other) -> bool) {
-    // One window, so that `during` checks the tick rate over all of it.
-    let got = others(client, ms);
-    got.await.iter().for_each(|o| assert!(!wrong(o), "{o:?}"));
+/// [`none_in`] for what the client sees, apart from what [`seen`] leaves out.
+pub async fn nothing_for(client: &mut TestClient, ms: u64, wrong: impl Fn(&Seen) -> bool) {
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    none_in(client, ms, read, |s: &Seen| shown(s) && wrong(s)).await;
+}
+
+/// [`none_in`] for what the client sees of others.
+pub async fn no_others_for(
+    client: &mut TestClient,
+    ms: u64,
+    wrong: impl Fn(&Other) -> bool,
+) -> Vec<Other> {
+    let read = async |c: &mut TestClient, time| c.others_for(time).await;
+    none_in(client, ms, read, wrong).await
 }
 
 /// Waits `ms` milliseconds in which the client must go on to see what `holds`, such as a
@@ -158,9 +173,8 @@ pub async fn seen(client: &mut TestClient, ms: u64) -> Vec<Seen> {
     got
 }
 
-/// Every other player shows on the locator bar; `locator_bar` reads those itself.
-/// Advancements and the recipes they reward follow from what a test gives a player or
-/// does with it; the tests of those read them themselves.
+/// Leaves out waypoints, advancements and recipes: every other player and what a test gives
+/// bring them, and the tests of those read them themselves.
 fn shown(s: &Seen) -> bool {
     !matches!(
         s,
