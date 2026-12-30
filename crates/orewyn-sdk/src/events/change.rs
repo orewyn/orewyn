@@ -24,6 +24,8 @@ pub enum TeleportCause {
     EnderPearl,
     /// The teleport menu of a spectator.
     SpectatorMenu,
+    /// An eaten chorus fruit.
+    ChorusFruit,
 }
 
 /// Who changes a game mode.
@@ -200,6 +202,7 @@ pub(super) fn change(r: pe::ChangeRequest) -> Raised {
                 pe::TeleportCause::Plugin => TeleportCause::Plugin,
                 pe::TeleportCause::EnderPearl => TeleportCause::EnderPearl,
                 pe::TeleportCause::SpectatorMenu => TeleportCause::SpectatorMenu,
+                pe::TeleportCause::ChorusFruit => TeleportCause::ChorusFruit,
             },
         }),
         pe::PlayerChange::GameMode(g) => Raised::PlayerGameMode(PlayerGameMode {

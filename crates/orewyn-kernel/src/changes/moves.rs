@@ -36,6 +36,7 @@ impl State {
                 self.place(player, to);
                 self.portals.rest(player);
             }
+            TeleportCause::ChorusFruit => self.scattered(player, to),
             TeleportCause::EnderPearl => {
                 self.place(player, to);
                 self.pearl_landed(player);

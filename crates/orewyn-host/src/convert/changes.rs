@@ -47,6 +47,7 @@ pub(super) fn change_to_wit(call: &ChangeCall) -> wit::Body {
                     TeleportCause::Plugin => pe::TeleportCause::Plugin,
                     TeleportCause::EnderPearl => pe::TeleportCause::EnderPearl,
                     TeleportCause::SpectatorMenu => pe::TeleportCause::SpectatorMenu,
+                    TeleportCause::ChorusFruit => pe::TeleportCause::ChorusFruit,
                 },
             })
         }

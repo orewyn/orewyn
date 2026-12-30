@@ -38,8 +38,8 @@ impl State {
         }
         let tick = self.tick;
         let spectator = self.game_mode(player) == GameMode::Spectator;
+        let cooling = self.cooling(player, item);
         let fighter = self.fighter(player);
-        let cooling = fighter.cooldowns.get(item).is_some_and(|&t| tick < t);
         if spectator || cooling || fighter.held_use.is_some() {
             return true;
         }
@@ -74,11 +74,23 @@ impl State {
         let instrument = self.instrument_of(stack)?;
         let (sound, range) = (&instrument.sound, instrument.range);
         self.sound_of_player(player, sound, SoundCategory::Record, range);
-        let until = self.tick + u64::from(instrument.ticks);
-        self.fighter(player).cooldowns.insert(item, until);
-        let command = PlayerCommand::Cooldown(item.to_owned(), instrument.ticks);
-        self.send_command(player, command);
+        self.cool_down(player, item, instrument.ticks);
         Some(u64::from(instrument.ticks))
+    }
+
+    /// Whether the player cannot use `item` yet.
+    pub(crate) fn cooling(&mut self, player: EntityId, item: &str) -> bool {
+        let tick = self.tick;
+        let cooldowns = &self.fighter(player).cooldowns;
+        cooldowns.get(item).is_some_and(|&until| tick < until)
+    }
+
+    /// The player cannot use `item` for `ticks`, and its client draws that.
+    pub(crate) fn cool_down(&mut self, player: EntityId, item: &'static str, ticks: u32) {
+        let until = self.tick + u64::from(ticks);
+        self.fighter(player).cooldowns.insert(item, until);
+        let command = PlayerCommand::Cooldown(item.to_owned(), ticks);
+        self.send_command(player, command);
     }
 
     /// What a horn plays: its own component, or else that of its item.

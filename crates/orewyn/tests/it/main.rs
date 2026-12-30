@@ -33,6 +33,7 @@ mod cargo_orewyn;
 mod cauldrons;
 mod chat;
 mod chunks;
+mod chorus;
 mod chunks_blocked;
 mod claimed_blocks;
 mod claimed_blocks_hooks;

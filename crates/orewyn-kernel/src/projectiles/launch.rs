@@ -28,7 +28,7 @@ const SALT: u64 = 0x7480;
 
 /// A number from 0 to 1.
 #[expect(clippy::cast_precision_loss, reason = "24 bits fit")]
-pub(super) fn unit(random: &mut TickRandom) -> f64 {
+pub(crate) fn unit(random: &mut TickRandom) -> f64 {
     (random.next_u64() >> 40) as f64 / f64::from(1_u32 << 24)
 }
 

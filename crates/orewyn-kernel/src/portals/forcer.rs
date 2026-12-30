@@ -10,7 +10,7 @@ use crate::kernel::chunks::{NETHER_PORTAL, WorldChunks};
 const REACH: i32 = 16;
 
 /// The blocks below the ceiling of a dimension that portals stay under.
-fn highest(dimension: Dimension) -> i32 {
+pub(crate) fn highest(dimension: Dimension) -> i32 {
     let logical = if dimension == Dimension::NETHER {
         128
     } else {

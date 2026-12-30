@@ -884,6 +884,8 @@ interface events {
     ender-pearl,
     /// The teleport menu of a spectator.
     spectator-menu,
+    /// An eaten chorus fruit.
+    chorus-fruit,
   }
 
   /// A teleport that is about to happen: the body of `orewyn:player/teleport`.

@@ -13,6 +13,8 @@ pub enum FoodEffect {
     Remove(Effect),
     /// Removes every effect.
     Clear,
+    /// Moves the eater to a random place in a cube this wide around it.
+    Teleport(f32),
 }
 
 /// One food or drink.
@@ -30,6 +32,8 @@ pub struct Food {
     pub ticks: u32,
     /// Side effects.
     pub effect: Option<FoodEffect>,
+    /// Ticks after one is consumed until the next can be used.
+    pub cooldown: Option<(&'static str, u32)>,
 }
 
 impl Food {
@@ -41,6 +45,7 @@ impl Food {
             always: false,
             ticks: 32,
             effect: None,
+            cooldown: None,
         }
     }
 
@@ -51,6 +56,11 @@ impl Food {
 
     const fn ticks(mut self, ticks: u32) -> Self {
         self.ticks = ticks;
+        self
+    }
+
+    const fn cooldown(mut self, group: &'static str, ticks: u32) -> Self {
+        self.cooldown = Some((group, ticks));
         self
     }
 
@@ -101,7 +111,7 @@ impl Food {
 }
 
 use Effect::{Absorption, FireResistance, Hunger, Nausea, Poison, Regeneration, Resistance};
-use FoodEffect::{Clear, Give, Remove};
+use FoodEffect::{Clear, Give, Remove, Teleport};
 
 const FOODS: &[Food] = &[
     Food::new("apple", 4, 0.3),
@@ -113,8 +123,10 @@ const FOODS: &[Food] = &[
     Food::new("cake", 2, 0.1),
     Food::new("carrot", 3, 0.6),
     Food::new("chicken", 2, 0.3).with(Give(0.3, &[(Hunger, 0, 600)])),
-    // ponytail: the random teleport is a movement rule; add it with ender pearls.
-    Food::new("chorus_fruit", 4, 0.3).always(),
+    Food::new("chorus_fruit", 4, 0.3)
+        .always()
+        .cooldown("minecraft:chorus_fruit", 20)
+        .with(Teleport(16.0)),
     Food::new("cod", 2, 0.1),
     Food::new("cooked_beef", 8, 0.8),
     Food::new("cooked_chicken", 6, 0.6),

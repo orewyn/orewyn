@@ -55,7 +55,7 @@ impl State {
         }
         self.send_command(
             player,
-            PlayerCommand::Combat(CombatCommand::Totem(ANIMATION)),
+            PlayerCommand::Combat(CombatCommand::Status(ANIMATION)),
         );
         if let Some(world) = self.members.get(&player).cloned() {
             self.tracking.status(world, player, ANIMATION);

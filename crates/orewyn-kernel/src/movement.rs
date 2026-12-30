@@ -18,7 +18,7 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::ClientOp;
 
-const WIDTH: f64 = 0.6;
+pub(crate) const WIDTH: f64 = 0.6;
 const STEP: f64 = 0.6;
 /// The square of the distance in blocks that one move packet may cover, on
 /// foot and gliding.

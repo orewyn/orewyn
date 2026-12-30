@@ -21,6 +21,7 @@ use crate::kernel::tick::State;
 mod arrive;
 mod ask;
 mod forcer;
+pub(crate) use forcer::highest;
 mod gateway;
 pub(crate) mod light;
 mod travel;

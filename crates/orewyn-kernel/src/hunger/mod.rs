@@ -14,6 +14,7 @@ use crate::kernel::tick::State;
 
 mod eat;
 mod exertion;
+mod scatter;
 
 pub(crate) use eat::Eating;
 pub(crate) use exertion::{Exertion, Spent};

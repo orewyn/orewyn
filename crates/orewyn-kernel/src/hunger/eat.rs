@@ -3,7 +3,7 @@
 use crate::model::{CombatCommand, GameMode, Hand, PlayerCommand};
 use orewyn_contracts::Part;
 
-use crate::kernel::combat::{Food, Potion, food};
+use crate::kernel::combat::{Food, FoodEffect, Potion, food};
 use crate::kernel::item_events::CONSUME;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -28,6 +28,10 @@ impl State {
         let Some((slot, item)) = self.in_hand(player, hand) else {
             return;
         };
+        let cooldown = food(&item).and_then(|f| f.cooldown);
+        if cooldown.is_some_and(|(group, _)| self.cooling(player, group)) {
+            return;
+        }
         let hunger = &mut self.fighter(player).hunger;
         // The table's `cake` is a slice of the block; the item cannot be eaten.
         let eaten = food(&item)
@@ -131,6 +135,12 @@ impl State {
             self.use_up(player, eating.slot, &item);
         }
         self.send_command(player, PlayerCommand::Combat(CombatCommand::Consumed));
+        if let Some(FoodEffect::Teleport(diameter)) = eating.food.effect {
+            self.scatter(player, diameter);
+        }
+        if let Some((group, ticks)) = eating.food.cooldown {
+            self.cool_down(player, group, ticks);
+        }
         // Last: a drinker that dies of it has the bottle in what it drops.
         if let Some(potion) = potion {
             self.apply_drink(player, &potion);

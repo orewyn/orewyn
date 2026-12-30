@@ -14,6 +14,8 @@ pub enum TeleportCause {
     EnderPearl,
     /// The teleport menu of a spectator.
     SpectatorMenu,
+    /// An eaten chorus fruit.
+    ChorusFruit,
 }
 
 /// Who changes a game mode.
