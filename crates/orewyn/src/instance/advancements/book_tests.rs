@@ -2,11 +2,12 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use super::book::Book;
-use crate::vanilla::progress::catalogue::Source;
+use crate::vanilla::progress::Error;
+use crate::vanilla::progress::catalogue::{Files, Source};
 use crate::version::VERSION_NAME;
 
 const NOTHING: &str = r#"{"criteria":{"a":{"trigger":"minecraft:impossible"}}}"#;
@@ -15,13 +16,17 @@ fn data_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla")
 }
 
+fn read(version: &Path, tags: &orewyn_datapack::Tags) -> Result<Source, Error> {
+    Source::new(Files::read(version)?, tags)
+}
+
 #[test]
 fn a_plugin_keeps_as_many_of_vanillas_names_as_vanilla_has() {
     let ids = crate::instance::vanilla::items(&data_dir()).unwrap();
     let items = crate::instance::item_data::load_vanilla(&data_dir(), &ids).unwrap();
     let version = data_dir().join(VERSION_NAME);
     let content = orewyn_datapack::Content::vanilla(&version).unwrap();
-    let load = || Source::load(&version, &content.tags).unwrap();
+    let load = || read(&version, &content.tags).unwrap();
 
     let on = Book::new(load(), Arc::clone(&items)).unwrap();
     let refused = on.add("test:one", "minecraft:story/root", NOTHING);
@@ -47,9 +52,7 @@ fn an_advancement_that_lost_its_tag_in_a_reload_is_the_only_one_left_out() {
     let items = crate::instance::item_data::load_vanilla(&data_dir(), &ids).unwrap();
     let version = data_dir().join(VERSION_NAME);
     let source = |content: &orewyn_datapack::Content| {
-        Source::load(&version, &content.tags)
-            .unwrap()
-            .without_vanilla()
+        read(&version, &content.tags).unwrap().without_vanilla()
     };
     let with = crate::instance::data_packs::tagged_content(&version).unwrap();
     let book = Book::new(source(&with), items).unwrap();
@@ -70,11 +73,7 @@ fn what_the_packs_say_of_vanillas_names_holds_over_a_plugins() {
     let items = crate::instance::item_data::load_vanilla(&data_dir(), &ids).unwrap();
     let version = data_dir().join(VERSION_NAME);
     let content = orewyn_datapack::Content::vanilla(&version).unwrap();
-    let load = || {
-        Source::load(&version, &content.tags)
-            .unwrap()
-            .without_vanilla()
-    };
+    let load = || read(&version, &content.tags).unwrap().without_vanilla();
     let book = Book::new(load(), Arc::clone(&items)).unwrap();
     let ids = |book: &Book| book.all().into_iter().map(|a| a.id).collect::<Vec<_>>();
     for id in ["minecraft:story/root", "minecraft:mine", "test:mine"] {

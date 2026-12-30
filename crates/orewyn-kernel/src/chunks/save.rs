@@ -185,6 +185,7 @@ impl WorldChunks {
                 // Storage has not confirmed it: it is looked at again in the next tick.
                 self.leaving.insert((self.tick, pos));
             } else if let Some(e) = self.entries.remove(&pos) {
+                self.note_simulated(pos);
                 self.close_ticks(pos);
                 self.close_inhabited(pos);
                 self.close_moving(pos);

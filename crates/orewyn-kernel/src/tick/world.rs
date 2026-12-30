@@ -69,6 +69,7 @@ impl State {
     }
 
     fn simulate(&mut self) {
+        self.mark_simulated();
         for &(name, step, _) in self.due(Self::CROSSING) {
             self.step(name, step);
         }
@@ -78,6 +79,14 @@ impl State {
         }
         for &(name, step, _) in self.due(Self::SHARED) {
             self.step(name, step);
+        }
+    }
+
+    /// Makes the sets of simulated chunks, once the chunks of the tick are loaded.
+    fn mark_simulated(&mut self) {
+        let revision = self.activity.revision();
+        for (world, chunks) in &mut self.chunks {
+            chunks.mark_simulated(revision, self.activity.footprint(world));
         }
     }
 
