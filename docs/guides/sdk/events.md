@@ -320,7 +320,7 @@ With `host:players/state` a plugin reads a player, and with `host:players/change
 | `ctx.attribute_value` | The value with what items, enchantments, effects, sprinting, creative mode and plugins add |
 | `ctx.attribute`, `set_attribute`, `reset_attribute` | Base values of any attribute of vanilla; `movement_speed` of a player is 0.1 |
 | `ctx.attribute_modifiers`, `add_attribute_modifier`, `remove_attribute_modifier` | [Modifiers](#attribute-modifiers) of those values, by ID |
-| `ctx.damage_player(player, "starve", 1.0)` | Hurts by a damage type, through armour, effects and `orewyn:player/damage` |
+| `ctx.damage_player(player, "starve", 1.0)` | Hurts by a damage type, through armour, effects and `orewyn:player/damage`. The type can be [an added one](data.md#add-registry-entries), such as `acme:zap` |
 | `ctx.set_velocity(player, [0.0, 1.5, 0.0])` | Launches, in blocks per tick |
 
 - Health 0 kills. More than the maximum gives the maximum.

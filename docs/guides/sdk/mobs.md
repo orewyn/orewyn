@@ -95,7 +95,7 @@ These move by the physics of their vanilla type. `side`, `ahead` and `flight` ar
 | `blaze` | Walks and falls slowly | None: it rises by a [`Jet::Push`](mob-providers.md) of its mind, in vanilla up by 0.3 of what is left to 0.3 | Falls slowly |
 | `breeze` | Walks and jumps | None: a long jump is a `Jet::Push` from the ground | Falls |
 
-None of them is hurt by a fall. The Wither shows its blue start with the look `invulnerable`, the ticks left of 220.
+None of them is hurt by a fall. The Wither shows its blue start with the look `invulnerable`, the ticks left of 220. `heads` in its [`MobAction`](mob-providers.md#the-heads-of-the-wither) turns its heads.
 
 ```rust
 use orewyn::mobs::{Drive, MobDrive, Walk};
