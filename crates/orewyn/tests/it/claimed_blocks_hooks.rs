@@ -5,6 +5,7 @@
 mod growth;
 mod held;
 mod projectiles;
+mod uses;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Dropped, Seen, TestClient};

@@ -297,7 +297,7 @@ impl Crops {
     }
 
     /// Honeycomb raises a block event, a stick breaks the block. Shears wear, a bone is
-    /// used up, and a water bucket is emptied, on the upper half only.
+    /// used up on the upper half only, and a water bucket is emptied.
     #[orewyn::use_block]
     fn used(
         &mut self,
@@ -309,10 +309,8 @@ impl Crops {
     ) -> Option<ItemCost> {
         let cost = match item {
             "minecraft:shears" => Some(ItemCost::Damage(1)),
-            "minecraft:bone" => Some(ItemCost::UseOne),
-            "minecraft:water_bucket" if used.cursor[1] > 0.5 => {
-                Some(ItemCost::Becomes("minecraft:bucket".into()))
-            }
+            "minecraft:bone" if used.cursor[1] > 0.5 => Some(ItemCost::UseOne),
+            "minecraft:water_bucket" => Some(ItemCost::Becomes("minecraft:bucket".into())),
             _ => None,
         };
         if cost.is_some() {
