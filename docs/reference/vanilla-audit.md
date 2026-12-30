@@ -416,7 +416,7 @@ The block classes of `reports/block_classes.json`. Rows: 49 done in Fallow, 22 o
 
 ## Items
 
-The registry `minecraft:item`. Rows: 102 done in Fallow, 75 open in Fallow, 157 done in Orewyn, 16 open in Orewyn.
+The registry `minecraft:item`. Rows: 102 done in Fallow, 75 open in Fallow, 158 done in Orewyn, 15 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -471,7 +471,7 @@ The registry `minecraft:item`. Rows: 102 done in Fallow, 75 open in Fallow, 157 
 | `debug_stick` | Orewyn | done | An operator in creative selects a property with a left click and cycles it with a right click, backwards while sneaking: `crates/orewyn-kernel/src/blocks/debug_stick.rs`, `crates/orewyn/tests/it/game_master_blocks/debug_stick.rs` |
 | `*_sword` | Orewyn | done | Melee, wear, enchantments, cobwebs: `crates/orewyn/tests/it/melee/gear.rs` and `crates/orewyn/tests/it/melee_enchanted.rs`. The sweep hurts players and mobs: `crates/orewyn/tests/it/melee/around.rs` |
 | `mace` | Orewyn | done | Smash, density and wind burst: `crates/orewyn/tests/it/melee_weapons.rs`. The shockwave of a smash throws players and mobs: `crates/orewyn/tests/it/melee/around.rs` |
-| `*_spear` | Orewyn | open: [orewyn#3152](https://github.com/orewyn/orewyn/issues/3152) | Jab and lunge: `crates/orewyn/tests/it/melee_weapons.rs`. No charge attack while held up, and the jab meets players only (`crates/orewyn-kernel/src/melee/spear.rs`) |
+| `*_spear` | Orewyn | done | Jab and lunge: `crates/orewyn/tests/it/melee_weapons.rs`. The charge while held up, and the jab against mobs: `crates/orewyn/tests/it/melee_weapons/spear.rs`. Neither meets boats, minecarts, end crystals or placed entities (`crates/orewyn-kernel/src/melee/spear/mod.rs`) |
 | `*_axe` | Fallow | open: [fallow#263](https://github.com/orewyn/fallow/issues/263) | Mines, hits, strips, scrapes and unwaxes blocks: `crates/orewyn/tests/it/tools_by_hand.rs`. A copper golem mob cannot be scraped or unwaxed |
 | `wooden_pickaxe`, `stone_pickaxe`, `copper_pickaxe`, `iron_pickaxe`, `diamond_pickaxe`, `netherite_pickaxe` | Orewyn | done | Mines by tier and wears; wooden ones are fuel: `crates/orewyn/tests/it/items.rs` and `crates/orewyn/tests/it/block_drops.rs` and `crates/orewyn/src/instance/item_data/items.rs` |
 | `wooden_shovel`, `stone_shovel`, `copper_shovel`, `iron_shovel`, `diamond_shovel`, `netherite_shovel`, `wooden_hoe`, `stone_hoe`, `copper_hoe`, `iron_hoe`, `diamond_hoe`, `netherite_hoe` | Orewyn | done | Mines; a shovel makes paths and puts out campfires, a hoe tills and uproots: `crates/orewyn/tests/it/tools_by_hand.rs` and `crates/orewyn/src/vanilla/blocks/families/campfire.rs` |
