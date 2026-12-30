@@ -304,6 +304,17 @@ A plugin with `host:placeholders/write` sets named texts that other plugins show
 - **review**: a value is untrusted text. `fill_placeholders` returns plain text, and a plugin that parses it as markup would let the owner of a value add clicks.
 - **review**: any plugin with the read permission reads all values, so a plugin sets nothing there that another may not see.
 
+### Access lists for plugins
+
+A plugin with `host:access/read` reads the operators, the bans and the whitelist, and one with `host:access/write` changes them ([ADR-3415](../adr/ADR-3415-plugins-change-the-access-lists.md)). The [six questions](#before-you-merge-a-change):
+
+- **review**: a plugin with the write permission can make anyone an operator, and with it do all that an operator does. The admin approves it in the permissions of the plugin, as every permission, and no other permission includes it.
+- **test** (`crates/orewyn/tests/it/access.rs`): a change writes the vanilla file, disconnects a banned player and refuses their login.
+- **review**: a level is at most 4, a UUID and an address are parsed, a name is 1 to 16 characters without control characters, and an end that is not ISO 8601 is refused, so that no ban lasts for ever by mistake.
+- **review**: each change is logged with the ID of the plugin, the list and the name of the player, never an address.
+- **review**: the read permission shows banned addresses, which are personal data.
+- **review**: no listener, file reader, queue or config key is added. A change is one operation of the queue that plugins already share with every other change.
+
 ### Profiles for plugins
 
 A plugin with `host:profiles/read` asks for the profile of a name or a UUID ([ADR-0375](../adr/ADR-0375-plugins-look-up-profiles.md)). The [six questions](#before-you-merge-a-change):

@@ -4,6 +4,8 @@ A plugin can provide the vanilla commands: it takes their names ([events](events
 
 A plugin can take every name, those of the commands that operate the instance too, such as `help` and `stop` ([ADR-3414](../../adr/ADR-3414-a-plugin-takes-any-name.md)). The instance still provides these commands: they leave it ([ADR-3413](../../adr/ADR-3413-the-commands-that-orewyn-provides.md)) once the SDK has their calls ([#3415](https://github.com/orewyn/orewyn/issues/3415), [#3416](https://github.com/orewyn/orewyn/issues/3416)). `backup`, `pregenerate` and `profiler` become calls without a command ([#3417](https://github.com/orewyn/orewyn/issues/3417)), and `instance` moves to the proxy ([#3424](https://github.com/orewyn/orewyn/issues/3424)).
 
+A plugin does the work of `op`, `deop`, the ban commands and `whitelist` with [`host:access`](data.md#operators-bans-and-the-whitelist).
+
 ## What every command needs
 
 | Need | Call | Missing |

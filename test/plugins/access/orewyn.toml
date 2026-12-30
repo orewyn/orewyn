@@ -1,0 +1,11 @@
+# Changes the access lists when a player asks, for the integration tests of `host:access`.
+[[plugin]]
+id = "test:access"
+version = "0.1.0"
+
+[plugin.permissions]
+request = [
+    "host:access/read",
+    "host:access/write",
+    "host:display/write",
+]

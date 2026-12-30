@@ -1,0 +1,69 @@
+package host:access@0.1.0;
+
+/// Reads the operators, the bans and the whitelist of the instance. Needs the permission
+/// `host:access/read`, which no other permission includes. Every function may be called in
+/// decide.
+///
+/// Each list is text: the fields of an entry, then the next entry, with a NUL byte between
+/// all fields. An empty string is an empty list. A change of `host:access/write` shows
+/// after the plugin calls of the tick.
+///
+/// orewyn:contract host
+interface read {
+  /// Each operator: UUID, name, level, `true` if they join a full instance.
+  operators: func() -> result<string, string>;
+
+  /// Each banned player: UUID, name, reason, source, and when the ban ends in ISO 8601,
+  /// empty for never. A ban that has ended is not there.
+  bans: func() -> result<string, string>;
+
+  /// Each banned address: the address, reason, source and end, as `bans` writes them.
+  ip-bans: func() -> result<string, string>;
+
+  /// Each player on the whitelist: UUID, name.
+  whitelist: func() -> result<string, string>;
+
+  /// Whether only the players on the whitelist and the operators may join.
+  whitelist-on: func() -> result<bool, string>;
+
+  /// The UUID of a player who may be away, when the instance knows it without the profile
+  /// service: from the lists, or in offline mode from the name. Empty if it does not:
+  /// ask `host:profiles` then.
+  find: func(name: string) -> result<string, string>;
+}
+
+/// Changes the operators, the bans and the whitelist as the built-in commands do: the
+/// vanilla file is written, players are disconnected, the other instances of a cluster get
+/// the change and the clients of the management protocol are told. Needs the permission
+/// `host:access/write`, which no other permission includes: a plugin that has it can make
+/// anyone an operator. Each change is logged with the ID of the plugin. It applies after
+/// the plugin calls of this tick, in the order asked. Decide may not call it.
+///
+/// A player is a UUID, with or without hyphens, and a name. `name` alone names a player who
+/// is online or on a list. An empty `reason` is vanilla's, an empty `source` the ID of the
+/// plugin, and an empty `expires` never ends.
+///
+/// orewyn:contract host
+interface write {
+  /// Makes a player an operator of `level` 1 to 4, or 0 for the level of the config.
+  op: func(uuid: string, name: string, level: u32) -> result<_, string>;
+  /// Takes the operator status of the player with this name.
+  deop: func(name: string) -> result<_, string>;
+  /// Bans a player and disconnects them.
+  ban: func(uuid: string, name: string, reason: string, source: string, expires: string) -> result<_, string>;
+  /// Lifts the ban of the player with this name.
+  pardon: func(name: string) -> result<_, string>;
+  /// Bans an address, or that of the player online with this name, and disconnects
+  /// everyone who uses it.
+  ban-ip: func(target: string, reason: string, source: string, expires: string) -> result<_, string>;
+  /// Lifts the ban of an address.
+  pardon-ip: func(address: string) -> result<_, string>;
+  /// Puts a player on the whitelist.
+  whitelist-add: func(uuid: string, name: string) -> result<_, string>;
+  /// Takes the player with this name off the whitelist.
+  whitelist-remove: func(name: string) -> result<_, string>;
+  /// Turns the whitelist on or off, until the instance stops.
+  set-whitelist: func(on: bool) -> result<_, string>;
+  /// Reads `whitelist.json` again, at once.
+  reload-whitelist: func() -> result<_, string>;
+}

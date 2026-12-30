@@ -37,6 +37,7 @@
 
 extern crate alloc;
 
+pub mod access;
 pub mod advancements;
 mod answer;
 pub mod baked;
