@@ -1,6 +1,7 @@
 //! A proxy that stops sends its players to the proxy of `cluster.transfer-to`
 //! ([ADR-0492](../../../../docs/adr/ADR-0492-a-stopping-proxy-transfers-its-players.md)).
 
+use orewyn::clock::SystemClock;
 use std::net::SocketAddr;
 use std::time::{Duration, Instant};
 
@@ -28,7 +29,14 @@ async fn two_proxies(
     cluster: impl FnOnce(SocketAddr) -> String,
 ) -> (Service, Instance, Proxy, Proxy) {
     certificates(dir);
-    certs::issue(dir, &"proxy-2".parse().unwrap(), Role::Proxy, 1).unwrap();
+    certs::issue(
+        dir,
+        &"proxy-2".parse().unwrap(),
+        Role::Proxy,
+        1,
+        &SystemClock,
+    )
+    .unwrap();
     let service = service_at(dir, "127.0.0.1:0").await;
     let address = service.local_addr().to_string();
     let game = start_linked(dir, "game-1", &offline(ops, ""), &address, "").await;

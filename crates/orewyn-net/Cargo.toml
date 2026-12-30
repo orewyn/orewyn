@@ -64,6 +64,7 @@ proptest = { workspace = true }
 stateright = { workspace = true }
 stats_alloc = { workspace = true }
 tempfile = { workspace = true }
+tokio = { workspace = true, features = ["test-util"] }
 time = { workspace = true, features = ["parsing"] }
 x509-parser = { workspace = true }
 

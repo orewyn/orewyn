@@ -2,6 +2,7 @@
 //! ([ADR-0402](../../../../docs/adr/ADR-0402-players-of-other-proxies.md)).
 
 use crate::common::clock::{InGame, hurry};
+use orewyn::clock::SystemClock;
 use std::net::SocketAddr;
 use std::time::{Duration, Instant};
 
@@ -57,7 +58,7 @@ async fn players_of_two_proxies_of_a_game_instance_see_each_other() {
     let dir = tempfile::tempdir().unwrap();
     let (mut games, first) = cluster_of(dir.path(), &[""]).await;
     let name: InstanceName = "proxy-2".parse().unwrap();
-    certs::issue(dir.path(), &name, Role::Proxy, 1).unwrap();
+    certs::issue(dir.path(), &name, Role::Proxy, 1, &SystemClock).unwrap();
     let address = games[0].local_addr();
     let second = proxy_before(dir.path(), "proxy-2", "game-1", address).await;
 

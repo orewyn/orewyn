@@ -2,6 +2,7 @@
 //! ([ADR-0293](../../../../docs/adr/ADR-0293-the-client-view-in-the-proxy.md)).
 
 use crate::common::clock::InGame;
+use orewyn::clock::SystemClock;
 use std::net::SocketAddr;
 use std::time::{Duration, Instant};
 
@@ -149,9 +150,9 @@ async fn a_client_of_a_proxy_gets_the_tags_of_the_game_instance_s_data_packs() {
         folder.path().display()
     );
     let dir = tempfile::tempdir().unwrap();
-    certs::create_ca(dir.path()).unwrap();
+    certs::create_ca(dir.path(), &SystemClock).unwrap();
     for (name, role) in [("game-1", Role::Game), ("proxy-1", Role::Proxy)] {
-        certs::issue(dir.path(), &name.parse().unwrap(), role, 1).unwrap();
+        certs::issue(dir.path(), &name.parse().unwrap(), role, 1, &SystemClock).unwrap();
     }
     let game = start_game(dir.path(), "game-1", "", "", &world).await;
     let games = format!("game-1 = \"{}\"\n", game.local_addr());

@@ -1,6 +1,7 @@
 //! A service instance and the game instances that link to it.
 
 use crate::common::clock::count_ticks;
+use orewyn::clock::SystemClock;
 use std::path::Path;
 use std::time::Duration;
 
@@ -22,9 +23,9 @@ pub(crate) fn cluster(dir: &Path) {
 
 /// A CA in `dir`, with a certificate for each of `instances`.
 pub(super) fn certify(dir: &Path, instances: &[(&str, Role)]) {
-    certs::create_ca(dir).unwrap();
+    certs::create_ca(dir, &SystemClock).unwrap();
     for &(instance, role) in instances {
-        certs::issue(dir, &instance.parse().unwrap(), role, 1).unwrap();
+        certs::issue(dir, &instance.parse().unwrap(), role, 1, &SystemClock).unwrap();
     }
 }
 

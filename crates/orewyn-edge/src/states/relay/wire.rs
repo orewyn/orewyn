@@ -1,6 +1,7 @@
 //! The packet parts of a chat message.
 
-use std::time::{SystemTime, UNIX_EPOCH};
+use orewyn_model::clock::Clock;
+use std::time::UNIX_EPOCH;
 
 use crate::model::{ChatForm, CommandMessage, SignedChat, Span, Text};
 use crate::net::auth::chat::{Signature, SignatureCache};
@@ -53,6 +54,7 @@ pub(super) fn body(
     cache: &SignatureCache,
     content: &str,
     signed: Option<&Signed<'_>>,
+    clock: &dyn Clock,
 ) -> Result<SignedMessageBody, EdgeError> {
     let pack = |signature: &Signature| match cache.pack(signature) {
         Some(at) => PackedSignature::Cached {
@@ -63,7 +65,8 @@ pub(super) fn body(
         },
     };
     let last_seen = signed.map(|s| s.last_seen.iter().map(pack).collect());
-    let (timestamp, salt) = signed.map_or_else(|| (now(), 0), |s| (s.chat.timestamp, s.chat.salt));
+    let (timestamp, salt) =
+        signed.map_or_else(|| (now(clock), 0), |s| (s.chat.timestamp, s.chat.salt));
     Ok(SignedMessageBody {
         content: BoundedString::new(content.to_owned()).map_err(too_long)?,
         timestamp,
@@ -72,8 +75,8 @@ pub(super) fn body(
     })
 }
 
-fn now() -> i64 {
-    let since = SystemTime::now().duration_since(UNIX_EPOCH);
+fn now(clock: &dyn Clock) -> i64 {
+    let since = clock.wall().duration_since(UNIX_EPOCH);
     since.map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
 }
 
@@ -94,7 +97,7 @@ pub(super) fn bound_type(
             mut after,
             style,
         } => {
-            let now = std::time::Instant::now();
+            let now = ctx.clock.now();
             control.message_clicks.offer(&mut before, now);
             control.message_clicks.offer(&mut after, now);
             let parameters = [

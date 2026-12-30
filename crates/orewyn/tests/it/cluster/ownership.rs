@@ -1,6 +1,7 @@
 //! Claims of keys: one game instance holds a key at a time, and what an earlier
 //! holder writes late changes nothing.
 
+use orewyn::clock::SystemClock;
 use std::path::Path;
 use std::time::Duration;
 
@@ -20,7 +21,7 @@ pub(super) async fn linked(game: &Instance) -> Outbox {
 
 async fn started(dir: &Path) -> (Service, Instance, Instance) {
     cluster(dir);
-    certs::issue(dir, &"game-2".parse().unwrap(), Role::Game, 1).unwrap();
+    certs::issue(dir, &"game-2".parse().unwrap(), Role::Game, 1, &SystemClock).unwrap();
     let service = service_at(dir, "127.0.0.1:0").await;
     let address = service.local_addr().to_string();
     let first = start_named(dir, "game-1", &address).await;

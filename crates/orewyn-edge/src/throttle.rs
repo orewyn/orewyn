@@ -105,7 +105,9 @@ fn refill(bucket: Bucket, rate: u64, full: u64, now: Instant) -> Bucket {
 #[cfg(test)]
 mod tests {
     use std::net::{Ipv4Addr, Ipv6Addr};
-    use std::time::Duration;
+    use std::time::{Duration, SystemTime};
+
+    use orewyn_model::clock::{Clock as _, ManualClock};
 
     use super::*;
 
@@ -116,7 +118,7 @@ mod tests {
     #[test]
     fn an_address_gets_its_minute_of_logins_and_then_waits() {
         let throttle = LoginThrottle::new(3);
-        let start = Instant::now();
+        let start = ManualClock::new(SystemTime::UNIX_EPOCH).now();
         assert!((0..3).all(|_| throttle.allow(v4(1), start)));
         assert!(!throttle.allow(v4(1), start));
         // Another address has its own budget.
@@ -129,7 +131,7 @@ mod tests {
     #[test]
     fn one_ipv6_customer_has_one_budget() {
         let throttle = LoginThrottle::new(1);
-        let start = Instant::now();
+        let start = ManualClock::new(SystemTime::UNIX_EPOCH).now();
         let host = |n: u16| IpAddr::V6(Ipv6Addr::new(0x2001, 0xdb8, 1, 2, 0, 0, 0, n));
         assert!(throttle.allow(host(1), start));
         assert!(!throttle.allow(host(2), start));
@@ -144,7 +146,7 @@ mod tests {
     #[test]
     fn the_table_has_a_bound() {
         let throttle = LoginThrottle::new(1);
-        let start = Instant::now();
+        let start = ManualClock::new(SystemTime::UNIX_EPOCH).now();
         for n in 0..u32::try_from(MAX_ADDRESSES).unwrap() + 100 {
             throttle.allow(IpAddr::V4(Ipv4Addr::from(n)), start);
         }
@@ -158,7 +160,7 @@ mod tests {
     #[test]
     fn a_full_table_leaves_new_addresses_one_budget_together() {
         let throttle = LoginThrottle::new(3);
-        let start = Instant::now();
+        let start = ManualClock::new(SystemTime::UNIX_EPOCH).now();
         let at = |n: usize| IpAddr::V4(Ipv4Addr::from(u32::try_from(n).unwrap()));
         assert!((0..MAX_ADDRESSES).all(|n| throttle.allow(at(n), start)));
         let new = MAX_ADDRESSES..MAX_ADDRESSES + 100;

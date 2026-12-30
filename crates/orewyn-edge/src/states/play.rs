@@ -75,12 +75,13 @@ pub(crate) async fn run(
     let mut sessions = ctx.roster.watch_chat_sessions();
     control.relay.muted =
         connection.client.chat_mode != "full" && !connection.client.chat_mode.is_empty();
-    let start = Instant::now();
+    let start = ctx.clock.now();
     let mut heard = start;
     let mut inbound = Inbound {
         gate: ChatGate::new(
             s.chat_spam_threshold_seconds,
             s.command_spam_threshold_seconds,
+            start,
         ),
         rate: PacketBudget::new(s.max_packets_per_second, start),
         idle: Idle::new(start),
@@ -126,7 +127,7 @@ pub(crate) async fn run(
             _ = ticker.tick() => keep_alive(io, ctx, (start, heard), (&mut inbound.pending, &inbound.meter)).await?,
             _ = inbound.idle.check.tick() => within_idle_limit(io, ctx, &inbound.idle).await?,
             packet = io.next(budget::decode) => {
-                heard = Instant::now();
+                heard = ctx.clock.now();
                 let who = (profile, &mut *connection);
                 inbound.wake(io, ctx, who, (&mut control, &moves), (packet?, heard)).await?;
             }
@@ -145,7 +146,7 @@ fn timers(period: Duration) -> (tokio::time::Interval, tokio::time::Interval) {
     // The first keep-alive waits one interval, as in vanilla. A vanilla client reads play
     // packets before it can send them, and answers a keep-alive on the spot: one sent at once
     // fails in its encoder and ends the connection (ADR-0192).
-    let ticker = tokio::time::interval_at(tokio::time::Instant::now() + period, period);
+    let ticker = orewyn_model::clock::ticks(period);
     let mut chunk_tick = tokio::time::interval(Duration::from_millis(50));
     // The interval only runs while chunks wait: ticks missed meanwhile are not made up for.
     chunk_tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);

@@ -60,7 +60,7 @@ fn context() -> EdgeContext {
         link,
         Uuid::nil(),
         &registries,
-        shutdown,
+        (shutdown, ManualClock::new(SystemTime::UNIX_EPOCH)),
     )
     .unwrap()
 }

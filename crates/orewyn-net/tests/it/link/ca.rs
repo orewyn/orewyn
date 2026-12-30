@@ -1,5 +1,6 @@
 //! A cluster CA outside its dates opens no link and issues nothing.
 
+use orewyn_model::clock::{Clock as _, SystemClock};
 use std::time::{Duration, SystemTime};
 
 use crate::link::common::{listener, open, speaking};
@@ -91,9 +92,9 @@ fn no_certificate_is_issued_past_the_end_of_its_ca() {
     let name: InstanceName = "game-1".parse().unwrap();
     let dir = tempfile::tempdir().unwrap();
     let mut soon = params(2000, 2001);
-    soon.not_after = (SystemTime::now() + Duration::from_hours(48)).into();
+    soon.not_after = (SystemClock.wall() + Duration::from_hours(48)).into();
     write_ca(dir.path(), &soon);
-    certs::issue(dir.path(), &name, Role::Game, 3650).unwrap();
+    certs::issue(dir.path(), &name, Role::Game, 3650, &SystemClock).unwrap();
     assert_eq!(
         end_of(&dir.path().join("game-1.pem")),
         end_of(&dir.path().join("ca.pem"))
@@ -101,7 +102,7 @@ fn no_certificate_is_issued_past_the_end_of_its_ca() {
 
     let dir = tempfile::tempdir().unwrap();
     write_ca(dir.path(), &params(2000, 2001));
-    let refused = certs::issue(dir.path(), &name, Role::Game, 1);
+    let refused = certs::issue(dir.path(), &name, Role::Game, 1, &SystemClock);
     assert!(matches!(refused, Err(LinkError::Certificate(_))));
     assert!(!dir.path().join("game-1.pem").exists());
 }

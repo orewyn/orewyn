@@ -3,6 +3,7 @@
 //! ([ADR-0468](../../../../docs/adr/ADR-0468-the-cluster-shares-bans-and-operators.md)).
 
 use crate::common::clock::hurry;
+use orewyn::clock::SystemClock;
 use std::net::SocketAddr;
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -27,7 +28,7 @@ pub(super) fn certified_pair(dir: &Path, n: u8) -> (String, String) {
         // `cluster` has issued `game-1`.
         if !dir.join(format!("{instance}.key")).exists() {
             let instance: InstanceName = instance.parse().unwrap();
-            certs::issue(dir, &instance, role, 1).unwrap();
+            certs::issue(dir, &instance, role, 1, &SystemClock).unwrap();
         }
     }
     (name, front)
