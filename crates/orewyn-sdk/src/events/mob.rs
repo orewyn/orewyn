@@ -1,11 +1,13 @@
 //! `orewyn:world/entity-damage` and `entity-death`: the blows that mobs take, and their death.
 
-use super::decl::event;
+use super::decl::{CANCEL, NUMBER, TEXT, event, set_ops, value};
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::build::{BREAK_FIELDS, drops};
+use super::build::drops;
 use super::damage::{DAMAGE_FIELDS, real};
+use super::decisions::FieldDef;
+use super::drops::Savable;
 use super::drops::{Droppable, Experienced};
 use super::world_events::{EventEntity, event_entity};
 use super::{BlockDrop, Raised};
@@ -38,8 +40,8 @@ pub struct EntityDamage {
     pub absorption: f32,
 }
 
-/// `orewyn:world/entity-death`: a mob has no health left. A cancel leaves it alive with full
-/// health.
+/// `orewyn:world/entity-death`: a mob has no health left. A cancel leaves it alive, with
+/// full health unless [`set_health`](super::Decisions::set_health) says otherwise.
 #[derive(Debug, Clone, PartialEq)]
 pub struct EntityDeath {
     /// Who dies.
@@ -58,15 +60,32 @@ pub struct EntityDeath {
     pub drops: Vec<BlockDrop>,
     /// The experience points that it leaves, which drop as orbs.
     pub experience: u32,
+    /// Whether the damage bypasses invulnerability, such as the void.
+    pub bypasses_invulnerability: bool,
+    /// The item ID in the main hand.
+    pub main_hand: Option<String>,
+    /// The item ID in the off hand.
+    pub off_hand: Option<String>,
 }
+
+/// The fields of `orewyn:world/entity-death`.
+pub const ENTITY_DEATH_FIELDS: &[FieldDef] = &[
+    CANCEL,
+    value("health", TEXT),
+    value("totem", TEXT),
+    set_ops("drops"),
+    value("experience", NUMBER),
+];
 
 event! {
     EntityDamage => "orewyn:world/entity-damage", DAMAGE_FIELDS;
-    EntityDeath => "orewyn:world/entity-death", BREAK_FIELDS;
+    EntityDeath => "orewyn:world/entity-death", ENTITY_DEATH_FIELDS;
 }
 
 impl Droppable for EntityDeath {}
 impl Experienced for EntityDeath {}
+
+impl Savable for EntityDeath {}
 
 pub(super) fn damage(r: t::EntityDamageRequest) -> Raised {
     let d = r.hit;
@@ -93,5 +112,8 @@ pub(super) fn death(r: t::EntityDeathRequest) -> Raised {
         kind: r.kind,
         drops: drops(r.drops),
         experience: r.experience,
+        bypasses_invulnerability: r.bypasses_invulnerability,
+        main_hand: r.main_hand,
+        off_hand: r.off_hand,
     })
 }

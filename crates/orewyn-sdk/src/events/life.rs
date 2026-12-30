@@ -5,12 +5,13 @@ use super::decl::{CANCEL, TEXT, event, value};
 use alloc::string::String;
 
 use super::decisions::{FieldDef, decide_fn};
+use super::drops::Savable;
 use super::{Decisions, Raised, Value};
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
 
-/// `orewyn:player/death`: a player has no health left. A cancel leaves them alive with full
-/// health.
+/// `orewyn:player/death`: a player has no health left. A cancel leaves them alive, with
+/// full health unless [`set_health`](Decisions::set_health) says otherwise.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlayerDeath {
     /// The player.
@@ -19,6 +20,12 @@ pub struct PlayerDeath {
     pub killer: Option<PlayerHandle>,
     /// The damage type, such as `minecraft:fall`.
     pub kind: String,
+    /// Whether the damage bypasses invulnerability, such as the void.
+    pub bypasses_invulnerability: bool,
+    /// The item ID in the main hand.
+    pub main_hand: Option<String>,
+    /// The item ID in the off hand.
+    pub off_hand: Option<String>,
 }
 
 /// `orewyn:player/respawn`: a dead player asked to come back. A cancel leaves them on the
@@ -32,7 +39,12 @@ pub struct PlayerRespawn {
 }
 
 /// The fields of `orewyn:player/death`.
-pub const DEATH_FIELDS: &[FieldDef] = &[CANCEL, value("keep-inventory", TEXT)];
+pub const DEATH_FIELDS: &[FieldDef] = &[
+    CANCEL,
+    value("health", TEXT),
+    value("totem", TEXT),
+    value("keep-inventory", TEXT),
+];
 
 /// The fields of `orewyn:player/respawn`.
 pub const RESPAWN_FIELDS: &[FieldDef] = &[CANCEL, value("to", TEXT)];
@@ -54,6 +66,8 @@ impl Decisions<PlayerDeath> {
         value Override(bool) => |keep| Value::Int(i64::from(keep)));
 }
 
+impl Savable for PlayerDeath {}
+
 impl Decisions<PlayerRespawn> {
     decide_fn!(
         /// Brings the player back at the spawn point of another world, by its ID. If no
@@ -70,6 +84,9 @@ pub(super) fn death(r: pe::DeathRequest) -> Raised {
         player: PlayerHandle::from_wit(r.player),
         killer: r.killer.map(PlayerHandle::from_wit),
         kind: r.kind,
+        bypasses_invulnerability: r.bypasses_invulnerability,
+        main_hand: r.main_hand,
+        off_hand: r.off_hand,
     })
 }
 

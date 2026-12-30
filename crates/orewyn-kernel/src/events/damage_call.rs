@@ -47,6 +47,8 @@ pub struct MobDeathCall {
     pub killer_mob: Option<EventEntity>,
     /// Whether it blew up charged.
     pub killer_charged: bool,
+    /// What a plugin can know to save it.
+    pub doomed: super::life_call::Doomed,
     /// The damage type, such as `minecraft:fall`.
     pub kind: String,
     /// What it drops: each item and how many.

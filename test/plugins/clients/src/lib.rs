@@ -36,6 +36,7 @@ mod rest;
 mod richevents;
 mod richtext;
 mod run_commands;
+mod saves;
 mod screen_kinds;
 mod screens;
 mod sounds;
@@ -59,6 +60,7 @@ use hits::Hits;
 use interaction::Hands;
 use items::{KeepItems, SeeItems, UnwornItems};
 use life::{KeepAtDeath, NoDeath, NotYet, ToTheEnd};
+use saves::Saver;
 use lightning::LightningStop;
 use links::Links;
 use menu::{Operator, Shop};
@@ -557,6 +559,7 @@ orewyn::export!(
     Anvil,
     Stations,
     NoDeath,
+    Saver,
     KeepAtDeath,
     NotYet,
     ToTheEnd

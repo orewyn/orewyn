@@ -26,11 +26,13 @@ mod count;
 mod place;
 mod point;
 mod respawn;
+mod saved;
 mod slayer;
 mod split;
 mod totem;
 
 pub(crate) use ask::DEATH;
+pub(crate) use saved::Saving;
 pub(crate) use slayer::Slayer;
 
 /// Ticks that others see a dead player fall, before it is gone, as vanilla.

@@ -65,6 +65,7 @@ pub(crate) mod switch;
 mod tags;
 mod testing;
 mod time;
+mod totem;
 mod travel;
 mod values;
 mod wait;

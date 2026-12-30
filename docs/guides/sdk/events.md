@@ -894,12 +894,12 @@ A `HitTarget` is `Player(PlayerHandle)` or `Entity(TargetEntity)`. A `TargetEnti
 
 | Event | SDK type | Fields | Cancel |
 |---|---|---|---|
-| `orewyn:player/death` | `PlayerDeath` | `player`, `killer`, `kind` | yes |
+| `orewyn:player/death` | `PlayerDeath` | `player`, `killer`, `kind`, `bypasses_invulnerability`, `main_hand`, `off_hand` | yes |
 | `orewyn:world/entity-damage` | `EntityDamage` | `entity`, `attacker`, `kind` and the numbers of `PlayerDamage`, with its decisions (`decide = { damage = ["set"], cancel = ["cancel"] }`) | yes |
-| `orewyn:world/entity-death` | `EntityDeath` | `entity`, `killer` (a player), `killer_mob` (the mob that bit, hit or shot it or blew up, with its type and `uuid`), `killer_charged` (whether it blew up charged), `kind`, `drops`, `experience`: `cancel()` leaves the mob alive with full health; `add_drop`, `remove_drop` and `set_experience` change what it leaves (`decide = { drops = ["add", "remove"], experience = ["set"] }`) | yes |
+| `orewyn:world/entity-death` | `EntityDeath` | `entity`, `killer` (a player), `killer_mob` (the mob that bit, hit or shot it or blew up, with its type and `uuid`), `killer_charged` (whether it blew up charged), `kind`, `drops`, `experience`, `bypasses_invulnerability`, `main_hand`, `off_hand`: `cancel()` leaves the mob alive, with full health unless `set_health` says otherwise ([save the dying](#save-the-dying)); `add_drop`, `remove_drop` and `set_experience` change what it leaves (`decide = { drops = ["add", "remove"], experience = ["set"] }`) | yes |
 | `orewyn:player/respawn` | `PlayerRespawn` | `player`, `to` | yes |
 
-`death` is a player with no health left: `kind` is the damage type, such as `minecraft:fall`, and `killer` the player who dealt the last blow, if one did. A cancel leaves them alive with full health. `set_keep_inventory` decides what the `keep_inventory` game rule otherwise would. `respawn` is a dead player who asked to come back, and `to` the world they would come back in; `set_respawn_world` sends them to the spawn point of another world, without their bed. A cancel leaves them on the death screen, where they can ask again.
+`death` is a player with no health left: `kind` is the damage type, such as `minecraft:fall`, and `killer` the player who dealt the last blow, if one did. A cancel leaves them alive, with full health unless `set_health` says otherwise. `set_keep_inventory` decides what the `keep_inventory` game rule otherwise would. `respawn` is a dead player who asked to come back, and `to` the world they would come back in; `set_respawn_world` sends them to the spawn point of another world, without their bed. A cancel leaves them on the death screen, where they can ask again.
 
 ```rust
 use orewyn::prelude::*;
@@ -919,7 +919,34 @@ fn to_the_lobby(_: &PlayerRespawn) -> Decisions<PlayerRespawn> {
 # let _ = (gentle, to_the_lobby);
 ```
 
-The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/death"]`, or `decide = { keep-inventory = ["set"] }`, and `decide = { to = ["set"] }` under `[plugin.events."orewyn:player/respawn"]`. While a plugin watches one of these events, what it decides happens one tick later than in vanilla.
+The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/death"]`, or `decide = { keep-inventory = ["set"] }` (and `health` and `totem` to [save the dying](#save-the-dying)), and `decide = { to = ["set"] }` under `[plugin.events."orewyn:player/respawn"]`. While a plugin watches one of these events, what it decides happens one tick later than in vanilla.
+
+#### Save the dying
+
+A cancel of `orewyn:player/death` or `orewyn:world/entity-death` can also say how the player or mob is left.
+
+```rust
+use orewyn::prelude::*;
+
+/// A player who holds a totem lives with 1 health, but not in the void.
+fn save(ev: &PlayerDeath) -> Decisions<PlayerDeath> {
+    let totem = "minecraft:totem_of_undying";
+    let holds = [&ev.main_hand, &ev.off_hand]
+        .iter()
+        .any(|hand| hand.as_deref() == Some(totem));
+    if ev.bypasses_invulnerability || !holds {
+        return Decisions::new();
+    }
+    Decisions::new().cancel().set_health(1.0).set_totem(totem)
+}
+# let _ = save;
+```
+
+`set_totem` shows the totem animation. The saved player sees the item that you name, and those near see the particles and hear the sound. The manifest asks with `decide = { cancel = ["cancel"], health = ["set"], totem = ["set"] }`.
+
+A decide handler changes nothing, and a cancelled event reaches no `react` handler. To take the item or to give effects, keep the player or mob in `self` and do it in a `#[orewyn::tick]` system.
+
+The core has its own totem for players, which answers before `orewyn:player/death`. A plugin that has its own turns it off with `replaces = ["vanilla:totem"]` in its manifest, with the permission `host:players/change`.
 
 ### Status effects
 

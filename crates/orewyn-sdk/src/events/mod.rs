@@ -111,7 +111,7 @@ pub use custom_click::PlayerCustomClick;
 pub use damage::{DAMAGE_FIELDS, PlayerDamage};
 pub use decisions::{Cancellable, FieldDef, Hit, Kind, Modifier, Op, Rule, Step, Value};
 pub use dialog::{DialogValue, PlayerDialogAnswer};
-pub use drops::{Droppable, Experienced};
+pub use drops::{Droppable, Experienced, Savable};
 pub use effect::{EFFECT_FIELDS, EffectAction, PlayerEffectChange};
 pub use entity_acts::{
     BreakCause, BreakEntity, BreakLoss, FishState, Impact, PlayerBreakHanging, PlayerEditStand,

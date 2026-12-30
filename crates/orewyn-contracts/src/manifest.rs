@@ -82,6 +82,8 @@ struct Raw {
     spawns: BTreeMap<String, spawns::RawSpawns>,
     #[serde(default)]
     blocks: BTreeMap<String, BTreeSet<BlockHook>>,
+    #[serde(default)]
+    replaces: BTreeSet<String>,
 }
 
 fn default_roles() -> Vec<Role> {
@@ -136,6 +138,9 @@ pub struct Manifest {
     pub spawns: Vec<SpawnRule>,
     /// The hooks of vanilla blocks that it claims (`[plugin.blocks]`).
     pub blocks: BTreeMap<String, BTreeSet<BlockHook>>,
+    /// The parts of vanilla survival that the core leaves to the plugin while it runs
+    /// (`replaces`).
+    pub replaces: BTreeSet<String>,
     /// The files of its registry entries and tags, from the package and not from the
     /// manifest.
     pub data: DataFiles,
@@ -222,6 +227,7 @@ impl Manifest {
             band: raw.band,
             spawns,
             blocks: raw.blocks,
+            replaces: raw.replaces,
             data: DataFiles::new(),
             components: raw.components,
             dropped: raw.dropped,
