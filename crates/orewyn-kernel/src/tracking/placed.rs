@@ -138,12 +138,8 @@ impl State {
     }
 
     fn placed_data(&self, placed: &SavedPlaced) -> Vec<Metadata> {
-        match &placed.body {
-            PlacedBody::Stand(stand) => {
-                let mut data = stand_data(stand);
-                data.extend(self.stand_name(&placed.nbt));
-                data
-            }
+        let mut data = match &placed.body {
+            PlacedBody::Stand(stand) => stand_data(stand),
             PlacedBody::Frame(frame) => self.frame_data(frame),
             PlacedBody::Painting {
                 facing, variant, ..
@@ -155,7 +151,9 @@ impl State {
                 crystal_data(*show_bottom, beam.map(<[i32; 3]>::from))
             }
             PlacedBody::Cushion { color } => vec![(COLOR, MetadataValue::Dye(*color))],
-        }
+        };
+        data.extend(self.custom_name(&placed.nbt));
+        data
     }
 
     /// The UUID of the placed entity of `world` that clients know as `id`.
@@ -176,8 +174,8 @@ impl State {
         self.tracking.placed.get(&(world.to_owned(), uuid)).copied()
     }
 
-    /// The custom name in the entity NBT of a stand, and whether it always shows.
-    pub(crate) fn stand_name(&self, nbt: &[u8]) -> Vec<Metadata> {
+    /// The custom name in the NBT of a placed entity, and whether it always shows.
+    pub(crate) fn custom_name(&self, nbt: &[u8]) -> Vec<Metadata> {
         let format = self.player_settings.items.format.as_ref();
         let format = format.filter(|_| !nbt.is_empty());
         let mut named = format

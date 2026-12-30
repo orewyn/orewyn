@@ -28,6 +28,18 @@ impl EnchantmentValues {
         effects.map(|e| e.on(on.level, "feet")).collect()
     }
 
+    /// Whether one enchantment keeps magma and campfires from burning its wearer's feet.
+    #[must_use]
+    pub fn spares_stepping(&self, on: Enchantment) -> bool {
+        self.rest(on).is_some_and(|r| r.spares_stepping)
+    }
+
+    /// Whether one enchantment changes anything on a soul block.
+    #[must_use]
+    pub fn works_on_soul(&self, on: Enchantment) -> bool {
+        self.rest(on).is_some_and(|r| !r.footing.on_soul.is_empty())
+    }
+
     /// The radius in blocks of the water that one enchantment freezes under its wearer.
     #[must_use]
     pub fn freeze_radius(&self, on: Enchantment) -> Option<f64> {

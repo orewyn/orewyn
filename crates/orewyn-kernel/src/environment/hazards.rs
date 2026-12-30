@@ -5,7 +5,7 @@ use orewyn_shared::world::physics::Aabb;
 use crate::model::{EquipmentSlot, SavedExposure};
 
 use crate::kernel::blocks::write::Editor;
-use crate::kernel::combat::{Enchant, Exposure, Surroundings};
+use crate::kernel::combat::{Exposure, Surroundings};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -65,7 +65,8 @@ impl State {
             return;
         }
         let worn = self.enchantments_in(player, EquipmentSlot::Feet);
-        if worn.iter().any(|on| on.kind == Enchant::FrostWalker) {
+        let data = self.player_settings.combat.as_ref();
+        if data.is_some_and(|d| worn.iter().any(|&on| d.enchantments.spares_stepping(on))) {
             at.magma = false;
             at.campfire = None;
         }

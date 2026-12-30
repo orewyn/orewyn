@@ -12,7 +12,7 @@ use crate::common::building::{
 };
 use crate::common::logs;
 use crate::common::plugins::{Dir, stage};
-use crate::common::worlds::seen;
+use crate::common::worlds::{nothing_for, seen, until};
 use crate::environment::teleported;
 
 /// Where the claimed block goes, and the blocks above and beside it.
@@ -186,14 +186,15 @@ async fn a_claimed_container_that_its_plugin_destroys_drops_what_it_held() {
         instance.command(&format!("setblock 2 63 3 {block}{HELD}"));
         passes(&mut ann, AT, block).await;
         place(&mut ann, "stick", AT, 1).await;
-        let mut got: Vec<i32> = seen(&mut ann, 1_000)
-            .await
-            .into_iter()
-            .filter_map(|s| match s {
-                Seen::Dropped(Dropped::Item(_, stack)) => Some(stack.item),
-                _ => None,
-            })
-            .collect();
+        let item_of = |s: &Seen| match s {
+            Seen::Dropped(Dropped::Item(_, stack)) => Some(stack.item),
+            _ => None,
+        };
+        let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+        let all = |got: &[Seen]| got.iter().filter_map(item_of).count() >= drops.len();
+        let told = until(&mut ann, read, all).await;
+        nothing_for(&mut ann, 500, |s| item_of(s).is_some()).await;
+        let mut got: Vec<i32> = told.iter().filter_map(item_of).collect();
         got.sort_unstable();
         let mut want: Vec<i32> = drops.iter().map(|d| item(d)).collect();
         want.sort_unstable();
