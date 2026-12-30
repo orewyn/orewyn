@@ -20,7 +20,7 @@ mod tick;
 const MOST_TICKS: u32 = 72_000;
 
 /// One player's hold, as `held-steps` and `held-ends` have it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct HeldCall {
     /// The block that the player looks at, as a packed position.
     pub at: u64,
@@ -28,6 +28,8 @@ pub struct HeldCall {
     pub player: Handle,
     /// The side that the player looks at.
     pub face: u8,
+    /// Where on the block the start clicked, from 0 to 1 on each axis.
+    pub cursor: [f32; 3],
     /// Whether the item is in the off hand.
     pub off_hand: bool,
     /// The item, empty for an empty hand.
@@ -123,6 +125,7 @@ impl State {
             at: packed::block(used.block.into()),
             player: self.handles.ensure(player),
             face: side(used.face) as u8,
+            cursor: used.cursor,
             off_hand: used.hand == Hand::Off,
             item: held.map_or_else(String::new, |h| h.kind.name.clone()),
             ticks: 0,

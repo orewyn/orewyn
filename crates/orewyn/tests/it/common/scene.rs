@@ -43,7 +43,7 @@ impl Stage for In<'_> {
 /// An instance with the scene plugin, on a world whose ground is `ground`, as
 /// `building::start` takes them.
 pub async fn start(extra: &str, ground: &str) -> Instance {
-    let dir = cached(stage(&[("orewyn_test_scene", &[text()])]));
+    let dir = cached(stage(&[("orewyn_test_scene", &[plugin()])]));
     let config = config(&dir, extra);
     // The task, and with it the directory, lasts as long as the test's runtime.
     tokio::spawn(async move {
@@ -63,12 +63,13 @@ pub async fn start(extra: &str, ground: &str) -> Instance {
 
 /// Puts the scene plugin beside the plugins of `dir`.
 pub fn add(mut dir: Dir) -> Dir {
-    let requested = write_package(&dir.path, 0, "orewyn_test_scene", &[text()]);
+    let requested = write_package(&dir.path, 0, "orewyn_test_scene", &[plugin()]);
     dir.requested.extend(requested);
     cached(dir)
 }
 
-fn text() -> String {
+/// The manifest of the scene plugin, for a test that stages it beside its own.
+pub fn plugin() -> String {
     manifest(ID, PERMISSIONS)
 }
 
