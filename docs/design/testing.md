@@ -58,12 +58,13 @@ A test waits until what it expects is there, and gives up only after a long limi
 |---|---|
 | Something the client sees | `worlds::until`, `seen_until`, `others_until`, `messages_until`, `next_seen` |
 | A block | `building::passes`, `templates::expect` |
+| Something the client shows now, such as an entity | `holds::until_holds` |
 | Slots of the open container | `Player::until_shows` |
 | Anything else that a player holds or was told | `Player::until` |
 | What happens in a fight or to the client's own player | `worlds::fought_until`, `fights::effects_until` |
 | A number of game ticks to pass, as a cooldown takes | `clock::ticks_pass`, `fights::fought_for_ticks` |
 | That the instance handled what the player sent | `Player::synced` |
-| That something does not come | `worlds::nothing_for`, `no_others_for`, `fights::no_effect_for`, `no_fight_for` |
+| That something does not come | `worlds::nothing_for`, `no_others_for`, `fights::no_effect_for`, `no_fight_for`, `worlds::none_in` for another reader |
 | That something does not change | `worlds::stays`, `Player::stays` |
 
 To expect that something does not come, first wait for the last thing that does, then call `nothing_for`, `no_others_for` or `stays`. Never make a fixed wait longer to make a test pass.
