@@ -7,7 +7,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 use crate::common;
 use common::building::{joined, rejoined, start};
 use common::mobs::removed;
-use common::worlds::{others_nothing_for, watch};
+use common::worlds::{no_others_for, watch};
 
 use crate::mobs_hurt::{config, hunt, next, spawned, until};
 
@@ -42,7 +42,7 @@ async fn hangs(ann: &mut TestClient, seen: &mut Vec<Other>, mobs: &[i32]) {
         };
         mobs.iter().any(with)
     };
-    seen.extend(others_nothing_for(ann, 2_000, moves).await);
+    seen.extend(no_others_for(ann, 2_000, moves).await);
 }
 
 /// Summons a mob 3 blocks above the floor and returns its ID and what was seen with it.

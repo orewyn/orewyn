@@ -8,7 +8,7 @@ use crate::common;
 use common::building::{assert_blocks, joined, passes, place, start, state_of, world};
 use common::logs;
 use common::movement::PATIENCE;
-use common::worlds::{entity_kind, others_nothing_for};
+use common::worlds::{entity_kind, no_others_for};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, TestClient};
 
@@ -56,7 +56,7 @@ async fn settle(ann: &mut TestClient, done: impl Fn(&TestClient, &[Other]) -> bo
 /// second and a half.
 async fn only(ann: &mut TestClient, got: &[Other], want: &[i32]) {
     assert_eq!(kinds(got), want);
-    others_nothing_for(ann, 1_500, |o| matches!(o, Other::Spawned { .. })).await;
+    no_others_for(ann, 1_500, |o| matches!(o, Other::Spawned { .. })).await;
 }
 
 /// Waits for the one entity of `kind` and for the blocks that building it leaves.

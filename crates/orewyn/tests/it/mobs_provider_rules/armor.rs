@@ -12,7 +12,7 @@ use crate::common::building::item;
 use crate::common::clock::InGame;
 use crate::common::inventory::Player;
 use crate::common::mobs::herd_world;
-use crate::common::worlds::{join, others_nothing_for};
+use crate::common::worlds::{join, no_others_for};
 use crate::mobs_taming;
 
 /// The number of the body slot in the equipment packet.
@@ -59,7 +59,7 @@ async fn the_armor_of_a_wolf_takes_its_hits_and_is_repaired_with_a_scute() {
     ann.attack(wolf).await.unwrap();
     let mut seen = wait(&mut ann, |got| got.contains(&Other::Damaged(wolf))).await;
     let off = |o: &Other| wears(std::slice::from_ref(o), wolf, None);
-    seen.extend(others_nothing_for(&mut ann, 1_000, off).await);
+    seen.extend(no_others_for(&mut ann, 1_000, off).await);
     assert!(!wears(&seen, wolf, None), "{seen:#?}");
 
     // The second hit wears it out, and still costs no health.

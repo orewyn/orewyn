@@ -13,7 +13,7 @@ use crate::enchanted_tools::{self, equip};
 use crate::mobs_hurt::{config, next, spawned};
 use common::building::{joined, passes, registry_id, start, state_of};
 use common::mobs::removed;
-use common::worlds::others_nothing_for;
+use common::worlds::no_others_for;
 
 /// The index of a bee's flags, and the flag of its nectar.
 const FLAGS: u8 = 18;
@@ -122,7 +122,7 @@ async fn a_bee_stays_in_at_night_and_is_still_there_after_a_restart() {
     instance.command("time set midnight");
     instance.command(&format!("setblock 4 63 0 {}", hive(0, 600, 600)));
     passes(&mut ann, [4, 63, 0], "beehive[facing=north]").await;
-    others_nothing_for(&mut ann, 3_000, a_bee()).await;
+    no_others_for(&mut ann, 3_000, a_bee()).await;
     instance.shutdown().await;
 
     let (instance, mut ann) = meadow(&saved).await;
@@ -158,12 +158,12 @@ async fn a_hive_mined_with_silk_touch_keeps_its_bees() {
     let started = PlayerActionKind::StartDestroyBlock;
     ann.client.dig(started, at, BlockFace::Up, 1).await.unwrap();
     // The dig takes its time, and no bee comes out meanwhile.
-    others_nothing_for(&mut ann.client, 1_500, a_bee()).await;
+    no_others_for(&mut ann.client, 1_500, a_bee()).await;
     let stopped = PlayerActionKind::StopDestroyBlock;
     ann.client.dig(stopped, at, BlockFace::Up, 2).await.unwrap();
     let seen = at_block(&mut ann.client, at, "air").await;
 
     assert!(spawned(&seen, "bee").is_empty(), "{seen:#?}");
-    others_nothing_for(&mut ann.client, 2_000, a_bee()).await;
+    no_others_for(&mut ann.client, 2_000, a_bee()).await;
     instance.shutdown().await;
 }

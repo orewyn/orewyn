@@ -12,7 +12,7 @@ use crate::common;
 use common::building::{joined, registry_id, start};
 use common::mobs::removed;
 use common::mobs::{dropped, spawned as count};
-use common::worlds::{nothing_for, others_nothing_for, until};
+use common::worlds::{no_others_for, nothing_for, until};
 
 use crate::mobs_hurt::{config, next, spawned};
 
@@ -133,6 +133,6 @@ async fn a_squid_that_is_turned_off_does_not_swim() {
         *o == Other::Signalled(squid, STROKE)
             || !way(std::slice::from_ref(o), squid).iter().all(still)
     };
-    others_nothing_for(&mut ann, 5_000, swims).await;
+    no_others_for(&mut ann, 5_000, swims).await;
     instance.shutdown().await;
 }

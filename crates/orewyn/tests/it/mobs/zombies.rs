@@ -11,7 +11,7 @@ use orewyn::tools::testclient::{Fought, Other, TestClient};
 use crate::common;
 use common::building::{joined, start};
 use common::mobs::removed;
-use common::worlds::{others_nothing_for, watch};
+use common::worlds::{no_others_for, watch};
 
 use crate::mobs_hurt::{config, next, spawned};
 
@@ -85,7 +85,7 @@ async fn a_hurt_zombie_calls_one_that_did_not_see_the_player() {
     instance.command("fill 0 63 8 0 65 8 air");
     let hidden = zombie(&instance, &mut ann, "0.5 63 8.5", "{IsBaby:0b}").await;
     let arms = |o: &Other| raises_arms(std::slice::from_ref(o), hidden);
-    others_nothing_for(&mut ann, 2_000, arms).await;
+    no_others_for(&mut ann, 2_000, arms).await;
 
     instance.command("summon zombie 1.5 63 0.5 {IsBaby:0b}");
     let seen = next(&mut ann, |s| !spawned(s, "zombie").is_empty()).await;
@@ -110,7 +110,7 @@ async fn a_zombie_burns_in_the_sun_and_not_in_water() {
     let seen = next(&mut ann, |s| !spawned(s, "zombie").is_empty()).await;
     let wet = spawned(&seen, "zombie")[0];
     let lit = |o: &Other| burns(std::slice::from_ref(o), dry);
-    others_nothing_for(&mut ann, 5_000, lit).await;
+    no_others_for(&mut ann, 5_000, lit).await;
 
     instance.command("time set noon");
     let mut seen = next(&mut ann, |s| {
@@ -118,7 +118,7 @@ async fn a_zombie_burns_in_the_sun_and_not_in_water() {
     })
     .await;
     let lit = |o: &Other| burns(std::slice::from_ref(o), wet);
-    seen.extend(others_nothing_for(&mut ann, 3_000, lit).await);
+    seen.extend(no_others_for(&mut ann, 3_000, lit).await);
     assert!(!burns(&seen, wet), "{seen:#?}");
     instance.shutdown().await;
 }
@@ -133,7 +133,7 @@ async fn a_helmet_keeps_the_sun_off() {
     // The sun is up once what was summoned after that is there.
     watch(&instance, &mut ann, |_: &[Other]| true).await;
     let lit = |o: &Other| burns(std::slice::from_ref(o), id);
-    others_nothing_for(&mut ann, 5_000, lit).await;
+    no_others_for(&mut ann, 5_000, lit).await;
     instance.shutdown().await;
 }
 
@@ -175,7 +175,7 @@ async fn a_door_stays_whole_while_mobs_may_not_grief() {
 
     // Longer than the walk to the door and the 12 seconds that it takes to break.
     let cracked = |o: &Other| matches!(o, Other::Cracked { .. });
-    others_nothing_for(&mut ann, 20_000, cracked).await;
+    no_others_for(&mut ann, 20_000, cracked).await;
 
     // It waited at the door all along: with the rule back on it comes through.
     instance.command("gamerule mob_griefing true");
@@ -238,6 +238,6 @@ async fn a_zombie_that_is_turned_off_goes_for_nobody() {
     let (instance, mut ann) = night("normal", off).await;
     let id = zombie(&instance, &mut ann, "2.5 63 0.5", "{IsBaby:0b}").await;
     let arms = |o: &Other| raises_arms(std::slice::from_ref(o), id);
-    others_nothing_for(&mut ann, 3_000, arms).await;
+    no_others_for(&mut ann, 3_000, arms).await;
     instance.shutdown().await;
 }

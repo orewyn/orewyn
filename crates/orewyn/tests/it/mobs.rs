@@ -27,7 +27,7 @@ use arena::{Arena, WALL, in_lava};
 use common::flat::{flat, registry};
 use common::movement::PATIENCE;
 use common::plugins;
-use common::worlds::{join, messages_until, others_nothing_for, others_until};
+use common::worlds::{join, messages_until, no_others_for, others_until};
 
 async fn start(biome: Option<u32>) -> (Instance, plugins::Dir) {
     let dir = plugins::package_of("orewyn_test_mobs");
@@ -84,7 +84,7 @@ async fn a_plugin_mob_walks_around_a_wall_to_a_player_and_keeps_out_of_lava() {
     );
     // It stays there, and keeps out of the lava.
     let lava = |o: &Other| matches!(o, Other::Moved { position: p, .. } if in_lava(p.0, p.2));
-    seen.extend(others_nothing_for(&mut bob, 2_000, lava).await);
+    seen.extend(no_others_for(&mut bob, 2_000, lava).await);
 
     let way = way(&seen);
     assert!(way.iter().all(|&(x, _, z)| !in_lava(x, z)), "{way:?}");
@@ -177,6 +177,6 @@ async fn a_plugin_mob_spawns_in_its_biome_within_its_cap_and_despawns() {
         watch(&mut ann, &mut mobs, 250).await;
     }
     let spawned = |o: &Other| matches!(o, Other::Spawned { .. });
-    others_nothing_for(&mut ann, 1_000, spawned).await;
+    no_others_for(&mut ann, 1_000, spawned).await;
     instance.shutdown().await;
 }

@@ -15,7 +15,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 use crate::common;
 use common::building::{joined, registry_id, rejoined, start, with_mobs, world};
 use common::mobs::removed;
-use common::worlds::others_nothing_for;
+use common::worlds::no_others_for;
 
 /// Longer than the cooldown of a sword and the invulnerability after a hit.
 const BETWEEN_SWINGS: Duration = Duration::from_millis(900);
@@ -175,7 +175,7 @@ async fn a_dead_goat_leaves_experience_and_no_items() {
     assert!(spawned(&seen, "item").is_empty(), "{seen:#?}");
     let item = registry_id("entity_type", "item");
     let dropped = |o: &Other| matches!(o, Other::Spawned { kind, .. } if *kind == item);
-    others_nothing_for(&mut ann, 2_000, dropped).await;
+    no_others_for(&mut ann, 2_000, dropped).await;
     instance.shutdown().await;
 }
 

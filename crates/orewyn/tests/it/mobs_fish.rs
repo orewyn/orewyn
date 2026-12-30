@@ -10,7 +10,7 @@ use crate::common;
 use common::building::{joined, registry_id, start};
 use common::mobs::removed;
 use common::mobs::{dropped, spawned as count};
-use common::worlds::others_nothing_for;
+use common::worlds::no_others_for;
 
 use crate::mobs_hurt::{config, next, spawned};
 
@@ -41,7 +41,7 @@ async fn a_cod_swims_about_and_stays_in_its_pool() {
     assert!(way.iter().any(left), "{way:?}");
     assert!(way.iter().all(inside), "{way:?}");
     let out = |o: &Other| !squid::way(std::slice::from_ref(o), cod).iter().all(inside);
-    others_nothing_for(&mut ann, 20_000, out).await;
+    no_others_for(&mut ann, 20_000, out).await;
     instance.shutdown().await;
 }
 
@@ -90,6 +90,6 @@ async fn a_cod_that_is_turned_off_does_not_swim() {
             |&(x, _, z): &(f64, f64, f64)| (x - 15.5).abs() < 0.01 && (z - 0.5).abs() < 0.01;
         !squid::way(std::slice::from_ref(o), cod).iter().all(still)
     };
-    others_nothing_for(&mut ann, 5_000, swims).await;
+    no_others_for(&mut ann, 5_000, swims).await;
     instance.shutdown().await;
 }

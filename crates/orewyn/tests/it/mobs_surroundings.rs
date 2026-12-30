@@ -12,7 +12,7 @@ use crate::mobs_hurt::{config, next, ranch, spawned, until};
 use crate::mobs_provider_looks::at;
 use common::building::{joined, registry_id, rejoined, start};
 use common::mobs::{byte, dropped};
-use common::worlds::others_nothing_for;
+use common::worlds::no_others_for;
 
 /// The shared flags of an entity, and the bit of the flames.
 const FLAGS: u8 = 0;
@@ -44,7 +44,7 @@ async fn a_cow_in_lava_burns_and_leaves_cooked_meat() {
     })
     .await;
     let raw = |o: &Other| looting::dropped(std::slice::from_ref(o), "beef") > 0;
-    seen.extend(others_nothing_for(&mut ann, 1_000, raw).await);
+    seen.extend(no_others_for(&mut ann, 1_000, raw).await);
     let flames = byte(&seen, cow, FLAGS).map(|flags| flags & ON_FIRE);
     assert_eq!(flames, Some(ON_FIRE), "{seen:#?}");
     let items = dropped(&seen);
@@ -77,7 +77,7 @@ async fn a_goat_is_not_hurt_by_a_fall_that_hurts_a_cow() {
     let (goat, cow) = (spawned(&seen, "goat")[0], spawned(&seen, "cow")[0]);
     seen.extend(next(&mut ann, |s| s.contains(&Other::Damaged(cow))).await);
     let hurt = |o: &Other| *o == Other::Damaged(goat);
-    seen.extend(others_nothing_for(&mut ann, 1_000, hurt).await);
+    seen.extend(no_others_for(&mut ann, 1_000, hurt).await);
     assert!(!seen.contains(&Other::Damaged(goat)), "{seen:#?}");
     instance.shutdown().await;
 }
@@ -159,7 +159,7 @@ async fn a_chicken_that_falls_far_is_not_hurt() {
     let landed = |s: &[Other]| at(s, chicken).is_some_and(|p| p.1 < 63.1);
     until(&mut ann, &mut seen, landed).await;
     let hurt = |o: &Other| *o == Other::Damaged(chicken);
-    seen.extend(others_nothing_for(&mut ann, 1_000, hurt).await);
+    seen.extend(no_others_for(&mut ann, 1_000, hurt).await);
     assert!(!seen.contains(&Other::Damaged(chicken)), "{seen:#?}");
     instance.shutdown().await;
 }

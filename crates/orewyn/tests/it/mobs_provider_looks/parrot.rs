@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use orewyn::tools::testclient::Other;
 
 use super::{at, started};
-use crate::common::worlds::others_nothing_for;
+use crate::common::worlds::no_others_for;
 use crate::mobs_hurt::{next, spawned};
 
 #[tokio::test]
@@ -29,7 +29,7 @@ async fn a_parrot_sinks_slowly_unhurt_and_flies_by_a_drive_and_along_a_path() {
         Other::Removed(ids) => ids.contains(&parrot),
         _ => false,
     };
-    seen.extend(others_nothing_for(&mut ann, 1_000, harm).await);
+    seen.extend(no_others_for(&mut ann, 1_000, harm).await);
     assert!(!seen.iter().any(harm), "{seen:#?}");
 
     // By its drive: up, then south.

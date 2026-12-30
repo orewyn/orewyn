@@ -6,7 +6,7 @@ use orewyn::tools::testclient::Other;
 use crate::common;
 use crate::mobs_hurt::{spawned, until};
 use common::building::{joined, start, with_mobs, world};
-use common::worlds::others_nothing_for;
+use common::worlds::no_others_for;
 
 mod cubs;
 
@@ -118,7 +118,7 @@ pub(crate) async fn have_a_baby(animal: &str, food: &str) {
         .await
         .unwrap();
     let fed = Other::Signalled(parents[0], HEARTS);
-    others_nothing_for(&mut ann, 2_000, |o| *o == fed).await;
+    no_others_for(&mut ann, 2_000, |o| *o == fed).await;
     instance.shutdown().await;
 }
 

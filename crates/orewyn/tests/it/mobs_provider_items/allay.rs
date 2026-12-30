@@ -12,7 +12,7 @@ use super::{MAIN_HAND, holds, window, worn};
 use crate::common::building::{dig, item};
 use crate::common::mobs::dropped;
 use crate::common::plugins;
-use crate::common::worlds::{entity_kind, join, others_nothing_for, others_until};
+use crate::common::worlds::{entity_kind, join, no_others_for, others_until};
 
 /// The metadata index of whether an allay dances.
 const DANCING: u8 = 16;
@@ -172,7 +172,7 @@ async fn an_allay_makes_another_and_then_rests() {
     let seen = until(&mut ann, |got| worn(got, allay, MAIN_HAND) == shard).await;
     assert_eq!(allays(&seen), [0; 0], "{seen:#?}");
     let third = |o: &Other| !allays(std::slice::from_ref(o)).is_empty();
-    others_nothing_for(&mut ann, 1_000, third).await;
+    no_others_for(&mut ann, 1_000, third).await;
     // Both shards are gone, so the stick goes into the hand.
     instance.command("give Ann stick");
     window(&mut ann, |s| holds(s, "stick", 1)).await;

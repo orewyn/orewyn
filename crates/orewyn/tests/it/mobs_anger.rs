@@ -10,7 +10,7 @@ use orewyn::tools::testclient::{Fought, Other, TestClient};
 
 use crate::common;
 use common::building::{joined, start};
-use common::worlds::others_nothing_for;
+use common::worlds::no_others_for;
 
 use crate::mobs_hurt::{config, next, spawned};
 use crate::mobs_taming::tamed;
@@ -127,7 +127,7 @@ async fn a_tamed_wolf_has_more_health_and_does_not_turn_on_its_owner() {
     }
     let death = Other::Signalled(wolf, 3);
     let turns = |o: &Other| *o == death || anger_end(std::slice::from_ref(o), wolf).is_some();
-    seen.extend(others_nothing_for(&mut ann, 3_000, turns).await);
+    seen.extend(no_others_for(&mut ann, 3_000, turns).await);
 
     assert!(!seen.contains(&death), "{seen:#?}");
     assert!(anger_end(&seen, wolf).is_none(), "{seen:#?}");

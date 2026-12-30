@@ -4,7 +4,7 @@
 use crate::common;
 
 use common::building::{joined, start, world};
-use common::worlds::{others_nothing_for, others_until};
+use common::worlds::{no_others_for, others_until};
 use orewyn::kernel::EntityOp;
 use orewyn::tools::testclient::{Other, TestClient};
 use orewyn_shared::world::physics::Drive;
@@ -46,7 +46,7 @@ async fn a_pig_falls_to_the_floor_and_walks_where_it_is_steered() {
     let mut seen = moves(&mut ann, |y, _| on_floor(y)).await;
     // It lands there, and falls no further.
     let sinks = |o: &Other| matches!(o, Other::Moved { position, .. } if !on_floor(position.1));
-    seen.extend(others_nothing_for(&mut ann, 500, sinks).await);
+    seen.extend(no_others_for(&mut ann, 500, sinks).await);
     let (x, y, _) = last_place(&seen).expect("the mob moved");
     assert!((x - 3.5).abs() < 0.01 && on_floor(y), "{x} {y}");
 

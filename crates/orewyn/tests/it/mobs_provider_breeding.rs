@@ -11,7 +11,7 @@ use crate::looting::dropped;
 use crate::mobs_hurt::spawned;
 use crate::statistics::Screen;
 use common::plugins;
-use common::worlds::{join, others_nothing_for, others_until};
+use common::worlds::{join, no_others_for, others_until};
 
 /// The index of the baby flag, and the entity event of the hearts.
 const BABY: u8 = 16;
@@ -82,7 +82,7 @@ async fn a_pair_with_no_baby_of_the_plugin_has_none() {
         let of = |kind| !spawned(std::slice::from_ref(o), kind).is_empty();
         ["horse", "cow", "mule"].into_iter().any(of)
     };
-    seen.extend(others_nothing_for(&mut ann, 3_000, born).await);
+    seen.extend(no_others_for(&mut ann, 3_000, born).await);
     for kind in ["horse", "cow"] {
         assert_eq!(spawned(&seen, kind).len(), 1, "{seen:#?}");
     }
@@ -129,7 +129,7 @@ async fn two_sniffers_of_a_plugin_drop_an_egg_and_have_no_baby() {
             || !spawned(one, "sniffer").is_empty()
             || parents.iter().any(|&parent| hearts(one, parent) > 0)
     };
-    seen.extend(others_nothing_for(&mut ann, 3_000, more).await);
+    seen.extend(no_others_for(&mut ann, 3_000, more).await);
 
     assert_eq!(dropped(&seen, "sniffer_egg"), 1, "{seen:#?}");
     assert_eq!(spawned(&seen, "sniffer").len(), 2, "{seen:#?}");

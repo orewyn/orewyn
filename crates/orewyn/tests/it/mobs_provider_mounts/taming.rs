@@ -12,7 +12,7 @@ use orewyn::tools::testclient::{Fought, Other, TestClient};
 use super::{appears, click, empty_hand, hold, refused, riders, seen_at, until_seen};
 use crate::common::building::registry_id;
 use crate::common::plugins::{self, Dir};
-use crate::common::worlds::{entity_kind, join, others_nothing_for, others_until};
+use crate::common::worlds::{entity_kind, join, no_others_for, others_until};
 use crate::mobs_anger::fight;
 
 /// The entity events of a rider who is thrown off a wild mount, and of a mount that is tamed.
@@ -131,7 +131,7 @@ async fn a_wild_donkey_throws_its_rider_until_tamed_and_stays_theirs_after_a_res
     hold(&mut ann, "saddle").await;
     click(&mut ann, donkey).await;
     let saddled = |o: &Other| matches!(o, Other::Equipped { .. });
-    others_nothing_for(&mut ann, 500, saddled).await;
+    no_others_for(&mut ann, 500, saddled).await;
 
     empty_hand(&mut ann).await;
     click(&mut ann, donkey).await;

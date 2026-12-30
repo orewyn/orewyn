@@ -9,7 +9,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common::clock::{InGame, hurry};
 use crate::common::mobs::herd_world;
-use crate::common::worlds::{entity_kind, others_nothing_for, others_until};
+use crate::common::worlds::{entity_kind, no_others_for, others_until};
 use crate::mobs_taming;
 
 /// The metadata index of the health of a mob, and the entity event of the hearts of love.
@@ -96,7 +96,7 @@ async fn beef_heals_a_hurt_tamed_wolf_and_then_has_it_fall_in_love() {
     hit(&instance, &mut ann, wolf, |h| h < 10.0).await;
     offer(&instance, &mut ann, wolf).await;
     let healed = |o: &Other| healths(std::slice::from_ref(o), wolf).next().is_some();
-    others_nothing_for(&mut ann, 1_000, healed).await;
+    no_others_for(&mut ann, 1_000, healed).await;
     instance.shutdown().await;
 }
 
@@ -121,6 +121,6 @@ async fn a_wild_wolf_whose_food_is_for_tamed_ones_takes_none() {
         *o == Other::Signalled(wolf, LOVE)
             || healths(std::slice::from_ref(o), wolf).next().is_some()
     };
-    others_nothing_for(&mut ann, 1_000, took).await;
+    no_others_for(&mut ann, 1_000, took).await;
     instance.shutdown().await;
 }

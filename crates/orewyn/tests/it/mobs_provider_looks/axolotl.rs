@@ -15,7 +15,7 @@ use crate::common;
 use crate::mobs_hurt::{next, spawned};
 use common::building::{inventory, item, state};
 use common::plugins;
-use common::worlds::{join, others_nothing_for, others_until};
+use common::worlds::{join, no_others_for, others_until};
 
 /// The indices of the variant of an axolotl and of whether it plays dead.
 const VARIANT: u8 = 18;
@@ -107,7 +107,7 @@ async fn an_axolotl_swims_and_walks_and_lives_in_water_and_out_of_it() {
         Other::Removed(ids) => ids.contains(&walker) || ids.contains(&swimmer),
         _ => false,
     };
-    others_nothing_for(&mut ann, 22_000, harmed).await;
+    no_others_for(&mut ann, 22_000, harmed).await;
 
     instance.command("give Ann compass");
     let gone_south = |got: &[Other]| {

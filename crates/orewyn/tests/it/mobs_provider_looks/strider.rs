@@ -4,7 +4,7 @@ use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::Other;
 
 use super::{at, started, value};
-use crate::common::worlds::others_nothing_for;
+use crate::common::worlds::no_others_for;
 use crate::mobs_hurt::{next, spawned};
 
 /// Whether the strider shows that it is cold.
@@ -41,7 +41,7 @@ async fn a_strider_walks_over_lava_and_land_shows_cold_and_only_water_hurts_it()
     let back = |p: (f64, f64, f64)| p.2 < 6.0 && (p.1 - 62.5).abs() < 0.01;
     seen.extend(next(&mut ann, |s| at(s, strider).is_some_and(back)).await);
     let harm = |o: &Other| harmed(std::slice::from_ref(o), strider);
-    seen.extend(others_nothing_for(&mut ann, 2_000, harm).await);
+    seen.extend(no_others_for(&mut ann, 2_000, harm).await);
     assert!(!harmed(&seen, strider), "{seen:#?}");
     let burning = matches!(
         value(&seen, strider, 0),

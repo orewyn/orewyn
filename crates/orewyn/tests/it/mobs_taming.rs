@@ -16,7 +16,7 @@ use crate::mobs_anger::fight;
 use crate::mobs_hurt::until;
 use common::building::{joined, registry_id, rejoined, start, with_mobs, world};
 use common::mobs::byte;
-use common::worlds::{self, none_in, others_nothing_for};
+use common::worlds::{self, no_others_for, none_in};
 
 /// The entity event of a try that tamed.
 const HEARTS: i8 = 7;
@@ -133,7 +133,7 @@ async fn a_tamed_wolf_sits_until_told_and_then_follows_its_owner() {
     // It sits, so it stays where it is when she walks off.
     instance.command("tp Ann 30.5 63 0.5");
     let left = |o: &Other| x_of(std::slice::from_ref(o), wolf).is_some_and(|x| x >= 10.0);
-    others_nothing_for(&mut ann, 3_000, left).await;
+    no_others_for(&mut ann, 3_000, left).await;
 
     instance.command("tp Ann @e[type=wolf,limit=1]");
     ann.others_in(Duration::from_millis(500)).await.unwrap();
@@ -167,7 +167,7 @@ async fn a_wolf_takes_orders_from_its_owner_only() {
     .await;
     click(&mut bob, wolf).await;
     let stood = |o: &Other| flags(std::slice::from_ref(o), wolf).is_some_and(|f| f & SITS == 0);
-    others_nothing_for(&mut ann, 2_000, stood).await;
+    no_others_for(&mut ann, 2_000, stood).await;
     instance.shutdown().await;
 }
 

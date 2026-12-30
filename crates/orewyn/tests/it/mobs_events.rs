@@ -14,7 +14,7 @@ use crate::mobs_hurt::{config, next, spawned};
 use crate::potions::mobs::particles;
 use common::building::{joined, start_plugins};
 use common::mobs::{finds_the_diamond, logged, removed};
-use common::worlds::{others_nothing_for, until};
+use common::worlds::{no_others_for, until};
 use common::{logs, plugins};
 
 /// The metadata index of the health of a living entity.
@@ -76,7 +76,7 @@ async fn a_plugin_lowers_and_cancels_blows_on_animals() {
     let seen = hit(&instance, &mut ann, "pig", pig, heard).await;
     assert!(logs::has_line(&["hit pig"]));
     assert!(!seen.contains(&Other::Damaged(pig)), "{seen:?}");
-    others_nothing_for(&mut ann, 1_000, |o| *o == Other::Damaged(pig)).await;
+    no_others_for(&mut ann, 1_000, |o| *o == Other::Damaged(pig)).await;
 }
 
 #[tokio::test]
@@ -193,7 +193,7 @@ async fn a_cancelled_arrow_gives_an_animal_no_effects() {
     assert!(logs::has_line(&["hit pig minecraft:arrow"]));
     assert_eq!(particles(&pig.1, pig.0), None, "{:?}", pig.1);
     let any = |o: &Other| particles(std::slice::from_ref(o), pig.0).is_some();
-    others_nothing_for(&mut ann, 1_000, any).await;
+    no_others_for(&mut ann, 1_000, any).await;
     instance.shutdown().await;
 }
 

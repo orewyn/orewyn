@@ -14,7 +14,7 @@ use crate::mobs_hurt::{next, spawned};
 use crate::mobs_provider_looks::at;
 use common::building::{joined, state};
 use common::plugins;
-use common::worlds::others_nothing_for;
+use common::worlds::no_others_for;
 
 /// The metadata index of the pose.
 const POSE: u8 = 6;
@@ -74,7 +74,7 @@ async fn a_drowned_swims_and_walks_on_land_and_on_the_floor_of_water() {
     let swimmer = spawned(&seen, "drowned")[1];
     // Longer than a land mob lasts under water.
     let harmed = |o: &Other| matches!(o, Other::Damaged(id) if *id == walker || *id == swimmer);
-    let quiet = others_nothing_for(&mut ann, 22_000, harmed).await;
+    let quiet = no_others_for(&mut ann, 22_000, harmed).await;
 
     instance.command("give Ann compass");
     let gone_south = |got: &[Other]| {

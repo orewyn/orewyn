@@ -95,7 +95,7 @@ pub async fn nothing_for(client: &mut TestClient, ms: u64, wrong: impl Fn(&Seen)
 }
 
 /// [`none_in`] for what the client sees of others.
-pub async fn others_nothing_for(
+pub async fn no_others_for(
     client: &mut TestClient,
     ms: u64,
     wrong: impl Fn(&Other) -> bool,

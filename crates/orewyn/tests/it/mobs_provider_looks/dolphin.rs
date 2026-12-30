@@ -13,7 +13,7 @@ use super::at;
 use super::axolotl::{pool, started};
 use crate::common::building::state;
 use crate::common::clock::InGame;
-use crate::common::worlds::{others_nothing_for, others_until};
+use crate::common::worlds::{no_others_for, others_until};
 use crate::mobs_hurt::{next, spawned};
 use crate::saved_entities::{DIMENSION, version, write};
 
@@ -40,7 +40,7 @@ async fn a_dolphin_holds_its_breath_swims_and_leaps() {
         Other::Removed(ids) => ids.contains(&dry) || ids.contains(&swimmer),
         _ => false,
     };
-    let quiet = others_nothing_for(&mut ann, 22_000, harmed).await;
+    let quiet = no_others_for(&mut ann, 22_000, harmed).await;
     // Nor does the one on land flop about.
     let flopped = at(&quiet, dry).is_some_and(|p| p.1 > 63.1);
     assert!(!flopped, "{quiet:#?}");

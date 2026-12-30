@@ -4,7 +4,7 @@ use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::Other;
 
 use super::{started, value};
-use crate::common::worlds::{others_nothing_for, others_until};
+use crate::common::worlds::{no_others_for, others_until};
 use crate::mobs_hurt::{next, spawned};
 
 const TYPES: [&str; 12] = [
@@ -46,7 +46,7 @@ async fn the_fire_immune_types_of_vanilla_do_not_burn_in_lava() {
         Other::Removed(ids) => ids.iter().any(|id| immune.contains(id)),
         _ => false,
     };
-    seen.extend(others_nothing_for(&mut ann, 3_000, harm).await);
+    seen.extend(no_others_for(&mut ann, 3_000, harm).await);
     let harmed: Vec<_> = TYPES
         .into_iter()
         .filter(|kind| {

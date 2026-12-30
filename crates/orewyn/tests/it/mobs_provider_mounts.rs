@@ -14,7 +14,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common::building::{HOTBAR, item, joined};
 use crate::common::plugins;
-use crate::common::worlds::{entity_kind, join, others_nothing_for, others_until};
+use crate::common::worlds::{entity_kind, join, no_others_for, others_until};
 
 /// Where the mounts are spawned: far enough that no player pushes them.
 const START: (f64, f64, f64) = (3.5, 63.0, 0.5);
@@ -140,7 +140,7 @@ async fn a_saddled_horse_carries_two_keeps_its_speed_and_bucks() {
     empty_hand(&mut ann).await;
     click(&mut ann, horse).await;
     let ridden = |o: &Other| matches!(o, Other::Passengers { riders, .. } if !riders.is_empty());
-    others_nothing_for(&mut ann, 500, ridden).await;
+    no_others_for(&mut ann, 500, ridden).await;
     saddle_and_mount(&mut ann, horse, "saddle").await;
     click(&mut bob, horse).await;
     riders(&mut bob, horse, 2).await;
@@ -179,7 +179,7 @@ async fn a_strider_goes_where_its_rider_holds_the_fungus_also_over_lava() {
         let to = moved(std::slice::from_ref(o), strider);
         to.is_some_and(|at| (at.0 - over.0).abs() <= 0.5)
     };
-    others_nothing_for(&mut bob, 500, went).await;
+    no_others_for(&mut bob, 500, went).await;
 
     hold(&mut ann, "warped_fungus_on_a_stick").await;
     ann.move_vehicle(over, -90.0).await.unwrap();

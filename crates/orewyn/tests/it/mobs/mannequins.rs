@@ -10,7 +10,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 use crate::common::building::{joined, start, world};
 use crate::common::clock::InGame;
 use crate::common::mobs::removed;
-use crate::common::worlds::{join, others_nothing_for, watch};
+use crate::common::worlds::{join, no_others_for, watch};
 use crate::mobs_hurt::{next, spawned, until};
 
 /// The metadata indices of a mannequin of vanilla 26.4.1.
@@ -173,7 +173,7 @@ async fn a_sword_hurts_it_pushes_it_and_kills_it_with_nothing_left() {
         let o = std::slice::from_ref(o);
         !spawned(o, "item").is_empty() || !spawned(o, "experience_orb").is_empty()
     };
-    all.extend(others_nothing_for(&mut ann, 500, left).await);
+    all.extend(no_others_for(&mut ann, 500, left).await);
     assert!(removed(&all, id), "{all:#?}");
     for kind in ["item", "experience_orb"] {
         assert!(spawned(&all, kind).is_empty(), "{all:#?}");
@@ -189,7 +189,7 @@ async fn an_immovable_one_is_hurt_and_stays_where_it_is() {
     let (id, _) = summon(&instance, &mut ann, "{immovable:1b}").await;
     let mut seen = hit(&mut ann, id, |s| health(s, id) == Some(14.0)).await;
     let pushed = |o: &Other| moved(std::slice::from_ref(o), id);
-    seen.extend(others_nothing_for(&mut ann, 600, pushed).await);
+    seen.extend(no_others_for(&mut ann, 600, pushed).await);
     assert_eq!(health(&seen, id), Some(14.0), "{seen:#?}");
     assert!(!moved(&seen, id), "{seen:#?}");
     instance.shutdown().await;

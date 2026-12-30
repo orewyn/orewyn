@@ -9,7 +9,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
 use common::building::{joined, start};
-use common::worlds::others_nothing_for;
+use common::worlds::no_others_for;
 
 use crate::mobs_hurt::{config, next, spawned};
 
@@ -69,7 +69,7 @@ async fn a_rolled_up_armadillo_takes_less_damage() {
         seen.extend(next(&mut ann, |s| s.contains(&Other::Damaged(armadillo))).await);
     }
     let death = Other::Signalled(armadillo, 3);
-    seen.extend(others_nothing_for(&mut ann, 2_000, |o| *o == death).await);
+    seen.extend(no_others_for(&mut ann, 2_000, |o| *o == death).await);
 
     assert!(!seen.contains(&death), "{seen:#?}");
     instance.shutdown().await;
