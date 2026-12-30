@@ -40,6 +40,7 @@ impl TestClient {
                 let line = render::disguised(&self.chat.chat_types, m);
                 self.chat.note(ChatKind::Disguised, line, None);
             }
+            Clientbound::DeleteChat(m) => self.chat.delete(&m.signature)?,
             Clientbound::PlayerChat(m) => {
                 if let Some(signature) = self.chat.verify(m)?
                     && self.chat.tracker.add(&signature) > ACKNOWLEDGE_AFTER
@@ -151,7 +152,24 @@ impl ChatState {
         session.last = Some(own);
         self.cache.push(&last_seen, &signature.bytes);
         self.note(ChatKind::Signed, shown, Some(m.sender));
+        if let Some(line) = self.received.last() {
+            self.lines.push((signature.bytes, line.clone()));
+        }
         Ok(Some(signature.bytes))
+    }
+
+    /// Removes a line, as the vanilla client does: its acknowledgement is no
+    /// longer owed.
+    fn delete(&mut self, packed: &PackedSignature) -> Result<(), ClientError> {
+        let signature = self.unpack(std::slice::from_ref(packed))?;
+        for signature in &signature {
+            self.tracker.ignore_pending(signature);
+            let shown = self.lines.iter().find(|(s, _)| s == signature);
+            if let Some((_, line)) = shown.cloned() {
+                self.note(ChatKind::Deleted, line.line, line.sender);
+            }
+        }
+        Ok(())
     }
 
     /// The signatures of a body, with those named by their slot.

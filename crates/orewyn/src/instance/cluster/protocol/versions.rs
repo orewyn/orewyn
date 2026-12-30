@@ -4,7 +4,8 @@ use crate::model::PlayerCommand;
 use crate::net::link::Version;
 
 /// The version of the messages of this release. 22 added [`PlayerCommand::PostEffects`], 23
-/// [`ChatLine::command`](crate::model::ChatLine::command).
+/// [`ChatLine::command`](crate::model::ChatLine::command) and
+/// [`PlayerCommand::DeleteChat`].
 pub const VERSION: Version = Version(23);
 
 /// The oldest version of the link messages that this release still speaks. It is
@@ -90,6 +91,7 @@ pub(crate) fn has_command(version: Version, command: &PlayerCommand) -> bool {
         PlayerCommand::Outline(..) => OUTLINES,
         PlayerCommand::OpenBook(_) => BOOKS,
         PlayerCommand::ReadBook(_) => HELD_BOOKS,
+        PlayerCommand::DeleteChat(_) => COMMAND_CHAT,
         PlayerCommand::PostEffects(_) => POST_EFFECTS,
         PlayerCommand::OpenMenu(menu) if menu.screen.is_some() => MENU_SCREENS,
         PlayerCommand::Message(text) if text.has_plugin_click() => MESSAGE_CLICKS,

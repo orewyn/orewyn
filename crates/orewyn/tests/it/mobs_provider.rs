@@ -14,7 +14,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
 use common::plugins;
-use common::worlds::{entity_kind, join, others_until};
+use common::worlds::{entity_kind, join, no_others_for, others_until};
 
 const WORLD: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\n\
     game-mode = \"creative\"\ngenerator = \"test:flat\"\nphysics = \"vanilla:physics\"\n\
@@ -108,7 +108,8 @@ async fn only_the_mobs_that_the_plugin_lists_spawn_by_themselves() {
     };
     let mut got = others_until(&mut ann, |got| got.iter().any(|o| spawned(o) == Some(husk))).await;
     // Vanilla's lists of the plains would bring zombies, skeletons and others now.
-    got.extend(ann.others_in(Duration::from_secs(5)).await.unwrap());
+    let other = |o: &Other| spawned(o).is_some_and(|kind| kind != husk);
+    got.extend(no_others_for(&mut ann, 5_000, other).await);
     let kinds: BTreeSet<i32> = got.iter().filter_map(spawned).collect();
     assert_eq!(kinds, BTreeSet::from([husk]));
 }
@@ -128,8 +129,12 @@ async fn a_listed_mob_of_no_type_keeps_its_share_and_spawns_nothing() {
         instance.command("gamerule advance_time false");
         instance.command("time set midnight");
         let husk = entity_kind("husk");
-        let got = ann.others_in(Duration::from_secs(8)).await.unwrap();
         let husks = |o: &Other| matches!(o, Other::Spawned { kind, .. } if *kind == husk);
+        let got = if appear {
+            others_until(&mut ann, |got| got.iter().any(husks)).await
+        } else {
+            no_others_for(&mut ann, 8_000, husks).await
+        };
         assert_eq!(got.iter().any(husks), appear, "{biome}");
         drop(ann);
         instance.shutdown().await;

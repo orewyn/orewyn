@@ -184,7 +184,7 @@ fn stored(
         "host:scoreboard/write" => host_scoreboard::write(worlds, by, function, args),
         "host:maps/write" => host_maps::call(worlds, by, function, args),
         "host:tests/run" => crate::plugin::host::host_tests::call(worlds, by, function, args),
-        _ => Err(bad(function)),
+        _ => crate::plugin::host::host_players::moderate(worlds, by, contract, function, args),
     }
 }
 

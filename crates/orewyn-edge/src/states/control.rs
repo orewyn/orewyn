@@ -127,8 +127,7 @@ impl Control {
         self.tell_operator_level(io).await
     }
 
-    /// A setback, or a dead player brought back. Moves from before it do not count until the
-    /// client confirms the new position.
+    /// A setback or a revival: moves from before it count only once the client confirms.
     async fn put(
         &mut self,
         io: &mut Io<marker::Play>,
@@ -170,8 +169,9 @@ impl Control {
                 self.put(io, ctx, player, c).await
             }
             PlayerCommand::TickEnd(tick) => world::ping(io, crate::model::tick_mark(tick)).await,
-            PlayerCommand::Message(t) => self.message_clicks.send(io, t, ctx.clock.now()).await,
-            PlayerCommand::Chat(line) => relay::deliver(io, ctx, self, *line).await,
+            c @ (PlayerCommand::Message(_)
+            | PlayerCommand::Chat(_)
+            | PlayerCommand::DeleteChat(_)) => relay::deliver(io, ctx, self, c).await,
             c @ (PlayerCommand::Time(_)
             | PlayerCommand::Border(_)
             | PlayerCommand::Weather(_)
