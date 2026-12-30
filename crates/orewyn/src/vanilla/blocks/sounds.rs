@@ -53,7 +53,7 @@ fn number(v: &Value) -> f32 {
 }
 
 /// A state's row: `[hardness, tool, lava, sound, volume, pitch]`.
-fn place(row: &Value) -> Option<Sound> {
+pub(super) fn place(row: &Value) -> Option<Sound> {
     Some(sound(
         id(&row[3])?,
         f32::midpoint(number(&row[4]), 1.0),
@@ -74,18 +74,24 @@ impl Sounds {
         })
     }
 
-    pub fn new(doc: &Value) -> Option<Self> {
-        let toggles = doc["toggles"].as_object()?.iter();
-        let used = doc["use"].as_object()?.iter();
-        Some(Self {
-            place: doc["states"].as_array()?.iter().map(place).collect(),
+    /// `place` has one entry for each state; `toggles` and `used` are the report's
+    /// `toggles` and `use`.
+    pub fn new(
+        place: Vec<Option<Sound>>,
+        toggles: &BTreeMap<String, Value>,
+        used: &BTreeMap<String, Value>,
+    ) -> Self {
+        Self {
+            place,
             toggles: toggles
+                .iter()
                 .filter_map(|(n, v)| Some((n.clone(), [id(&v[0])?, id(&v[1])?, id(&v[2])?])))
                 .collect(),
             used: used
+                .iter()
                 .filter_map(|(n, v)| Some((n.clone(), id(v)?)))
                 .collect(),
-        })
+        }
     }
 
     pub fn place(&self, state: State, states: &StateRegistry) -> Option<Sound> {

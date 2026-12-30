@@ -15,9 +15,12 @@ pub enum Refused {
     /// The file cannot be read, or is over the size limit.
     #[error(transparent)]
     Io(#[from] io::Error),
-    /// The file does not start as a prepared file does.
+    /// The file does not start as a prepared file does, or claims too many sections.
     #[error("it is not a prepared data file")]
     Foreign,
+    /// The name of a section is not text.
+    #[error("the name of a section of it is not text")]
+    Name(#[from] std::str::Utf8Error),
     /// Another version of the game.
     #[error("it is of another version of the game")]
     Version,
@@ -107,7 +110,7 @@ pub fn parse(bytes: Vec<u8>, identity: &Identity<'_>) -> Result<Prepared, Refuse
     }
     let mut claimed = Vec::new();
     for _ in 0..count {
-        let name = std::str::from_utf8(text(&mut rest)?).map_err(|_| Refused::Foreign)?;
+        let name = std::str::from_utf8(text(&mut rest)?)?;
         let length = u64::from_le_bytes(array(&mut rest)?);
         claimed.push((name.to_owned(), length, array::<32>(&mut rest)?));
     }
@@ -135,7 +138,9 @@ fn take<'a>(rest: &mut &'a [u8], length: usize) -> Result<&'a [u8], Refused> {
 }
 
 fn array<const N: usize>(rest: &mut &[u8]) -> Result<[u8; N], Refused> {
-    take(rest, N)?.try_into().map_err(|_| Refused::Cut)
+    let (taken, left) = rest.split_first_chunk::<N>().ok_or(Refused::Cut)?;
+    *rest = left;
+    Ok(*taken)
 }
 
 fn text<'a>(rest: &mut &'a [u8]) -> Result<&'a [u8], Refused> {

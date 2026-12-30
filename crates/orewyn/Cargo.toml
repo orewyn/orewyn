@@ -22,6 +22,7 @@ java = ["net", "dep:orewyn-edge", "dep:orewyn-protocol"]
 # The running instance: the kernel, the plugin host and the cluster link.
 instance = [
     "net",
+    "dep:orewyn-host",
     "dep:orewyn-kernel",
     "dep:arc-swap",
     "dep:async-trait",
@@ -39,7 +40,6 @@ instance = [
     "dep:postcard",
     "dep:orewyn-prepared",
     "dep:prometheus",
-    "dep:rayon",
     "dep:rcgen",
     "dep:reqwest",
     "dep:rustls",
@@ -53,7 +53,6 @@ instance = [
     "dep:tokio-util",
     "dep:tracing-opentelemetry",
     "dep:tracing-subscriber",
-    "dep:wasmtime",
     "orewyn-behaviour/instance",
     "orewyn-contracts/instance",
     "orewyn-model/instance",
@@ -86,6 +85,7 @@ orewyn-config = { path = "../orewyn-config" }
 orewyn-contracts = { path = "../orewyn-contracts" }
 orewyn-database = { path = "../orewyn-database", optional = true }
 orewyn-edge = { path = "../orewyn-edge", optional = true }
+orewyn-host = { path = "../orewyn-host", optional = true }
 orewyn-kernel = { path = "../orewyn-kernel", optional = true }
 orewyn-linear = { path = "../orewyn-linear" }
 orewyn-model = { path = "../orewyn-model" }
@@ -116,7 +116,6 @@ opentelemetry-prometheus = { workspace = true, optional = true }
 opentelemetry_sdk = { workspace = true, features = ["internal-logs", "logs", "metrics", "trace"], optional = true }
 prometheus = { workspace = true, optional = true }
 proptest = { workspace = true, optional = true }
-rayon = { workspace = true, optional = true }
 rustix = { workspace = true, features = ["fs", "param", "process"] }
 rmp-serde = { workspace = true }
 semver = { workspace = true, features = ["serde"] }
@@ -162,7 +161,6 @@ tokio-util = { workspace = true, features = ["rt"], optional = true }
 tracing-opentelemetry = { workspace = true, optional = true }
 tracing-subscriber = { workspace = true, optional = true }
 ureq = { workspace = true, optional = true }
-wasmtime = { workspace = true, features = ["runtime", "cranelift", "component-model", "pooling-allocator", "std", "cache", "parallel-compilation"], optional = true }
 
 [build-dependencies]
 sha2 = { workspace = true }
@@ -190,7 +188,7 @@ serde_json = { workspace = true, features = ["float_roundtrip", "std"] }
 stats_alloc = { workspace = true }
 tempfile = { workspace = true }
 # Components written as text, to import what no generated binding would.
-wasmtime = { workspace = true, features = ["wat"] }
+wasmtime = { workspace = true, features = ["runtime", "cranelift", "component-model", "std", "wat"] }
 # The same text as bytes, for a package file of a hostile plugin.
 wat = { workspace = true }
 

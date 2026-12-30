@@ -36,7 +36,7 @@ fn encode(identity: &Identity<'_>, sections: &[(&str, &[u8])]) -> io::Result<Vec
     let too_large = || io::Error::new(io::ErrorKind::InvalidInput, "over the limits of the file");
     let mut out = MAGIC.to_vec();
     let text = |out: &mut Vec<u8>, text: &str| {
-        let length = u16::try_from(text.len()).map_err(|_| too_large())?;
+        let length = u16::try_from(text.len()).map_err(io::Error::other)?;
         out.extend_from_slice(&length.to_le_bytes());
         out.extend_from_slice(text.as_bytes());
         io::Result::Ok(())
@@ -44,7 +44,7 @@ fn encode(identity: &Identity<'_>, sections: &[(&str, &[u8])]) -> io::Result<Vec
     for part in [identity.version, identity.extraction, identity.code] {
         text(&mut out, part)?;
     }
-    let count = u16::try_from(sections.len()).map_err(|_| too_large())?;
+    let count = u16::try_from(sections.len()).map_err(io::Error::other)?;
     if count > MAX_SECTIONS {
         return Err(too_large());
     }

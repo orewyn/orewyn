@@ -1,5 +1,4 @@
-#![allow(clippy::unwrap_used, reason = "test setup fails loudly")]
-
+use std::io;
 use std::path::Path;
 
 use orewyn_prepared::{Identity, Refused, parse, read, write};
@@ -11,16 +10,16 @@ const OURS: Identity<'_> = Identity {
     code: "code",
 };
 
-fn written(path: &Path) -> Vec<u8> {
-    write(path, &OURS, &[("a", b"first"), ("b", b"second")]).unwrap();
-    std::fs::read(path).unwrap()
+fn written(path: &Path) -> io::Result<Vec<u8>> {
+    write(path, &OURS, &[("a", b"first"), ("b", b"second")])?;
+    std::fs::read(path)
 }
 
 #[test]
 fn what_is_written_is_read() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("prepared.bin");
-    written(&path);
+    written(&path).unwrap();
     let file = read(&path, &OURS).unwrap();
     assert_eq!(file.names().collect::<Vec<_>>(), ["a", "b"]);
     assert_eq!(file.section("b").unwrap(), Some(&b"second"[..]));
@@ -32,7 +31,7 @@ fn what_is_written_is_read() {
 #[test]
 fn a_foreign_file_is_refused() {
     let dir = tempfile::tempdir().unwrap();
-    let bytes = written(&dir.path().join("prepared.bin"));
+    let bytes = written(&dir.path().join("prepared.bin")).unwrap();
     let other = |identity| parse(bytes.clone(), &identity).unwrap_err();
     let version = Identity {
         version: "1.0",
@@ -58,7 +57,7 @@ fn a_missing_cut_or_altered_file_is_refused() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("prepared.bin");
     assert!(matches!(read(&path, &OURS), Err(Refused::Io(_))));
-    let bytes = written(&path);
+    let bytes = written(&path).unwrap();
     for length in 0..bytes.len() {
         assert!(parse(bytes[..length].to_vec(), &OURS).is_err(), "{length}");
     }
@@ -89,7 +88,7 @@ proptest! {
         let _ = parse(bytes.clone(), &OURS);
         // A whole file with one bit changed, and with any bytes after its header.
         let dir = tempfile::tempdir().unwrap();
-        let mut altered = written(&dir.path().join("prepared.bin"));
+        let mut altered = written(&dir.path().join("prepared.bin")).unwrap();
         let at = at.index(altered.len());
         altered[at] ^= 1 << bit;
         let mut behind = altered[..at].to_vec();

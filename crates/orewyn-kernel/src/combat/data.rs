@@ -53,20 +53,25 @@ impl CombatData {
             path: version_dir.to_owned(),
             source,
         })?;
-        Self::load_with(version_dir, &content.tags)
+        Self::load_with(version_dir, &content)
     }
 
-    /// Like [`load`](Self::load), with the tags of `tags`.
+    /// Like [`load`](Self::load), with the tags of `content` and the enchantments and
+    /// damage types that it adds.
     ///
     /// # Errors
     ///
     /// As [`load`](Self::load).
-    pub fn load_with(version_dir: &Path, tags: &orewyn_datapack::Tags) -> Result<Self, DataError> {
+    pub fn load_with(
+        version_dir: &Path,
+        content: &orewyn_datapack::Content,
+    ) -> Result<Self, DataError> {
         crate::extraction::check(version_dir)?;
         let root = version_dir.join("data/minecraft");
+        let added = &content.added_enchantments;
         Ok(Self {
-            types: load_types(&root, tags)?,
-            enchantments: EnchantmentValues::load(&root.join("enchantment"))?,
+            types: load_types(&root, content)?,
+            enchantments: EnchantmentValues::load(&root.join("enchantment"), added)?,
         })
     }
 
@@ -109,7 +114,8 @@ pub(super) fn content(path: &Path, what: impl Into<String>) -> DataError {
     }
 }
 
-fn load_types(root: &Path, tags: &orewyn_datapack::Tags) -> Result<Vec<DamageType>, DataError> {
+/// Vanilla's types and the added ones, in the order of their names.
+fn load_types(root: &Path, added: &orewyn_datapack::Content) -> Result<Vec<DamageType>, DataError> {
     let dir = root.join("damage_type");
     let failed = |source| DataError::Read {
         path: dir.clone(),
@@ -124,10 +130,17 @@ fn load_types(root: &Path, tags: &orewyn_datapack::Tags) -> Result<Vec<DamageTyp
     }
     let mut types = names
         .into_iter()
-        .map(|name| load_type(&dir.join(format!("{name}.json")), name))
+        .map(|name| {
+            let path = dir.join(format!("{name}.json"));
+            parse_type(&path, &read_json(&path)?, name)
+        })
         .collect::<Result<Vec<_>, _>>()?;
+    for (id, file) in &added.added_damage_types {
+        types.push(parse_type(Path::new(id), file, id.clone())?);
+    }
+    types.sort_by(|a, b| a.name.cmp(&b.name));
     for &(tag, file) in DamageTag::ALL {
-        let members = tags.members("damage_type", file);
+        let members = added.tags.members("damage_type", file);
         let members = members.ok_or_else(|| content(&dir, format!("there is no tag {file}")))?;
         let members: BTreeSet<&str> = members
             .iter()
@@ -143,8 +156,7 @@ fn load_types(root: &Path, tags: &orewyn_datapack::Tags) -> Result<Vec<DamageTyp
     Ok(types)
 }
 
-fn load_type(path: &Path, name: String) -> Result<DamageType, DataError> {
-    let json = read_json(path)?;
+fn parse_type(path: &Path, json: &Value, name: String) -> Result<DamageType, DataError> {
     #[expect(
         clippy::cast_possible_truncation,
         reason = "vanilla reads it as a float"

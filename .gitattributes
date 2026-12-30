@@ -3,3 +3,4 @@
 *.png binary
 docs/reference/** linguist-generated=true
 *.polar binary
+crates/orewyn-net/tests/vectors/nist-cfb8/* -text

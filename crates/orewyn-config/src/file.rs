@@ -37,6 +37,8 @@ pub struct ConfigFile {
     pub max_players: u32,
     /// Check players with the Mojang session server.
     pub online_mode: bool,
+    /// Refuse a player who joined Mojang from another address.
+    pub prevent_proxy_connections: bool,
     /// Compress packets of at least this many bytes; -1 turns compression off.
     pub compression_threshold: i32,
     /// Accept clients that arrive by a transfer from another server.
@@ -176,6 +178,7 @@ impl Default for ConfigFile {
             favicon: String::new(),
             max_players: 20,
             online_mode: true,
+            prevent_proxy_connections: false,
             compression_threshold: 256,
             allow_transfers: false,
             max_connections: 1024,

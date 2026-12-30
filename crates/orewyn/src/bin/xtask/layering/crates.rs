@@ -20,8 +20,32 @@ pub fn errors(root: &Path) -> Result<Vec<String>> {
         let text = fs::read_to_string(&file).with_context(|| file.display().to_string())?;
         errors.extend(manifest_errors(name, &toml::from_str(&text)?));
     }
-    errors.extend(direction_errors(&workspace::members(root)?));
+    let members = workspace::members(root)?;
+    for member in &members {
+        let file = root.join(&member.dir).join("Cargo.toml");
+        let text = fs::read_to_string(&file).with_context(|| file.display().to_string())?;
+        errors.extend(wasmtime_errors(&member.name, &toml::from_str(&text)?));
+    }
+    errors.extend(direction_errors(&members));
     Ok(errors)
+}
+
+/// The one crate that runs Wasmtime
+/// ([ADR-0023](../../../docs/adr/ADR-0023-wasmtime-version.md)).
+const WASMTIME_CRATE: &str = "orewyn-host";
+
+/// Errors for another crate that builds Wasmtime into what it ships. Its tests may.
+fn wasmtime_errors(name: &str, manifest: &Table) -> Option<String> {
+    let names = |table: &str| {
+        let dependencies = manifest.get(table).and_then(Value::as_table);
+        dependencies.into_iter().flatten().any(|(key, dependency)| {
+            let package = dependency.get("package").and_then(Value::as_str);
+            package.unwrap_or(key) == "wasmtime"
+        })
+    };
+    let ships = names("dependencies") || names("build-dependencies");
+    (name != WASMTIME_CRATE && ships)
+        .then(|| format!("only {WASMTIME_CRATE} may depend on wasmtime, not {name}"))
 }
 
 /// Errors for a crate without a row in [`CRATES`], or with a dependency on a
@@ -66,7 +90,7 @@ fn manifest_errors(name: &str, manifest: &Table) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{direction_errors, manifest_errors};
+    use super::{direction_errors, manifest_errors, wasmtime_errors};
     use crate::workspace::Member;
 
     fn member(name: &str, deps: &[&str]) -> Member {
@@ -89,6 +113,16 @@ mod tests {
             direction_errors(&[member("orewyn-new", &[])]),
             ["orewyn-new has no row in layering/rules.rs"]
         );
+    }
+
+    #[test]
+    fn only_the_host_ships_wasmtime() {
+        let table = |text: &str| toml::from_str(text).unwrap_or_default();
+        let ships = table("[dependencies]\nwasmtime = \"1\"");
+        let tests = table("[dev-dependencies]\nwasmtime = \"1\"");
+        assert!(wasmtime_errors("orewyn-host", &ships).is_none());
+        assert!(wasmtime_errors("orewyn", &tests).is_none());
+        assert!(wasmtime_errors("orewyn", &ships).is_some());
     }
 
     #[test]

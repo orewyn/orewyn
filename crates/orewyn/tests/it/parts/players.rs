@@ -8,16 +8,16 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{
     ContainerInput, InteractionHand, PlayerActionKind,
 };
-use orewyn::tools::testclient::{BookSeen, Fought, TestClient};
+use orewyn::tools::testclient::{BookSeen, Fought, Seen, TestClient};
 
 use super::off;
 use crate::advancements::Told;
 use crate::common;
 use crate::statistics::Screen;
-use common::building::{dig, joined, start, world};
+use common::building::{dig, item, joined, start, world};
 use common::inventory::{Player, some};
 use common::plugins;
-use common::worlds::{join, seen};
+use common::worlds::{join, seen, until};
 
 /// A survival player on stone with `part` off.
 async fn without(part: &str) -> (Instance, TestClient) {
@@ -31,13 +31,40 @@ async fn watch(client: &mut TestClient, ms: u64) -> Vec<Fought> {
     client.fought_in(Duration::from_millis(ms)).await.unwrap()
 }
 
+/// What the client sees of the fight until `done` holds for all of it.
+async fn fought_until(client: &mut TestClient, done: impl Fn(&[Fought]) -> bool) -> Vec<Fought> {
+    let read = async |c: &mut TestClient, time| c.fought_for(time).await;
+    until(client, read, done).await
+}
+
+/// `nothing_for` for what the client sees of the fight.
+async fn never_fought(client: &mut TestClient, ms: u64, wrong: impl Fn(&Fought) -> bool) {
+    let got = watch(client, ms);
+    got.await.iter().for_each(|f| assert!(!wrong(f), "{f:?}"));
+}
+
+/// Whether the client is told in `time` that the cobblestone earned an advancement.
+async fn told_within(client: &mut TestClient, told: &mut Told, time: Duration) -> bool {
+    let end = tokio::time::Instant::now() + time;
+    while tokio::time::Instant::now() < end {
+        let got = client.seen_in(Duration::from_millis(100)).await.unwrap();
+        for seen in got {
+            told.take(vec![seen]);
+            if told.has("story/mine_stone", "get_stone") {
+                return true;
+            }
+        }
+    }
+    false
+}
+
 /// Eats the bread in the hand, which takes 32 ticks.
 async fn eat(client: &mut TestClient) -> Vec<Fought> {
     client
         .use_item(InteractionHand::MainHand, (0.0, 0.0), 1)
         .await
         .unwrap();
-    watch(client, 3_000).await
+    fought_until(client, |got| got.contains(&Fought::Consumed)).await
 }
 
 fn foods(got: &[Fought]) -> Vec<i32> {
@@ -56,8 +83,8 @@ async fn without_hunger_sprinting_takes_no_food() {
     ann.sprint(true).await.unwrap();
     // The move that costs the most exhaustion there is.
     ann.move_to(1000.5, 63.0, 0.5).await.unwrap();
-    let got = watch(&mut ann, 2_000).await;
-    assert!(foods(&got).iter().all(|&f| f == 20), "{got:?}");
+    let hungry = |f: &Fought| matches!(f, Fought::Food { food, .. } if *food != 20);
+    never_fought(&mut ann, 2_000, hungry).await;
     instance.shutdown().await;
 }
 
@@ -74,7 +101,7 @@ async fn without_hunger_a_plugin_still_hears_exertion_and_eating_feeds_nothing()
     watch(&mut ann, 1_000).await;
     ann.sprint(true).await.unwrap();
     ann.move_to(3.5, 64.0, 0.5).await.unwrap();
-    let got = watch(&mut ann, 1_000).await;
+    let got = fought_until(&mut ann, |got| foods(got).contains(&13)).await;
     assert!(foods(&got).contains(&13), "{got:?}");
 
     ann.sprint(false).await.unwrap();
@@ -83,6 +110,8 @@ async fn without_hunger_a_plugin_still_hears_exertion_and_eating_feeds_nothing()
     let got = eat(&mut ann).await;
     assert!(got.contains(&Fought::Consumed), "{got:?}");
     assert!(foods(&got).iter().all(|&f| f == 13), "{got:?}");
+    let fed = |f: &Fought| matches!(f, Fought::Food { food, .. } if *food != 13);
+    never_fought(&mut ann, 500, fed).await;
     instance.shutdown().await;
 }
 
@@ -94,9 +123,11 @@ async fn without_crafting_a_log_in_the_grid_makes_nothing() {
     ann.until(|p| p.own.at(36).is_some()).await;
     ann.pick(36).await;
     ann.pick(1).await;
-    ann.wait(800).await;
-    assert_eq!(ann.own.at(1), some("oak_log", 1));
-    assert_eq!(ann.own.at(0), None);
+    ann.until(|p| p.own.at(1) == some("oak_log", 1)).await;
+    ann.stays(800, |p| {
+        p.own.at(1) == some("oak_log", 1) && p.own.at(0).is_none()
+    })
+    .await;
     instance.shutdown().await;
 }
 
@@ -112,12 +143,14 @@ async fn without_the_recipe_book_nothing_is_unlocked() {
     ann.pick(1).await;
     ann.until(|p| p.own.at(0).is_some()).await;
     ann.click(0, 0, 0, ContainerInput::QuickMove).await;
-    ann.wait(1_500).await;
-    let unlocked = ann.book.iter().any(|b| match b {
-        BookSeen::Added { recipes, .. } => !recipes.is_empty(),
-        _ => false,
-    });
-    assert!(!unlocked, "{:?}", ann.book);
+    ann.until(|p| p.own.at(0).is_none()).await;
+    ann.stays(1_500, |p| {
+        !p.book.iter().any(|b| match b {
+            BookSeen::Added { recipes, .. } => !recipes.is_empty(),
+            _ => false,
+        })
+    })
+    .await;
     instance.shutdown().await;
 }
 
@@ -139,9 +172,14 @@ async fn without_advancements_a_cobblestone_earns_none() {
     let (instance, mut ann) = without("vanilla:advancements").await;
     instance.command("give Ann cobblestone");
     // Not `seen`, which leaves advancements out.
-    let got = ann.seen_in(Duration::from_secs(3)).await.unwrap();
+    let cobblestone = item("cobblestone");
+    let given = |s: &Seen| matches!(s, Seen::Screen(s) if s.total(cobblestone) > 0);
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let got = until(&mut ann, read, |got| got.iter().any(given)).await;
+    assert!(got.iter().any(given), "{got:?}");
     let mut told = Told::default();
     told.take(got);
     assert!(!told.has("story/mine_stone", "get_stone"));
+    assert!(!told_within(&mut ann, &mut told, Duration::from_secs(3)).await);
     instance.shutdown().await;
 }

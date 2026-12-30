@@ -20,7 +20,7 @@ impl WorldChunks {
     pub(crate) fn take_arrived(&mut self) -> Vec<(ChunkPos, Vec<SavedEntity>)> {
         std::mem::take(&mut self.arrived)
             .into_iter()
-            .filter_map(|p| Some((p, self.full(p)?.entities.clone()?)))
+            .filter_map(|p| Some((p, self.full(p)?.entities.clone()?.into_inner())))
             .collect()
     }
 
@@ -71,11 +71,11 @@ impl WorldChunks {
         };
         self.populated.entry(pos).or_default();
         let same = match &chunk.entities {
-            Some(old) => *old == now,
+            Some(old) => **old == now,
             None => now.is_empty(),
         };
         if !same {
-            Arc::make_mut(chunk).entities = Some(now);
+            Arc::make_mut(chunk).entities = Some(now.into());
             self.touch(pos);
         }
     }

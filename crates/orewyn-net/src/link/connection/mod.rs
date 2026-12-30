@@ -1,5 +1,7 @@
 //! An open link: a sending and a receiving half over bounded queues.
 
+#[cfg(test)]
+mod model;
 mod pump;
 
 use std::sync::Arc;

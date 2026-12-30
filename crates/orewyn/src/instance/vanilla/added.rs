@@ -66,6 +66,33 @@ pub(super) fn read(packs: &Packs, sync: &RegistrySync) -> Vec<Candidate> {
     out
 }
 
+type Numbers = BTreeMap<String, BTreeMap<String, i32>>;
+
+/// The file of each entry of `registry` that is asked for, the last of an ID over the
+/// others. A file that would replace one of vanilla's is refused, and must not be read.
+pub(super) fn files_of(
+    candidates: &[Candidate],
+    registry: &str,
+    vanilla: &Numbers,
+) -> BTreeMap<String, serde_json::Value> {
+    let asked = candidates.iter().filter(|c| c.registry == registry);
+    let files = asked.filter_map(|c| Some((orewyn_registry::full(&c.id), c.json.clone().ok()?)));
+    let taken = vanilla.get(registry);
+    files
+        .filter(|(id, _)| taken.is_none_or(|ids| !ids.contains_key(id.as_str())))
+        .collect()
+}
+
+/// Keeps those that got a number.
+pub(super) fn keep_numbered(
+    files: &mut BTreeMap<String, serde_json::Value>,
+    registry: &str,
+    numbers: &Numbers,
+) {
+    let numbered = numbers.get(registry);
+    files.retain(|id, _| numbered.is_some_and(|ids| ids.contains_key(id.as_str())));
+}
+
 /// What the vanilla data and the packs have, for the checks.
 struct Data<'a> {
     /// The entries of each registry, by the folder of its tags.

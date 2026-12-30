@@ -2,9 +2,11 @@
 //! files, so that the next start does not parse them again
 //! ([ADR-2971](../../../../docs/adr/ADR-2971-vanilla-tables-are-kept-in-a-prepared-binary-file.md)).
 
+use std::fmt::Display;
 use std::io;
 use std::path::Path;
 
+use anyhow::Context as _;
 use orewyn_prepared::{Identity, Prepared, Refused};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -42,7 +44,12 @@ pub(crate) fn keep<T: Serialize + DeserializeOwned>(
         code: CODE,
     };
     let file = orewyn_prepared::read(&path, &identity)
-        .inspect_err(|why| report(&path, why))
+        .inspect_err(|why| {
+            // A missing file is the first start.
+            if !matches!(why, Refused::Io(e) if e.kind() == io::ErrorKind::NotFound) {
+                report(&path, why);
+            }
+        })
         .ok();
     if let Some(file) = &file {
         match decode(file, section.name) {
@@ -65,11 +72,11 @@ pub(crate) fn keep<T: Serialize + DeserializeOwned>(
 }
 
 /// The table of the section `name`, or `None` when the file has no such section.
-fn decode<T: DeserializeOwned>(file: &Prepared, name: &str) -> Result<Option<T>, Refused> {
+fn decode<T: DeserializeOwned>(file: &Prepared, name: &str) -> anyhow::Result<Option<T>> {
     let Some(bytes) = file.section(name)? else {
         return Ok(None);
     };
-    let table = postcard::from_bytes(bytes).map_err(|_| Refused::Altered)?;
+    let table = postcard::from_bytes(bytes).context("a section of it is no table")?;
     Ok(Some(table))
 }
 
@@ -93,11 +100,8 @@ fn store<T: Serialize>(
     orewyn_prepared::write(path, identity, &sections)
 }
 
-/// Says why a file that is there is made again. A missing one is the first start.
-fn report(path: &Path, why: &Refused) {
-    if matches!(why, Refused::Io(e) if e.kind() == io::ErrorKind::NotFound) {
-        return;
-    }
+/// Says why a file that is there is made again.
+fn report(path: &Path, why: &dyn Display) {
     tracing::info!(
         file.path = %path.display(),
         exception.message = %why,

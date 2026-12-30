@@ -1,5 +1,6 @@
 //! A chunk as bytes.
 
+use crate::world::Shared;
 use crate::world::prelude::*;
 use alloc::collections::BTreeMap;
 
@@ -190,8 +191,8 @@ pub fn decode_chunk(bytes: &[u8]) -> Result<Chunk, WorldError> {
         status,
         sections,
         heightmaps,
-        light,
-        block_entities,
+        light: light.into(),
+        block_entities: block_entities.into(),
         ticks,
         // ponytail: the byte contract has no falling blocks, so a storage plugin loses those in
         // the air. Upgrade path: the entity contract of 0.3.0.
@@ -206,8 +207,8 @@ pub fn decode_chunk(bytes: &[u8]) -> Result<Chunk, WorldError> {
         claims: BTreeMap::new(),
         // ponytail: nor what plugins store on the chunk and its blocks, so a storage plugin
         // loses that. Upgrade path: a field of the next version of the chunk bytes.
-        data: BTreeMap::new(),
-        opaque,
+        data: Shared::default(),
+        opaque: opaque.into(),
         formats,
     })
 }
