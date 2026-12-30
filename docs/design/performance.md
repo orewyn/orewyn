@@ -452,6 +452,7 @@ The figures that the gate holds (`cargo test --release -p orewyn --test memory_c
 | A full biome grid cache, for each worker | 12.6 MB | 0.8 MB | |
 | A generated and lit overworld chunk | 50 KB | 30 KB | 33 KB |
 | Vanilla's advancement files and tags, kept for the advancements of plugins | 12.0 MB, as trees of JSON values | 2.5 MB, the files as text | 2.7 MB |
+| Vanilla's recipe files, kept for the recipe edits of plugins ([ADR-2690](../adr/ADR-2690-recipe-files-are-kept-as-text.md)) | 4.5 MB, as trees of JSON values | 0.86 MB, the files as text | 1 MB |
 
 What the measurements say:
 

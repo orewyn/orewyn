@@ -1,11 +1,16 @@
-//! What a change of one block allocates in a chunk that readers hold: one section and the
-//! spine of the chunk, not the whole chunk (#322).
+//! The memory budgets, counted by the allocator: what a change of one block allocates in a
+//! chunk that readers hold (#322), and what the recipe files that stay in memory take (#2690).
 //!
 //! One test only: the counting allocator counts every thread.
 
+#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
+
 use std::alloc::System;
+use std::path::Path;
 use std::sync::Arc;
 
+use orewyn::version::VERSION_NAME;
+use orewyn_datapack::Content;
 use orewyn_shared::world::{
     BlockEntity, BlockPos, Chunk, ChunkPos, Dimension, Formats, HeightmapKind, SectionLight,
     Status, Strategy,
@@ -67,11 +72,27 @@ fn bytes_of_a_change(top: bool) -> usize {
     change.bytes_allocated + change.bytes_reallocated.unsigned_abs()
 }
 
+/// The bytes of the recipe files that are kept for the edits of plugins.
+fn bytes_of_the_recipe_files() -> usize {
+    let version = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../data/vanilla")
+        .join(VERSION_NAME);
+    let mut content = Content::vanilla(&version).unwrap();
+    assert!(content.recipes.len() > 1000, "vanilla's recipes are read");
+    let recipes = std::mem::take(&mut content.recipes);
+    let region = Region::new(ALLOC);
+    drop(recipes);
+    region.change().bytes_deallocated
+}
+
 #[test]
-fn a_block_change_copies_one_section_of_a_chunk_that_is_read() {
+fn what_is_kept_and_copied_stays_within_its_budget() {
     let buried = bytes_of_a_change(false);
     let top = bytes_of_a_change(true);
     println!("{buried} bytes for a block change, {top} with four new heightmaps");
     assert!(buried <= 4096, "{buried} bytes for one block change");
     assert!(top <= 6144, "{top} bytes with four new heightmaps");
+    let recipes = bytes_of_the_recipe_files();
+    println!("{recipes} bytes for the recipe files");
+    assert!(recipes <= 1_000_000, "{recipes} bytes for the recipe files");
 }
