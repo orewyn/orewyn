@@ -156,11 +156,16 @@ impl State {
     /// Whether a player keeps the place of the entity active.
     fn keeps_active(&self, e: &Entity) -> bool {
         let [x, _, z] = block_of(e.position);
-        let loaded = self
-            .chunks
-            .get(e.world())
-            .is_none_or(|c| c.full(ChunkPos::of_block(x, z)).is_some());
-        loaded && self.activity.in_footprint(e.world(), x, z)
+        let pos = ChunkPos::of_block(x, z);
+        let chunks = self.chunks.get(e.world());
+        // Before the set of this tick is made, and in a world with no chunks, it is looked up.
+        let marked = chunks.and_then(|c| c.simulated(pos, self.activity.revision()));
+        let looked_up = || {
+            chunks.is_none_or(|c| c.full_entry(pos).is_some())
+                && self.activity.in_footprint(e.world(), x, z)
+        };
+        debug_assert!(marked.is_none_or(|marked| marked == looked_up()));
+        marked.unwrap_or_else(looked_up)
     }
 
     fn step_loose(&mut self, id: EntityId) {
