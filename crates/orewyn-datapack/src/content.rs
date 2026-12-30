@@ -19,13 +19,32 @@ use crate::walk::walk;
 /// The longest tag, recipe, loot or advancement file of a pack that is read.
 pub(crate) const MAX_DOCUMENT: u64 = 1 << 20;
 
-/// One recipe file.
+/// One recipe file. It is kept as text and read again when the recipes are built, because the
+/// trees of all recipe files take many times the memory of their text.
 #[derive(Debug)]
 pub struct Document {
-    /// What the file says.
-    pub json: Value,
+    /// What the file says, which was read as JSON once.
+    pub text: Box<str>,
     /// Whether a pack gave it. A reader leaves out one of these that it cannot read.
     pub pack: bool,
+}
+
+impl Document {
+    /// What the file says.
+    ///
+    /// # Errors
+    ///
+    /// When `text` is no JSON, which a file that was read is not.
+    pub fn json(&self) -> serde_json::Result<Value> {
+        serde_json::from_str(&self.text)
+    }
+}
+
+/// The JSON of a file, and the text that it was read from.
+fn read(bytes: Vec<u8>) -> Result<(Value, Box<str>), String> {
+    let text = String::from_utf8(bytes).map_err(|e| e.to_string())?;
+    let json = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+    Ok((json, text.into_boxed_str()))
 }
 
 /// The tags and recipes of the vanilla data with the packs on top.
@@ -84,15 +103,14 @@ impl Reading {
                 self.hide(name, file);
                 continue;
             }
-            let json = serde_json::from_slice(&std::fs::read(path)?);
             let bad = |why: String| io::Error::other(format!("{}: {why}", path.display()));
-            let json: Value = json.map_err(|e| bad(e.to_string()))?;
+            let (json, text) = read(std::fs::read(path)?).map_err(bad)?;
             match file {
                 File::Tag { registry, id } => {
                     self.tags.vanilla(registry, id, &json).map_err(bad)?;
                 }
                 File::Recipe { id } => {
-                    self.recipes.insert(id, Document { json, pack: false });
+                    self.recipes.insert(id, Document { text, pack: false });
                 }
                 File::Changed { .. } => {}
             }
@@ -172,19 +190,16 @@ impl Reading {
             left_out(name, "its name is no ID");
             return;
         }
-        let json = found
-            .map_err(|e| e.to_string())
-            .and_then(|b| serde_json::from_slice::<Value>(&b).map_err(|e| e.to_string()));
-        match (file, json) {
-            (File::Tag { registry, id }, Ok(json)) => {
+        match (file, found.map_err(|e| e.to_string()).and_then(read)) {
+            (File::Tag { registry, id }, Ok((json, _))) => {
                 if let Err(why) = self.tags.pack(registry, id, &json, known) {
                     left_out(name, &why);
                 }
             }
-            (File::Recipe { id }, Ok(json)) => {
-                self.recipes.insert(id, Document { json, pack: true });
+            (File::Recipe { id }, Ok((_, text))) => {
+                self.recipes.insert(id, Document { text, pack: true });
             }
-            (File::Changed { kind, id }, Ok(json)) => {
+            (File::Changed { kind, id }, Ok((json, _))) => {
                 self.changes(kind).insert(id, Some(json));
             }
             (file, Err(why)) => {
