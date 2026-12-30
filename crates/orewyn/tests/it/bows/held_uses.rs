@@ -1,7 +1,7 @@
 //! Items used over time: what a second player hears and sees of goat horns and spyglasses
 //! (issue #1336), and sees of every other use (issue #2154).
 
-use std::time::Instant;
+use crate::common::worlds::seen_until;
 
 use orewyn::instance::Instance;
 use orewyn::protocol::IdOr;
@@ -10,7 +10,6 @@ use orewyn::tools::testclient::{Seen, TestClient};
 
 use crate::common;
 use common::building::{HOTBAR, handled, item, joined, seen_until_ack, start, until_holds, world};
-use common::movement::PATIENCE;
 use common::worlds::{nothing_for, seen};
 
 /// `sing_goat_horn` in the `instrument` registry that clients are sent.
@@ -31,22 +30,9 @@ async fn pair(held: Option<&str>) -> (Instance, TestClient, TestClient) {
     (instance, ann, bob)
 }
 
-/// What the client sees until `done` holds for it and for what the client shows then.
-async fn read_until(
-    client: &mut TestClient,
-    done: impl Fn(&TestClient, &[Seen]) -> bool,
-) -> Vec<Seen> {
-    let deadline = Instant::now() + PATIENCE;
-    let mut got = Vec::new();
-    while !done(client, &got) && Instant::now() < deadline {
-        got.extend(seen(client, 100).await);
-    }
-    got
-}
-
 /// Waits until the other player shows these hand flags.
 async fn shows(client: &mut TestClient, flags: i8, what: &str) {
-    read_until(client, |c, _| hand_flags(c) == Some(flags)).await;
+    seen_until(client, |c, _| hand_flags(c) == Some(flags)).await;
     assert_eq!(hand_flags(client), Some(flags), "{what}");
 }
 
@@ -117,11 +103,11 @@ async fn others_hear_a_goat_horn_of_its_kind_once_per_cooldown() {
         .unwrap();
     use_in(&mut ann, InteractionHand::MainHand, 1).await;
     let cooling = |c: &TestClient| c.cooldown("minecraft:goat_horn");
-    let own = read_until(&mut ann, |c, _| cooling(c) == Some(140)).await;
+    let own = seen_until(&mut ann, |c, _| cooling(c) == Some(140)).await;
     assert_eq!(cooling(&ann), Some(140), "{own:?}");
     // Its own client plays the horn itself.
     assert_eq!(heard(&own), [], "{own:?}");
-    let got = read_until(&mut bob, |c, got| {
+    let got = seen_until(&mut bob, |c, got| {
         !heard(got).is_empty() && hand_flags(c) == Some(1)
     })
     .await;
@@ -144,16 +130,16 @@ async fn others_hear_a_goat_horn_of_its_kind_once_per_cooldown() {
 async fn a_goat_horn_is_heard_up_to_its_range() {
     let (instance, mut ann, mut bob) = pair(Some("goat_horn")).await;
     instance.command("tp Bob 200.5 63 0.5");
-    let moved = read_until(&mut bob, |_, got| got.iter().any(teleport)).await;
+    let moved = seen_until(&mut bob, |_, got| got.iter().any(teleport)).await;
     assert!(moved.iter().any(teleport), "{moved:?}");
     use_in(&mut ann, InteractionHand::MainHand, 1).await;
-    let near = read_until(&mut bob, |_, got| !heard(got).is_empty()).await;
+    let near = seen_until(&mut bob, |_, got| !heard(got).is_empty()).await;
     let ponder = ("minecraft:item.goat_horn.sound.0", "Record", 16.0);
     assert_eq!(heard(&near), [ponder], "{near:?}");
     nothing_for(&mut bob, 300, entity_sound).await;
 
     instance.command("tp Bob 300.5 63 0.5");
-    let moved = read_until(&mut bob, |_, got| got.iter().any(teleport)).await;
+    let moved = seen_until(&mut bob, |_, got| got.iter().any(teleport)).await;
     assert!(moved.iter().any(teleport), "{moved:?}");
     seen(&mut ann, 7_000).await;
     seen(&mut bob, 100).await;
@@ -167,7 +153,7 @@ async fn a_goat_horn_is_heard_up_to_its_range() {
 async fn others_see_and_hear_a_spyglass_until_it_is_put_away() {
     let (instance, mut ann, mut bob) = pair(Some("spyglass")).await;
     use_in(&mut ann, InteractionHand::MainHand, 1).await;
-    let got = read_until(&mut bob, |c, got| {
+    let got = seen_until(&mut bob, |c, got| {
         !heard_there(got).is_empty() && hand_flags(c) == Some(1)
     })
     .await;
@@ -177,7 +163,7 @@ async fn others_see_and_hear_a_spyglass_until_it_is_put_away() {
     nothing_for(&mut bob, 300, played_sound).await;
 
     ann.release_use_item(2).await.unwrap();
-    let let_go = read_until(&mut bob, |c, got| {
+    let let_go = seen_until(&mut bob, |c, got| {
         !heard_there(got).is_empty() && hand_flags(c) == Some(0)
     })
     .await;

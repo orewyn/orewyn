@@ -4,6 +4,7 @@
 mod airborne;
 
 use crate::common::answers::seen_until;
+use crate::common::answers::until_client;
 use crate::common::clock::InGame;
 use std::path::Path;
 use std::time::Duration;
@@ -19,7 +20,6 @@ use uuid::Uuid;
 use crate::bows::shoot;
 use crate::common::building::{item, joined, start, world};
 use crate::common::inventory::Player;
-use crate::common::movement::PATIENCE;
 use crate::common::worlds::{entity_kind, others_until};
 use crate::saved_entities::{DIMENSION, doubles, uuid_tag, version, write};
 
@@ -33,11 +33,7 @@ fn config(dir: &Path) -> String {
 /// Sends `name` far away and waits until the client has forgotten where the things are.
 async fn leaves(instance: &Instance, client: &mut TestClient, name: &str) {
     instance.command(&format!("tp {name} 1000 63 0"));
-    let deadline = tokio::time::Instant::now() + PATIENCE;
-    while client.block_at(0, 62, 8).is_some() {
-        assert!(tokio::time::Instant::now() < deadline, "{name} stays");
-        client.others_in(Duration::from_millis(100)).await.unwrap();
-    }
+    until_client(client, |c| c.block_at(0, 62, 8).is_none()).await;
 }
 
 /// What a client sees of the things around the spawn, told of anew by a return.
