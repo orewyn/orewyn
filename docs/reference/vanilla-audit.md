@@ -416,7 +416,7 @@ The block classes of `reports/block_classes.json`. Rows: 49 done in Fallow, 22 o
 
 ## Items
 
-The registry `minecraft:item`. Rows: 102 done in Fallow, 75 open in Fallow, 158 done in Orewyn, 15 open in Orewyn.
+The registry `minecraft:item`. Rows: 102 done in Fallow, 76 open in Fallow, 157 done in Orewyn, 15 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -436,7 +436,7 @@ The registry `minecraft:item`. Rows: 102 done in Fallow, 75 open in Fallow, 158 
 | `item_frame`, `glow_item_frame` | Fallow | open: [fallow#552](https://github.com/orewyn/fallow/issues/552) | Hung, filled, turned, emptied and broken, and a map in it is marked (`crates/orewyn/tests/it/placed_entities.rs`, `crates/orewyn/tests/it/hanging_drops/breaks.rs`, `crates/orewyn/tests/it/containers/maps.rs`); no comparator reads its rotation |
 | `painting` | Orewyn | done | Hung and broken (`crates/orewyn/tests/it/hanging_drops/breaks.rs`), and the variant of the item is hung where it fits (`crates/orewyn/tests/it/placed_entities/variants.rs`) |
 | `end_crystal` | Fallow | open: [fallow#313](https://github.com/orewyn/fallow/issues/313) | Placed on obsidian or bedrock and explodes (`crates/orewyn/tests/it/end_crystals.rs`); four on the exit portal do not respawn the dragon |
-| `lead` | Orewyn | done | `crates/orewyn/tests/it/mobs_leash.rs`, `crates/orewyn/tests/it/mobs_leash/plugin.rs` |
+| `lead` | Fallow | open: [fallow#623](https://github.com/orewyn/fallow/issues/623) | Orewyn leads mobs and boats, ties them to fences and lets a plugin tie them to mobs and boats (`crates/orewyn/tests/it/mobs_leash.rs`, `crates/orewyn/tests/it/mobs_leash/plugin.rs`); missing: the click that passes a lead on, and the four leashes of a happy ghast |
 | `name_tag` | Orewyn | open: [orewyn#2868](https://github.com/orewyn/orewyn/issues/2868) | A renamed tag names a mob, which then stays (`crates/orewyn/tests/it/mobs_hurt/name_tags.rs`); an armour stand takes no name (`crates/orewyn-kernel/src/entities/naming.rs`) |
 | `saddle` | Fallow | open: [fallow#275](https://github.com/orewyn/fallow/issues/275) | A dispenser saddles (`crates/orewyn-kernel/src/entities/dispensed/rules.rs`) and a plugin's mount is saddled and ridden (`crates/orewyn/tests/it/mobs_provider_mounts.rs`), but no shipped mob plugin makes a mount. Also pigs and striders fallow#272, camels fallow#274, nautilus fallow#265, skeleton horses fallow#540. Shears take no saddle off: orewyn#3148 |
 | `*_harness` | Fallow | open: [fallow#271](https://github.com/orewyn/fallow/issues/271) | Dispenser equips it (`crates/orewyn-kernel/src/entities/dispensed/rules.rs`), dye recipes are data, a plugin's ghast flies with one (`crates/orewyn/tests/it/mobs_provider_mounts.rs`); no shipped mob plugin runs a happy ghast mount. Shears take none off: orewyn#3148 |

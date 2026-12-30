@@ -16,7 +16,7 @@ use crate::common::worlds::messages_until;
 use crate::mobs_hurt::{next, spawned};
 
 /// A creative world with the plugins that tie leashes and hear of them.
-async fn world(storage: Option<&Path>) -> (plugins::Dir, String) {
+fn world(storage: Option<&Path>) -> (plugins::Dir, String) {
     let dir = plugins::packages_of(&[
         "orewyn_test_flat",
         "orewyn_test_herd",
@@ -51,7 +51,7 @@ async fn cows(instance: &Instance, ann: &mut TestClient) -> (i32, i32) {
 
 #[tokio::test]
 async fn a_plugin_ties_a_leash_to_a_cow_and_to_a_boat_and_takes_it_off() {
-    let (dir, config) = world(None).await;
+    let (dir, config) = world(None);
     let instance = plugins::start(&dir, &config).await;
     let mut ann = joined(&instance, "Ann").await;
     let (a, b) = cows(&instance, &mut ann).await;
@@ -93,7 +93,7 @@ fn held_again(seen: &[Other]) -> bool {
 #[tokio::test]
 async fn a_cow_that_a_cow_holds_is_still_held_after_a_restart() {
     let kept = tempfile::tempdir().unwrap();
-    let (dir, config) = world(Some(&kept.path().join("world"))).await;
+    let (dir, config) = world(Some(&kept.path().join("world")));
     let instance = plugins::start(&dir, &config).await;
     let mut ann = joined(&instance, "Ann").await;
     let (a, b) = cows(&instance, &mut ann).await;

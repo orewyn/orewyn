@@ -2,6 +2,8 @@
 //! ([ADR-0642](../../../../docs/adr/ADR-0642-plugins-act-on-any-entity.md)).
 
 mod equip;
+mod origin;
+pub use origin::Origin;
 
 use uuid::Uuid;
 
@@ -71,20 +73,6 @@ pub enum Act {
         tag: String,
         /// Whether it gets it.
         add: bool,
-    },
-}
-
-/// Where a hit comes from, as vanilla's `damage` says it.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum Origin {
-    /// A point.
-    At([f64; 3]),
-    /// The entity `by` that touches the victim, and the one that caused it.
-    By {
-        /// What the knockback pushes away from.
-        by: Uuid,
-        /// Who the death message names.
-        cause: Uuid,
     },
 }
 

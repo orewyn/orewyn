@@ -11,5 +11,5 @@ pub fn tie(ctx: &mut Ctx, who: &[Entity], to: &[Entity], by: &[Entity]) -> Resul
     };
     let by = by.first().map(|b| b.uuid);
     who.iter()
-        .try_for_each(|one| ctx.leash_any(one.uuid, to.uuid, by))
+        .try_for_each(|one| ctx.set_leash_any(one.uuid, to.uuid, by))
 }
