@@ -23,7 +23,7 @@ impl State {
         let by = attacker.and_then(|a| self.type_of(a));
         let direct = source.direct.map(|d| format!("minecraft:{d}"));
         DeedBlow {
-            kind: kind.map_or_else(String::new, |t| format!("minecraft:{}", t.name)),
+            kind: kind.map_or_else(String::new, crate::kernel::combat::DamageType::id),
             direct: direct.or_else(|| by.clone()),
             source: by,
         }

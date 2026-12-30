@@ -4,7 +4,6 @@
 use orewyn_shared::world::behaviour::{BlockView as _, Pos};
 
 use crate::kernel::blocks::write::Editor;
-use crate::kernel::combat::Enchant;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::block_of;
@@ -22,7 +21,10 @@ impl State {
         };
         let worn = self.enchantments_in(player, EquipmentSlot::Feet);
         let on_ground = self.body(player).on_ground;
-        let soul = worn.iter().any(|on| on.kind == Enchant::SoulSpeed);
+        let data = self.player_settings.combat.clone();
+        let soul = data
+            .as_ref()
+            .is_some_and(|d| worn.iter().any(|&on| d.enchantments.works_on_soul(on)));
         let below = block_of([p.x, p.y - 0.500_001, p.z]);
         let was = self.inventory(player).footing.soul;
         let stands = on_ground
@@ -33,7 +35,6 @@ impl State {
         let soul = soul && (stands || (was && !on_ground));
         self.inventory(player).footing.soul = soul;
 
-        let data = self.player_settings.combat.clone();
         let radius =
             data.and_then(|d| worn.iter().find_map(|&on| d.enchantments.freeze_radius(on)));
         let Some(radius) = radius else {

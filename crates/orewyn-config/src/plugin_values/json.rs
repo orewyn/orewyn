@@ -9,13 +9,14 @@ use serde_json::error::Category;
 
 use crate::toml_error::told;
 
+pub(super) mod add;
+
 /// The most objects and arrays inside one another. The walk calls itself.
 const MAX_DEPTH: u32 = 64;
 
 /// A `null` is not set: the entry or item is left out.
 pub(super) fn tree(text: &str) -> Result<ConfigNode, String> {
-    // Some editors write a byte order mark, which the TOML reader accepts too.
-    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    let text = strip_mark(text);
     serde_json::from_str::<serde::de::IgnoredAny>(text).map_err(|e| syntax(&e))?;
     let mut walk = Walk {
         text,
@@ -28,6 +29,11 @@ pub(super) fn tree(text: &str) -> Result<ConfigNode, String> {
     }
     let value = walk.table(1)?;
     Ok(ConfigNode { line: 1, value })
+}
+
+/// Some editors write a byte order mark, which the TOML reader accepts too.
+fn strip_mark(text: &str) -> &str {
+    text.strip_prefix('\u{feff}').unwrap_or(text)
 }
 
 /// An error of `serde_json` without its line: it can be a secret.
