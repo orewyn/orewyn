@@ -477,7 +477,12 @@ The mob is vanilla's, not your plugin's. The provider of the world's mobs moves 
 `level.entities_on(at, which, min, max)` counts the entities that press the block at `at`, as a pressure plate, a button or a tripwire reads them. The box is in blocks from the lowest corner of the block. `which` is `Pressing::All`, `Living`, `Arrows`, `Minecarts` or `Standing`. It needs `host:entities/read`.
 
 ```rust
-let on = level.entities_on(at, Pressing::All, [0.0625, 0.0, 0.0625], [0.9375, 0.25, 0.9375])?;
+use orewyn::blocks::{Level, Pressing};
+use orewyn::prelude::*;
+
+fn weight(level: &mut Level<'_>, at: BlockPos) -> Result<u32, Error> {
+    level.entities_on(at, Pressing::All, [0.0625, 0.0, 0.0625], [0.9375, 0.25, 0.9375])
+}
 ```
 
 Only a block that you claim with `entity-contact` has entities to count. Ask in that hook or in a scheduled tick of the block.
