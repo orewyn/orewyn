@@ -6,21 +6,17 @@ use crate::common::clock;
 use common::building::item;
 use common::inventory::{Player, some};
 use common::lists::Lists;
+use common::mobs::spawned;
 use common::plugins;
-use common::worlds::join;
+use common::worlds::{join, others_until};
 use orewyn::tools::testclient::auth::offline_uuid;
 use std::time::Duration;
 
-/// The answer to a command. Waits for it: matching many entities takes a busy machine long.
+/// The answer to a command, and what else the instance says by the time it has handled it.
 async fn run(ann: &mut Player, line: &str) -> Vec<String> {
     ann.client.command(line).await.unwrap();
-    let deadline = clock::now() + Duration::from_secs(30);
-    let mut told = Vec::new();
-    while told.is_empty() {
-        assert!(clock::now() < deadline, "no answer to {line}");
-        told = ann.wait(100).await;
-    }
-    told.extend(ann.wait(400).await);
+    let mut told = ann.until_said(|_, said| !said.is_empty()).await;
+    told.extend(ann.synced().await);
     told
 }
 
@@ -116,7 +112,7 @@ async fn a_plugin_resolves_words_of_its_own_for_a_source_that_it_changed() {
     let line = "chain @e[type=cow,limit=1] ^ ^ ^2";
     assert_eq!(run(&mut ann, line).await, ["No entity was found"]);
     instance.command("summon cow 0 70 0");
-    ann.wait(500).await;
+    others_until(&mut ann.client, |got| spawned(got, "cow") > 0).await;
     // Yaw 90 looks west, so two blocks ahead of the changed position are two less in x.
     let told = run(&mut ann, line).await;
     assert_eq!(told, [r#"7 ["minecraft:cow"] 8.5 70.0 10.5"#]);

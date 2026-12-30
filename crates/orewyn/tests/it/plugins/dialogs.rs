@@ -9,7 +9,7 @@ use crate::common;
 use common::clients::only;
 use common::lists::{Lists, offline, run};
 use common::plugins;
-use common::worlds::{TWO_WORLDS, join, message, next_seen, seen};
+use common::worlds::{TWO_WORLDS, join, message, next_seen, nothing_for, seen};
 use orewyn::tools::testclient::{Seen, ShownDialog};
 
 fn input(key: &str, kind: &str) -> (String, String) {
@@ -63,7 +63,7 @@ async fn a_plugin_shows_a_form_and_reads_the_answer_once() {
     // Longer than the input takes: dropped, and the dialog stays.
     let typed = [("nick", "Annabelle Lee")];
     ann.click_dialog(0, &typed).await.unwrap();
-    assert_eq!(seen(&mut ann, 500).await, []);
+    nothing_for(&mut ann, 500, |_| true).await;
 
     let typed = [("nick", "Annie"), ("team", "blue"), ("ready", "true")];
     let click = ann.dialog_click(0, &typed).unwrap();
@@ -74,7 +74,7 @@ async fn a_plugin_shows_a_form_and_reads_the_answer_once() {
     );
     // The same click again answers nothing: the dialog is closed.
     ann.send_packet(&click).await.unwrap();
-    assert_eq!(seen(&mut ann, 500).await, []);
+    nothing_for(&mut ann, 500, |_| true).await;
     instance.shutdown().await;
 }
 
@@ -95,7 +95,7 @@ async fn a_plugin_closes_its_dialog_and_a_click_on_it_is_dropped() {
     let late = ann.dialog_click(0, &[]).unwrap();
     assert_eq!(next_seen(&mut ann).await, Seen::DialogCleared);
     ann.send_packet(&late).await.unwrap();
-    assert_eq!(seen(&mut ann, 500).await, []);
+    nothing_for(&mut ann, 500, |_| true).await;
     instance.shutdown().await;
 }
 
