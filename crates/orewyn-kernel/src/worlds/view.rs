@@ -103,6 +103,7 @@ impl Worlds {
         facts,
         catalog,
         permissions,
+        access,
         clocks,
         states,
         searchable,

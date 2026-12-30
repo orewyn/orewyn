@@ -65,7 +65,7 @@ impl State {
                 Op::LoadStored { world, chunks } => self.load_stored(&world, &chunks),
                 Op::Export { world, request } => self.export_world(&world, request),
                 Op::ChunkTicket(ask) => self.apply_chunk_ticket(ask),
-                Op::Unload { id } => self.unload_world(&id),
+                Op::Unload(id) => self.unload_world(&id),
                 Op::Move { entity, world, at } => self.move_asked(entity, &world, at),
                 op @ (Op::SetBlocks(..)
                 | Op::SetBiomes(..)
@@ -85,6 +85,7 @@ impl State {
                 }
                 Op::FillLoot(fill) => self.fill_asked(*fill),
                 Op::Wake(plugin) => self.wake(plugin),
+                Op::Access(call) => self.access_asked(*call),
                 Op::WorldSound { world, at, sound } => self.play_named(&world, at, &sound),
                 Op::Instance(op) => self.operate_asked(op),
                 Op::Scoreboard(change) => self.change_scoreboard(*change, &mut scores),
