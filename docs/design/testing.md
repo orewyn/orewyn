@@ -62,7 +62,7 @@ A test waits until what it expects is there, and gives up only after a long limi
 | Anything else that a player holds or was told | `Player::until` |
 | What the instance says in chat, or what it sends after a click | `Player::until_said`, `click_shown` |
 | A change of game mode | `worlds::game_mode` |
-| A timer of the game that nothing shows | `clock::ticks` |
+| A timer of the game that nothing shows | `clock::ticks_pass` |
 | That something does not come | `worlds::nothing_for` |
 | That something does not change | `worlds::stays`, `Player::stays` |
 

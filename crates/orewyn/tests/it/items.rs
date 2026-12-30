@@ -6,7 +6,7 @@ use crate::common;
 use common::building::{
     HOTBAR, assert_blocks, dig, item, joined, seen_until_ack, start, state, world,
 };
-use common::clock::ticks;
+use common::clock::ticks_pass;
 use common::inventory::{Player, some};
 use common::rcon::Rcon;
 use common::worlds::join;
@@ -168,7 +168,7 @@ async fn a_pickaxe_mines_stone_faster_than_a_hand_and_wears() {
         let got = seen_until_ack(&mut ann.client, sequence).await;
         ann.take(got);
         // An iron pickaxe needs 6 ticks for stone, a hand 105.
-        ticks(&instance, 30).await;
+        ticks_pass(&instance, 30).await;
         dig(
             &mut ann.client,
             PlayerActionKind::StopDestroyBlock,

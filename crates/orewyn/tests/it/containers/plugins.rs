@@ -63,7 +63,7 @@ async fn no_click_on_a_menu_moves_an_item_of_the_player() {
     // The worlds here have no chunks to wait for.
     let mut ann = Player::new(join(&instance, "Ann").await.0);
     // The plugin closes its menu 10 ticks after the join, and the clicks name a closed one.
-    common::clock::ticks(&instance, 11).await;
+    common::clock::ticks_pass(&instance, 11).await;
     instance.command("give Ann stone 5");
     ann.until(|p| p.own.at(36) == some("stone", 5)).await;
     // The player's hotbar is below two rows of 9 and the 27 main slots.
