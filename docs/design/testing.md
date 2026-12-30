@@ -56,16 +56,17 @@ A test waits until what it expects is there, and gives up only after a long limi
 
 | The test expects | Helper |
 |---|---|
-| Something the client sees | `worlds::until`, `others_until`, `messages_until`, `next_seen` |
+| Something the client sees | `worlds::until`, `seen_until`, `others_until`, `messages_until`, `next_seen` |
 | A block | `building::passes`, `templates::expect` |
 | Slots of the open container | `Player::until_shows` |
 | Anything else that a player holds or was told | `Player::until` |
-| What happens in a fight or to the client's own player | `barriers::fights_until`, `effects_until` |
-| A number of game ticks to pass, as a cooldown takes | `barriers::ticks_pass` |
-| That something does not come | `worlds::nothing_for`, `no_other_for`, `no_effect_for`, `no_fight_for` |
+| What happens in a fight or to the client's own player | `worlds::fought_until`, `fights::effects_until` |
+| A number of game ticks to pass, as a cooldown takes | `clock::ticks_pass`, `fights::fought_for_ticks` |
+| That the instance handled what the player sent | `Player::synced` |
+| That something does not come | `worlds::nothing_for`, `no_others_for`, `fights::no_effect_for`, `no_fight_for` |
 | That something does not change | `worlds::stays`, `Player::stays` |
 
-To expect that something does not come, first wait for the last thing that does, then call `nothing_for` or `stays`. Never make a fixed wait longer to make a test pass.
+To expect that something does not come, first wait for the last thing that does, then call `nothing_for`, `no_others_for` or `stays`. Never make a fixed wait longer to make a test pass.
 
 When you change a test in a file that a list in `crates/orewyn/src/bin/xtask/standards/waits/old/` names, lower its count there.
 
@@ -88,6 +89,7 @@ The files of NIST never change. To replace them, copy the `CFB8*128.rsp` files o
 - **Layout**: the integration tests of a crate are modules of one test binary, `tests/it/`, and `cargo xtask check` runs them with nextest, one process for each test ([ADR-0189](../adr/ADR-0189-the-check-runs-its-tests-with-nextest.md)). Select some with `cargo test -p <crate> --test it <module>`. A change runs only the tests it wrote ([ADR-0602](../adr/ADR-0602-threads-run-only-the-tests-they-wrote.md)). The instances of the `orewyn` tests tick 20 times a second. A test that only waits for timers of the game calls `common::clock::hurry`: its instances tick five times as fast, the ticks of a wait run back to back, and ticks too slow for 20 a second fail it ([ADR-2652](../adr/ADR-2652-a-test-asks-for-the-fast-clock.md)).
 - **Integration tests**: `crates/orewyn/tests/it/`. Each test starts an instance in the same process on a free port and drives it with `orewyn::tools::testclient`.
 - **Property tests**: every generated packet round-trips (`decode(encode(p)) == p`). VarInt, VarLong, NBT and text components round-trip.
+- **Clock**: a test of code that takes a `Clock` passes a `ManualClock` and moves it by hand, so that it does not wait. A test of code that waits on a tokio timer runs with `#[tokio::test(start_paused = true)]`, and `SystemClock` follows that time. A file that a list in `crates/orewyn/src/bin/xtask/standards/clock/old/` names gets a lower count when it loses a call ([ADR-3265](../adr/ADR-3265-time-comes-from-a-clock-that-tests-control.md)).
 - **Time**: the game also runs between the waits of a test, so a test does not expect an exact count of what time alone makes, such as smelted items.
 - **Capture tests**: traffic recorded from a vanilla server (`cargo xtask capture`) decodes and encodes again to the same bytes. Without a capture, the test prints a note and passes.
 - **Fuzz tests**: `fuzz/` has one target per state and direction. They must not panic or allocate above the limits.

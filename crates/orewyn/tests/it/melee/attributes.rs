@@ -1,11 +1,11 @@
 //! A hit does the damage of the attributes that a plugin set (ADR-2709).
 
 use crate::common::answers::seen_until;
+use crate::common::fights::fought_for_ticks;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Fought, Seen, TestClient};
 
 use super::{Duel, SURVIVAL, duel_on, hurt};
-use crate::common::barriers::ticks_pass;
 use crate::common::plugins;
 
 /// The health that `client` is told of last.
@@ -22,7 +22,7 @@ async fn health(client: &mut TestClient) -> f32 {
 async fn answered(instance: &Instance, client: &mut TestClient, ticks: u64) {
     let answer = |s: &Seen| matches!(s, Seen::Message(_));
     seen_until(client, |got| got.iter().any(answer)).await;
-    ticks_pass(instance, client, ticks).await;
+    fought_for_ticks(instance, client, ticks).await;
 }
 
 #[tokio::test]

@@ -1,8 +1,9 @@
 //! A totem of undying saves a player from a blow that would kill (issue #1208).
 
 use crate::common::answers::seen_until;
-use crate::common::barriers::{effects_until, fights_until};
 use crate::common::clock::InGame;
+use crate::common::fights::{effects_until, no_fight_for};
+use crate::common::worlds::fought_until;
 use std::path::Path;
 use std::time::Duration;
 
@@ -11,7 +12,7 @@ use orewyn::tools::testclient::{Effected, Fought, Other, Seen, TestClient};
 
 use crate::common::building::{item, joined, start, world};
 use crate::common::setups::told;
-use crate::common::worlds::{no_fight_for, others_until};
+use crate::common::worlds::others_until;
 use crate::statistics::Screen;
 
 // IDs in vanilla's registry of effects.
@@ -77,7 +78,7 @@ async fn two_blows(f: &mut Saved) -> Vec<Fought> {
     for pause in [1_000, 800] {
         blow(f, pause).await;
         let flinched = |f: &Fought| matches!(f, Fought::Flinched(_));
-        got.extend(fights_until(&mut f.bob, |g| g.iter().any(flinched)).await);
+        got.extend(fought_until(&mut f.bob, |g| g.iter().any(flinched)).await);
     }
     got
 }
@@ -91,7 +92,7 @@ fn saved(got: &[Fought]) -> bool {
 async fn lethal(f: &mut Saved) -> Vec<Fought> {
     let mut got = two_blows(f).await;
     blow(f, 800).await;
-    got.extend(fights_until(&mut f.bob, saved).await);
+    got.extend(fought_until(&mut f.bob, saved).await);
     got
 }
 
@@ -111,7 +112,7 @@ async fn saves(off_hand: bool) {
 
     // Those who see it see the animation too.
     let totem = Fought::Totem(f.bob_seen);
-    let shown = fights_until(&mut f.ann, |g| g.contains(&totem)).await;
+    let shown = fought_until(&mut f.ann, |g| g.contains(&totem)).await;
     assert!(shown.contains(&totem), "{shown:?}");
     no_fight_for(&mut f.bob, 800, |g| {
         matches!(g, Fought::Totem(_) | Fought::Died(_)) || *g == Fought::Health(0.0)
@@ -185,7 +186,7 @@ async fn the_void_kills_a_player_who_holds_a_totem() {
     // A teleport, so that no fall is counted on the way.
     f.instance.command("tp Bob 2 -200 0.5");
     let died = |got: &[Fought]| got.iter().any(|g| matches!(g, Fought::Died(_)));
-    let got = fights_until(&mut f.bob, died).await;
+    let got = fought_until(&mut f.bob, died).await;
     assert!(died(&got), "{got:?}");
     assert_eq!(totems(&got), 0, "{got:?}");
     no_fight_for(&mut f.bob, 1_000, |g| matches!(g, Fought::Totem(_))).await;

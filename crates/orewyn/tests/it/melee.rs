@@ -1,9 +1,11 @@
 //! A player hits another: health, knockback and what both clients are shown, and the
 //! `orewyn:player/attack` and `orewyn:player/damage` events (issue #196).
 
-use crate::common::barriers::fights_until;
+use crate::common::answers::command_seen;
 use crate::common::building::handled;
 use crate::common::clock::InGame;
+use crate::common::fights::{fought_for_ticks, no_fight_for};
+use crate::common::worlds::fought_until;
 use crate::death::spawned as first_spawned;
 use std::time::Duration;
 
@@ -12,9 +14,8 @@ use orewyn::tools::testclient::{Fought, Other, TestClient};
 
 use crate::common;
 use crate::mobs_hurt::{next, spawned};
-use common::barriers::{command_seen, ticks_pass};
 use common::clients::only;
-use common::worlds::{join, no_fight_for, others_until};
+use common::worlds::{join, others_until};
 
 mod attributes;
 mod gear;
@@ -88,7 +89,7 @@ pub async fn fought(client: &mut TestClient) -> Vec<Fought> {
 
 /// What `client` is told of a fight, until its health is part of it.
 pub async fn hurt(client: &mut TestClient) -> Vec<Fought> {
-    fights_until(client, |got| !health(got).is_empty()).await
+    fought_until(client, |got| !health(got).is_empty()).await
 }
 
 /// Lets `ticks` ticks of the game pass, as the cooldown of an attack takes, while both read
@@ -96,8 +97,8 @@ pub async fn hurt(client: &mut TestClient) -> Vec<Fought> {
 pub async fn rest(d: &mut Duel, ticks: u64) {
     // Both at once: a player who reads nothing for 4 s is timed out.
     tokio::join!(
-        ticks_pass(&d.instance, &mut d.ann, ticks),
-        ticks_pass(&d.instance, &mut d.bob, ticks)
+        fought_for_ticks(&d.instance, &mut d.ann, ticks),
+        fought_for_ticks(&d.instance, &mut d.bob, ticks)
     );
 }
 
@@ -137,7 +138,7 @@ async fn a_hit_hurts_knocks_back_and_is_shown_to_both() {
     let bob = d.bob_id;
     let knocks = |f: &Fought| matches!(f, Fought::Velocity { id, .. } if *id == bob);
     let hurts = |f: &Fought| matches!(f, Fought::Damaged { id, .. } if *id == bob);
-    let got = fights_until(&mut d.bob, |got| {
+    let got = fought_until(&mut d.bob, |got| {
         !health(got).is_empty()
             && got.contains(&Fought::Flinched(bob))
             && got.iter().any(knocks)
@@ -161,7 +162,7 @@ async fn a_hit_hurts_knocks_back_and_is_shown_to_both() {
     assert!(x > 0.3 && y > 0.3, "{pushed:?}");
     let seen_as = d.bob_seen;
     let flashes = |f: &Fought| matches!(f, Fought::Damaged { id, .. } if *id == seen_as);
-    let shown = fights_until(&mut d.ann, |got| got.iter().any(flashes)).await;
+    let shown = fought_until(&mut d.ann, |got| got.iter().any(flashes)).await;
     assert!(shown.iter().any(flashes), "{shown:?}");
     d.instance.shutdown().await;
 }

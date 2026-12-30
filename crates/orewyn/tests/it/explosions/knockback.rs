@@ -1,9 +1,9 @@
 //! The push of an explosion, which Blast Protection shortens (issue #2862).
 
-use crate::common::barriers::command_seen;
-use crate::common::barriers::fights_until;
+use crate::common::answers::command_seen;
 use crate::common::building::handled;
 use crate::common::building::{joined, start, world};
+use crate::common::worlds::fought_until;
 use crate::common::worlds::others_until;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Fought, Other};
@@ -46,7 +46,7 @@ async fn blast_protection_shortens_the_push_of_a_player() {
     instance.command("setblock 0 63 6 tnt");
     instance.command("setblock 1 63 6 redstone_block");
     let done = |got: &[Fought]| push_of(got, None).is_some();
-    let (armored, bare) = tokio::join!(fights_until(&mut ann, done), fights_until(&mut bob, done));
+    let (armored, bare) = tokio::join!(fought_until(&mut ann, done), fought_until(&mut bob, done));
     let (armored, bare) = (pushed(&armored, None), pushed(&bare, None));
     // Level IV takes 4 times 0.15 of the push.
     assert!((armored / bare - 0.4).abs() < 0.01, "{armored} {bare}");
@@ -71,7 +71,7 @@ async fn blast_protection_shortens_the_push_of_a_mob() {
     })
     .await;
     let (armored, bare) = (zombie(&seen, false).unwrap(), zombie(&seen, true).unwrap());
-    let got = fights_until(&mut ann, |got| {
+    let got = fought_until(&mut ann, |got| {
         push_of(got, Some(armored)).is_some() && push_of(got, Some(bare)).is_some()
     })
     .await;

@@ -1,7 +1,8 @@
 //! What the enchantments on a thrown trident do (issue #667).
 
 use crate::common::answers::up_to_now;
-use crate::common::barriers::fights_until;
+use crate::common::fights::no_fight_for;
+use crate::common::worlds::fought_until;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Fought, TestClient};
 
@@ -10,7 +11,7 @@ use crate::common;
 use crate::enchanted_tools::{UNBREAKING, ann, equip};
 use common::building::{handled, joined, passes, start, world};
 use common::inventory::Player;
-use common::worlds::{next_seen, no_fight_for};
+use common::worlds::next_seen;
 
 /// Numbers in the enchantment registry.
 const LOYALTY: i32 = 19;
@@ -79,7 +80,7 @@ async fn a_riptide_trident_carries_its_thrower_into_others_in_water_only() {
     passes(&mut ann.client, [0, 63, 0], "water").await;
     shoot(&mut ann.client, (-90.0, 0.0), 700).await;
     let hit = Fought::Health(12.0);
-    let wet = fights_until(&mut bob, |got| got.contains(&hit)).await;
+    let wet = fought_until(&mut bob, |got| got.contains(&hit)).await;
     assert!(wet.contains(&hit), "{wet:?}");
     // It stayed in the hand and wore.
     let wore = |a: &Player| a.own.at(36).map(|s| s.damage) == Some(1);

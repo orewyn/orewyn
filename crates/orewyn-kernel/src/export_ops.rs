@@ -29,6 +29,8 @@ impl State {
     /// Takes the chunks of an export and writes them on a thread of their own.
     pub(crate) fn export_world(&mut self, world: &str, request: ExportRequest) {
         let path = request.path.clone();
+        // The export holds what was written before it was asked for, so it cannot wait.
+        self.finish_loads(world);
         self.settle_entities(world);
         let started = self.export_job(world, request).and_then(|(exporter, job)| {
             let worlds = Arc::clone(&self.worlds);

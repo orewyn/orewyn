@@ -1,17 +1,17 @@
 //! Ice balls, and the damage that they and snowballs do (issue #2865).
 
-use crate::common::barriers::fights_until;
+use crate::common::answers::command_seen;
+use crate::common::worlds::{fought_until, no_others_for};
 use orewyn::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Fought, Other};
 
 use super::{EAST, pair, throw};
 use crate::common;
-use crate::common::barriers::command_seen;
 use crate::common::plugins;
 use crate::mobs_hurt::{config, next, spawned};
 use crate::plugins::any_entity::health;
 use common::building::{joined, start_plugins};
-use common::worlds::{no_other_for, others_until};
+use common::worlds::others_until;
 
 #[tokio::test]
 async fn another_player_sees_a_thrown_ice_ball() {
@@ -21,7 +21,7 @@ async fn another_player_sees_a_thrown_ice_ball() {
     let ball = |got: &[Other]| !spawned(got, "ice_ball").is_empty();
     let got = others_until(&mut bob, ball).await;
     assert_eq!(spawned(&got, "ice_ball").len(), 1, "{got:?}");
-    no_other_for(&mut bob, 600, |o| matches!(o, Other::Spawned { .. })).await;
+    no_others_for(&mut bob, 600, |o| matches!(o, Other::Spawned { .. })).await;
     instance.shutdown().await;
 }
 
@@ -31,7 +31,7 @@ async fn an_ice_ball_hurts_a_player_by_its_speed() {
     throw(&mut ann, (EAST, 0.0), 1).await;
     // A little under 1.5 blocks a tick, times 1.3, rounded up.
     let hit = Fought::Health(18.0);
-    let got = fights_until(&mut bob, |got| got.contains(&hit)).await;
+    let got = fought_until(&mut bob, |got| got.contains(&hit)).await;
     assert!(got.contains(&hit), "{got:?}");
     instance.shutdown().await;
 }

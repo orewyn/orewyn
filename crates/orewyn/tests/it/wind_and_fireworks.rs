@@ -1,7 +1,8 @@
 //! Players throw wind charges, and light fireworks on the ground, from an elytra and out of a
 //! crossbow (issue #646).
 
-use crate::common::barriers::fights_until;
+use crate::common::fights::no_fight_for;
+use crate::common::worlds::{fought_until, no_others_for};
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{BlockFace, ContainerInput};
 use orewyn::tools::testclient::{Fought, Other, TestClient};
@@ -15,7 +16,7 @@ use common::building::{
     world,
 };
 use common::inventory::wear_elytra;
-use common::worlds::{no_fight_for, no_other_for, others_until, seen};
+use common::worlds::{others_until, seen};
 
 /// Towards positive x, where Bob stands.
 const EAST: f32 = -90.0;
@@ -135,7 +136,7 @@ async fn a_wind_burst_pushes_a_player_as_vanilla_does_and_does_not_hurt_them() {
         Fought::Impulse { velocity, .. } => Some(*velocity),
         _ => None,
     };
-    let got = fights_until(&mut bob, |got| got.iter().find_map(impulse).is_some()).await;
+    let got = fought_until(&mut bob, |got| got.iter().find_map(impulse).is_some()).await;
     let pushed = got.iter().find_map(impulse);
     let (x, y, z) = pushed.unwrap_or_else(|| panic!("no push: {got:?}"));
     // The throw scatters a little, as vanilla's does.
@@ -156,7 +157,7 @@ async fn a_rocket_with_stars_hurts_as_vanillas_does() {
     instance.command("setblock 0 66 0 stone");
     passes(&mut ann, [0, 66, 0], "stone").await;
     ann.use_item_on([0, 62, 0], BlockFace::Up, 1).await.unwrap();
-    let got = fights_until(&mut bob, |got| health(got).is_some()).await;
+    let got = fought_until(&mut bob, |got| health(got).is_some()).await;
     let left = health(&got).unwrap_or_else(|| panic!("not hurt: {got:?}"));
     assert!((f64::from(20.0 - left) - lost).abs() < 0.1, "{left} {lost}");
     instance.shutdown().await;
@@ -173,7 +174,7 @@ async fn a_rocket_without_stars_rises_and_is_gone() {
         |o| matches!(o, Other::Moved { id, position, .. } if *id == ids[0] && position.1 > 70.0),
     );
     assert!(rose && gone(&got), "{got:?}");
-    no_other_for(&mut bob, 500, thing).await;
+    no_others_for(&mut bob, 500, thing).await;
     instance.shutdown().await;
 }
 
@@ -187,14 +188,14 @@ async fn a_glider_takes_the_rocket_along() {
     // In the air, a use lights nothing until she glides.
     throw(&mut ann, (180.0, 0.0), 1).await;
     seen_until_ack(&mut ann, 1).await;
-    no_other_for(&mut bob, 300, thing).await;
+    no_others_for(&mut bob, 300, thing).await;
     ann.glide().await.unwrap();
     seen(&mut ann, 200).await;
     throw(&mut ann, (180.0, 0.0), 2).await;
     let got = others_until(&mut bob, |got| !spawned(got).is_empty()).await;
     let ids = spawned(&got);
     assert_eq!(ids.len(), 1, "{got:?}");
-    no_other_for(&mut bob, 300, thing).await;
+    no_others_for(&mut bob, 300, thing).await;
     ann.move_to(0.5, 70.0, -6.5).await.unwrap();
     let follows = |o: &Other| match o {
         Other::Moved { id, position, .. } => *id == ids[0] && position.2 < -5.0,
@@ -215,7 +216,7 @@ async fn a_crossbow_shoots_the_rocket_of_the_off_hand() {
     ann.release_use_item(3).await.unwrap();
     seen(&mut ann, 300).await;
     throw(&mut ann, (EAST, 0.0), 2).await;
-    let got = fights_until(&mut bob, |got| health(got).is_some()).await;
+    let got = fought_until(&mut bob, |got| health(got).is_some()).await;
     assert!(health(&got).is_some_and(|h| h < 20.0), "{got:?}");
     instance.shutdown().await;
 }
@@ -227,7 +228,7 @@ async fn a_click_outside_the_block_lights_no_rocket() {
         .await
         .unwrap();
     seen_until_ack(&mut ann, 1).await;
-    no_other_for(&mut bob, 400, thing).await;
+    no_others_for(&mut bob, 400, thing).await;
     instance.shutdown().await;
 }
 
@@ -239,6 +240,6 @@ async fn a_wind_charge_thrown_at_the_sky_does_not_fly_for_ever() {
     let got = others_until(&mut bob, gone).await;
     let ids = spawned(&got);
     assert!(ids.len() == 1 && gone(&got), "{ids:?}");
-    no_other_for(&mut bob, 500, thing).await;
+    no_others_for(&mut bob, 500, thing).await;
     instance.shutdown().await;
 }

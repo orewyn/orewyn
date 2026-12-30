@@ -3,8 +3,9 @@
 //! are used over time.
 
 use crate::common::answers::{seen_until, up_to_now};
-use crate::common::barriers::fights_until;
 use crate::common::clock::InGame;
+use crate::common::fights::no_fight_for;
+use crate::common::worlds::{fought_until, no_others_for};
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -13,7 +14,7 @@ use orewyn::tools::testclient::{Dropped, Fought, Other, Seen, TestClient};
 
 use crate::common;
 use common::building::{HOTBAR, handled, joined, start, until_holds, world};
-use common::worlds::{no_fight_for, no_other_for, others_until};
+use common::worlds::others_until;
 
 mod held_uses;
 
@@ -99,7 +100,7 @@ async fn a_full_draw_hurts_the_player_it_hits() {
     let (instance, mut ann, mut bob) = archers().await;
     // A little up, as the arrow falls on the way.
     shoot(&mut ann, (EAST, -2.0), 1300).await;
-    let got = fights_until(&mut bob, |got| health(got).is_some()).await;
+    let got = fought_until(&mut bob, |got| health(got).is_some()).await;
     // Speed 3 does 6, and a full draw up to 5 more.
     let health = health(&got);
     assert!(health.is_some_and(|h| (9.0..=14.0).contains(&h)), "{got:?}");
@@ -121,7 +122,7 @@ async fn a_bow_without_arrows_shoots_nothing() {
     let (instance, mut ann, mut bob) = duel(6.5, &["bow 1"]).await;
     shoot(&mut ann, (180.0, -10.0), 1100).await;
     handled(&mut ann).await;
-    no_other_for(&mut bob, 500, thing).await;
+    no_others_for(&mut bob, 500, thing).await;
     instance.shutdown().await;
 }
 
@@ -130,7 +131,7 @@ async fn a_thrown_trident_does_eight_damage() {
     let (instance, mut ann, mut bob) = trident().await;
     shoot(&mut ann, (EAST, 0.0), 700).await;
     let hit = Fought::Health(12.0);
-    let got = fights_until(&mut bob, |got| got.contains(&hit)).await;
+    let got = fought_until(&mut bob, |got| got.contains(&hit)).await;
     assert!(got.contains(&hit), "{got:?}");
     instance.shutdown().await;
 }
@@ -175,7 +176,7 @@ async fn a_loaded_crossbow_keeps_its_arrow_and_shoots_it_later() {
     ann.use_item(InteractionHand::MainHand, (EAST, 0.0), 2)
         .await
         .unwrap();
-    let got = fights_until(&mut bob, |got| health(got).is_some()).await;
+    let got = fought_until(&mut bob, |got| health(got).is_some()).await;
     // Speed 3.15 does 7, and a crossbow's arrow up to 5 more.
     let health = health(&got);
     assert!(health.is_some_and(|h| (8.0..=13.0).contains(&h)), "{got:?}");

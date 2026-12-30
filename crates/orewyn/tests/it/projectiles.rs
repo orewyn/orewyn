@@ -1,7 +1,8 @@
 //! Players throw snowballs and ender pearls, and both clients see what they do (issue #642).
 
 use crate::common::answers::{seen_until, up_to_now};
-use crate::common::barriers::fights_until;
+use crate::common::fights::no_fight_for;
+use crate::common::worlds::{fought_until, no_others_for};
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Fought, Other, Seen, TestClient};
@@ -15,7 +16,7 @@ use crate::common;
 use common::building::{
     HOTBAR, handled, joined, passes, seen_until_ack, start, state, until_holds, world,
 };
-use common::worlds::{no_fight_for, no_other_for, others_until, stays, until};
+use common::worlds::{others_until, stays, until};
 
 /// Towards positive x, where Bob stands.
 const EAST: f32 = -90.0;
@@ -76,7 +77,7 @@ async fn a_snowball_knocks_a_player_back_without_damage() {
     let (instance, mut ann, mut bob) = pair("snowball 16").await;
     throw(&mut ann, (EAST, 0.0), 1).await;
     let both = |got: &[Fought]| health(got).is_some() && velocity(got).is_some();
-    let got = fights_until(&mut bob, both).await;
+    let got = fought_until(&mut bob, both).await;
     assert_eq!(health(&got), Some(20.0), "{got:?}");
     let pushed = velocity(&got);
     let (x, y, _) = pushed.unwrap_or_else(|| panic!("no knockback: {got:?}"));
@@ -91,7 +92,7 @@ async fn another_player_sees_a_thrown_snowball() {
     throw(&mut ann, (180.0, -30.0), 1).await;
     let got = others_until(&mut bob, |got| spawned(got) >= 1).await;
     assert_eq!(spawned(&got), 1, "{got:?}");
-    no_other_for(&mut bob, 600, thing).await;
+    no_others_for(&mut bob, 600, thing).await;
     instance.shutdown().await;
 }
 
@@ -104,7 +105,7 @@ async fn an_ender_pearl_takes_its_thrower_there_and_hurts_them() {
     let mut got = seen_until_ack(&mut ann, 2).await;
     let thrown = others_until(&mut bob, |got| spawned(got) >= 1).await;
     assert_eq!(spawned(&thrown), 1, "{thrown:?}");
-    no_other_for(&mut bob, 100, thing).await;
+    no_others_for(&mut bob, 100, thing).await;
     if got.iter().find_map(landing).is_none() {
         let landed = |got: &[Seen]| got.iter().find_map(landing).is_some();
         got.extend(seen_until(&mut ann, landed).await);

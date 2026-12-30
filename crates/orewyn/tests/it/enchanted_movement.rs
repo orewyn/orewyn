@@ -1,11 +1,12 @@
 //! What the enchantments on armour do for moving and breathing (issue #665).
 
+use crate::common::answers::command_seen;
+use crate::common::fights::fought_for_ticks;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::Fought;
 
 use crate::common;
 use crate::enchanted_tools::{ann, equip};
-use common::barriers::{command_seen, ticks_pass};
 use common::building::{passes, start, world};
 use common::inventory::Player;
 
@@ -134,7 +135,7 @@ async fn respiration_keeps_most_of_the_air_under_water() {
     .await;
     let fill = "fill -2 63 -2 2 64 2 water";
     command_seen(&instance, &mut ann.client, fill).await;
-    let got = ticks_pass(&instance, &mut ann.client, 60).await;
+    let got = fought_for_ticks(&instance, &mut ann.client, 60).await;
     let air: Vec<i32> = got
         .iter()
         .filter_map(|f| match f {

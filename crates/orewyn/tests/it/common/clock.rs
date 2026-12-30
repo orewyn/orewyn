@@ -51,6 +51,17 @@ pub fn count_ticks(instance: &Instance) {
     CLOCK.set(HURRIED.get().then(|| instance.kernel_stats()));
 }
 
+/// Waits until `instance` has run `ticks` more ticks, for a cooldown that the game counts in
+/// ticks: a busy machine takes longer for them than the clock says.
+pub async fn ticks_pass(instance: &Instance, ticks: u64) {
+    let until = instance.kernel_stats().ticks() + ticks;
+    let deadline = tokio::time::Instant::now() + super::movement::PATIENCE;
+    while instance.kernel_stats().ticks() < until {
+        assert!(tokio::time::Instant::now() < deadline, "no {ticks} ticks");
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+}
+
 /// What `read` gathers of the client in `ms` milliseconds of game time.
 pub async fn during<T>(
     client: &mut TestClient,

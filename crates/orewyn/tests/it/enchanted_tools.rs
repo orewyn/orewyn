@@ -1,5 +1,6 @@
 //! What the enchantments on tools and armour do outside a fight (issue #664).
 
+use crate::common::answers::command_seen;
 use crate::common::building::handled;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::SetCreativeModeSlot;
@@ -11,7 +12,6 @@ use orewyn::tools::testclient::protocol::generated::types::{
 use orewyn::tools::testclient::protocol::{Delimited, Patch, VarInt};
 
 use crate::common;
-use common::barriers::command_seen;
 use common::building::{item, joined, start, state_of, world};
 use common::inventory::Player;
 

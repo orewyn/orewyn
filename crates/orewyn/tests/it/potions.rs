@@ -5,7 +5,8 @@ pub(crate) mod mobs;
 /// Water bottles and the mobs that water hurts.
 mod water;
 
-use crate::common::barriers::{effects_until, fights_until};
+use crate::common::fights::effects_until;
+use crate::common::worlds::fought_until;
 use orewyn::instance::Instance;
 use orewyn::protocol::PrefixedVec;
 use orewyn::protocol::VarInt;
@@ -125,7 +126,7 @@ async fn a_drunk_potion_of_harming_hurts() {
     drink(&mut ann, 1).await;
     let hurt =
         |got: &[Fought]| got.contains(&Fought::Health(14.0)) && got.contains(&Fought::Consumed);
-    let got = fights_until(&mut ann, hurt).await;
+    let got = fought_until(&mut ann, hurt).await;
     assert!(hurt(&got), "{got:?}");
     instance.shutdown().await;
 }
@@ -175,7 +176,7 @@ fn hurt_to(got: &[Fought]) -> Option<f32> {
 async fn a_splash_of_harming_hurts() {
     let (instance, mut ann, mut bob) = pair("splash_potion", "harming").await;
     throw(&mut ann, DOWN).await;
-    let got = fights_until(&mut bob, |got| hurt_to(got).is_some()).await;
+    let got = fought_until(&mut bob, |got| hurt_to(got).is_some()).await;
     assert!(hurt_to(&got).is_some_and(|h| h > 13.0), "{got:?}");
     instance.shutdown().await;
 }

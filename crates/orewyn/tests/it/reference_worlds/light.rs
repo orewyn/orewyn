@@ -43,7 +43,7 @@ fn wrong(lighting: &VanillaLighting, square: &[Chunk]) -> usize {
         .collect();
     let want = &square[4];
     let mut got = want.clone();
-    got.light = lighting.light_chunk(want, &neighbours).unwrap();
+    got.light = lighting.light_chunk(want, &neighbours).unwrap().into();
     let dimension = want.dimension;
     let (x0, z0) = (want.pos.x * 16, want.pos.z * 16);
     let ys = dimension.min_y..dimension.min_y + dimension.height;

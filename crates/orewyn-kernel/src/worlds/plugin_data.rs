@@ -153,7 +153,7 @@ impl Worlds {
             .data
             .chunks
             .entry((world.clone(), owner.chunk))
-            .or_insert_with(|| flight.over_chunk(&world, owner.chunk, chunk.data.clone()));
+            .or_insert_with(|| flight.over_chunk(&world, owner.chunk, (*chunk.data).clone()));
         let now = owners.get(&owner.block).map_or(&[][..], Vec::as_slice);
         let value = plugin_data::checked(now, by.plugin, key, entry)?;
         let next = plugin_data::with(now, key, value)?;

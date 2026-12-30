@@ -1,5 +1,6 @@
 //! A thrown water bottle on the strider of `test:herd`, a mob that water hurts (issue #2648).
 
+use crate::common::worlds::no_others_for;
 use orewyn::tools::testclient::Other;
 
 use super::{DOWN, hold, throw};
@@ -8,7 +9,7 @@ use crate::mobs_provider_looks::started;
 use common::building::HOTBAR;
 
 use crate::common;
-use common::worlds::{no_other_for, others_until};
+use common::worlds::others_until;
 
 #[tokio::test]
 async fn a_thrown_water_bottle_hurts_a_strider_and_no_cow() {
@@ -28,7 +29,7 @@ async fn a_thrown_water_bottle_hurts_a_strider_and_no_cow() {
         seen.extend(others_until(&mut ann, |s| hurt(s, strider)).await);
         assert!(hurt(&seen, strider), "{kind}: {seen:#?}");
         assert!(!hurt(&seen, cow), "{kind}: {seen:#?}");
-        no_other_for(&mut ann, 1_000, |o| *o == Other::Damaged(cow)).await;
+        no_others_for(&mut ann, 1_000, |o| *o == Other::Damaged(cow)).await;
         instance.shutdown().await;
     }
 }

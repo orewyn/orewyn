@@ -1,6 +1,6 @@
 //! What the enchantments on a bow and a crossbow do (issue #666).
 
-use crate::common::barriers::fights_until;
+use crate::common::worlds::{fought_until, no_others_for};
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{BlockFace, InteractionHand, PlayerActionKind};
 use orewyn::tools::testclient::{Fought, Other, TestClient};
@@ -10,7 +10,7 @@ use crate::common;
 use crate::enchanted_tools::{ann, equip};
 use common::building::{handled, joined, passes, start, world};
 use common::inventory::Player;
-use common::worlds::{no_other_for, others_until};
+use common::worlds::others_until;
 
 /// Numbers in the enchantment registry.
 const FLAME: i32 = 12;
@@ -98,14 +98,14 @@ async fn crossbow(ann: &mut Player, ms: u64) {
 async fn power_adds_to_the_damage_and_punch_to_the_push() {
     let (instance, mut ann, mut bob) = pair("bow", (POWER, 5)).await;
     shoot(&mut ann.client, EAST, 1300).await;
-    let got = fights_until(&mut bob, hit).await;
+    let got = fought_until(&mut bob, hit).await;
     // A full draw without it leaves at least 9 health; with level 5 at most 5.
     assert!(health(&got).first().is_some_and(|h| *h <= 5.0), "{got:?}");
     instance.shutdown().await;
 
     let (instance, mut ann, mut bob) = pair("bow", (PUNCH, 2)).await;
     shoot(&mut ann.client, EAST, 1300).await;
-    let got = fights_until(&mut bob, |got| got.iter().any(pushed)).await;
+    let got = fought_until(&mut bob, |got| got.iter().any(pushed)).await;
     assert!(got.iter().any(pushed), "{got:?}");
     instance.shutdown().await;
 }
@@ -115,14 +115,14 @@ async fn a_flame_arrow_sets_alight_and_infinity_keeps_the_arrow() {
     let (instance, mut ann, mut bob) = pair("bow", (FLAME, 1)).await;
     shoot(&mut ann.client, EAST, 1300).await;
     // The hit and then the burning.
-    let got = fights_until(&mut bob, |got| health(got).len() >= 2).await;
+    let got = fought_until(&mut bob, |got| health(got).len() >= 2).await;
     assert!(health(&got).len() >= 2, "{got:?}");
     instance.shutdown().await;
 
     let (instance, mut ann, mut bob) = pair("bow", (INFINITY, 1)).await;
     shoot(&mut ann.client, EAST, 1300).await;
     // The hit says that the arrow was shot.
-    let got = fights_until(&mut bob, hit).await;
+    let got = fought_until(&mut bob, hit).await;
     assert!(hit(&got), "{got:?}");
     let kept = |a: &Player| a.own.at(37).map(|s| s.count) == Some(1);
     ann.stays(800, kept).await;
@@ -147,7 +147,7 @@ async fn multishot_loads_and_shoots_three_arrows() {
     crossbow(&mut ann, 1600).await;
     let got = others_until(&mut bob, |got| spawned(got) >= 3).await;
     assert_eq!(spawned(&got), 3, "{got:?}");
-    no_other_for(&mut bob, 600, thing).await;
+    no_others_for(&mut bob, 600, thing).await;
     instance.shutdown().await;
 }
 
@@ -156,7 +156,7 @@ async fn quick_charge_loads_sooner() {
     let (instance, mut ann, mut bob) = pair("crossbow", (QUICK_CHARGE, 3)).await;
     // Level 3 loads in 10 ticks; without it a crossbow needs 25.
     crossbow(&mut ann, 800).await;
-    let got = fights_until(&mut bob, hit).await;
+    let got = fought_until(&mut bob, hit).await;
     assert!(hit(&got), "{got:?}");
     instance.shutdown().await;
 }
@@ -168,7 +168,7 @@ async fn a_piercing_arrow_hurts_two_players_in_a_row() {
     carl.move_to(9.5, 63.0, 0.5).await.unwrap();
     handled(&mut carl).await;
     crossbow(&mut ann, 1600).await;
-    let (first, second) = tokio::join!(fights_until(&mut bob, hit), fights_until(&mut carl, hit));
+    let (first, second) = tokio::join!(fought_until(&mut bob, hit), fought_until(&mut carl, hit));
     assert!(hit(&first), "{first:?}");
     assert!(hit(&second), "{second:?}");
     instance.shutdown().await;

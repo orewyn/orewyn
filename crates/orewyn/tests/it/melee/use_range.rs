@@ -1,6 +1,7 @@
 //! How far a use of an entity reaches: vanilla's margin, as for an attack, and the wider one
 //! of a screen that stays open (issue #2207).
 
+use crate::common::answers::command_seen;
 use crate::common::answers::seen_until;
 use crate::common::building::handled;
 use orewyn::instance::Instance;
@@ -11,7 +12,6 @@ use orewyn::tools::testclient::{Seen, TestClient};
 
 use super::range::longer_reach;
 use super::still_cow;
-use crate::common::barriers::command_seen;
 use crate::common::building::{HOTBAR, item, joined, start};
 use crate::common::worlds::nothing_for;
 use crate::mobs_hurt::{config, next, spawned};

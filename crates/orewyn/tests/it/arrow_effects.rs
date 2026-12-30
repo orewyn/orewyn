@@ -2,8 +2,8 @@
 //! (issue #1158).
 
 use crate::common::answers::up_to_now;
-use crate::common::barriers::effects_until;
 use crate::common::clock::InGame;
+use crate::common::fights::{effects_until, no_effect_for};
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -20,7 +20,6 @@ use common::building::{
 };
 use common::clients::only;
 use common::logs;
-use common::worlds::no_effect_for;
 
 /// Towards positive x, where Bob stands.
 const EAST: f32 = -90.0;

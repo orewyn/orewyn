@@ -63,21 +63,21 @@ fn chunk(codec: &ChunkCodec) -> Chunk {
         *v = u16::try_from(i % 70).unwrap();
     }
     c.heightmaps.set_map(HeightmapKind::WorldSurface, map);
-    for (i, s) in c.light.sky.iter_mut().enumerate() {
+    for (i, s) in c.light.make_mut().sky.iter_mut().enumerate() {
         // Dark only below the terrain: no empty section is dark under a lit one.
         *s = SectionLight::Uniform(if i > 1 { 15 } else { 0 });
     }
-    c.light.block = vec![SectionLight::Uniform(0); c.light.sky.len()];
+    c.light.make_mut().block = vec![SectionLight::Uniform(0); c.light.sky.len()];
     let mut data = Box::new([0u8; 2048]);
     data[7] = 0x31;
-    c.light.block[3] = SectionLight::Data(data);
+    c.light.make_mut().block[3] = SectionLight::Data(data.into());
     let pos = BlockPos {
         x: -47,
         y: -60,
         z: 113,
     };
     let chest = NbtCompound::new().with("id", Nbt::String("minecraft:chest".into()));
-    c.block_entities.insert(
+    c.block_entities.make_mut().insert(
         pos,
         BlockEntity {
             pos,
@@ -172,7 +172,7 @@ fn an_unknown_block_or_biome_names_the_chunk() {
 fn an_unlit_chunk_stays_unlit() {
     let codec = codec();
     let mut c = chunk(&codec);
-    c.light = ChunkLight::unlit(24);
+    c.light = ChunkLight::unlit(24).into();
     let nbt = codec.encode(&c).unwrap();
     assert_eq!(nbt.get("isLightOn"), Some(&Nbt::Byte(0)));
     assert_eq!(codec.decode(&nbt).unwrap().light, c.light);
@@ -187,9 +187,9 @@ fn without_sky_light_no_sky_array_is_saved_and_the_chunk_loads_lit() {
     let mut c = Chunk::empty(pos, codec.dimension, formats, 0, 0);
     c.status = Status::Full;
     let count = c.sections.len() + 2;
-    c.light.block = vec![SectionLight::Uniform(3); count];
+    c.light.make_mut().block = vec![SectionLight::Uniform(3); count];
     // A sky layer with light, which such a dimension never saves or loads.
-    c.light.sky = vec![SectionLight::Uniform(15); count];
+    c.light.make_mut().sky = vec![SectionLight::Uniform(15); count];
     let nbt = codec.encode(&c).unwrap();
     assert_eq!(nbt.get("isLightOn"), Some(&Nbt::Byte(1)));
     let sections = nbt.get("sections").and_then(|s| match s {
@@ -214,8 +214,8 @@ fn sky_above_the_highest_light_a_file_holds_is_open_sky() {
     let top = c.light.sky.len();
     // Vanilla leaves out the layers above the terrain; so does Orewyn for a layer of zeros.
     for i in 9..top {
-        c.light.sky[i] = SectionLight::Uniform(0);
-        c.light.block[i] = SectionLight::Uniform(0);
+        c.light.make_mut().sky[i] = SectionLight::Uniform(0);
+        c.light.make_mut().block[i] = SectionLight::Uniform(0);
     }
     let back = codec.decode(&codec.encode(&c).unwrap()).unwrap();
     assert_eq!(back.light.sky[..9], c.light.sky[..9]);

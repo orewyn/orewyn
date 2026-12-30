@@ -57,6 +57,16 @@ pub async fn up_to_now(instance: &Instance, client: &mut TestClient) -> Vec<Seen
     before(client, &mark).await
 }
 
+/// Runs `command` on the console and returns what `client` sees until it has run.
+pub async fn command_seen(
+    instance: &Instance,
+    client: &mut TestClient,
+    command: &str,
+) -> Vec<Seen> {
+    instance.command(command);
+    up_to_now(instance, client).await
+}
+
 /// A word that no other mark of the test binary has.
 fn mark() -> String {
     static MARKS: AtomicU32 = AtomicU32::new(0);

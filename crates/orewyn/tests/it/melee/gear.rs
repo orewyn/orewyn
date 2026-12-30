@@ -1,8 +1,9 @@
 //! What a fight leaves behind: worn weapons, shields and armour, and the health that a
 //! player keeps over a rejoin (issues #578 and #885).
 
-use crate::common::barriers::fights_until;
 use crate::common::building::handled;
+use crate::common::fights::no_fight_for;
+use crate::common::worlds::fought_until;
 use orewyn::tools::testclient::protocol::generated::types::{
     BlockFace, InteractionHand, PlayerActionKind,
 };
@@ -11,7 +12,7 @@ use orewyn::tools::testclient::{Fought, TestClient};
 use crate::common::building::{start, world};
 use crate::common::inventory::Player;
 use crate::common::mobs::removed;
-use crate::common::worlds::{join, no_fight_for, others_until};
+use crate::common::worlds::{join, others_until};
 use crate::melee::{Duel, duel, duel_on, health, hurt, rest};
 use crate::melee_enchanted::equip;
 
@@ -189,7 +190,7 @@ async fn a_player_comes_back_with_the_health_it_left_with() {
     drop(bob);
     others_until(&mut ann, |got| removed(got, bob_seen)).await;
     let (mut bob, _) = join(&instance, "Bob").await;
-    let got = fights_until(&mut bob, |got| health(got).last() == Some(&19.0)).await;
+    let got = fought_until(&mut bob, |got| health(got).last() == Some(&19.0)).await;
     let other = |f: &Fought| matches!(f, Fought::Health(h) if (h - 19.0).abs() > f32::EPSILON);
     no_fight_for(&mut bob, 600, other).await;
     assert_eq!(health(&got).last(), Some(&19.0), "{got:?}");

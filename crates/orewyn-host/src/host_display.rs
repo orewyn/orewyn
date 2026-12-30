@@ -2,7 +2,7 @@
 //! titles, boss bars, the scoreboard, particles, sounds and the tab list ([ADR-0094](../../../docs/adr/ADR-0094-host-display.md)).
 
 use crate::kernel::{ClientOp, Sender, Worlds};
-use crate::model::{PlayerCommand, Text};
+use crate::model::{PlayerCommand, Text, TitlePart};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_api::{bad, failed};
 use crate::plugin::host::host_worlds::done;
@@ -135,6 +135,17 @@ pub(crate) fn call(
             times: [ticks(*fade_in), ticks(*stay), ticks(*fade_out)],
         },
         ("clear-title", []) => PlayerCommand::ClearTitle,
+        ("hide-title", []) => PlayerCommand::TitlePart(TitlePart::Clear),
+        ("set-title", [Value::Bytes(t)]) => {
+            PlayerCommand::TitlePart(TitlePart::Title(text(worlds, t)?))
+        }
+        ("set-subtitle", [Value::Bytes(t)]) => {
+            PlayerCommand::TitlePart(TitlePart::Subtitle(text(worlds, t)?))
+        }
+        ("title-times", [Value::U32(fade_in), Value::U32(stay), Value::U32(fade_out)]) => {
+            let times = [ticks(*fade_in), ticks(*stay), ticks(*fade_out)];
+            PlayerCommand::TitlePart(TitlePart::Times(times))
+        }
         (
             "boss-bar",
             [

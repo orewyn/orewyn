@@ -2,6 +2,7 @@
 //! used and refuse it (issue #959).
 
 use crate::common::answers::seen_until;
+use crate::common::worlds::no_others_for;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, InteractionHand};
 use orewyn::tools::testclient::{Other, Seen, TestClient};
@@ -9,7 +10,7 @@ use orewyn::tools::testclient::{Other, Seen, TestClient};
 use crate::common::building::{HOTBAR, item, joined, seen_until_ack, start_plugins, world};
 use crate::common::clients::only;
 use crate::common::plugins;
-use crate::common::worlds::{no_other_for, nothing_for, others_until};
+use crate::common::worlds::{nothing_for, others_until};
 use crate::minecarts::spawned;
 
 fn messages(got: &[Seen]) -> Vec<String> {
@@ -31,7 +32,7 @@ async fn said(ann: &mut TestClient, line: &str) {
 /// The one entity that appears now.
 async fn appears(ann: &mut TestClient) -> i32 {
     let got = others_until(ann, |got| !spawned(got).is_empty()).await;
-    no_other_for(ann, 700, |o| matches!(o, Other::Spawned { .. })).await;
+    no_others_for(ann, 700, |o| matches!(o, Other::Spawned { .. })).await;
     let [(id, _)] = spawned(&got)[..] else {
         panic!("{got:?}");
     };
@@ -63,7 +64,7 @@ async fn a_plugin_hears_what_is_hit_and_used() {
     let frame = put(&mut ann, "item_frame", 1, 2).await;
     ann.command("hits spawn").await.unwrap();
     let got = others_until(&mut ann, |got| spawned(got).len() >= 2).await;
-    no_other_for(&mut ann, 700, |o| matches!(o, Other::Spawned { .. })).await;
+    no_others_for(&mut ann, 700, |o| matches!(o, Other::Spawned { .. })).await;
     let found = spawned(&got);
     assert_eq!(found.len(), 2, "{got:?}");
     // The interaction entity stands at negative x, the NPC at positive x.
@@ -102,7 +103,7 @@ async fn a_plugin_cancels_a_hit_and_a_use_of_an_entity() {
     // In creative one hit would take the cart, and a use would open its chest.
     ann.attack(cart).await.unwrap();
     let gone = |o: &Other| matches!(o, Other::Removed(ids) if ids.contains(&cart));
-    no_other_for(&mut ann, 700, gone).await;
+    no_others_for(&mut ann, 700, gone).await;
     ann.use_entity(cart, InteractionHand::MainHand)
         .await
         .unwrap();

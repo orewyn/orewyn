@@ -63,7 +63,25 @@ Two players join a running creative instance, one breaks blocks, and the time un
 
 ## The view that plugins read
 
-Publishing a view ([ADR-0578](../adr/ADR-0578-plugins-read-a-published-view.md)) copies one pointer for each table, and nothing when no table changed. A change after a publication copies the path to it in a persistent map, and a changed chunk that a view holds is copied once. A kept view costs the tick a count of its chunks every 20 ticks.
+Publishing a view ([ADR-0578](../adr/ADR-0578-plugins-read-a-published-view.md)) copies one pointer for each table, and nothing when no table changed. A change after a publication copies the path to it in a persistent map, and a changed chunk that a view holds is copied once: the clone shares its parts, and a write copies only the part that it changes ([ADR-3243](../adr/ADR-3243-a-chunk-clone-shares-its-parts.md)). `memory_cost` holds what one block change allocates in a chunk with eight sections of a dozen states, heightmaps, light, 16 block entities and 4 KB of `opaque`:
+
+| One block change in a chunk that a reader holds | Before | After | Budget |
+|---|---|---|---|
+| Below the top block of its column | 54,952 bytes | 3,656 bytes | 4 KB |
+| With four new heightmaps | — | 5,768 bytes | 6 KB |
+
+[Gauge](https://github.com/orewyn/gauge)'s `block_churn` behaviour measures block changes of players (it takes the place of `world:block-edit`): 200 players in a flat world, each placing or breaking a block every 250 ms, 60 s measured, median of 3 runs, release build, 4 cores, with the players on the same machine.
+
+| | Before | After |
+|---|---|---|
+| CPU time, user and system | 71.2 s | 71.2 s |
+| Tick duration, 99th percentile | 30 ms | 30 ms |
+| Block acknowledgement, median and 99th percentile | 5.3 ms, 35 ms | 5.4 ms, 35 ms |
+| Resident memory | 200 MB | 194 MB |
+
+The runs differ by more than the two builds do. A chunk of a flat world holds little to copy, so this shows no cost of the sharing and no gain from it.
+
+A kept view costs the tick a count of its chunks every 20 ticks.
 
 ## Measured unit costs
 
@@ -342,6 +360,18 @@ What a format can save, on the same files (median of seven, one thread; "tree" i
 | Other reports, `network.json` and biomes, 77 files | 0.7 ms | 43.7 ms | 42.1 ms | 20.1 ms | 0.5 ms |
 
 All of it is 16 ms of reading and 91 ms of parsing when each file is parsed once. The rest of the start is parsing a file again and building the tables. The start is to listen within 100 ms, with the tables in a prepared file ([ADR-2971](../adr/ADR-2971-vanilla-tables-are-kept-in-a-prepared-binary-file.md)).
+
+### The reports that the start reads
+
+`blocks.json` (7.8 MB) and `reports/behaviour.json` (1.9 MB) were each parsed into a tree of the whole file, the second one twice. They are now read into typed values as they go, one block or one state at a time, and the keys that no reader needs are skipped ([ADR-0186](../adr/ADR-0186-tables-are-shared-and-chunks-are-packed.md)).
+
+One void world, no plugin, release build of 30b6cfc without link-time optimisation, 4-core x86-64 Linux, `MALLOC_ARENA_MAX=2`. The heap is the peak of the bytes asked of the allocator, from one `heaptrack` run. Resident memory is from `/proc/<pid>/status` 8 s after the start, the median of five starts.
+
+| What | Before | After |
+|---|---|---|
+| Heap, peak | 86 MB | 63 MB |
+| Resident | 141 MB | 122 MB |
+| Resident, anonymous (`RssAnon`) | 95 MB | 76 MB |
 
 ### Memory
 

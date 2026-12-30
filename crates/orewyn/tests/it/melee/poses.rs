@@ -1,16 +1,17 @@
 //! The box that an attack finds follows the pose of the target (issue #2510).
 
+use crate::common::answers::command_seen;
 use crate::common::building::handled;
+use crate::common::fights::{fought_for_ticks, no_fight_for};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 use orewyn::tools::testclient::{Other, TestClient};
 
 use super::{Duel, duel_on, fought, is_health};
 use crate::bows::shoot;
-use crate::common::barriers::{command_seen, ticks_pass};
 use crate::common::beds::SLEEPING;
 use crate::common::building::{joined, start, world};
-use crate::common::worlds::{no_fight_for, others_until};
+use crate::common::worlds::others_until;
 use crate::enchanted_tools::{ann, equip};
 
 const SWIMMING: u8 = 3;
@@ -41,7 +42,7 @@ async fn misses_from(mut d: Duel, x: f64, z: f64) {
     // A command, since physics refuses a step this long.
     let tp = format!("tp Ann {x} 63 {z}");
     command_seen(&d.instance, &mut d.ann, &tp).await;
-    ticks_pass(&d.instance, &mut d.bob, 2).await;
+    fought_for_ticks(&d.instance, &mut d.bob, 2).await;
     d.ann.attack(d.bob_seen).await.unwrap();
     handled(&mut d.ann).await;
     no_fight_for(&mut d.bob, 600, is_health).await;

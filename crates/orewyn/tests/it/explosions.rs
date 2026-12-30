@@ -1,12 +1,12 @@
 //! TNT and explosions as a client sees them (issue #202): what lights TNT, what it takes,
 //! whom it hurts, and a plugin that protects blocks from it.
 
-use crate::common::barriers::fights_until;
+use crate::common::answers::command_seen;
 use crate::common::building::handled;
 use crate::common::clock::count_ticks;
+use crate::common::worlds::fought_until;
 
 use crate::common;
-use common::barriers::command_seen;
 use common::building::{HOTBAR, assert_blocks, item, joined, providers, start, state, world};
 use common::clients::only;
 use common::craters;
@@ -102,10 +102,10 @@ async fn redstone_primes_tnt_which_hurts_pushes_and_primes_more() {
                 .iter()
                 .any(|f| matches!(f, Fought::Health(h) if *h < 20.0))
     };
-    let mut got = fights_until(&mut ann, both).await;
+    let mut got = fought_until(&mut ann, both).await;
     let stats = instance.kernel_stats();
     let end = stats.ticks() + 80;
-    got.extend(fights_until(&mut ann, |_| stats.ticks() >= end).await);
+    got.extend(fought_until(&mut ann, |_| stats.ticks() >= end).await);
     handled(&mut ann).await;
     let hurt = got
         .iter()

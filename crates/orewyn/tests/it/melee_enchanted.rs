@@ -1,7 +1,9 @@
 //! What the enchantments on held and worn items do in a fight (issue #663).
 
-use crate::common::barriers::fights_until;
+use crate::common::answers::command_seen;
 use crate::common::building::handled;
+use crate::common::fights::fought_for_ticks;
+use crate::common::worlds::fought_until;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::SetCreativeModeSlot;
 use orewyn::tools::testclient::protocol::generated::types::{
     DataComponent, EnchantmentLevel, UntrustedComponentPatch, UntrustedItemStack,
@@ -9,7 +11,6 @@ use orewyn::tools::testclient::protocol::generated::types::{
 use orewyn::tools::testclient::protocol::{Delimited, Patch, VarInt};
 use orewyn::tools::testclient::{Fought, TestClient};
 
-use crate::common::barriers::{command_seen, ticks_pass};
 use crate::common::building::{item as item_id, start, world};
 use crate::melee::{Duel, duel, duel_on, health, hurt, rest};
 
@@ -67,7 +68,7 @@ pub(crate) async fn give(d: &mut Duel, who: &str, slot: i16, name: &str, compone
     let survival = format!("gamemode survival {who}");
     command_seen(&d.instance, client, &survival).await;
     // The item's cooldown starts over when it comes into the hand.
-    ticks_pass(&d.instance, client, 14).await;
+    fought_for_ticks(&d.instance, client, 14).await;
 }
 
 /// Ann swings once her cooldown is full; what Bob is told.
@@ -125,7 +126,7 @@ async fn fire_aspect_burns_and_thorns_hurts_back() {
     let burnt = |got: &[Fought]| health(got).iter().any(|h| *h < 13.0);
     let mut later = bob;
     if !burnt(&later) {
-        later.extend(fights_until(&mut d.bob, burnt).await);
+        later.extend(fought_until(&mut d.bob, burnt).await);
     }
     assert!(burnt(&later), "{later:?}");
     d.instance.shutdown().await;
