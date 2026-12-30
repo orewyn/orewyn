@@ -117,7 +117,7 @@ impl Place<'_> {
         let players = self.cycle.players;
         players
             .iter()
-            .any(|p| distance_sq(*p, centre) < blocks * blocks)
+            .any(|p| distance_sq((*p).into(), centre) < blocks * blocks)
     }
 
     /// Whether the placement type of the mob allows the position.
@@ -143,20 +143,23 @@ impl Place<'_> {
         let Some(state) = self.view.state(self.pos) else {
             return false;
         };
-        let full = |b: &Aabb| b.min.iter().all(|&v| v <= 0.0) && b.max.iter().all(|&v| v >= 1.0);
+        let full = |b: &Aabb| {
+            <[f64; 3]>::from(b.min).iter().all(|&v| v <= 0.0)
+                && <[f64; 3]>::from(b.max).iter().all(|&v| v >= 1.0)
+        };
         matches!(self.spawning.physics.boxes(state), [b] if full(b))
     }
 
     /// Whether the border or a block is in the way of a body of `kind` with its feet at `feet`.
     pub(super) fn collides(&self, kind: &Kind, feet: [f64; 3]) -> bool {
-        let body = Aabb::of_entity(feet, kind.width, kind.height);
+        let body = Aabb::of_entity(feet.into(), kind.width, kind.height);
         !self.clear(&body, true)
     }
 
     /// Whether a body of `kind` with its feet at `feet` overlaps no block, no other body and,
     /// for one that needs it, no liquid.
     pub(super) fn fits(&self, kind: &Kind, feet: [f64; 3]) -> bool {
-        let body = Aabb::of_entity(feet, kind.width, kind.height);
+        let body = Aabb::of_entity(feet.into(), kind.width, kind.height);
         if self.cycle.bodies.iter().any(|b| b.intersects(&body)) {
             return false;
         }
@@ -164,8 +167,8 @@ impl Place<'_> {
     }
 
     fn clear(&self, body: &Aabb, liquid_allowed: bool) -> bool {
-        let low = body.min.map(|c| d2i(c.floor()));
-        let high = body.max.map(|c| d2i(c.ceil()));
+        let low = <[f64; 3]>::from(body.min).map(|c| d2i(c.floor()));
+        let high = <[f64; 3]>::from(body.max).map(|c| d2i(c.ceil()));
         // A shape may reach above its block, such as a fence: look one lower.
         let blocks = (low[1] - 1..high[1]).flat_map(move |y| {
             (low[0]..high[0]).flat_map(move |x| (low[2]..high[2]).map(move |z| [x, y, z]))
@@ -180,7 +183,7 @@ impl Place<'_> {
             return true;
         };
         let block = self.spawning.data.block(state);
-        let inside = |y: i32| f64::from(y) < body.max[1] && f64::from(y) + 1.0 > body.min[1];
+        let inside = |y: i32| f64::from(y) < body.max.y && f64::from(y) + 1.0 > body.min.y;
         if !liquid_allowed && block.flags & (WATER | LAVA) != 0 && inside(pos[1]) {
             return false;
         }
@@ -188,7 +191,7 @@ impl Place<'_> {
         let shapes = self.spawning.physics.boxes(state);
         !shapes
             .iter()
-            .any(|shape| shape.moved(origin).intersects(body))
+            .any(|shape| shape.moved(origin.into()).intersects(body))
     }
 }
 

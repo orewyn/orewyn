@@ -2,6 +2,7 @@
 //! what `/waypoint` changes (issue 416).
 
 use crate::common;
+use crate::common::clock;
 use crate::common::clock::InGame;
 
 use std::time::Duration;
@@ -40,8 +41,8 @@ fn told(seen: &[Seen]) -> Vec<Told> {
 /// What the client is told until there are `count` changes, plus what follows shortly.
 async fn next(client: &mut TestClient, count: usize) -> Vec<Told> {
     let mut got = told(&seen(client, 300).await);
-    let deadline = tokio::time::Instant::now() + PATIENCE;
-    while got.len() < count && tokio::time::Instant::now() < deadline {
+    let deadline = clock::now() + PATIENCE;
+    while got.len() < count && clock::now() < deadline {
         got.extend(told(&seen(client, 200).await));
     }
     got

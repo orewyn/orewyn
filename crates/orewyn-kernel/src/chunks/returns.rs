@@ -14,7 +14,7 @@ impl WorldChunks {
         let registry = self.registry()?;
         let at = ChunkPos::of_block(pos[0], pos[2]);
         let points = self.points_of(at, registry)?;
-        points.iter().find(|p| p.pos == pos).map(|p| p.kind)
+        points.iter().find(|p| p.pos == pos.into()).map(|p| p.kind)
     }
 
     /// Gives one ticket of the point at `pos` back, now or once its chunk has loaded.

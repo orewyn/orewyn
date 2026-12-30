@@ -1,5 +1,6 @@
 //! Setup of the tests of beds and respawn anchors.
 
+use crate::common::clock;
 use std::time::Duration;
 
 use crate::common;
@@ -9,7 +10,6 @@ use common::worlds::{entity_kind, others_until, seen, seen_until};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 use orewyn::tools::testclient::{Fought, Other, Seen, TestClient};
-use tokio::time::Instant;
 
 /// The head of the bed that `bed` lays, a step east of the player's spawn.
 pub const HEAD: [i32; 3] = [2, 63, 0];
@@ -106,9 +106,9 @@ pub async fn kill(
     bob_seen: i32,
     last: impl Fn(&[Fought]) -> bool,
 ) -> Vec<Fought> {
-    let deadline = Instant::now() + PATIENCE;
+    let deadline = clock::now() + PATIENCE;
     let mut got = Vec::new();
-    while !last(&got) && Instant::now() < deadline {
+    while !last(&got) && clock::now() < deadline {
         if !died(&got) {
             ann.attack(bob_seen).await.unwrap();
         }

@@ -1,7 +1,8 @@
 //! The wind charge of a breeze, as a plugin's mob shoots it (`test:herd`): a client sees it
 //! is pushed by its burst and hits it back (issues #2879).
 
-use std::time::{Duration, Instant};
+use crate::common::clock;
+use std::time::Duration;
 
 use orewyn::tools::testclient::Fought;
 
@@ -23,9 +24,9 @@ async fn the_burst_of_its_breeze_charge_pushes() {
     let pushed =
         |f: &Fought| matches!(f, Fought::Impulse { velocity, .. } if *velocity != (0.0, 0.0, 0.0));
     let mut fought = Vec::new();
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     while !fought.iter().any(pushed) {
-        assert!(Instant::now() < deadline, "{fought:#?}");
+        assert!(clock::now() < deadline, "{fought:#?}");
         fought.extend(ann.fought_in(Duration::from_millis(100)).await.unwrap());
     }
     instance.shutdown().await;
@@ -46,9 +47,9 @@ async fn a_players_hit_turns_its_breeze_charge_back() {
     // The charge is Ann's once turned, so the skeleton that shot it is hurt by someone else.
     let hers = |f: &Fought| matches!(f, Fought::Damaged { id, cause: Some(c), .. } if *id == skeleton && *c != skeleton);
     let mut fought = Vec::new();
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     while !fought.iter().any(hers) {
-        assert!(Instant::now() < deadline, "{fought:#?}");
+        assert!(clock::now() < deadline, "{fought:#?}");
         // It is out of reach at first, so swing until it is near enough.
         ann.attack(charge).await.unwrap();
         fought.extend(ann.fought_in(Duration::from_millis(50)).await.unwrap());

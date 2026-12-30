@@ -1,5 +1,6 @@
 //! The text of a plugin in the instance's own log lines is cut and limited.
 
+use crate::common::clock;
 use std::time::Duration;
 
 use crate::common;
@@ -25,7 +26,7 @@ async fn what_a_command_says_it_changed_is_cut_and_limited_in_the_log() {
     let limited = || logs::has_line(&["test:values", "too many log lines"]);
     tokio::time::timeout(Duration::from_secs(30), async {
         while !limited() {
-            tokio::time::sleep(Duration::from_millis(50)).await;
+            clock::sleep(Duration::from_millis(50)).await;
         }
     })
     .await

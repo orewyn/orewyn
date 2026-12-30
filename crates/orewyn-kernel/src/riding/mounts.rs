@@ -213,17 +213,17 @@ fn stopped(
     [from, to]: [[f64; 3]; 2],
     ground: bool,
 ) -> bool {
-    let old = Aabb::of_entity(from, width, height);
-    let new = Aabb::of_entity(to, width, height);
+    let old = Aabb::of_entity(from.into(), width, height);
+    let new = Aabb::of_entity(to.into(), width, height);
     let motion = std::array::from_fn(|a| to[a] - from[a]);
-    let [x, _, z] = physics.collide(sea, old, motion, 0.0, ground);
+    let [x, _, z] = <[f64; 3]>::from(physics.collide(sea, old, motion.into(), 0.0, ground));
     let (dx, dz) = (motion[0] - x, motion[2] - z);
     (dx.mul_add(dx, dz * dz) > WRONG && physics.is_free(sea, old)) || physics.enters(sea, old, new)
 }
 
 /// Whether a floor or a liquid holds a mount at `at`.
 fn holds_up(sea: &Sea<'_>, physics: &dyn Physics, [width, _]: [f64; 2], at: [f64; 3]) -> bool {
-    let under = Aabb::of_entity([at[0], at[1] - FLOOR, at[2]], width, FLOOR);
+    let under = Aabb::of_entity([at[0], at[1] - FLOOR, at[2]].into(), width, FLOOR);
     let [x, y, z] = crate::kernel::vehicle::block_of(at);
     !physics.is_free(sea, under)
         || [y, y - 1].into_iter().any(|y| {

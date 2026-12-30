@@ -63,10 +63,6 @@ pub struct Level<'a> {
     sections: &'a mut Sections,
 }
 
-pub(super) fn words_of(at: BlockPos) -> [i32; 3] {
-    [at.x, at.y, at.z]
-}
-
 impl<'a> Level<'a> {
     pub(crate) fn new(world: WorldHandle, seed: u64, sections: &'a mut Sections) -> Self {
         sections.begin();
@@ -87,18 +83,14 @@ impl<'a> Level<'a> {
     /// world.
     #[must_use]
     pub fn random(&self, at: BlockPos) -> Random {
-        Random::seeded(self.seed, packed::block(words_of(at)), 0)
+        Random::seeded(self.seed, packed::block(at), 0)
     }
 
     /// The block at `at`, or `None` where no chunk is loaded.
     pub fn get(&mut self, at: BlockPos) -> Option<BlockState> {
-        let pos = words_of(at);
-        let section = packed::section_of(pos);
+        let section = packed::section_of(at);
         let section = self.fresh(section)?;
-        Some(BlockState(packed::state(
-            &section.words,
-            packed::index(pos),
-        )))
+        Some(BlockState(packed::state(&section.words, packed::index(at))))
     }
 
     /// The copy of a section, current as of this call.
@@ -150,10 +142,9 @@ impl<'a> Level<'a> {
         state: BlockState,
         flags: u32,
     ) -> Result<(), Error> {
-        let pos = words_of(at);
-        let outdated = host::set(self.world.to_wit(), packed::block(pos), state.0, flags)?;
-        if let Some(s) = self.sections.held.get_mut(&packed::section_of(pos)) {
-            packed::set_state(&mut s.words, packed::index(pos), state.0);
+        let outdated = host::set(self.world.to_wit(), packed::block(at), state.0, flags)?;
+        if let Some(s) = self.sections.held.get_mut(&packed::section_of(at)) {
+            packed::set_state(&mut s.words, packed::index(at), state.0);
         }
         self.stale(outdated);
         Ok(())
@@ -174,7 +165,7 @@ impl<'a> Level<'a> {
     ///
     /// Another world than the call's, or more than 32,768 blocks in one call.
     pub fn destroy(&mut self, at: BlockPos) -> Result<(), Error> {
-        let outdated = host::destroy(self.world.to_wit(), packed::block(words_of(at)))?;
+        let outdated = host::destroy(self.world.to_wit(), packed::block(at))?;
         self.stale(outdated);
         Ok(())
     }
@@ -186,7 +177,7 @@ impl<'a> Level<'a> {
     ///
     /// Where no chunk is loaded.
     pub fn schedule(&mut self, at: BlockPos, delay: u32, priority: i32) -> Result<(), Error> {
-        let at = packed::block(words_of(at));
+        let at = packed::block(at);
         host::schedule(self.world.to_wit(), at, delay, priority)?;
         Ok(())
     }
@@ -197,7 +188,7 @@ impl<'a> Level<'a> {
     ///
     /// Where no chunk is loaded.
     pub fn event(&mut self, at: BlockPos, id: u8, param: u8) -> Result<(), Error> {
-        host::event(self.world.to_wit(), packed::block(words_of(at)), id, param)?;
+        host::event(self.world.to_wit(), packed::block(at), id, param)?;
         Ok(())
     }
 
@@ -208,7 +199,7 @@ impl<'a> Level<'a> {
     /// Where no chunk is loaded or the block holds no items, and without the permission
     /// `host:inventory/read`.
     pub fn container(&mut self, at: BlockPos) -> Result<Container, Error> {
-        let bytes = host::container(self.world.to_wit(), packed::block(words_of(at)))?;
+        let bytes = host::container(self.world.to_wit(), packed::block(at))?;
         Container::unpack(&bytes)
     }
 
@@ -225,7 +216,7 @@ impl<'a> Level<'a> {
         slots: &[(u8, Option<&Item>)],
     ) -> Result<(), Error> {
         let items = packed_items(slots.iter().copied())?;
-        let at = packed::block(words_of(at));
+        let at = packed::block(at);
         host::set_container(self.world.to_wit(), at, &items)?;
         Ok(())
     }
@@ -237,12 +228,7 @@ impl<'a> Level<'a> {
     ///
     /// Another world than the call's.
     pub fn effect(&mut self, at: BlockPos, event: i32, data: i32) -> Result<(), Error> {
-        host::effect(
-            self.world.to_wit(),
-            packed::block(words_of(at)),
-            event,
-            data,
-        )?;
+        host::effect(self.world.to_wit(), packed::block(at), event, data)?;
         Ok(())
     }
 }

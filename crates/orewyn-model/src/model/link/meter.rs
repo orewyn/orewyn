@@ -8,6 +8,7 @@ use std::time::Instant;
 
 use uuid::Uuid;
 
+use crate::clock::SharedClock;
 use crate::model::action::{Acted, ClientAction};
 use crate::model::health::ConnectionHealth;
 
@@ -15,6 +16,7 @@ use super::EdgeLink;
 
 #[derive(Debug, Default)]
 struct Figures {
+    clock: SharedClock,
     since_taken: ConnectionHealth,
     /// When the keep-alive that is not answered yet was sent.
     asked: Option<Instant>,
@@ -25,8 +27,14 @@ struct Figures {
 pub struct Meter(Arc<Mutex<Figures>>);
 
 /// The meters of every connection in play.
-#[derive(Debug, Clone, Default)]
-pub(super) struct Meters(Arc<Mutex<BTreeMap<Uuid, Weak<Mutex<Figures>>>>>);
+#[derive(Debug, Clone)]
+pub(super) struct Meters(Arc<Registry>);
+
+#[derive(Debug)]
+struct Registry {
+    clock: SharedClock,
+    all: Mutex<BTreeMap<Uuid, Weak<Mutex<Figures>>>>,
+}
 
 fn lock<T>(shared: &Mutex<T>) -> MutexGuard<'_, T> {
     // Counts stay usable after a panic elsewhere.
@@ -41,7 +49,8 @@ impl Meter {
 
     /// A keep-alive went out.
     pub fn asked(&self) {
-        lock(&self.0).asked = Some(Instant::now());
+        let mut figures = lock(&self.0);
+        figures.asked = Some(figures.clock.now());
     }
 
     /// The keep-alive was answered after `ms` milliseconds.
@@ -61,9 +70,19 @@ impl EdgeLink {
 }
 
 impl Meters {
+    pub(super) fn new(clock: SharedClock) -> Self {
+        Self(Arc::new(Registry {
+            clock,
+            all: Mutex::default(),
+        }))
+    }
+
     pub(super) fn open(&self, uuid: Uuid) -> Meter {
-        let meter = Meter::default();
-        let mut meters = lock(&self.0);
+        let meter = Meter(Arc::new(Mutex::new(Figures {
+            clock: self.0.clock.clone(),
+            ..Figures::default()
+        })));
+        let mut meters = lock(&self.0.all);
         meters.retain(|_, m| m.strong_count() > 0);
         meters.insert(uuid, Arc::downgrade(&meter.0));
         meter
@@ -72,7 +91,7 @@ impl Meters {
     /// The figures of each connection that sent something since the last take, which
     /// start again from nothing.
     pub(super) fn take(&self) -> Vec<Acted> {
-        let meters = lock(&self.0);
+        let meters = lock(&self.0.all);
         meters
             .iter()
             .filter_map(|(uuid, meter)| {
@@ -83,7 +102,7 @@ impl Meters {
                 }
                 let mut health = figures.since_taken;
                 health.waiting_ms = figures.asked.map_or(0, |at| {
-                    u32::try_from(at.elapsed().as_millis()).unwrap_or(u32::MAX)
+                    u32::try_from(figures.clock.since(at).as_millis()).unwrap_or(u32::MAX)
                 });
                 figures.since_taken = ConnectionHealth {
                     round_trip_ms: health.round_trip_ms,

@@ -1,6 +1,7 @@
 //! Worlds, the one copy of each plugin and what a client sees of them.
 
 use crate::common;
+use crate::common::clock;
 
 use common::plugins::{self, stage, world};
 
@@ -95,7 +96,7 @@ async fn an_instance_plugin_reads_the_world_of_every_player() {
     let mut clients = Vec::new();
     for name in ["Ann", "Bob", "Cat"] {
         clients.push(join(&instance, name).await.0);
-        tokio::time::sleep(Duration::from_millis(300)).await;
+        clock::sleep(Duration::from_millis(300)).await;
     }
     let mut c = orewyn::tools::testclient::TestClient::connect(instance.local_addr())
         .await
@@ -143,7 +144,7 @@ async fn a_match_maker_puts_two_players_in_a_temporary_world_that_unloads_when_b
             instance.shutdown().await;
             return;
         }
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        clock::sleep(Duration::from_millis(100)).await;
     }
     panic!("the match world did not unload");
 }

@@ -1,7 +1,5 @@
 //! What a client does on a screen: a container, a menu or a dialog.
 
-use std::time::Instant;
-
 use crate::model::{ClientAction, CustomClick};
 use crate::net::auth::session::Profile;
 use crate::protocol::generated::play::Serverbound;
@@ -48,7 +46,7 @@ pub(super) fn screen(
         Serverbound::CustomClickAction(c) => {
             if let Some(answer) = control.dialog.answered(&c) {
                 acted(ctx, profile, ClientAction::DialogAnswer(answer));
-            } else if let Some(click) = control.message_clicks.clicked(&c, Instant::now()) {
+            } else if let Some(click) = control.message_clicks.clicked(&c, ctx.clock.now()) {
                 acted(ctx, profile, ClientAction::MessageClick(click));
             } else if let Some(click) = custom_click(&c) {
                 acted(ctx, profile, ClientAction::CustomClick(click));

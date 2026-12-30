@@ -1,7 +1,8 @@
 //! A shulker bullet, as a plugin's mob shoots it (`test:herd`): a client sees it follow, gets
 //! Levitation where it is hit and can hit the bullet away (issue #2876).
 
-use std::time::{Duration, Instant};
+use crate::common::clock;
+use std::time::Duration;
 
 use orewyn::tools::testclient::{Effected, Seen, TestClient};
 
@@ -37,10 +38,10 @@ async fn it_follows_whom_the_mob_goes_for_and_lifts_them() {
         )
     };
     let hurt = |e: &Effected| matches!(e, Effected::Health(h) if *h < 20.0);
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let mut got = Vec::new();
     while !(got.iter().any(lifted) && got.iter().any(hurt)) {
-        assert!(Instant::now() < deadline, "{got:#?}");
+        assert!(clock::now() < deadline, "{got:#?}");
         got.extend(ann.effected_in(Duration::from_millis(100)).await.unwrap());
     }
     instance.shutdown().await;
@@ -51,10 +52,10 @@ async fn a_hit_takes_it_down() {
     let (instance, mut ann, bullet) = shot_at().await;
 
     let swatted = |s: &Seen| matches!(s, Seen::PlayedSound { name, .. } if name.ends_with("entity.shulker_bullet.hurt"));
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let mut got = Vec::new();
     while !got.iter().any(swatted) {
-        assert!(Instant::now() < deadline, "{got:#?}");
+        assert!(clock::now() < deadline, "{got:#?}");
         ann.attack(bullet).await.unwrap();
         got.extend(seen(&mut ann, 100).await);
     }

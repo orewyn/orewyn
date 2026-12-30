@@ -1,5 +1,6 @@
 //! The signatures of command messages (orewyn/orewyn#2623).
 
+use crate::common::clock;
 use orewyn::tools::testclient::{ChatKind, Seen, StubSessionService, Tamper, TestClient};
 
 use super::{ANN, BOB, enter, line, lines, online, signer, start};
@@ -75,7 +76,7 @@ async fn a_plugin_sends_a_message_on_signed_and_a_changed_text_disguised() {
     let cache = common::user_cache();
     let extra = format!("user-cache-file = {cache:?}\n{}", online(&stub));
     let instance = plugins::start(&only("test:chat"), &extra).await;
-    tokio::time::sleep(Duration::from_secs(1)).await;
+    clock::sleep(Duration::from_secs(1)).await;
     let mut ann = signer(&instance, &stub, ("Ann", ANN)).await;
     let mut bob = signer(&instance, &stub, ("Bob", BOB)).await;
     lines(&mut ann, 0).await;

@@ -35,7 +35,8 @@ impl Goal<Body> for Breed {
         if !body.in_love {
             return false;
         }
-        let near = body.nearest_peer(|p| p.in_love && body.distance_sq(p.feet) <= RANGE * RANGE);
+        let near =
+            body.nearest_peer(|p| p.in_love && body.distance_sq(p.feet.into()) <= RANGE * RANGE);
         self.partner = near.map(|p| p.id);
         self.partner.is_some()
     }
@@ -57,10 +58,11 @@ impl Goal<Body> for Breed {
         let Some(partner) = self.partner.and_then(|id| body.peer(id)).copied() else {
             return;
         };
-        body.look = Some(partner.feet);
-        body.wanted = Some(Wanted::Follow(partner.feet, self.speed));
+        body.look = Some(partner.feet.into());
+        body.wanted = Some(Wanted::Follow(partner.feet.into(), self.speed));
         self.time += 1;
-        if self.time >= reduced_tick_delay(TOGETHER) && body.distance_sq(partner.feet) < NEAR * NEAR
+        if self.time >= reduced_tick_delay(TOGETHER)
+            && body.distance_sq(partner.feet.into()) < NEAR * NEAR
         {
             body.mate = Some(partner.id);
         }

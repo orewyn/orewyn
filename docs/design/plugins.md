@@ -28,7 +28,7 @@ The [world plugins milestone](../milestones/world-plugins.md) adds worlds. A plu
 - A `custom` click event of a sign, or of a dialog or text that is none of the instance's own, is the `custom-click` event, and a plugin command that a sign runs is the `command` event with the sign ([ADR-0469](../adr/ADR-0469-signs-reach-plugins.md)).
 - `host:dialogs/write` shows any vanilla dialog; a click that answers is the `dialog-answer` event, taken only for a dialog that was shown. A button that runs a command runs it as the player and needs no permission of its own: the client asks first when the command needs an operator level ([ADR-0342](../adr/ADR-0342-plugin-dialogs.md), [ADR-0388](../adr/ADR-0388-every-kind-of-dialog.md), [ADR-0439](../adr/ADR-0439-the-client-asks-before-a-click-runs-an-operator-command.md)).
 - `host:vibrations/listen` puts listeners in blocks and in mobs and tells the plugin the vibrations of the world, with vanilla's frequency, delay and quiet ([ADR-0694](../adr/ADR-0694-a-kernel-service-for-vibrations.md)).
-- `host:vanilla-data/read` gives a plugin the files of the extracted vanilla data, in a call, a generator and a job ([ADR-0557](../adr/ADR-0557-plugins-read-the-vanilla-data.md)).
+- `host:vanilla-data/read` gives a plugin the files of the extracted vanilla data, in a call, a generator and a job ([ADR-0557](../adr/ADR-0557-plugins-read-the-vanilla-data.md)). It also gives the block registry that the instance holds, so that a plugin parses no block report ([ADR-3336](../adr/ADR-3336-the-host-hands-plugins-the-block-registry.md)).
 - `host:cache/use` gives the copies of a plugin one cache of bytes, so that the copies of a generator compute a value once ([ADR-0596](../adr/ADR-0596-the-copies-of-a-plugin-share-a-cache.md)).
 - A generator plugin may also provide `orewyn:world-gen/structures` to be searched and to place structures, and reads old chunks with `host:old-chunks/read` ([ADR-0558](../adr/ADR-0558-plugin-generators-answer-searches.md)). One that provides `orewyn:world-gen/tiles` takes up to 4 chunks of a writing step in one call ([ADR-0739](../adr/ADR-0739-writing-steps-run-in-tiles.md)).
 - A generator plugin may also provide `orewyn:world-gen/biomes`, the biomes at positions that it is given. `host:blocks/read.fetch-biomes` asks it beside the tick, also for ground that was never generated, and the answer is a later message. `orewyn:loot/map` tells plugins of each treasure or explorer map that a loot roll makes, so that a plugin can draw its biome preview ([ADR-3208](../adr/ADR-3208-a-plugin-draws-the-biome-preview-of-a-loot-map.md), [ADR-3273](../adr/ADR-3273-a-generator-gives-biomes-through-an-interface-of-its-own.md)).
@@ -200,6 +200,7 @@ Dependencies:
 - The contract author sets the contract as exclusive (one provider) or shared (all providers).
 - The host resolves the dependency graph at start and at each reload. A missing contract, a version conflict or a cycle stops the load with an error.
 - The graph has no cycles. Thus two plugins cannot wait on each other.
+- Plugins start side by side. Those that can reach a common plugin through contracts, or that use the database, start one after another, in plugin-ID order, and what they log comes out in that order ([ADR-3239](../adr/ADR-3239-plugins-start-side-by-side.md)). Each logs how long its start took.
 - Disable a provider: hard dependents disable. Optional dependents see "unavailable".
 - A reload keeps dependents if the contract version matches. A major version change needs compatible dependents first.
 
@@ -240,6 +241,7 @@ interface api {
 - After a trap, the host makes a new copy from host components. It calls the restore hook with the last saved state.
 - The timeout result of the field applies to the decision of that call.
 - `traps-before-pause` traps within a minute pause the plugin and alert the admin: 1 second, doubling to 30 seconds for each further trap. The paused plugin keeps what it made, and its events wait. A critical plugin only raises the alert.
+- A plugin that sets `hold = true` on its `orewyn:player/chat` subscription is not paused either. A chat line that it did not answer about waits, with every later line, and is tried again each second. The queue takes 256 lines, and the oldest line is given up after 30 tries; its sender is told ([ADR-3216](../adr/ADR-3216-chat-waits-for-a-plugin-that-holds-it.md)).
 - A plugin is critical while a loaded world uses a behaviour that it provides: the generator of a world, or a claim on blocks or stations while a world is loaded. A plugin that a critical one requires is critical too. Nothing turns it off while the instance runs: each failure ends one copy, a new copy that does not start is tried again after 1 second, doubling to 1 minute, and a changed toggle or a removed package applies at the next start. A chunk step that failed is tried again the same way ([ADR-0592](../adr/ADR-0592-a-critical-plugin-is-never-stopped.md)).
 
 ## Hot reload

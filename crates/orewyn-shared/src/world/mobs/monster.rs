@@ -1,5 +1,7 @@
 //! What monsters add to the mobs: who they are and what they do to doors.
 
+use crate::world::BlockPos;
+
 /// The ticks of work that break a wooden door.
 pub const DOOR_BREAKS_IN: u32 = 240;
 
@@ -7,7 +9,7 @@ pub const DOOR_BREAKS_IN: u32 = 240;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DoorStrike {
     /// The half of the door that it hits.
-    pub at: [i32; 3],
+    pub at: BlockPos,
     /// The ticks that it has hit it for. The value is 0 when it gives up.
     pub ticks: u32,
 }

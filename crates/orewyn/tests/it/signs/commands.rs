@@ -1,7 +1,6 @@
 //! The commands that a click on a sign runs.
 
-use std::time::Instant;
-
+use crate::common::clock;
 use orewyn::instance::Instance;
 
 use super::{GROUND, SIGN, give, type_on};
@@ -39,10 +38,10 @@ async fn a_click_runs_the_commands_of_a_sign_from_its_block_as_an_operator_in_si
     let diamond = item("diamond");
     let stone = state_of("stone");
     let mut said = Vec::new();
-    let deadline = Instant::now() + PATIENCE;
+    let deadline = clock::now() + PATIENCE;
     while (ann.client.block_at(x, y + 2, z) != stone
         || ann.own.slots.iter().all(|(_, s)| s.item != diamond))
-        && Instant::now() < deadline
+        && clock::now() < deadline
     {
         said.extend(ann.wait(100).await);
     }

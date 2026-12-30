@@ -1,9 +1,9 @@
 //! One copy of a plugin: a store, an instance and its entry point.
 
+use orewyn_model::clock::{Clock as _, SystemClock};
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
-use std::time::Instant;
 
 use crate::kernel::{PluginFault, TickInput, TickOutput, Worlds};
 use wasmtime::component::Instance;
@@ -63,11 +63,7 @@ impl Copy {
                 sends: false,
                 job_raised: Vec::new(),
                 holder: shared_cache::next_holder(),
-                #[allow(
-                    clippy::disallowed_methods,
-                    reason = "bounds a wait for a cached value, which decides no output"
-                )]
-                started: Instant::now(),
+                started: SystemClock.now(),
                 spans: OpenSpans::default(),
                 level: None,
                 reading: crate::kernel::Reading::default(),
@@ -92,7 +88,10 @@ impl Copy {
                 return Err(wasmtime::Error::msg("the hang deadline passed"));
             }
             cx.data_mut().overrun = true;
-            tracing::warn!(plugin.id = %id, "a call passed the soft deadline");
+            let id = id.clone();
+            crate::plugin::logs::in_turn(move || {
+                tracing::warn!(plugin.id = %id, "a call passed the soft deadline");
+            });
             Ok(UpdateDeadline::Continue(extra.max(1)))
         });
         let mut copy = Self::arm_new(shared, store)?;

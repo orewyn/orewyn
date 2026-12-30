@@ -3,6 +3,7 @@
 //! and reads its own settings (milestone 0.0.10).
 
 use crate::common;
+use crate::common::clock;
 
 use std::time::Duration;
 
@@ -47,7 +48,7 @@ async fn a_setback_teleports_and_moves_before_the_confirmation_are_dropped() {
     // A move that was in flight: the edge drops it, so the position that
     // the plugin reads a second after the setback is still the target.
     ann.move_to(100.0, 64.0, 100.0).await.unwrap();
-    tokio::time::sleep(Duration::from_millis(200)).await;
+    clock::sleep(Duration::from_millis(200)).await;
     ann.confirm_teleport(id, position).await.unwrap();
     assert_eq!(
         seen(&mut ann, 1500).await,
@@ -190,7 +191,7 @@ async fn a_key_is_added_and_an_edit_reaches_the_plugin_without_a_restart() {
     while std::fs::read_to_string(&file).unwrap() != added {
         tries += 1;
         assert!(tries < 100, "{}", std::fs::read_to_string(&file).unwrap());
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        clock::sleep(Duration::from_millis(100)).await;
     }
 
     std::fs::write(&file, format!("speed = 2 # mine\n{added}")).unwrap();

@@ -37,8 +37,11 @@ impl State {
         let new = format
             .entity_of_data(&saved, &new)
             .ok_or("an entity cannot be read from it")?;
-        let mut numbers = new.position.into_iter().chain(new.motion);
-        if !numbers.all(f64::is_finite) || !new.rotation.iter().all(|v| v.is_finite()) {
+        let numbers = [new.position, new.motion].map(<[f64; 3]>::from);
+        let turn = <[f32; 2]>::from(new.rotation);
+        if !numbers.as_flattened().iter().all(|v| v.is_finite())
+            || !turn.iter().all(|v| v.is_finite())
+        {
             return Err("a position, a motion and a rotation are finite".to_owned());
         }
         self.load_entity(id, &saved, &new);

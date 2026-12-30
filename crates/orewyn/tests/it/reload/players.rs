@@ -3,9 +3,10 @@
 //! answered once ([ADR-0066](../../../../docs/adr/ADR-0066-rollback-and-the-reload-budget.md)).
 
 use crate::common;
+use crate::common::clock;
 use orewyn_model::clock::{Clock, SystemClock};
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use common::movement::PATIENCE;
 use common::plugins::{pings, stage};
@@ -42,13 +43,13 @@ async fn a_joined_player_stays_connected_through_a_reload() {
         let from = common::logs::lines().len();
         run.dir
             .put(V1, "orewyn_test_reload_counter_v2", &[manifest(id)]);
-        let until = Instant::now() + Duration::from_secs(10);
+        let until = clock::now() + Duration::from_secs(10);
         while !common::logs::has_line_since(from, &["rolled back", id]) {
             applied = run.motd().await.contains("v2 frame");
             if applied {
                 break;
             }
-            assert!(Instant::now() < until, "the reload never ended");
+            assert!(clock::now() < until, "the reload never ended");
             let seen = ann.seen_for(Duration::from_millis(50)).await;
             assert!(seen.is_ok(), "the connection is alive: {seen:?}");
         }
@@ -97,7 +98,7 @@ async fn pings_around_the_swap_are_each_answered_once() {
             })
         })
         .collect();
-    tokio::time::sleep(Duration::from_millis(100)).await;
+    clock::sleep(Duration::from_millis(100)).await;
     run.dir
         .put(V1, "orewyn_test_reload_counter_v2", &[manifest(id)]);
     for p in pingers {
@@ -137,7 +138,7 @@ async fn no_tick_is_missed_during_a_reload_with_a_megabyte_of_state() {
         }
         live = next;
         run.wait_for(&format!("v{live} frame")).await;
-        tokio::time::sleep(Duration::from_millis(300)).await;
+        clock::sleep(Duration::from_millis(300)).await;
         let slowest = stats.take_tick_ns().into_iter().max().unwrap();
         best = best.min(slowest);
         if best < 50_000_000 {

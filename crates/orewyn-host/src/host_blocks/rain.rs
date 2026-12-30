@@ -23,7 +23,7 @@ pub(super) fn answer(
     let rains = at.iter().zip(tops).zip(biomes).map(|((&pos, top), biome)| {
         let under_the_sky = top.is_some_and(|top| top <= pos[1]);
         let name = biome.and_then(|b| worlds.biome_name(b));
-        u8::from(under_the_sky && name.is_some_and(|n| facts.rainy(n, pos)))
+        u8::from(under_the_sky && name.is_some_and(|n| facts.rainy(n, pos.into())))
     });
     Ok(Value::Bytes(rains.collect()))
 }

@@ -1,5 +1,6 @@
 //! The ground under a boat that slides.
 
+use orewyn_shared::world::Vec3;
 use orewyn_shared::world::behaviour::BlockView;
 use orewyn_shared::world::physics::Aabb;
 
@@ -8,8 +9,8 @@ use super::float::{Sea, ceil, floor};
 /// The cells of `slab` and one around it, without the edges of that box, by `x`, then `z`,
 /// then `y`.
 fn cells_around(slab: Aabb) -> impl Iterator<Item = [i32; 3]> {
-    let [x0, y0, z0] = slab.min.map(|v| floor(v) - 1);
-    let [x1, y1, z1] = slab.max.map(|v| ceil(v) + 1);
+    let [x0, y0, z0] = <[f64; 3]>::from(slab.min).map(|v| floor(v) - 1);
+    let [x1, y1, z1] = <[f64; 3]>::from(slab.max).map(|v| ceil(v) + 1);
     (x0..x1).flat_map(move |x| {
         (z0..z1).flat_map(move |z| {
             let edges = u8::from(x == x0 || x == x1 - 1) + u8::from(z == z0 || z == z1 - 1);
@@ -24,8 +25,8 @@ impl Sea<'_> {
     /// The mean friction of the blocks right under the box; 0 with none.
     pub(super) fn friction(&self, body: Aabb) -> f32 {
         let slab = Aabb {
-            min: [body.min[0], body.min[1] - 0.001, body.min[2]],
-            max: [body.max[0], body.min[1], body.max[2]],
+            min: [body.min.x, body.min.y - 0.001, body.min.z].into(),
+            max: [body.max.x, body.min.y, body.max.z].into(),
         };
         let (mut sum, mut count) = (0.0_f32, 0_u16);
         for cell in cells_around(slab) {
@@ -44,11 +45,11 @@ impl Sea<'_> {
     /// The friction of the block at `pos`, if its collision boxes meet `slab`.
     fn block_friction(&self, [x, y, z]: [i32; 3], slab: Aabb) -> Option<f32> {
         let state = self.chunks.state([x, y, z])?;
-        let origin = [x, y, z].map(f64::from);
+        let origin: Vec3 = [x, y, z].map(f64::from).into();
         let meets = self.physics.boxes(state).iter().any(|b| {
             Aabb {
-                min: std::array::from_fn(|a| b.min[a] + origin[a]),
-                max: std::array::from_fn(|a| b.max[a] + origin[a]),
+                min: b.min + origin,
+                max: b.max + origin,
             }
             .intersects(&slab)
         });

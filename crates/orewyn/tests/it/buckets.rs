@@ -1,7 +1,7 @@
 //! A water bucket takes a fish, an axolotl or a tadpole up, and lets the same one out again.
 
-use crate::common::clock::InGame;
-use std::time::{Duration, Instant};
+use crate::common::clock::{self, InGame};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{DataComponent, DyeColor, InteractionHand};
@@ -23,13 +23,13 @@ async fn ann(mode: &str) -> (Instance, TestClient) {
 
 /// Everything seen of entities until `done` finds what it looks for.
 async fn others<T>(client: &mut TestClient, done: impl Fn(&[Other]) -> Option<T>) -> T {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let mut all = Vec::new();
     loop {
         if let Some(found) = done(&all) {
             return found;
         }
-        assert!(Instant::now() < deadline, "{all:#?}");
+        assert!(clock::now() < deadline, "{all:#?}");
         all.extend(client.others_in(Duration::from_millis(100)).await.unwrap());
     }
 }

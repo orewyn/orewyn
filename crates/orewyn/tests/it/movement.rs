@@ -2,6 +2,7 @@
 //! left (milestone 0.2.0).
 
 use crate::common;
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 
 use std::sync::Arc;
@@ -15,7 +16,7 @@ use common::worlds::{join, message, nothing_for, round_trip, seen_until};
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::{Seen, TestClient};
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_shared::world::{Chunk, Status, StatusPlan};
+use orewyn_shared::world::{BlockPos, Chunk, Status, StatusPlan};
 
 /// The flat world with its surface at y = 63, and at the spawn point a wall
 /// to the east, a slab to the west and a stair to the north.
@@ -48,7 +49,7 @@ impl WorldGenerator for Course {
         Ok(chunk)
     }
 
-    fn spawn(&self, _: &WorldCtx) -> Option<(i32, i32, i32)> {
+    fn spawn(&self, _: &WorldCtx) -> Option<BlockPos> {
         None
     }
 
@@ -101,14 +102,14 @@ async fn walks(client: &mut TestClient, path: &[[f64; 3]]) {
 /// Walks to one point and repeats the move until the plugin says it applied.
 async fn step(client: &mut TestClient, to: [f64; 3]) {
     let applied = Seen::Message(format!("moved {} {} {} ground true", to[0], to[1], to[2]));
-    let deadline = tokio::time::Instant::now() + PATIENCE;
+    let deadline = clock::now() + PATIENCE;
     loop {
         let got = walk(client, &[to]).await;
         if got.contains(&applied) {
             return;
         }
         setbacks(client, &got).await;
-        assert!(tokio::time::Instant::now() < deadline, "{got:?}");
+        assert!(clock::now() < deadline, "{got:?}");
     }
 }
 
@@ -213,7 +214,7 @@ async fn position_rotation_and_game_mode_survive_a_restart() {
     let mut ann = walker(&instance).await;
     walks(&mut ann, &[[-1.5, 63.0, 2.5]]).await;
     drop(ann);
-    tokio::time::sleep(Duration::from_millis(300)).await;
+    clock::sleep(Duration::from_millis(300)).await;
     instance.shutdown().await;
 
     let (instance, _dir) = start("", &world("")).await;

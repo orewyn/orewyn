@@ -1,7 +1,8 @@
 //! A player of a proxy moves between game instances on one connection
 //! ([ADR-0294](../../../../docs/adr/ADR-0294-switching-instances.md)).
 
-use std::time::{Duration, Instant};
+use crate::common::clock;
+use std::time::Duration;
 
 use orewyn::tools::testclient::{Joined, Seen, TestClient};
 
@@ -19,14 +20,14 @@ const MARK: (i32, i32, i32) = (2, 70, 2);
 
 /// What `/list` tells a player, once it has `wanted` in it or not.
 async fn lists(client: &mut TestClient, wanted: &str, present: bool) {
-    let started = Instant::now();
+    let started = clock::now();
     loop {
         let got = run(client, "list").await;
         let said = format!("{got:?}");
         if said.contains("players online") && said.contains(wanted) == present {
             return;
         }
-        assert!(started.elapsed() < WAIT, "{said}");
+        assert!(clock::since(started) < WAIT, "{said}");
     }
 }
 
@@ -34,7 +35,7 @@ async fn lists(client: &mut TestClient, wanted: &str, present: bool) {
 /// instance that just started takes no identity for a few seconds, so the first
 /// tries may fail.
 pub(super) async fn ask(client: &mut TestClient, command: &str, wanted: impl Fn(&Seen) -> bool) {
-    let started = Instant::now();
+    let started = clock::now();
     loop {
         client.command(command).await.unwrap();
         while let Some(seen) = client.next_seen(Duration::from_secs(2)).await.unwrap() {
@@ -42,7 +43,7 @@ pub(super) async fn ask(client: &mut TestClient, command: &str, wanted: impl Fn(
                 return;
             }
         }
-        assert!(started.elapsed() < WAIT, "nothing came of `{command}`");
+        assert!(clock::since(started) < WAIT, "nothing came of `{command}`");
     }
 }
 

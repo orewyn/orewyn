@@ -192,9 +192,7 @@ impl BlockLevel for Editor<'_> {
     }
 
     fn dried(&self, state: u32) -> u32 {
-        self.chunks
-            .registry()
-            .map_or(state, |registry| registry.dried(state))
+        self.chunks.dried(state)
     }
 
     fn height(&self) -> (i32, i32) {

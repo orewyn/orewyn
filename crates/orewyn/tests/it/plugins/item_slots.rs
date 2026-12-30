@@ -1,13 +1,13 @@
 //! `host:inventory`: a plugin reads and sets every slot that `/item` names, of a player, a
 //! mob, an item entity, a minecart, a stand and a frame (ADR-0758).
 
+use crate::common::clock;
 use crate::common::clock::InGame;
 use crate::common::clock::count_ticks;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Seen, TestClient};
-use tokio::time::Instant;
 
 use crate::common::building::{joined, providers};
 use crate::common::inventory::Player;
@@ -15,7 +15,7 @@ use crate::common::plugins;
 
 /// Runs `line` until `ann` is told `wanted`: a change shows from the tick after it.
 async fn read(ann: &mut TestClient, line: &str, wanted: &str) {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     loop {
         ann.command(line).await.unwrap();
         let seen = ann.seen_in(Duration::from_millis(300)).await.unwrap();
@@ -29,7 +29,7 @@ async fn read(ann: &mut TestClient, line: &str, wanted: &str) {
         if told.contains(&wanted) {
             return;
         }
-        assert!(Instant::now() < deadline, "{line}: {wanted}: {told:?}");
+        assert!(clock::now() < deadline, "{line}: {wanted}: {told:?}");
     }
 }
 

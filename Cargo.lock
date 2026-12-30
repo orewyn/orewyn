@@ -2500,6 +2500,7 @@ name = "orewyn-kernel"
 version = "0.0.1"
 dependencies = [
  "arc-swap",
+ "criterion",
  "getrandom 0.4.4",
  "imbl",
  "libm",
@@ -2707,6 +2708,7 @@ dependencies = [
  "libm",
  "orewyn-nbt",
  "png",
+ "postcard",
  "proptest",
  "serde",
  "serde_json",

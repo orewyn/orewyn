@@ -3,6 +3,7 @@
 //! `orewyn-vanilla`, those of portals beside the portals.
 
 use crate::common;
+use crate::common::clock;
 
 use common::building::{assert_blocks, joined, start, state, world};
 use common::inventory::{Player, some};
@@ -32,13 +33,13 @@ pub(crate) async fn answers(
 
 /// The game time and the day time of the first update after the game time `game`.
 async fn time_after(client: &mut TestClient, game: i64) -> (i64, i64) {
-    let deadline = tokio::time::Instant::now() + PATIENCE;
+    let deadline = clock::now() + PATIENCE;
     loop {
         seen(client, 100).await;
         if let Some(time) = client.time().filter(|time| time.0 > game) {
             return time;
         }
-        let late = tokio::time::Instant::now() >= deadline;
+        let late = clock::now() >= deadline;
         assert!(!late, "no time after {game}: {:?}", client.time());
     }
 }

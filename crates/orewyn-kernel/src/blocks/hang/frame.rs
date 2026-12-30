@@ -25,7 +25,7 @@ impl State {
         }
         let body = PlacedBody::Frame(Frame {
             glowing,
-            block,
+            block: block.into(),
             facing: face,
             ..Frame::default()
         });
@@ -34,7 +34,7 @@ impl State {
         } else {
             "item_frame"
         };
-        let at = hanging_middle(block, face, [1, 1]);
-        Some(hanging(body, vec![block], at, face, name, random))
+        let at = hanging_middle(block.into(), face, [1, 1]);
+        Some(hanging(body, vec![block], at.into(), face, name, random))
     }
 }

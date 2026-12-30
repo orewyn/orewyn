@@ -1,6 +1,7 @@
 //! A game instance believes only an identity that a proxy signed for it,
 //! lately, and it believes each once. The test speaks as the proxy.
 
+use crate::common::clock;
 use std::path::Path;
 use std::time::{Duration, SystemTime};
 
@@ -112,11 +113,11 @@ async fn a_replayed_expired_or_altered_identity_is_refused() {
     // A game instance that just started takes no token for a few seconds.
     let good = tokio::time::timeout(WAIT, async {
         loop {
-            let token = proxy.sign("game-1", SystemTime::now());
+            let token = proxy.sign("game-1", clock::wall());
             if proxy.login(&token).await == LoginDecision::Allow {
                 return token;
             }
-            tokio::time::sleep(Duration::from_millis(500)).await;
+            clock::sleep(Duration::from_millis(500)).await;
         }
     })
     .await
@@ -131,11 +132,11 @@ async fn a_replayed_expired_or_altered_identity_is_refused() {
         refused(second.login(&good).await),
         "replayed on another link"
     );
-    let old = proxy.sign("game-1", SystemTime::now() - Duration::from_secs(60));
+    let old = proxy.sign("game-1", clock::wall() - Duration::from_secs(60));
     assert!(refused(proxy.login(&old).await), "expired");
-    let other = proxy.sign("game-2", SystemTime::now());
+    let other = proxy.sign("game-2", clock::wall());
     assert!(refused(proxy.login(&other).await), "for another instance");
-    let mut altered = proxy.sign("game-1", SystemTime::now());
+    let mut altered = proxy.sign("game-1", clock::wall());
     let at = altered.len() - 70;
     altered[at] ^= 1;
     assert!(refused(proxy.login(&altered).await), "altered");

@@ -1,7 +1,7 @@
 //! Breaking an ore gives experience orbs, as vanilla (issue #848).
 
+use crate::common::clock;
 use crate::common::clock::hurry;
-use std::time::Instant;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
@@ -48,9 +48,9 @@ async fn mine(instance: &Instance, ann: &mut Player, sequence: i32, block: &str)
     let stop = PlayerActionKind::StopDestroyBlock;
     dig(&mut ann.client, stop, AT, sequence + 1).await;
     told.extend(ann.until_acked(sequence + 1).await);
-    let deadline = Instant::now() + PATIENCE;
+    let deadline = clock::now() + PATIENCE;
     while ann.client.block_at(AT[0], AT[1], AT[2]) != state("air") {
-        assert!(Instant::now() < deadline, "{block} did not break");
+        assert!(clock::now() < deadline, "{block} did not break");
         told.extend(ann.wait(100).await);
     }
     told
@@ -110,9 +110,9 @@ async fn the_break_event_starts_at_what_coal_ore_gives() {
     for dug in 0..6 {
         let mut told = mine(&instance, &mut ann, 2 * dug + 1, "coal_ore").await;
         // The plugin tells of each break, a tick or more after it.
-        let deadline = Instant::now() + PATIENCE;
+        let deadline = clock::now() + PATIENCE;
         while !told.iter().any(|text| text.starts_with("break ")) {
-            assert!(Instant::now() < deadline, "no report of dig {dug}");
+            assert!(clock::now() < deadline, "no report of dig {dug}");
             told.extend(ann.wait(100).await);
         }
         for text in told {

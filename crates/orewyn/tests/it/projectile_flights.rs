@@ -145,7 +145,7 @@ fn flights_match_vanilla_tick_for_tick() {
             .as_array()
             .expect("targets")
             .iter()
-            .map(|t| Aabb::of_entity(three(t), f64::from(0.5_f32), f64::from(1.975_f32)))
+            .map(|t| Aabb::of_entity(three(t).into(), f64::from(0.5_f32), f64::from(1.975_f32)))
             .collect();
         let throws = case["throws"].as_array().expect("throws");
         for (throw, flight) in throws
@@ -171,9 +171,9 @@ fn splashes_give_what_vanilla_gives() {
             ..PotionContents::default()
         };
         let potion = Potion::of(contents, if lingering { 0.25 } else { 1.0 });
-        let burst = Aabb::of_entity(three(&result["burst"]), 0.25, 0.25);
+        let burst = Aabb::of_entity(three(&result["burst"]).into(), 0.25, 0.25);
         let pig = Aabb::of_entity(
-            three(&shot["target"]),
+            three(&shot["target"]).into(),
             f64::from(0.9_f32),
             f64::from(0.9_f32),
         );

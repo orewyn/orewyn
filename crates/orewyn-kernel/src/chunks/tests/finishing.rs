@@ -52,7 +52,7 @@ fn a_chunk_is_lit_again_when_the_one_beside_it_is_finished_later() {
     w.request(&[EAST]);
     for _ in 0..20 {
         run(&mut w, &pool, &[], 1);
-        w.relight(&pool);
+        w.relight(&pool, true);
     }
     assert!(w.full(EAST).is_some());
     assert_eq!(light(&w), Some(1));
@@ -81,7 +81,7 @@ fn a_chunk_that_waits_to_be_lit_again_leaves_with_its_new_light() {
     w.withdraw(EAST);
     run(&mut w, &pool, &[], 20);
     for _ in 0..5 {
-        w.relight(&pool);
+        w.relight(&pool, true);
         run(&mut w, &pool, &[], 1);
     }
     assert!(w.get(HOME).is_none());
@@ -93,4 +93,15 @@ fn a_shutdown_saves_the_new_light_of_a_chunk_that_waits_for_it() {
     let mem = Arc::default();
     waiting(&mem).flush(&Pool::single());
     assert_eq!(saved_light(&mem), Some(1));
+}
+
+#[test]
+fn only_the_flush_of_a_tick_lights_whole_chunks() {
+    let (pool, mem) = (Pool::single(), Arc::default());
+    let mut w = waiting(&mem);
+    let light = |w: &WorldChunks| w.full(HOME).unwrap().light_at(false, 0, -64, 0);
+    w.relight(&pool, false);
+    assert_eq!(light(&w), Some(0));
+    w.relight(&pool, true);
+    assert_eq!(light(&w), Some(1));
 }

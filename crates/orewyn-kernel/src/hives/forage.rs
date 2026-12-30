@@ -76,7 +76,7 @@ impl State {
             nectar: e.has_nectar(),
             homeward: self.stays_in_hive(e.world()),
             found: looks.then(|| MobSurroundings {
-                flower: self.nearest_flower(e.world(), at, flowers),
+                flower: self.nearest_flower(e.world(), at, flowers).map(Into::into),
                 hive: self.nearest_hive(e.world(), at),
             }),
         })
@@ -120,13 +120,14 @@ impl State {
                 entity_of(registry.block_name(state)?)?;
                 let facing = registry.state(state)?.pairs().find(|p| p.0 == "facing")?.1;
                 (format.occupants(nbt).len() < ROOM).then(|| MobHive {
-                    hive: pos,
-                    door: door(pos, facing),
+                    hive: pos.into(),
+                    door: door(pos, facing).into(),
                 })
             })
             .min_by_key(|h| {
-                let far: i32 = (0..3).map(|i| (h.hive[i] - at[i]).pow(2)).sum();
-                (far, h.hive)
+                let hive = <[i32; 3]>::from(h.hive);
+                let far: i32 = (0..3).map(|i| (hive[i] - at[i]).pow(2)).sum();
+                (far, hive)
             })
     }
 }

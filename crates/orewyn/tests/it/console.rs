@@ -86,7 +86,7 @@ mod terminal {
                         self.seen += at + text.len();
                         return;
                     }
-                    tokio::time::sleep(Duration::from_millis(10)).await;
+                    crate::common::clock::sleep(Duration::from_millis(10)).await;
                 }
             };
             if tokio::time::timeout(Duration::from_mins(1), wait)

@@ -1,6 +1,7 @@
 //! Chunk tickets: a forced chunk ticks with nobody near it, also after a restart, and a portal
 //! keeps the chunks that a traveller came out in ([ADR-0321]).
 
+use crate::common::clock;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -19,7 +20,7 @@ pub(crate) async fn answers(instance: &Instance, line: &str, answer: &str) {
         if attempt % 10 == 0 {
             instance.command(line);
         }
-        tokio::time::sleep(Duration::from_millis(100)).await;
+        clock::sleep(Duration::from_millis(100)).await;
         if logs::has_line_since(from, &[answer]) {
             return;
         }

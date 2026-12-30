@@ -35,7 +35,7 @@ fn wake(w: &World<'_>, pos: Pos, state: State) -> Used {
     Used::Done {
         reaction: Reaction {
             blocks: left.map(|s| (pos, s)).into_iter().collect(),
-            spawns: vec![("copper_golem", [x + 0.5, y, z + 0.5], yaw)],
+            spawns: vec![("copper_golem", [x + 0.5, y, z + 0.5].into(), yaw)],
             ..Reaction::default()
         },
         held: Held::Damage(1),

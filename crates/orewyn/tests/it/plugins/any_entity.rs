@@ -1,13 +1,13 @@
 //! `host:entities/any`: a plugin acts on a mob that it did not spawn and on a player,
 //! named by a selector, and another client sees each act (ADR-0642).
 
+use crate::common::clock;
 use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::{Other, Seen, TestClient};
-use tokio::time::Instant;
 
 use crate::common::building::{joined, registry_id, start_plugins};
 use crate::common::mobs::byte;
@@ -138,7 +138,7 @@ async fn told(
     line: &str,
     wanted: &[&str],
 ) -> Vec<String> {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     loop {
         instance.command(&format!("any {line}"));
         let seen = ann.seen_in(Duration::from_millis(500)).await.unwrap();
@@ -152,7 +152,7 @@ async fn told(
         if wanted.iter().all(|w| told.iter().any(|m| m.contains(w))) {
             return told;
         }
-        assert!(Instant::now() < deadline, "{told:#?}");
+        assert!(clock::now() < deadline, "{told:#?}");
     }
 }
 

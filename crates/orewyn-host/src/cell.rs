@@ -84,13 +84,13 @@ impl Cell {
 
     /// Starts a copy where there is none, unless the last try was too short ago.
     fn start_again(&mut self) -> bool {
-        if self.copy.is_some() || !self.retry.due() {
+        if self.copy.is_some() || !self.retry.due(&*self.shared.time) {
             return false;
         }
         self.copy = self.fresh_copy();
         match self.copy {
             Some(_) => self.retry.succeeded(),
-            None => self.retry.failed(),
+            None => self.retry.failed(&*self.shared.time),
         }
         self.copy.is_some()
     }

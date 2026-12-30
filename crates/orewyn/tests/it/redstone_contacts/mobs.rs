@@ -1,5 +1,6 @@
 //! Mobs, which dispensers put there from spawn eggs, press plates and tilt big dripleaves.
 
+use crate::common::clock;
 use std::time::Duration;
 
 use crate::common::building::{joined, passes, start, world};
@@ -26,11 +27,11 @@ async fn others_see_a_mob_press_a_plate_and_tilt_a_big_dripleaf() {
 
     super::commands(&instance, &["setblock 1 63 0 redstone_block"]);
     // Bob reads late, as under load: the plate and the tilt change again after a moment.
-    tokio::time::sleep(Duration::from_secs(2)).await;
+    clock::sleep(Duration::from_secs(2)).await;
     passes(&mut bob, [3, 63, 0], "stone_pressure_plate[powered=true]").await;
 
     super::commands(&instance, &["setblock 6 63 2 redstone_block"]);
-    tokio::time::sleep(Duration::from_secs(2)).await;
+    clock::sleep(Duration::from_secs(2)).await;
     passes(&mut bob, [6, 63, 0], "big_dripleaf[tilt=partial]").await;
     instance.shutdown().await;
 }

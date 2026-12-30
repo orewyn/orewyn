@@ -81,7 +81,9 @@ impl State {
                 minecraft.operation.limit = limit,
                 "the plugin trapped; a new copy runs it"
             );
-            if critical.contains_key(&id) {
+            // A plugin that chat waits for is never paused: its lines would wait too.
+            if slot.holds_chat() {
+            } else if critical.contains_key(&id) {
                 let recent = self.diagnostics.recent_traps.entry(id.clone()).or_default();
                 note_kept_trap(recent, &id, n, limit, tick);
             } else if slot.pause.trapped(tick, n, limit) {
@@ -108,6 +110,7 @@ impl State {
     /// Ends the pauses whose time is over, and gives each plugin that runs again what
     /// waited for it.
     pub(crate) fn resume_paused(&mut self) {
+        self.release_held_chat();
         let tick = self.tick;
         let mut ended = false;
         let mut waiting = Vec::new();

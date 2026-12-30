@@ -62,7 +62,7 @@ impl WorldGenerator for WithChest {
         Ok(chunk)
     }
 
-    fn spawn(&self, ctx: &WorldCtx) -> Option<(i32, i32, i32)> {
+    fn spawn(&self, ctx: &WorldCtx) -> Option<BlockPos> {
         self.0.spawn(ctx)
     }
 

@@ -1,6 +1,7 @@
 //! What a number provider reads of the running world besides the facts of the context:
 //! command storage and what the environment attributes come from.
 
+use orewyn_shared::world::BlockPos;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
@@ -59,7 +60,7 @@ pub(super) struct Sky<'a> {
     /// The block of the place that the context names, if it names one.
     at: Option<[i32; 3]>,
     world_seed: i64,
-    cell_biome: Box<dyn Fn([i32; 3]) -> Option<String> + 'a>,
+    cell_biome: Box<dyn Fn(BlockPos) -> Option<String> + 'a>,
 }
 
 impl<'a> Sky<'a> {
@@ -72,8 +73,12 @@ impl<'a> Sky<'a> {
         let clock = worlds.clock_of(world).map_err(failed)?;
         let levels = worlds.state_of(world).map_err(failed)?.levels;
         let id = loot.world;
-        let cell_biome = move |at| {
-            let biome = worlds.biomes_at(id, &[at]).first().copied().flatten();
+        let cell_biome = move |at: BlockPos| {
+            let biome = worlds
+                .biomes_at(id, &[at.into()])
+                .first()
+                .copied()
+                .flatten();
             biome.and_then(|b| worlds.biome_name(b)).map(str::to_owned)
         };
         Ok(Self {
@@ -94,7 +99,7 @@ impl<'a> Sky<'a> {
             rain: self.rain,
             thunder: self.thunder,
             at: self.at.map(|block| AskedOrigin {
-                block,
+                block: block.into(),
                 cell_biome: &*self.cell_biome,
                 world_seed: self.world_seed,
             }),

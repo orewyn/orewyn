@@ -1,8 +1,9 @@
 //! The gear of mobs: a client sees it, it protects, drops on death, is saved, and a mob that
 //! may pick up items takes better gear from the ground.
 
+use crate::common::clock;
 use crate::common::clock::InGame;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::protocol::generated::types::{EntityDataValue, ItemStack};
 use orewyn::tools::testclient::{Fought, Other, TestClient};
@@ -192,10 +193,10 @@ async fn the_weapon_of_a_mob_raises_what_it_deals() {
     ann.attack(wolf).await.unwrap();
 
     // A bare bite takes 4 health on normal, and the sword adds 5.
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let mut seen = Vec::new();
     while !seen.contains(&Fought::Health(11.0)) {
-        assert!(Instant::now() < deadline, "{seen:#?}");
+        assert!(clock::now() < deadline, "{seen:#?}");
         seen.extend(ann.fought_in(Duration::from_millis(100)).await.unwrap());
     }
     instance.shutdown().await;

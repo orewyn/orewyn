@@ -98,7 +98,7 @@ pub(crate) fn prepare(
     off.extend(refused.map(|(id, r)| (id.clone(), r.why.clone())));
     let graph = checked_plan(&manifests, &off, settings, pipeline)?;
     let spares = spares::room(&manifests, &graph.enabled, &pipeline.regions);
-    let engine = make_engine(settings, &graph, spares)?;
+    let engine = make_engine(settings, &graph, spares, events.clock())?;
     let natives_ids = native_ids(&origins);
     let handles = SharedHandles::new();
     let worlds = Arc::new(worlds_for(&handles, world_set, &limits, pipeline));
@@ -117,6 +117,7 @@ pub(crate) fn prepare(
             raised: &settings.raised,
             worlds: Arc::clone(&worlds),
             state_max: pipeline.reload.state_max_bytes,
+            threads: settings.threads,
         },
         &engine,
         limits,

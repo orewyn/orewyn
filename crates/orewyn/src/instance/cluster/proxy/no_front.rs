@@ -19,6 +19,7 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 use uuid::Uuid;
 
+use crate::clock::Clock;
 use crate::config::{Config, ExternalFile};
 use crate::instance::cluster::protocol::{GameView, PlayerCard};
 use crate::instance::metrics::Metrics;
@@ -31,7 +32,7 @@ pub(super) struct Front {
 }
 
 impl Front {
-    pub(super) fn prepare(_: &Config, _: &Metrics) -> anyhow::Result<Self> {
+    pub(super) fn prepare(_: &Config, _: &Metrics, _: &Arc<dyn Clock>) -> anyhow::Result<Self> {
         anyhow::bail!("this build runs no players: set `mode = \"game\"`")
     }
 

@@ -1,5 +1,6 @@
 //! An entity in a chunk that is not loaded is saved too: its chunk loads for it (ADR-0465).
 
+use crate::common::clock;
 use crate::common::clock::InGame;
 use std::time::Duration;
 
@@ -29,7 +30,7 @@ async fn a_mob_spawned_in_a_chunk_that_is_not_loaded_is_there_after_a_restart() 
     spawn_far_cow(&instance);
     // Time for a tick to spawn it, and not for its chunk to load by itself each time: the
     // stop loads what is left.
-    tokio::time::sleep(Duration::from_millis(200)).await;
+    clock::sleep(Duration::from_millis(200)).await;
     instance.shutdown().await;
     let saved = WorldFolder::new(dir.path().join("world")).entities(DIMENSION, false);
     let saved = EntityChunk::load(&mut saved.unwrap(), 62, 62, version()).unwrap();
@@ -61,12 +62,9 @@ async fn a_mob_teleported_to_a_chunk_that_is_not_loaded_is_saved_while_the_insta
         let mut regions = WorldFolder::new(&path).entities(DIMENSION, false).ok()?;
         EntityChunk::load(&mut regions, 62, 62, version()).ok()?
     };
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     while saved().is_none_or(|c| c.entities.is_empty()) {
-        assert!(
-            tokio::time::Instant::now() < deadline,
-            "the cow is not saved"
-        );
+        assert!(clock::now() < deadline, "the cow is not saved");
         ann.others_in(Duration::from_millis(500)).await.unwrap();
     }
     instance.shutdown().await;

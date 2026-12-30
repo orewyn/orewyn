@@ -143,8 +143,11 @@ impl Worlds {
         Ok(moves
             .iter()
             .map(|m| {
-                let body = Aabb::of_entity(m.feet, m.width.into(), m.height.into());
-                physics.collide(&blocks, body, m.motion, m.step.into(), m.on_ground)
+                let body = Aabb::of_entity(m.feet.into(), m.width.into(), m.height.into());
+                let motion = m.motion.into();
+                physics
+                    .collide(&blocks, body, motion, m.step.into(), m.on_ground)
+                    .into()
             })
             .collect())
     }

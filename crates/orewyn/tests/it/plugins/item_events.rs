@@ -2,8 +2,9 @@
 //! them and refuse them (issues #514 and
 //! #799).
 
+use crate::common::clock;
 use crate::common::clock::hurry;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::Stack;
@@ -39,11 +40,11 @@ fn damaged(name: &str, damage: i32) -> Option<Stack> {
 /// Listens until the client was told each of `lines`, and returns all it was told: what a
 /// plugin hears can take longer than any fixed wait on a busy machine.
 async fn hear(ann: &mut Player, lines: &[&str]) -> Vec<String> {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let mut told = Vec::new();
     while !lines.iter().all(|l| told.iter().any(|m| m == l)) {
         let logs = common::logs::lines;
-        assert!(Instant::now() < deadline, "{told:?} {:#?}", logs());
+        assert!(clock::now() < deadline, "{told:?} {:#?}", logs());
         told.extend(ann.wait(100).await);
     }
     told

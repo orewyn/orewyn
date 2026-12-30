@@ -2,6 +2,7 @@
 //! and the code of conduct among it.
 
 use crate::common;
+use crate::common::clock;
 
 use std::time::Duration;
 
@@ -121,7 +122,7 @@ async fn a_player_banned_while_reading_is_not_let_in() {
     client_waits(client.read_configuration(None, &mut seen)).await;
     instance.command("ban Steve");
     while !std::fs::read_to_string(&banned).is_ok_and(|t| t.contains("Steve")) {
-        tokio::time::sleep(Duration::from_millis(20)).await;
+        clock::sleep(Duration::from_millis(20)).await;
     }
     client.accept_code_of_conduct().await.unwrap();
     client.read_configuration(None, &mut seen).await.unwrap();

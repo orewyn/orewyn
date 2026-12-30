@@ -7,7 +7,8 @@ mod long;
 mod refused;
 mod removal;
 
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use crate::common::clock;
+use std::time::{Duration, UNIX_EPOCH};
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::Uuid;
@@ -27,7 +28,7 @@ pub(crate) const CAT: Uuid = Uuid::from_u128(0xca7);
 
 /// A time `seconds` from now, in milliseconds since 1970.
 pub(crate) fn from_now(seconds: i64) -> i64 {
-    let since = SystemTime::now().duration_since(UNIX_EPOCH).unwrap();
+    let since = clock::wall().duration_since(UNIX_EPOCH).unwrap();
     i64::try_from(since.as_millis()).unwrap() + seconds * 1000
 }
 
@@ -44,10 +45,10 @@ async fn enforces(instance: &Instance) -> bool {
 /// Waits until `instance`, with `chat-signing` at its default, has read the
 /// keys of the services: its status says so.
 async fn keys_read(instance: &Instance) {
-    let started = tokio::time::Instant::now();
+    let started = clock::now();
     while !enforces(instance).await {
-        assert!(started.elapsed() < PATIENCE, "the keys are not read");
-        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert!(clock::since(started) < PATIENCE, "the keys are not read");
+        clock::sleep(Duration::from_millis(50)).await;
     }
 }
 
@@ -69,7 +70,7 @@ pub(crate) async fn enter(
 ) -> (TestClient, Joined) {
     // A game instance behind a proxy that just started takes no identity for
     // a few seconds.
-    let started = tokio::time::Instant::now();
+    let started = clock::now();
     let mut client = loop {
         let mut client = TestClient::connect(address).await.unwrap();
         let outcome = client
@@ -79,8 +80,8 @@ pub(crate) async fn enter(
         if matches!(outcome, LoginOutcome::Finished(_)) {
             break client;
         }
-        assert!(started.elapsed() < PATIENCE, "{outcome:?}");
-        tokio::time::sleep(Duration::from_millis(500)).await;
+        assert!(clock::since(started) < PATIENCE, "{outcome:?}");
+        clock::sleep(Duration::from_millis(500)).await;
     };
     client.recipe_book = false;
     client.configure(None).await.unwrap();
@@ -103,9 +104,9 @@ pub(crate) async fn signer(
 /// Announces a chat session for `client`, the player `id`, until it is taken:
 /// an instance that has not read the services' keys yet ignores one.
 pub(crate) async fn start_session(client: &mut TestClient, stub: &StubSessionService, id: Uuid) {
-    let started = tokio::time::Instant::now();
+    let started = clock::now();
     while !client.chat_session_taken() {
-        assert!(started.elapsed() < PATIENCE, "the session is not taken");
+        assert!(clock::since(started) < PATIENCE, "the session is not taken");
         let key = stub.player_key(id, from_now(3600)).unwrap();
         client.chat_session(key).await.unwrap();
         seen(client, 300).await;
@@ -114,9 +115,9 @@ pub(crate) async fn start_session(client: &mut TestClient, stub: &StubSessionSer
 
 /// The lines of chat that reach a client: `count` or more, and those that follow soon.
 pub(crate) async fn lines(client: &mut TestClient, count: usize) -> Vec<ChatReceived> {
-    let deadline = tokio::time::Instant::now() + PATIENCE;
+    let deadline = clock::now() + PATIENCE;
     let mut got = client.take_chat();
-    while got.len() < count && tokio::time::Instant::now() < deadline {
+    while got.len() < count && clock::now() < deadline {
         seen(client, 100).await;
         got.extend(client.take_chat());
     }

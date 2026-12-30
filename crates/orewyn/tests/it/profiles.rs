@@ -1,6 +1,7 @@
 //! `host:profiles`: a plugin looks up players who are not online and reads the skin of one
 //! who is (`cargo xtask plugins` builds the plugin).
 
+use crate::common::clock;
 use orewyn::tools::testclient::protocol::Uuid;
 use orewyn::tools::testclient::{LoginOutcome, Other, StubSessionService, TestClient};
 
@@ -14,9 +15,9 @@ const NOTCH: Uuid = Uuid::from_u128(0x069a_79f4_44e9_4726_a5be_fca9_0e38_aaf5);
 /// Runs a command and waits for the line of chat that the plugin answers with.
 async fn ask(client: &mut TestClient, command: &str, answer: &str) {
     let mut all = run(client, command).await;
-    let deadline = tokio::time::Instant::now() + PATIENCE;
+    let deadline = clock::now() + PATIENCE;
     while !all.contains(&message(answer)) {
-        let late = tokio::time::Instant::now() >= deadline;
+        let late = clock::now() >= deadline;
         assert!(
             !late,
             "`{command}` was not answered with `{answer}`: {all:?}"

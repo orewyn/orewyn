@@ -1,5 +1,6 @@
 //! A limit on how often something happens, counted in windows of time.
 
+use crate::clock::SharedClock;
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -48,23 +49,36 @@ impl Window {
 /// A log line that a peer can cause without limit: it is told once a window
 /// ([ADR-0619](../../../docs/adr/ADR-0619-peers-cannot-fill-the-log-or-the-login-table.md)).
 #[derive(Debug, Default)]
-pub struct Quiet(Mutex<Window>);
+pub struct Quiet {
+    clock: SharedClock,
+    window: Mutex<Window>,
+}
 
 impl Quiet {
+    /// A line whose windows `clock` times.
+    #[must_use]
+    pub fn new(clock: SharedClock) -> Self {
+        Self {
+            clock,
+            window: Mutex::default(),
+        }
+    }
+
     /// Whether to write the line now.
     pub fn tell(&self) -> bool {
-        let mut window = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        window.pass(Instant::now(), 1) == Pass::Yes
+        let mut window = self.window.lock().unwrap_or_else(PoisonError::into_inner);
+        window.pass(self.clock.now(), 1) == Pass::Yes
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::clock::{Clock as _, SystemClock};
 
     #[test]
     fn a_window_takes_its_limit_and_the_next_one_again() {
-        let (mut window, start) = (Window::default(), Instant::now());
+        let (mut window, start) = (Window::default(), SystemClock.now());
         let passed: Vec<_> = (0..4).map(|_| window.pass(start, 2)).collect();
         assert_eq!(passed, [Pass::Yes, Pass::Yes, Pass::FirstRefusal, Pass::No]);
         assert_eq!(window.pass(start + WINDOW, 2), Pass::Yes);

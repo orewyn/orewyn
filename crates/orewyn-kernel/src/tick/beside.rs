@@ -125,6 +125,7 @@ mod tests {
     use std::time::Duration;
 
     use super::*;
+    use orewyn_model::clock::sleep_blocking;
 
     #[test]
     fn work_runs_in_the_order_that_it_was_queued_in() {
@@ -147,7 +148,7 @@ mod tests {
             let (tx, started) = (tx.clone(), started.clone());
             beside.run(move || {
                 let _ = started.send(());
-                std::thread::sleep(Duration::from_millis(100));
+                sleep_blocking(Duration::from_millis(100));
                 let _ = tx.send(n);
             });
         }

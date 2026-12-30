@@ -1,6 +1,7 @@
 //! Limits, backpressure and timeouts of an open link.
 
 use crate::link::common;
+use orewyn_model::clock::sleep;
 
 use std::time::Duration;
 
@@ -103,13 +104,17 @@ async fn keep_alives_hold_an_idle_link_and_silence_ends_it() {
     let pair = pair(quick).await;
     let (a, b) = pair.open(quick).await;
     let ((tx, _rx_a), (_tx_b, mut rx)) = (a.split(), b.split());
-    tokio::time::sleep(Duration::from_secs(3)).await;
+    // Paused, tokio's time jumps to the next timer whenever both ends wait.
+    tokio::time::pause();
+    sleep(Duration::from_secs(3)).await;
     tx.send(b"still here".to_vec()).await.unwrap();
     assert_eq!(rx.recv().await.unwrap().unwrap(), b"still here");
 
+    tokio::time::resume();
     // A dialer that keeps silent: its keep-alives come too seldom.
     let (a, b) = pair.open(Limits::default()).await;
     let ((_tx, _rx_a), (_tx_b, mut rx)) = (a.split(), b.split());
+    tokio::time::pause();
     assert!(matches!(rx.recv().await, Err(LinkError::Timeout(_))));
 }
 
@@ -134,7 +139,7 @@ async fn a_listener_over_its_links_says_full() {
                 Ok(_) => break,
                 Err(e) => assert!(matches!(e, LinkError::Full), "{e}"),
             }
-            tokio::time::sleep(Duration::from_millis(20)).await;
+            sleep(Duration::from_millis(20)).await;
         }
     };
     tokio::time::timeout(Duration::from_secs(20), retry)

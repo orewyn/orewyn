@@ -1,5 +1,6 @@
 //! Players place end crystals and set them off (issue #1279).
 
+use crate::common::clock;
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{BlockFace, InteractionHand, PlayerActionKind};
 use orewyn::tools::testclient::protocol::generated::types::EntityDataValue;
@@ -43,8 +44,8 @@ async fn shown(client: &mut TestClient, count: usize) {
         let all = crystals(c);
         all.len() == count && all.iter().all(|e| e.metadata.contains_key(&SHOW_BOTTOM))
     };
-    let deadline = tokio::time::Instant::now() + PATIENCE;
-    while !ready(client) && tokio::time::Instant::now() < deadline {
+    let deadline = clock::now() + PATIENCE;
+    while !ready(client) && clock::now() < deadline {
         seen(client, 100).await;
     }
     assert_eq!(crystals(client).len(), count, "{:#?}", crystals(client));

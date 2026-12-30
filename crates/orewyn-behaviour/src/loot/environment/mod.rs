@@ -85,10 +85,10 @@ impl Environment {
 /// The biome of the block of `origin`: that of the cell that vanilla's zoom picks.
 fn origin_biome(origin: AskedOrigin<'_>, dimension: &str) -> Option<String> {
     let shape = Extent::vanilla(dimension);
-    let [x, y, z] = zoomed_quart(obfuscate_seed(origin.world_seed), origin.block);
+    let [x, y, z] = zoomed_quart(obfuscate_seed(origin.world_seed), origin.block.into());
     let lowest = shape.min_y >> 2;
     let y = y.clamp(lowest, lowest + (shape.height >> 2) - 1);
-    (origin.cell_biome)([x, y, z].map(|q| q.saturating_mul(4)))
+    (origin.cell_biome)([x, y, z].map(|q| q.saturating_mul(4)).into())
 }
 
 /// Vanilla's `WeatherAttributes`, for the attributes of a float that it changes.

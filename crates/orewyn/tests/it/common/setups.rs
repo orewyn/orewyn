@@ -1,6 +1,8 @@
 //! More of what the tests of placing, digging and plugins share: worlds with mobs, instances
 //! with plugins, and Ann with items in her hands.
 
+use super::answers::seen_until;
+use crate::common::clock;
 use crate::common::clock::InGame;
 use crate::common::clock::count_ticks;
 use std::time::Duration;
@@ -61,10 +63,10 @@ pub async fn hold_in_survival(
 /// came before that one.
 pub async fn caught_up(instance: &Instance, player: &mut Player, name: &str) -> Vec<String> {
     instance.command(&format!("tellraw {name} \"caught up\""));
-    let deadline = tokio::time::Instant::now() + PATIENCE;
+    let deadline = clock::now() + PATIENCE;
     let mut said = Vec::new();
     while !said.iter().any(|m| m == "caught up") {
-        assert!(tokio::time::Instant::now() < deadline, "{said:?}");
+        assert!(clock::now() < deadline, "{said:?}");
         said.extend(player.wait(100).await);
     }
     said.retain(|m| m != "caught up");
@@ -115,4 +117,31 @@ pub async fn settles(client: &mut TestClient, at: [i32; 3], want: &str) {
         seen(client, 100).await;
     }
     assert_blocks(client, &[(at, want)]);
+}
+
+/// Puts one `name` with `components` into `slot` of Ann, who is in survival afterwards. Each
+/// step waits for the one before it: the mode, the slot, the mode again.
+pub async fn fill_in_survival(
+    instance: &Instance,
+    ann: &mut TestClient,
+    slot: i16,
+    name: &str,
+    components: Vec<DataComponent>,
+) {
+    instance.command("gamemode creative Ann");
+    told(ann, |s| *s == Seen::GameMode(1)).await;
+    ann.set_creative_stack(slot, item(name), 1, components)
+        .await
+        .unwrap();
+    // Answered after the packet before it, which needs the creative mode.
+    ann.request_statistics().await.unwrap();
+    told(ann, |s| matches!(s, Seen::Statistics(_))).await;
+    instance.command("gamemode survival Ann");
+    told(ann, |s| *s == Seen::GameMode(0)).await;
+}
+
+/// Waits until the client sees what is `wanted`.
+pub async fn told(client: &mut TestClient, wanted: impl Fn(&Seen) -> bool) {
+    let got = seen_until(client, |got| got.iter().any(&wanted)).await;
+    assert!(got.iter().any(&wanted), "{got:?}");
 }

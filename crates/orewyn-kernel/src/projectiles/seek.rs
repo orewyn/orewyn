@@ -53,10 +53,10 @@ fn block_of(point: [f64; 3]) -> Pos {
 
 /// The block of the middle of `body`, with half of its height.
 fn middle(body: &Aabb) -> (Pos, f64) {
-    let half = (body.max[1] - body.min[1]) / 2.0;
-    let x = f64::midpoint(body.min[0], body.max[0]);
-    let z = f64::midpoint(body.min[2], body.max[2]);
-    (block_of([x, body.min[1] + half, z]), half)
+    let half = (body.max.y - body.min.y) / 2.0;
+    let x = f64::midpoint(body.min.x, body.max.x);
+    let z = f64::midpoint(body.min.z, body.max.z);
+    (block_of([x, body.min.y + half, z]), half)
 }
 
 /// A whole number under `n`, from a number from 0 to 1.

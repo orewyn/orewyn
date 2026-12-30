@@ -37,8 +37,8 @@ impl Burst {
     }
 
     /// The wake read as many packets as it may; more may wait.
-    pub(super) fn cut(&mut self, read: &ConnectionHealth) {
-        self.0 = Some((read.burst, Instant::now()));
+    pub(super) fn cut(&mut self, read: &ConnectionHealth, now: Instant) {
+        self.0 = Some((read.burst, now));
     }
 }
 

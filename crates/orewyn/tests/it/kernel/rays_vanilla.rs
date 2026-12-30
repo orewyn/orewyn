@@ -79,7 +79,12 @@ fn a_ray_hits_the_blocks_that_vanilla_hits() {
                 },
                 through: Vec::new(),
             };
-            let hit = physics.trace(&world, point(&ray["from"]), point(&ray["to"]), &what);
+            let hit = physics.trace(
+                &world,
+                point(&ray["from"]).into(),
+                point(&ray["to"]).into(),
+                &what,
+            );
             let vanilla = &ray["hit"];
             let same = match &hit {
                 None => vanilla.is_null(),

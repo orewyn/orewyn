@@ -46,7 +46,7 @@ use board::{Board, Particles, Scores, TeamMove};
 use building::{ChangeDrops, KeepBlocks, NoDrops, SeeBlocks};
 use builds::Builds;
 use changes::{SeeChanges, StopChanges};
-use chat::Chat;
+use chat::{Chat, Held};
 use combat::{Pacifist, Sturdy};
 use commands::Commands;
 use dialog::Form;
@@ -502,6 +502,7 @@ orewyn::export!(
     Form,
     Hands,
     Chat,
+    Held,
     Commands,
     Guide,
     Builds,

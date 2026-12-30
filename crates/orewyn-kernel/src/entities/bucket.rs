@@ -69,7 +69,7 @@ impl State {
         let (world, position) = (e.world().clone(), e.position);
         if !self.use_reaches(
             player,
-            Aabb::of_entity(position, width.into(), height.into()),
+            Aabb::of_entity(position.into(), width.into(), height.into()),
         ) {
             // The client has filled its bucket already.
             self.show_window(player);
@@ -118,7 +118,7 @@ impl State {
             at,
             components,
         } = released;
-        let Some(id) = self.egg_mob(world, kind, *at, 0.0) else {
+        let Some(id) = self.egg_mob(world, kind, (*at).into(), 0.0) else {
             return;
         };
         let format = self.inventories.data.format.clone();

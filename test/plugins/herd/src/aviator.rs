@@ -70,8 +70,8 @@ impl Aviator {
 
     /// The velocity that a blaze rises with, and that a breeze leaps with from the ground.
     fn push(&self, senses: &MobSenses<'_>) -> Option<[f64; 3]> {
-        let [x, y, z] = senses.velocity;
-        let [_, high, south] = senses.feet;
+        let [x, y, z] = senses.velocity.into();
+        let [_, high, south] = senses.feet.into();
         match self.kind.as_str() {
             "blaze" if high < 68.0 => Some([x, y + (0.3 - y) * 0.3, z]),
             "breeze" if south < 8.0 && y.abs() < 0.1 => Some([0.0, 0.8, 0.4]),
@@ -87,8 +87,8 @@ impl MobMind for Aviator {
         let mut action = MobAction::facing(0.0);
         action.heads = Self::heads(&senses);
         if driven {
-            action.drive = self.flight(senses.feet);
-            action.jet = self.push(&senses).map(Jet::Push);
+            action.drive = self.flight(senses.feet.into());
+            action.jet = self.push(&senses).map(|push| Jet::Push(push.into()));
             if self.kind == "wither" {
                 action.looks = MobLooks::default().number("invulnerable", 110);
             }

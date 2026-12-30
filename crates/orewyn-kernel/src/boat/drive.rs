@@ -144,10 +144,10 @@ fn blocked(
     to: [f64; 3],
     ground: bool,
 ) -> bool {
-    let old = Aabb::of_entity(from, WIDTH, HEIGHT);
-    let new = Aabb::of_entity(to, WIDTH, HEIGHT);
+    let old = Aabb::of_entity(from.into(), WIDTH, HEIGHT);
+    let new = Aabb::of_entity(to.into(), WIDTH, HEIGHT);
     let motion = std::array::from_fn(|a| to[a] - from[a]);
-    let [x, _, z] = physics.collide(sea, old, motion, 0.0, ground);
+    let [x, _, z] = <[f64; 3]>::from(physics.collide(sea, old, motion.into(), 0.0, ground));
     // As vanilla, the height is not compared.
     let (dx, dz) = (motion[0] - x, motion[2] - z);
     (dx.mul_add(dx, dz * dz) > WRONG && physics.is_free(sea, old)) || physics.enters(sea, old, new)

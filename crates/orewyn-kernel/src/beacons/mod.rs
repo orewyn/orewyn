@@ -140,7 +140,7 @@ impl State {
         let players = self.players.values().copied();
         players
             .filter(|p| {
-                let mode = self.worlds.client_of(*p).map(|c| c.mode);
+                let mode = self.worlds.with_row(*p, |c| c.mode);
                 if self.members.get(p).is_none_or(|w| w != world)
                     || self.deaths.is_dead(*p)
                     || mode == Some(GameMode::Spectator)

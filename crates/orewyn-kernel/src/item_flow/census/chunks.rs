@@ -99,7 +99,7 @@ impl State {
                     .filter_map(|n| format.read_stack(&items.table, n))
                     .collect();
                 let holder = Holder::Entity(Uuid::from_bytes(entity.uuid));
-                census.add(items, holder, world, entity.position, &stacks);
+                census.add(items, holder, world, entity.position.into(), &stacks);
             }
         }
     }

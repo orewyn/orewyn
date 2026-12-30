@@ -41,8 +41,8 @@ pub(super) fn fall(blocks: &BlockRegistry, nbt: &NbtCompound, what: &str) -> Opt
     let motion = entity.base.motion.unwrap_or_default();
     Some(SavedFall {
         state,
-        position,
-        motion,
+        position: position.into(),
+        motion: motion.into(),
         time,
         fuse: None,
         nbt: encode_to_vec(&entity.encode()),
@@ -68,8 +68,8 @@ pub(super) fn compound(
 ) -> Result<NbtCompound, AnvilError> {
     let mut entity = entity_list::loaded(&fall.nbt, what, "a falling block")?;
     entity.id = Some(if fall.fuse.is_some() { TNT } else { ID }.to_owned());
-    entity.base.pos = Some(fall.position);
-    entity.base.motion = Some(fall.motion);
+    entity.base.pos = Some(fall.position.into());
+    entity.base.motion = Some(fall.motion.into());
     if let Some(fuse) = fall.fuse {
         return tnt::write(blocks, fall, fuse, entity.encode());
     }

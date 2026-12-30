@@ -82,8 +82,8 @@ fn row(data: &ItemData, seen: &Seen) -> PlacedEntity {
     PlacedEntity {
         uuid: seen.uuid,
         kind: seen.kind.to_owned(),
-        position: seen.position,
-        rotation: seen.rotation,
+        position: seen.position.into(),
+        rotation: seen.rotation.into(),
         turn: seen.turn,
         items,
         color: seen.color,

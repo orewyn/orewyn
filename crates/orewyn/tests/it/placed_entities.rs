@@ -1,8 +1,9 @@
 //! Players place armour stands, item frames, glow item frames and paintings from items: they are
 //! shown, survive a restart in Anvil entity files, and are in the copies of a template.
 
+use crate::common::clock;
 use crate::common::clock::count_ticks;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crate::common;
 
@@ -33,9 +34,9 @@ pub(crate) async fn put(
 
 /// Reads until the client shows `n` entities, and then for a while, in which no more may show.
 pub(crate) async fn shown(client: &mut TestClient, n: usize) -> Vec<ShownEntity> {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     while client.entities().count() < n {
-        assert!(Instant::now() < deadline, "{:#?}", common::logs::lines());
+        assert!(clock::now() < deadline, "{:#?}", common::logs::lines());
         seen(client, 100).await;
     }
     stays(client, 500, |c| c.entities().count() == n).await;

@@ -1,7 +1,8 @@
 //! Beacons and conduits: what a client sees on a beacon and which effects each gives.
 
+use crate::common::clock;
 use crate::common::clock::InGame;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crate::common;
 
@@ -31,7 +32,7 @@ fn pyramid(instance: &Instance, layers: i32) {
 
 /// Uses the beacon again and again until its screen shows `levels` layers.
 async fn open_with_levels(player: &mut Player, levels: i16) {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     loop {
         player.use_on(BEACON).await;
         assert_eq!(
@@ -42,7 +43,7 @@ async fn open_with_levels(player: &mut Player, levels: i16) {
         if player.data[&0] == levels {
             return;
         }
-        assert!(Instant::now() < deadline, "{:?}", player.data);
+        assert!(clock::now() < deadline, "{:?}", player.data);
         player.close().await;
     }
 }
@@ -84,7 +85,7 @@ async fn payment_kept(player: &mut Player) {
 /// The amplifier, the duration and whether it is ambient, of the next start of `name`.
 async fn given(player: &mut Player, name: &str) -> (i32, i32, bool) {
     let id = effect(name);
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     loop {
         let got = player.client.effected_in(Duration::from_millis(500)).await;
         for event in got.unwrap() {
@@ -99,7 +100,7 @@ async fn given(player: &mut Player, name: &str) -> (i32, i32, bool) {
                 return (amplifier, duration, flags & 1 != 0);
             }
         }
-        assert!(Instant::now() < deadline, "no {name}");
+        assert!(clock::now() < deadline, "no {name}");
     }
 }
 

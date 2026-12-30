@@ -4,8 +4,9 @@ mod harm;
 mod water;
 
 use crate::common;
+use crate::common::clock;
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use common::answers::seen_until;
 use common::building::{dig, item, joined, seen_until_ack, start, state, world};
@@ -45,14 +46,14 @@ async fn with_diamonds(mode: &str) -> (Instance, TestClient) {
 /// What the client sees until it is shown a stack of `count`, and that stack's entity.
 /// Resting items look for each other every 40 ticks, and ticks take longer on a busy machine.
 async fn until_merged(client: &mut TestClient, count: i32) -> (Vec<Seen>, i32) {
-    let deadline = Instant::now() + Duration::from_secs(30);
+    let deadline = clock::now() + Duration::from_secs(30);
     let mut got = Vec::new();
     loop {
         got.extend(seen(client, 100).await);
         if let Some((id, _)) = stacks(&got).into_iter().find(|s| s.1 == count) {
             return (got, id);
         }
-        assert!(Instant::now() < deadline, "no merged stack: {got:?}");
+        assert!(clock::now() < deadline, "no merged stack: {got:?}");
     }
 }
 

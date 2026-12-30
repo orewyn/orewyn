@@ -125,6 +125,15 @@ impl WorldChunks {
     pub(super) fn tile(&self, pos: ChunkPos, step: Step) -> Option<Tile> {
         let (place, centres) = self.centres(pos, step)?;
         let radius = i32::from(step.radius);
+        // Most tiles lack a chunk around them. That is found first, before anything that
+        // costs more or allocates.
+        let there = |at: ChunkPos| {
+            let chunk = self.entries.get(&at).and_then(|e| e.chunk.as_ref());
+            at == pos || chunk.is_some_and(|c| c.status >= step.needs)
+        };
+        if !centres.iter().all(|c| square(*c, radius).all(there)) {
+            return None;
+        }
         let waits = |centre: &ChunkPos| {
             square(*centre, 2 * radius).any(|other| {
                 let before = self.untaken(other, step).and_then(|e| e.place);
@@ -138,9 +147,6 @@ impl WorldChunks {
         let mut nbrs = Vec::new();
         for at in region.into_iter().filter(|at| *at != pos) {
             let chunk = self.entries.get(&at)?.chunk.as_ref()?;
-            if chunk.status < step.needs {
-                return None;
-            }
             let (dx, dz) = (at.x.checked_sub(pos.x)?, at.z.checked_sub(pos.z)?);
             nbrs.push((dx.try_into().ok()?, dz.try_into().ok()?, Arc::clone(chunk)));
         }

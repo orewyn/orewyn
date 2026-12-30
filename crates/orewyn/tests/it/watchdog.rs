@@ -1,6 +1,7 @@
 //! A hung tick and a panic of the kernel thread both end the process, with a
 //! crash report and a status that is not 0.
 
+use crate::common::clock;
 use crate::common::clock::count_ticks;
 use crate::common::movement::PATIENCE;
 use std::path::Path;
@@ -43,7 +44,7 @@ impl PluginInstance for Broken {
         }
         match self.0 {
             // Longer than the test waits for the process to end.
-            Fail::Hang => std::thread::sleep(Duration::from_secs(3600)),
+            Fail::Hang => clock::blocking::sleep(Duration::from_secs(3600)),
             Fail::Panic => panic!("planted panic"),
         }
         Ok(TickOutput::default())

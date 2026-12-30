@@ -1,5 +1,6 @@
 //! What the mobs of one world see of it, as it stands before any of them chooses.
 
+use orewyn_shared::world::Vec3;
 use std::collections::{BTreeMap, BTreeSet};
 
 use orewyn_shared::world::mobs::{
@@ -24,12 +25,12 @@ pub(super) struct Around {
     forage: BTreeMap<EntityId, MobForage>,
     players: Vec<MobPlayer>,
     peers: BTreeMap<&'static str, Vec<MobPeer>>,
-    owners: BTreeMap<EntityId, [f64; 3]>,
-    threats: BTreeMap<EntityId, [f64; 3]>,
-    undead: Vec<[f64; 3]>,
-    feared: Vec<[f64; 3]>,
-    held: BTreeMap<EntityId, [f64; 3]>,
-    targets: BTreeMap<EntityId, [f64; 3]>,
+    owners: BTreeMap<EntityId, Vec3>,
+    threats: BTreeMap<EntityId, Vec3>,
+    undead: Vec<Vec3>,
+    feared: Vec<Vec3>,
+    held: BTreeMap<EntityId, Vec3>,
+    targets: BTreeMap<EntityId, Vec3>,
     seen: BTreeSet<EntityId>,
     hard: bool,
     /// The living mobs of the world, by where they are along x. Empty unless a plugin's.
@@ -47,8 +48,8 @@ impl Around {
     pub(super) fn senses<'a>(&'a self, id: EntityId, e: &Entity) -> Option<MobSenses<'a>> {
         let body = e.living.as_ref()?;
         Some(MobSenses {
-            feet: e.position,
-            velocity: e.velocity,
+            feet: e.position.into(),
+            velocity: e.velocity.into(),
             yaw: e.rotation[0],
             size: [body.build.width, body.build.heights[0], body.build.eyes[0]],
             on_ground: e.on_ground,
@@ -152,11 +153,16 @@ impl Around {
 
     /// The mobs of other types within `range` of `feet`, the nearest first.
     pub(super) fn near(&self, feet: [f64; 3], kind: &str, range: f64) -> Vec<MobNear> {
-        let from = self.living.partition_point(|m| m.feet[0] < feet[0] - range);
+        let from = self.living.partition_point(|m| m.feet.x < feet[0] - range);
         let along = self.living.iter().skip(from);
-        let along = along.take_while(|m| m.feet[0] <= feet[0] + range);
+        let along = along.take_while(|m| m.feet.x <= feet[0] + range);
         let others = along.filter(|m| m.kind != kind);
-        nearest(others.map(|m| (m.feet, m.id, m)), feet, range, MOBS_NEAR)
+        nearest(
+            others.map(|m| (m.feet.into(), m.id, m)),
+            feet,
+            range,
+            MOBS_NEAR,
+        )
     }
 }
 
@@ -176,7 +182,7 @@ impl State {
             .iter()
             .filter_map(|&id| {
                 let e = self.entities.all.get(&id)?;
-                Some((id, self.holder_feet(e.leash?, world)?))
+                Some((id, self.holder_feet(e.leash?, world)?.into()))
             })
             .collect();
         Around {
@@ -210,12 +216,12 @@ impl State {
                 Some(MobNear {
                     id: e.uuid.as_u128(),
                     kind: e.kind.info()?.name.to_owned(),
-                    feet: e.position,
+                    feet: e.position.into(),
                     in_love: e.life.love > 0,
                 })
             })
             .collect();
-        living.sort_by(|a, b| a.feet[0].total_cmp(&b.feet[0]));
+        living.sort_by(|a, b| a.feet.x.total_cmp(&b.feet.x));
         living
     }
 

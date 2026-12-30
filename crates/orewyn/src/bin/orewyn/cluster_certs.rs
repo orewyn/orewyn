@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use anyhow::{Context as _, bail};
+use orewyn::clock::SystemClock;
 use orewyn::net::link::{InstanceName, Role, certs};
 
 const USAGE: &str = "usage: orewyn certs <dir> [--proxy <name>]... [--game <name>]... [--service <name>]... [--days <n>]";
@@ -45,11 +46,11 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> anyhow::Result<()> 
             bail!("instance names must differ from each other and from `ca`: {name}");
         }
     }
-    if certs::create_ca(&dir)? {
+    if certs::create_ca(&dir, &SystemClock)? {
         println!("made the cluster CA: ca.pem and ca.key (keep ca.key off the instances)");
     }
     for (name, role) in instances {
-        certs::issue(&dir, &name, role, days)?;
+        certs::issue(&dir, &name, role, days, &SystemClock)?;
         println!(
             "made {name}.pem and {name}.key for the {} instance {name}, valid {days} days",
             role.as_str()

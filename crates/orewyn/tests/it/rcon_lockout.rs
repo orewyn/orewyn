@@ -1,8 +1,9 @@
 //! Wrong RCON passwords from loopback slow each other down and never keep the
 //! right one out.
 
+use crate::common::clock;
 use std::net::SocketAddr;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use crate::common;
 use crate::common::rcon::Rcon;
@@ -12,9 +13,9 @@ const RIGHT: &str = "hunter2-planted";
 /// How long a login took, after checking whether it was let in.
 async fn login(addr: SocketAddr, password: &str) -> Duration {
     let mut client = Rcon::connect(addr).await;
-    let start = Instant::now();
+    let start = clock::now();
     assert_eq!(client.login(password).await.unwrap(), password == RIGHT);
-    start.elapsed()
+    clock::since(start)
 }
 
 #[tokio::test]
@@ -31,7 +32,7 @@ async fn the_right_password_gets_in_from_loopback_after_wrong_ones() {
 
     // Another wrong one is waiting for its answer while the admin logs in.
     let waiting = tokio::spawn(login(addr, "wrong-password"));
-    tokio::time::sleep(Duration::from_millis(100)).await;
+    clock::sleep(Duration::from_millis(100)).await;
     assert!(login(addr, RIGHT).await < Duration::from_secs(1));
     assert!(!waiting.is_finished());
     waiting.await.unwrap();

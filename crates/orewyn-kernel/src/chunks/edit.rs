@@ -11,6 +11,7 @@ use orewyn_shared::world::poi::poi_of_state;
 use orewyn_shared::world::{BlockPos, BlockRegistry, Chunk, ChunkPos};
 
 use super::world::WorldChunks;
+use crate::kernel::inventory::{Kind, container::halves};
 
 /// Whether the block entity stays when one block turns into the other, as vanilla does: a copper
 /// chest or golem statue that weathers, or is waxed or scraped, keeps what it holds.
@@ -20,16 +21,6 @@ fn keeps_block_entity((old, new): (Option<&str>, Option<&str>)) -> bool {
             .iter()
             .all(|n| n.is_some_and(|n| n.ends_with(kind)))
     })
-}
-
-/// The first of `providers` that claims the block of a state.
-fn provider_of<'a>(
-    providers: &'a [Arc<dyn BlockBehaviour>],
-    registry: &BlockRegistry,
-    state: u32,
-) -> Option<&'a Arc<dyn BlockBehaviour>> {
-    let name = registry.block_name(state)?;
-    providers.iter().find(|b| b.claims(name))
 }
 
 impl BlockView for WorldChunks {
@@ -99,43 +90,42 @@ impl WorldChunks {
 
     /// The state ID of a water source.
     pub(crate) fn water(&self) -> Option<u32> {
-        self.settings
-            .blocks
-            .as_ref()?
-            .state_id("minecraft:water", &[])
+        self.states.water()
     }
 
     /// Whether a state is water itself, not a block that holds water.
     pub(crate) fn is_water(&self, state: u32) -> bool {
-        self.settings
-            .blocks
-            .as_ref()
-            .is_some_and(|r| r.block_name(state) == Some("minecraft:water"))
+        self.states.get(state).is_some_and(|s| s.water)
+    }
+
+    /// Whether the block of a state is or holds water.
+    pub(crate) fn holds_water(&self, state: u32) -> bool {
+        self.states.get(state).is_some_and(|s| s.holds_water)
     }
 
     /// The state without the water that it holds.
     pub(crate) fn dried(&self, state: u32) -> u32 {
-        let dried = || {
-            let registry = self.registry()?;
-            let properties: Vec<(&str, &str)> = registry
-                .state(state)?
-                .pairs()
-                .map(|(k, v)| (k, if k == "waterlogged" { "false" } else { v }))
-                .collect();
-            registry.state_id(registry.block_name(state)?, &properties)
-        };
-        dried().unwrap_or(state)
+        let dry = self.states.get(state).map_or(0, |s| s.dry);
+        state.wrapping_add_signed(dry)
     }
 
     /// What the first provider that claims the block of a state knows about it.
-    pub(crate) fn traits(&self, state: u32) -> Option<Traits> {
-        self.behaviour(state).map(|b| b.traits(state))
+    #[must_use]
+    pub fn traits(&self, state: u32) -> Option<Traits> {
+        self.states.get(state)?.traits
     }
 
     /// The provider that answers for the block of a state.
-    pub(crate) fn behaviour(&self, state: u32) -> Option<&Arc<dyn BlockBehaviour>> {
-        let registry = self.settings.blocks.as_ref()?;
-        provider_of(&self.providers.blocks, registry, state)
+    #[must_use]
+    pub fn behaviour(&self, state: u32) -> Option<&Arc<dyn BlockBehaviour>> {
+        let provider = self.states.get(state)?.provider?;
+        self.providers.blocks.get(usize::from(provider))
+    }
+
+    /// The kind of the container at `pos`, with the positions that its screen shows.
+    pub(crate) fn container(&self, pos: Pos) -> Option<(Kind, Vec<Pos>)> {
+        let of = |state| self.states.get(state)?.container;
+        halves(of, |at| self.state(at), pos)
     }
 
     /// Sets a block of a full chunk, keeps its heightmaps and drops a block entity whose block
@@ -181,10 +171,9 @@ impl WorldChunks {
             }
             entry.points.take();
         }
-        let providers = &self.providers.blocks;
+        let states = &self.states;
         update_heights(chunk, [x, y, z], |state| {
-            let provider = provider_of(providers, &registry, state);
-            let traits = provider.map(|p| p.traits(state));
+            let traits = states.get(state).and_then(|s| s.traits);
             (registry.is_air(state), traits)
         });
         if let Some(ticking) = &mut entry.ticking {

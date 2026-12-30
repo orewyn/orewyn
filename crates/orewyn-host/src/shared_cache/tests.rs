@@ -71,9 +71,9 @@ fn a_wait_that_could_not_end_is_refused() {
         assert!(!first.is_finished(), "the first wait is a plain one");
         thread::yield_now();
     }
-    let started = Instant::now();
+    let started = SystemClock.now();
     assert_eq!(cache.wait(2, b"a", LONG), None);
-    assert!(started.elapsed() < LONG);
+    assert!(SystemClock.since(started) < LONG);
     cache.put(b"b", vec![2]);
     assert_eq!(first.join().unwrap().as_deref(), Some(&[2][..]));
 }

@@ -1,5 +1,6 @@
 //! The code and the limits of a plugin, which all its copies share.
 
+use orewyn_model::clock::SharedClock;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -29,6 +30,8 @@ pub struct Shared {
     pub telemetry: Arc<PluginTelemetry>,
     /// The clock of the engine.
     pub clock: Arc<Clock>,
+    /// The time of the instance.
+    pub(crate) time: SharedClock,
     /// The values that the copies share; a reload starts with an empty one.
     pub(crate) cache: Arc<SharedCache>,
     /// Most bytes that one save may return.
@@ -55,6 +58,7 @@ impl Shared {
             limits,
             telemetry: Arc::clone(&self.telemetry),
             clock: Arc::clone(&self.clock),
+            time: self.time.clone(),
             cache: Arc::clone(&self.cache),
             state_max: self.state_max,
             traps: Arc::clone(&self.traps),

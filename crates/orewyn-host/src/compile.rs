@@ -2,6 +2,7 @@
 //! of each where its code came from
 //! ([ADR-2995](../../../docs/adr/ADR-2995-packages-compile-at-the-same-time.md)).
 
+use orewyn_model::clock::{Clock as _, SystemClock};
 use std::time::Duration;
 
 use rayon::prelude::*;
@@ -73,12 +74,12 @@ pub(crate) fn all(
 }
 
 fn one(engine: &HostEngine, pkg: &Package) -> Built {
-    let started = crate::kernel::replay::clock::now();
+    let started = SystemClock.now();
     let component =
         Component::new(engine.engine(), &pkg.bytes).map_err(|e| format!("{}: {e:#}", pkg.file));
     Built {
         component,
-        took: started.elapsed(),
+        took: SystemClock.since(started),
         from_cache: false,
     }
 }

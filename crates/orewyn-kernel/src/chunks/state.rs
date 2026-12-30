@@ -109,10 +109,12 @@ impl State {
                 continue;
             };
             let (mut report, gone) = chunks.advance_tick(&self.pool, &at);
-            let stows = chunks.saves_now() || !gone.is_empty();
+            let saves = chunks.saves_now();
             self.take_up_entities(id);
-            if stows {
+            if saves {
                 self.stow_entities(id);
+            } else if !gone.is_empty() {
+                self.stow_leaving(id, &gone);
             }
             let Some(chunks) = self.chunks.get_mut(id) else {
                 continue;

@@ -61,14 +61,20 @@ pub(super) enum Front {
 impl Front {
     #[cfg_attr(
         not(feature = "java"),
-        allow(unused_variables, reason = "only players are measured")
+        allow(unused_variables, reason = "only players are measured and timed")
     )]
-    pub(super) fn prepare(config: &Config, metrics: &Metrics) -> anyhow::Result<Self> {
+    pub(super) fn prepare(
+        config: &Config,
+        metrics: &Metrics,
+        clock: &Arc<dyn Clock>,
+    ) -> anyhow::Result<Self> {
         if matches!(config.cluster, Cluster::Game { .. }) {
             return Ok(Self::Proxies);
         }
         #[cfg(feature = "java")]
-        return Ok(Self::Players(Box::new(Java::prepare(config, metrics)?)));
+        return Ok(Self::Players(Box::new(Java::prepare(
+            config, metrics, clock,
+        )?)));
         #[cfg(not(feature = "java"))]
         cluster::refuse_without_java().map(|()| Self::Proxies)
     }

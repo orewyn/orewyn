@@ -2,6 +2,7 @@
 //! whoever changed them: a command, RCON or a management client.
 
 use std::sync::Arc;
+use std::time::SystemTime;
 
 use tokio::sync::broadcast;
 
@@ -65,7 +66,7 @@ fn diff<K: Ord, V: PartialEq>(
 }
 
 /// What turns the lists `before` into `after`.
-pub(super) fn changes(before: &Lists, after: &Lists) -> Vec<Notice> {
+pub(super) fn changes(before: &Lists, after: &Lists, now: SystemTime) -> Vec<Notice> {
     let mut out = Vec::new();
     diff(
         &mut out,
@@ -83,15 +84,15 @@ pub(super) fn changes(before: &Lists, after: &Lists) -> Vec<Notice> {
     );
     diff(
         &mut out,
-        before.bans().map(|b| (b.player.id, b)),
-        after.bans().map(|b| (b.player.id, b)),
+        before.bans(now).map(|b| (b.player.id, b)),
+        after.bans(now).map(|b| (b.player.id, b)),
         Notice::Banned,
         |b| Notice::Pardoned(b.player),
     );
     diff(
         &mut out,
-        before.ip_bans().map(|b| (b.ip, b)),
-        after.ip_bans().map(|b| (b.ip, b)),
+        before.ip_bans(now).map(|b| (b.ip, b)),
+        after.ip_bans(now).map(|b| (b.ip, b)),
         Notice::IpBanned,
         |b| Notice::IpPardoned(b.ip),
     );

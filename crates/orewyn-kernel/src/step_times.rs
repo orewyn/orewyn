@@ -2,6 +2,9 @@
 //! `metrics` feature times them: without it this is empty and costs nothing.
 
 use std::collections::BTreeMap;
+
+#[cfg(feature = "metrics")]
+use orewyn_model::clock::{Clock as _, SystemClock};
 #[cfg(feature = "metrics")]
 use std::sync::Mutex;
 
@@ -20,7 +23,7 @@ pub(crate) struct Began(#[cfg(feature = "metrics")] std::time::Instant);
 pub(crate) fn begin() -> Began {
     Began(
         #[cfg(feature = "metrics")]
-        crate::kernel::replay::clock::now(),
+        SystemClock.now(),
     )
 }
 
@@ -32,7 +35,7 @@ pub struct StepTimes(#[cfg(feature = "metrics")] Mutex<BTreeMap<&'static str, u6
 impl StepTimes {
     #[cfg(feature = "metrics")]
     pub(crate) fn add(&self, step: &'static str, began: Began) {
-        let ns = u64::try_from(began.0.elapsed().as_nanos()).unwrap_or(u64::MAX);
+        let ns = u64::try_from(SystemClock.since(began.0).as_nanos()).unwrap_or(u64::MAX);
         if let Ok(mut all) = self.0.lock() {
             let total = all.entry(step).or_default();
             *total = total.saturating_add(ns);

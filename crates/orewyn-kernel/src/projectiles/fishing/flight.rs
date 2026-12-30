@@ -149,9 +149,15 @@ fn collide(
     position: &mut [f64; 3],
     velocity: &mut [f64; 3],
 ) {
-    let body = Aabb::of_entity(*position, SIZE, SIZE);
-    let moved = physics.collide(&Blocks(chunks), body, *velocity, 0.0, bobber.on_ground);
-    let moved = border::held(bounds, *position, SIZE, moved);
+    let body = Aabb::of_entity((*position).into(), SIZE, SIZE);
+    let moved = physics.collide(
+        &Blocks(chunks),
+        body,
+        (*velocity).into(),
+        0.0,
+        bobber.on_ground,
+    );
+    let moved = border::held(bounds, *position, SIZE, moved.into());
     let falling = velocity[1] < 0.0;
     let mut wall = false;
     bobber.on_ground = false;

@@ -1,5 +1,6 @@
 //! Respawning at beds and respawn anchors, as a client sees it (issue #257).
 
+use crate::common::clock;
 use std::time::Duration;
 
 use crate::common;
@@ -15,7 +16,6 @@ use common::worlds::{fought_until, join, nothing_for, seen, seen_until, watch};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 use orewyn::tools::testclient::{Fought, Other, Seen, TestClient};
-use tokio::time::Instant;
 
 fn heard(got: &[Seen], what: &str) -> bool {
     let name = format!("minecraft:block.respawn_anchor.{what}");
@@ -104,9 +104,9 @@ const NETHER: &str = "[worlds]\nview-distance = 2\ndefault = \"orewyn:world\"\n\
 /// What Bob sees of others as his bed explodes: it has gone, and all that the tick of the
 /// blast dropped is there.
 async fn blast(instance: &Instance, bob: &mut TestClient) -> Vec<Other> {
-    let deadline = Instant::now() + common::movement::PATIENCE;
+    let deadline = clock::now() + common::movement::PATIENCE;
     let mut got = Vec::new();
-    while bob.block_at(2, 63, 0) == state_of(RED_BED) && Instant::now() < deadline {
+    while bob.block_at(2, 63, 0) == state_of(RED_BED) && clock::now() < deadline {
         got.extend(bob.others_for(Duration::from_millis(100)).await.unwrap());
     }
     got.extend(watch(instance, bob, |_| true).await);

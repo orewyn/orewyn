@@ -309,12 +309,8 @@ impl Crops {
                 Self::change(ctx, level, Cause::Form, above, "minecraft:bricks");
                 Ok(())
             }
-            "minecraft:emerald" => ctx
-                .bone_meal(level.world(), [at.x, at.y, at.z])
-                .map(|_| ()),
-            "minecraft:apple" => ctx
-                .grow_tree(level.world(), [at.x, at.y, at.z])
-                .map(|_| ()),
+            "minecraft:emerald" => ctx.bone_meal(level.world(), [at.x, at.y, at.z]).map(|_| ()),
+            "minecraft:apple" => ctx.grow_tree(level.world(), [at.x, at.y, at.z]).map(|_| ()),
             _ => return false,
         };
         if let Err(e) = done {
