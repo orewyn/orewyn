@@ -1,34 +1,35 @@
 //! What a started instance keeps for the packages of its plugin directory.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::time::Duration;
 
-use orewyn::config::{InstanceMode, PluginLimits, PluginSettings, ReloadSettings};
+use orewyn::config::{
+    EventSettings, InstanceMode, PluginLimits, PluginSettings, RegionSettings, ReloadSettings,
+};
 use orewyn::kernel::{CommandEnv, PlayerSettings, TemplateWorlds};
 use orewyn::model::{WorldInfo, WorldSet};
 use orewyn::plugin::host::{Headless, Host, PipelineSettings, RegistryData};
 
 use super::kept;
 
-const MIB: usize = 1 << 20;
 /// What the larger package holds more than the smaller one.
-const PADDING: usize = 8 * MIB;
+const PADDING: usize = 8 << 20;
 
 fn headless(dir: &Path, cache: &Path) -> anyhow::Result<Headless> {
     let settings = PluginSettings {
         mode: InstanceMode::Standalone,
-        log_levels: Default::default(),
-        namespaces: Default::default(),
+        log_levels: BTreeMap::default(),
+        namespaces: BTreeMap::default(),
         threads: 0,
         approve_all: true,
         dir: dir.to_path_buf(),
         cache_dir: cache.to_path_buf(),
-        toggles: Default::default(),
-        approved: Default::default(),
-        bands: Default::default(),
-        hosts: Default::default(),
-        raised: Default::default(),
+        toggles: BTreeMap::default(),
+        approved: BTreeMap::default(),
+        bands: BTreeMap::default(),
+        hosts: BTreeMap::default(),
+        raised: BTreeSet::default(),
     };
     let limits = PluginLimits {
         hard_deadline: Duration::from_secs(5),
@@ -51,17 +52,17 @@ fn headless(dir: &Path, cache: &Path) -> anyhow::Result<Headless> {
             rotation: [0.0; 2],
         }],
     };
-    let events = Default::default();
+    let events = EventSettings::default();
     let pipeline = PipelineSettings {
         registry_data: RegistryData::default(),
-        services: Default::default(),
+        services: std::sync::Arc::default(),
         events: &events,
-        regions: Default::default(),
+        regions: RegionSettings::default(),
         reload: ReloadSettings::default(),
         config_path: None,
         server_properties: None,
         recording: None,
-        chunk_worlds: Default::default(),
+        chunk_worlds: BTreeMap::default(),
         templates: TemplateWorlds::default(),
         generators: Vec::new(),
         mobs: Vec::new(),
@@ -84,10 +85,10 @@ fn headless(dir: &Path, cache: &Path) -> anyhow::Result<Headless> {
 /// `value` as an unsigned LEB128 number.
 fn leb(mut value: usize, out: &mut Vec<u8>) {
     while value >= 0x80 {
-        out.push((value & 0x7f) as u8 | 0x80);
+        out.push(value.to_le_bytes()[0] | 0x80);
         value >>= 7;
     }
-    out.push(value as u8);
+    out.push(value.to_le_bytes()[0]);
 }
 
 /// `package` with a custom section of `len` bytes, which changes no code.
@@ -119,8 +120,8 @@ fn kept_by(root: &Path, name: &str, package: &[u8]) -> anyhow::Result<usize> {
     Ok(bytes)
 }
 
-/// The bytes that stay allocated after a start for each MiB of packages.
-pub(super) fn kept_for_each_mib() -> anyhow::Result<f64> {
+/// The bytes that a start keeps for `PADDING` more bytes of packages, and `PADDING`.
+pub(super) fn kept_for_more_bytes() -> anyhow::Result<(usize, usize)> {
     let built = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test/plugins/target/packages/orewyn_test_status.wasm");
     let small = std::fs::read(built)?;
@@ -130,5 +131,5 @@ pub(super) fn kept_for_each_mib() -> anyhow::Result<f64> {
     let kept_large = kept_by(&root, "large", &large);
     std::fs::remove_dir_all(&root)?;
     let more = kept_large?.saturating_sub(kept_small?);
-    Ok(more as f64 / PADDING as f64)
+    Ok((more, PADDING))
 }

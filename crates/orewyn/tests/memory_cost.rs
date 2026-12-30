@@ -140,9 +140,10 @@ fn memory_stays_within_the_documented_budgets() {
     assert!(buried <= 4096, "{buried} bytes for one block change");
     assert!(top <= 6144, "{top} bytes with four new heightmaps");
 
-    let held = packages::kept_for_each_mib().expect("run `cargo xtask plugins`");
-    println!("{held:.3} bytes kept for each byte of packages");
-    assert!(held < 0.05, "{held} bytes kept for each byte of packages");
+    let (held, more) = packages::kept_for_more_bytes().expect("run `cargo xtask plugins`");
+    println!("{held} bytes kept for {more} more bytes of packages");
+    // Under 0.05 bytes for each byte.
+    assert!(held * 20 < more, "{held} bytes kept for {more} of packages");
 
     let version = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla/26.4.1");
     let [tables, states, advancements, recipes, chunk] =
