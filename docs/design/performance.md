@@ -70,6 +70,17 @@ Publishing a view ([ADR-0578](../adr/ADR-0578-plugins-read-a-published-view.md))
 | Below the top block of its column | 54,952 bytes | 3,656 bytes | 4 KB |
 | With four new heightmaps | — | 5,768 bytes | 6 KB |
 
+[Gauge](https://github.com/orewyn/gauge)'s `block_churn` behaviour measures block changes of players (it takes the place of `world:block-edit`): 200 players in a flat world, each placing or breaking a block every 250 ms, 60 s measured, median of 3 runs, release build, 4 cores, with the players on the same machine.
+
+| | Before | After |
+|---|---|---|
+| CPU time, user and system | 71.2 s | 71.2 s |
+| Tick duration, 99th percentile | 30 ms | 30 ms |
+| Block acknowledgement, median and 99th percentile | 5.3 ms, 35 ms | 5.4 ms, 35 ms |
+| Resident memory | 200 MB | 194 MB |
+
+The runs differ by more than the two builds do. A chunk of a flat world holds little to copy, so this shows no cost of the sharing and no gain from it.
+
 A kept view costs the tick a count of its chunks every 20 ticks.
 
 ## Measured unit costs
