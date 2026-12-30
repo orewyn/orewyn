@@ -2,10 +2,12 @@
 //! the claimed one, which a client sees
 //! ([ADR-0561](../../../../docs/adr/ADR-0561-plugins-give-blocks-their-behaviour.md)).
 
+mod commands;
 mod growth;
 mod held;
 mod lightning;
 mod projectiles;
+mod uses;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Dropped, Seen, TestClient};
@@ -15,6 +17,7 @@ use crate::common::building::{
 };
 use crate::common::logs;
 use crate::common::plugins::{Dir, stage};
+use crate::common::scene;
 use crate::common::worlds::{nothing_for, seen, until};
 use crate::environment::teleported;
 
@@ -30,19 +33,31 @@ async fn start(block: &str, hooks: &str) -> (Dir, Instance, TestClient) {
 /// [`start`] in the game mode `mode`.
 async fn start_in(mode: &str, block: &str, hooks: &str) -> (Dir, Instance, TestClient) {
     logs::capture();
-    let manifest = format!(
-        "id = \"test:crops\"\nversion = \"1.0.0\"\n\
-         [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:blocks/write\", \"host:log/write\", \"host:players/state\"]\n\
-         [blocks]\n\"minecraft:{block}\" = [{hooks}]\n\
-         [events.\"orewyn:block/grow\"]\nsets = [\"cancel\"]\n"
-    );
-    let dir = stage(&[("orewyn_test_crops", &[manifest])]);
+    let dir = claiming(block, hooks);
     let extra = format!("{}[tick]\nrandom-tick-speed = 0\n", world(mode, 0.5, None));
     let instance = start_plugins(&dir, &extra).await;
     let client = joined(&instance, "Ann").await;
     // Random ticks start only now: their load can keep the chunks from the joining player.
     instance.command("gamerule random_tick_speed 4096");
     (dir, instance, client)
+}
+
+/// `test:crops` with a claim of `hooks` of `block`, beside the scene plugin.
+fn claiming(block: &str, hooks: &str) -> Dir {
+    stage(&[
+        ("orewyn_test_crops", &[crops(block, hooks)]),
+        ("orewyn_test_scene", &[scene::plugin()]),
+    ])
+}
+
+/// The manifest of that plugin.
+fn crops(block: &str, hooks: &str) -> String {
+    format!(
+        "id = \"test:crops\"\nversion = \"1.0.0\"\n\
+         [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:blocks/write\", \"host:log/write\", \"host:players/state\"]\n\
+         [blocks]\n\"minecraft:{block}\" = [{hooks}]\n\
+         [events.\"orewyn:block/grow\"]\nsets = [\"cancel\"]\n"
+    )
 }
 
 /// Waits for a log line that holds `text`, while the client keeps reading.

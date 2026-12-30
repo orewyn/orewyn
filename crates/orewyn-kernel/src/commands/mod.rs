@@ -32,6 +32,7 @@ mod game_test;
 mod gamerule;
 mod info;
 mod items;
+mod listing;
 mod lists;
 mod locate;
 mod lookup;
@@ -230,7 +231,7 @@ impl State {
     fn try_command(&mut self, source: &Source, line: &str) -> Result<(), String> {
         let Parsed { spec, invocation } = self.parse_command(source, line)?;
         if let Some(b) = self.builtin(&spec.name) {
-            (b.run)(self, source, &invocation);
+            self.run_then_react(b.run, source, &invocation);
         } else if source.nested {
             self.run_plugin_now(source, &spec, &invocation, line)?;
         } else if source.player.is_none() {

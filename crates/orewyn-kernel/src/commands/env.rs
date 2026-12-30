@@ -91,6 +91,6 @@ pub struct CommandEnv {
 /// `version` stays, though a plugin may replace it.
 pub fn game_commands() -> impl Iterator<Item = String> {
     let all = super::builtin::ALL.iter().map(|b| b.name);
-    all.filter(|name| !crate::model::command::RESERVED.contains(name) && *name != "version")
+    all.filter(|name| !crate::model::command::OPERATING.contains(name) && *name != "version")
         .map(str::to_owned)
 }

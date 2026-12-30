@@ -6,7 +6,7 @@
 //! gateways their exit.
 #![no_std]
 
-use orewyn::blocks::{BlockUse, Level, Nearest};
+use orewyn::blocks::{BlockUse, ItemCost, Level, Nearest};
 use orewyn::events::{GatewayTraveller, Hand, Reaction};
 use orewyn::prelude::*;
 
@@ -135,7 +135,7 @@ impl Portals {
         _at: BlockPos,
         used: BlockUse,
         _item: &str,
-    ) -> bool {
+    ) -> Option<ItemCost> {
         let said = match used.hand {
             Hand::Main => "used with the main hand",
             Hand::Off => "used with the off hand",
@@ -143,7 +143,7 @@ impl Portals {
         if let Err(e) = ctx.tell(used.player, said) {
             ctx.warn(e.message());
         }
-        true
+        Some(ItemCost::Keep)
     }
 }
 

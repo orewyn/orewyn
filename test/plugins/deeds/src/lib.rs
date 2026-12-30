@@ -29,6 +29,11 @@ impl Deeds {
         say(ctx, e.player, format!("crafted {} {}", e.count, e.item));
     }
 
+    #[orewyn::react("orewyn:player/used-recipe")]
+    fn used_recipe(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerUsedRecipe>) {
+        say(ctx, r.event.player, format!("used recipe {}", r.event.recipe));
+    }
+
     #[orewyn::react("orewyn:player/dropped")]
     fn dropped(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerDropped>) {
         let e = &r.event;

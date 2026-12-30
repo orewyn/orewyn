@@ -1,7 +1,7 @@
 //! What a claimed block asks of its plugin, and what the plugin answers.
 
 use crate::kernel::claims::{
-    Answer as StationAnswer, Footstep, HeldCall, KeepOut, Question, Strike, StrikeOutcome,
+    Answer as StationAnswer, ClickAt, Footstep, HeldCall, KeepOut, Question, Strike, StrikeOutcome,
 };
 use orewyn_contracts::BlockHook;
 use orewyn_contracts::contracts::Handle;
@@ -30,7 +30,7 @@ pub enum Ask {
         /// The player.
         player: Handle,
         /// The slot of the hand, and whether it is the off hand.
-        hand: (u8, bool),
+        click: ClickAt,
         /// The item in the hand.
         item: String,
     },
@@ -89,8 +89,10 @@ pub enum Ask {
 pub enum Done {
     /// The hook ran.
     Hook,
-    /// Whether the plugin took the use, the bone meal, the head or the item.
+    /// Whether the plugin took the bone meal, the head or the item.
     Taken(bool),
+    /// What the click costs, if the plugin took it.
+    Used(Option<Held>),
     /// What the dispenser pays, if the plugin used the item.
     Dispense(Option<Held>),
     /// What the core does for a block that a projectile hit.

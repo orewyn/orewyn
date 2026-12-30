@@ -92,10 +92,15 @@ macro_rules! __export_blocks {
                 at: u64,
                 player: $crate::world::host::types::handles::PlayerHandle,
                 face: u8,
+                cursor: (f32, f32, f32),
                 off_hand: bool,
                 item: $crate::__private::String,
-            ) -> Result<bool, $crate::__private::String> {
-                $crate::rt::blocks::use_block(target, seed, at, player, face, off_hand, &item)
+            ) -> Result<
+                Option<$crate::world::exports::orewyn::block::behaviour::ItemCost>,
+                $crate::__private::String,
+            > {
+                let click = (player, face, cursor, off_hand);
+                $crate::rt::blocks::use_block(target, seed, at, click, &item)
             }
             fn dispense(
                 target: $crate::world::host::types::handles::WorldHandle,
@@ -104,7 +109,7 @@ macro_rules! __export_blocks {
                 facing: u8,
                 item: $crate::__private::String,
             ) -> Result<
-                Option<$crate::world::exports::orewyn::block::behaviour::DispenseCost>,
+                Option<$crate::world::exports::orewyn::block::behaviour::ItemCost>,
                 $crate::__private::String,
             > {
                 $crate::rt::blocks::dispense(target, seed, at, facing, &item)
@@ -123,10 +128,12 @@ macro_rules! __export_blocks {
                 at: u64,
                 player: $crate::world::host::types::handles::PlayerHandle,
                 face: u8,
+                cursor: (f32, f32, f32),
                 off_hand: bool,
                 item: $crate::__private::String,
             ) -> Result<u32, $crate::__private::String> {
-                $crate::rt::blocks::hold_use(target, seed, at, player, face, off_hand, &item)
+                let click = (player, face, cursor, off_hand);
+                $crate::rt::blocks::hold_use(target, seed, at, click, &item)
             }
             fn held_steps(
                 target: $crate::world::host::types::handles::WorldHandle,

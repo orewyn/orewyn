@@ -98,7 +98,7 @@ forwarded! {
         at: crate::BlockPos,
         used: crate::blocks::BlockUse,
         item: &str,
-    ) -> bool;
+    ) -> Option<crate::blocks::ItemCost>;
     /// See [`BlockHandlers::dispensed`].
     #[cfg(orewyn_blocks)]
     fn dispensed(
@@ -107,7 +107,7 @@ forwarded! {
         at: crate::BlockPos,
         facing: u8,
         item: &str,
-    ) -> Option<crate::blocks::DispenseCost>;
+    ) -> Option<crate::blocks::ItemCost>;
     /// See [`BlockHandlers::hold_use`].
     #[cfg(orewyn_blocks)]
     fn hold_use(
