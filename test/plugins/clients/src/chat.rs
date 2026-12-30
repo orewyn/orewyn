@@ -3,6 +3,14 @@
 use orewyn::message::{MessageLine, MessageType};
 use orewyn::prelude::*;
 
+/// Fails the call on `crash`, for the tests of a call that fails.
+#[allow(clippy::panic, reason = "a test of a call that fails")]
+fn trap_on_crash(message: &str) {
+    if message == "crash" {
+        panic!("a trap in the chat")
+    }
+}
+
 /// Hides messages that say `secret`, shouts those that start with `shout `,
 /// and shows every message in a format of its own to everyone but Cat. A
 /// message that starts with `only ` decides the message alone, `mumble` takes
@@ -72,10 +80,7 @@ impl Chat {
         if let Some(rest) = ev.message.strip_prefix("only ") {
             return Decisions::new().set_message(rest);
         }
-        #[allow(clippy::panic, reason = "a test of a call that fails")]
-        if ev.message == "crash" {
-            panic!("a trap in the chat")
-        }
+        trap_on_crash(&ev.message);
         if ev.message == "mumble" {
             return Decisions::new().remove_recipient(ev.player);
         }
@@ -90,5 +95,20 @@ impl Chat {
             Some(cat) => d.remove_recipient(cat),
             None => d,
         }
+    }
+}
+
+/// A chat plugin with `hold`: the lines wait while it does not answer. It picks
+/// readers, takes none out, and traps on `crash`.
+#[orewyn::plugin(id = "test:chat-held")]
+#[derive(Default)]
+pub(crate) struct Held;
+
+#[orewyn::handlers(id = "test:chat-held")]
+impl Held {
+    #[orewyn::on("orewyn:player/chat")]
+    fn chat(&mut self, _: &mut Ctx, ev: &PlayerChat) -> Decisions<PlayerChat> {
+        trap_on_crash(&ev.message);
+        Decisions::new()
     }
 }

@@ -5,8 +5,9 @@ mod names;
 mod queries;
 
 use crate::plugin::error::ManifestError;
-use crate::plugin::events::host_events;
+use crate::plugin::events::{EventDef, host_events};
 use crate::plugin::files::{FILE_PATH_RULE, valid_file_path};
+use crate::plugin::manifest::EventSub;
 use crate::plugin::manifest::{DatabaseRequest, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB, Manifest};
 
 /// The largest row of a component, in bytes.
@@ -141,6 +142,7 @@ fn events(m: &Manifest, invalid: &dyn Fn(String) -> ManifestError) -> Result<(),
                 "event {id} is handled by other roles than this plugin's"
             )));
         }
+        hold(id, sub, def).map_err(invalid)?;
         for (field, kinds) in sub.declared(def) {
             let Some(f) = def.field(&field) else {
                 let known: Vec<&str> = def.fields.iter().map(|f| f.name.as_str()).collect();
@@ -160,6 +162,20 @@ fn events(m: &Manifest, invalid: &dyn Fn(String) -> ManifestError) -> Result<(),
                 }
             }
         }
+    }
+    Ok(())
+}
+
+/// `hold` is for the chat event, and for a plugin that decides it.
+fn hold(id: &str, sub: &EventSub, def: &EventDef) -> Result<(), String> {
+    if !sub.hold {
+        return Ok(());
+    }
+    if id != "orewyn:player/chat" {
+        return Err(format!("{id}: only orewyn:player/chat takes `hold`"));
+    }
+    if sub.declared(def).is_empty() {
+        return Err(format!("{id}: `hold` needs a decision to wait for"));
     }
     Ok(())
 }
