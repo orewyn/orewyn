@@ -25,7 +25,7 @@ impl State {
     }
 
     /// Changes one item of a hotbar slot. The rest of a stack stays as it is.
-    pub(super) fn edit_one(&mut self, player: EntityId, hotbar: u8, edit: &ItemEdit) {
+    pub(crate) fn edit_one(&mut self, player: EntityId, hotbar: u8, edit: &ItemEdit) {
         let data = Arc::clone(&self.inventories.data);
         let Some(format) = &data.format else {
             return;

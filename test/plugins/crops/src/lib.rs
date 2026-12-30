@@ -6,7 +6,7 @@
 //! away, and a claimed observer pulses as vanilla's does.
 #![no_std]
 
-use orewyn::blocks::{BlockUse, Cause, HeldUse, Level, Strike, StrikeOutcome};
+use orewyn::blocks::{BlockUse, Cause, HeldUse, ItemCost, Level, Strike, StrikeOutcome};
 use orewyn::events::HitTarget;
 use orewyn::prelude::*;
 
@@ -303,7 +303,8 @@ impl Crops {
         Decisions::new()
     }
 
-    /// Honeycomb raises a block event, a stick breaks the block.
+    /// Honeycomb raises a block event, a stick breaks the block. Shears wear, a bone is
+    /// used up on the upper half only, and a water bucket is emptied.
     #[orewyn::use_block]
     fn used(
         &mut self,
@@ -312,7 +313,16 @@ impl Crops {
         at: BlockPos,
         used: BlockUse,
         item: &str,
-    ) -> bool {
+    ) -> Option<ItemCost> {
+        let cost = match item {
+            "minecraft:shears" => Some(ItemCost::Damage(1)),
+            "minecraft:bone" if used.cursor[1] > 0.5 => Some(ItemCost::UseOne),
+            "minecraft:water_bucket" => Some(ItemCost::Becomes("minecraft:bucket".into())),
+            _ => None,
+        };
+        if cost.is_some() {
+            return cost;
+        }
         let done = match item {
             "minecraft:honeycomb" => level
                 .effect(at, 3003, 0)
@@ -338,11 +348,11 @@ impl Crops {
             }
             "minecraft:emerald" => ctx.bone_meal(level.world(), [at.x, at.y, at.z]).map(|_| ()),
             "minecraft:apple" => ctx.grow_tree(level.world(), [at.x, at.y, at.z]).map(|_| ()),
-            _ => return false,
+            _ => return None,
         };
         if let Err(e) = done {
             ctx.warn(format!("could not use: {e}"));
         }
-        true
+        Some(ItemCost::Keep)
     }
 }

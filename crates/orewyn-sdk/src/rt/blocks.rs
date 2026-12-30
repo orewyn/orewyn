@@ -10,13 +10,11 @@ use orewyn_shared::world::packed;
 
 use super::{SLOT, Slot};
 use crate::blocks::level::{Level, Sections};
-use crate::blocks::{BlockState, BlockUse, DispenseCost};
+use crate::blocks::{BlockState, BlockUse, ItemCost};
 use crate::events::{Hand, hit_target};
 use crate::handles::{PlayerHandle, WorldHandle};
 use crate::rt::instance::Instance;
-use crate::world::exports::orewyn::block::behaviour::{
-    DispenseCost as WitCost, Footstep as WitStep,
-};
+use crate::world::exports::orewyn::block::behaviour::{Footstep as WitStep, ItemCost as WitCost};
 use crate::world::host::types::handles::{PlayerHandle as WitPlayer, WorldHandle as WitWorld};
 use crate::{BlockPos, Ctx};
 
@@ -193,17 +191,35 @@ pub fn use_block(
     world: WitWorld,
     seed: u64,
     at: u64,
-    player: WitPlayer,
-    face: u8,
-    off_hand: bool,
+    click: (WitPlayer, u8, (f32, f32, f32), bool),
     item: &str,
-) -> Result<bool, String> {
-    let player = PlayerHandle::from_wit(player);
-    let hand = if off_hand { Hand::Off } else { Hand::Main };
-    let used = BlockUse { player, face, hand };
+) -> Result<Option<WitCost>, String> {
+    let used = block_use(click);
     with_level(world, seed, |inst, ctx, level| {
         inst.use_block(ctx, level, pos(at), used, item)
+            .map(wit_cost)
     })
+}
+
+/// The click as the handlers get it.
+fn block_use(
+    (player, face, (x, y, z), off_hand): (WitPlayer, u8, (f32, f32, f32), bool),
+) -> BlockUse {
+    BlockUse {
+        player: PlayerHandle::from_wit(player),
+        face,
+        cursor: [x, y, z],
+        hand: if off_hand { Hand::Off } else { Hand::Main },
+    }
+}
+
+fn wit_cost(cost: ItemCost) -> WitCost {
+    match cost {
+        ItemCost::Keep => WitCost::Keep,
+        ItemCost::UseOne => WitCost::UseOne,
+        ItemCost::Damage(by) => WitCost::Damage(by),
+        ItemCost::Becomes(item) => WitCost::Becomes(item),
+    }
 }
 
 /// `dispense` of the behaviour export.
@@ -219,12 +235,7 @@ pub fn dispense(
     item: &str,
 ) -> Result<Option<WitCost>, String> {
     with_level(world, seed, |inst, ctx, level| {
-        let cost = inst.dispensed(ctx, level, pos(at), facing, item);
-        cost.map(|cost| match cost {
-            DispenseCost::Keep => WitCost::Keep,
-            DispenseCost::UseOne => WitCost::UseOne,
-            DispenseCost::Damage(by) => WitCost::Damage(by),
-            DispenseCost::Becomes(item) => WitCost::Becomes(item),
-        })
+        inst.dispensed(ctx, level, pos(at), facing, item)
+            .map(wit_cost)
     })
 }
