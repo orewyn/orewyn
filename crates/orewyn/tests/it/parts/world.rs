@@ -1,8 +1,5 @@
 //! What the world no longer does by itself: the day, mobs, fishing and commands.
 
-use crate::common::clock::InGame;
-use std::time::Duration;
-
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, InteractionHand};
 use orewyn::tools::testclient::{Other, Seen, TestClient};
@@ -11,9 +8,9 @@ use super::off;
 use crate::common;
 use crate::fishing::{pool_on, use_rod};
 use common::beds::{bed, said, stand};
-use common::building::{joined, start, with_mobs, world};
+use common::building::{joined, seen_until_ack, start, with_mobs, world};
 use common::lists::Lists;
-use common::worlds::{entity_kind, others_until, seen};
+use common::worlds::{entity_kind, no_others_for, nothing_for, others_until, seen, stays, until};
 
 async fn started(mode: &str, part: &str) -> Instance {
     let config = format!("{}{}", world(mode, 0.5, None), off(&[part]));
@@ -30,11 +27,15 @@ async fn without_daylight_the_sun_stands_still() {
     let mut ann = stand(&instance, "Ann", 0.5).await;
     seen(&mut ann, 1_500).await;
     let first = day(&ann);
-    seen(&mut ann, 1_500).await;
-    assert_eq!(day(&ann), first);
+    stays(&mut ann, 1_500, |c| day(c) == first).await;
     // The time is still a value that is set and shown.
     instance.command("time set night");
-    seen(&mut ann, 500).await;
+    for _ in 0..600 {
+        if day(&ann) == 13_000 {
+            break;
+        }
+        seen(&mut ann, 100).await;
+    }
     assert_eq!(day(&ann), 13_000);
     instance.shutdown().await;
 }
@@ -47,9 +48,14 @@ async fn without_sleep_a_bed_does_nothing() {
     bed(&instance, "red_bed");
     seen(&mut ann, 300).await;
     ann.use_item_on([1, 63, 0], BlockFace::Up, 1).await.unwrap();
-    let got = seen(&mut ann, 1_500).await;
+    let got = seen_until_ack(&mut ann, 1).await;
     assert!(!said(&got, "block.minecraft.set_spawn"), "{got:?}");
     assert!(!said(&got, "sleep.skipping_night"), "{got:?}");
+    nothing_for(&mut ann, 1_500, |s| {
+        let got = std::slice::from_ref(s);
+        said(got, "block.minecraft.set_spawn") || said(got, "sleep.skipping_night")
+    })
+    .await;
     instance.shutdown().await;
 }
 
@@ -61,12 +67,11 @@ async fn without_mobs_the_night_brings_none() {
     instance.command("gamerule advance_time false");
     instance.command("time set midnight");
     let mut ann = joined(&instance, "Ann").await;
-    let got = ann.others_in(Duration::from_secs(5)).await.unwrap();
     let spawned = |o: &Other| matches!(o, Other::Spawned { .. });
-    assert!(!got.iter().any(spawned), "{got:?}");
+    no_others_for(&mut ann, 5_000, spawned).await;
     // One that a command adds still comes.
     instance.command("summon cow 2 63 2");
-    let got = ann.others_in(Duration::from_secs(1)).await.unwrap();
+    let got = others_until(&mut ann, |got| got.iter().any(spawned)).await;
     assert!(got.iter().any(spawned), "{got:?}");
     instance.shutdown().await;
 }
@@ -77,12 +82,9 @@ async fn without_fishing_no_fish_bites() {
     let (instance, mut ann, _bob) = pool_on(instance).await;
     use_rod(&mut ann, (-90.0, 20.0), 1).await;
     // With Lure III a bite comes within 20 seconds.
-    let got = ann.client.seen_in(Duration::from_secs(22)).await.unwrap();
     let splash = "minecraft:entity.fishing_bobber.splash";
-    let bit = got
-        .iter()
-        .any(|s| matches!(s, Seen::PlayedSound { name, .. } if name == splash));
-    assert!(!bit, "{got:?}");
+    let bit = |s: &Seen| matches!(s, Seen::PlayedSound { name, .. } if name == splash);
+    nothing_for(&mut ann.client, 22_000, bit).await;
     instance.shutdown().await;
 }
 
@@ -101,16 +103,18 @@ async fn without_commands_only_those_that_run_the_instance_are_left() {
     seen(&mut ann, 300).await;
     ann.command("give Ann diamond").await.unwrap();
     instance.command("give Ann diamond");
-    let got = seen(&mut ann, 800).await;
     let unknown = |s: &Seen| matches!(s, Seen::Message(m) if m.starts_with("Unknown"));
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let got = until(&mut ann, read, |got| got.iter().any(unknown)).await;
     assert!(got.iter().any(unknown), "{got:?}");
-    let given = got
-        .iter()
-        .any(|s| matches!(s, Seen::Screen(s) if s.total(common::building::item("diamond")) > 0));
-    assert!(!given, "{got:?}");
+    let diamond = common::building::item("diamond");
+    let given = |s: &Seen| matches!(s, Seen::Screen(s) if s.total(diamond) > 0);
+    assert!(!got.iter().any(given), "{got:?}");
+    nothing_for(&mut ann, 800, given).await;
     ann.command("list").await.unwrap();
-    let got = seen(&mut ann, 800).await;
     let listed = |s: &Seen| matches!(s, Seen::Message(m) if m.contains("Ann"));
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let got = until(&mut ann, read, |got| got.iter().any(listed)).await;
     assert!(got.iter().any(listed), "{got:?}");
     instance.shutdown().await;
 }
@@ -132,8 +136,6 @@ async fn without_trading_a_villager_opens_no_screen() {
     ann.use_entity(villager, InteractionHand::MainHand)
         .await
         .unwrap();
-    let got = seen(&mut ann, 1_500).await;
-    let opened = got.iter().any(|s| matches!(s, Seen::Screen(_)));
-    assert!(!opened, "{got:?}");
+    nothing_for(&mut ann, 1_500, |s| matches!(s, Seen::Screen(_))).await;
     instance.shutdown().await;
 }

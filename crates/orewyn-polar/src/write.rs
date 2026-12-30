@@ -209,8 +209,8 @@ pub(super) fn losses(chunk: &Chunk) -> Vec<&'static str> {
         falling.as_ref().map(Vec::len),
         minecarts.as_ref().map(Vec::len),
         boats.as_ref().map(Vec::len),
-        placed.as_ref().map(Vec::len),
-        entities.as_ref().map(Vec::len),
+        placed.as_ref().map(|list| list.len()),
+        entities.as_ref().map(|list| list.len()),
     ];
     if held.into_iter().flatten().any(|count| count > 0) {
         lost.push("entities");

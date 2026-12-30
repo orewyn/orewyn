@@ -6,6 +6,7 @@ use orewyn_shared::world::Chunk;
 use orewyn_shared::world::poi::Point;
 
 use super::tickets::Wants;
+use super::ticking::Ticking;
 use super::tiles::Place;
 
 #[derive(Default)]
@@ -41,6 +42,8 @@ pub(super) struct Entry {
     /// The index of its points of interest, made when a query first needs it, once the chunk
     /// is at `full`. A change of a point or of a claim drops it.
     pub points: OnceLock<Vec<Point>>,
+    /// The states in each section that random ticks reach, once they have looked.
+    pub ticking: Option<Ticking>,
 }
 
 impl Entry {
@@ -54,6 +57,8 @@ impl Entry {
         let chunk = self.chunk.as_mut()?;
         self.version += 1;
         self.written = true;
+        // The caller may change any block.
+        self.ticking = None;
         Some(Arc::make_mut(chunk))
     }
 

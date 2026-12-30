@@ -67,6 +67,9 @@ async fn a_client_sees_a_shulker_on_a_wall_open_and_shut() {
 /// Towards positive x and down at the shulker, three blocks away.
 const AT_THE_SHULKER: (f32, f32) = (-90.0, 18.0);
 
+/// The same at one six blocks away, which an arrow reaches in its second tick.
+const AT_THE_FAR_SHULKER: (f32, f32) = (-90.0, 9.0);
+
 /// A shulker of health on the floor, which `test:mob-events` watches. Ann stands west of it
 /// with a bow, and Bob holds what its mind is shown.
 struct Range {
@@ -76,7 +79,7 @@ struct Range {
     mob: i32,
 }
 
-async fn range(world: &Path) -> Range {
+async fn range(world: &Path, shulker_x: f64) -> Range {
     let dir = plugins::packages_of(&[
         "orewyn_test_flat",
         "orewyn_test_herd",
@@ -92,7 +95,7 @@ async fn range(world: &Path) -> Range {
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     instance.command("give Ann bow");
     instance.command("give Ann arrow 8");
-    instance.command("summon shulker 3.5 63 0.5");
+    instance.command(&format!("summon shulker {shulker_x} 63 0.5"));
     let seen = next(&mut ann, |s| !spawned(s, "shulker").is_empty()).await;
     let mob = spawned(&seen, "shulker")[0];
     Range {
@@ -131,7 +134,7 @@ fn landed(seen: &[Other]) -> Option<(f64, f64, f64)> {
 #[tokio::test]
 async fn an_arrow_bounces_off_a_mob_that_turns_arrows_away_until_it_no_longer_does() {
     let dir = tempfile::tempdir().unwrap();
-    let mut range = range(&dir.path().join("world")).await;
+    let mut range = range(&dir.path().join("world"), 3.5).await;
     range.show("feather", 100).await;
     range.show("bone", 0).await;
 
@@ -153,7 +156,7 @@ async fn an_arrow_bounces_off_a_mob_that_turns_arrows_away_until_it_no_longer_do
 #[tokio::test]
 async fn a_list_with_what_is_no_projectile_is_refused_and_the_rest_applies() {
     let dir = tempfile::tempdir().unwrap();
-    let mut range = range(&dir.path().join("world")).await;
+    let mut range = range(&dir.path().join("world"), 3.5).await;
     range.show("feather", 100).await;
     // It shuts, so the rest of the answer applies.
     range.show("clock", 0).await;
@@ -185,11 +188,14 @@ fn thrown_back(seen: &[Other]) -> Option<(f32, (f64, f64, f64))> {
 #[tokio::test]
 async fn a_mob_that_throws_arrows_back_is_not_hit_and_a_wind_charge_still_hits() {
     let dir = tempfile::tempdir().unwrap();
-    let mut range = range(&dir.path().join("world")).await;
+    let mut range = range(&dir.path().join("world"), 6.5).await;
     range.show("feather", 100).await;
     range.show("stick", 0).await;
 
-    let seen = range.shoot_until(|s| thrown_back(s).is_some()).await;
+    // It has flown a tick when it is thrown back, so only the throw tells its new look: the
+    // next of its updates comes after it bounced off Ann.
+    shoot(&mut range.ann, AT_THE_FAR_SHULKER, 1100).await;
+    let seen = next(&mut range.ann, |s| thrown_back(s).is_some()).await;
     assert!(!seen.contains(&Other::Damaged(range.mob)), "{seen:#?}");
     assert!(!logs::has_line(&["hit ", "shulker"]));
     // Half of the 3 blocks a tick of a full draw.
@@ -201,7 +207,7 @@ async fn a_mob_that_throws_arrows_back_is_not_hit_and_a_wind_charge_still_hits()
     range.instance.command("give Ann wind_charge");
     range
         .ann
-        .use_item(InteractionHand::MainHand, AT_THE_SHULKER, 2)
+        .use_item(InteractionHand::MainHand, AT_THE_FAR_SHULKER, 2)
         .await
         .unwrap();
     let mob = range.mob;

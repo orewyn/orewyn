@@ -6,7 +6,7 @@ use crate::common;
 mod writes;
 
 use common::clients::only;
-use common::worlds::{join, others as seen};
+use common::worlds::{join, no_others_for, others as seen, others_until};
 use orewyn::instance::Instance;
 use orewyn::kernel::EntityOp;
 use orewyn::tools::testclient::{Other, TestClient};
@@ -70,19 +70,25 @@ async fn each_type_is_seen_as_far_as_vanilla_tracks_it() {
     let near = spawn(&instance, 1, "item", 95.5);
     let far = spawn(&instance, 2, "item", 98.5);
     let display = spawn(&instance, 3, "block_display", 140.5);
-    let got = seen(&mut ann, 600).await;
+    let got = others_until(&mut ann, |got| {
+        id_of(got, near).is_some() && id_of(got, display).is_some()
+    })
+    .await;
     assert!(id_of(&got, near).is_some(), "{got:?}");
     assert!(id_of(&got, far).is_none(), "{got:?}");
     assert!(id_of(&got, display).is_some(), "{got:?}");
+    let shows_far = |o: &Other| matches!(o, Other::Spawned { uuid, .. } if *uuid == far);
+    no_others_for(&mut ann, 600, shows_far).await;
 
     put(&instance, far, 95.5);
     put(&instance, near, 98.5);
-    let got = seen(&mut ann, 600).await;
+    let left = |o: &Other| matches!(o, Other::Removed(_));
+    let got = others_until(&mut ann, |got| {
+        id_of(got, far).is_some() && got.iter().any(left)
+    })
+    .await;
     assert!(id_of(&got, far).is_some(), "{got:?}");
-    assert!(
-        got.iter().any(|o| matches!(o, Other::Removed(_))),
-        "{got:?}"
-    );
+    assert!(got.iter().any(left), "{got:?}");
     instance.shutdown().await;
 }
 
@@ -91,7 +97,10 @@ async fn an_item_updates_once_a_second_and_a_display_every_tick() {
     let (instance, mut ann) = start().await;
     let item = spawn(&instance, 1, "item", 2.5);
     let display = spawn(&instance, 2, "block_display", 2.5);
-    let got = seen(&mut ann, 500).await;
+    let got = others_until(&mut ann, |got| {
+        id_of(got, item).is_some() && id_of(got, display).is_some()
+    })
+    .await;
     let (item_id, display_id) = (id_of(&got, item).unwrap(), id_of(&got, display).unwrap());
 
     let mut got = Vec::new();
@@ -101,7 +110,16 @@ async fn an_item_updates_once_a_second_and_a_display_every_tick() {
         put(&instance, display, x);
         got.extend(seen(&mut ann, 100).await);
     }
-    got.extend(seen(&mut ann, 1500).await);
+    let arrived = |got: &[Other]| {
+        let last = |id| places(got, id).last() == Some(&7.5);
+        last(item_id) && last(display_id)
+    };
+    for _ in 0..600 {
+        if arrived(&got) {
+            break;
+        }
+        got.extend(seen(&mut ann, 100).await);
+    }
     let (slow, fast) = (places(&got, item_id), places(&got, display_id));
     assert!((2..=4).contains(&slow.len()), "item: {slow:?}");
     assert!(fast.len() >= 15, "display: {fast:?}");
@@ -115,22 +133,23 @@ async fn a_client_sees_a_teleport_a_velocity_passengers_and_a_removal() {
     let (instance, mut ann) = start().await;
     let boat = spawn(&instance, 1, "oak_boat", 3.5);
     let rider = spawn(&instance, 2, "armor_stand", 3.5);
-    let got = seen(&mut ann, 500).await;
+    let got = others_until(&mut ann, |got| {
+        id_of(got, boat).is_some() && id_of(got, rider).is_some()
+    })
+    .await;
     let (boat_id, rider_id) = (id_of(&got, boat).unwrap(), id_of(&got, rider).unwrap());
 
     put(&instance, boat, 40.5);
-    let got = seen(&mut ann, 500).await;
+    let got = others_until(&mut ann, |got| places(got, boat_id).last() == Some(&40.5)).await;
     assert_eq!(places(&got, boat_id).last(), Some(&40.5), "{got:?}");
 
     instance.entity(EntityOp::Push {
         uuid: boat,
         velocity: [0.5, 0.0, 0.0],
     });
-    let got = seen(&mut ann, 500).await;
-    let pushed = got.iter().any(
-        |o| matches!(o, Other::Velocity { id, velocity } if *id == boat_id && velocity.0 > 0.49),
-    );
-    assert!(pushed, "{got:?}");
+    let pushed = |o: &Other| matches!(o, Other::Velocity { id, velocity } if *id == boat_id && velocity.0 > 0.49);
+    let got = others_until(&mut ann, |got| got.iter().any(pushed)).await;
+    assert!(got.iter().any(pushed), "{got:?}");
 
     instance.entity(EntityOp::Ride {
         rider,
@@ -140,23 +159,21 @@ async fn a_client_sees_a_teleport_a_velocity_passengers_and_a_removal() {
         vehicle: boat_id,
         riders: vec![rider_id],
     };
-    let got = seen(&mut ann, 500).await;
+    let got = others_until(&mut ann, |got| got.contains(&seated)).await;
     assert!(got.contains(&seated), "{got:?}");
 
     // Who joins later hears of the ride after both entities.
     let (mut bob, _) = join(&instance, "Bob").await;
-    let got = seen(&mut bob, 800).await;
+    let got = others_until(&mut bob, |got| got.contains(&seated)).await;
     let at = |wanted: &dyn Fn(&Other) -> bool| got.iter().position(wanted);
     let both = at(&|o| matches!(o, Other::Spawned { uuid, .. } if *uuid == rider));
     let ride = at(&|o| *o == seated);
     assert!(both.is_some() && ride > both, "{got:?}");
 
     instance.entity(EntityOp::Remove { uuid: boat });
-    let got = seen(&mut ann, 500).await;
-    let gone = got
-        .iter()
-        .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&boat_id)));
-    assert!(gone, "{got:?}");
+    let gone = |o: &Other| matches!(o, Other::Removed(ids) if ids.contains(&boat_id));
+    let got = others_until(&mut ann, |got| got.iter().any(gone)).await;
+    assert!(got.iter().any(gone), "{got:?}");
     instance.shutdown().await;
 }
 
@@ -164,12 +181,19 @@ async fn a_client_sees_a_teleport_a_velocity_passengers_and_a_removal() {
 async fn an_entity_that_leaves_its_region_is_seen_without_a_gap() {
     let (instance, mut ann) = start().await;
     let stand = spawn(&instance, 1, "armor_stand", 4.5);
-    let id = id_of(&seen(&mut ann, 500).await, stand).unwrap();
+    let shown = others_until(&mut ann, |got| id_of(got, stand).is_some()).await;
+    let id = id_of(&shown, stand).unwrap();
     let mut got = Vec::new();
     // From inside the region of the player, 2 chunks around them, to far outside it.
     for step in 1..=12 {
         put(&instance, stand, 4.5 + f64::from(step) * 7.0);
         got.extend(seen(&mut ann, 200).await);
+    }
+    for _ in 0..600 {
+        if places(&got, id).last() == Some(&88.5) {
+            break;
+        }
+        got.extend(seen(&mut ann, 100).await);
     }
     assert_eq!(places(&got, id).last(), Some(&88.5), "{got:?}");
     let gap = got

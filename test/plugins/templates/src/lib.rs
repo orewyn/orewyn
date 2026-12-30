@@ -52,12 +52,19 @@ impl Templates {
         Ok(world)
     }
 
-    /// For the export test: writes a stored block that no player has loaded yet, and exports
-    /// the lobby to the folder of the `export-to` setting, or to the file of `export-file`.
+    /// For the export test: writes a stored block that no player has loaded yet, at [`AT`] or
+    /// at the `export-at` setting, `x y z`, and exports the lobby to the folder of the
+    /// `export-to` setting, or to the file of `export-file`.
     fn export(ctx: &mut Ctx, dir: &str) -> Result<(), Error> {
         let gold = ctx.block_state("minecraft:gold_block")?;
         let lobby = ctx.world("orewyn:lobby")?;
-        ctx.set_stored_blocks(lobby, &[(AT, gold)], false)?;
+        let at = ctx.setting("export-at").unwrap_or_default();
+        let n: Vec<i32> = at.split(' ').filter_map(|v| v.parse().ok()).collect();
+        let at = match n[..] {
+            [x, y, z] => [x, y, z],
+            _ => AT,
+        };
+        ctx.set_stored_blocks(lobby, &[(at, gold)], false)?;
         let path = ctx
             .setting("export-file")
             .unwrap_or_else(|| format!("{dir}/spawn.schem"));

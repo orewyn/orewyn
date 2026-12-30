@@ -6,6 +6,7 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, ContainerInput};
 use orewyn::tools::testclient::{BookSeen, Dropped, Screen, Seen, Stack, TestClient};
 
+use super::barrier::Heard;
 use super::building::item;
 use super::movement::PATIENCE;
 use super::worlds::seen;
@@ -35,6 +36,7 @@ pub struct Player {
     pub events: Vec<i32>,
     /// What the client was told about its recipe book.
     pub book: Vec<BookSeen>,
+    pub heard: Heard,
     sequence: i32,
     /// The last use of a block that the instance says it has handled.
     acked: i32,
@@ -68,6 +70,7 @@ impl Player {
             collected: Vec::new(),
             events: Vec::new(),
             book: Vec::new(),
+            heard: Heard::default(),
             sequence: 0,
             acked: 0,
         }
@@ -110,7 +113,7 @@ impl Player {
                 Seen::LevelEvent(event, ..) => self.events.push(event),
                 Seen::SignEditor(pos, front) => self.editors.push((pos, front)),
                 Seen::BlockAck(sequence) => self.acked = sequence,
-                _ => {}
+                other => self.heard.hear(other),
             }
         }
         messages

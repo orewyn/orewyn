@@ -11,7 +11,7 @@ It does: TCP with mutual TLS 1.3, a handshake in which each side states the rang
 
 Public API:
 
-- `certs::create_ca(dir)`, `certs::issue(dir, name, role, days)`: the cluster CA and one certificate for each instance.
+- `certs::create_ca(dir)`, `certs::issue(dir, name, role, days)`: the cluster CA and one certificate for each instance. A link opens only while the CA is within its dates, and no certificate ends after it ([ADR-3274](../../../../docs/adr/ADR-3274-a-cluster-ca-counts-only-within-its-dates.md)).
 - `Identity::load(dir, name)`: this instance's certificate, key and CA.
 - `Versions { oldest, current }`: the range that one side speaks. The link uses the lower of the two current versions if both ranges hold it; otherwise both sides get `LinkError::Version`, which names both ranges ([ADR-0498](../../../../docs/adr/ADR-0498-the-link-speaks-back-to-the-last-release.md)).
 - `connect(addr, &identity, peer_name, peer_role, versions, limits)` and `Listener::bind(addr, &identity, accepted_roles, versions, limits)`, then `accept()` and `Incoming::handshake()` in a task of its own. Both give a `Link`.

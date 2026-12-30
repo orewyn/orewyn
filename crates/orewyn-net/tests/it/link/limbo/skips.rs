@@ -26,7 +26,6 @@ pub(super) const SKIPPED: &[(&str, &[&str])] = &[
             "rfc5280::root-non-critical-basic-constraints",
             "rfc5280::ski::root-missing-ski",
             "rfc5280::unknown-critical-extension-root",
-            "rfc5280::validity::expired-root",
             "webpki::aki::root-with-aki-all-fields",
             "webpki::aki::root-with-aki-authoritycertissuer",
             "webpki::aki::root-with-aki-authoritycertserialnumber",

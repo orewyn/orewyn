@@ -39,7 +39,7 @@ impl WorldFile for Flat {
             for x in 0..16 {
                 chunk.set_block(pos.x * 16 + x, -64, pos.z * 16 + x, 1);
             }
-            chunk.light.sky.fill(SectionLight::Uniform(15));
+            chunk.light.make_mut().sky.fill(SectionLight::Uniform(15));
             image.chunks.insert(pos, Arc::new(chunk));
         }
         Ok(image)
