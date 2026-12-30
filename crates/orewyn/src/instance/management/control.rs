@@ -2,13 +2,14 @@
 //! kernel: whether it has started, and the heartbeat interval. One task sends
 //! the notifications that come from time: the heartbeat and the activity.
 
+use crate::clock::{self, Clock};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::model::Notice;
 use crate::model::access::Notices;
 use tokio::sync::{broadcast, watch};
-use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 
 /// The fewest seconds between two `activity` notifications, as in vanilla.
@@ -21,14 +22,16 @@ pub(crate) struct Control {
     heartbeat: watch::Sender<i32>,
     /// [`ACTIVITY_EVERY`], shorter in a test.
     activity_every: Duration,
+    pub(super) clock: Arc<dyn Clock>,
 }
 
 impl Control {
-    pub(crate) fn new(heartbeat: i32) -> Self {
+    pub(crate) fn new(heartbeat: i32, clock: Arc<dyn Clock>) -> Self {
         Self {
             started: AtomicBool::new(false),
             heartbeat: watch::Sender::new(heartbeat),
             activity_every: ACTIVITY_EVERY,
+            clock,
         }
     }
 
@@ -54,28 +57,35 @@ impl Control {
         Some(Duration::from_secs(seconds))
     }
 
+    /// The wait until `due`, for the clock of the instance.
+    fn left(&self, due: Option<Instant>) -> Duration {
+        due.map_or(Duration::ZERO, |due| {
+            due.saturating_duration_since(self.clock.now())
+        })
+    }
+
     /// Sends the heartbeats and the activity until `stop` is cancelled.
     pub(crate) async fn run(&self, notices: Notices, stop: CancellationToken) {
         let mut heartbeat = self.heartbeat.subscribe();
         let mut heard = notices.subscribe();
-        let mut beat = Self::period(*heartbeat.borrow_and_update()).map(|p| Instant::now() + p);
+        let mut beat = Self::period(*heartbeat.borrow_and_update()).map(|p| self.clock.now() + p);
         // When the next activity may be sent, and whether one waits for that.
-        let (mut quiet_until, mut waiting) = (Instant::now(), false);
+        let (mut quiet_until, mut waiting) = (self.clock.now(), false);
         loop {
             tokio::select! {
                 () = stop.cancelled() => return,
                 Ok(()) = heartbeat.changed() => {
                     let period = Self::period(*heartbeat.borrow_and_update());
-                    beat = period.map(|p| Instant::now() + p);
+                    beat = period.map(|p| self.clock.now() + p);
                 }
-                () = tokio::time::sleep_until(beat.unwrap_or_else(Instant::now)), if beat.is_some() => {
+                () = clock::sleep(self.left(beat)), if beat.is_some() => {
                     notices.send(vec![Notice::Heartbeat]);
                     let period = Self::period(self.heartbeat());
                     beat = beat.zip(period).map(|(at, p)| at + p);
                 }
-                () = tokio::time::sleep_until(quiet_until), if waiting => {
+                () = clock::sleep(self.left(Some(quiet_until))), if waiting => {
                     notices.send(vec![Notice::Activity]);
-                    (quiet_until, waiting) = (Instant::now() + self.activity_every, false);
+                    (quiet_until, waiting) = (self.clock.now() + self.activity_every, false);
                 }
                 change = heard.recv() => match change {
                     Ok(change) => waiting |= change.contains(&Notice::LoginAttempt),
@@ -91,14 +101,14 @@ impl Control {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::clock::SystemClock;
     use crate::model::access::Change;
-    use std::sync::Arc;
 
     /// The next activity notification, and how long after `since` it came.
     async fn activity(rx: &mut broadcast::Receiver<Change>, since: Instant) -> Duration {
         loop {
             if rx.recv().await.unwrap().contains(&Notice::Activity) {
-                return since.elapsed();
+                return SystemClock.since(since);
             }
         }
     }
@@ -110,7 +120,7 @@ mod tests {
         let mut rx = notices.subscribe();
         let control = Arc::new(Control {
             activity_every: every,
-            ..Control::new(0)
+            ..Control::new(0, Arc::new(SystemClock))
         });
         let run = {
             let (control, notices, stop) = (Arc::clone(&control), notices.clone(), stop.clone());
@@ -118,7 +128,7 @@ mod tests {
         };
         // The task subscribes when it first runs.
         tokio::task::yield_now().await;
-        let start = Instant::now();
+        let start = SystemClock.now();
         notices.send(vec![Notice::LoginAttempt]);
         assert!(activity(&mut rx, start).await < every);
         notices.send(vec![Notice::LoginAttempt]);

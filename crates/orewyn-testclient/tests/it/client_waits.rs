@@ -42,7 +42,7 @@ async fn a_wait_that_runs_out_while_the_client_answers_keeps_the_connection() {
             link.queue_frame(&ask);
         }
         link.flush().await.unwrap();
-        tokio::time::sleep(BUSY).await;
+        orewyn_model::clock::sleep(BUSY).await;
         // Every answer, and the command after them.
         for _ in 0..=ASKS {
             link.read_frame().await.unwrap();

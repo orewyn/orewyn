@@ -1,6 +1,7 @@
 //! Where an instance takes its connections: players at the edge, or proxies on a
 //! game instance, which runs no Java protocol code.
 
+use crate::clock::Clock;
 use std::net::SocketAddr;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -38,6 +39,7 @@ pub(crate) struct Parts<'a> {
     pub(crate) registries: &'a crate::model::RegistrySync,
     /// The players that a game instance holds in the cluster service.
     pub(crate) players: Option<cluster::PlayerHolds>,
+    pub(crate) clock: Arc<dyn Clock>,
 }
 
 /// The open listener of an instance.
@@ -101,6 +103,7 @@ impl Front {
                     shutdown.clone(),
                     (tasks.clone(), drain.clone()),
                     (parts.link, parts.access, parts.players, view),
+                    parts.clock,
                 )
                 .await?;
                 Ok(Listening {

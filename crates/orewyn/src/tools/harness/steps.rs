@@ -95,7 +95,7 @@ impl Steps<'_> {
         })
         .await?;
         #[cfg(test)]
-        tokio::time::sleep(self.plan.lag).await;
+        crate::clock::sleep(self.plan.lag).await;
         for what in self.at(s) {
             if let Scripted::Console(line) = what {
                 live.instance.command(line);

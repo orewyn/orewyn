@@ -30,7 +30,7 @@ impl TestClient {
         answer: bool,
     ) -> Result<KeptAlive, ClientError> {
         let mut seen = 0;
-        let deadline = tokio::time::Instant::now() + time;
+        let deadline = crate::after(time);
         loop {
             let Some(packet) = self.recv_play_by(deadline).await? else {
                 return Ok(KeptAlive::Open(seen));
