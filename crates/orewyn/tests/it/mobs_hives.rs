@@ -11,8 +11,9 @@ use orewyn::tools::testclient::{Other, TestClient};
 use crate::common;
 use crate::enchanted_tools::{self, equip};
 use crate::mobs_hurt::{config, next, spawned};
-use common::building::{joined, start, state_of};
+use common::building::{joined, passes, registry_id, start, state_of};
 use common::mobs::removed;
+use common::worlds::no_others_for;
 
 /// The index of a bee's flags, and the flag of its nectar.
 const FLAGS: u8 = 18;
@@ -46,6 +47,12 @@ async fn at_block(client: &mut TestClient, at: [i32; 3], wanted: &str) -> Vec<Ot
         seen.extend(client.others_in(Duration::from_millis(100)).await.unwrap());
     }
     seen
+}
+
+/// Whether this shows a bee that comes into view.
+fn a_bee() -> impl Fn(&Other) -> bool {
+    let bee = registry_id("entity_type", "bee");
+    move |o| matches!(o, Other::Spawned { kind, .. } if *kind == bee)
 }
 
 async fn meadow(extra: &str) -> (Instance, TestClient) {
@@ -114,8 +121,8 @@ async fn a_bee_stays_in_at_night_and_is_still_there_after_a_restart() {
     let (instance, mut ann) = meadow(&saved).await;
     instance.command("time set midnight");
     instance.command(&format!("setblock 4 63 0 {}", hive(0, 600, 600)));
-    let seen = ann.others_in(Duration::from_secs(3)).await.unwrap();
-    assert!(spawned(&seen, "bee").is_empty(), "{seen:#?}");
+    passes(&mut ann, [4, 63, 0], "beehive[facing=north]").await;
+    no_others_for(&mut ann, 3_000, a_bee()).await;
     instance.shutdown().await;
 
     let (instance, mut ann) = meadow(&saved).await;
@@ -150,16 +157,13 @@ async fn a_hive_mined_with_silk_touch_keeps_its_bees() {
     let at = [2, 63, 0];
     let started = PlayerActionKind::StartDestroyBlock;
     ann.client.dig(started, at, BlockFace::Up, 1).await.unwrap();
-    let mut seen = ann
-        .client
-        .others_in(Duration::from_millis(1_500))
-        .await
-        .unwrap();
+    // The dig takes its time, and no bee comes out meanwhile.
+    no_others_for(&mut ann.client, 1_500, a_bee()).await;
     let stopped = PlayerActionKind::StopDestroyBlock;
     ann.client.dig(stopped, at, BlockFace::Up, 2).await.unwrap();
-    seen.extend(at_block(&mut ann.client, at, "air").await);
-    seen.extend(ann.client.others_in(Duration::from_secs(2)).await.unwrap());
+    let seen = at_block(&mut ann.client, at, "air").await;
 
     assert!(spawned(&seen, "bee").is_empty(), "{seen:#?}");
+    no_others_for(&mut ann.client, 2_000, a_bee()).await;
     instance.shutdown().await;
 }
