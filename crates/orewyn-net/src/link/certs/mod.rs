@@ -1,9 +1,13 @@
 //! Cluster certificates: one CA for each cluster and one certificate for each
 //! instance, all with Ed25519 keys. Files in one directory: `ca.pem`,
-//! `ca.key`, `<name>.pem`, `<name>.key`. Keys are readable by their owner
-//! only, and no file is ever overwritten.
+//! `ca.key`, `<name>.pem`, `<name>.key`, and `crl.pem` once something is
+//! revoked. Keys are readable by their owner only, and no file but `crl.pem`
+//! is ever overwritten.
 
 mod files;
+mod revoke;
+
+pub use revoke::revoke;
 
 use orewyn_model::clock::Clock;
 use std::path::Path;

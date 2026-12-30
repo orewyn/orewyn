@@ -1,11 +1,12 @@
-//! What a link reads from a peer: frames, the handshake and tokens. Any bytes
+//! What a link reads from a peer, frames, the handshake and tokens, and the
+//! revocation list that it reads from its folder. Any bytes
 //! are an error or a value, never a panic.
 
 #![no_main]
 
 use bytes::BytesMut;
 use libfuzzer_sys::fuzz_target;
-use orewyn::net::link::{frame, handshake, token};
+use orewyn::net::link::{RevocationList, frame, handshake, token};
 
 fuzz_target!(|data: &[u8]| {
     let mut buf = BytesMut::from(data);
@@ -17,4 +18,5 @@ fuzz_target!(|data: &[u8]| {
     let _ = handshake::decode_hello(data);
     let _ = handshake::decode_reply(data);
     let _ = token::parse(data);
+    let _ = RevocationList::from_pem(data, data);
 });
