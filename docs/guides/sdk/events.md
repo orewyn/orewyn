@@ -616,10 +616,10 @@ To build a portal, keep the chunks loaded and set its blocks (`host:blocks/write
 |---|---|---|---|
 | `orewyn:player/drop-item` | `PlayerDropItem` | `player`, `item`, `count` | the item where it was |
 | `orewyn:player/pickup-item` | `PlayerPickupItem` | `player`, `item`, `count` | the item on the ground, or the arrow or trident where it is |
-| `orewyn:player/consume-item` | `PlayerConsumeItem` | `player`, `item`, `count` (1) | the item and the food bar |
+| `orewyn:player/consume-item` | `PlayerConsumeItem` | `player`, `item`, `count` (1), `stack` | the item, the food bar and the effects |
 | `orewyn:player/damage-item` | `PlayerDamageItem` | `player`, `item`, `damage`, `breaks` | the item unharmed, and so unbroken |
 
-`item` is the item's ID, such as `minecraft:bread`. A drop is the drop key, a click outside the screen or over a slot with the drop key, and a throw out of a creative inventory; dying and closing a screen raise none. A meal is a food, milk or honey that was used to its end. A pickup that is refused is asked again half a second later. `damage-item` is raised for the durability that Orewyn takes today: mining, flint and steel, bows, crossbows, spears, riptide, thrown tridents, blocking with a shield, hits with a weapon or tool, hits on armour and thorns. Picking up an arrow or a trident raises `pickup-item` too. A thrown trident flies unworn until `damage-item` allows its wear. Durability that Unbreaking spares raises nothing.
+`item` is the item's ID, such as `minecraft:bread`. A drop is the drop key, a click outside the screen or over a slot with the drop key, and a throw out of a creative inventory; dying and closing a screen raise none. A meal is a food, a drink or a [claimed item](#eating-and-drinking) that was used to its end. A pickup that is refused is asked again half a second later. `damage-item` is raised for the durability that Orewyn takes today: mining, flint and steel, bows, crossbows, spears, riptide, thrown tridents, blocking with a shield, hits with a weapon or tool, hits on armour and thorns. Picking up an arrow or a trident raises `pickup-item` too. A thrown trident flies unworn until `damage-item` allows its wear. Durability that Unbreaking spares raises nothing.
 
 ```rust
 use orewyn::prelude::*;
@@ -634,6 +634,26 @@ fn keep_the_compass(ev: &PlayerDropItem) -> Decisions<PlayerDropItem> {
 ```
 
 The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/drop-item"]`. While a plugin watches `pickup-item`, `consume-item` or `damage-item`, the act happens one tick later than in vanilla.
+
+### Eating and drinking
+
+A plugin makes any item edible or drinkable, and decides what finishing it does, with a claim in its manifest. It needs the permission `host:items/behaviour`:
+
+```toml
+[plugin.items]
+"minecraft:golden_apple" = {}
+"minecraft:stick" = { ticks = 20, needs-hunger = true, use-up = false }
+```
+
+| Key | Default | Meaning |
+|---|---|---|
+| `ticks` | 32 | how long the use takes, 1 to 72000 |
+| `needs-hunger` | `false` | only a player with room in the food bar starts it (creative players always do) |
+| `use-up` | `true` | the item is used up and leaves its bowl or bottle |
+
+Hear the end of a use as `orewyn:player/consume-item`. `stack` has the components, such as `suspicious_stew_effects` or `ominous_bottle_amplifier`. A claimed item that is vanilla food still feeds. Orewyn gives it no effect, drinks no potion and clears nothing: the player gets only what the plugin gives. When two plugins claim an item, the last one wins.
+
+The client animates its own player only for an item that has a `consumable` component. Foods and potions have it. For another item, set the component on the stacks that you give. The instance times the use by `ticks`, so set `consume_seconds` to the same time.
 
 ### Where items come from and go
 
@@ -894,12 +914,12 @@ A `HitTarget` is `Player(PlayerHandle)` or `Entity(TargetEntity)`. A `TargetEnti
 
 | Event | SDK type | Fields | Cancel |
 |---|---|---|---|
-| `orewyn:player/death` | `PlayerDeath` | `player`, `killer`, `kind` | yes |
+| `orewyn:player/death` | `PlayerDeath` | `player`, `killer`, `kind`, `bypasses_invulnerability`, `main_hand`, `off_hand` | yes |
 | `orewyn:world/entity-damage` | `EntityDamage` | `entity`, `attacker`, `kind` and the numbers of `PlayerDamage`, with its decisions (`decide = { damage = ["set"], cancel = ["cancel"] }`) | yes |
-| `orewyn:world/entity-death` | `EntityDeath` | `entity`, `killer` (a player), `killer_mob` (the mob that bit, hit or shot it or blew up, with its type and `uuid`), `killer_charged` (whether it blew up charged), `kind`, `drops`, `experience`: `cancel()` leaves the mob alive with full health; `add_drop`, `remove_drop` and `set_experience` change what it leaves (`decide = { drops = ["add", "remove"], experience = ["set"] }`) | yes |
+| `orewyn:world/entity-death` | `EntityDeath` | `entity`, `killer` (a player), `killer_mob` (the mob that bit, hit or shot it or blew up, with its type and `uuid`), `killer_charged` (whether it blew up charged), `kind`, `drops`, `experience`, `bypasses_invulnerability`, `main_hand`, `off_hand`: `cancel()` leaves the mob alive, with full health unless `set_health` says otherwise ([save the dying](#save-the-dying)); `add_drop`, `remove_drop` and `set_experience` change what it leaves (`decide = { drops = ["add", "remove"], experience = ["set"] }`) | yes |
 | `orewyn:player/respawn` | `PlayerRespawn` | `player`, `to` | yes |
 
-`death` is a player with no health left: `kind` is the damage type, such as `minecraft:fall`, and `killer` the player who dealt the last blow, if one did. A cancel leaves them alive with full health. `set_keep_inventory` decides what the `keep_inventory` game rule otherwise would. `respawn` is a dead player who asked to come back, and `to` the world they would come back in; `set_respawn_world` sends them to the spawn point of another world, without their bed. A cancel leaves them on the death screen, where they can ask again.
+`death` is a player with no health left: `kind` is the damage type, such as `minecraft:fall`, and `killer` the player who dealt the last blow, if one did. A cancel leaves them alive, with full health unless `set_health` says otherwise. `set_keep_inventory` decides what the `keep_inventory` game rule otherwise would. `respawn` is a dead player who asked to come back, and `to` the world they would come back in; `set_respawn_world` sends them to the spawn point of another world, without their bed. A cancel leaves them on the death screen, where they can ask again.
 
 ```rust
 use orewyn::prelude::*;
@@ -919,7 +939,34 @@ fn to_the_lobby(_: &PlayerRespawn) -> Decisions<PlayerRespawn> {
 # let _ = (gentle, to_the_lobby);
 ```
 
-The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/death"]`, or `decide = { keep-inventory = ["set"] }`, and `decide = { to = ["set"] }` under `[plugin.events."orewyn:player/respawn"]`. While a plugin watches one of these events, what it decides happens one tick later than in vanilla.
+The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/death"]`, or `decide = { keep-inventory = ["set"] }` (and `health` and `totem` to [save the dying](#save-the-dying)), and `decide = { to = ["set"] }` under `[plugin.events."orewyn:player/respawn"]`. While a plugin watches one of these events, what it decides happens one tick later than in vanilla.
+
+#### Save the dying
+
+A cancel of `orewyn:player/death` or `orewyn:world/entity-death` can also say how the player or mob is left.
+
+```rust
+use orewyn::prelude::*;
+
+/// A player who holds a totem lives with 1 health, but not in the void.
+fn save(ev: &PlayerDeath) -> Decisions<PlayerDeath> {
+    let totem = "minecraft:totem_of_undying";
+    let holds = [&ev.main_hand, &ev.off_hand]
+        .iter()
+        .any(|hand| hand.as_deref() == Some(totem));
+    if ev.bypasses_invulnerability || !holds {
+        return Decisions::new();
+    }
+    Decisions::new().cancel().set_health(1.0).set_totem(totem)
+}
+# let _ = save;
+```
+
+`set_totem` shows the totem animation. The saved player sees the item that you name, and those near see the particles and hear the sound. The manifest asks with `decide = { cancel = ["cancel"], health = ["set"], totem = ["set"] }`.
+
+A decide handler changes nothing, and a cancelled event reaches no `react` handler. To take the item or to give effects, keep the player or mob in `self` and do it in a `#[orewyn::tick]` system.
+
+The core has its own totem for players, which answers before `orewyn:player/death`. A plugin that has its own turns it off with `replaces = ["vanilla:totem"]` in its manifest, with the permission `host:players/change`.
 
 ### Status effects
 

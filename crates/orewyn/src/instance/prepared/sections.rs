@@ -4,6 +4,7 @@ use std::marker::PhantomData;
 
 use orewyn_shared::world::BlockRegistry;
 
+use crate::model::item::ItemFiles;
 use crate::vanilla::progress::catalogue::Files;
 
 /// A section that holds a `T`.
@@ -32,4 +33,6 @@ sections! {
     BLOCKS: BlockRegistry = "blocks";
     /// The files under `advancement/`, as compact JSON text.
     ADVANCEMENTS: Files = "advancements";
+    /// What items, paintings and trades take from the vanilla files.
+    ITEMS: ItemFiles = "items";
 }

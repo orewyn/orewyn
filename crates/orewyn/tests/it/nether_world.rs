@@ -11,7 +11,7 @@ use common::dimensions::{chunks, providers, start};
 use common::plugins::{self, stage, world};
 use common::worlds::join;
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::TestClient;
+use orewyn::tools::testclient::{Seen, TestClient};
 
 const NETHER: &str = "minecraft:the_nether";
 
@@ -74,7 +74,7 @@ async fn a_plugin_moves_a_player_into_the_nether() {
     assert_eq!(joined.dimension, "orewyn:lobby");
     let moved = client.next_seen(Duration::from_secs(10)).await.unwrap();
     assert!(
-        matches!(&moved, Some(orewyn::tools::testclient::Seen::Respawn { dimension, .. }) if dimension == "orewyn:arena"),
+        matches!(&moved, Some(Seen::Respawn { dimension, .. }) if dimension == "orewyn:arena"),
         "{moved:?}"
     );
     chunks(&mut client).await;
@@ -100,14 +100,10 @@ async fn a_plugin_moves_a_player_to_a_position_of_another_world() {
         .inspect(count_ticks)
         .expect("instance starts");
     let (mut client, _) = join(&instance, "Ann").await;
-    let got = common::worlds::seen(&mut client, 3000).await;
-    assert!(
-        got.iter().any(|s| matches!(
-            s,
-            orewyn::tools::testclient::Seen::Teleport { position, .. } if *position == (3.5, 80.0, 4.5)
-        )),
-        "{got:?}"
-    );
+    let placed =
+        |s: &Seen| matches!(s, Seen::Teleport { position, .. } if *position == (3.5, 80.0, 4.5));
+    let got = common::worlds::seen_until(&mut client, |_, got| got.iter().any(placed)).await;
+    assert!(got.iter().any(placed), "{got:?}");
     instance.shutdown().await;
 }
 

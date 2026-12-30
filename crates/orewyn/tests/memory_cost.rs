@@ -19,6 +19,9 @@ use orewyn_shared::world::{
 };
 use stats_alloc::{INSTRUMENTED_SYSTEM, Region, StatsAlloc};
 
+#[path = "memory_cost/packages.rs"]
+mod packages;
+
 #[global_allocator]
 static ALLOC: &StatsAlloc<System> = &INSTRUMENTED_SYSTEM;
 
@@ -136,6 +139,11 @@ fn memory_stays_within_the_documented_budgets() {
     println!("{buried} bytes for a block change, {top} with four new heightmaps");
     assert!(buried <= 4096, "{buried} bytes for one block change");
     assert!(top <= 6144, "{top} bytes with four new heightmaps");
+
+    let (held, more) = packages::kept_for_more_bytes().expect("run `cargo xtask plugins`");
+    println!("{held} bytes kept for {more} more bytes of packages");
+    // Under 0.05 bytes for each byte.
+    assert!(held * 20 < more, "{held} bytes kept for {more} of packages");
 
     let version = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla/26.4.1");
     let [tables, states, advancements, recipes, chunk] =

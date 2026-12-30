@@ -8,7 +8,7 @@
 use crate::world::db::records;
 use alloc::vec::Vec;
 
-use super::{MobBatch, MobForage, MobPeer, MobPlayer};
+use super::{MobBatch, MobForage, MobPeer, MobPlayer, MobSense};
 use crate::world::db::Wire;
 use crate::world::mobs::{MobHive, MobSurroundings};
 
@@ -49,6 +49,25 @@ records! {
     MobPeer { id, feet, baby, in_love }
     MobHive { hive, door }
     MobBatch { players, peers, undead, feared, mobs }
+}
+
+impl MobBatch {
+    /// The bytes of this batch with `mobs` in place of its own, so that asking about some of
+    /// the mobs copies none of them.
+    #[must_use]
+    pub fn encode_with(&self, mobs: &[&MobSense]) -> Vec<u8> {
+        let mut out = Vec::new();
+        self.players.put(&mut out);
+        self.peers.put(&mut out);
+        self.undead.put(&mut out);
+        self.feared.put(&mut out);
+        // As the `Vec` of the record above.
+        u32::try_from(mobs.len()).unwrap_or(u32::MAX).put(&mut out);
+        for mob in mobs {
+            mob.put(&mut out);
+        }
+        out
+    }
 }
 
 impl Wire for MobForage {

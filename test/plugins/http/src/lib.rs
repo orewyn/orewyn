@@ -30,6 +30,7 @@ impl Echo {
             .body("application/octet-stream", body);
         if r.path == "/later" {
             self.later.push((incoming.id, response));
+            ctx.warn("holds a request");
             return;
         }
         let _ = ctx.respond(incoming.id, &response);

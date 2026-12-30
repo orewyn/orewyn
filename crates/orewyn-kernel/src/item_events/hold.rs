@@ -6,6 +6,7 @@ use super::{ASK_AGAIN, Asked, CONSUME, DAMAGE, DROP, DropFrom, Intent, PICKUP};
 use crate::kernel::events::chain::New;
 use crate::kernel::events::wire::{Body, ItemActKind, ItemCall};
 use crate::kernel::hunger::Eating;
+use crate::kernel::inventory::packed;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -124,6 +125,12 @@ impl State {
         events.held.insert(events.next, asked);
     }
 
+    fn packed_stack(&self, player: EntityId, slot: usize) -> Vec<u8> {
+        let held = self.inventories.players.get(&player);
+        let stack = held.and_then(|i| i.own.get(slot)?.as_ref());
+        packed(stack.map(|s| (0, s)))
+    }
+
     /// The events of what was held back since the last raise, in that order.
     pub(crate) fn item_events(&mut self) -> Vec<New> {
         std::mem::take(&mut self.inventories.asked.new)
@@ -143,6 +150,10 @@ impl State {
                     ItemActKind::Consume => CONSUME,
                     ItemActKind::Damage { .. } => DAMAGE,
                 };
+                let stack = match &asked.intent {
+                    Intent::Consume(eating) => self.packed_stack(player, eating.slot),
+                    _ => Vec::new(),
+                };
                 Some(New {
                     event: event.to_owned(),
                     world: self.members.get(&player).cloned().unwrap_or_default(),
@@ -151,6 +162,7 @@ impl State {
                         item,
                         count,
                         act,
+                        stack,
                         ticket,
                     }),
                     reply: None,

@@ -1,5 +1,6 @@
-//! The decisions that more than one event takes on what drops and on experience. One method
-//! for each, so that `Decisions::new()` takes its event from the handler's return type.
+//! The decisions that more than one event takes: on what drops, on experience and on a death.
+//! One method for each, so that `Decisions::new()` takes its event from the handler's return
+//! type.
 
 use alloc::format;
 use alloc::string::String;
@@ -45,5 +46,27 @@ impl<E: Experienced> Decisions<E> {
     pub fn set_experience(self, points: u32) -> Self {
         let value = Value::Int(i64::from(points));
         self.add_op(E::FIELDS, "experience", Op::Set(value))
+    }
+}
+
+/// An event of a death, whose cancel a plugin can shape.
+pub trait Savable: Cancellable {}
+
+impl<E: Savable> Decisions<E> {
+    /// Sets the health that is left after a cancel, at most the maximum. Without a
+    /// decision the health is full.
+    #[must_use]
+    #[expect(clippy::cast_possible_truncation, reason = "bounded game numbers")]
+    pub fn set_health(self, health: f32) -> Self {
+        // The event carries thousandths.
+        let value = Value::Int((f64::from(health) * 1000.0) as i64);
+        self.add_op(E::FIELDS, "health", Op::Set(value))
+    }
+
+    /// Shows the totem animation of the item with this ID after a cancel. A player who is
+    /// saved sees the item. Those near see and hear the totem.
+    #[must_use]
+    pub fn set_totem(self, item: impl Into<String>) -> Self {
+        self.add_op(E::FIELDS, "totem", Op::Set(Value::Str(item.into())))
     }
 }

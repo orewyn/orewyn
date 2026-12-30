@@ -1,9 +1,6 @@
 //! `orewyn:player/effect-change`: plugins hear a change of a player's status effects, refuse
 //! it and change it (issue #961).
 
-use crate::common::clock::InGame;
-use std::time::Duration;
-
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Effected, TestClient};
@@ -11,12 +8,14 @@ use orewyn::tools::testclient::{Effected, TestClient};
 use crate::common;
 use common::building::{start_plugins, world};
 use common::clients::only;
+use common::fights::{effects_until, no_effect_for};
 use common::inventory::Player;
 use common::plugins;
-use common::worlds::join;
+use common::worlds::{join, round_trip};
 
 // IDs in vanilla's registries.
 const SPEED: i32 = 0;
+const HASTE: i32 = 2;
 const POISON: i32 = 18;
 
 /// Ann in a survival world, with only the plugin `id`.
@@ -25,12 +24,8 @@ async fn ann_with(id: &str) -> (Instance, TestClient, plugins::Dir) {
     common::logs::capture();
     let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    watch(&mut ann, 300).await;
+    round_trip(&mut ann, "Ann").await;
     (instance, ann, dir)
-}
-
-pub(crate) async fn watch(client: &mut TestClient, ms: u64) -> Vec<Effected> {
-    client.effected_in(Duration::from_millis(ms)).await.unwrap()
 }
 
 /// The level and the ticks with which an effect started.
@@ -50,15 +45,22 @@ fn started(got: &[Effected], id: i32) -> Option<(i32, i32)> {
 async fn a_refused_effect_is_not_given_or_taken() {
     let (instance, mut ann, _dir) = ann_with("test:effects-stop").await;
     instance.command("effect give Ann speed 30");
-    let got = watch(&mut ann, 700).await;
-    assert_eq!(started(&got, SPEED), None, "{got:?}");
-
     instance.command("effect give Ann poison infinite");
-    let got = watch(&mut ann, 700).await;
+    let got = effects_until(&mut ann, |got| started(got, POISON).is_some()).await;
     assert!(started(&got, POISON).is_some(), "{got:?}");
+    assert_eq!(started(&got, SPEED), None, "{got:?}");
+    no_effect_for(&mut ann, 700, |e| {
+        matches!(e, Effected::Started { effect: SPEED, .. })
+    })
+    .await;
+
     instance.command("effect clear Ann");
-    let got = watch(&mut ann, 700).await;
+    // What the instance does after the refused removal.
+    instance.command("effect give Ann haste 30");
+    let got = effects_until(&mut ann, |got| started(got, HASTE).is_some()).await;
+    assert!(started(&got, HASTE).is_some(), "{got:?}");
     assert!(!got.contains(&Effected::Ended(POISON)), "{got:?}");
+    no_effect_for(&mut ann, 700, |e| *e == Effected::Ended(POISON)).await;
     instance.shutdown().await;
 }
 
@@ -66,12 +68,18 @@ async fn a_refused_effect_is_not_given_or_taken() {
 async fn a_changed_effect_has_the_level_and_time_that_the_plugin_chose() {
     let (instance, mut ann, _dir) = ann_with("test:effects-change").await;
     instance.command("effect give Ann speed 2");
-    let got = watch(&mut ann, 700).await;
+    let got = effects_until(&mut ann, |got| started(got, SPEED).is_some()).await;
     assert_eq!(started(&got, SPEED), Some((2, 80)), "{got:?}");
     instance.command("effect give Ann poison infinite");
-    let got = watch(&mut ann, 700).await;
+    let got = effects_until(&mut ann, |got| started(got, POISON).is_some()).await;
     assert_eq!(started(&got, POISON), Some((2, -1)), "{got:?}");
     instance.shutdown().await;
+}
+
+/// Waits until `ann` is told a line that `wanted` picks.
+async fn hears(ann: &mut Player, wanted: impl Fn(&str) -> bool) {
+    ann.until_said(|_, said| said.iter().any(|m| wanted(m)))
+        .await;
 }
 
 /// Food and the command raise it, and a removal tells what the player had.
@@ -80,53 +88,43 @@ async fn a_plugin_hears_of_effects_that_come_and_go() {
     let (instance, client, _dir) = ann_with("test:effects-see").await;
     let mut ann = Player::new(client);
     instance.command("effect give Ann speed infinite 1");
-    let told = ann.wait(700).await;
-    let line = "effect add speed 1 -1";
-    assert!(told.iter().any(|m| m == line), "{told:?}");
+    hears(&mut ann, |m| m == "effect add speed 1 -1").await;
 
     instance.command("effect clear Ann speed");
-    let told = ann.wait(700).await;
-    assert!(
-        told.iter().any(|m| m.starts_with("effect remove speed 1 ")),
-        "{told:?}"
-    );
+    hears(&mut ann, |m| m.starts_with("effect remove speed 1 ")).await;
 
     instance.command("give Ann golden_apple");
     ann.until(|p| p.own.at(36).is_some()).await;
     let hand = InteractionHand::MainHand;
     ann.client.use_item(hand, (0.0, 0.0), 1).await.unwrap();
-    let told = ann.wait(3_000).await;
-    let line = "effect add regeneration 1 100";
-    assert!(told.iter().any(|m| m == line), "{told:?}");
+    hears(&mut ann, |m| m == "effect add regeneration 1 100").await;
     instance.shutdown().await;
+}
+
+/// Speed started at the level `level`.
+fn sped(got: &[Effected], level: i32) -> bool {
+    got.iter().any(
+        |e| matches!(*e, Effected::Started { effect: SPEED, amplifier, .. } if amplifier == level),
+    )
 }
 
 /// What waits for the plugins counts as if it had happened.
 #[tokio::test]
 async fn a_watched_change_is_not_lost_to_another_that_waits() {
-    let (instance, mut ann, _dir) = ann_with("test:effects-see").await;
+    let (instance, client, _dir) = ann_with("test:effects-see").await;
+    let mut ann = Player::new(client);
     instance.command("effect give Ann poison 30");
     instance.command("effect clear Ann");
-    watch(&mut ann, 700).await;
+    hears(&mut ann, |m| m.starts_with("effect remove poison ")).await;
+    let mut ann = ann.client;
     instance.command("effect give Ann speed 2 1");
-    watch(&mut ann, 500).await;
+    effects_until(&mut ann, |got| sped(got, 1)).await;
     // Weaker and longer: it returns when the stronger one ends.
     instance.command("effect give Ann speed 30");
-    let got = watch(&mut ann, 3_000).await;
-    let back = got.iter().any(|e| {
-        matches!(
-            *e,
-            Effected::Started {
-                effect: SPEED,
-                amplifier: 0,
-                ..
-            }
-        )
-    });
-    assert!(back, "{got:?}");
-    assert!(
-        !got.iter()
-            .any(|e| matches!(e, Effected::Started { effect: POISON, .. }))
-    );
+    let got = effects_until(&mut ann, |got| sped(got, 0)).await;
+    assert!(sped(&got, 0), "{got:?}");
+    let poisoned = |e: &Effected| matches!(e, Effected::Started { effect: POISON, .. });
+    assert!(!got.iter().any(poisoned), "{got:?}");
+    no_effect_for(&mut ann, 700, poisoned).await;
     instance.shutdown().await;
 }

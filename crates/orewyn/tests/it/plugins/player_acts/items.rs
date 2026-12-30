@@ -1,14 +1,12 @@
 //! Books, lecterns and enchanting tables.
 
-use crate::common::clock::{InGame, hurry};
-use std::time::Duration;
+use crate::common::clock::hurry;
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::Seen;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::EditBook;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
-use super::{CHANGE, FLOOR, SEE, STOP, ann_with, shows, start, told};
+use super::{CHANGE, FLOOR, SEE, STOP, ann_with, answered, shows, start, told};
 use crate::common::building::{item, joined};
 use crate::common::inventory::{Player, some};
 use crate::common::plugins;
@@ -19,8 +17,7 @@ const LECTERN: [i32; 3] = [1, 63, 1];
 const TABLE: [i32; 3] = [2, 63, 0];
 
 /// Ann writes one page into the book and quill in her hand, and signs it with `title`.
-/// Returns what she is told and whether her inventory was sent again.
-async fn write(ann: &mut Player, title: Option<&str>) -> (Vec<String>, bool) {
+async fn write(ann: &mut Player, title: Option<&str>) {
     let edit = EditBook {
         slot: orewyn::protocol::VarInt(0),
         pages: vec![String::from("typed").try_into().unwrap()]
@@ -28,20 +25,9 @@ async fn write(ann: &mut Player, title: Option<&str>) -> (Vec<String>, bool) {
             .unwrap(),
         title: title.map(|t| t.to_owned().try_into().unwrap()),
     };
+    // Forgotten, so that only an inventory that is sent again shows.
+    ann.own.size = 0;
     ann.client.send_packet(&edit).await.unwrap();
-    let arrived = ann.client.seen_in(Duration::from_millis(1200)).await;
-    let (mut messages, mut resent) = (Vec::new(), false);
-    for event in arrived.unwrap() {
-        match event {
-            Seen::Screen(s) if s.window == 0 => {
-                ann.own = s;
-                resent = true;
-            }
-            Seen::Message(m) => messages.push(m),
-            _ => {}
-        }
-    }
-    (messages, resent)
 }
 
 #[tokio::test]
@@ -57,8 +43,20 @@ async fn a_book_is_written_and_signed_as_the_answer_says() {
         instance.command("give Ann writable_book");
         ann.until(|p| p.own.at(36) == some("writable_book", 1))
             .await;
-        let (got, resent) = write(&mut ann, Some("Mine")).await;
-        assert!(resent, "{id}: the client is told its slot");
+        write(&mut ann, Some("Mine")).await;
+        let written = |p: &Player| {
+            p.own.size > 0
+                && p.own.at(36) == some(kind, 1)
+                && format!("{:?}", p.own.components).contains(text)
+        };
+        let got = if message.is_empty() {
+            ann.until(written).await;
+            answered(&mut ann).await
+        } else {
+            let said = |p: &Player, said: &[String]| written(p) && !said.is_empty();
+            told(&mut ann, said).await
+        };
+        assert!(ann.own.size > 0, "{id}: the client is told its slot");
         assert_eq!(ann.own.at(36), some(kind, 1), "{id}");
         let components = format!("{:?}", ann.own.components);
         assert!(text.is_empty() || components.contains(text), "{components}");
@@ -76,22 +74,28 @@ async fn a_lectern_keeps_its_book_when_a_plugin_refuses() {
             "setblock 1 63 1 lectern[has_book=true]{Book:{id:\"minecraft:writable_book\",",
             "count:1}}"
         ));
-        ann.wait(600).await;
+        ann.until(|p| shows(p, LECTERN, "lectern[has_book=true]"))
+            .await;
         ann.use_on(LECTERN).await;
         ann.until(|p| p.open.is_some()).await;
         let window = ann.window();
         ann.client.click_button(window, 3).await.unwrap();
-        let got = told(&mut ann).await;
         let book = item("writable_book");
-        let held: i32 = ann
-            .own
-            .slots
-            .iter()
-            .filter(|s| s.1.item == book)
-            .map(|s| s.1.count)
-            .sum();
-        assert_eq!(held, books, "{id} {got:?}");
+        let held = |p: &Player| -> i32 {
+            let slots = p.own.slots.iter();
+            slots.filter(|s| s.1.item == book).map(|s| s.1.count).sum()
+        };
         let left = ["lectern[has_book=true]", "lectern"][usize::from(id == SEE)];
+        let got = if id == SEE {
+            let heard = "lectern minecraft:writable_book".to_owned();
+            let taken = |p: &Player, said: &[String]| {
+                said.contains(&heard) && held(p) == books && shows(p, LECTERN, left)
+            };
+            told(&mut ann, taken).await
+        } else {
+            answered(&mut ann).await
+        };
+        assert_eq!(held(&ann), books, "{id} {got:?}");
         assert!(shows(&ann, LECTERN, left), "{id}");
         assert_eq!(
             got.contains(&"lectern minecraft:writable_book".to_owned()),
@@ -120,11 +124,18 @@ async fn enchant(
 
     let (instance, dir) = start(id, "survival", Some(&save)).await;
     let mut ann = Player::new(join(&instance, "Ann").await.0);
-    for item in ["enchanting_table", "diamond_sword", "lapis_lazuli 5"] {
+    // The floor must have arrived before she places the table on it.
+    ann.until(|p| shows(p, FLOOR, "stone") && p.experience.is_some())
+        .await;
+    for (slot, item) in ["enchanting_table", "diamond_sword", "lapis_lazuli 5"]
+        .iter()
+        .enumerate()
+    {
         instance.command(&format!("give Ann {item}"));
-        ann.wait(300).await;
+        ann.until(|p| p.own.at(36 + slot).is_some()).await;
     }
     ann.use_on(FLOOR).await;
+    ann.until(|p| shows(p, TABLE, "enchanting_table")).await;
     for x in 0_i32..=4 {
         for z in -2_i32..=2 {
             if x == 0 || x == 4 || z.abs() == 2 {
@@ -132,15 +143,28 @@ async fn enchant(
             }
         }
     }
-    ann.wait(300).await;
+    // The last of the shelves.
+    ann.until(|p| shows(p, [4, 63, 2], "bookshelf")).await;
     ann.client.select_slot(8).await.unwrap();
     ann.use_on(TABLE).await;
+    ann.until(|p| p.open.is_some()).await;
     let window = ann.window();
     ann.click(window, 30, 0, ContainerInput::QuickMove).await;
     ann.click(window, 31, 0, ContainerInput::QuickMove).await;
     ann.until(|p| p.data.get(&2) == Some(&30)).await;
     ann.client.click_button(window, 2).await.unwrap();
-    let got = told(&mut ann).await;
+    let got = if id == SEE {
+        let lines = ["enchant 2 3", "experience -3 ExperienceCause::Enchanting"];
+        let paid = |p: &Player, said: &[String]| {
+            p.experience == Some((27, 0))
+                && p.screen().at(1) == some("lapis_lazuli", 2)
+                && format!("{:?}", p.screen().components).contains("Enchantments")
+                && lines.iter().all(|line| said.iter().any(|s| s == line))
+        };
+        told(&mut ann, paid).await
+    } else {
+        answered(&mut ann).await
+    };
     (instance, ann, got, folder, dir)
 }
 

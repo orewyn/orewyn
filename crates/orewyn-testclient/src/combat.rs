@@ -1,16 +1,10 @@
 //! What a client sees and does in a fight.
 
-use std::time::Duration;
+mod actions;
 
 use crate::protocol::generated::play::Clientbound;
-use crate::protocol::generated::play::serverbound::{Attack, ClientCommand, Interact};
-use crate::protocol::generated::types::{
-    ClientCommandAction, Difficulty, EntityDataValue, InteractionHand,
-};
-use crate::protocol::{LpVec3, Nbt, TextComponent, VarInt};
-
-use crate::tools::testclient::client::TestClient;
-use crate::tools::testclient::error::ClientError;
+use crate::protocol::generated::types::{Difficulty, EntityDataValue, ItemStack};
+use crate::protocol::{Nbt, TextComponent};
 
 /// Something that a fight showed.
 #[derive(Debug, Clone, PartialEq)]
@@ -28,6 +22,13 @@ pub enum Fought {
     Consumed,
     /// A totem of undying saved this entity.
     Totem(i32),
+    /// The client's own inventory slot was set, to an item of this ID or to nothing.
+    Slot {
+        /// The index in the player's inventory.
+        slot: i32,
+        /// The item's ID in the registry, if the slot holds one.
+        item: Option<i32>,
+    },
     /// The difficulty that the client was told.
     Difficulty(Difficulty),
     /// An entity took damage: its ID, the damage type ID and who caused it.
@@ -141,6 +142,13 @@ fn fought(packet: &Clientbound) -> Option<Fought> {
         Clientbound::EntityEvent(e) if e.event_id == USE_FINISHED => Fought::Consumed,
         Clientbound::EntityEvent(e) if e.event_id == DEATH_ANIMATION => Fought::Fell(e.entity_id),
         Clientbound::EntityEvent(e) if e.event_id == TOTEM_ANIMATION => Fought::Totem(e.entity_id),
+        Clientbound::SetPlayerInventory(s) => Fought::Slot {
+            slot: s.slot.0,
+            item: match &s.item {
+                ItemStack::Stack { item, .. } => Some(item.0),
+                ItemStack::Empty => None,
+            },
+        },
         Clientbound::PlayerCombatKill(k) => {
             Fought::Died(translated(&k.message).unwrap_or_default())
         }
@@ -160,86 +168,5 @@ fn vital(index: u8, value: &EntityDataValue) -> Option<Fought> {
         (1, EntityDataValue::Int { value }) => Some(Fought::Air(value.0)),
         (7, EntityDataValue::Int { value }) => Some(Fought::Frozen(value.0)),
         _ => None,
-    }
-}
-
-impl TestClient {
-    /// Attacks an entity, and swings the arm as a client does after it.
-    ///
-    /// # Errors
-    ///
-    /// Fails if the write fails.
-    pub async fn attack(&mut self, entity: i32) -> Result<(), ClientError> {
-        self.send_packet(&Attack {
-            entity: VarInt(entity),
-        })
-        .await?;
-        self.swing().await
-    }
-
-    /// Uses an entity with a hand, as a right click on it does.
-    ///
-    /// # Errors
-    ///
-    /// Fails if the write fails.
-    pub async fn use_entity(
-        &mut self,
-        entity: i32,
-        hand: InteractionHand,
-    ) -> Result<(), ClientError> {
-        self.use_entity_at(entity, hand, 0.0).await
-    }
-
-    /// Uses an entity with a hand, `height` above its feet.
-    ///
-    /// # Errors
-    ///
-    /// Fails if the write fails.
-    pub async fn use_entity_at(
-        &mut self,
-        entity: i32,
-        hand: InteractionHand,
-        height: f64,
-    ) -> Result<(), ClientError> {
-        self.send_packet(&Interact {
-            entity: VarInt(entity),
-            hand,
-            location: LpVec3::from_xyz(0.0, height, 0.0),
-            secondary_action: false,
-        })
-        .await
-    }
-
-    /// Presses the button of the death screen.
-    ///
-    /// # Errors
-    ///
-    /// Fails if the write fails.
-    pub async fn respawn(&mut self) -> Result<(), ClientError> {
-        let action = ClientCommandAction::PerformRespawn;
-        self.send_packet(&ClientCommand { action }).await
-    }
-
-    /// What the fight shows within `time`. Keep-alives are answered; other packets are
-    /// dropped.
-    ///
-    /// # Errors
-    ///
-    /// Fails on a closed connection or a bad packet.
-    pub async fn fought_for(&mut self, time: Duration) -> Result<Vec<Fought>, ClientError> {
-        let deadline = crate::after(time);
-        let mut out = Vec::new();
-        while let Some(packet) = self.next_play_by(deadline).await? {
-            if let Some(f) = fought(&packet) {
-                out.push(f);
-                if let Clientbound::SetHealth(h) = packet {
-                    out.push(Fought::Food {
-                        food: h.food.0,
-                        saturation: h.saturation,
-                    });
-                }
-            }
-        }
-        Ok(out)
     }
 }

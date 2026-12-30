@@ -4,6 +4,7 @@ use std::path::Path;
 use std::sync::{Arc, LazyLock};
 
 use orewyn::vanilla::blocks::VanillaBlocks;
+use orewyn::vanilla::redstone::{RedstoneLive, Shape};
 use orewyn_kernel::{ChunkWorld, PortalLinks, Providers, Settings};
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
 use orewyn_shared::world::{
@@ -21,9 +22,9 @@ static REGISTRY: LazyLock<BlockRegistry> = LazyLock::new(|| {
     BlockRegistry::from_report(&text).unwrap()
 });
 
-/// The state ID of a block in its default state.
-pub(crate) fn state(name: &str) -> u32 {
-    REGISTRY.state_id(name, &[]).unwrap()
+/// The state ID of a block with these properties, the rest at their defaults.
+pub(crate) fn state(name: &str, properties: &[(&str, &str)]) -> u32 {
+    REGISTRY.state_id(name, properties).unwrap()
 }
 
 struct Ground(u32);
@@ -55,8 +56,25 @@ impl WorldGenerator for Ground {
     }
 }
 
-pub(crate) fn world() -> ChunkWorld {
+/// The vanilla blocks. With `redstone`, circuits run.
+fn blocks(redstone: bool) -> VanillaBlocks {
     let blocks = VanillaBlocks::load(Path::new(DATA)).unwrap();
+    if !redstone {
+        return blocks;
+    }
+    let live = RedstoneLive::new(&REGISTRY, |state| {
+        let (conductor, sturdy) = blocks.redstone_shape(state);
+        Shape {
+            conductor,
+            sturdy,
+            pushing: blocks.pushing(state),
+            instrument: blocks.instrument(state),
+        }
+    });
+    blocks.with_live(Arc::new(live))
+}
+
+pub(crate) fn world(redstone: bool) -> ChunkWorld {
     let registry = REGISTRY.clone();
     let formats = Formats {
         blocks: Strategy::Blocks {
@@ -67,8 +85,8 @@ pub(crate) fn world() -> ChunkWorld {
     ChunkWorld {
         preset: Preset::Normal,
         providers: Providers {
-            generator: Some(Arc::new(Ground(state("minecraft:stone")))),
-            blocks: vec![Arc::new(blocks)],
+            generator: Some(Arc::new(Ground(state("minecraft:stone", &[])))),
+            blocks: vec![Arc::new(blocks(redstone))],
             ..Providers::default()
         },
         seed: 0,

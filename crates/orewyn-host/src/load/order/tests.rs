@@ -10,11 +10,11 @@ impl ContractCatalog for Catalog {
 }
 
 fn waits_of(plugins: &[(&str, &str)]) -> Vec<Vec<usize>> {
-    let manifests: Vec<Manifest> = plugins
+    let manifests: Vec<Arc<Manifest>> = plugins
         .iter()
         .map(|(id, rest)| {
             let text = format!("id = \"{id}\"\nversion = \"1.0.0\"\n{rest}");
-            Manifest::parse(&text).unwrap()
+            Arc::new(Manifest::parse(&text).unwrap())
         })
         .collect();
     let graph = resolve(&manifests, &BTreeMap::new(), &Catalog).unwrap();

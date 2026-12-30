@@ -1,5 +1,5 @@
 //! The test plugins of `orewyn:player/drop-item`, `pickup-item`, `consume-item` and
-//! `damage-item`.
+//! `damage-item`, and of an `[items]` claim.
 
 use orewyn::prelude::*;
 
@@ -73,5 +73,21 @@ impl SeeItems {
         let e = &r.event;
         let text = format!("damage {} {} {}", e.item, e.damage, e.breaks);
         let _ = ctx.tell(e.player, &text);
+    }
+}
+
+/// Claims golden apples and sticks, and says what it hears of a finished use: all that the
+/// player gets of one.
+#[orewyn::plugin(id = "test:items-claim")]
+#[derive(Default)]
+pub(crate) struct ClaimItems;
+
+#[orewyn::handlers(id = "test:items-claim")]
+impl ClaimItems {
+    #[orewyn::react("orewyn:player/consume-item")]
+    fn consumed(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerConsumeItem>) {
+        let name = r.event.stack.name_text().unwrap_or_default();
+        let text = format!("claim {} {name}", r.event.item);
+        let _ = ctx.tell(r.event.player, &text);
     }
 }

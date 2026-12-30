@@ -350,6 +350,22 @@ merge   = "veto"
 kinds   = ["allow", "cancel"]
 timeout = "open"
 
+# The health that is left after a cancel, in thousandths; full health without it.
+[event."orewyn:player/death".field.health]
+type    = "int"
+merge   = "value"
+kinds   = ["override", "set"]
+timeout = "open"
+min     = 1
+max     = 1024000
+
+# The item of the totem animation that a cancel shows.
+[event."orewyn:player/death".field.totem]
+type    = "string"
+merge   = "value"
+kinds   = ["override", "set"]
+timeout = "open"
+
 [event."orewyn:player/death".field.keep-inventory]
 type    = "int"
 merge   = "value"

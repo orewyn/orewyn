@@ -14,6 +14,8 @@ use crate::common;
 use common::worlds::join;
 use common::{logs, plugins};
 
+mod removed;
+
 /// A world in `dir` that the faulty generator makes, with its chunks saved.
 fn world(dir: &Path) -> String {
     format!(

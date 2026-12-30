@@ -1,14 +1,13 @@
 //! `host:players` waypoints: a plugin lists what is on the locator bar and changes how a
 //! player's waypoint is drawn (issue 1737).
 
-use std::time::Duration;
-
 use orewyn::tools::testclient::{Seen, TestClient};
 
 use crate::common;
+use common::answers::{seen_until, up_to_now};
 use common::movement::PATIENCE;
 use common::plugins;
-use common::worlds::{join, seen};
+use common::worlds::{join, until};
 
 // Without physics the player is sent no chunks in this world.
 const WORLD: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\
@@ -26,31 +25,31 @@ fn icons(seen: &[Seen]) -> Vec<(Option<[u8; 3]>, String)> {
         .collect()
 }
 
-/// What the client is told of waypoints for a while; `seen` leaves them out.
-async fn painted_for(client: &mut TestClient) -> Vec<(Option<[u8; 3]>, String)> {
-    let seen = client.seen_for(Duration::from_millis(700)).await;
-    icons(&seen.unwrap())
+/// Waits until the client is told of a waypoint drawn as `want`.
+async fn painted(client: &mut TestClient, want: &(Option<[u8; 3]>, String)) {
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let got = until(client, read, |got| icons(got).contains(want)).await;
+    assert!(icons(&got).contains(want), "{got:?}");
 }
 
 /// The reply to `/body what`.
 async fn ask(client: &mut TestClient, what: &str) -> String {
     client.command(&format!("body {what}")).await.unwrap();
-    let got = seen(client, 700).await;
-    let said = got.iter().find_map(|s| match s {
-        // An earlier command may confirm only now.
+    // An earlier command may confirm only now.
+    let reply = |s: &Seen| match s {
         Seen::Message(m) if !m.starts_with("done ") => Some(m.clone()),
         _ => None,
-    });
-    said.unwrap_or_else(|| panic!("no reply to {what}: {got:?}"))
+    };
+    let got = seen_until(client, |got| got.iter().any(|s| reply(s).is_some())).await;
+    got.iter().find_map(reply).expect("a reply")
 }
 
 /// Waits for the chunks around a client, and says what it got when they do not come.
 async fn loaded(client: &mut TestClient) {
     if !client.wait_for_chunks(25, PATIENCE).await.unwrap() {
         let chunks = client.chunk_positions();
-        let got = seen(client, 2000).await;
         panic!(
-            "{} chunks {chunks:?}, centre {:?}, radius {:?}, then {got:?}",
+            "{} chunks {chunks:?}, centre {:?}, radius {:?}",
             chunks.len(),
             client.view_center(),
             client.view_radius()
@@ -66,13 +65,12 @@ async fn a_client_sees_the_waypoint_that_a_plugin_changed() {
     loaded(&mut ann).await;
     let (mut bob, _) = join(&instance, "Bob").await;
     loaded(&mut bob).await;
-    seen(&mut bob, 500).await;
-    seen(&mut ann, 500).await;
+    up_to_now(&instance, &mut bob).await;
+    up_to_now(&instance, &mut ann).await;
 
     ann.command("body paint").await.unwrap();
-    let painted = (Some([0x12, 0x34, 0x56]), "minecraft:bowtie".to_owned());
-    let got = painted_for(&mut bob).await;
-    assert!(got.contains(&painted), "{got:?}");
+    let bowtie = (Some([0x12, 0x34, 0x56]), "minecraft:bowtie".to_owned());
+    painted(&mut bob, &bowtie).await;
 
     let listed = ask(&mut ann, "waypoints").await;
     assert_eq!(
@@ -81,11 +79,7 @@ async fn a_client_sees_the_waypoint_that_a_plugin_changed() {
     );
 
     ann.command("body unpaint").await.unwrap();
-    let got = painted_for(&mut bob).await;
-    assert!(
-        got.contains(&(None, "minecraft:default".to_owned())),
-        "{got:?}"
-    );
+    painted(&mut bob, &(None, "minecraft:default".to_owned())).await;
 
     let refused = ask(&mut ann, "misprint").await;
     assert!(

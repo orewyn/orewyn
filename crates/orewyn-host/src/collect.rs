@@ -1,6 +1,7 @@
 //! The manifests of the packages and the native plugins, and what loaded.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use crate::plugin::{Manifest, PluginId};
 
@@ -11,7 +12,7 @@ use crate::plugin::host::load::Origin;
 use crate::plugin::host::native::NativePlugin;
 
 type Collected = (
-    Vec<Manifest>,
+    Vec<Arc<Manifest>>,
     BTreeMap<PluginId, Origin>,
     BTreeMap<PluginId, Box<dyn NativePlugin>>,
 );
@@ -20,13 +21,13 @@ type Collected = (
 pub(crate) fn collect_manifests<'a>(
     packages: &[crate::plugin::host::discover::Package],
     natives: impl Iterator<Item = &'a dyn NativePlugin>,
-) -> Result<Vec<Manifest>, BootError> {
-    let mut manifests: Vec<Manifest> = packages
+) -> Result<Vec<Arc<Manifest>>, BootError> {
+    let mut manifests: Vec<Arc<Manifest>> = packages
         .iter()
         .flat_map(|p| p.manifests.iter().cloned())
         .collect();
     for n in natives {
-        manifests.push(native_manifest(n)?);
+        manifests.push(Arc::new(native_manifest(n)?));
     }
     Ok(manifests)
 }
@@ -36,12 +37,12 @@ pub(crate) fn collect(
     packages: &[crate::plugin::host::discover::Package],
     natives: Vec<Box<dyn NativePlugin>>,
 ) -> Result<Collected, BootError> {
-    let mut manifests: Vec<Manifest> = Vec::new();
+    let mut manifests: Vec<Arc<Manifest>> = Vec::new();
     let mut origins = BTreeMap::new();
     for (n, p) in packages.iter().enumerate() {
         for m in &p.manifests {
             origins.insert(m.id.clone(), Origin::Wasm(n));
-            manifests.push(m.clone());
+            manifests.push(Arc::clone(m));
         }
     }
     let mut native_map: BTreeMap<PluginId, Box<dyn NativePlugin>> = BTreeMap::new();
@@ -49,13 +50,13 @@ pub(crate) fn collect(
         let m = native_manifest(n.as_ref())?;
         origins.insert(m.id.clone(), Origin::Native);
         native_map.insert(m.id.clone(), n);
-        manifests.push(m);
+        manifests.push(Arc::new(m));
     }
     Ok((manifests, origins, native_map))
 }
 
 /// Says once for each plugin that its manifest has a key that does nothing.
-pub(crate) fn warn_removed_keys(manifests: &[Manifest]) {
+pub(crate) fn warn_removed_keys(manifests: &[Arc<Manifest>]) {
     for m in manifests.iter().filter(|m| m.has_removed_kind) {
         tracing::warn!(plugin.id = %m.id, "the manifest has the key `kind`, which does nothing: remove it");
     }

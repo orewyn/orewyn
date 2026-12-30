@@ -9,7 +9,7 @@ use common::building::{assert_blocks, joined, providers, state_of, world};
 use common::clients::only;
 use common::logs;
 use common::plugins;
-use common::worlds::seen;
+use common::worlds::{seen, seen_for_ticks};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::TestClient;
 
@@ -79,7 +79,7 @@ async fn a_plugin_keeps_blocks_as_they_are() {
     for (z, _, _, after) in PAIRS {
         becomes(&mut ann, [4, 63, z], after).await;
     }
-    seen(&mut ann, 3_000).await;
+    seen_for_ticks(&instance, &mut ann, 60).await;
     for (z, _, before, _) in PAIRS {
         assert_blocks(&ann, &[([-4, 63, z], state_of(before))]);
     }
@@ -130,7 +130,7 @@ async fn a_plugin_keeps_concrete_powder_that_falls_or_is_moved_into_water() {
     becomes(&mut ann, [3, 63, 18], "white_concrete").await;
     becomes(&mut ann, [-4, 62, 12], "white_concrete_powder").await;
     becomes(&mut ann, [-1, 63, 18], "white_concrete_powder").await;
-    seen(&mut ann, 3_000).await;
+    seen_for_ticks(&instance, &mut ann, 60).await;
     assert_blocks(
         &ann,
         &[

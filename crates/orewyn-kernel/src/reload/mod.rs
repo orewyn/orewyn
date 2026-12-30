@@ -29,7 +29,7 @@ pub enum Change {
     /// Same ID and same worlds, new code or manifest.
     Replace {
         /// The new manifest.
-        manifest: Manifest,
+        manifest: Arc<Manifest>,
         /// The new code.
         code: Code,
     },

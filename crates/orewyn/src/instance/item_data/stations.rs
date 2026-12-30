@@ -4,28 +4,20 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
-use crate::model::item::{Ingredient, ItemTable, Recipes};
+use crate::model::item::{Ingredient, ItemTable, Recipes, StationFiles};
 use crate::storage::anvil::crafting::{Grind, Loom};
 use anyhow::Context as _;
 use serde_json::Value;
 
+use super::items::BannerPatterns;
 use super::{Tags, json};
 
-/// Reads both stations into `recipes`.
-pub(super) fn load(
+pub(super) fn read(
     version: &Path,
-    items: &ItemTable,
-    tags: &orewyn_datapack::Tags,
-    recipes: &mut Recipes,
-) -> anyhow::Result<()> {
-    recipes.grinding = Some(Arc::new(grindstone(version, items)?));
-    recipes.weaving = Some(Arc::new(loom(version, items, tags)?));
-    Ok(())
-}
-
-fn grindstone(version: &Path, items: &ItemTable) -> anyhow::Result<Grind> {
+    banner_patterns: BannerPatterns,
+) -> anyhow::Result<StationFiles> {
     let dir = version.join("data/minecraft/enchantment");
-    let mut costs = BTreeMap::new();
+    let mut enchantments = BTreeMap::new();
     let files = std::fs::read_dir(&dir).with_context(|| format!("reading {}", dir.display()))?;
     for file in files {
         let path = file?.path();
@@ -40,15 +32,34 @@ fn grindstone(version: &Path, items: &ItemTable) -> anyhow::Result<Grind> {
         let name = path.file_stem().and_then(|n| n.to_str());
         let name = name.context("an enchantment file has no name")?;
         let entry = (number("base")?, number("per_level_above_first")?);
-        costs.insert(format!("minecraft:{name}"), entry);
+        enchantments.insert(format!("minecraft:{name}"), entry);
     }
-    Ok(Grind {
-        book: items.get("minecraft:book").map(Arc::clone),
-        costs,
+    Ok(StationFiles {
+        enchantments,
+        banner_patterns,
     })
 }
 
-fn loom(version: &Path, items: &ItemTable, all: &orewyn_datapack::Tags) -> anyhow::Result<Loom> {
+/// Puts both stations into `recipes`.
+pub(super) fn load(
+    files: &StationFiles,
+    items: &ItemTable,
+    tags: &orewyn_datapack::Tags,
+    recipes: &mut Recipes,
+) -> anyhow::Result<()> {
+    recipes.grinding = Some(Arc::new(Grind {
+        book: items.get("minecraft:book").map(Arc::clone),
+        costs: files.enchantments.clone(),
+    }));
+    recipes.weaving = Some(Arc::new(loom(files, items, tags)?));
+    Ok(())
+}
+
+fn loom(
+    files: &StationFiles,
+    items: &ItemTable,
+    all: &orewyn_datapack::Tags,
+) -> anyhow::Result<Loom> {
     let tags = Tags {
         all,
         registry: "item",
@@ -69,12 +80,7 @@ fn loom(version: &Path, items: &ItemTable, all: &orewyn_datapack::Tags) -> anyho
         let Some(item) = items.get(&name) else {
             continue;
         };
-        let short = name.strip_prefix("minecraft:").unwrap_or(&name);
-        let report = json(&version.join(format!("reports/items/{short}.json")))?;
-        let provided = report
-            .get("components")
-            .and_then(|c| c.get("minecraft:provides_banner_patterns"))
-            .and_then(Value::as_str);
+        let provided = files.banner_patterns.get(&name);
         let tag = provided.and_then(|p| p.strip_prefix('#'));
         // A pack can put any item into the tag.
         let Some(members) = tag.and_then(|tag| ordered(&patterns, tag).ok()) else {

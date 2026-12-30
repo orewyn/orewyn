@@ -1,6 +1,7 @@
 //! What each plugin of a reload set needs, and what the replay records of it.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use crate::kernel::replay::{ReloadFile, ReloadRecord};
 use crate::plugin::{Manifest, PluginId};
@@ -16,7 +17,7 @@ pub(super) fn package_of<'a>(c: &'a Candidate, id: &PluginId) -> Option<&'a Pack
         .find(|p| p.manifests.iter().any(|m| &m.id == id))
 }
 
-pub(super) fn manifest_of<'a>(c: &'a Candidate, id: &PluginId) -> Option<&'a Manifest> {
+pub(super) fn manifest_of<'a>(c: &'a Candidate, id: &PluginId) -> Option<&'a Arc<Manifest>> {
     c.manifests.iter().find(|m| &m.id == id)
 }
 
@@ -26,7 +27,7 @@ pub(super) fn record_of(live: &Live, c: &Candidate) -> ReloadRecord {
         .inputs
         .packages
         .iter()
-        .filter(|p| live.files.get(&p.file).map(hash_of) != Some(hash_of(p)))
+        .filter(|p| live.files.get(&p.file).map(|old| old.hash) != Some(p.hash))
         .map(|p| ReloadFile {
             name: p.file.clone(),
             bytes: Some(p.bytes.clone()),
@@ -44,10 +45,6 @@ pub(super) fn record_of(live: &Live, c: &Candidate) -> ReloadRecord {
         .then(|| c.inputs.config_text.clone())
         .flatten();
     ReloadRecord { files, config }
-}
-
-pub(super) fn hash_of(p: &Package) -> u64 {
-    crate::model::hash_bytes(&p.bytes)
 }
 
 /// What each plugin of the set needs.
@@ -79,7 +76,7 @@ pub(super) fn kinds(live: &Live, c: &Candidate) -> BTreeMap<PluginId, Kind> {
             (true, false) => Kind::Remove,
             (false, true) => Kind::Add,
             (true, true) => {
-                let new_hash = package_of(c, id).map(hash_of);
+                let new_hash = package_of(c, id).map(|p| p.hash);
                 let code = new_hash != live.hashes.get(id).copied();
                 let manifest = manifest_of(c, id) != live.manifests.iter().find(|m| &m.id == id);
                 if code || manifest || raised_changed(live, c, id) {

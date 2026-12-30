@@ -2,9 +2,6 @@
 //! it (ADR-0206).
 
 use crate::common;
-use crate::common::clock::InGame;
-
-use std::time::Duration;
 
 use common::clients::only;
 use common::plugins;
@@ -102,8 +99,9 @@ async fn a_player_who_joins_later_sees_the_npc() {
     let instance = plugins::start(&only("test:npc"), TWO_WORLDS).await;
     let (_ann, _) = join(&instance, "Ann").await;
     let (mut bob, _) = join(&instance, "Bob").await;
-    let seen = bob.others_in(Duration::from_millis(400)).await.unwrap();
-    assert!(profiles(&seen).iter().any(|p| p.0 == "Guide"), "{seen:?}");
+    let guide = |seen: &[Other]| profiles(seen).iter().any(|p| p.0 == "Guide");
+    let seen = others_until(&mut bob, guide).await;
+    assert!(guide(&seen), "{seen:?}");
     instance.shutdown().await;
 }
 

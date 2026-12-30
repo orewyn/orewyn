@@ -281,7 +281,9 @@ Raised with a world: yes.
 | Field | Type | Merge rule | Kinds | On timeout |
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+| `health` | int | value | override, set | open: the field keeps its default |
 | `keep-inventory` | int | value | override, set | open: the field keeps its default |
+| `totem` | string | value | override, set | open: the field keeps its default |
 
 ## `orewyn:player/dialog-answer`
 
@@ -870,6 +872,8 @@ Raised with a world: yes.
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 | `drops` | string | set-ops | add, remove | open: the field keeps its default |
 | `experience` | int | value | override, set, modify | open: the field keeps its default |
+| `health` | int | value | override, set | open: the field keeps its default |
+| `totem` | string | value | override, set | open: the field keeps its default |
 
 ## `orewyn:world/entity-removed`
 

@@ -82,7 +82,7 @@ pub(crate) struct Env<'a> {
 pub(crate) fn code(
     env: &Env<'_>,
     component: &Component,
-    manifest: &Manifest,
+    manifest: &Arc<Manifest>,
     traps: Arc<Traps>,
 ) -> Result<Arc<Shared>, String> {
     let linker = linker::build(
@@ -106,7 +106,7 @@ pub(crate) fn code(
         engine: env.engine.engine().clone(),
         component: component.clone(),
         linker,
-        manifest: manifest.clone(),
+        manifest: Arc::clone(manifest),
         limits: limits_of(env, manifest),
         telemetry: Arc::clone(&env.services.telemetry),
         clock: env.engine.clock(),
@@ -163,7 +163,7 @@ pub(crate) fn has_migrate(engine: &HostEngine, component: &Component) -> bool {
 pub(crate) fn wasm(
     env: &Env<'_>,
     component: &Component,
-    manifest: &Manifest,
+    manifest: &Arc<Manifest>,
 ) -> Result<Wasm, String> {
     check_claims(env.engine, component, manifest)?;
     let traps = Arc::new(Traps::default());
@@ -174,6 +174,6 @@ pub(crate) fn wasm(
         traps: Arc::clone(&traps),
     };
     provide_all(manifest, env.registry, &provider)?;
-    let slot = PluginSlot::new(manifest.clone(), Box::new(WasmPlugin { cell, traps }));
+    let slot = PluginSlot::new(Arc::clone(manifest), Box::new(WasmPlugin { cell, traps }));
     Ok(Wasm { slot, provider })
 }

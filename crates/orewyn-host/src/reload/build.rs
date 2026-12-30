@@ -10,7 +10,7 @@ use crate::plugin::{Manifest, PluginId};
 use wasmtime::component::Component;
 
 use super::checks::Candidate;
-use super::kinds::{Kind, hash_of, kinds, manifest_of, package_of, record_of};
+use super::kinds::{Kind, kinds, manifest_of, package_of, record_of};
 use super::live::Built;
 use super::{Context, Live};
 use crate::plugin::host::compile;
@@ -25,7 +25,7 @@ fn replace(
     live: &Live,
     env: &Env<'_>,
     component: &Component,
-    manifest: &Manifest,
+    manifest: &Arc<Manifest>,
 ) -> Result<(Change, Provider), String> {
     let id = &manifest.id;
     let live_manifest = live.manifests.iter().find(|m| &m.id == id);
@@ -47,7 +47,7 @@ fn replace(
     let shared = start::code(env, component, manifest, Arc::clone(&provider.traps))
         .map_err(|e| format!("{id}: {e}"))?;
     let change = Change::Replace {
-        manifest: manifest.clone(),
+        manifest: Arc::clone(manifest),
         code: shared,
     };
     Ok((change, provider))
@@ -57,7 +57,7 @@ fn replace(
 fn start_new(
     env: &Env<'_>,
     component: &Component,
-    manifest: &Manifest,
+    manifest: &Arc<Manifest>,
 ) -> Result<(Change, Provider), String> {
     let id = &manifest.id;
     let w = start::wasm(env, component, manifest).map_err(|e| format!("{id}: {e}"))?;
@@ -67,7 +67,7 @@ fn start_new(
 /// What compiling and linking a set gives.
 struct Compiled {
     changes: Vec<Change>,
-    registers: Vec<(Manifest, Provider)>,
+    registers: Vec<(Arc<Manifest>, Provider)>,
     removed: Vec<PluginId>,
     added: Vec<PluginId>,
     providers: BTreeMap<PluginId, Provider>,
@@ -84,7 +84,13 @@ fn compile_changed(
         .iter()
         .filter(|(_, kind)| matches!(kind, Kind::Replace | Kind::Add))
         .filter_map(|(id, _)| package_of(c, id).map(|p| (p.file.as_str(), p)));
-    let packages: Vec<&Package> = changed.collect::<BTreeMap<_, _>>().into_values().collect();
+    let dir = &c.inputs.settings.dir;
+    let read = changed
+        .collect::<BTreeMap<_, _>>()
+        .into_values()
+        .map(|p| p.loaded(dir))
+        .collect::<Result<Vec<_>, _>>()?;
+    let packages: Vec<&Package> = read.iter().collect();
     let built = compile::all(&ctx.engine, &packages, Urgency::Reload)?;
     let mut compiled = BTreeMap::new();
     for (package, built) in packages.into_iter().zip(built) {
@@ -114,7 +120,7 @@ fn compile_set(
     };
     let compiled = compile_changed(ctx, c, kinds)?;
     let mut changes = Vec::new();
-    let mut registers: Vec<(Manifest, Provider)> = Vec::new();
+    let mut registers: Vec<(Arc<Manifest>, Provider)> = Vec::new();
     let mut removed: Vec<PluginId> = Vec::new();
     let mut added: Vec<PluginId> = Vec::new();
     let mut providers = live.providers.clone();
@@ -139,7 +145,7 @@ fn compile_set(
                     changes.push(change);
                 } else {
                     let (change, provider) = replace(ctx, live, &env, component, manifest)?;
-                    registers.push((manifest.clone(), provider));
+                    registers.push((Arc::clone(manifest), provider));
                     changes.push(change);
                 }
             }
@@ -182,12 +188,12 @@ pub(crate) fn build(ctx: &Context, live: &Live, c: Candidate) -> Result<Option<B
         natives: live.natives.clone(),
         files: packages
             .iter()
-            .map(|p| (p.file.clone(), p.clone()))
+            .map(|p| (p.file.clone(), p.kept()))
             .collect(),
         config_text: c.inputs.config_text.clone(),
         hashes: packages
             .iter()
-            .flat_map(|p| p.manifests.iter().map(|m| (m.id.clone(), hash_of(p))))
+            .flat_map(|p| p.manifests.iter().map(|m| (m.id.clone(), p.hash)))
             .collect(),
         graph: c.graph.clone(),
         providers,
@@ -195,11 +201,11 @@ pub(crate) fn build(ctx: &Context, live: &Live, c: Candidate) -> Result<Option<B
     };
     let (registry, worlds) = (Arc::clone(&ctx.registry), Arc::clone(&ctx.worlds));
     let (commit_registry, commit_worlds) = (Arc::clone(&registry), Arc::clone(&worlds));
-    let commit_added: Vec<(Manifest, Provider)> = added
+    let commit_added: Vec<(Arc<Manifest>, Provider)> = added
         .iter()
         .filter_map(|id| {
             Some((
-                manifest_of(&c, id)?.clone(),
+                Arc::clone(manifest_of(&c, id)?),
                 next.providers.get(id)?.clone(),
             ))
         })

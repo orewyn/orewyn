@@ -1,8 +1,0 @@
-crates/orewyn/tests/it/plugins/effect_events.rs 13
-crates/orewyn/tests/it/plugins/entities.rs 4
-crates/orewyn/tests/it/plugins/entity_acts/fish.rs 3
-crates/orewyn/tests/it/plugins/entity_acts/placed.rs 10
-crates/orewyn/tests/it/plugins/entity_acts/shoot.rs 8
-crates/orewyn/tests/it/plugins/environment.rs 9
-crates/orewyn/tests/it/plugins/events.rs 5
-crates/orewyn/tests/it/plugins/fake_blocks.rs 11

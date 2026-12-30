@@ -3,6 +3,7 @@
 
 use super::daylight::{eyeblossoms_open, sun_angle};
 use super::heights::update_heights;
+use super::near::light_of;
 use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::{BlockBehaviour, BlockView, Pos, Traits};
@@ -29,11 +30,7 @@ impl BlockView for WorldChunks {
     }
 
     fn light(&self, [x, y, z]: Pos) -> Option<(u8, u8)> {
-        let chunk = self.full(ChunkPos::of_block(x, z))?;
-        let sky = chunk.light_at(true, x, y, z);
-        let block = chunk.light_at(false, x, y, z);
-        (sky.is_some() || block.is_some())
-            .then(|| (sky.unwrap_or_default(), block.unwrap_or_default()))
+        light_of(self.full_entry(ChunkPos::of_block(x, z))?, [x, y, z])
     }
 
     fn sky_darken(&self) -> u8 {
@@ -62,7 +59,7 @@ impl BlockView for WorldChunks {
     }
 
     fn biome(&self, [x, y, z]: Pos) -> Option<u32> {
-        self.full(ChunkPos::of_block(x, z))?.biome(x, y, z)
+        self.full_entry(ChunkPos::of_block(x, z))?.biome(x, y, z)
     }
 
     fn game_rules(&self) -> GameRules {

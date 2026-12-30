@@ -503,15 +503,26 @@ interface events {
     sign: option<block-position>,
   }
 
-  /// The body of `orewyn:player/drop-item`, `orewyn:player/pickup-item` and
-  /// `orewyn:player/consume-item`: an item that a player is about to drop, pick up, eat or
-  /// drink.
+  /// The body of `orewyn:player/drop-item` and `orewyn:player/pickup-item`: an item that a
+  /// player is about to drop or pick up.
   record item-request {
     player: player-handle,
     /// Its ID, such as `minecraft:bread`.
     item: string,
     /// How many items it concerns.
     count: u8,
+  }
+
+  /// The body of `orewyn:player/consume-item`: an item that a player has finished eating or
+  /// drinking.
+  record consume-request {
+    player: player-handle,
+    /// Its ID, such as `minecraft:bread`.
+    item: string,
+    /// Always 1.
+    count: u8,
+    /// The stack before it is used up, one entry packed as `host:inventory` packs them.
+    stack: list<u8>,
   }
 
   /// What happens to a status effect.
@@ -1046,6 +1057,12 @@ interface events {
     killer: option<player-handle>,
     /// The damage type, such as `minecraft:fall`.
     kind: string,
+    /// Whether the last damage bypasses invulnerability, such as the void.
+    bypasses-invulnerability: bool,
+    /// The item ID in the main hand.
+    main-hand: option<string>,
+    /// The item ID in the off hand.
+    off-hand: option<string>,
   }
 
   /// A dead player that asked to come back: the body of `orewyn:player/respawn`. The

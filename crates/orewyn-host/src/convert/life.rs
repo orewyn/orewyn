@@ -13,8 +13,12 @@ pub(super) fn life_to_wit(call: &LifeCall) -> wit::Body {
             player,
             killer,
             kind,
+            doomed,
             ..
         } => wit::Body::Death(pe::DeathRequest {
+            bypasses_invulnerability: doomed.bypasses_invulnerability,
+            main_hand: doomed.main_hand.clone(),
+            off_hand: doomed.off_hand.clone(),
             player: handle_to_wit(*player),
             killer: killer.map(handle_to_wit),
             kind: kind.clone(),
@@ -35,5 +39,8 @@ pub(super) fn mob_death_to_wit(call: MobDeathCall) -> wit::Body {
         kind: call.kind,
         drops: drops_to_wit(call.drops),
         experience: call.experience,
+        bypasses_invulnerability: call.doomed.bypasses_invulnerability,
+        main_hand: call.doomed.main_hand,
+        off_hand: call.doomed.off_hand,
     })
 }

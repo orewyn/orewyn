@@ -817,6 +817,21 @@ react = true
 react = true
 
 [[plugin]]
+id = "test:items-claim"
+version = "0.5.0"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:registry/read", "host:clients/read", "host:clients/manage", "host:chat/moderate", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state", "host:items/behaviour"]
+
+[plugin.events."orewyn:player/consume-item"]
+react = true
+
+[plugin.items]
+"minecraft:golden_apple" = {}
+"minecraft:stick" = { ticks = 20 }
+
+[[plugin]]
 id = "test:hide"
 version = "0.5.0"
 roles = ["game"]
@@ -985,6 +1000,25 @@ request = ["host:registry/read", "host:clients/read", "host:clients/manage", "ho
 [arena]
 names = ["pit", "sky"]
 """
+
+[[plugin]]
+id = "test:death-save"
+version = "0.3.1"
+roles = ["game"]
+replaces = ["vanilla:totem"]
+
+[plugin.permissions]
+request = ["host:registry/read", "host:clients/read", "host:clients/manage", "host:chat/moderate", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state", "host:players/change"]
+
+# A query, so that the tick system runs each tick.
+[plugin.queries.players]
+read = ["host:player/profile"]
+
+[plugin.events."orewyn:player/death"]
+decide = { cancel = ["cancel"], health = ["set"], totem = ["set"] }
+
+[plugin.events."orewyn:world/entity-death"]
+decide = { cancel = ["cancel"], health = ["set"], totem = ["set"] }
 
 [[plugin]]
 id = "test:death-stop"

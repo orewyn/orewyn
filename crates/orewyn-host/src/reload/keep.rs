@@ -4,6 +4,7 @@
 //! version of its code still reloads.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use crate::config::PluginSettings;
 use crate::plugin::{Manifest, PluginId};
@@ -27,6 +28,7 @@ pub(super) fn packages(
     ctx: &Context,
     live: &Live,
     packages: &mut Vec<Package>,
+    settings: &mut PluginSettings,
 ) -> Result<(), String> {
     let has = |packages: &[Package], id: &PluginId| {
         packages
@@ -54,6 +56,15 @@ pub(super) fn packages(
             plugin.id = %id,
             "the package of {id} is gone; it is never stopped, so this applies at the next start"
         );
+        // Its code cannot be read again, so no new limits can start a new copy of it.
+        for m in &old.manifests {
+            let id = m.id.to_string();
+            if live.settings.raised.contains(&id) {
+                settings.raised.insert(id);
+            } else {
+                settings.raised.remove(&id);
+            }
+        }
         packages.push(old.clone());
     }
     Ok(())
@@ -63,7 +74,7 @@ pub(super) fn packages(
 pub(super) fn running(
     ctx: &Context,
     live: &Live,
-    manifests: &[Manifest],
+    manifests: &[Arc<Manifest>],
     settings: &PluginSettings,
     off: &mut BTreeMap<PluginId, String>,
 ) -> Result<(), BootError> {

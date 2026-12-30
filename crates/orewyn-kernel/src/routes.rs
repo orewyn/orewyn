@@ -44,7 +44,7 @@ impl Routes {
         store: &mut Store,
         threads: Option<&Arc<Beside>>,
     ) -> Self {
-        let manifests: Vec<_> = slots.iter().map(|s| &s.manifest).collect();
+        let manifests: Vec<_> = slots.iter().map(|s| &*s.manifest).collect();
         let components = crate::kernel::pipeline::components::components(&manifests);
         let mut routes = Self {
             events: vec![Listeners::default(); catalog.all().count()],
@@ -59,7 +59,7 @@ impl Routes {
             if slot.ticks || slot.manifest.events.contains_key(TICK) {
                 routes.tick.push(i);
             }
-            if !slot.manifest.blocks.is_empty() {
+            if !slot.manifest.blocks.is_empty() || !slot.manifest.items.is_empty() {
                 routes.claimants.push(i);
             }
             let lane = components.get(slot.id()).copied().unwrap_or(usize::MAX);

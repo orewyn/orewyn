@@ -1,13 +1,11 @@
 //! `host:npcs` with an NPC that is another kind of entity (ADR-0382).
 
 use crate::common;
-use crate::common::clock::InGame;
-
-use std::time::Duration;
 
 use common::clients::only;
 use common::plugins;
-use common::worlds::{TWO_WORLDS, entity_kind, join, others_until, seen};
+use common::worlds::{TWO_WORLDS, entity_kind, join, no_others_for, others_until};
+use common::worlds::{seen, seen_until};
 use orewyn::protocol::generated::types::{EntityDataValue, Pose};
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
@@ -90,12 +88,11 @@ async fn an_npc_becomes_another_entity_with_its_look_and_stays_so() {
 
     // It does not walk or fall, and a hit neither hurts nor removes it.
     ann.attack(id).await.unwrap();
-    let after = ann.others_in(Duration::from_millis(500)).await.unwrap();
-    let stirred = after.iter().any(|o| {
+    let stirred = |o: &Other| {
         matches!(o, Other::Moved { id: of, .. } | Other::Damaged(of) if *of == id)
             || matches!(o, Other::Spawned { .. })
-    });
-    assert!(!stirred, "{after:?}");
+    };
+    no_others_for(&mut ann, 500, stirred).await;
 
     ann.command("act again").await.unwrap();
     let sneaks = |s: &[Other]| {
@@ -177,13 +174,8 @@ async fn a_villager_has_its_profession_and_pose_and_a_cow_its_variant() {
     ann.command("act sign").await.unwrap();
     let (id, _) = becomes(&mut ann, "text_display", |s, id| value(s, id, 12).is_some()).await;
     ann.command("act play").await.unwrap();
-    let after = ann.others_in(Duration::from_millis(500)).await.unwrap();
-    assert!(
-        !after
-            .iter()
-            .any(|o| matches!(o, Other::Swung { id: of, .. } if *of == id)),
-        "{after:?}"
-    );
+    let swung = |o: &Other| matches!(o, Other::Swung { id: of, .. } if *of == id);
+    no_others_for(&mut ann, 500, swung).await;
 
     // A painting faces a side: a client refuses one that faces down.
     ann.command("act art").await.unwrap();
@@ -208,19 +200,20 @@ async fn a_look_that_the_kind_does_not_have_is_refused_by_name() {
     becomes(&mut ann, "player", |_, _| true).await;
     seen(&mut ann, 200).await;
     ann.command("act wrong").await.unwrap();
-    let got = seen(&mut ann, 1000).await;
-    let said = |part: &str| {
-        got.iter()
-            .any(|s| matches!(s, Seen::Message(m) if m.contains(part)))
-    };
-    for part in [
+    let parts = [
         "a `cow` has no `color`",
         "a `creeper` has no `baby`",
         "`color` of a `sheep`",
         "a `player` has no `baby`",
         "`unicorn` is not an entity type",
-    ] {
-        assert!(said(part), "{part}: {got:?}");
+    ];
+    let said = |got: &[Seen], part: &str| {
+        got.iter()
+            .any(|s| matches!(s, Seen::Message(m) if m.contains(part)))
+    };
+    let got = seen_until(&mut ann, |_, got| parts.iter().all(|p| said(got, p))).await;
+    for part in parts {
+        assert!(said(&got, part), "{part}: {got:?}");
     }
     instance.shutdown().await;
 }
@@ -234,10 +227,8 @@ async fn a_hit_names_the_kind_that_the_npc_is() {
     let (id, _) = becomes(&mut ann, "sheep", |_, _| true).await;
     seen(&mut ann, 200).await;
     ann.attack(id).await.unwrap();
-    let got = seen(&mut ann, 1000).await;
-    assert!(
-        got.contains(&Seen::Message("hit sheep 1".to_owned())),
-        "{got:?}"
-    );
+    let hit = Seen::Message("hit sheep 1".to_owned());
+    let got = seen_until(&mut ann, |_, got| got.contains(&hit)).await;
+    assert!(got.contains(&hit), "{got:?}");
     instance.shutdown().await;
 }

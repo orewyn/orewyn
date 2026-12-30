@@ -5,15 +5,17 @@ use crate::common;
 
 use std::path::Path;
 
+use common::answers::up_to_now;
 use common::clients::only;
+use common::holds::until_holds;
 use common::plugins;
-use common::worlds::{TWO_WORLDS, join, message, seen};
+use common::worlds::{TWO_WORLDS, hears_only, join, message};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::TestClient;
 
-/// The time of day after the client has listened for `ms` milliseconds.
-async fn day_after(client: &mut TestClient, ms: u64) -> i64 {
-    seen(client, ms).await;
+/// The time of day, once the client is told one that `holds`.
+async fn day_when(client: &mut TestClient, holds: impl Fn(i64) -> bool) -> i64 {
+    until_holds(client, |c| c.time().is_some_and(|t| holds(t.1))).await;
     client.time().unwrap().1
 }
 
@@ -21,14 +23,17 @@ async fn day_after(client: &mut TestClient, ms: u64) -> i64 {
 async fn the_day_passes_and_time_changes_it_for_one_world() {
     let instance = common::start(&format!("online-mode = false\n{TWO_WORLDS}")).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    let first = day_after(&mut ann, 1200).await;
-    let later = day_after(&mut ann, 1500).await;
+    let first = day_when(&mut ann, |_| true).await;
+    let later = day_when(&mut ann, |day| day > first).await;
     assert!(later > first, "{first} {later}");
+    // A clock that stands still moves only as the command says.
+    instance.command("gamerule advance_time false");
     instance.command("time set night");
-    let night = day_after(&mut ann, 400).await;
+    // Far from where the day is, so the first time there is the one that was set.
+    let night = day_when(&mut ann, |day| day > later + 1000).await;
     assert!((13_000..13_200).contains(&night), "{night}");
     instance.command("time add 100");
-    let after = day_after(&mut ann, 400).await;
+    let after = day_when(&mut ann, |day| day >= night + 100).await;
     assert!(after >= night + 100, "{night} {after}");
     instance.shutdown().await;
 }
@@ -48,12 +53,12 @@ async fn the_time_of_a_saved_world_survives_a_restart() {
     let instance = saved_world(dir.path()).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     instance.command("time set midnight");
-    day_after(&mut ann, 400).await;
+    day_when(&mut ann, |day| day >= 18_000).await;
     drop(ann);
     instance.shutdown().await;
     let instance = saved_world(dir.path()).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    let day = day_after(&mut ann, 1200).await;
+    let day = day_when(&mut ann, |_| true).await;
     assert!((18_000..18_400).contains(&day), "{day}");
     instance.shutdown().await;
 }
@@ -65,8 +70,9 @@ async fn a_plugin_reads_the_time_of_a_world() {
     let (mut ann, _) = join(&instance, "Ann").await;
     instance.command("time set 48000");
     // The console sets the default world, where Ann is.
-    seen(&mut ann, 400).await;
+    day_when(&mut ann, |day| day >= 48_000).await;
+    up_to_now(&instance, &mut ann).await;
     ann.command("clock").await.unwrap();
-    assert_eq!(seen(&mut ann, 800).await, [message("day 2")]);
+    hears_only(&mut ann, &message("day 2")).await;
     instance.shutdown().await;
 }

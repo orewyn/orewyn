@@ -3,6 +3,7 @@
 //! ([ADR-0592](../../../docs/adr/ADR-0592-a-critical-plugin-is-never-stopped.md)).
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use crate::plugin::{Manifest, PluginId, Resolved};
 
@@ -16,12 +17,14 @@ const CHOSEN: [&str; 2] = ["turned off", "it runs only in"];
 /// Refuses a start in which a needed plugin does not load, or one that it requires.
 /// `generators` are the plugins that the worlds of the config name.
 pub(crate) fn check<'a>(
-    manifests: &[Manifest],
+    manifests: &[Arc<Manifest>],
     generators: impl Iterator<Item = &'a str>,
     graph: &Resolved,
     failed: &[(PluginId, String)],
 ) -> Result<(), BootError> {
-    let claims = manifests.iter().filter(|m| !m.blocks.is_empty());
+    let claims = manifests
+        .iter()
+        .filter(|m| !m.blocks.is_empty() || !m.items.is_empty());
     let needed: BTreeSet<String> = generators
         .map(str::to_owned)
         .chain(claims.map(|m| m.id.to_string()))
@@ -62,7 +65,7 @@ fn refused(needed: &PluginId, cause: &PluginId, why: &str) -> BootError {
 /// `None` for a plugin that runs, and for one that the config turns off.
 fn unapproved<'a>(
     id: &PluginId,
-    manifests: &[Manifest],
+    manifests: &[Arc<Manifest>],
     graph: &'a Resolved,
     seen: &mut BTreeSet<PluginId>,
 ) -> Option<(&'a PluginId, &'a str)> {
@@ -110,7 +113,7 @@ mod tests {
              [provides]\n\"test:greeter/api\" = \"1\"\n",
         )
         .unwrap();
-        let all = [claim, provider.clone()];
+        let all = [claim.into(), Arc::new(provider.clone())];
         let why = format!("{UNAPPROVED}: host:log/write");
         let off = BTreeMap::from([(provider.id, why)]);
         let graph = resolve(&all, &off, &Catalog).unwrap();
