@@ -9,6 +9,8 @@ use std::collections::{BTreeMap, BTreeSet, btree_map};
 use orewyn_shared::world::mobs::Life;
 
 use crate::kernel::crowding::crowds;
+use crate::kernel::entities::saving::is_mob;
+use crate::kernel::inventory::blocked::sitting_cat;
 use crate::kernel::store::EntityId;
 
 /// What a step of the tick asks entities for.
@@ -38,9 +40,13 @@ pub(crate) enum Role {
     Ridden,
     /// Pushes others and is pushed.
     Crowding,
+    /// A mob, which the gauges count.
+    Mob,
+    /// A sitting cat, which holds a chest shut.
+    Seat,
 }
 
-const ROLES: [Role; 12] = [
+const ROLES: [Role; 14] = [
     Role::Living,
     Role::Loose,
     Role::Shot,
@@ -53,6 +59,8 @@ const ROLES: [Role; 12] = [
     Role::Leashed,
     Role::Ridden,
     Role::Crowding,
+    Role::Mob,
+    Role::Seat,
 ];
 
 impl Role {
@@ -70,6 +78,8 @@ impl Role {
             Self::Leashed => e.leash.is_some(),
             Self::Ridden => !e.riders.is_empty(),
             Self::Crowding => e.has_body() && e.kind.info().is_some_and(|k| crowds(k.name)),
+            Self::Mob => e.kind.info().is_some_and(|k| is_mob(k.name)),
+            Self::Seat => sitting_cat(e).is_some(),
         }
     }
 }
@@ -135,12 +145,6 @@ impl Table {
         self.rows.iter()
     }
 
-    /// Every entity, to change what no [`Role`] reads and no plugin, such as which values
-    /// tracking has sent. What is changed here is not published (module `reads`).
-    pub(crate) fn iter_mut_in_place(&mut self) -> btree_map::IterMut<'_, EntityId, Entity> {
-        self.rows.iter_mut()
-    }
-
     /// The entities that have `role`, in the order of their IDs.
     pub(crate) fn with(&mut self, role: Role) -> Vec<EntityId> {
         self.refresh();
@@ -169,6 +173,18 @@ impl Table {
         ids.dedup();
         ids.retain(holds);
         ids
+    }
+
+    /// One entity, to change what no [`Role`] reads and no plugin, such as which values
+    /// tracking has sent. What is changed here is not published (module `reads`).
+    pub(crate) fn get_mut_in_place(&mut self, id: &EntityId) -> Option<&mut Entity> {
+        self.rows.get_mut(id)
+    }
+
+    /// How many entities have `role`.
+    pub(crate) fn count(&mut self, role: Role) -> usize {
+        self.refresh();
+        self.sets[role as usize].len()
     }
 
     /// Those that came, went or were handed out to be changed since the last call, in any

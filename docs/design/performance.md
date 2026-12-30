@@ -510,7 +510,13 @@ After each tick the kernel publishes what plugins read in the next: their own en
 | 10,000 | 0 | 9.7 ms | 1.7 µs | 20.0 ms | 9.2 ms |
 | 10,000 | 100 | 10.5 ms | 0.25 ms | 20.6 ms | 9.7 ms |
 
-The rest of the tick still grows with the entities that stand still, mostly in entity tracking, which builds its input from every entity each tick.
+A tick then reads only the entities that a step has work for: tracking takes those in the columns that a watcher may see, the blocks that entities touch and the hunt for prey take those in the footprints, and the gauge of mobs is a count that the index keeps ([ADR-1714](../adr/ADR-1714-a-tick-reads-only-the-entities-near-someone.md)). The same benchmark with no player in the world, on 4 shared cores, one run each; "before" is `7b53319`:
+
+| Entities | That move each tick | Tick before | Tick after |
+|---|---|---|---|
+| 100 | 0 | 0.16 ms | 0.11 ms |
+| 10,000 | 0 | 10.2 ms | 0.11 ms |
+| 10,000 | 100 | 11.4 ms | 0.73 ms |
 
 ### A plugin that follows blocks
 

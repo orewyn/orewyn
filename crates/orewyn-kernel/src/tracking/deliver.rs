@@ -98,7 +98,11 @@ impl State {
                 out.then(client, Tracked::Attributes(id.0, states.clone()));
             }
         }
+        let mut told = Vec::new();
         for (world, scene) in scenes {
+            let entities = scene.sources.iter();
+            let entities = entities.filter(|(_, s)| matches!(s, Source::Entity));
+            told.extend(entities.map(|(&id, _)| id));
             let tracker = trackers.entry(world.clone()).or_default();
             let report = self.run_tracker(&world, tracker, &scene);
             let mut reseat = Reseat::new();
@@ -117,8 +121,10 @@ impl State {
         self.npcs_told();
         self.tracking.trackers = trackers;
         self.entities.leashes_changed.clear();
-        for (_, e) in self.entities.all.iter_mut_in_place() {
-            e.changed.clear();
+        for id in told {
+            if let Some(e) = self.entities.all.get_mut_in_place(&id) {
+                e.changed.clear();
+            }
         }
     }
 

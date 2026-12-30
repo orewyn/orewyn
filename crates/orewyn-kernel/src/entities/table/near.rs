@@ -7,7 +7,7 @@ use orewyn_shared::world::physics::Aabb;
 
 use super::{Entity, Table};
 use crate::kernel::entities::wounds::mob_size;
-use crate::kernel::grid::SpatialGrid;
+use crate::kernel::grid::{Columns, SpatialGrid};
 use crate::kernel::store::EntityId;
 
 /// The width and height that every entity is taken to have at least: a player's, which is
@@ -60,6 +60,14 @@ impl Sections {
         ids.sort_unstable();
         ids
     }
+
+    /// Those in one of `columns`, and every large one, in the order of their IDs.
+    fn in_columns(&self, columns: &Columns) -> Vec<EntityId> {
+        let mut ids: Vec<EntityId> = self.large.iter().copied().collect();
+        self.grid.visit_columns(columns, |id| ids.push(id));
+        ids.sort_unstable();
+        ids
+    }
 }
 
 /// Half the width and the height of the largest box that any step takes `entity` to have.
@@ -97,6 +105,26 @@ impl Table {
             ids == self.read_near(area),
             "the sections are behind the entities"
         );
+        ids
+    }
+
+    /// The entities of the columns of blocks `columns`, and some large ones beyond them, in
+    /// the order of their IDs. It reads only what is there.
+    pub(crate) fn in_columns(&mut self, columns: &Columns) -> Vec<EntityId> {
+        self.refresh();
+        self.sections.in_columns(columns)
+    }
+
+    /// As [`Table::in_columns`], for a caller that may not change the table: it adds those
+    /// handed out since the index was last right, wherever they are.
+    pub(crate) fn peek_columns(&self, columns: &Columns) -> Vec<EntityId> {
+        if self.all_dirty {
+            return self.rows.keys().copied().collect();
+        }
+        let mut ids = self.sections.in_columns(columns);
+        ids.extend(&self.dirty);
+        ids.sort_unstable();
+        ids.dedup();
         ids
     }
 

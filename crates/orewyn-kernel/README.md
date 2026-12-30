@@ -56,7 +56,7 @@ The sections of a loaded circuit that reaches a player's footprint are active, s
 
 `beacons` ticks beacons and conduits ([ADR-0320](../../docs/adr/ADR-0320-beacons-and-conduits-are-sources-of-a-world.md)).
 
-`grid` (`SpatialGrid`: box, radius and nearest queries over entity positions) and `tracking` (`Tracker`, `Tracked`, `Watcher`, `Report`, `EntityKind`: who sees which entity and what changed, with vanilla's ranges and intervals), not yet wired to the tick ([ADR-0164](../../docs/adr/ADR-0164-spatial-grid-and-tracking.md)). Benchmark: `cargo bench -p orewyn --bench tracking`.
+`grid` (`SpatialGrid`: box, radius and nearest queries over entity positions) and `tracking` (`Tracker`, `Tracked`, `Watcher`, `Report`, `EntityKind`: who sees which entity and what changed, with vanilla's ranges and intervals), run once a tick ([ADR-0164](../../docs/adr/ADR-0164-spatial-grid-and-tracking.md), [ADR-0239](../../docs/adr/ADR-0239-tracking-in-the-tick.md)). A tracker is given only the entities in the columns that one of its watchers may see, so an entity that nobody is near costs nothing ([ADR-1714](../../docs/adr/ADR-1714-a-tick-reads-only-the-entities-near-someone.md)). Benchmark: `cargo bench -p orewyn --bench tracking`.
 
 `worlds/view` publishes what plugins read: `Worlds::publish_view` freezes the tables (`worlds/table.rs`) into a view that shares them until they next change ([ADR-0578](../../docs/adr/ADR-0578-plugins-read-a-published-view.md)). A table that plugins read is a `Table` and is named in the `tables!` list of `view.rs`; a large one is a persistent map.
 
@@ -66,7 +66,7 @@ The sections of a loaded circuit that reaches a player's footprint are active, s
 
 `entities/table.rs` keeps, for each role that a step of the tick asks for, the IDs of the entities that have it, so a step visits only its own ([ADR-0551](../../docs/adr/ADR-0551-entities-indexed-by-role.md)). `entities/table/worlds.rs` holds one such table for each world: a step asks for the entities of a world, and only `Entities::move_to` changes the world of one ([ADR-0586](../../docs/adr/ADR-0586-a-table-of-entities-for-each-world.md)).
 
-The same table keeps its entities by section, for `near`: the entities that may touch a box, in ID order. Projectiles, splashes, clouds, hooks, explosions and pistons ask it, so what is far away costs them nothing ([ADR-1639](../../docs/adr/ADR-1639-entities-indexed-by-section.md)). Benchmark: `cargo bench -p orewyn --bench entity_boxes`.
+The same table keeps its entities by section, for `near`: the entities that may touch a box, in ID order. Projectiles, splashes, clouds, hooks, explosions and pistons ask it, and tracking, the blocks that entities touch, the hunt for prey and vibrations ask it by columns of 16 blocks, so what is far away costs them nothing ([ADR-1639](../../docs/adr/ADR-1639-entities-indexed-by-section.md)). Benchmark: `cargo bench -p orewyn --bench entity_boxes`.
 
 `store/staged.rs` keeps what the steps of each world do to the store and the handle table until the step ends, and gives each world its own entity IDs ([ADR-0587](../../docs/adr/ADR-0587-worlds-take-entity-ids-from-a-stock.md)). A step spawns, changes and removes entities through `State::staged`, never through `State::store`.
 
