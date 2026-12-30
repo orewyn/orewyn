@@ -7,8 +7,8 @@ use orewyn_shared::world::behaviour::Pos;
 use super::contacts::blocks_in;
 use super::toucher::Toucher;
 use crate::kernel::drops::size_of;
-use crate::kernel::entities::Entity;
 use crate::kernel::entities::wounds::mob_size;
+use crate::kernel::entities::{Entity, Role};
 use crate::kernel::inventory::blocked::sitting_cat;
 use crate::kernel::minecart::{Cart, HEIGHT, WIDTH};
 use crate::kernel::store::EntityId;
@@ -68,8 +68,9 @@ pub(super) enum Of {
 }
 
 impl State {
-    /// The boxes of the entities of each world.
-    pub(super) fn touchers(&self) -> BTreeMap<&str, Vec<(Toucher, Of)>> {
+    /// The boxes of the players, carts and falling blocks of each world, and of those of
+    /// `entities` that are simulated.
+    pub(super) fn touchers(&self, entities: &[EntityId]) -> BTreeMap<&str, Vec<(Toucher, Of)>> {
         let mut all: BTreeMap<&str, Vec<(Toucher, Of)>> = BTreeMap::new();
         for &player in self.players.values() {
             let (Some(world), Some(p)) = (
@@ -89,7 +90,7 @@ impl State {
                 .or_default()
                 .push((found, Of::Player(player)));
         }
-        for e in self.entities.all.values() {
+        for e in entities.iter().filter_map(|id| self.entities.all.get(id)) {
             if let Some(arrow) = e.shot.as_ref().and_then(|s| s.toucher())
                 && self.simulates(e)
             {
@@ -134,7 +135,8 @@ impl State {
     /// The blocks of each world that sitting cats reach into, whether or not they tick.
     pub(super) fn cat_seats(&self) -> BTreeMap<String, BTreeSet<Pos>> {
         let mut seats = BTreeMap::<String, BTreeSet<Pos>>::new();
-        for e in self.entities.all.values() {
+        let cats = self.entities.all.peek(Role::Seat).into_iter();
+        for e in cats.filter_map(|id| self.entities.all.get(&id)) {
             if let Some(body) = sitting_cat(e) {
                 let cells = blocks_in(body.min.into(), body.max.into());
                 seats.entry(e.world().to_owned()).or_default().extend(cells);

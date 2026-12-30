@@ -202,3 +202,27 @@ async fn an_entity_that_leaves_its_region_is_seen_without_a_gap() {
     assert!(!gap, "{got:?}");
     instance.shutdown().await;
 }
+
+/// Only what stands near a player is tracked: what changes far away is told when it comes.
+#[tokio::test]
+async fn what_happens_to_an_entity_that_nobody_is_near_is_seen_when_it_comes() {
+    let (instance, mut ann) = start().await;
+    let stand = spawn(&instance, 1, "armor_stand", 5000.5);
+    put(&instance, stand, 3000.5);
+    let shown = |o: &Other| matches!(o, Other::Spawned { uuid, .. } if *uuid == stand);
+    no_others_for(&mut ann, 600, shown).await;
+
+    put(&instance, stand, 20.5);
+    let got = others_until(&mut ann, |got| id_of(got, stand).is_some()).await;
+    let id = id_of(&got, stand).unwrap();
+
+    put(&instance, stand, 3000.5);
+    let gone = |o: &Other| matches!(o, Other::Removed(ids) if ids.contains(&id));
+    let got = others_until(&mut ann, |got| got.iter().any(gone)).await;
+    assert!(got.iter().any(gone), "{got:?}");
+
+    put(&instance, stand, 30.5);
+    let got = others_until(&mut ann, |got| id_of(got, stand).is_some()).await;
+    assert_eq!(id_of(&got, stand), Some(id), "{got:?}");
+    instance.shutdown().await;
+}

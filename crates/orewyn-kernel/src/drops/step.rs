@@ -143,6 +143,16 @@ impl State {
         !self.ticking.stands() && self.keeps_active(e)
     }
 
+    /// The entities that may be simulated, by world and then in the order of their IDs:
+    /// those in the footprints. The caller asks [`State::simulates`] of each.
+    pub(crate) fn footprint_entities(&mut self) -> Vec<EntityId> {
+        let mut ids = Vec::new();
+        for (world, columns) in self.activity.footprint_columns() {
+            ids.append(&mut self.entities.all.in_columns(world, columns));
+        }
+        ids
+    }
+
     /// Whether a player keeps the place of the entity active.
     fn keeps_active(&self, e: &Entity) -> bool {
         let [x, _, z] = block_of(e.position);
