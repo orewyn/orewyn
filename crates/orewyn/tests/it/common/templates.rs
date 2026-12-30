@@ -36,7 +36,14 @@ pub const SLIME: Format = Format {
 
 /// A template at `path`: a flat world that the instance saved.
 pub async fn make_template(format: Format, path: &Path) {
-    let config = super::flat::config(format.storage, path);
+    make_template_seen(format, path, 2).await;
+}
+
+/// [`make_template`], with the chunks that a player sees at this view distance.
+pub async fn make_template_seen(format: Format, path: &Path, view_distance: u32) {
+    let mut config = super::flat::config(format.storage, path);
+    config.worlds.view_distance = view_distance;
+    let chunks = (2 * view_distance as usize + 1).pow(2);
     let providers = WorldProviders::default().generator("test:flat", flat());
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)
         .await
@@ -45,7 +52,7 @@ pub async fn make_template(format: Format, path: &Path) {
     let (mut client, _) = join(&instance, "Maker").await;
     assert!(
         client
-            .wait_for_chunks(25, Duration::from_secs(30))
+            .wait_for_chunks(chunks, Duration::from_secs(30))
             .await
             .unwrap()
     );
