@@ -7,7 +7,7 @@ use crate::common::clock::count_ticks;
 
 use std::time::Duration;
 
-use crate::common::worlds::join;
+use crate::common::worlds::{join, message, nothing_for, until};
 use orewyn::config::Config;
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::TestClient;
@@ -124,8 +124,13 @@ async fn a_world_with_no_generator_sends_no_chunks() {
     let instance =
         start("online-mode = false\ngamemode = \"spectator\"\n[worlds.\"orewyn:world\"]\n").await;
     let mut client = join(&instance, "Steve").await.0;
-    let seen = client.seen_in(Duration::from_millis(500)).await.unwrap();
-    assert!(seen.is_empty());
+    // The tick that runs this comes after the join, and would have sent chunks by then.
+    instance.command("tellraw Steve \"done\"");
+    let done = message("done");
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let got = until(&mut client, read, |got| got.contains(&done)).await;
+    assert_eq!(got, [done]);
+    nothing_for(&mut client, 500, |_| true).await;
     assert!(client.chunk_positions().is_empty());
     instance.shutdown().await;
 }

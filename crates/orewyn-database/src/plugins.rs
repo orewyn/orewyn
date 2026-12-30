@@ -116,7 +116,7 @@ fn deliver(link: EdgeLink, runtime: &Handle, reply: Box<HostReply>) {
     };
     runtime.spawn(async move {
         loop {
-            tokio::time::sleep(Duration::from_millis(5)).await;
+            orewyn_model::clock::sleep(Duration::from_millis(5)).await;
             match link.database(reply) {
                 Ok(()) => return,
                 Err(again) => reply = again,

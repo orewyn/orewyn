@@ -163,8 +163,9 @@ impl Player {
         }
     }
 
-    /// Waits until the instance has handled the use or dig of `sequence`, and 300 ms more for
-    /// what the same tick shows. Returns the chat messages.
+    /// Waits until the instance has handled the use or dig of `sequence`, and returns the chat
+    /// messages. The 300 ms more for what the same tick shows promise nothing: a caller that
+    /// asserts anything but the acknowledgement waits for it, as with [`Player::until`].
     pub async fn until_acked(&mut self, sequence: i32) -> Vec<String> {
         let deadline = clock::now() + Duration::from_secs(30);
         let mut messages = Vec::new();
@@ -202,7 +203,9 @@ impl Player {
         self.use_side(at, BlockFace::Up, 1.0).await;
     }
 
-    /// A click on the middle of a face, `height` above the bottom of the block.
+    /// A click on the middle of a face, `height` above the bottom of the block. Returns once
+    /// the use is acknowledged. A screen, a slot or a message that it causes may come later:
+    /// the caller waits for it with [`Player::until`] or [`Player::until_shows`].
     pub async fn use_side(&mut self, at: [i32; 3], face: BlockFace, height: f32) {
         self.sequence += 1;
         self.client
@@ -215,7 +218,8 @@ impl Player {
         self.wait(300).await;
     }
 
-    /// Closes the open container screen.
+    /// Closes the open container screen. The instance sends nothing back for that, so the
+    /// caller waits for what the close must cause before it asserts it.
     pub async fn close(&mut self) {
         let window = self.window();
         self.client.close_window(window).await.unwrap();

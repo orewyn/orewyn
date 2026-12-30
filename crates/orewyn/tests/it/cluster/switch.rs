@@ -9,9 +9,11 @@ use orewyn::tools::testclient::{Joined, Seen, TestClient};
 use super::messages::{WAIT, cluster_of};
 use super::play::join;
 use crate::common;
-use common::lists::{Lists, offline, run};
+use common::answers::heard;
+use common::building::passes;
+use common::lists::{Lists, offline, run, told};
 use common::packages::package_of;
-use common::worlds::{message, seen};
+use common::worlds::{message, nothing_for, seen};
 
 /// The block that only the first game instance has.
 const MARK: (i32, i32, i32) = (2, 70, 2);
@@ -68,18 +70,19 @@ async fn a_player_switches_instances_and_keeps_the_connection() {
     let mut ann = join(proxy.local_addr(), "Ann").await;
     assert!(ann.wait_for_chunks(9, WAIT).await.unwrap(), "no chunks");
     let (x, y, z) = MARK;
-    run(&mut ann, &format!("setblock {x} {y} {z} minecraft:stone")).await;
-    assert!(has_mark(&ann));
+    let set = format!("setblock {x} {y} {z} minecraft:stone");
+    ann.command(&set).await.unwrap();
+    passes(&mut ann, [x, y, z], "stone").await;
 
-    let got = run(&mut ann, "instance game-9").await;
+    let got = told(&mut ann, "instance game-9", "no instance named").await;
     let unknown = message("There is no instance named game-9 to move to.");
     assert!(got.contains(&unknown), "{got:?}");
-    let got = run(&mut ann, "instance game-1").await;
+    let got = told(&mut ann, "instance game-1", "already on").await;
     assert!(
         got.contains(&message("You are already on game-1.")),
         "{got:?}"
     );
-    let got = run(&mut bob, "instance game-2").await;
+    let got = told(&mut bob, "instance game-2", "Unknown or incomplete").await;
     assert!(
         format!("{got:?}").contains("Unknown or incomplete"),
         "{got:?}"
@@ -89,8 +92,8 @@ async fn a_player_switches_instances_and_keeps_the_connection() {
     assert!(!has_mark(&ann), "a block of the old instance is left");
     lists(&mut bob, "Ann", false).await;
     ann.say("from game-2").await.unwrap();
-    assert!(format!("{:?}", seen(&mut ann, 800).await).contains("from game-2"));
-    assert!(!format!("{:?}", seen(&mut bob, 800).await).contains("from game-2"));
+    heard(&mut ann, "from game-2").await;
+    nothing_for(&mut bob, 800, |s| format!("{s:?}").contains("from game-2")).await;
     lists(&mut ann, "Bob", false).await;
 
     // And back, to what the first instance has.
@@ -98,7 +101,7 @@ async fn a_player_switches_instances_and_keeps_the_connection() {
     assert!(has_mark(&ann));
     lists(&mut bob, "Ann", true).await;
     ann.say("back again").await.unwrap();
-    assert!(format!("{:?}", seen(&mut bob, 800).await).contains("back again"));
+    heard(&mut bob, "back again").await;
 
     proxy.shutdown().await;
     for game in games {
@@ -145,18 +148,19 @@ async fn a_plugin_moves_a_player_with_their_cookies_there_and_back() {
     let (games, proxy) = cluster_of(dir.path(), &[&extra, &extra]).await;
     let mut ann = join(proxy.local_addr(), "Ann").await;
     seen(&mut ann, 400).await;
-    let got = run(&mut ann, "brought").await;
+    let got = told(&mut ann, "brought", "brought [").await;
     assert!(got.contains(&message("brought []")), "{got:?}");
 
-    let got = format!("{:?}", run(&mut ann, "hop Game_2").await);
+    let got = told(&mut ann, "hop Game_2", "instance name").await;
+    let got = format!("{got:?}");
     assert!(got.contains("is not an instance name"), "{got}");
-    let got = run(&mut ann, "hop game-9").await;
+    let got = told(&mut ann, "hop game-9", "no instance named").await;
     let unknown = message("There is no instance named game-9 to move to.");
     assert!(got.contains(&unknown), "{got:?}");
 
     for name in ["game-2", "game-1"] {
         switch(&mut ann, &format!("hop {name}")).await;
-        let got = run(&mut ann, "brought").await;
+        let got = told(&mut ann, "brought", "brought [").await;
         let brought = message(&format!("brought [{name}]"));
         assert!(got.contains(&brought), "{got:?}");
     }
@@ -173,8 +177,9 @@ async fn a_standalone_instance_has_no_instance_command() {
     let instance = common::start(&offline(&ops, "")).await;
     let mut ann = join(instance.local_addr(), "Ann").await;
     seen(&mut ann, 400).await;
-    let got = run(&mut ann, "instance game-2").await;
+    let got = told(&mut ann, "instance game-2", "Unknown or incomplete").await;
     let unknown = message("Unknown or incomplete command: instance");
     assert_eq!(got, [unknown]);
+    nothing_for(&mut ann, 800, |_| true).await;
     instance.shutdown().await;
 }

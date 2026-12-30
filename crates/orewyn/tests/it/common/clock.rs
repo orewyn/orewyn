@@ -33,7 +33,7 @@ const LEAST: Duration = Duration::from_millis(100);
 /// has no runtime.
 pub mod blocking {
     pub fn sleep(duration: std::time::Duration) {
-        std::thread::sleep(duration);
+        orewyn::clock::sleep_blocking(duration);
     }
 }
 

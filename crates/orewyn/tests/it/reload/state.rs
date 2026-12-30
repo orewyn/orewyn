@@ -5,9 +5,11 @@
 
 use crate::common;
 use crate::common::clock;
+use orewyn_model::clock::{Clock, SystemClock};
 
 use std::time::Duration;
 
+use common::movement::PATIENCE;
 use common::plugins::{pings, stage};
 use common::reload::{self, Running};
 
@@ -151,8 +153,11 @@ async fn a_restore_that_traps_counts_toward_the_pause_limit() {
     pings_of(&run, 5).await;
     clock::sleep(Duration::from_millis(400)).await;
     run.motd().await; // ping 6 traps; the restore of the save of 5 traps too
-    clock::sleep(Duration::from_millis(200)).await;
-    let off = run.instance.kernel_stats().pauses();
-    assert!(off.iter().any(|(p, _)| p == id), "{off:?}");
+    let stats = run.instance.kernel_stats();
+    let deadline = SystemClock.now() + PATIENCE;
+    while !stats.pauses().iter().any(|(p, _)| p == id) {
+        assert!(SystemClock.now() < deadline, "{:?}", stats.pauses());
+        clock::sleep(Duration::from_millis(20)).await;
+    }
     run.shutdown().await;
 }

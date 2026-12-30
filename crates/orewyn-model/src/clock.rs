@@ -46,6 +46,11 @@ pub async fn sleep_until(deadline: Instant) {
     tokio::time::sleep_until(deadline.into()).await;
 }
 
+/// Blocks the thread for `duration`. For a thread that has no runtime.
+pub fn sleep_blocking(duration: Duration) {
+    std::thread::sleep(duration);
+}
+
 /// A timer of tokio's time whose first tick is after `every`.
 #[must_use]
 pub fn ticks(every: Duration) -> tokio::time::Interval {

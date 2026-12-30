@@ -21,6 +21,11 @@ pub async fn seen_until(client: &mut TestClient, done: impl Fn(&[Seen]) -> bool)
     got
 }
 
+/// What the client sees until something of it says `words`.
+pub async fn heard(client: &mut TestClient, words: &str) -> Vec<Seen> {
+    seen_until(client, |got| format!("{got:?}").contains(words)).await
+}
+
 async fn read_until(client: &mut TestClient, done: impl Fn(&[Seen]) -> bool) -> Vec<Seen> {
     // A wait of `seen`, so that the same things are left out.
     let read = async |c: &mut TestClient, _| Ok(seen(c, 100).await);

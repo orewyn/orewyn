@@ -1,6 +1,5 @@
 # What may read the time or sleep without a clock: `<path, or folder ending in />` and why.
 crates/orewyn-model/src/clock.rs the clock itself
-crates/orewyn/tests/it/common/clock.rs a test holds a thread for real time, as a slow or hung process does
 crates/orewyn/benches/ a benchmark measures real time
 crates/orewyn-sdk/benches/ a benchmark measures real time
 crates/orewyn/examples/storage_bench.rs a benchmark measures real time

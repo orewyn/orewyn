@@ -9,13 +9,11 @@
     reason = "a test file; the child prints how far it is"
 )]
 
-use crate::common::clock;
 use orewyn::model::world_storage::WorldStorage;
 use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::time::Duration;
 
 use orewyn::storage::anvil::{
     AnvilStorage, LinearRegion, RegionFile, RegionFormat, Regions, WorldFolder,
@@ -142,8 +140,21 @@ const fn directions(to_linear: bool) -> (RegionFormat, RegionFormat) {
     }
 }
 
-/// Starts a child that converts and kills it `delay` after it reports its `batches`th batch.
-fn kill_a_converter(job: &str, batches: usize, delay: Duration) {
+/// The size of each file under `root`, to see that it is being written.
+fn sizes(root: &Path) -> Vec<(PathBuf, u64)> {
+    let size = |p: &PathBuf| std::fs::metadata(root.join(p)).map_or(0, |m| m.len());
+    files(root)
+        .into_iter()
+        .map(|p| {
+            let bytes = size(&p);
+            (p, bytes)
+        })
+        .collect()
+}
+
+/// Starts a child that converts into `target`, and kills it once it has reported its
+/// `batches`th batch and `target` has then changed `changes` times, or the child ended.
+fn kill_a_converter(job: &str, target: &Path, batches: usize, changes: usize) {
     let module = module_path!().split_once("::").map_or("", |(_, m)| m);
     let mut child = Command::new(std::env::current_exe().unwrap())
         .args([&format!("{module}::converter"), "--exact", "--nocapture"])
@@ -162,7 +173,13 @@ fn kill_a_converter(job: &str, batches: usize, delay: Duration) {
         );
         seen += usize::from(line.contains("converted "));
     }
-    clock::blocking::sleep(delay);
+    let (mut last, mut seen_changes) = (sizes(target), 0);
+    while seen_changes < changes && child.try_wait().unwrap().is_none() {
+        let now = sizes(target);
+        seen_changes += usize::from(now != last);
+        last = now;
+        std::thread::yield_now();
+    }
     child.kill().unwrap();
     child.wait().unwrap();
 }
@@ -180,10 +197,10 @@ fn a_killed_conversion_resumes_to_the_same_world() {
         assert_eq!(expected.chunks.len(), positions().count());
         let mut partial = 0;
         // Kills early, in the middle and late, each a different way into the next region.
-        for (round, (batches, millis)) in [(1, 0), (2, 7), (3, 23)].into_iter().enumerate() {
+        for (round, (batches, changes)) in [(1, 0), (2, 1), (3, 2)].into_iter().enumerate() {
             let target = dir.path().join(format!("killed-{round}"));
             let job = format!("{to_linear}:{}:{}", source.display(), target.display());
-            kill_a_converter(&job, batches, Duration::from_millis(millis));
+            kill_a_converter(&job, &target, batches, changes);
             let left = open(to, &target).chunks(WORLD).unwrap().len();
             partial += usize::from(left < positions().count());
             run(from, &source, to, &target);

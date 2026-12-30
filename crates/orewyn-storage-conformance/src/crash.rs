@@ -3,8 +3,9 @@
 use std::collections::BTreeMap;
 use std::io::{BufRead as _, BufReader, Write as _};
 use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
+use orewyn_model::clock::{Clock as _, SystemClock, sleep_blocking};
 use orewyn_model::wire::{Decode as _, Nbt, NbtCompound, encode_to_vec};
 use orewyn_shared::world::{BlockEntity, BlockPos, Chunk, ChunkPos};
 
@@ -114,7 +115,7 @@ pub(crate) fn a_killed_save_leaves_whole_chunks(subject: &Subject<'_>) {
         let out = BufReader::new(child.stdout.take().unwrap());
         let started = out.lines().any(|line| line.unwrap().contains(STARTED));
         assert!(started, "the child process ended before its first save");
-        std::thread::sleep(Duration::from_millis(delay));
+        sleep_blocking(Duration::from_millis(delay));
         wait_for_a_write(&folder);
         let ended = child.try_wait().unwrap();
         child.kill().unwrap();
@@ -128,8 +129,8 @@ pub(crate) fn a_killed_save_leaves_whole_chunks(subject: &Subject<'_>) {
 /// whose writes do not show in sizes or times is killed after a second.
 fn wait_for_a_write(folder: &Folder) {
     let before = folder.stamps();
-    let end = Instant::now() + Duration::from_secs(1);
-    while folder.stamps() == before && Instant::now() < end {
+    let end = SystemClock.now() + Duration::from_secs(1);
+    while folder.stamps() == before && SystemClock.now() < end {
         std::hint::spin_loop();
     }
 }

@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use crate::common;
 
+use common::building::passes;
 use common::plugins;
 use common::worlds::join;
 use orewyn::instance::replay::{request, run};
@@ -46,7 +47,8 @@ async fn a_replay_sends_more_than_a_command_queue_holds() {
         for (x, z) in (-1..=1).flat_map(|x| (-1..=1).map(move |z| (x, z))) {
             instance.command(&format!("setblock {} 70 {} {block}", x * 16, z * 16));
         }
-        ann.others_in(Duration::from_millis(100)).await.unwrap();
+        // The last command of the round: the next round is a later tick, not the same change.
+        passes(&mut ann, [16, 70, 16], block).await;
     }
     instance.command("summon creeper 5.5 63 5.5 {ignited:1b}");
     let deadline = clock::now() + Duration::from_mins(2);
