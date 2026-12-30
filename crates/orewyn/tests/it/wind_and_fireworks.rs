@@ -5,7 +5,7 @@ use crate::common::fights::no_fight_for;
 use crate::common::recipes;
 use crate::common::worlds::{fought_until, no_others_for};
 use orewyn::instance::Instance;
-use orewyn::protocol::generated::types::{BlockFace, ContainerInput};
+use orewyn::protocol::generated::types::BlockFace;
 use orewyn::tools::testclient::{Fought, Other, TestClient};
 use serde_json::Value;
 
@@ -18,6 +18,9 @@ use common::building::{
 };
 use common::inventory::wear_elytra;
 use common::worlds::{others_until, seen};
+use craft::craft_starred;
+
+mod craft;
 
 /// Towards positive x, where Bob stands.
 const EAST: f32 = -90.0;
@@ -39,37 +42,6 @@ async fn pair_in(config: &str, held: &str, east: f64) -> (Instance, TestClient, 
         until_holds(&mut ann, HOTBAR, name).await;
     }
     (instance, ann, bob)
-}
-
-/// Crafts three rockets with one star and puts them in `slot` of the inventory window:
-/// gunpowder and dye make the star, then paper, gunpowder and the star make the rockets.
-async fn craft_starred(instance: &Instance, ann: &mut TestClient, slot: i16, from: i16) {
-    for item in ["gunpowder 2", "red_dye 1", "paper 1"] {
-        instance.command(&format!("give Ann {item}"));
-    }
-    until_holds(ann, from + 2, "paper").await;
-    let [powder, dye, paper] = [from, from + 1, from + 2];
-    for (at, button) in [
-        (powder, 0),
-        (1, 1),
-        (powder, 0),
-        (dye, 0),
-        (2, 0),
-        // The star leaves the grid, then goes back in beside what is added.
-        (0, 0),
-        (3, 0),
-        (powder, 0),
-        (1, 0),
-        (paper, 0),
-        (2, 0),
-        (0, 0),
-        (slot, 0),
-    ] {
-        ann.click(0, at, button, ContainerInput::Pickup)
-            .await
-            .unwrap();
-        seen(ann, 100).await;
-    }
 }
 
 /// What vanilla's mannequin lost and was pushed by in the case `name`.
