@@ -77,7 +77,7 @@ Version 0.1.0; implemented by the host.
 
 Version 0.1.0; implemented by the host.
 
-- `kick(player: Handle, reason: String) -> ()`
+- `kick(player: Handle, reason: Vec<u8>) -> ()`
 - `teleport(player: Handle, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> ()`
 - `set-camera(player: Handle, target: String) -> ()`
 - `reset-camera(player: Handle) -> ()`

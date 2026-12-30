@@ -3,13 +3,6 @@
 # item here that no longer breaks its rule. Remove items, never add one.
 
 [[pending]]
-rule = "text"
-issue = 3217
-items = [
-    "Ctx::kick",
-]
-
-[[pending]]
 rule = "verb"
 issue = 2073
 items = [

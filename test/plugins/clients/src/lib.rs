@@ -96,6 +96,21 @@ impl Kicker {
     }
 }
 
+/// Kicks every player who joins, with a styled reason.
+#[orewyn::plugin(id = "test:styled-kicker")]
+struct StyledKicker;
+
+#[orewyn::handlers(id = "test:styled-kicker")]
+impl StyledKicker {
+    #[orewyn::on_world("orewyn:world/player-entered")]
+    fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+        if joined(event) {
+            let reason = text!("Flying").color("red").bold();
+            let _ = ctx.kick(event.player, reason.then(" is not enabled".into()));
+        }
+    }
+}
+
 /// Moves every player who joins back to a fixed point, and 20 ticks later
 /// says where the player is.
 #[orewyn::plugin(id = "test:setback")]
@@ -476,6 +491,7 @@ impl YamlSettings {
 orewyn::export!(
     Hiding,
     Kicker,
+    StyledKicker,
     Setback,
     Creative,
     Info,

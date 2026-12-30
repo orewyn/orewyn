@@ -97,17 +97,29 @@ mod calls {
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::PlayerHandle;
+    use crate::text::Text;
     use crate::world::host::clients::{manage, read};
     use crate::{Rotation, Vec3};
 
     impl Ctx {
-        /// Ends a player's connection. The client shows `reason`.
+        /// Ends a player's connection. The client shows `reason`, a plain string or
+        /// a styled [`Text`].
+        ///
+        /// ```
+        /// use orewyn::prelude::*;
+        ///
+        /// fn remove(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+        ///     ctx.kick(player, text!("Flying is not allowed").color("red").bold())
+        /// }
+        /// # let _ = remove;
+        /// ```
         ///
         /// # Errors
         ///
-        /// When the handle is stale or the permission is missing.
-        pub fn kick(&mut self, player: PlayerHandle, reason: &str) -> Result<(), Error> {
-            Ok(manage::kick(player.to_wit(), reason)?)
+        /// When the handle is stale, the permission is missing or a part of the
+        /// text is one that the client cannot read.
+        pub fn kick(&mut self, player: PlayerHandle, reason: impl Into<Text>) -> Result<(), Error> {
+            Ok(manage::kick(player.to_wit(), &reason.into().to_wire())?)
         }
 
         /// Moves a player within its world: a setback. The host drops the client's moves until the client
