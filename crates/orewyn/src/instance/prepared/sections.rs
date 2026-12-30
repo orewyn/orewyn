@@ -4,6 +4,8 @@ use std::marker::PhantomData;
 
 use orewyn_shared::world::BlockRegistry;
 
+use crate::vanilla::progress::catalogue::Files;
+
 /// A section that holds a `T`.
 pub(crate) struct Section<T> {
     pub(super) name: &'static str,
@@ -28,4 +30,6 @@ macro_rules! sections {
 sections! {
     /// The block states of `reports/blocks.json`.
     BLOCKS: BlockRegistry = "blocks";
+    /// The files under `advancement/`, as compact JSON text.
+    ADVANCEMENTS: Files = "advancements";
 }
