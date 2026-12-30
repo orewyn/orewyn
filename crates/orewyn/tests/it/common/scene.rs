@@ -45,6 +45,11 @@ pub fn block(instance: &Instance, [x, y, z]: [i32; 3], state: &str) {
     instance.command(&format!("scene block {x} {y} {z} {state}"));
 }
 
+/// Puts one of an item into a slot of the container at a position.
+pub fn put(instance: &Instance, [x, y, z]: [i32; 3], slot: u8, item: &str) {
+    instance.command(&format!("scene put {x} {y} {z} {slot} {item}"));
+}
+
 /// Gives a player `count` of an item.
 pub fn give(instance: &Instance, player: &str, item: &str, count: u8) {
     instance.command(&format!("scene give {player} {count} {item}"));

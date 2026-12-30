@@ -8,7 +8,8 @@ use crate::common;
 use common::building::{joined, providers, state_of, world};
 use common::inventory::{Player, some};
 use common::packages::read;
-use common::plugins::{Dir, config, package_of};
+use common::plugins::{Dir, config, packages_of};
+use common::scene;
 
 /// What the package of the movers imports.
 const PERMS: [&str; 7] = [
@@ -29,9 +30,10 @@ fn movers() -> String {
     )
 }
 
-/// The inventory plugin, whose `stock` writes a pumpkin pie into the composter, and the movers.
+/// The inventory plugin, whose `stock` writes a pumpkin pie into the composter, the movers and
+/// the scene plugin.
 fn plugins() -> Dir {
-    let dir = package_of("orewyn_test_inventory")
+    let dir = packages_of(&["orewyn_test_inventory", "orewyn_test_scene"])
         .toggle("test:kit", true)
         .toggle("test:editor", false)
         .approve("test:movers", &PERMS);
@@ -50,12 +52,11 @@ async fn the_claimant_says_what_goes_into_a_composter() {
         .await
         .expect("instance starts");
     let mut ann = Player::new(joined(&instance, "Ann").await);
-    instance.command("setblock 2 63 -2 composter");
+    scene::block(&instance, [2, 63, -2], "minecraft:composter");
+    scene::block(&instance, [2, 64, -2], "minecraft:hopper");
     // The core would compost the seeds and not the cobblestone.
-    instance.command(
-        "setblock 2 64 -2 hopper{Items:[{Slot:0b,id:\"minecraft:wheat_seeds\",count:1},\
-         {Slot:1b,id:\"minecraft:cobblestone\",count:1}]}",
-    );
+    scene::put(&instance, [2, 64, -2], 0, "wheat_seeds");
+    scene::put(&instance, [2, 64, -2], 1, "cobblestone");
     let shows = |p: &Player, state: &str| p.client.block_at(2, 63, -2) == state_of(state);
     ann.until(|p| shows(p, "composter[level=2]")).await;
     ann.use_on([2, 64, -2]).await;
