@@ -18,19 +18,6 @@ struct Scene;
 
 #[orewyn::handlers]
 impl Scene {
-    #[orewyn::command("scene block <in:world> <at:block_pos> <state:text>")]
-    fn block(
-        &mut self,
-        ctx: &mut Ctx,
-        _: &Command,
-        world: &str,
-        at: BlockPos,
-        state: &str,
-    ) -> Result<(), Error> {
-        let world = ctx.world(world)?;
-        blocks::set(ctx, world, at, at, state)
-    }
-
     /// Two sets in one command, the first of `states` at `first`, then the second.
     #[orewyn::command("scene blocks <in:world> <first:block_pos> <second:block_pos> <states:text>")]
     fn blocks(
@@ -75,6 +62,20 @@ impl Scene {
     ) -> Result<(), Error> {
         let world = ctx.world(world)?;
         entities::item(ctx, world, at, &items::parse(ctx, item)?)
+    }
+
+    #[orewyn::command("scene put <in:world> <at:block_pos> <slot:int(0..53)> <item:text>")]
+    fn put(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        world: &str,
+        at: BlockPos,
+        slot: i32,
+        item: &str,
+    ) -> Result<(), Error> {
+        let world = ctx.world(world)?;
+        blocks::put(ctx, world, at, slot, items::parse(ctx, item)?)
     }
 
     #[orewyn::command("scene give <who:players> <count:int(1..99)> <item:text>")]

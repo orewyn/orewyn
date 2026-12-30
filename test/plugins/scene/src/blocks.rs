@@ -114,3 +114,15 @@ fn of_kind(
     }
     Ok(out)
 }
+
+/// One item into a slot of the container at `at`.
+pub(crate) fn put(
+    ctx: &mut Ctx,
+    world: WorldHandle,
+    at: BlockPos,
+    slot: i32,
+    item: Item,
+) -> Result<(), Error> {
+    let slot = u8::try_from(slot).map_err(|error| Error::new(format!("slot {slot}: {error}")))?;
+    ctx.set_container(world, at, &[(slot, Some(item))])
+}

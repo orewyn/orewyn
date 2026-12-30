@@ -18,8 +18,10 @@ use crate::world::exports::orewyn::block::behaviour::{Footstep as WitStep, ItemC
 use crate::world::host::types::handles::{PlayerHandle as WitPlayer, WorldHandle as WitWorld};
 use crate::{BlockPos, Ctx};
 
+mod compost;
 mod held;
 mod strike;
+pub use compost::compost;
 pub use held::{held_ends, held_steps, hold_use};
 pub use strike::projectile_hit;
 

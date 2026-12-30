@@ -94,6 +94,9 @@ fn claimed(
         Ask::Dispense { at, facing, item } => plugin
             .block_dispense(level, seed, at, facing, &item)
             .map(Done::Dispense),
+        Ask::Compost { at, item } => plugin
+            .block_compost(level, seed, at, &item)
+            .map(Done::Taken),
         Ask::Hold(used) => plugin.hold_use(level, seed, &used).map(Done::Hold),
         Ask::Held(uses) => plugin.held_steps(level, seed, &uses).map(Done::Wear),
         Ask::HeldEnds(uses) => plugin.held_ends(level, seed, &uses).map(|()| Done::Hook),

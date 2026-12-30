@@ -88,7 +88,7 @@ fn words([x, y, z]: [i32; 3]) -> String {
 /// Sets a block, such as `chest[facing=east]{Items:[]}`: as `/setblock` writes it. As there,
 /// the chunk must be loaded.
 pub fn block(stage: &impl Stage, position: [i32; 3], text: &str) {
-    stage.arrange("block", &format!("{} {text}", words(position)));
+    fill(stage, position, position, text);
 }
 
 /// Sets two blocks in one command, the first before the second, as [`block`] writes them
@@ -105,6 +105,11 @@ pub fn fill(stage: &impl Stage, first: [i32; 3], opposite: [i32; 3], text: &str)
         "fill",
         &format!("{} {} {text}", words(first), words(opposite)),
     );
+}
+
+/// Puts one of an item into a slot of the container at a position.
+pub fn put(stage: &impl Stage, position: [i32; 3], slot: u8, name: &str) {
+    stage.arrange("put", &format!("{} {slot} {name}", words(position)));
 }
 
 /// Lays one item on a block, which no player picks up.

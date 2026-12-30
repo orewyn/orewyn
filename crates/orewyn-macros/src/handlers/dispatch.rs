@@ -45,6 +45,7 @@ fn reaction_event(ty: &Type) -> Type {
 pub(super) struct Traits {
     pub(super) handlers: Out,
     pub(super) blocks: Out,
+    pub(super) composts: Out,
     pub(super) stations: Out,
     pub(super) strikes: Out,
     pub(super) state: Out,
@@ -138,6 +139,7 @@ fn plain(role: &str, name: &syn::Ident, traits: &mut Traits) {
     let Traits {
         handlers,
         blocks,
+        composts,
         stations,
         strikes,
         state,
@@ -160,6 +162,7 @@ fn plain(role: &str, name: &syn::Ident, traits: &mut Traits) {
         "block_event" => blocks.push(quote! { fn block_event(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, id: u8, param: u8) { let out = self.#name(ctx, level, at, id, param); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
         "moving_tick" => blocks.push(quote! { fn moving_tick(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos) { let out = self.#name(ctx, level, at); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
         "use_block" => blocks.push(quote! { fn use_block(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, used: ::orewyn::blocks::BlockUse, item: &str) -> ::core::option::Option<::orewyn::blocks::ItemCost> { self.#name(ctx, level, at, used, item) } }),
+        "composted" => composts.push(quote! { fn composted(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, item: &str) -> bool { self.#name(ctx, level, at, item) } }),
         "dispensed" => blocks.push(quote! { fn dispensed(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, facing: u8, item: &str) -> ::core::option::Option<::orewyn::blocks::ItemCost> { self.#name(ctx, level, at, facing, item) } }),
         "hold_use" => blocks.push(quote! { fn hold_use(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, used: ::orewyn::blocks::BlockUse, item: &str) -> u32 { self.#name(ctx, level, at, used, item) } }),
         "held_use" => blocks.push(quote! { fn held_use(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, held: ::orewyn::blocks::HeldUse, item: &str) -> u32 { self.#name(ctx, level, at, held, item) } }),

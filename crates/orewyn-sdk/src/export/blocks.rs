@@ -114,6 +114,14 @@ macro_rules! __export_blocks {
             > {
                 $crate::rt::blocks::dispense(target, seed, at, facing, &item)
             }
+            fn compost(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                at: u64,
+                item: $crate::__private::String,
+            ) -> Result<bool, $crate::__private::String> {
+                $crate::rt::blocks::compost(target, seed, at, &item)
+            }
             fn hold_use(
                 target: $crate::world::host::types::handles::WorldHandle,
                 seed: u64,
