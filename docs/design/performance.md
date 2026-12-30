@@ -92,6 +92,15 @@ The kernel asks who answers for a block state, and what the state is, at least 1
 | The provider of a state | 5.5 ns | 2.3 ns |
 | Its traits | 10.1 ns | 2.2 ns |
 
+[`block_edit`](#block-writes), median of 5 runs of each build, the two taking turns, on 4 shared cores. It takes the place of `world:block-edit`:
+
+| For each changed block | Before | After |
+|---|---|---|
+| Time | 2.39 µs | 2.35 µs |
+| Allocations and bytes | 1.24, 524 | 1.24, 524 |
+
+The runs of one build differ by up to 0.25 µs, so this shows no clear gain: the lookups are a small part of a block write.
+
 [Gauge](https://github.com/orewyn/gauge)'s `block_churn` behaviour, as above but measured on 4 cores on another day, so compare the columns and not the two tables: 200 players, each placing or breaking a block every 250 ms, 60 s measured, median of 3 runs.
 
 | | Before | After |
@@ -489,7 +498,7 @@ Since [ADR-0551](../adr/ADR-0551-entities-indexed-by-role.md) the steps of the t
 
 - A heightmap changes in place, and a column is scanned only when the changed block was its top for that map.
 - The vanilla provider finds the growth rules of a block once, when it reads its data, and not by class name on every update.
-- Most of the time that is left is the reads of the blocks around a change through the chunk map ([issue 383](https://github.com/orewyn/orewyn/issues/383)) and the search for their provider by name ([issue 380](https://github.com/orewyn/orewyn/issues/380)).
+- Most of the time that is left is the reads of the blocks around a change through the chunk map ([issue 383](https://github.com/orewyn/orewyn/issues/383)). Their provider is [found by the state number](#finding-who-answers-for-a-block).
 
 ### Entities that plugins read
 
