@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use crate::kernel::entities::saving::is_mob;
+use crate::kernel::entities::Role;
 use crate::kernel::routes::Routes;
 use crate::kernel::stats::Gauges;
 use crate::kernel::tick::State;
@@ -13,7 +13,8 @@ fn count(n: usize) -> u64 {
 
 impl State {
     /// The sizes of the instance, for the metrics.
-    pub(crate) fn publish_gauges(&self) {
+    pub(crate) fn publish_gauges(&mut self) {
+        let mobs = count(self.entities.all.count(Role::Mob));
         self.stats.set_gauges(Gauges {
             players: count(self.players.len()),
             chunks: count(
@@ -23,13 +24,7 @@ impl State {
                     .sum(),
             ),
             entities: count(self.store.entities().len()),
-            mobs: count(
-                self.entities
-                    .all
-                    .values()
-                    .filter(|e| e.kind.info().is_some_and(|k| is_mob(k.name)))
-                    .count(),
-            ),
+            mobs,
         });
     }
 

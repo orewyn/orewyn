@@ -6,5 +6,6 @@ mod fire;
 mod game_rules;
 mod growth;
 mod placement;
+mod shared_states;
 mod table;
 mod world;

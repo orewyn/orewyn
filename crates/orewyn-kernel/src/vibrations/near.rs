@@ -6,6 +6,7 @@ use orewyn_shared::world::vibrations::{Ear, MAX_LISTEN_RANGE};
 use super::ears::Key;
 use super::line::block_of;
 use crate::kernel::entities::living_size;
+use crate::kernel::grid::Columns;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::EntityKey;
@@ -13,6 +14,10 @@ use crate::model::particles::VibrationTarget;
 
 /// Up to this many listening mobs of a world are each looked up.
 const FEW_MOBS: usize = 64;
+
+/// The columns of 16 blocks around a vibration that hold every mob that may hear it: the
+/// range, and more for the eyes above the feet.
+const LISTEN_CHUNKS: u8 = (MAX_LISTEN_RANGE + 8).div_ceil(16);
 
 /// A listener that a vibration may reach.
 pub(super) struct Near {
@@ -73,7 +78,7 @@ impl State {
     }
 
     /// The listeners in mobs near `source`. A few listening mobs are looked up one by
-    /// one; of many, only those that the grid of tracking has near.
+    /// one; of many, only those that stand in the columns near.
     fn mobs_near(&self, world: &str, source: [f64; 3], near: &mut Vec<Near>) {
         let Some(room) = self.vibrations.ears.rooms.get(world) else {
             return;
@@ -91,17 +96,8 @@ impl State {
             }
             return;
         }
-        let Some(grid) = self.tracking.grids.of(world) else {
-            return;
-        };
-        // More for the eyes above the feet and the move since the last tracking.
-        let reach = f64::from(MAX_LISTEN_RANGE) + 8.0;
-        let mut ids = Vec::new();
-        grid.within_box(
-            source.map(|v| v - reach),
-            source.map(|v| v + reach),
-            &mut ids,
-        );
+        let columns = Columns::around(std::iter::once((source, LISTEN_CHUNKS)));
+        let ids = self.entities.all.peek_columns(world, &columns);
         for id in ids {
             self.mob_near(world, id, source, near);
         }

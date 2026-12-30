@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::deliver::Outbox;
+use super::outbox::Outbox;
 use super::scene::Scene;
 use crate::kernel::entity_tracking::{Report, Tracker};
 use crate::kernel::store::EntityId;

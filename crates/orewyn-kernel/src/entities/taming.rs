@@ -59,7 +59,7 @@ impl Entity {
 
 impl Entity {
     /// A hurt animal is out of love, and a tamed one no longer sits, whoever runs its mind.
-    pub(super) fn disturbed(&mut self) {
+    pub(crate) fn disturbed(&mut self) {
         self.life.love = 0;
         self.stand_up();
     }

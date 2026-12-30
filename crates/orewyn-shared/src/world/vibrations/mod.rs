@@ -69,6 +69,8 @@ pub enum Vibration {
     ProjectileShoot,
     /// A projectile hit something.
     ProjectileLand,
+    /// A player glides with an elytra.
+    ElytraGlide,
     /// A chest, a barrel, a shulker box or an ender chest was opened.
     ContainerOpen,
     /// A block was broken.
@@ -79,11 +81,12 @@ pub enum Vibration {
 
 impl Vibration {
     /// Every kind, in the order of the frequencies.
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Step,
         Self::HitGround,
         Self::ProjectileLand,
         Self::ProjectileShoot,
+        Self::ElytraGlide,
         Self::ContainerOpen,
         Self::BlockDestroy,
         Self::BlockPlace,
@@ -96,6 +99,7 @@ impl Vibration {
             Self::Step => 1,
             Self::HitGround | Self::ProjectileLand => 2,
             Self::ProjectileShoot => 3,
+            Self::ElytraGlide => 4,
             Self::ContainerOpen => 10,
             Self::BlockDestroy => 12,
             Self::BlockPlace => 13,

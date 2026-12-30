@@ -18,7 +18,7 @@ mod roster;
 
 use roster::{Known, Row};
 
-use super::deliver::Outbox;
+use super::outbox::Outbox;
 use super::scene::Player;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;

@@ -2,7 +2,7 @@
 //! plugin asked for them ([ADR-2856](../../../../docs/adr/ADR-2856-plugins-swing-any-living-entity.md)).
 
 use super::body::Bodies;
-use super::deliver::Outbox;
+use super::outbox::Outbox;
 use super::scene::Scene;
 use super::source::Source;
 use crate::kernel::entity_tracking::Tracker;
