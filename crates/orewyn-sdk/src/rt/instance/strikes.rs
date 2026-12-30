@@ -16,4 +16,11 @@ forwarded! {
         at: crate::BlockPos,
         strike: &crate::blocks::Strike,
     ) -> crate::blocks::StrikeOutcome;
+    /// See [`StrikeHandlers::lightning_struck`].
+    #[cfg(orewyn_blocks)]
+    fn lightning_struck(
+        ctx: &mut Ctx,
+        level: &mut crate::blocks::Level<'_>,
+        at: crate::BlockPos,
+    ) -> bool;
 }

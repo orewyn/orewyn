@@ -4,6 +4,7 @@
 
 mod growth;
 mod held;
+mod lightning;
 mod projectiles;
 
 use orewyn::instance::Instance;
