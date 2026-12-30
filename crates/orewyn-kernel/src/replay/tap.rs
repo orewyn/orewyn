@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 
+use crate::model::operations::Operations;
 use crate::model::{Input, StableHasher};
 
 use crate::kernel::replay::{ChunkJobs, Recorder, TickRecord};
@@ -15,6 +16,9 @@ pub(crate) struct Tap {
     lines: Vec<String>,
     jobs: BTreeMap<String, ChunkJobs>,
     tick_micros: u32,
+    /// What plugins read of backups, pregeneration and the profiler, and whether it
+    /// changed in this tick.
+    operations: (Operations, bool),
     full: bool,
     recorder: Option<Recorder>,
     /// The record of the last closed tick.
@@ -22,13 +26,14 @@ pub(crate) struct Tap {
 }
 
 impl Tap {
-    pub(crate) const fn new(full: bool, recorder: Option<Recorder>) -> Self {
+    pub(crate) fn new(full: bool, recorder: Option<Recorder>) -> Self {
         Self {
             inputs: Vec::new(),
             reloads: Vec::new(),
             lines: Vec::new(),
             jobs: BTreeMap::new(),
             tick_micros: 0,
+            operations: (Operations::default(), false),
             full,
             recorder,
             last: None,
@@ -48,6 +53,7 @@ impl Tap {
             jobs: std::mem::take(&mut self.jobs),
             full_queues,
             tick_micros: self.tick_micros,
+            operations: std::mem::take(&mut self.operations.1).then(|| self.operations.0.clone()),
             digest: h.finish(),
             outputs: self.full.then_some(lines),
         };
@@ -100,6 +106,15 @@ impl State {
     pub(crate) fn note_tick_time(&mut self, micros: u32) {
         if let Some(t) = &mut self.tap {
             t.tick_micros = micros;
+        }
+    }
+
+    /// Notes what plugins read of the instance's operations, when it changed.
+    pub(crate) fn note_operations(&mut self, operations: &Operations) {
+        if let Some(t) = &mut self.tap
+            && t.operations.0 != *operations
+        {
+            t.operations = (operations.clone(), true);
         }
     }
 

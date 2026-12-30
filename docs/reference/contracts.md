@@ -348,6 +348,13 @@ Version 0.1.0; implemented by the host.
 
 - `render(target: Handle, view: Vec<u8>) -> u64`
 
+## `host:instance/backups`
+
+Version 0.1.0; implemented by the host.
+
+- `start() -> ()`
+- `status() -> state`
+
 ## `host:instance/manage`
 
 Version 0.1.0; implemented by the host.
@@ -356,6 +363,27 @@ Version 0.1.0; implemented by the host.
 - `set-frozen(frozen: bool) -> ()`
 - `step(ticks: u32) -> ()`
 - `sprint(ticks: u32) -> ()`
+
+## `host:instance/pregeneration`
+
+Version 0.1.0; implemented by the host.
+
+- `start-around-spawn(world: String, radius: u32) -> ()`
+- `start-around(world: String, x: f64, z: f64, radius: u32) -> ()`
+- `start-border(world: String) -> ()`
+- `pause(world: String) -> ()`
+- `resume(world: String) -> ()`
+- `cancel(world: String) -> ()`
+- `runs() -> Vec<run>`
+
+## `host:instance/profiler`
+
+Version 0.1.0; implemented by the host.
+
+- `start() -> ()`
+- `stop() -> ()`
+- `running() -> bool`
+- `report() -> Option<summary>`
 
 ## `host:instance/read`
 

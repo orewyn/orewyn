@@ -238,7 +238,7 @@ pub use step_times::StepTimes;
 pub use store::{ComponentArray, ComponentView, EntityId, Store, StoreError};
 pub use tick::pool::{Pool, spawn_thread};
 pub use tick::{JOIN, LOGIN, PING};
-pub use ticking::{TickChange, TickSettings};
+pub use ticking::{InstanceOp, StartArea, TickChange, TickSettings};
 pub use worlds::{
     BoxMove, Catalog, ClientOp, ClientRow, DataOwner, DialogIds, Edited, EntityChange, EntityKey,
     EntityView, ExportRequest, FakeChange, FolderWrite, MAX_STORED_CHUNKS, NewWorld, NpcChange,

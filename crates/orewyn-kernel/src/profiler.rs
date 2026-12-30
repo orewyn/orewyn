@@ -2,11 +2,13 @@
 //! While it is off, a plugin call costs one check more.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 use std::time::Duration;
 
 use orewyn_contracts::PluginId;
 
 use crate::kernel::slot::PluginSlot;
+use crate::model::operations::{Profile, ProfileRow};
 
 /// What one plugin's calls cost in a run.
 #[derive(Debug, Default, Clone, Copy)]
@@ -26,6 +28,8 @@ pub(crate) struct Diagnostics {
     pub recent_traps: BTreeMap<PluginId, std::collections::VecDeque<u64>>,
     /// The run of `profiler`, if one is on.
     pub profiler: Option<Profiler>,
+    /// The report of the last run that ended.
+    pub profile: Option<Arc<Profile>>,
 }
 
 /// A run of the profiler.
@@ -65,38 +69,31 @@ impl Profiler {
         now.saturating_sub(self.started)
     }
 
-    /// A heading and one line for each plugin, the one that took the most time first.
-    /// Memory is what the plugin's copies hold now; traps are those of this run.
-    pub(crate) fn report(mut self, slots: &mut [PluginSlot]) -> Vec<String> {
+    /// One row for each plugin, the one that took the most time first. Memory is what the
+    /// plugin's copies hold now; traps are those of this run.
+    pub(crate) fn report(mut self, tick: u64, slots: &mut [PluginSlot]) -> Profile {
         let mut memory: BTreeMap<PluginId, u64> = BTreeMap::new();
         for slot in slots {
             let bytes = memory.entry(slot.id().clone()).or_default();
             *bytes = bytes.saturating_add(slot.memory_bytes());
             self.costs.entry(slot.id().clone()).or_default();
         }
-        let mut rows: Vec<(PluginId, Cost)> = self.costs.into_iter().collect();
+        let ticks = self.ticks(tick);
+        let mut costs: Vec<(PluginId, Cost)> = self.costs.into_iter().collect();
         // Stable, so plugins of equal time stay in the order of their IDs.
-        rows.sort_by_key(|(_, cost)| std::cmp::Reverse(cost.total));
-        let width = rows.iter().map(|(id, _)| id.as_str().len()).max();
-        let width = width.unwrap_or(0).max("plugin".len());
-        let head = format!(
-            "{:width$} {:>10} {:>8} {:>8} {:>7} {:>10} {:>5}",
-            "plugin", "time ms", "avg ms", "max ms", "calls", "memory KiB", "traps"
-        );
-        let ms = |d: Duration| d.as_secs_f64() * 1000.0;
-        let lines = rows.into_iter().map(|(id, cost)| {
-            let average =
-                ms(cost.total) / u32::try_from(cost.calls.max(1)).map_or(f64::MAX, f64::from);
-            format!(
-                "{:width$} {:>10.3} {average:>8.3} {:>8.3} {:>7} {:>10} {:>5}",
-                id.as_str(),
-                ms(cost.total),
-                ms(cost.longest),
-                cost.calls,
-                memory.get(&id).copied().unwrap_or(0) / 1024,
-                cost.traps,
-            )
+        costs.sort_by_key(|(_, cost)| std::cmp::Reverse(cost.total));
+        let micros = |d: Duration| u64::try_from(d.as_micros()).unwrap_or(u64::MAX);
+        let rows = costs.into_iter().map(|(id, cost)| ProfileRow {
+            memory_bytes: memory.get(&id).copied().unwrap_or(0),
+            plugin: id.to_string(),
+            total_micros: micros(cost.total),
+            longest_micros: micros(cost.longest),
+            calls: cost.calls,
+            traps: cost.traps,
         });
-        std::iter::once(head).chain(lines).collect()
+        Profile {
+            ticks,
+            rows: rows.collect(),
+        }
     }
 }

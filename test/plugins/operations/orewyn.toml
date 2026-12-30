@@ -1,0 +1,8 @@
+# Backs up, pregenerates and profiles, as the commands of an admin plugin would.
+[[plugin]]
+id = "test:operations"
+version = "1.0.0"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:instance/backups", "host:instance/pregeneration", "host:instance/profiler", "host:display/write"]

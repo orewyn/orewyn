@@ -75,6 +75,7 @@ mod nearest_search;
 mod npc_acts;
 mod npc_forms;
 mod npcs;
+mod operations;
 mod particles;
 mod placed;
 mod player_acts;
