@@ -18,8 +18,10 @@ use crate::world::exports::orewyn::block::behaviour::{Footstep as WitStep, ItemC
 use crate::world::host::types::handles::{PlayerHandle as WitPlayer, WorldHandle as WitWorld};
 use crate::{BlockPos, Ctx};
 
+mod compost;
 mod held;
 mod strike;
+pub use compost::compost;
 pub use held::{held_ends, held_steps, hold_use};
 pub use strike::projectile_hit;
 
@@ -198,17 +200,6 @@ pub fn use_block(
     with_level(world, seed, |inst, ctx, level| {
         inst.use_block(ctx, level, pos(at), used, item)
             .map(wit_cost)
-    })
-}
-
-/// `compost` of the behaviour export.
-///
-/// # Errors
-///
-/// When the plugin has not been initialised.
-pub fn compost(world: WitWorld, seed: u64, at: u64, item: &str) -> Result<bool, String> {
-    with_level(world, seed, |inst, ctx, level| {
-        inst.composted(ctx, level, pos(at), item)
     })
 }
 
