@@ -117,9 +117,7 @@ impl BlockLevel for Editor<'_> {
     }
 
     fn schedule_tick(&mut self, pos: Pos, block: u32, delay: u32, priority: TickPriority) {
-        if let Some(name) = self.chunks.block_name_at_index(block) {
-            self.chunks.schedule_tick_of(pos, name, delay, priority);
-        }
+        self.chunks.schedule_tick_of(pos, block, delay, priority);
     }
 
     fn will_tick(&self, pos: Pos) -> bool {
@@ -127,8 +125,7 @@ impl BlockLevel for Editor<'_> {
     }
 
     fn has_tick(&self, pos: Pos, block: u32) -> bool {
-        let name = self.chunks.block_name_at_index(block);
-        name.is_some_and(|name| self.chunks.has_tick_of(pos, &name))
+        self.chunks.has_tick_of(pos, block)
     }
 
     fn game_time(&self) -> u64 {

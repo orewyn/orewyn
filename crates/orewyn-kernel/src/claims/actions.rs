@@ -29,11 +29,10 @@ impl Level {
         self.check(world)?;
         let state = self.state_at(at)?;
         let block = self.chunks.block_of(state);
-        let name = self.chunks.block_name_at_index(block).ok_or("no block")?;
         let priority = TickPriority::from_value(priority);
-        self.chunks
-            .schedule_tick_of(packed::block_at(at).into(), name, delay, priority);
-        Ok(())
+        let pos = packed::block_at(at).into();
+        let found = self.chunks.schedule_tick_of(pos, block, delay, priority);
+        found.then_some(()).ok_or_else(|| "no block".to_owned())
     }
 
     /// Raises a block event of the block at `at`, which runs with the other block events.
