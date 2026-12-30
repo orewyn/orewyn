@@ -12,6 +12,7 @@ use proc_macro2::TokenStream;
 use super::git_text as git;
 use super::sources::Source;
 
+mod commands;
 mod count;
 #[cfg(test)]
 mod tests;
@@ -19,14 +20,18 @@ mod tests;
 /// The file with the pins, at the root.
 const FILE: &str = "ratchets.toml";
 
+/// The ratchet of built-in commands, which counts in tests alone.
+const BUILTIN: &str = "builtin-commands";
+
 /// How a ratchet counts the tokens of one file.
 type Count = fn(TokenStream) -> usize;
 
 /// Each ratchet: its table in [`FILE`] and how it counts one file.
-const RATCHETS: [(&str, Count); 3] = [
+const RATCHETS: [(&str, Count); 4] = [
     ("unsafe", count::unsafe_code),
     ("allow", count::allows),
     ("dropped-errors", count::dropped_errors),
+    (BUILTIN, commands::uses),
 ];
 
 /// A number for each folder.
@@ -111,6 +116,9 @@ fn counts<'a>(sources: impl IntoIterator<Item = &'a Source>) -> Result<Ratchets>
             .parse()
             .map_err(|error| anyhow::anyhow!("parsing {}: {error}", source.path))?;
         for (name, count) in RATCHETS {
+            if name == BUILTIN && !commands::arranges_tests(&source.path) {
+                continue;
+            }
             let n = count(tokens.clone());
             if n > 0 {
                 let folders = found.entry(name.to_owned()).or_default();

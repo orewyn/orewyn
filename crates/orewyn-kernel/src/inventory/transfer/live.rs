@@ -114,7 +114,7 @@ impl Store for Running<'_> {
         self.state.shear_mobs(self.world, pos)
     }
 
-    fn brush(&mut self, pos: Pos) -> bool {
+    fn brush(&mut self, pos: Pos) -> Option<u32> {
         self.state.brush_mobs(self.world, pos)
     }
 

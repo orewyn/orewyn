@@ -19,10 +19,12 @@ const LOOKS: u32 = 10;
 pub(super) fn strike(w: &World<'_>, pos: Pos, what: Lightning, r: &mut TickRandom) -> Reaction {
     match what {
         Lightning::Fire(extra) => flames(w, pos, extra, r),
-        Lightning::Struck => {
+        Lightning::Struck | Lightning::Taken => {
             let mut reaction = Reaction::default();
             sparks(w, pos, &mut reaction);
-            clean(w, pos, r, &mut reaction);
+            if what == Lightning::Struck {
+                clean(w, pos, r, &mut reaction);
+            }
             reaction
         }
     }
