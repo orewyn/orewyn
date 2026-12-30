@@ -694,7 +694,7 @@ Summed like this, the events give what is loaded: the first events after a plugi
 
 `updates` has each block that changes, with its state and the state it gets, so a door, a tall plant or a bed is one event. `drops` has the loot of those blocks, one `BlockDrop` for each item; it is empty in creative mode and with a tool that harvests nothing. `add_drop` of exactly an entry that is there changes nothing: remove it first, or add another count. `experience` is what the block gives, as in vanilla: 0 for most blocks, in creative mode and with silk touch. `set_experience` changes it. The points drop as orbs at the block.
 
-Buckets and lighting have [their own events](#buckets-and-lighting); carts and other uses of an item raise neither, so cancel `use-on-block` for those. Blocks that break because they lost their support, and what a container held, are not in `drops`.
+Buckets and lighting have [their own events](#buckets-and-lighting); carts and other uses of an item raise neither, so cancel [`use-item-on-block`](#an-item-used-on-a-block) for those. Blocks that break because they lost their support, and what a container held, are not in `drops`.
 
 ```rust
 use orewyn::prelude::*;
@@ -772,6 +772,30 @@ fn no_lava(ev: &PlayerUseBucket) -> Decisions<PlayerUseBucket> {
 ```
 
 The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/use-bucket"]`. While a plugin watches one of these events, what it decides happens one tick later than in vanilla.
+
+### An item used on a block
+
+| Event | Type | Fields | Decisions |
+|---|---|---|---|
+| `orewyn:player/use-item-on-block` | `PlayerUseItemOnBlock` | `player`, `block`, `face`, `cursor`, `item`, `block_id` | `cancel`, `cost` |
+
+It comes after the block's own use: a lever, a door or a chest is used first, and you hear of the click only when the block took nothing or the player sneaks. Use it to decide what an item does to a block. It is raised for the main hand only.
+
+- `cancel` stops what the core does with the item, such as placing it.
+- `take(cost)` takes the use. The core does nothing with the item, takes the `orewyn::blocks::ItemCost` from it, counts it as used and raises the `item_used_on_block` advancement trigger. Creative mode pays nothing, and Unbreaking and `orewyn:player/damage-item` apply. You change the blocks yourself.
+
+```rust
+#[orewyn::on("orewyn:player/use-item-on-block")]
+fn wax(&mut self, _ctx: &mut Ctx, e: &PlayerUseItemOnBlock) -> Decisions<PlayerUseItemOnBlock> {
+    if e.item == "minecraft:honeycomb" && e.block_id == "minecraft:copper_block" {
+        Decisions::new().take(ItemCost::UseOne)
+    } else {
+        Decisions::new()
+    }
+}
+```
+
+The manifest asks with `sets = ["cancel", "cost"]` under `[plugin.events."orewyn:player/use-item-on-block"]`. While a plugin watches it, the use happens one tick later than in vanilla.
 
 ### Entities and projectiles
 

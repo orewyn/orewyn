@@ -1,12 +1,16 @@
 //! `orewyn:player/use-item-on-block`: the held item used on a block whose own use took nothing
-//! ([ADR-3405](../../../../../docs/adr/ADR-3405-item-use-on-a-block-comes-after-the-blocks-own.md)).
+//! ([ADR-3405](../../../../../docs/adr/ADR-3405-an-item-use-on-a-block-comes-after-the-blocks-own.md)).
+
+use orewyn_shared::world::behaviour::Held;
 
 use super::Intent;
+use crate::kernel::events::resolve::Resolution;
 use crate::kernel::events::wire::BuildAct;
+use crate::kernel::events::wire::Datum;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
-use crate::model::{ClientAction, UseOnBlock};
+use crate::model::{BlockDeed, ClientAction, UseOnBlock};
 
 pub(in crate::blocks) const ITEM_ON_BLOCK: &str = "orewyn:player/use-item-on-block";
 
@@ -60,6 +64,7 @@ impl State {
         player: EntityId,
         sequence: i32,
         waiting: ItemOnBlock,
+        res: &Resolution,
     ) -> Result<(), String> {
         let ItemOnBlock {
             used,
@@ -72,6 +77,9 @@ impl State {
             self.refuse_item_on_block(player, &used);
             return Err("the item is gone".to_owned());
         }
+        if res.winners.contains_key("cost") {
+            return self.take_item_on_block(player, &used, (hotbar, creative), &held, res);
+        }
         // A placement that waits in turn acknowledges the click after its own event.
         self.acknowledge(player, sequence);
         let done = self.item_on_block(player, &used, (hotbar, creative), held);
@@ -81,6 +89,33 @@ impl State {
         done
     }
 
+    /// A plugin took the use: it counts, and costs what the plugin says.
+    fn take_item_on_block(
+        &mut self,
+        player: EntityId,
+        used: &UseOnBlock,
+        (hotbar, creative): (u8, bool),
+        held: &ItemStack,
+        res: &Resolution,
+    ) -> Result<(), String> {
+        // The plugin changes the blocks itself, so the client gets what is there now.
+        self.refuse_item_on_block(player, used);
+        let field = res.fields.iter().find(|f| f.field == "cost");
+        let cost = match field.and_then(|f| f.values.first()) {
+            Some(Datum::Str(text)) => cost_of(text),
+            _ => None,
+        }
+        .ok_or("the cost is not one of `keep`, `use-one`, `damage <n>` or `becomes <item>`")?;
+        self.swing(player, used.hand);
+        self.used(player, &held.kind.name);
+        self.block_deed(player, BlockDeed::ItemUsedOn, used.block, Some(held));
+        self.block_deed(player, BlockDeed::Used, used.block, Some(held));
+        if !creative {
+            self.spend_hand(player, used.hand, hotbar, cost);
+        }
+        Ok(())
+    }
+
     /// Puts the client right about what it predicted of a use that did not happen, and stops
     /// the use of the item that may follow the click.
     pub(super) fn refuse_item_on_block(&mut self, player: EntityId, used: &UseOnBlock) {
@@ -88,4 +123,15 @@ impl State {
         self.show_true_blocks(player, &ClientAction::UseOnBlock(*used));
         self.show_window(player);
     }
+}
+
+/// The cost as `Decisions::take` of the SDK writes it.
+fn cost_of(text: &str) -> Option<Held> {
+    Some(match text.split_once(' ') {
+        None if text == "keep" => Held::Keep,
+        None if text == "use-one" => Held::UseOne,
+        Some(("damage", by)) => Held::Damage(by.parse().ok()?),
+        Some(("becomes", item)) => Held::Becomes(item.to_owned()),
+        _ => return None,
+    })
 }

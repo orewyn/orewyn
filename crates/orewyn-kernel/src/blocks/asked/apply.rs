@@ -77,7 +77,9 @@ impl State {
             return Err("the block changed before the event was decided".to_owned());
         }
         match waiting.intent {
-            Intent::ItemOnBlock(item) => self.finish_item_on_block(player, waiting.sequence, *item),
+            Intent::ItemOnBlock(item) => {
+                self.finish_item_on_block(player, waiting.sequence, *item, res)
+            }
             Intent::Use(using) => {
                 let held = self.inventory(player).hotbar(using.hotbar);
                 // Another use of this tick may have worn it.

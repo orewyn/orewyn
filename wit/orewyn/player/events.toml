@@ -798,6 +798,14 @@ merge   = "veto"
 kinds   = ["allow", "cancel"]
 timeout = "open"
 
+# A plugin takes the use, at this cost to the item: `keep`, `use-one`, `damage <n>` or
+# `becomes <item>`.
+[event."orewyn:player/use-item-on-block".field.cost]
+type    = "string"
+merge   = "value"
+kinds   = ["override", "set"]
+timeout = "open"
+
 # A player steps on a pressure plate or a tripwire, or tramples farmland. A cancel leaves it.
 [event."orewyn:player/step-on-block"]
 world = true
