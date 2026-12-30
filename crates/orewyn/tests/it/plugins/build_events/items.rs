@@ -82,13 +82,11 @@ async fn a_taken_use_costs_what_the_plugin_says() {
         ann.until(|p| p.own.at(36).is_none()).await;
         give(&instance, &mut ann, name).await;
         use_on_floor(&mut ann, sequence).await;
-        match name {
-            "honeycomb" => ann.until(|p| p.own.at(36).is_none()).await,
-            _ => {
-                let worn = |p: &Player| p.own.at(36).is_some_and(|s| s.damage == 1);
-                ann.until(worn).await;
-            }
-        }
+        let paid = |p: &Player| match p.own.at(36) {
+            Some(tool) => tool.damage == 1,
+            None => name == "honeycomb",
+        };
+        ann.until(paid).await;
         assert_eq!(at(&ann.client, ON_FLOOR), state("air"), "{name}");
     }
     instance.shutdown().await;
