@@ -10,7 +10,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use orewyn::vanilla::light::{LightProps, VanillaLighting};
-use orewyn::vanilla::progress::catalogue::Source;
+use orewyn::vanilla::progress::catalogue::{Files, Source};
 use orewyn::vanilla::worldgen::features::StateRegistry;
 use orewyn_shared::world::{
     BlockEntity, BlockPos, BlockRegistry, Chunk, ChunkPos, Dimension, Formats, HeightmapKind,
@@ -102,7 +102,7 @@ fn what_stays(version: &Path) -> anyhow::Result<[usize; 4]> {
     });
     let (_blocks, light) = read?;
     let content = orewyn_datapack::Content::vanilla(version)?;
-    let (advancements, source) = kept(|| Source::load(version, &content.tags));
+    let (advancements, source) = kept(|| Source::new(Files::read(version)?, &content.tags));
     let _source = source?;
     let lighting = VanillaLighting::new(light);
     let lit = || {
