@@ -18,7 +18,7 @@ impl State {
     }
 
     /// `return <value>`.
-    pub(super) fn return_from(&mut self, value: i32) {
+    pub(crate) fn return_from(&mut self, value: i32) {
         let inherited = self
             .functions
             .runner
@@ -33,7 +33,7 @@ impl State {
     }
 
     /// `return run <command>`: the function ends, and its value is the command's.
-    pub(super) fn return_run(&mut self, by: &Source, command: &str) {
+    pub(crate) fn return_run(&mut self, by: &Source, command: &str) {
         if self.functions.depth >= MAX_DEPTH {
             return self.reply(by, "Too many nested `return run`");
         }

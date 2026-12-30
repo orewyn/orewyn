@@ -6,6 +6,7 @@ use orewyn_shared::world::behaviour::Pos;
 use super::run::TestRun;
 use crate::kernel::plugin::HostMessage;
 use crate::kernel::tick::State;
+use crate::kernel::worlds::IN_ENVIRONMENT;
 
 /// The sender of the message that answers a tag.
 const FROM: &str = "host:tests/run";
@@ -85,7 +86,7 @@ impl State {
                     tag,
                 });
                 let outcome = if in_environment {
-                    Err("A test environment function cannot run or stop tests".to_owned())
+                    Err(IN_ENVIRONMENT.to_owned())
                 } else {
                     self.run_asked_test(&world, at, &test, asker.clone())
                 };

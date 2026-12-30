@@ -6,7 +6,7 @@
 use crate::plugin::host::host_worlds::done;
 use std::fmt::Write as _;
 
-use crate::kernel::{ClientOp, Sender, Worlds};
+use crate::kernel::{ClientOp, ClientRow, Sender, Worlds};
 use crate::model::statistics::StatType;
 use crate::model::{
     AdvancementCommand, AdvancementCriteria, AdvancementDisplay, AdvancementFrame, AdvancementNode,
@@ -54,6 +54,9 @@ pub(crate) fn call(
                 |h| h.statistics.get(kind, &key),
             );
             Ok(Value::S32(value))
+        }
+        ("host:progress/read", "recipe-changes", [Value::Str(name), Value::Bool(give)]) => {
+            recipe_changes(worlds, &row, name, *give)
         }
         ("host:progress/write", "grant" | "revoke", [Value::Str(id), Value::Str(criterion)]) => {
             let known = state(id)?;
@@ -109,6 +112,25 @@ pub(crate) fn call(
         }
         _ => Err(bad(function)),
     }
+}
+
+/// How many recipes `name` a give, or else a take, would change for the player of `row`.
+fn recipe_changes(
+    worlds: &Worlds,
+    row: &ClientRow,
+    name: &str,
+    give: bool,
+) -> Result<Value, ContractError> {
+    let items = worlds.item_data().map_err(failed)?;
+    let book = &items.recipes.book;
+    let names = book.named(name);
+    let names = names.ok_or_else(|| failed(format!("the recipe book has no `{name}`")))?;
+    let changes = names
+        .iter()
+        .filter(|n| book.id(n).is_some() && row.recipes.contains(**n) != give);
+    Ok(Value::U32(
+        u32::try_from(changes.count()).unwrap_or(u32::MAX),
+    ))
 }
 
 /// The change that `villager-trade` asks for: `item` is the one stack that was traded.

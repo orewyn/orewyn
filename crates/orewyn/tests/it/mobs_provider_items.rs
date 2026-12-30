@@ -16,7 +16,7 @@ use crate::common;
 use common::building::{dig, item};
 use common::mobs::dropped;
 use common::plugins;
-use common::worlds::{entity_kind, join, others_until};
+use common::worlds::{entity_kind, join, nothing_for, others_until};
 
 /// The equipment slots of a client.
 const MAIN_HAND: u8 = 0;
@@ -156,12 +156,11 @@ async fn a_goat_spawns_with_a_helmet_and_answers_clicks() {
         .await
         .unwrap();
     // Long enough for the mind to have answered.
-    let after = ann.seen_in(Duration::from_secs(1)).await.unwrap();
-    let changed = after.iter().any(|e| match e {
+    let changed = |e: &Seen| match e {
         Seen::Screen(s) => s.window == 0 && !holds(s, "stick", 1),
         _ => false,
-    });
-    assert!(!changed, "{after:#?}");
+    };
+    nothing_for(&mut ann, 1_000, changed).await;
     instance.shutdown().await;
 }
 

@@ -16,6 +16,12 @@ interface query {
   /// later tick as a message from `host:structures` whose sequence number is the ticket. A
   /// plugin has at most 4 searches open. A decide handler cannot call it.
   nearest: func(target: world-handle, structure: string, position: list<u8>, radius: u32) -> result<u64, string>;
+
+  /// Asks for the nearest structure as `/locate structure` does: `structure` is an ID or a
+  /// tag with `#`. The answer is that of `host:blocks/read.locate-biome`, from
+  /// `host:blocks/located`, and says the ID of the structure that it found. It counts as a
+  /// search of `nearest` does.
+  find: func(target: world-handle, structure: string, position: list<u8>) -> result<u64, string>;
 }
 
 /// The structures that structure blocks saved. Needs the permission

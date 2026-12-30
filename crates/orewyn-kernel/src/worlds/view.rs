@@ -72,6 +72,7 @@ macro_rules! tables {
                 timers: Arc::clone(&self.timers),
                 tickets: Arc::clone(&self.tickets),
                 critical: Arc::clone(&self.critical),
+                tests: Arc::clone(&self.tests),
                 number,
                 books: Books::default(),
             }
