@@ -8,7 +8,7 @@ use std::sync::Arc;
 use crate::model::{EquipmentSlot, Equipped, Hand, Hurt, NpcLook, SwingAnimation, Tracked};
 use uuid::Uuid;
 
-use super::deliver::Outbox;
+use super::outbox::Outbox;
 use super::scene::{Player, Scene, input, turned};
 use super::source::Source;
 use crate::kernel::entity_tracking::{EntityKind, Flags, Tracker};

@@ -451,6 +451,7 @@ The figures that the gate holds (`cargo test --release -p orewyn --test memory_c
 | The generator of one more worker, with the work space of its lighting, caches empty | 5.9 MB | 1.6 MB: 0.85 MB of structures and features (0.4 MB before them; 5.4 MB with features until their library was shared) and 0.8 MB that the lighting keeps for each worker | 1.75 MB |
 | A full biome grid cache, for each worker | 12.6 MB | 0.8 MB | |
 | A generated and lit overworld chunk | 50 KB | 30 KB | 33 KB |
+| The block states of features, which block behaviour and the facts of `host:registry` read too, once for the instance ([ADR-2688](../adr/ADR-2688-one-block-state-table-for-a-data-directory.md)) | 3.3 MB for each copy, two copies | 3.3 MB, once | 3.35 MB |
 | Vanilla's advancement files and tags, kept for the advancements of plugins | 12.0 MB, as trees of JSON values | 2.5 MB, the files as text | 2.7 MB |
 
 What the measurements say:
@@ -519,7 +520,13 @@ After each tick the kernel publishes what plugins read in the next: their own en
 | 10,000 | 0 | 9.7 ms | 1.7 µs | 20.0 ms | 9.2 ms |
 | 10,000 | 100 | 10.5 ms | 0.25 ms | 20.6 ms | 9.7 ms |
 
-The rest of the tick still grows with the entities that stand still, mostly in entity tracking, which builds its input from every entity each tick.
+A tick then reads only the entities that a step has work for: tracking takes those in the columns that a watcher may see, the blocks that entities touch and the hunt for prey take those in the footprints, and the gauge of mobs is a count that the index keeps ([ADR-1714](../adr/ADR-1714-a-tick-reads-only-the-entities-near-someone.md)). The same benchmark with no player in the world, on 4 shared cores, one run each; "before" is `7b53319`:
+
+| Entities | That move each tick | Tick before | Tick after |
+|---|---|---|---|
+| 100 | 0 | 0.16 ms | 0.11 ms |
+| 10,000 | 0 | 10.2 ms | 0.11 ms |
+| 10,000 | 100 | 11.4 ms | 0.73 ms |
 
 ### A plugin that follows blocks
 
