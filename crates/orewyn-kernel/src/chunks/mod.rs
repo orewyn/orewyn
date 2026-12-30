@@ -46,6 +46,7 @@ mod save;
 mod saved;
 mod settings;
 mod state;
+mod states;
 mod stored;
 mod strays;
 mod stream;
