@@ -32,10 +32,9 @@ pub(crate) fn effect(
     effect: &str,
     seconds: i32,
     amplifier: i32,
-    particles: bool,
 ) -> Result<(), Error> {
     let ticks = if seconds < 0 { -1 } else { seconds * 20 };
     let amplifier = u8::try_from(amplifier).unwrap_or(0);
     who.iter()
-        .try_for_each(|e| ctx.add_effect_any(e.uuid, effect, amplifier, ticks, particles))
+        .try_for_each(|e| ctx.add_effect_any(e.uuid, effect, amplifier, ticks, true))
 }

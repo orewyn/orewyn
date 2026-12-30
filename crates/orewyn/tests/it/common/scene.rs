@@ -80,16 +80,23 @@ fn cached(dir: Dir) -> Dir {
     dir.cache(&std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("scene-cache"))
 }
 
+fn words([x, y, z]: [i32; 3]) -> String {
+    format!("{x} {y} {z}")
+}
+
 /// Sets a block, such as `chest[facing=east]{Items:[]}`: as `/setblock` writes it. As there,
 /// the chunk must be loaded.
-pub fn block(stage: &impl Stage, [x, y, z]: [i32; 3], state: &str) {
-    stage.arrange("block", &format!("{x} {y} {z} {state}"));
+pub fn block(stage: &impl Stage, position: [i32; 3], text: &str) {
+    stage.arrange("block", &format!("{} {text}", words(position)));
 }
 
 /// Fills the box between two corners with a block, as [`block`] writes it. `replace <name>`
 /// after it changes only the blocks of that name, as the last tick left them.
-pub fn fill(stage: &impl Stage, [a, b, c]: [i32; 3], [x, y, z]: [i32; 3], state: &str) {
-    stage.arrange("fill", &format!("{a} {b} {c} {x} {y} {z} {state}"));
+pub fn fill(stage: &impl Stage, first: [i32; 3], opposite: [i32; 3], text: &str) {
+    stage.arrange(
+        "fill",
+        &format!("{} {} {text}", words(first), words(opposite)),
+    );
 }
 
 /// Summons a mob or a lightning bolt, with `data` as SNBT or with none when it is empty.
@@ -107,34 +114,38 @@ pub fn meet(stage: &impl Stage, who: &str, whom: &str) {
     stage.arrange("meet", &format!("{who} {whom}"));
 }
 
+fn set(stage: &impl Stage, setting: &str, value: &str) {
+    stage.arrange("set", &format!("{setting} {value}"));
+}
+
 /// Sets a game rule.
 pub fn gamerule(stage: &impl Stage, rule: &str, value: impl std::fmt::Display) {
-    stage.arrange("set", &format!("gamerule {rule} {value}"));
+    set(stage, "gamerule", &format!("{rule} {value}"));
 }
 
 /// Sets the time in ticks: 0 is sunrise, 6000 noon, 13000 night.
 pub fn time(stage: &impl Stage, ticks: u64) {
-    stage.arrange("set", &format!("time {ticks}"));
+    set(stage, "time", &ticks.to_string());
 }
 
 /// Sets `clear`, `rain` or `thunder`.
 pub fn weather(stage: &impl Stage, weather: &str) {
-    stage.arrange("set", &format!("weather {weather}"));
+    set(stage, "weather", weather);
 }
 
 /// Sets `peaceful`, `easy`, `normal` or `hard`.
 pub fn difficulty(stage: &impl Stage, difficulty: &str) {
-    stage.arrange("set", &format!("difficulty {difficulty}"));
+    set(stage, "difficulty", difficulty);
 }
 
 /// Puts the world border around `x`, `z`, at this width.
 pub fn border(stage: &impl Stage, [x, z]: [f64; 2], width: f64) {
-    stage.arrange("set", &format!("border {x} {z} {width}"));
+    set(stage, "border", &format!("{x} {z} {width}"));
 }
 
 /// Forces the chunk of the block at `x`, `z` to stay loaded.
 pub fn forceload(stage: &impl Stage, [x, z]: [i32; 2]) {
-    stage.arrange("set", &format!("forceload {x} {z}"));
+    set(stage, "forceload", &format!("{x} {z}"));
 }
 
 /// Gives `who` `count` of an item, such as `stick[damage=1]`: as `/give` writes it.
@@ -166,7 +177,7 @@ pub fn tell(instance: &Instance, who: &str, message: &str) {
 /// Gives `who` an effect for `seconds`, or for ever with -1.
 pub fn effect(instance: &Instance, who: &str, effect: &str, seconds: i32, amplifier: u8) {
     instance.command(&format!(
-        "scene effect {who} {effect} {seconds} {amplifier} true"
+        "scene effect {who} {effect} {seconds} {amplifier}"
     ));
 }
 

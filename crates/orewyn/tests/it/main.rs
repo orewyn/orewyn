@@ -201,7 +201,6 @@ mod saved_looks;
 mod saved_no_gravity;
 mod saved_projectiles;
 mod saved_worlds;
-mod scene;
 mod schematic_entities;
 mod secret_files;
 mod selectors;

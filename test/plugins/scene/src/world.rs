@@ -61,7 +61,12 @@ fn next<'a, T: From<&'a str>>(words: &mut impl Iterator<Item = &'a str>) -> Resu
     words.next().map(T::from).ok_or_else(|| bad(""))
 }
 
-fn number<'a, T: FromStr>(words: &mut impl Iterator<Item = &'a str>) -> Result<T, Error> {
+fn number<'a, T>(words: &mut impl Iterator<Item = &'a str>) -> Result<T, Error>
+where
+    T: FromStr,
+    T::Err: core::fmt::Display,
+{
     let word: &str = next(words)?;
-    word.parse().map_err(|_| bad(word))
+    word.parse()
+        .map_err(|error| Error::new(alloc::format!("`{word}`: {error}")))
 }

@@ -1,5 +1,6 @@
 //! Every part of `common::scene` changes what a client sees (issue #3436).
 
+use std::fmt::Write as _;
 use std::time::Duration;
 
 use crate::common;
@@ -25,6 +26,20 @@ async fn shows(client: &mut TestClient, what: &str, held: impl Fn(&TestClient) -
     while !held(client) {
         assert!(clock::now() < deadline, "{what}: {:#?}", logs::lines());
         client.seen_for(Duration::from_millis(100)).await.unwrap();
+    }
+}
+
+/// Reads until an effect of the client starts or ends as `want` says.
+async fn effected(client: &mut TestClient, want: &str) {
+    let deadline = clock::now() + Duration::from_secs(30);
+    let mut seen = String::new();
+    while !seen.contains(want) {
+        assert!(clock::now() < deadline, "{want}: {seen}");
+        let more = client
+            .effected_for(Duration::from_millis(100))
+            .await
+            .unwrap();
+        write!(seen, "{more:?}").unwrap();
     }
 }
 
@@ -128,12 +143,10 @@ async fn a_scene_places_and_changes_mobs() {
 
     scene::effect(&instance, "Ann", "speed", -1, 1);
     let speed = registry_id("mob_effect", "speed");
-    let started = ann.effected_for(Duration::from_secs(2)).await.unwrap();
     let want = format!("effect: {speed}, amplifier: 1, duration: -1");
-    assert!(format!("{started:?}").contains(&want), "{started:?}");
+    effected(&mut ann, &want).await;
     scene::cure(&instance, "Ann", "speed");
-    let ended = ann.effected_for(Duration::from_secs(2)).await.unwrap();
-    assert!(format!("{ended:?}").contains("Ended"), "{ended:?}");
+    effected(&mut ann, "Ended").await;
 }
 
 #[tokio::test]

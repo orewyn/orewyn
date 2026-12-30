@@ -154,7 +154,6 @@ impl Scene {
     #[orewyn::command(
         "scene effect <who:entities> <effect:resource(mob_effect)> <seconds:int(-1..1000000)> <amplifier:int(0..255)> <particles:bool>"
     )]
-    #[allow(clippy::too_many_arguments, reason = "the arguments of `/effect give`")]
     fn effect(
         &mut self,
         ctx: &mut Ctx,
@@ -163,9 +162,8 @@ impl Scene {
         effect: &str,
         seconds: i32,
         amplifier: i32,
-        particles: bool,
     ) -> Result<(), Error> {
-        entities::effect(ctx, who, effect, seconds, amplifier, particles)
+        entities::effect(ctx, who, effect, seconds, amplifier)
     }
 
     #[orewyn::command("scene cure <who:entities> [effect:resource(mob_effect)]")]
