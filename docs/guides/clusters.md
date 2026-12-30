@@ -16,10 +16,28 @@ orewyn certs cluster-certs --proxy proxy-1 --game game-1 --game game-2 --service
 | `ca.key` | The CA key, which makes new certificates | Nowhere: keep it off the instances |
 | `<name>.pem` | An instance's certificate | That instance |
 | `<name>.key` | Its private key | That instance only |
+| `crl.pem` | The revoked certificates, once [there is one](#revoke-a-certificate) | Every instance |
 
 Run the command again with the same folder to add an instance. It never overwrites a file. Certificates are valid for 365 days, or `--days <n>`; the CA for 10 years. No certificate lasts longer than the CA. Once `ca.pem` has expired, no link opens: delete the whole folder, make a new CA and replace every certificate. Keys are created readable by their owner only (on Windows, restrict the folder yourself). A start warns when other users can read the key of the instance or a `ca.key` beside it.
 
-To replace a certificate before it expires, delete that instance's two files, run the command again, copy the new files and restart the instance. There is no revocation: if a key leaks, delete the whole folder, make a new CA and replace every certificate.
+To replace a certificate before it expires, [revoke it](#revoke-a-certificate): the same steps make the new one. Do not only delete the two files. The command revokes the certificate that is in the folder, so it cannot revoke one whose file is gone, and that one stays valid until it expires.
+
+## Revoke a certificate
+
+If the key of one instance leaks, revoke its certificate. The other instances keep theirs. If you replaced that certificate earlier and deleted its file, make a new CA instead.
+
+1. On the machine that has `ca.key`, revoke the certificate and make a new one:
+
+   ```sh
+   orewyn certs cluster-certs --revoke game-1 --game game-1
+   ```
+
+2. Copy `crl.pem` to the certificates folder of **every** instance. Copy to a temporary name first, then rename, so that no instance reads half a file.
+3. Copy the new `game-1.pem` and `game-1.key` to that instance and restart it. To replace a key that did not leak, do this before step 2, so that its links do not end early.
+
+A running instance reads `crl.pem` every 5 seconds, ends open links to a revoked instance and opens no new one. It needs no restart. An instance that did not get the list still accepts the old certificate.
+
+Keep `crl.pem` on each instance: an instance that starts without it forgets the revocations. A `crl.pem` that cannot be read, or that another CA signed, stops the start. The command keeps the old files as `game-1.revoked-<serial>.pem` and `.key`. If `ca.key` leaks, delete the whole folder, make a new CA and replace every certificate.
 
 ## Start the instances
 

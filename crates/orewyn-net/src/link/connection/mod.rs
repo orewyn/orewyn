@@ -15,6 +15,7 @@ use crate::net::link::error::LinkError;
 use crate::net::link::handshake::Version;
 use crate::net::link::limits::Limits;
 use crate::net::link::name::Peer;
+use crate::net::link::revocation::Revocations;
 
 /// A queued message and its share of the queue's byte budget.
 type Queued = (Vec<u8>, OwnedSemaphorePermit);
@@ -23,7 +24,8 @@ type Queued = (Vec<u8>, OwnedSemaphorePermit);
 ///
 /// A task reads and a task writes. The writer ends after every
 /// [`LinkSender`] is dropped and the queue is written; the reader ends when
-/// the [`LinkReceiver`] is dropped. A failure ends both.
+/// the [`LinkReceiver`] is dropped. A failure ends both, and so does the
+/// revocation of the peer's certificate.
 pub struct Link {
     peer: Peer,
     version: Version,
@@ -38,6 +40,7 @@ impl Link {
         stream: impl AsyncRead + AsyncWrite + Send + 'static,
         buf: BytesMut,
         peer: Peer,
+        revocations: Arc<Revocations>,
         version: Version,
         limits: Limits,
         permit: Option<OwnedSemaphorePermit>,
@@ -48,14 +51,19 @@ impl Link {
         let failed = CancellationToken::new();
         // The listener's slot is free when both tasks have ended.
         let permit = permit.map(Arc::new);
+        let watch = pump::Watch {
+            revocations,
+            serial: peer.serial.clone(),
+        };
         tokio::spawn(pump::write(
             write,
+            watch.clone(),
             out_rx,
             limits,
             failed.clone(),
             permit.clone(),
         ));
-        tokio::spawn(pump::read(read, buf, in_tx, limits, failed, permit));
+        tokio::spawn(pump::read(read, buf, in_tx, watch, limits, failed, permit));
         Self {
             peer,
             version,

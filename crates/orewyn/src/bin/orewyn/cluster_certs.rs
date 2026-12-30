@@ -7,15 +7,15 @@ use anyhow::{Context as _, bail};
 use orewyn::clock::SystemClock;
 use orewyn::net::link::{InstanceName, Role, certs};
 
-const USAGE: &str = "usage: orewyn certs <dir> [--proxy <name>]... [--game <name>]... [--service <name>]... [--days <n>]";
+const USAGE: &str = "usage: orewyn certs <dir> [--proxy <name>]... [--game <name>]... [--service <name>]... [--revoke <name>]... [--days <n>]";
 
 /// How long an instance certificate is valid unless `--days` says otherwise.
 const DAYS: u64 = 365;
 /// The life of the CA, so no certificate may have more.
 const MAX_DAYS: u64 = 3650;
 
-/// Makes the CA in the directory if it has none, then one certificate for
-/// each named instance. Every argument is checked before anything is written; a
+/// Revokes each `--revoke` instance, or makes the CA in the directory if it
+/// has none, then makes one certificate for each named instance. Every argument is checked before anything is written; a
 /// file that exists already stops the run at its instance.
 #[allow(
     clippy::print_stdout,
@@ -25,12 +25,14 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> anyhow::Result<()> 
     let mut dir = None;
     let mut instances: Vec<(InstanceName, Role)> = Vec::new();
     let mut days = DAYS;
+    let mut revoked: Vec<InstanceName> = Vec::new();
     while let Some(a) = args.next() {
         let mut value = || args.next().context(USAGE);
         match a.as_str() {
             "--proxy" => instances.push((value()?.parse()?, Role::Proxy)),
             "--game" => instances.push((value()?.parse()?, Role::Game)),
             "--service" => instances.push((value()?.parse()?, Role::Service)),
+            "--revoke" => revoked.push(value()?.parse()?),
             "--days" => days = value()?.parse().context("--days needs a number")?,
             _ if dir.is_none() && !a.starts_with('-') => dir = Some(PathBuf::from(a)),
             _ => bail!(USAGE),
@@ -46,7 +48,12 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> anyhow::Result<()> 
             bail!("instance names must differ from each other and from `ca`: {name}");
         }
     }
-    if certs::create_ca(&dir, &SystemClock)? {
+    for name in &revoked {
+        certs::revoke(&dir, name, &SystemClock)?;
+        println!("revoked the certificate of {name}: copy crl.pem to every instance");
+    }
+    // A revocation is for a cluster that exists, so it makes no CA.
+    if revoked.is_empty() && certs::create_ca(&dir, &SystemClock)? {
         println!("made the cluster CA: ca.pem and ca.key (keep ca.key off the instances)");
     }
     for (name, role) in instances {
