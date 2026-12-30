@@ -1,5 +1,7 @@
 //! Light: 2048 bytes for each chunk section, and one extra section below and above.
 
+use alloc::sync::Arc;
+
 use crate::world::error::WorldError;
 use crate::world::pos::ChunkPos;
 use crate::world::prelude::*;
@@ -17,7 +19,7 @@ pub enum SectionLight {
     /// Every block has this level (0 to 15).
     Uniform(u8),
     /// One nibble for each block, `y * 256 + z * 16 + x`, low nibble first.
-    Data(Box<[u8; LIGHT_BYTES]>),
+    Data(Arc<[u8; LIGHT_BYTES]>),
 }
 
 impl SectionLight {
@@ -42,11 +44,12 @@ impl SectionLight {
                 return;
             }
             let b = (*l & 15) | ((*l & 15) << 4);
-            *self = Self::Data(Box::new([b; LIGHT_BYTES]));
+            *self = Self::Data(Arc::new([b; LIGHT_BYTES]));
         } else if matches!(self, Self::Unlit) {
-            *self = Self::Data(Box::new([0; LIGHT_BYTES]));
+            *self = Self::Data(Arc::new([0; LIGHT_BYTES]));
         }
         if let Self::Data(data) = self {
+            let data = Arc::make_mut(data);
             let n = block_index(x, y, z);
             if let Some(byte) = data.get_mut(n >> 1) {
                 let level = level & 15;

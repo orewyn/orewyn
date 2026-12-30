@@ -71,18 +71,20 @@ fn full_chunk(x: i32) -> Chunk {
     let sky = c.light.sky.len();
     // The layer below the build height has no place in the file. It holds no blocks, so it
     // is read as the bottom of the layer above, as vanilla reads it.
-    c.light.sky = vec![SectionLight::Uniform(15); sky];
-    c.light.block = vec![SectionLight::Uniform(0); sky];
+    c.light.make_mut().sky = vec![SectionLight::Uniform(15); sky];
+    c.light.make_mut().block = vec![SectionLight::Uniform(0); sky];
     let mut data = Box::new([0u8; 2048]);
     data[9] = 0x5a;
-    c.light.block[4] = SectionLight::Data(data);
+    c.light.make_mut().block[4] = SectionLight::Data(data.into());
     let pos = BlockPos {
         x: x * 16,
         y: 3,
         z: 32,
     };
     let nbt = encode_to_vec(&NbtCompound::new().with("id", text("minecraft:chest")));
-    c.block_entities.insert(pos, BlockEntity { pos, nbt });
+    c.block_entities
+        .make_mut()
+        .insert(pos, BlockEntity { pos, nbt });
     let tick = |name: &str| SavedTick {
         pos,
         name: name.to_owned(),
@@ -101,7 +103,7 @@ fn full_chunk(x: i32) -> Chunk {
             chunk::PARTS,
             Nbt::Compound(NbtCompound::new().with("8", Nbt::ByteArray(vec![1, 2, 3]))),
         );
-    c.opaque = encode_to_vec(&opaque);
+    c.opaque = encode_to_vec(&opaque).into();
     c
 }
 
@@ -185,7 +187,7 @@ fn measure() {
         for z in 0..32 {
             let mut c = full_chunk(x);
             c.pos.z = z;
-            c.block_entities.clear();
+            c.block_entities.make_mut().clear();
             for i in 0..4096 {
                 let y = -64 + (i >> 8) * 16;
                 c.set_block(x * 16 + (i & 15), y + (i % 7), z * 16 + ((i >> 4) & 15), 1);

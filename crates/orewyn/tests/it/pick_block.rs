@@ -1,12 +1,14 @@
 //! The pick key on a block: what it selects, fetches and adds, in creative and in survival.
 
+mod placed;
+
 use crate::common;
 
-use common::building::{HOTBAR, item, joined, world};
-use common::inventory::Player;
-use common::worlds::seen;
+use common::building::{HOTBAR, dig, item, joined, passes, seen_until_ack, world};
+use common::inventory::{Player, some};
+use common::worlds::{nothing_for, until};
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
+use orewyn::tools::testclient::protocol::generated::types::{ContainerInput, PlayerActionKind};
 use orewyn::tools::testclient::{Screen, Seen, TestClient};
 
 /// Blocks within reach of a player at the spawn.
@@ -19,22 +21,58 @@ async fn start(mode: &str) -> Instance {
 async fn set_block(instance: &Instance, client: &mut TestClient, block: &str) {
     let [x, y, z] = AT;
     instance.command(&format!("setblock {x} {y} {z} {block}"));
-    seen(client, 300).await;
+    let state = block.split('{').next().unwrap_or(block);
+    passes(client, AT, state).await;
 }
 
-/// Presses the pick key and returns the held slot the client is told, and the last inventory.
-async fn pick(client: &mut TestClient, data: bool) -> (Option<i32>, Option<Screen>) {
-    client.pick_block(AT, data).await.unwrap();
-    let got = seen(client, 500).await;
-    let held = got.iter().rev().find_map(|s| match s {
+/// What a pick can tell a client: the held slot and its inventory.
+fn of_pick(s: &Seen) -> bool {
+    matches!(s, Seen::HeldSlot(_)) || matches!(s, Seen::Screen(screen) if screen.window == 0)
+}
+
+/// The held slot that the client is told, and the last inventory that follows it.
+fn told(got: &[Seen]) -> (Option<i32>, Option<Screen>) {
+    let mut got = got.iter();
+    let held = got.find_map(|s| match s {
         Seen::HeldSlot(slot) => Some(*slot),
         _ => None,
     });
-    let screen = got.into_iter().rev().find_map(|s| match s {
-        Seen::Screen(screen) if screen.window == 0 => Some(screen),
+    let screen = got.rev().find_map(|s| match s {
+        Seen::Screen(screen) if screen.window == 0 => Some(screen.clone()),
         _ => None,
     });
     (held, screen)
+}
+
+/// Presses the pick key on the block at `at` and waits for the held slot, and with `changed`
+/// for the inventory too. Without it no inventory may come.
+async fn pick_at(
+    client: &mut TestClient,
+    at: [i32; 3],
+    data: bool,
+    changed: bool,
+) -> (Option<i32>, Option<Screen>) {
+    client.pick_block(at, data).await.unwrap();
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let got = until(client, read, |got| {
+        let (held, screen) = told(got);
+        held.is_some() && (screen.is_some() || !changed)
+    })
+    .await;
+    if !changed {
+        nothing_for(client, 500, of_pick).await;
+    }
+    told(&got)
+}
+
+/// A pick that changes the inventory.
+async fn pick(client: &mut TestClient, data: bool) -> (Option<i32>, Option<Screen>) {
+    pick_at(client, AT, data, true).await
+}
+
+/// A pick that only selects what the hotbar has.
+async fn select(client: &mut TestClient, data: bool) -> (Option<i32>, Option<Screen>) {
+    pick_at(client, AT, data, false).await
 }
 
 fn held_item(screen: &Screen, slot: usize) -> Option<i32> {
@@ -66,13 +104,13 @@ async fn creative_adds_the_item_that_vanilla_gives() {
 
     // One that the hotbar has is only selected.
     set_block(&instance, &mut ann, "wheat").await;
-    let (held, screen) = pick(&mut ann, false).await;
+    let (held, screen) = select(&mut ann, false).await;
     assert_eq!((held, screen), (Some(0), None));
 
     // Air gives nothing.
     set_block(&instance, &mut ann, "air").await;
-    let (held, screen) = pick(&mut ann, false).await;
-    assert_eq!((held, screen), (None, None));
+    ann.pick_block(AT, false).await.unwrap();
+    nothing_for(&mut ann, 500, of_pick).await;
     instance.shutdown().await;
 }
 
@@ -100,10 +138,10 @@ async fn survival_fetches_what_the_player_has_and_adds_nothing() {
     let mut ann = joined(&instance, "Ann").await;
     ann.set_creative_slot(HOTBAR, item("dirt")).await.unwrap();
     ann.set_creative_slot(12, item("stone")).await.unwrap();
-    // The console command must not overtake the slots.
-    seen(&mut ann, 300).await;
+    // The console command must not overtake the slots: the acknowledgement follows them.
+    dig(&mut ann, PlayerActionKind::AbortDestroyBlock, AT, 1).await;
+    seen_until_ack(&mut ann, 1).await;
     instance.command("gamemode survival Ann");
-    seen(&mut ann, 300).await;
 
     set_block(&instance, &mut ann, "stone").await;
     let (held, screen) = pick(&mut ann, true).await;
@@ -114,7 +152,7 @@ async fn survival_fetches_what_the_player_has_and_adds_nothing() {
     assert_eq!(held_item(&screen, 12), None);
 
     set_block(&instance, &mut ann, "oak_planks").await;
-    let (held, screen) = pick(&mut ann, true).await;
+    let (held, screen) = select(&mut ann, true).await;
     assert_eq!((held, screen), (Some(1), None));
     instance.shutdown().await;
 }
@@ -133,9 +171,10 @@ async fn block_data_comes_when_a_creative_client_asks() {
         .await
         .unwrap();
     player.use_on(AT).await;
+    player.until(|p| p.open.is_some()).await;
     let window = player.window();
     player.click(window, 30, 0, ContainerInput::QuickMove).await;
-    player.wait(300).await;
+    player.until_shows(&[(0, some("raw_iron", 1))]).await;
     player.close().await;
     let mut ann = player.client;
 
@@ -150,7 +189,7 @@ async fn block_data_comes_when_a_creative_client_asks() {
     // An empty hive is the plain item: picking it again only selects it.
     set_block(&instance, &mut ann, "beehive").await;
     pick(&mut ann, false).await;
-    let (_, screen) = pick(&mut ann, false).await;
+    let (_, screen) = select(&mut ann, false).await;
     assert_eq!(screen, None);
     set_block(&instance, &mut ann, "piston_head[type=sticky]").await;
     let (held, screen) = pick(&mut ann, false).await;
@@ -166,77 +205,5 @@ async fn block_data_comes_when_a_creative_client_asks() {
     let components = screen.unwrap().components;
     let hive = &components.last().unwrap().1;
     assert!(hive.contains("honey_level") && hive.contains('3'), "{hive}");
-    instance.shutdown().await;
-}
-
-/// The components of the one item that has some, wherever it is.
-fn data_of(screen: &Screen) -> String {
-    let found: Vec<&String> = screen.components.iter().map(|(_, c)| c).collect();
-    format!("{found:?}")
-}
-
-/// Sets `block`, picks it with its data, places the item beside it and picks that one too:
-/// the components of both picks.
-async fn pick_place_pick(
-    instance: &Instance,
-    player: &mut Player,
-    block: &str,
-) -> (String, String) {
-    const BESIDE: [i32; 3] = [AT[0], AT[1], AT[2] + 1];
-    set_block(instance, &mut player.client, block).await;
-    let (held, screen) = pick(&mut player.client, true).await;
-    let slot = hotbar(usize::try_from(held.unwrap()).unwrap());
-    let picked = data_of(&screen.unwrap());
-    player.use_on([BESIDE[0], BESIDE[1] - 1, BESIDE[2]]).await;
-    // Without the item, the second pick has to add what the placed block gives.
-    let slot = i16::try_from(slot).unwrap();
-    player
-        .client
-        .set_creative_slot(slot, item("dirt"))
-        .await
-        .unwrap();
-    seen(&mut player.client, 300).await;
-    player.client.pick_block(BESIDE, true).await.unwrap();
-    let got = seen(&mut player.client, 500).await;
-    let screen = got.into_iter().rev().find_map(|s| match s {
-        Seen::Screen(screen) if screen.window == 0 => Some(screen),
-        _ => None,
-    });
-    let placed = data_of(&screen.expect("the placed block's item"));
-    set_block(instance, &mut player.client, "air").await;
-    instance.command(&format!(
-        "setblock {} {} {} air",
-        BESIDE[0], BESIDE[1], BESIDE[2]
-    ));
-    seen(&mut player.client, 300).await;
-    (picked, placed)
-}
-
-#[tokio::test]
-async fn a_picked_block_keeps_its_data_when_placed() {
-    let instance = start("creative").await;
-    let mut player = Player::new(joined(&instance, "Ann").await);
-    for (block, kept) in [
-        (
-            r#"furnace{Items:[{Slot:0b,id:"minecraft:raw_iron",count:3}],cooking_total_time:123s}"#,
-            "cooking_total_time",
-        ),
-        (
-            r#"player_head{custom_name:"Head",note_block_sound:"minecraft:ambient.cave"}"#,
-            "ambient.cave",
-        ),
-        ("beehive[honey_level=3]", "honey_level"),
-    ] {
-        let (picked, placed) = pick_place_pick(&instance, &mut player, block).await;
-        assert!(picked.contains(kept), "{picked}");
-        assert_eq!(placed, picked, "{block}");
-    }
-
-    // Only an operator gives a sign its data.
-    let sign = "oak_sign{is_waxed:1b}";
-    let (picked, placed) = pick_place_pick(&instance, &mut player, sign).await;
-    assert!(picked.contains("is_waxed"), "{picked}");
-    // A placed sign has the data of a blank one.
-    assert!(!placed.contains(r#"("is_waxed", Byte(1))"#), "{placed}");
     instance.shutdown().await;
 }
