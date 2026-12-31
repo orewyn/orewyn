@@ -434,6 +434,18 @@ What items, paintings and villager trades take from the data is the third table 
 | Instructions up to the start of the plugin host | 3.16 G | 3.08 G |
 | Time until the instance listens (median of 15 starts, three sittings) | 329 to 341 ms | 316 to 320 ms |
 
+What the blocks and items take from `reports/behaviour.json`, `reports/light.json` and `reports/collision.json` is in the file too ([issue 2982](https://github.com/orewyn/orewyn/issues/2982)), each report in a section of its own and the picks in a fourth. Release builds of db31b6c without and with it, the same start on another 4-core x86-64 cloud machine, both with the earlier tables in the file. A second start opens none of the three reports.
+
+| | From the JSON files | From `prepared.bin` |
+|---|---|---|
+| Instructions of the block rules (`first_party::behaviour`) | 1.40 G | 1.19 G |
+| Of that, the three reports (`Data`, or reading them and `Data`) | 406 M | 191 M |
+| Instructions of the items and recipes (`item_data::load`) | 85 M | 44 M |
+| Instructions up to the start of the plugin host | 2.57 G | 2.23 G |
+| Time until the instance listens (median of nine starts, three sittings each) | 343 to 377 ms | 316 to 346 ms |
+
+`vanilla:physics` still derives what each state does to who moves through it, which costs as much as before.
+
 What a format can save, on the same files (median of seven, one thread; "tree" is a generic tree of values, so a typed table is cheaper):
 
 | Files | Open and read | JSON to a tree | MessagePack to a tree | `postcard` to a tree | `postcard`, JSON kept as text |

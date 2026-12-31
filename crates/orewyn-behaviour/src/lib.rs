@@ -13,6 +13,7 @@ pub mod light;
 pub mod loot;
 pub mod physics;
 pub mod progress;
+pub mod reports;
 pub mod rules;
 pub mod worldgen;
 

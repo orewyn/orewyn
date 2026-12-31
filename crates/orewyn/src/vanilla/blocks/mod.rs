@@ -28,6 +28,8 @@ use orewyn_shared::world::behaviour::{
 };
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
+#[cfg(feature = "instance")]
+pub(crate) use data::{BEHAVIOUR, BlockTables, COLLISION, LIGHT, read_report};
 pub use data::{Data, LoadError};
 use family::family;
 pub use parts::LeftOut;

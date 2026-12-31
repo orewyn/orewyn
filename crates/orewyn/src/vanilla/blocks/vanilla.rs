@@ -8,7 +8,7 @@ use orewyn_shared::world::behaviour::{BlockView, LiveBlocks, Placed, Placement};
 use orewyn_shared::world::behaviour::{Pistons, Pushing, Signals};
 
 use crate::vanilla::blocks::LeftOut;
-use crate::vanilla::blocks::data::{Data, LoadError};
+use crate::vanilla::blocks::data::{BlockTables, Data, LoadError};
 use crate::vanilla::blocks::families;
 use crate::vanilla::blocks::family;
 use crate::vanilla::blocks::level::World;
@@ -49,10 +49,19 @@ impl VanillaBlocks {
     ///
     /// As [`load`](Self::load).
     pub fn load_with(vanilla_dir: &Path, tags: &orewyn_datapack::Tags) -> Result<Self, LoadError> {
+        Self::from_tables(vanilla_dir, tags, BlockTables::read(vanilla_dir)?)
+    }
+
+    /// Like [`load_with`](Self::load_with), with the tables of the reports read before.
+    pub(crate) fn from_tables(
+        vanilla_dir: &Path,
+        tags: &orewyn_datapack::Tags,
+        tables: BlockTables,
+    ) -> Result<Self, LoadError> {
         // Read first and held, so that `Data` finds it and does not make another.
         let trees = library_of(vanilla_dir, tags)?;
         Ok(Self {
-            data: Data::load(vanilla_dir, tags)?,
+            data: Data::from_tables(vanilla_dir, tags, tables)?,
             trees,
             data_dir: vanilla_dir.to_path_buf(),
             live: None,

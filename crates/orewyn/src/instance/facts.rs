@@ -20,6 +20,7 @@ use orewyn_shared::world::BiomeRegistry;
 use orewyn_shared::world::facts::Facts;
 
 use crate::instance::facts::registries::{TAGGED, entries, tags_of};
+use crate::instance::prepared;
 use crate::instance::world_providers::biome_registry;
 use crate::model::RegistrySync;
 use crate::model::item::{ItemData, ItemKind};
@@ -37,7 +38,7 @@ pub(crate) fn facts(
     let dir = data_dir.join(VERSION_NAME);
     Arc::new(VanillaFacts {
         components: components::Components::new(&dir, items, registries, content),
-        dir,
+        data_dir: data_dir.to_path_buf(),
         items: Arc::clone(items),
         content: Arc::clone(content),
         biomes: biome_registry(registries),
@@ -48,7 +49,7 @@ pub(crate) fn facts(
 
 struct VanillaFacts {
     components: components::Components,
-    dir: PathBuf,
+    data_dir: PathBuf,
     items: Arc<ItemData>,
     content: Arc<Content>,
     biomes: BiomeRegistry,
@@ -59,7 +60,7 @@ struct VanillaFacts {
 impl std::fmt::Debug for VanillaFacts {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("VanillaFacts")
-            .field("dir", &self.dir)
+            .field("data_dir", &self.data_dir)
             .finish_non_exhaustive()
     }
 }
@@ -76,7 +77,7 @@ impl VanillaFacts {
         let read = self.read.get_or_init(|| {
             let tags = &self.content.tags;
             Ok(Read {
-                blocks: Data::load(&self.dir, tags).map_err(|e| e.to_string())?,
+                blocks: prepared::block_data(&self.data_dir, tags).map_err(|e| format!("{e:#}"))?,
                 tags: TAGGED
                     .iter()
                     .map(|&(_, folder)| (folder, Tags::of(tags, folder)))
