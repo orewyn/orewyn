@@ -1,7 +1,7 @@
 //! What the rules of blocks read of the biomes: their climate and whether fire
 //! burns out fast in them.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use super::data::json_files;
@@ -28,7 +28,8 @@ pub(super) fn biome_climates(vanilla_dir: &Path) -> BTreeMap<String, Climate> {
         .collect()
 }
 
-pub(super) fn humid_biomes(vanilla_dir: &Path) -> BTreeSet<String> {
+#[cfg(feature = "instance")]
+pub(super) fn humid_biomes(vanilla_dir: &Path) -> std::collections::BTreeSet<String> {
     json_files(&vanilla_dir.join("data/minecraft/worldgen/biome"))
         .filter(|(_, doc)| doc["attributes"]["minecraft:gameplay/increased_fire_burnout"] == true)
         .map(|(id, _)| id)

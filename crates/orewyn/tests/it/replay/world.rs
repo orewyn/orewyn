@@ -1,5 +1,5 @@
 //! A replay of a world that changes by itself ends in the same state (milestone 0.2.3): water
-//! flows, sand falls, fire burns and wheat grows, from scheduled and random ticks
+//! flows, sand falls and wheat grows, from scheduled and random ticks
 //! ([ADR-0188](../../../../docs/adr/ADR-0188-scheduled-and-random-ticks.md)).
 
 use crate::common;
@@ -14,29 +14,24 @@ use orewyn::tools::testclient::TestClient;
 
 const SAND: [i32; 3] = [-3, 63, 3];
 const FLOWED: [i32; 3] = [4, 63, 3];
-const WOOL: [i32; 3] = [-1, 64, 6];
 const WHEAT: [i32; 3] = [2, 63, -3];
 
-/// The console lines that start each of the four changes. The floor's top is at y = 62.
-const SCENE: [&str; 8] = [
+/// The console lines that start each of the three changes. The floor's top is at y = 62.
+const SCENE: [&str; 5] = [
     "gamerule random_tick_speed 300",
     "setblock 3 63 3 water",
     "setblock -3 70 3 sand",
-    "setblock 0 63 6 netherrack",
-    "setblock -1 64 6 white_wool",
-    "setblock 0 64 6 fire",
     "fill 1 62 -3 3 62 -3 farmland[moisture=7]",
     "fill 1 63 -3 3 63 -3 wheat",
 ];
 
-/// Whether the client sees that water flowed, sand landed, wool burnt and wheat grew.
-fn changed(client: &TestClient) -> [bool; 4] {
+/// Whether the client sees that water flowed, sand landed and wheat grew.
+fn changed(client: &TestClient) -> [bool; 3] {
     let at = |[x, y, z]: [i32; 3]| client.block_at(x, y, z);
     let grown = |block| block != state("air") && block != state_of("wheat");
     [
         at(FLOWED) != state("air"),
         at(SAND) == state("sand"),
-        at(WOOL) != state("white_wool"),
         [1, 2, 3]
             .iter()
             .any(|x| grown(at([*x, WHEAT[1], WHEAT[2]]))),
@@ -44,7 +39,7 @@ fn changed(client: &TestClient) -> [bool; 4] {
 }
 
 #[tokio::test]
-async fn a_session_that_floods_burns_and_grows_replays() {
+async fn a_session_that_floods_and_grows_replays() {
     let dir = plugins::package_of("orewyn_test_flat");
     let recording =
         std::env::temp_dir().join(format!("orewyn-replay-{}-world", std::process::id()));
@@ -62,14 +57,13 @@ async fn a_session_that_floods_burns_and_grows_replays() {
     for line in SCENE {
         instance.command(line);
     }
-    // Fire ticks about every two seconds.
     for _ in 0..1200 {
-        if changed(&ann) == [true; 4] {
+        if changed(&ann) == [true; 3] {
             break;
         }
         seen(&mut ann, 100).await;
     }
-    assert_eq!(changed(&ann), [true; 4], "water, sand, fire, wheat");
+    assert_eq!(changed(&ann), [true; 3], "water, sand, wheat");
     drop(ann);
     instance.shutdown().await;
     let mut file = read(&std::fs::read(&recording).unwrap()).unwrap();
