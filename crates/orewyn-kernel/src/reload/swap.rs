@@ -76,6 +76,7 @@ impl State {
                 Change::Replace { manifest, .. } => {
                     self.diagnostics.trap_totals.remove(&manifest.id);
                     self.diagnostics.recent_traps.remove(&manifest.id);
+                    self.diagnostics.unanswered.remove(&manifest.id);
                 }
                 Change::Remove(id) => {
                     self.remove_plugin(&id);
@@ -112,6 +113,7 @@ impl State {
         self.drop_listeners_of(id.as_str());
         self.diagnostics.trap_totals.remove(id);
         self.diagnostics.recent_traps.remove(id);
+        self.diagnostics.unanswered.remove(id);
         tracing::info!(plugin.id = %id, "plugin removed by a reload");
     }
 

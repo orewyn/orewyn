@@ -196,19 +196,25 @@ pub(super) fn decided_from_wit(
     b: wit::BatchDecisions,
     refused: &mut Vec<String>,
 ) -> BatchDecisions {
-    let mut one = |d: wit::Decision| match op_from_wit(d.op) {
+    let mut unread = Vec::new();
+    let mut one = |at: usize, d: wit::Decision| match op_from_wit(d.op) {
         Ok(op) => Some(Decision { field: d.field, op }),
         Err(why) => {
             refused.push(format!("`{}`: {why}", d.field));
+            unread.push(at);
             None
         }
     };
+    let items = b.items.into_iter().enumerate();
+    let items = items
+        .map(|(at, i)| {
+            let decisions = i.decisions.into_iter();
+            decisions.filter_map(|d| one(at, d)).collect()
+        })
+        .collect();
     BatchDecisions {
         event: b.event,
-        items: b
-            .items
-            .into_iter()
-            .map(|i| i.decisions.into_iter().filter_map(&mut one).collect())
-            .collect(),
+        items,
+        unread,
     }
 }

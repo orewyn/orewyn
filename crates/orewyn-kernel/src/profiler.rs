@@ -26,6 +26,8 @@ pub(crate) struct Diagnostics {
     pub trap_totals: BTreeMap<PluginId, u32>,
     /// The ticks of the latest traps of each critical plugin.
     pub recent_traps: BTreeMap<PluginId, std::collections::VecDeque<u64>>,
+    /// The last tick in which each plugin left a needed answer out.
+    pub unanswered: BTreeMap<PluginId, u64>,
     /// The run of `profiler`, if one is on.
     pub profiler: Option<Profiler>,
     /// The report of the last run that ended.

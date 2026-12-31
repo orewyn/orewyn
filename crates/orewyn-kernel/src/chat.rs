@@ -134,10 +134,6 @@ impl State {
         let Some(sender) = self.handles.resolve(e.player) else {
             return;
         };
-        if self.chat_is_held(work) {
-            self.hold_chat(sender, said);
-            return;
-        }
         let (mut message, mut format) = (said.text.clone(), Text::plain(FORMAT));
         // Only decided fields are in the result. A set that the decisions
         // emptied has no field either, only its winners.

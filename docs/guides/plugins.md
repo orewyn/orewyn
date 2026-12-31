@@ -256,6 +256,7 @@ A plugin is critical while a world uses it:
 
 - a world names it as its `generator`;
 - it claims blocks or stations (`[blocks]`);
+- it makes a required check: `closed = true` on an event, as a moderation plugin has;
 - a critical plugin requires it.
 
 The instance never pauses a critical plugin, and a plugin that becomes critical during a pause runs again at once.
@@ -264,6 +265,7 @@ The instance never pauses a critical plugin, and a plugin that becomes critical 
 |---|---|
 | The plugin traps | Starts a new copy. If the copy does not start, tries again after 1 second, then twice as long each time, up to 1 minute. |
 | It traps `traps-before-pause` times in 10 minutes | Logs an `orewyn::alert` error. The plugin stays on. |
+| A required check gives no valid answer | Cancels what it was asked about, tells the player, and logs one `orewyn::alert` error. Your console commands still run. |
 | A chunk step fails | Tries the chunk again at once, then with the same waits. Other chunks go on. The third failure in a row logs an alert with the plugin, the world and the chunk. |
 | A pregeneration reaches such a chunk | Goes on, and names at its end the chunks that it did not make. |
 | You turn it off or remove its package | Logs a warning. The change applies at the next start. |
@@ -279,7 +281,7 @@ The instance does not start, and names the plugins and the contract, when:
 - two plugins provide an exclusive contract;
 - two plugins set the same field of an event, or two define the same component;
 - two installed plugins define the same event, also when one is off (remove one of them);
-- a plugin that a world needs (its generator, or a claim on blocks) is turned on but does not load, or lacks an approval.
+- a plugin that a world needs (its generator, or a claim on blocks), or that makes a required check, is turned on but does not load, or lacks an approval.
 
 Any other plugin that only fails to load (it imports something its manifest does not declare, or its code reads more than the manifest declares) is left out, with its hard dependents, and the instance starts without it.
 

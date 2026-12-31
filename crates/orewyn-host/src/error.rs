@@ -46,9 +46,11 @@ pub enum BootError {
     /// The dependency graph has a problem.
     #[error("{0}")]
     Graph(#[from] GraphError),
-    /// A plugin that a world needs does not load.
-    #[error("a world needs {plugin}, which does not load: {reason}")]
+    /// A plugin that a world or a required check needs does not load.
+    #[error("{by} needs {plugin}, which does not load: {reason}")]
     Needed {
+        /// What needs it.
+        by: &'static str,
         /// The plugin.
         plugin: String,
         /// Why.

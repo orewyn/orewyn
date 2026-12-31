@@ -148,6 +148,12 @@ pub struct Manifest {
 }
 
 impl Manifest {
+    /// Whether some event needs the answer of this plugin (`closed = true`).
+    #[must_use]
+    pub fn has_required_check(&self) -> bool {
+        self.events.values().any(|sub| sub.closed)
+    }
+
     /// Parses and checks one manifest in TOML.
     ///
     /// # Errors

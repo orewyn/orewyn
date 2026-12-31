@@ -105,12 +105,15 @@ impl State {
             let dropped = work.resolution.cancelled || core.refused.is_some();
             match &core.body {
                 Body::Console(c) => self.console_done(c.console, work.resolution.cancelled),
-                Body::Client(e) if work.resolution.cancelled => self.cancel_action(e),
+                Body::Client(e) if work.resolution.cancelled => self.cancel_client(e, work),
                 Body::Change(c) if work.resolution.cancelled => self.cancel_change(c),
                 Body::Damage(call) if dropped => self.drop_damage(call),
                 Body::MobDeath(call) if dropped => self.cancel_mob_death(call, &work.resolution),
                 Body::Life(call) if dropped => self.cancel_life(call, &work.resolution),
-                Body::Act(call) if dropped => self.cancel_act(call),
+                Body::Act(call) if dropped => {
+                    self.tell_unchecked_act(call, work);
+                    self.cancel_act(call);
+                }
                 Body::Item(call) if dropped => self.cancel_item(call),
                 Body::Build(call) if dropped => self.cancel_build(call),
                 Body::EntityAct(call) if dropped => self.cancel_entity_act(call),
