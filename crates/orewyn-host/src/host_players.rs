@@ -173,7 +173,22 @@ pub(super) fn damage(kind: &str, amount: f32) -> Result<BodyChange, ContractErro
     Ok(BodyChange::Damage(kind, amount))
 }
 
-/// The longest style or post effect ID, so that no plugin makes a packet that no client reads.
+/// The group of a cooldown as it is kept: a `namespace:path`, `minecraft:` without one.
+pub(super) fn cooldown_group(group: &str) -> Result<String, ContractError> {
+    let full = full_id(group);
+    if full.len() > MAX_STYLE || !is_identifier(&full) {
+        return Err(failed(format!(
+            "a cooldown group is a `namespace:path` of at most {MAX_STYLE} bytes"
+        )));
+    }
+    Ok(full)
+}
+
+pub(super) fn set_cooldown(group: &str, ticks: u32) -> Result<BodyChange, ContractError> {
+    Ok(BodyChange::Cooldown(cooldown_group(group)?, ticks))
+}
+
+/// The longest style, post effect or cooldown group ID, so that no plugin makes a packet that no client reads.
 const MAX_STYLE: usize = 256;
 
 pub(super) fn set_waypoint(color: Option<u32>, style: &str) -> Result<ClientOp, ContractError> {

@@ -34,6 +34,7 @@ pub mod combat;
 mod commands;
 mod component_defs;
 mod config;
+mod cooldowns;
 mod copy_ops;
 mod critical;
 mod crowding;

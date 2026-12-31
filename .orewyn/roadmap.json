@@ -105,7 +105,7 @@
         { "title": "Item entities and experience orbs", "status": "built" },
         { "title": "Water carries dropped items and experience orbs", "status": "built" },
         { "title": "Plugins decide what eating or drinking an item does", "status": "built" },
-        { "title": "Plugins put items on cooldown", "status": "open" },
+        { "title": "Plugins put items on cooldown", "status": "built" },
         { "title": "Elytra wear", "status": "built" },
         { "title": "Plugins save a dying player or mob as a totem does", "status": "built" },
         { "title": "Plugins decide what an item does to a block after the block's own use", "status": "built" },

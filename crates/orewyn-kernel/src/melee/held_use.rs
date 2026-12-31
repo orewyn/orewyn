@@ -5,7 +5,7 @@ use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::{Instrument, InstrumentRef, ItemStack};
-use crate::model::{Deed, DeedItem, GameMode, Hand, PlayerCommand, SoundCategory};
+use crate::model::{Deed, DeedItem, GameMode, Hand, SoundCategory};
 
 const GOAT_HORN: &str = "minecraft:goat_horn";
 const SPYGLASS: &str = "minecraft:spyglass";
@@ -39,8 +39,7 @@ impl State {
         let tick = self.tick;
         let spectator = self.game_mode(player) == GameMode::Spectator;
         let fighter = self.fighter(player);
-        let cooling = fighter.cooldowns.get(item).is_some_and(|&t| tick < t);
-        if spectator || cooling || fighter.held_use.is_some() {
+        if spectator || fighter.held_use.is_some() {
             return true;
         }
         // The client let go while a plugin still decided on the use.
@@ -74,10 +73,8 @@ impl State {
         let instrument = self.instrument_of(stack)?;
         let (sound, range) = (&instrument.sound, instrument.range);
         self.sound_of_player(player, sound, SoundCategory::Record, range);
-        let until = self.tick + u64::from(instrument.ticks);
-        self.fighter(player).cooldowns.insert(item, until);
-        let command = PlayerCommand::Cooldown(item.to_owned(), instrument.ticks);
-        self.send_command(player, command);
+        let group = self.cooldown_group(stack);
+        self.set_cooldown(player, &group, instrument.ticks);
         Some(u64::from(instrument.ticks))
     }
 

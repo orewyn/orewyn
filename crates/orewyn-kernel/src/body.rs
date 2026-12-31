@@ -53,6 +53,7 @@ impl State {
             }
             BodyChange::RemoveModifier(name, id) => self.remove_modifier(player, name, &id),
             BodyChange::Damage(kind, amount) => self.harm(player, &kind, amount),
+            BodyChange::Cooldown(group, ticks) => self.set_cooldown(player, &group, ticks),
             BodyChange::Velocity(velocity) => {
                 let command = CombatCommand::Velocity(velocity);
                 self.send_command(player, PlayerCommand::Combat(command));
@@ -184,6 +185,7 @@ impl State {
             return vitals;
         };
         let living = &fighter.living;
+        vitals.cooldowns = self.cooldowns_of(player);
         vitals.health = living.health.max(0.0);
         vitals.max_health = living.max_health();
         vitals.absorption = living.absorption;

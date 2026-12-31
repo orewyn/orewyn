@@ -726,6 +726,29 @@ A plugin sets the shaders that change what a player sees, as `/posteffect` does.
 - The client gets the list after each change, and after each join, respawn and world change. The effects are kept with the player's data as vanilla's `post_effects`, so they stay over a death and a restart.
 - A change applies after the plugin calls of the tick. A read in the same call still gives the old list.
 
+## Item cooldowns
+
+A plugin stops a player from using an item for some ticks. To read needs `host:players/state`, to change needs `host:players/change`.
+
+```rust
+use orewyn::prelude::*;
+
+fn dash(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    if ctx.cooldown(player, "minecraft:feather")? == 0 {
+        ctx.set_velocity(player, [0.0, 1.0, 0.0])?;
+        ctx.set_cooldown(player, "minecraft:feather", 100)?;
+    }
+    Ok(())
+}
+```
+
+- `ctx.set_cooldown(player, group, ticks)` sets the cooldown of a group, and 0 ends it. `ctx.cooldown(player, group)` gives the ticks left, or 0. A read in the same call still gives the old value.
+- The group of an item is its ID, such as `minecraft:ender_pearl`. An item with a `use_cooldown` component that names a `cooldown_group` is in that group instead, so items of different kinds can share one. A group is a `namespace:path` of at most 256 bytes, and a player holds at most 1024.
+- The client draws the cooldown over the items of the group. While it runs, a use in the air or on a block does nothing and a shield does not go up. The clicked block still answers: a chest opens. Attacks and clicks on entities are not held back.
+- `orewyn:player/use-item` is still raised for such a use. A plugin that acts on it asks for the cooldown first.
+- The core's own cooldowns are in the same groups: ender pearls, wind charges, goat horns and a shield that an axe disabled. A plugin reads and ends them too.
+- A cooldown ends when the player respawns or quits.
+
 ## Serve HTTP
 
 With the permission `host:http/serve`, a `#[orewyn::http]` method gets each request for `/<namespace>/<name>/...` as `&orewyn::http::Incoming` (`id`, and `request` with `method`, `path`, `query`, `headers`, `body` and `header(name)`). Answer with `ctx.respond(incoming.id, &Response::new(200).body("text/plain", "hello"))`. The admin turns the listener on ([guide](../plugins.md#serve-http)).
