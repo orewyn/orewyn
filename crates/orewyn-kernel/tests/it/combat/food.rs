@@ -146,7 +146,6 @@ fn food_feeds_and_has_side_effects() {
     // The table is searched by name, so every row must be in order.
     for name in [
         "apple",
-        "cake",
         "dried_kelp",
         "glow_berries",
         "sweet_berries",

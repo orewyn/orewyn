@@ -98,12 +98,11 @@ impl State {
         reaction.release_with(&held.components);
         let item = held.kind.name.as_str();
         let (spills, gives) = (reaction.spills.clone(), reaction.gives.clone());
-        let eats = reaction.eats;
         if let Source::Item(Some(block)) = source {
             self.transforming(player, hotbar, block, &reaction);
         }
         self.react_now(player, reaction)?;
-        self.hand_out(player, spills, gives, eats);
+        self.hand_out(player, spills, gives);
         match source {
             Source::Item(clicked) => {
                 self.used(player, item);
