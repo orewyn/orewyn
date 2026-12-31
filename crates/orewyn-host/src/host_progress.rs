@@ -101,11 +101,7 @@ pub(crate) fn call(
         ("host:progress/write", "villager-trade", [Value::Str(villager), Value::Bytes(item)]) => {
             send(trade(worlds, villager, item)?)
         }
-        (
-            "host:progress/write",
-            "sheared-equipment",
-            [Value::Str(mob), Value::Bytes(item)],
-        ) => {
+        ("host:progress/write", "sheared-equipment", [Value::Str(mob), Value::Bytes(item)]) => {
             let (mob, item) = (uuid(mob)?, one_stack(worlds, item)?);
             send(ClientOp::ShearedEquipment { mob, item })
         }
