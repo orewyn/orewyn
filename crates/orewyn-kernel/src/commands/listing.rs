@@ -36,7 +36,7 @@ impl State {
         let listed = self.asked.listed.entry(ask.plugin.clone()).or_default();
         if *listed < MAX_LISTS {
             *listed += 1;
-            let commands = self.runnable(by.level, by.player.is_some());
+            let commands = self.runnable(by, by.player.is_some());
             let commands = commands.into_iter().map(command).collect();
             out.insert("commands".to_owned(), Tag::List(commands));
         } else {

@@ -130,6 +130,7 @@ impl State {
             };
             let mut source = by.clone();
             source.level = source.level.max(level);
+            source.given = source.given.max(Some(level));
             source.heard = Heard::Nothing;
             runner.added.push(Frame {
                 name,
@@ -188,6 +189,7 @@ impl State {
     fn reward_source(&self, player: EntityId) -> Source {
         Source {
             level: self.run_level(),
+            given: Some(self.run_level()),
             heard: Heard::Nothing,
             ..self.source(Some(player))
         }

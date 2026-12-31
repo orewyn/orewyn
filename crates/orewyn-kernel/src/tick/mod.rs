@@ -150,7 +150,7 @@ pub(crate) struct State {
     /// The address each player connected from.
     pub addresses: BTreeMap<EntityId, std::net::IpAddr>,
     /// The commands that plugins add, as of the last load.
-    pub plugin_commands: Vec<crate::model::command::CommandSpec>,
+    pub(crate) plugin_commands: Vec<crate::kernel::commands::PluginCommand>,
     /// The command tables made of the built-in and plugin commands.
     pub(crate) spec_tables: crate::kernel::commands::SpecTables,
     /// The plugin commands of the console and RCON that are not answered yet.

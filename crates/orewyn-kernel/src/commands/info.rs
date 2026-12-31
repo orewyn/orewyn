@@ -25,7 +25,7 @@ pub(super) fn help(st: &mut State, by: &Source, i: &Invocation) {
     let only = path.next();
     let path: Vec<&str> = path.collect();
     let lines: Vec<String> = st
-        .specs(by.level)
+        .specs_of(by)
         .iter()
         .filter(|s| only.is_none_or(|name| s.is_called(name)))
         .flat_map(|s| {

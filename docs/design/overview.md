@@ -28,7 +28,7 @@ Not in the stable release:
 - Sharding.
 - Conversion of Java plugins.
 - First-party essentials: protection, world editing, economy.
-- Permissions beyond vanilla operator levels.
+- Groups of permissions: [permission plugins](plugins.md) bring them, as on Bukkit ([ADR-3528](../adr/ADR-3528-plugins-allow-and-deny-permissions-to-players.md)).
 - Plugin repository and signing.
 
 Terms are in [the glossary](../glossary.md). Use them in all documents and APIs. Do not use "server" as a term: write "cluster" or "instance".

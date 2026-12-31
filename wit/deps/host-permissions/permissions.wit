@@ -1,0 +1,22 @@
+package host:permissions@0.1.0;
+
+/// Allows and denies named permissions to single players. Needs the permission
+/// `host:permissions/write`, which no other permission includes: a plugin that has it can let
+/// anyone run any plugin command that has a permission. Each change is logged with the ID of
+/// the plugin. It applies after the plugin calls of this tick. Decide may not call it.
+///
+/// orewyn:contract host
+interface write {
+  use host:types/handles@0.2.0.{player-handle};
+
+  /// Sets what this plugin allows and denies to the player, in place of what it said before;
+  /// two empty lists take all of it back. It lasts until the player leaves, so a plugin sets
+  /// it at each join.
+  ///
+  /// Each list holds one name a line, up to 4096 in both: a permission, declared or not, such
+  /// as `acme:command.warp`, or a name that ends in `*` after a `:` or a `.` and covers every
+  /// permission that starts so. `*` alone covers all. The entry that holds the most of a
+  /// permission's name decides, a denial before an allowance that holds as much, whichever
+  /// plugin set it. Where no entry covers a permission, the operator level decides.
+  set: func(player: player-handle, allow: string, deny: string) -> result<_, string>;
+}

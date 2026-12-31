@@ -37,7 +37,7 @@ Trusted: the admin, the config file, the database server not to attack the host 
 
 The code does not meet the model in these places yet. The change that closes one removes its line.
 
-None.
+- A permission plugin that fails sets no denials for the players who join ([#3531](https://github.com/orewyn/orewyn/issues/3531)).
 
 ## Rules
 
@@ -314,6 +314,17 @@ A plugin with `host:access/read` reads the operators, the bans and the whitelist
 - **review**: each change is logged with the ID of the plugin, the list and the name of the player, never an address.
 - **review**: the read permission shows banned addresses, which are personal data.
 - **review**: no listener, file reader, queue or config key is added. A change is one operation of the queue that plugins already share with every other change.
+
+### Permissions of players
+
+A plugin with `host:permissions/write` allows and denies named permissions to single players ([ADR-3528](../adr/ADR-3528-plugins-allow-and-deny-permissions-to-players.md)). The [six questions](#before-you-merge-a-change):
+
+- **review**: a plugin with the permission can let anyone run any plugin command that has a permission, those that change operators included. The admin approves it, and no other permission includes it. It changes no operator level.
+- **test** (`crates/orewyn/tests/it/plugins/permits.rs`): a denied operator neither sees nor runs the command, also not through a plugin that runs lines for its sender.
+- **test** (`orewyn-kernel/src/worlds/permissions/entries.rs`): a name is visible ASCII of at most 256 bytes with a `*` only at the end, and a plugin has at most 4096 for a player; a denial wins over an allowance that is as specific, whatever the order of the plugins.
+- **review**: a plugin with `host:commands/run` that asks for a higher level than the player has runs the line whatever is denied, as it did before.
+- **review**: a change is one operation of the queue that plugins already share, and only one that changes something sends the command tree again and is logged, with the plugin and the name of the player. No listener, file reader or config key.
+- Until [#3531](https://github.com/orewyn/orewyn/issues/3531), a permission plugin that fails sets no denials for the players who join, who then have what their operator level gives.
 
 ### Profiles for plugins
 

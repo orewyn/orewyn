@@ -42,7 +42,7 @@ fn starts_with(word: &str, typed: &str) -> bool {
 impl State {
     /// Completes what a player types.
     pub(crate) fn suggest(&mut self, player: EntityId, id: i32, line: &str) {
-        let specs = self.specs(self.level_of(player));
+        let specs = self.specs_of(&self.source(Some(player)));
         let mut found = command::suggest(&specs, &self.online_names(Some(player)), line);
         self.actions.completions.waiting.remove(&player);
         match command::completing(&specs, line) {

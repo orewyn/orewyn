@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use crate::model::PlayerCommand;
 use crate::model::command;
 
-use super::{CONSOLE_LEVEL, SpecTables};
+use super::SpecTables;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -20,7 +20,7 @@ impl State {
 
     /// The tree of what a player may run.
     pub(crate) fn command_tree(&self, player: EntityId) -> Vec<command::Node> {
-        let mut tree = command::tree(&self.specs(self.level_of(player)));
+        let mut tree = command::tree(&self.specs_of(&self.source(Some(player))));
         command::restrict(&mut tree, &command::tree(&self.specs(0)));
         tree
     }
@@ -49,7 +49,7 @@ impl State {
     /// plugin command, which needs a player, and no `@s` or `@p`, which name
     /// the sender.
     pub(crate) fn complete_console(&self, line: &str) -> command::Suggestions {
-        let specs = self.runnable(CONSOLE_LEVEL, false);
+        let specs = self.runnable(&self.source(None), false);
         let mut found = command::suggest(&specs, &self.online_names(None), line);
         found.items.retain(|i| i != "@s" && i != "@p");
         found

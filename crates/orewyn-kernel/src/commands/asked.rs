@@ -116,21 +116,25 @@ impl State {
     }
 
     fn asked_source(&self, ask: &Asked) -> Source {
-        let most = self
-            .consoles
-            .level(ask.console, &ask.plugin, ask.sender)
-            .or_else(|| self.granted(ask))
-            .unwrap_or(LEVEL);
+        let waits = self.consoles.level(ask);
+        let most = waits.map(|(level, _)| level);
+        let most = most.or_else(|| self.granted(ask)).unwrap_or(LEVEL);
+        let level = ask.level.min(most);
+        let player = ask.sender.and_then(|p| self.players.get(&p).copied());
+        // A plugin that asks for more than the player has answers for the line itself.
+        let raised = player.is_some_and(|p| level > self.level_of(p));
+        let given = waits.and_then(|(_, given)| given);
         let world = if self.worlds.list().contains(&ask.world) {
             ask.world.clone()
         } else {
             self.worlds.default_world().to_owned()
         };
         Source {
-            level: ask.level.min(most),
+            level,
+            given: given.max(raised.then_some(level)),
             rcon: self.consoles.rcon(ask.console, &ask.plugin),
             executor: ask.executor.and_then(|e| self.entity_with_id(e)),
-            player: ask.sender.and_then(|p| self.players.get(&p).copied()),
+            player,
             world,
             position: ask.position,
             rotation: ask.rotation,

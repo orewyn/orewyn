@@ -49,6 +49,7 @@ mod profiler;
 mod recipes;
 mod report;
 mod resolve;
+mod rights;
 mod said;
 mod selector;
 mod sound;
@@ -80,6 +81,7 @@ pub(crate) use lookup::Lookups;
 pub(crate) use moderation::REASON;
 pub(crate) use placing::Placements;
 pub use report::Success;
+pub(crate) use rights::PluginCommand;
 pub(crate) use said::Said;
 pub(crate) use source::{Heard, Source};
 pub(crate) use specs::SpecTables;
@@ -120,11 +122,7 @@ impl State {
     /// Finds the command and the syntax that a line means.
     fn parse_command(&self, source: &Source, line: &str) -> Result<Parsed, String> {
         let line = line.strip_prefix('/').unwrap_or(line);
-        // The lines of a function share the commands of their level.
-        match &self.functions.specs {
-            Some((level, specs)) if *level == source.level => Self::parse_in(specs, line),
-            _ => Self::parse_in(&self.specs(source.level), line),
-        }
+        Self::parse_in(&self.specs_of(source), line)
     }
 
     fn parse_in(specs: &[CommandSpec], line: &str) -> Result<Parsed, String> {

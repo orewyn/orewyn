@@ -79,6 +79,7 @@ mod host_npcs;
 mod host_old_chunks;
 mod host_pack_manage;
 mod host_packs;
+mod host_permissions;
 mod host_placeholders;
 mod host_players;
 mod host_plugin_data;
