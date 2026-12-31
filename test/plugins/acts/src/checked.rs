@@ -3,7 +3,7 @@
 use orewyn::prelude::*;
 
 /// Checks each text that a player types: it fails the call on `crash`, sets a text that is too
-/// long on `long` and refuses `bad`. It fails for each line of the console.
+/// long on `long` and refuses `bad`. It fails for each line of the console and for `/version`.
 #[orewyn::plugin(id = "test:acts-checked")]
 #[derive(Default)]
 pub(crate) struct CheckedActs;
@@ -46,6 +46,8 @@ impl CheckedActs {
         if ev.player.is_none() {
             panic!("a trap at a line of the console")
         }
+        // A line with no text of the player's, which the check cannot tell apart from others.
+        assert!(!ev.line.starts_with("version"), "a trap at a command");
         answer(&ev.line)
     }
 

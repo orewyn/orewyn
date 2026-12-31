@@ -75,6 +75,22 @@ async fn a_command_that_was_not_checked_does_not_run() {
 }
 
 #[tokio::test]
+async fn a_command_without_free_text_runs_while_the_check_fails() {
+    let (instance, mut ann, mut bob, _dir) = checked().await;
+    ann.client.command("version").await.unwrap();
+    let versions = |_: &Player, said: &[String]| said.len() >= 3;
+    let got = told(&mut ann, versions).await;
+    assert!(got[0].starts_with("Minecraft version: "), "{got:?}");
+    ann.client.command("msg Bob crash").await.unwrap();
+    unchecked(&mut ann).await;
+    nothing_for(&mut bob.client, 800, |s| matches!(s, Seen::Message(_))).await;
+    // A line that names no command is refused too: nobody knows what it holds.
+    ann.client.command("crash").await.unwrap();
+    unchecked(&mut ann).await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
 async fn a_sign_and_a_book_that_were_not_checked_stay_as_they_were() {
     let (instance, mut ann, mut bob, _dir) = checked().await;
     scene::give(&instance, "Ann", "oak_sign", 1);
