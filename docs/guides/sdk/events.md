@@ -1433,13 +1433,14 @@ fn open(ctx: &mut Ctx, player: PlayerHandle, mob: u32, sold: u32) -> Result<(), 
 - Nothing opens when the mob has no hit box, the player is too far, dead or a spectator, or another player trades with the mob.
 - A trade gives the player no experience, statistic or advancement. Give those yourself on the event.
 
-A plugin that shears gear off a mob does it at `orewyn:player/interact-entity`, which it has to be able to cancel. `ctx.mobs_near` tells what the mob wears (permission `host:entities/read`). When the slot holds something that shears take off, cancel the event, empty the slot with `equip_any` and tell the advancements with `raise_player_sheared_equipment` (permission `host:progress/write`). Leave the event alone for a mob that wears nothing, so that the click still mounts it.
+A plugin that shears gear off a mob does it at `orewyn:player/interact-entity`, which it has to be able to cancel. `ctx.mobs_near` tells what the mob wears (permission `host:entities/read`). When the slot holds something that shears take off, cancel the event. A decide handler changes nothing, so keep the mob and, in a `#[orewyn::tick]` system, empty the slot with `equip_any` and tell the advancements with `raise_player_sheared_equipment` (permission `host:progress/write`). Leave the event alone for a mob that wears nothing, so that the click still mounts it.
 
 ```rust,ignore
-let saddle = mob.worn(EquipmentSlot::Saddle);
-if let Some(saddle) = saddle {
-    ctx.equip_any(mob.uuid, &[(EquipmentSlot::Saddle, None)])?;
-    ctx.raise_player_sheared_equipment(player, mob.uuid, saddle)?;
+// test/plugins/progress/src/lib.rs
+/// A decision changes nothing, so this runs in the tick after it.
+fn shear(ctx: &mut Ctx, shorn: &Shorn) -> Result<(), Error> {
+    ctx.equip_any(shorn.mob, &[(EquipmentSlot::Saddle, None)])?;
+    ctx.raise_player_sheared_equipment(shorn.player, shorn.mob, &shorn.saddle)
 }
 ```
 

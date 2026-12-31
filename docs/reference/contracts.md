@@ -680,6 +680,7 @@ Version 0.1.0; implemented by the host.
 - `take-recipe(player: Handle, name: String) -> ()`
 - `used-ender-eye(player: Handle, x: i32, z: i32) -> ()`
 - `villager-trade(player: Handle, villager: String, item: Vec<u8>) -> ()`
+- `sheared-equipment(player: Handle, mob: String, item: Vec<u8>) -> ()`
 - `toast(player: Handle, icon: String, title: String, frame: String) -> ()`
 
 ## `host:rays/query`

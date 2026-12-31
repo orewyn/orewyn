@@ -98,19 +98,13 @@ pub(crate) fn call(
         ("host:progress/write", "used-ender-eye", [Value::S32(x), Value::S32(z)]) => {
             send(ClientOp::EnderEye([*x, *z]))
         }
-        ("host:progress/write", "villager-trade", [Value::Str(villager), Value::Bytes(item)]) => {
-            send(trade(worlds, villager, item)?)
-        }
-        ("host:progress/write", "sheared-equipment", [Value::Str(mob), Value::Bytes(item)]) => {
-            let (mob, item) = (uuid(mob)?, one_stack(worlds, item)?);
-            send(ClientOp::ShearedEquipment { mob, item })
-        }
         (
             "host:progress/write",
-            "toast",
-            [Value::Str(icon), Value::Str(title), Value::Str(frame)],
-        ) => {
-            let [shown, gone] = toast(worlds, icon, title, frame)?;
+            "villager-trade" | "sheared-equipment",
+            [Value::Str(entity), Value::Bytes(item)],
+        ) => send(of_entity(worlds, function, entity, item)?),
+        ("host:progress/write", "toast", [Value::Str(i), Value::Str(t), Value::Str(f)]) => {
+            let [shown, gone] = toast(worlds, i, t, f)?;
             send(ClientOp::Show(shown))?;
             send(ClientOp::Show(gone))
         }
@@ -137,11 +131,22 @@ fn recipe_changes(
     ))
 }
 
-/// The change that `villager-trade` asks for: `item` is the one stack that was traded.
-fn trade(worlds: &Worlds, villager: &str, item: &[u8]) -> Result<ClientOp, ContractError> {
-    Ok(ClientOp::VillagerTrade {
-        item: one_stack(worlds, item)?,
-        villager: uuid(villager)?,
+/// The change that `villager-trade` or `sheared-equipment` asks for: `item` is the one stack
+/// that was traded or sheared off.
+fn of_entity(
+    worlds: &Worlds,
+    function: &str,
+    entity: &str,
+    item: &[u8],
+) -> Result<ClientOp, ContractError> {
+    let item = one_stack(worlds, item)?;
+    let entity = uuid(entity)?;
+    Ok(match function {
+        "villager-trade" => ClientOp::VillagerTrade {
+            villager: entity,
+            item,
+        },
+        _ => ClientOp::Sheared(entity, item),
     })
 }
 
