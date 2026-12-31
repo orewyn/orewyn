@@ -93,7 +93,7 @@ The contract that defines an event sets a merge rule for each field:
 Other rules:
 
 - Each field sets its timeout result. Fail closed: a timeout counts as a cancel. Fail open: a timeout counts as no decision.
-- A plugin can need more than the field gives: with `closed = true` on its subscription the event is cancelled whenever that plugin gives no valid answer ([ADR-3521](../adr/ADR-3521-a-required-check-refuses-what-it-did-not-answer-about.md)). A trap, a missed hard deadline, an answer without the event's decisions and a dropped decision all count. No Allow lifts this cancel. A line of the console, of RCON or of a function is not cancelled for it.
+- A plugin can need more than the field gives: with `closed = true` on its subscription the event is cancelled whenever that plugin gives no valid answer ([ADR-3521](../adr/ADR-3521-a-required-check-refuses-what-it-did-not-answer-about.md)). A trap, a missed hard deadline, an answer without the event's decisions and a dropped decision all count. No Allow lifts this cancel. A line of the console, of RCON or of a function is not cancelled for it, and neither is a command of a player with no free text ([ADR-3525](../adr/ADR-3525-commands-without-free-text-need-no-answer.md)).
 - The host batches events of one type in each tick. One handler call can hold many events. Events apply in the order that they were raised.
 - Decide calls run in parallel across plugins. One plugin copy handles its calls one at a time.
 

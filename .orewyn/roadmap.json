@@ -232,6 +232,7 @@
         { "title": "Number providers that read command storage and environment attributes", "status": "built" },
         { "title": "Removing a signed chat message", "status": "built" },
         { "title": "A moderation plugin that fails lets no chat, sign, book or command through", "status": "built" },
+        { "title": "Commands without free text still run while a moderation plugin fails", "status": "built" },
         { "title": "Plugins check the texts on items from a creative client", "status": "open" },
         { "title": "Plugins check what players type in menus, dialogs and sign editors", "status": "built" },
         { "title": "One handler that checks every text a player types", "status": "open" },

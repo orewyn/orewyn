@@ -1539,6 +1539,7 @@ decide = { cancel = ["cancel"], name = ["set"] }
 - The player is told that the text was not checked and can send it again.
 - The plugin is never paused, and it stays on until the next start. The instance does not start when the plugin is on and does not load.
 - Commands from the console, RCON and functions run without the answer.
+- A command of a player runs without the answer when it has no free text: its arguments are only choices, numbers, times, places, flags, UUIDs and players, such as `/gamemode creative` or `/tp Ann 0 64 0`. A selector with options, such as `@e[type=cow]`, a word such as an item ID, and a line that matches no command count as free text ([ADR-3525](../../adr/ADR-3525-commands-without-free-text-need-no-answer.md)).
 - The event must have a `cancel` field, and the plugin must decide it.
 
 To make chat wait instead of refusing it, add `hold = true`, as the next section says ([ADR-3521](../../adr/ADR-3521-a-required-check-refuses-what-it-did-not-answer-about.md)).

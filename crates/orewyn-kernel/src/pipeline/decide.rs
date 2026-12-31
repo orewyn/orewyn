@@ -34,10 +34,7 @@ impl State {
         // What each calling slot gets: its batch, and what to do with its answer.
         let mut plans: BTreeMap<usize, Plan> = BTreeMap::new();
         let mut jobs = Vec::new();
-        // A line of the console needs no answer: it is how an admin mends what is broken.
-        let typed: Vec<usize> = (0..items.len())
-            .filter(|k| !items.get(*k).is_some_and(|c| c.body.is_console()))
-            .collect();
+        let checked = self.needing_answer(def, items);
         for &i in self.routes.decides(number) {
             let Some(slot) = self.slots.get(i).filter(|s| !s.pause.is_paused()) else {
                 continue;
@@ -65,7 +62,7 @@ impl State {
                     seen,
                     plugin: slot.manifest.id.clone(),
                     needed: if sub.is_some_and(EventSub::needs_answer) {
-                        typed.clone()
+                        checked.clone()
                     } else {
                         Vec::new()
                     },
