@@ -11,7 +11,9 @@ use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
 use super::{Dir, open, put, start_in, stations_and};
 use crate::common::building::joined;
+use crate::common::clock;
 use crate::common::inventory::{Player, some};
+use crate::common::movement::PATIENCE;
 use crate::containers::enchanting::set_experience;
 
 const UNCHECKED: &str = "Your text could not be checked, so it was not used. Try again soon";
@@ -48,6 +50,23 @@ async fn at_an_anvil(
     (dir, temp, instance, ann, bob)
 }
 
+/// Types `names` while no tick runs, so that the next tick takes all of them in.
+async fn type_in_one_tick(instance: &Instance, ann: &mut Player, names: &[&str]) {
+    let stats = instance.kernel_stats();
+    stats.pace().hold_at_multiple(1);
+    let deadline = clock::now() + PATIENCE;
+    while !stats.pace().is_held() {
+        assert!(clock::now() < deadline, "the ticks did not stop");
+        clock::sleep(Duration::from_millis(1)).await;
+    }
+    for name in names {
+        type_name(ann, name).await;
+    }
+    // The edge answers a ping itself, after it has passed on what came before it.
+    assert_eq!(ann.client.ping_in_play(1).await.unwrap(), Some(1));
+    stats.pace().release();
+}
+
 async fn type_name(ann: &mut Player, name: &str) {
     let name = RenameItem {
         name: name.to_owned().try_into().unwrap(),
@@ -81,15 +100,18 @@ async fn seen_by_bob(ann: &mut Player, bob: &mut TestClient) -> String {
 #[tokio::test]
 async fn an_allowed_name_is_on_the_item_that_others_see() {
     let (_dir, _temp, instance, mut ann, mut bob) = at_an_anvil("see", "react = true").await;
-    for name in ["R", "Ro", "Rod"] {
-        type_name(&mut ann, name).await;
-    }
+    type_in_one_tick(&instance, &mut ann, &["R", "Ro", "Rod"]).await;
     let answered = |p: &Player, said: &[String]| {
         said.iter().any(|s| s == "rename Rod") && offered(p).contains("Rod")
     };
     let said = ann.until_said(answered).await;
     let renames: Vec<_> = said.iter().filter(|s| s.starts_with("rename ")).collect();
-    assert!(renames.len() <= 2, "one question at a time: {renames:?}");
+    // While the first question is out, the later names wait, and only the last one is asked.
+    assert_eq!(
+        renames,
+        ["rename R", "rename Rod"],
+        "one question at a time"
+    );
     assert!(seen_by_bob(&mut ann, &mut bob).await.contains("Rod"));
     instance.shutdown().await;
 }
