@@ -17,7 +17,6 @@ use crate::kernel::{chunks::Write, store::EntityId, tick::State};
 
 pub(crate) mod asked;
 mod biomes;
-pub(crate) mod cauldron;
 pub mod causes;
 mod click_block;
 mod command_block;
@@ -38,6 +37,7 @@ mod handout;
 mod hang;
 mod held;
 pub(crate) mod held_back;
+pub(crate) mod held_item;
 mod item_on_block;
 pub(crate) mod live;
 mod live_state;

@@ -15,17 +15,10 @@ const SOGGY: &str = "oak_slab[waterlogged=true]";
 
 /// Each use: the block that is there first, the item, the block that the use leaves, the
 /// item that is left and what a plugin hears.
-const USES: [(&str, &str, &str, &str, &str); 7] = [
+const USES: [(&str, &str, &str, &str, &str); 6] = [
     ("air", "water_bucket", "water", "bucket", "bucket"),
     // A waterlogged slab, as the water around a free source would flow back.
     (SOGGY, "bucket", "oak_slab", "water_bucket", "bucket"),
-    (
-        "water_cauldron[level=3]",
-        "bucket",
-        "cauldron",
-        "water_bucket",
-        "bucket",
-    ),
     (
         "air",
         "flint_and_steel",
@@ -69,7 +62,7 @@ async fn use_it(
     instance.command(&format!("give Ann {name}"));
     ann.until(|p| p.own.at(36) == some(name, 1)).await;
     // Powder snow is poured onto the clicked block, as a block is placed.
-    if name.ends_with("bucket") && !there.contains("cauldron") && !name.contains("snow") {
+    if name.ends_with("bucket") && !name.contains("snow") {
         // East, and down at the top of the floor or at the middle of the slab on it.
         let pitch = if there == "air" { 39.0 } else { 34.0 };
         let hand = InteractionHand::MainHand;

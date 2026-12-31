@@ -19,7 +19,7 @@ pub(crate) const IGNITE: &str = "orewyn:player/ignite";
 pub(in crate::blocks) enum Source {
     /// The item's own use, on the clicked block or in the air.
     Item(Option<Pos>),
-    /// A click on a block that takes the item, such as a cauldron.
+    /// A click on a block that takes the item, such as a composter.
     Block(Pos),
 }
 
@@ -112,7 +112,6 @@ impl State {
                 }
             }
             Source::Block(block) => {
-                self.count_cauldron(player, block, Some(item), &left);
                 let kept = matches!(left, Held::Keep);
                 self.used_deed(player, block, hotbar, kept);
                 self.block_deed(player, BlockDeed::Used, block, Some(&held));

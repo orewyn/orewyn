@@ -1,9 +1,9 @@
-//! Cauldrons: vanilla's `CauldronInteractions`, what a click with an item does to each.
+//! Cauldrons: what rain, snow and a stalactite put into them. A click with an item is a
+//! plugin's.
 
-use orewyn_shared::world::behaviour::{BlockUse, Effect, Held, ItemEdit, Pos, Side, Used};
+use orewyn_shared::world::behaviour::{Effect, Pos};
 use orewyn_shared::world::ticks::{Reaction, TickRandom};
 
-use super::fluid::{Fluid, Kind};
 use super::speleothem;
 use crate::vanilla::blocks::family::Family;
 use crate::vanilla::blocks::level::World;
@@ -40,14 +40,6 @@ impl Content {
         };
         let state = w.data.states.default_state(block)?;
         Some(level.map_or(state, |l| w.with(state, "level", &l.to_string())))
-    }
-}
-
-/// One level of water less.
-fn lower(level: u8) -> Content {
-    match level {
-        0 | 1 => Content::Empty,
-        more => Content::Water(more - 1),
     }
 }
 
@@ -119,100 +111,4 @@ impl Family for Cauldron {
             ..Reaction::default()
         }
     }
-}
-
-/// What a click leaves in the cauldron, what becomes of the item, and what is heard.
-type Outcome = (Content, Held, Option<&'static str>);
-
-fn outcome(w: &World<'_>, used: &BlockUse<'_>, content: Content) -> Option<Outcome> {
-    let item = used.item?;
-    let becomes = |other: &str| Held::Becomes(other.to_owned());
-    let fill = |content, sound| Some((content, becomes("minecraft:bucket"), Some(sound)));
-    match (item, content) {
-        ("minecraft:water_bucket", _) => fill(Content::Water(3), "item.bucket.empty"),
-        ("minecraft:lava_bucket", _) => fill(Content::Lava, "item.bucket.empty_lava"),
-        ("minecraft:powder_snow_bucket", _) => {
-            fill(Content::Snow(3), "item.bucket.empty_powder_snow")
-        }
-        ("minecraft:bucket", Content::Water(3)) => Some((
-            Content::Empty,
-            becomes("minecraft:water_bucket"),
-            Some("item.bucket.fill"),
-        )),
-        ("minecraft:bucket", Content::Lava) => Some((
-            Content::Empty,
-            becomes("minecraft:lava_bucket"),
-            Some("item.bucket.fill_lava"),
-        )),
-        ("minecraft:bucket", Content::Snow(3)) => Some((
-            Content::Empty,
-            becomes("minecraft:powder_snow_bucket"),
-            Some("item.bucket.fill_powder_snow"),
-        )),
-        ("minecraft:glass_bottle", Content::Water(level)) => Some((
-            lower(level),
-            Held::Edited(ItemEdit::WaterBottle),
-            Some("item.bottle.fill"),
-        )),
-        ("minecraft:potion", Content::Empty) if used.facts.water_potion => Some((
-            Content::Water(1),
-            becomes("minecraft:glass_bottle"),
-            Some("item.bottle.empty"),
-        )),
-        ("minecraft:potion", Content::Water(level @ 1..=2)) if used.facts.water_potion => Some((
-            Content::Water(level + 1),
-            becomes("minecraft:glass_bottle"),
-            Some("item.bottle.empty"),
-        )),
-        (_, Content::Water(level)) => {
-            wash(w, used, item).map(|edit| (lower(level), Held::Edited(edit), None))
-        }
-        _ => None,
-    }
-}
-
-/// What washing takes off an item, if there is something to wash off.
-fn wash(w: &World<'_>, used: &BlockUse<'_>, item: &str) -> Option<ItemEdit> {
-    if used.facts.dyed && w.data.washable.contains(item) {
-        return Some(ItemEdit::Undye);
-    }
-    if used.facts.patterned && item.ends_with("_banner") {
-        return Some(ItemEdit::PopPattern);
-    }
-    let dyed_box = item.ends_with("_shulker_box");
-    dyed_box.then(|| ItemEdit::Transmute("minecraft:shulker_box".to_owned()))
-}
-
-/// What a click on the block at `used.pos` with the held item does, if it is a cauldron.
-pub(crate) fn use_block(w: &World<'_>, used: &BlockUse<'_>) -> Used {
-    let Some(content) = Content::of(w, w.get(used.pos)) else {
-        return Used::NotMine;
-    };
-    let Some((next, held, sound)) = outcome(w, used, content) else {
-        return Used::NotMine;
-    };
-    // Vanilla takes the click and does nothing under water.
-    let hot_or_cold = matches!(next, Content::Lava | Content::Snow(_));
-    if hot_or_cold && matches!(held, Held::Becomes(_)) && under_water(w, used.pos) {
-        return Used::Done {
-            reaction: Reaction::default(),
-            held: Held::Keep,
-        };
-    }
-    let Some(state) = next.state(w) else {
-        return Used::NotMine;
-    };
-    Used::Done {
-        reaction: Reaction {
-            blocks: vec![(used.pos, state)],
-            effects: sound.map_or_else(Vec::new, |name| w.heard(used.pos, name)),
-            ..Reaction::default()
-        },
-        held,
-    }
-}
-
-fn under_water(w: &World<'_>, pos: Pos) -> bool {
-    let above = w.get(Side::Up.from(pos));
-    Fluid::of(w, above).is_some_and(|f| f.kind == Kind::Water)
 }

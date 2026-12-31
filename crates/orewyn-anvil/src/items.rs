@@ -19,6 +19,7 @@ mod entity_data;
 mod format;
 use stack::int;
 mod display;
+mod edits;
 mod gateway;
 mod held;
 mod hive;
@@ -38,7 +39,6 @@ mod stack;
 mod stored;
 mod structure_block;
 mod testing;
-mod washing;
 
 /// The vanilla format of container block entities.
 #[derive(Debug, Clone, Copy, Default)]

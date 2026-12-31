@@ -216,7 +216,7 @@ pub trait ContainerFormat:
         components: &[u8],
     ) -> Option<Vec<u8>>;
 
-    /// What a cauldron asks of an item with these components.
+    /// What a click asks of an item with these components.
     fn facts(&self, components: &[u8]) -> ItemFacts;
 
     /// The property of `block` that a debug stick with these components changes, if it chose

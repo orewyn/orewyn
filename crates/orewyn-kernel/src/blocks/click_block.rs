@@ -1,7 +1,7 @@
-//! Clicking a block for what its provider knows: doors, levers, cauldrons.
+//! Clicking a block for what its provider knows: doors, levers, composters.
 
 use crate::model::{BlockDeed, GameMode, UseOnBlock};
-use orewyn_shared::world::behaviour::{BlockUse, BlockView, Click, Held, ItemEdit, Pos};
+use orewyn_shared::world::behaviour::{BlockUse, BlockView, Click, Held, Pos};
 use orewyn_shared::world::ticks::Reaction;
 
 use super::asked::{Source, Using};
@@ -58,8 +58,6 @@ impl State {
             return Ok(false);
         };
         let creative = self.game_mode(player) == GameMode::Creative;
-        // Vanilla takes the dye off the stack itself, in creative mode too.
-        let creative = creative && !matches!(held, Held::Edited(ItemEdit::Undye));
         let Some(stack) = self.inventory(player).hotbar(hotbar).cloned() else {
             // An empty hand takes and spends nothing.
             self.click_bare(player, clicked.block, hotbar, reaction, &held)?;
@@ -89,7 +87,6 @@ impl State {
         let (spills, gives) = (reaction.spills.clone(), reaction.gives.clone());
         self.react_now(player, reaction)?;
         self.hand_out(player, spills, gives);
-        self.count_cauldron(player, pos, None, held);
         self.used_deed(player, pos, hotbar, matches!(held, Held::Keep));
         self.block_deed(player, BlockDeed::Used, pos, None);
         Ok(())

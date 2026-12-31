@@ -1,8 +1,8 @@
-//! What a click on a cauldron does to the held item, and what vanilla counts of it.
+//! What a click reads of the held item, and the change that it makes to one of a stack.
 
 use std::sync::Arc;
 
-use orewyn_shared::world::behaviour::{BlockView, Held, ItemEdit, ItemFacts, Pos};
+use orewyn_shared::world::behaviour::{ItemEdit, ItemFacts};
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -34,12 +34,8 @@ impl State {
             return;
         };
         let kind = match edit {
-            ItemEdit::Transmute(name) => data.table.get(name),
             ItemEdit::WaterBottle => data.table.get("minecraft:potion"),
-            ItemEdit::Undye
-            | ItemEdit::PopPattern
-            | ItemEdit::Lodestone(_)
-            | ItemEdit::DebugProperty { .. } => Some(&held.kind),
+            ItemEdit::Lodestone(_) | ItemEdit::DebugProperty { .. } => Some(&held.kind),
         };
         let Some(mut one) = kind.and_then(|kind| ItemStack::new(kind, 1)) else {
             return;
@@ -54,31 +50,5 @@ impl State {
             self.inventory(player)
                 .set_held(Hand::Main, hotbar, Some(one));
         }
-    }
-
-    /// Counts vanilla's statistic of a use of a cauldron.
-    pub(super) fn count_cauldron(
-        &mut self,
-        player: EntityId,
-        pos: Pos,
-        item: Option<&str>,
-        held: &Held,
-    ) {
-        let world = self.members.get(&player);
-        let chunks = world.and_then(|w| self.chunks.get(w));
-        let block = chunks.and_then(|c| c.registry()?.block_name(c.state(pos)?));
-        if !block.is_some_and(|name| name.ends_with("cauldron")) {
-            return;
-        }
-        let key = match (held, item) {
-            (Held::Edited(ItemEdit::Undye), _) => "clean_armor",
-            (Held::Edited(ItemEdit::PopPattern), _) => "clean_banner",
-            (Held::Edited(ItemEdit::Transmute(_)), _) => "clean_shulker_box",
-            (Held::Becomes(left), Some(item)) if left == "minecraft:bucket" && item != left => {
-                "fill_cauldron"
-            }
-            _ => "use_cauldron",
-        };
-        self.interacted(player, key);
     }
 }
