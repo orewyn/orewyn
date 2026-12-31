@@ -4,6 +4,10 @@
 
 use orewyn::prelude::*;
 
+mod checked;
+
+use checked::CheckedActs;
+
 /// Says each act.
 #[orewyn::plugin(id = "test:acts-see")]
 #[derive(Default)]
@@ -209,4 +213,4 @@ impl Interact {
     }
 }
 
-orewyn::export!(SeeActs, StopActs, ChangeActs, Interact);
+orewyn::export!(SeeActs, StopActs, ChangeActs, CheckedActs, Interact);

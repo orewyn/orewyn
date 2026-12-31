@@ -9,7 +9,7 @@ mod def;
 mod host;
 mod parse;
 
-pub use def::{DecisionKind, EventDef, FieldDef, FieldType, MergeRule, Timeout};
+pub use def::{CANCEL, DecisionKind, EventDef, FieldDef, FieldType, MergeRule, Timeout};
 pub use host::{SIDECARS, host_events, read_only_calls};
 pub(crate) use parse::{RawEvent, build_event};
 pub use parse::{Sidecar, parse_sidecar};

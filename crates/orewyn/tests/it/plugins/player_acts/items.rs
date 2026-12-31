@@ -17,7 +17,7 @@ const LECTERN: [i32; 3] = [1, 63, 1];
 const TABLE: [i32; 3] = [2, 63, 0];
 
 /// Ann writes one page into the book and quill in her hand, and signs it with `title`.
-async fn write(ann: &mut Player, title: Option<&str>) {
+pub(super) async fn write(ann: &mut Player, title: Option<&str>) {
     let edit = EditBook {
         slot: orewyn::protocol::VarInt(0),
         pages: vec![String::from("typed").try_into().unwrap()]

@@ -9,7 +9,8 @@ use crate::plugin::{Manifest, PluginId, Resolved};
 /// The critical plugins of a set that runs, each with what makes it so.
 ///
 /// `provides` names, for each plugin that a loaded world takes an engine contract from, what it
-/// does there. A claim on blocks or stations is in use whenever a world is loaded. Every plugin
+/// does there. A claim on blocks or stations and a required check (`closed = true`) are in use
+/// whenever a world is loaded. Every plugin
 /// that a critical one requires is critical too, because it would stop with it.
 #[must_use]
 pub fn critical<'a>(
@@ -17,11 +18,14 @@ pub fn critical<'a>(
     manifests: impl IntoIterator<Item = &'a Manifest>,
     provides: &BTreeMap<PluginId, String>,
 ) -> BTreeMap<PluginId, String> {
-    let mut used: BTreeMap<PluginId, String> = manifests
-        .into_iter()
+    let loaded: Vec<&Manifest> = manifests.into_iter().collect();
+    let mut used: BTreeMap<PluginId, String> = loaded
+        .iter()
         .filter(|m| !m.blocks.is_empty())
         .map(|m| (m.id.clone(), "claims blocks".to_owned()))
         .collect();
+    let checks = loaded.iter().filter(|m| m.has_required_check());
+    used.extend(checks.map(|m| (m.id.clone(), "makes a required check".to_owned())));
     used.extend(provides.clone());
     used.retain(|id, _| graph.enabled.contains(id));
     let mut out = BTreeMap::new();

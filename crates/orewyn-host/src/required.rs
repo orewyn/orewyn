@@ -1,8 +1,9 @@
-//! The start stops when a plugin that a world of the config needs does not load: the instance
-//! does not run without it
-//! ([ADR-0592](../../../docs/adr/ADR-0592-a-critical-plugin-is-never-stopped.md)).
+//! The start stops when a plugin that a world of the config needs does not load, or one that
+//! makes a required check: the instance does not run without it
+//! ([ADR-0592](../../../docs/adr/ADR-0592-a-critical-plugin-is-never-stopped.md),
+//! [ADR-3521](../../../docs/adr/ADR-3521-a-required-check-refuses-what-it-did-not-answer-about.md)).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use crate::plugin::{Manifest, PluginId, Resolved};
@@ -25,37 +26,41 @@ pub(crate) fn check<'a>(
     let claims = manifests
         .iter()
         .filter(|m| !m.blocks.is_empty() || !m.items.is_empty());
-    let needed: BTreeSet<String> = generators
-        .map(str::to_owned)
-        .chain(claims.map(|m| m.id.to_string()))
+    let checks = manifests.iter().filter(|m| m.has_required_check());
+    // Each needed plugin with what needs it.
+    let mut needed: BTreeMap<String, &'static str> = checks
+        .map(|m| (m.id.to_string(), "a required check"))
         .collect();
+    needed.extend(claims.map(|m| (m.id.to_string(), "a world")));
+    needed.extend(generators.map(|g| (g.to_owned(), "a world")));
     for (id, why) in failed {
         let broken = graph
             .disabling(id)
             .into_iter()
-            .find(|d| needed.contains(&d.to_string()));
-        if let Some(broken) = broken {
-            return Err(refused(&broken, id, why));
+            .find_map(|d| needed.get(&d.to_string()).map(|by| (d, *by)));
+        if let Some((broken, by)) = broken {
+            return Err(refused((&broken, by), id, why));
         }
     }
-    for m in manifests
-        .iter()
-        .filter(|m| needed.contains(&m.id.to_string()))
-    {
+    for m in manifests {
+        let Some(by) = needed.get(&m.id.to_string()) else {
+            continue;
+        };
         if let Some((id, why)) = unapproved(&m.id, manifests, graph, &mut BTreeSet::new()) {
-            return Err(refused(&m.id, id, why));
+            return Err(refused((&m.id, by), id, why));
         }
     }
     Ok(())
 }
 
-fn refused(needed: &PluginId, cause: &PluginId, why: &str) -> BootError {
+fn refused((needed, by): (&PluginId, &'static str), cause: &PluginId, why: &str) -> BootError {
     let reason = if needed == cause {
         why.to_owned()
     } else {
         format!("it needs {cause}: {why}")
     };
     BootError::Needed {
+        by,
         plugin: needed.to_string(),
         reason,
     }
@@ -85,8 +90,6 @@ fn unapproved<'a>(
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeMap;
-
     use super::*;
     use crate::plugin::{ContractCatalog, resolve};
 

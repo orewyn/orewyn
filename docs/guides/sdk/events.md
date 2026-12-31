@@ -1467,6 +1467,36 @@ The test plugin [`trades`](../../../test/plugins/trades/src/lib.rs) does this.
 
 `open_station` opens a station that works as a placed one does, with no block: `Crafting`, `Stonecutter`, `CartographyTable`, `Smithing` or `EnderChest` (the player's own). What lies in it goes back to the player when it closes.
 
+## A check that must answer
+
+An event goes on as if your plugin were not there when your handler traps or is late. A plugin that moderates what players write must not let that happen. Set `closed = true` on each event that it checks:
+
+```toml
+[plugin.events."orewyn:player/chat"]
+closed = true
+decide = { cancel = ["cancel"], message = ["set"] }
+
+[plugin.events."orewyn:player/command"]
+closed = true
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/edit-sign"]
+closed = true
+decide = { cancel = ["cancel"], lines = ["set"] }
+
+[plugin.events."orewyn:player/edit-book"]
+closed = true
+decide = { cancel = ["cancel"], pages = ["set"], title = ["set"] }
+```
+
+- The event is cancelled when the handler traps or misses the hard deadline, when no handler is for the event, and when the host drops one of its decisions, such as a text that is too long.
+- The player is told that the text was not checked and can send it again.
+- The plugin is never paused, and it stays on until the next start. The instance does not start when the plugin is on and does not load.
+- Commands from the console, RCON and functions run without the answer.
+- The event must have a `cancel` field, and the plugin must decide it.
+
+To make chat wait instead of refusing it, add `hold = true`, as the next section says ([ADR-3521](../../adr/ADR-3521-a-required-check-refuses-what-it-did-not-answer-about.md)).
+
 ## Chat that waits
 
 A plugin that filters chat or picks who reads it can ask that no line passes while it does not answer:

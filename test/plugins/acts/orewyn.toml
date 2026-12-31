@@ -85,6 +85,33 @@ decide = { pages = ["set"], title = ["set"] }
 [plugin.events."orewyn:player/experience"]
 decide = { amount = ["set"] }
 
+# A check that must answer: it traps on `crash`, sets a text that is too long on `long` and
+# refuses `bad`.
+[[plugin]]
+id = "test:acts-checked"
+version = "1.0.0"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:display/write", "host:players/change"]
+
+[plugin.events."orewyn:player/chat"]
+closed = true
+react = true
+decide = { cancel = ["cancel"], message = ["set"] }
+
+[plugin.events."orewyn:player/command"]
+closed = true
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/edit-sign"]
+closed = true
+decide = { cancel = ["cancel"], lines = ["set"] }
+
+[plugin.events."orewyn:player/edit-book"]
+closed = true
+sets = ["cancel"]
+
 [[plugin]]
 id = "test:interact"
 version = "1.0.0"

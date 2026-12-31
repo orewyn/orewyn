@@ -3,43 +3,21 @@
 //! ([ADR-0040](../../../../../docs/adr/ADR-0040-react-generations.md)).
 
 mod apply;
+mod faults;
 mod group;
-
-use std::collections::{BTreeMap, BTreeSet};
 
 use orewyn_contracts::EventDef;
 
 use super::catalog::Catalog;
-use super::decision::Origin;
 use super::inspector::Inspector;
 use super::resolve::{Decided, Defaults, Resolution};
 use super::state::{Core, Event, Raised, Reply};
 use super::wire::Body;
 
+pub use faults::{Fault, FaultKind};
+
 /// The most bytes in the payload of a raised event.
 pub const MAX_PAYLOAD: usize = 64 * 1024;
-
-/// A plugin call that did not give its decisions.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum FaultKind {
-    /// A trap or a hard deadline.
-    TimedOut,
-    /// The soft deadline passed; the decisions still count.
-    Overran,
-}
-
-/// What a plugin's failed or slow call affects.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Fault {
-    /// The plugin and its band.
-    pub origin: Origin,
-    /// What happened.
-    pub kind: FaultKind,
-    /// The fields the plugin declared for the event.
-    pub fields: Vec<String>,
-    /// The items that were in the plugin's batch, by index.
-    pub items: Vec<usize>,
-}
 
 /// What the plugins decided for a batch.
 #[derive(Debug, Default)]
@@ -197,49 +175,4 @@ impl<D: Driver> Chain<'_, D> {
             self.run_group((number, &def), events, next);
         }
     }
-}
-
-/// The plugins that gave no decisions for `item`, with their fields.
-pub(crate) fn unanswered(faults: &[Fault], item: usize) -> BTreeSet<(String, String)> {
-    let mut out = BTreeSet::new();
-    for f in faults
-        .iter()
-        .filter(|f| f.kind == FaultKind::TimedOut && f.items.contains(&item))
-    {
-        let plugin = f.origin.plugin.to_string();
-        out.extend(f.fields.iter().map(|field| (plugin.clone(), field.clone())));
-    }
-    out
-}
-
-/// Fail-closed fields of a plugin that timed out, as Cancels in its band.
-pub(crate) fn closed_cancels(
-    def: &EventDef,
-    faults: &[Fault],
-    item: usize,
-) -> (Vec<Decided>, Vec<(String, String)>) {
-    let mut out = Vec::new();
-    let mut by = BTreeMap::new();
-    for f in faults
-        .iter()
-        .filter(|f| f.kind == FaultKind::TimedOut && f.items.contains(&item))
-    {
-        for name in &f.fields {
-            let closed = def.field(name).is_some_and(|fd| {
-                fd.timeout == orewyn_contracts::Timeout::Closed
-                    && fd.rule == orewyn_contracts::MergeRule::Veto
-            });
-            if closed {
-                out.push(Decided {
-                    origin: f.origin.clone(),
-                    decision: super::wire::Decision {
-                        field: name.clone(),
-                        op: super::wire::Op::Cancel,
-                    },
-                });
-                by.insert(f.origin.plugin.to_string(), name.clone());
-            }
-        }
-    }
-    (out, by.into_iter().collect())
 }
