@@ -325,6 +325,8 @@ A plugin with `host:permissions/write` allows and denies named permissions to si
 - **test** (`orewyn-kernel/src/worlds/permissions/entries.rs`): a name is visible ASCII of at most 256 bytes with a `*` only at the end, and a plugin has at most 4096 for a player; a denial wins over an allowance that is as specific, whatever the order of the plugins.
 - **review**: a plugin with `host:commands/run` that asks for a higher level than the player has runs the line whatever is denied, as it did before.
 - **review**: a change is one operation of the queue that plugins already share, and only one that changes something sends the command tree again and is logged, with the plugin and the name of the player. No listener, file reader or config key.
+- **test** (`crates/orewyn/tests/it/plugins/permits_rights.rs`, `save_failures.rs`): [the rights of operators](../guides/commands.md#the-rights-of-operators) are permissions ([ADR-3530](../adr/ADR-3530-the-rights-of-operators-are-permissions.md)). A plugin gives each to a player who is no operator and takes it from one who is.
+- **review**: `orewyn:game-master-blocks` is worth operator level 2: signs and command blocks that its holder writes run at that level, whatever commands the holder is denied.
 - **test** (`plugins/permits/waiting.rs` in `crates/orewyn/tests/it`, [ADR-3531](../adr/ADR-3531-a-player-waits-for-the-permission-plugin.md)): a player runs no command until the permission plugins have answered about them, also while one traps or says nothing; such a plugin is never paused, and the start stops without it.
 
 ### Profiles for plugins

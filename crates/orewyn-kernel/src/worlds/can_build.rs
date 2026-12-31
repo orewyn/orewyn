@@ -5,6 +5,7 @@ use orewyn_contracts::contracts::Handle;
 use orewyn_shared::world::behaviour::Pos;
 
 use super::Worlds;
+use super::permissions::operator::BUILD_AT_SPAWN;
 use crate::kernel::blocks::protect::Square;
 use crate::kernel::blocks::reach::hand_builds;
 
@@ -32,7 +33,8 @@ impl Worlds {
             return Ok(false);
         }
         let access = self.access()?.access;
-        let square = Square::around(&access, row.operator, state.overworld, world.spawn);
+        let bypasses = self.may(player, BUILD_AT_SPAWN)?;
+        let square = Square::around(&access, bypasses, state.overworld, world.spawn);
         Ok(!square.is_some_and(|square| square.holds(x, z)))
     }
 }

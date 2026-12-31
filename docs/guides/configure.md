@@ -96,7 +96,7 @@ The server list names up to 12 of the players online. A player who turned off "A
 
 `gamemode` (default `survival`) is the mode of a player who joins for the first time, in a world whose table sets no `game-mode`. A player who comes back keeps the mode it left with, unless `force-gamemode = true` gives the mode at every join. The command [`defaultgamemode`](commands.md#built-in-commands) and the SDK's `ctx.set_default_game_mode` change `gamemode`, and the save of the default world keeps that mode in `data/orewyn/default_game_mode.dat`. After a restart it replaces the `gamemode` of the config. To go back to the config, stop the instance and delete the file. The mode is kept over a restart when the default world is stored in a folder (`vanilla:anvil` or `linear:storage`). Without that, or with a `read-only` world, it lasts until the instance stops. An instance that used worlds without `game-mode` as spectator worlds sets `gamemode = "spectator"`.
 
-`spawn-protection` (default 16) keeps everyone but operators from breaking, placing and using blocks within that many blocks of the spawn point of an overworld. As vanilla, it does nothing while the operator list is empty.
+`spawn-protection` (default 16) keeps everyone but operators (or players with [`orewyn:spawn-protection.bypass`](commands.md#the-rights-of-operators)) from breaking, placing and using blocks within that many blocks of the spawn point of an overworld. As vanilla, it does nothing while the operator list is empty.
 
 With `allow-flight = false`, the default, a survival or adventure player who stays in the air for more than 4 seconds without being able to fly is kicked. Only a world with physics checks this.
 
@@ -162,7 +162,7 @@ Each persistent world is a table `[worlds."namespace:name"]`, and `worlds.defaul
 
 ## Commands
 
-`function-permission-level` sets [the operator level of data pack functions](commands.md#the-operator-level-of-functions). `commands.disabled` [turns commands off](commands.md#turn-a-command-off), also those of plugins. `commands.permissions` sets the operator level that the [permission of a command](commands.md#permissions-of-single-players) needs, built-in or of a plugin ([commands](commands.md#turn-commands-off-and-change-levels)).
+`function-permission-level` sets [the operator level of data pack functions](commands.md#the-operator-level-of-functions). `commands.disabled` [turns commands off](commands.md#turn-a-command-off), also those of plugins. `commands.permissions` sets the operator level that the [permission of a command](commands.md#permissions-of-single-players) needs, built-in or of a plugin, or that a [right of operators](commands.md#the-rights-of-operators) needs ([commands](commands.md#turn-commands-off-and-change-levels)).
 
 ## Plugins
 

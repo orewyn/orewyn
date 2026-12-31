@@ -7,6 +7,7 @@ use std::sync::Arc;
 use super::Source;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::worlds::permissions::operator::Right;
 use crate::kernel::worlds::{PermissionEntries, PlayerPermissions};
 use crate::model::command::CommandSpec;
 
@@ -62,6 +63,31 @@ impl Rights {
 }
 
 impl State {
+    /// Whether a player has a right of operators.
+    pub(crate) fn player_may(&self, player: EntityId, right: Right) -> bool {
+        let rights = Rights {
+            level: self.level_of(player),
+            given: None,
+            entries: self.entries_of(player),
+        };
+        self.has(&rights, right)
+    }
+
+    /// Whether a line has a right of operators, by its sender or by what the instance gives it.
+    pub(super) fn source_may(&self, by: &Source, right: Right) -> bool {
+        let rights = Rights {
+            level: by.level,
+            given: by.given,
+            entries: by.player.and_then(|p| self.entries_of(p)),
+        };
+        self.has(&rights, right)
+    }
+
+    fn has(&self, rights: &Rights, right: Right) -> bool {
+        let set = self.commands.permissions.get(right.name);
+        rights.reach(set.copied().unwrap_or(right.level), Some(right.name))
+    }
+
     /// What plugins allow and deny to a player; `None` when no plugin said anything.
     fn entries_of(&self, player: EntityId) -> Option<Arc<PlayerPermissions>> {
         let entries = self

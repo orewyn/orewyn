@@ -860,7 +860,7 @@ A reel brings up what hangs on the line. It raises `fishing_rod_hooked` and coun
 
 ### Command blocks and their minecart
 
-The instance runs no command block. A plugin does. `orewyn:player/set-command` (`PlayerSetCommand`, a `react` handler) is what an operator in creative mode sets on the screen of a command block or of a command block minecart. The instance refuses everyone else first. While no plugin watches the event, the screen gets no data and nothing changes.
+The instance runs no command block. A plugin does. `orewyn:player/set-command` (`PlayerSetCommand`, a `react` handler) is what a creative player with [`orewyn:game-master-blocks`](../commands.md#the-rights-of-operators) sets on the screen of a command block or of a command block minecart. The instance refuses everyone else first. While no plugin watches the event, the screen gets no data and nothing changes.
 
 | Field | Value |
 |---|---|
@@ -1281,7 +1281,7 @@ The instance does the rest for each command:
 | `<x:column_pos>`, `<x:vec2>` (`x z`) | `[i32; 2]`, `[f64; 2]` |
 | `<x:rotation>` (yaw and pitch, `~` is the source's), `<x:angle>` (a yaw) | `Rotation`, `f64` |
 | `<x:int_range>`, `<x:float_range>` (`5`, `1..5`, `..5`, `3..`) | `orewyn::cmd::Range` |
-| `<x:message>` (last; selectors become names for operators) | `&str` or `String` |
+| `<x:message>` (last; selectors become names for who may use them) | `&str` or `String` |
 | `<x:id>`, `<x:resource(mob_effect)>`, `<x:resource_or_tag(item)>` (the client completes the registry) | `&str` or `String`, with its namespace |
 | `<x:string>` (a word or quoted text), `<x:uuid>`, `<x:swizzle>` | `&str` or `String` |
 | `<x:component>`, `<x:nbt>`, `<x:nbt_tag>` (SNBT, checked), `<x:nbt_path>` | `&str` or `String` |

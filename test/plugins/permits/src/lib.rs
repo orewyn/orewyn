@@ -1,6 +1,6 @@
 //! `/permit` allows permissions to a player, `/forbid` denies them, `/as-me` runs a line for
-//! its sender, `/may` tells whether they have a permission and `/stash` is for everyone, with a
-//! way for operators.
+//! its sender, `/may` tells whether they have a permission, `/announce` is heard by operators and `/stash`
+//! is for everyone, with a way for operators.
 #![no_std]
 
 use orewyn::permissions::Permissions;
@@ -59,6 +59,12 @@ impl Permits {
         set(ctx, who, names, |p, name| {
             p.deny(name);
         })
+    }
+
+    /// Says that it changed something, which other operators hear.
+    #[orewyn::command("announce")]
+    fn announce(&mut self, ctx: &mut Ctx, cmd: &Command) {
+        cmd.succeed(ctx, "Announced");
     }
 
     /// Runs a line as `execute run` does, at the level of its sender.

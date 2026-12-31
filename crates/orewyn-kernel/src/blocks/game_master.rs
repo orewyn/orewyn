@@ -1,5 +1,5 @@
-//! Vanilla's game master blocks: only a creative player of operator level 2 or more places,
-//! breaks or changes them. Plugins write them as they like.
+//! Vanilla's game master blocks: only a creative player with `orewyn:game-master-blocks`
+//! places, breaks or changes them. Plugins write them as they like.
 
 use std::sync::Arc;
 
@@ -10,6 +10,7 @@ use orewyn_shared::world::behaviour::BlockView;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::worlds::permissions::operator::GAME_MASTER_BLOCKS;
 
 /// The blocks that only a game master may place or break, as in vanilla 26.4.1.
 const BLOCKS: [&str; 7] = [
@@ -22,8 +23,8 @@ const BLOCKS: [&str; 7] = [
     "minecraft:test_instance_block",
 ];
 
-/// The block entity types whose data only an operator may set, as in vanilla 26.4.1: only those
-/// players apply data to them from an item.
+/// The block entity types whose data only a game master may set, as in vanilla 26.4.1: only
+/// those players apply data to them from an item.
 const OP_DATA: [&str; 6] = [
     "minecraft:command_block",
     "minecraft:lectern",
@@ -75,7 +76,7 @@ impl State {
         (may && self.name_of_block(&world, pos) == Some(name)).then_some(world)
     }
 
-    /// A click on a light block: an operator raises its level by one, and 15 turns to 0.
+    /// A click on a light block: a game master raises its level by one, and 15 turns to 0.
     /// Anyone else changes nothing and places nothing against it. Returns whether the block is a
     /// light.
     pub(super) fn click_light(&mut self, player: EntityId, pos: [i32; 3], hotbar: u8) -> bool {
@@ -100,9 +101,9 @@ impl State {
         true
     }
 
-    /// Whether the player is a creative player of operator level 2 or more.
+    /// Whether the player is a creative player with the right to these blocks.
     pub(crate) fn is_game_master_player(&mut self, player: EntityId) -> bool {
-        self.game_mode(player) == GameMode::Creative && self.level_of(player) >= 2
+        self.game_mode(player) == GameMode::Creative && self.player_may(player, GAME_MASTER_BLOCKS)
     }
 
     /// The format of the items and block entities of a world.

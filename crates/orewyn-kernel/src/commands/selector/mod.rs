@@ -10,11 +10,9 @@ use crate::model::selector::{self, Base};
 use super::Source;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::worlds::permissions::operator::SELECTOR;
 
 pub(super) use select::size;
-
-/// The operator level that selectors need, as vanilla's.
-const SELECTOR_LEVEL: u8 = 2;
 
 impl State {
     /// What a name or a UUID means.
@@ -51,7 +49,7 @@ impl State {
         if !word.starts_with('@') {
             return Ok(self.named_entity(word));
         }
-        if by.level < SELECTOR_LEVEL {
+        if !self.source_may(by, SELECTOR) {
             return Err("Selector not allowed".to_owned());
         }
         let s = selector::parse(word)?;

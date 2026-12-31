@@ -31,7 +31,7 @@ async fn start_with(name: &str, config: &str) -> (Lists, Dir, Instance) {
     (lists, dir, instance)
 }
 
-async fn said(client: &mut TestClient, line: &str, wanted: &str) {
+pub(crate) async fn said(client: &mut TestClient, line: &str, wanted: &str) {
     assert_eq!(reply(client, line).await, [message(wanted)], "{line}");
 }
 

@@ -129,7 +129,7 @@ Unlike vanilla, Tab does not complete sound names, and the source of `stopsound`
 | `@a` | Every player |
 | `@e` | Every entity |
 
-As in vanilla, `@e` and `@n` find no dead player, and the others do. They also find minecarts, boats, armour stands, item frames, paintings and end crystals. `tp` moves those inside their own world, `tag` changes their tags, and `tag=` and `name=` read what is saved on them. A selector needs level 2. It takes vanilla's options in brackets, such as `@e[type=item,distance=..5,limit=2]`: `x`, `y`, `z`, `dx`, `dy`, `dz`, `distance`, `limit`, `sort`, `type` (also `#tag`), `name`, `gamemode`, `level`, `x_rotation`, `y_rotation`, `tag`, `team` (a team that a plugin made, [teams](sdk/data.md#teams)) and `scores` (`scores={kills=1..,deaths=0}`, on the [scoreboard](sdk/data.md#the-scoreboard) of the instance). Once a place or a distance is asked for, only the world of the command is searched.
+As in vanilla, `@e` and `@n` find no dead player, and the others do. They also find minecarts, boats, armour stands, item frames, paintings and end crystals. `tp` moves those inside their own world, `tag` changes their tags, and `tag=` and `name=` read what is saved on them. A selector needs [`orewyn:selector`](#the-rights-of-operators), which operators of level 2 have. It takes vanilla's options in brackets, such as `@e[type=item,distance=..5,limit=2]`: `x`, `y`, `z`, `dx`, `dy`, `dz`, `distance`, `limit`, `sort`, `type` (also `#tag`), `name`, `gamemode`, `level`, `x_rotation`, `y_rotation`, `tag`, `team` (a team that a plugin made, [teams](sdk/data.md#teams)) and `scores` (`scores={kills=1..,deaths=0}`, on the [scoreboard](sdk/data.md#the-scoreboard) of the instance). Once a place or a distance is asked for, only the world of the command is searched.
 
 Where Orewyn differs:
 
@@ -257,7 +257,7 @@ Not yet as in vanilla: one test runs at a time, `run` takes one test by its full
 
 ## What operators hear
 
-As in vanilla, when a command changes something, the other operators online see it in grey italics: `[Ann: Set the time to 6000]`. The console is named `Server` and RCON `Rcon`. A command that only asks (`list`, `seed`, `time query`, `locate`), one that fails, and chat commands are not told. A plugin's command is told when it says that it changed something ([`cmd.succeed`](sdk/events.md#commands)).
+As in vanilla, when a command changes something, the other operators online see it in grey italics (those with [`orewyn:notify.commands`](#the-rights-of-operators)): `[Ann: Set the time to 6000]`. The console is named `Server` and RCON `Rcon`. A command that only asks (`list`, `seed`, `time query`, `locate`), one that fails, and chat commands are not told. A plugin's command is told when it says that it changed something ([`cmd.succeed`](sdk/events.md#commands)).
 
 The console's log gets the same line for a command of a player or of RCON, while the game rule `log_admin_commands` of the sender's world is on: `gamerule log_admin_commands false` stops it. A command typed at the console is not logged twice.
 
@@ -291,7 +291,7 @@ disabled = ["seed"]
 "acme:warp" = 0             # a plugin's named permission
 ```
 
-`commands.permissions` sets the operator level, 0 to 4, that the permission of a command needs ([every command has one](#permissions-of-single-players)). A name that no permission has gives one warning at the start. Signs and data pack functions have level 2 (`function-permission-level`), so a command that you raise to 3 no longer runs from them.
+`commands.permissions` sets the operator level, 0 to 4, that the permission of a command needs ([every command has one](#permissions-of-single-players)), or one of [the rights of operators](#the-rights-of-operators). A name that no permission has gives one warning at the start. Signs and data pack functions have level 2 (`function-permission-level`), so a command that you raise to 3 no longer runs from them.
 
 On a [proxy](clusters.md), the key sets the level of `orewyn:command.instance`, against the proxy's `ops.json`. No plugin can allow or deny `/instance` to a single player.
 
@@ -314,7 +314,22 @@ A permission plugin allows or denies each permission to single players or to gro
 - `fallow:command.*` covers every permission that starts so, and `*` covers all. The entry that holds the most of a name counts, and a denial before an allowance that holds as much.
 - Where the plugin says nothing, the operator level decides.
 
-Standard input and RCON are not players and run everything. Signs and functions run commands up to their own level for everyone. A selector such as `@a` still needs operator level 2.
+Standard input and RCON are not players and run everything. Signs and functions run commands up to their own level for everyone. 
+### The rights of operators
+
+What an operator level gives besides commands is a permission too. A permission plugin allows or denies each, and [`commands.permissions`](#turn-commands-off-and-change-levels) changes its level:
+
+| Permission | Level | Right |
+|---|---|---|
+| `orewyn:selector` | 2 | Selectors such as `@a`, in commands, their reasons and books |
+| `orewyn:game-master-blocks` | 2 | In creative mode: place, break and change command, structure, jigsaw and test blocks, change light blocks, and give signs, lecterns, command blocks and spawners their data from an item |
+| `orewyn:spawn-protection.bypass` | 1 | Change and use blocks inside [spawn protection](configure.md) |
+| `orewyn:notify.commands` | 1 | Hear what the commands of others did |
+| `orewyn:notify.warnings` | 3 | The warnings about failing saves and a nearly full disk |
+
+- `*` and `orewyn:*` cover these too.
+- `orewyn:game-master-blocks` lets a player put commands on signs and command blocks, which run at level 2. Give it as you would give operator level 2.
+- The vanilla client opens the screens of command, structure, jigsaw and test blocks only for operators of level 2. A player with the permission and a lower level places and breaks the blocks, and a changed client or a mod can change them.
 
 ## Operators, bans and the whitelist
 

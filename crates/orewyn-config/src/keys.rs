@@ -45,7 +45,7 @@ const REST: &[Key] = &[
     },
     Key {
         name: "commands.permissions",
-        doc: "The operator level, 0 to 4, that the permission of a command needs, in place of its default: `\"orewyn:command.seed\" = 0`, `\"acme:arena/admin\" = 3`. On a proxy, `orewyn:command.instance`.",
+        doc: "The operator level, 0 to 4, that the permission of a command needs, in place of its default: `\"orewyn:command.seed\" = 0`, `\"acme:arena/admin\" = 3`. The rights of operators are `orewyn:selector`, `orewyn:game-master-blocks`, `orewyn:spawn-protection.bypass`, `orewyn:notify.commands` and `orewyn:notify.warnings`. On a proxy, `orewyn:command.instance`.",
     },
     Key {
         name: "forwarding.mode",
