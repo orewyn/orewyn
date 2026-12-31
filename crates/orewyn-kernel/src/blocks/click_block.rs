@@ -95,17 +95,6 @@ impl State {
         Ok(())
     }
 
-    /// Counts a plant that went into a flower pot.
-    pub(super) fn count_potted(&mut self, player: EntityId, pos: Pos, held: &Held) {
-        let world = self.members.get(&player);
-        let chunks = world.and_then(|w| self.chunks.get(w));
-        let block = chunks.and_then(|c| c.registry()?.block_name(c.state(pos)?));
-        let potted = block.is_some_and(|name| name.starts_with("minecraft:potted_"));
-        if potted && matches!(held, Held::UseOne) {
-            self.interacted(player, "pot_flower");
-        }
-    }
-
     fn block_answer(
         &self,
         player: EntityId,

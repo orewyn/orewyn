@@ -112,7 +112,6 @@ impl State {
                 }
             }
             Source::Block(block) => {
-                self.count_potted(player, block, &left);
                 self.count_cauldron(player, block, Some(item), &left);
                 let kept = matches!(left, Held::Keep);
                 self.used_deed(player, block, hotbar, kept);
