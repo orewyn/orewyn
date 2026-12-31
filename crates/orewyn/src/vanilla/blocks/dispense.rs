@@ -35,7 +35,6 @@ pub(super) fn dispense(w: &World<'_>, dispensed: &Dispensed<'_>, hives: bool) ->
             families::fire::ignite::burn(w, dispensed.from, dispensed.facing)
         }
         "minecraft:honeycomb" => transform::dispense(w, dispensed.facing.from(dispensed.from)),
-        "minecraft:glowstone" => charge(w, dispensed.facing.from(dispensed.from)),
         item @ "minecraft:shears" if hives => {
             let front = dispensed.facing.from(dispensed.from);
             families::beehive::harvest(w, front, Some(item))
@@ -87,31 +86,6 @@ fn mud(w: &World<'_>, front: Pos) -> Used {
             ..Reaction::default()
         },
         held: Held::Becomes("minecraft:glass_bottle".to_owned()),
-    }
-}
-
-/// Glowstone charges the respawn anchor in front.
-fn charge(w: &World<'_>, front: Pos) -> Used {
-    let state = w.get(front);
-    let charges = w.prop(state, "charges").parse::<u8>();
-    let (true, Ok(charges @ 0..4)) = (w.name(state) == "minecraft:respawn_anchor", charges) else {
-        return Used::Refused;
-    };
-    let sound = w
-        .data
-        .sounds
-        .named("block.respawn_anchor.charge", 1.0, (1.0, Vary::No));
-    let next = w.with(state, "charges", &(charges + 1).to_string());
-    Used::Done {
-        reaction: Reaction {
-            blocks: vec![(front, next)],
-            effects: sound
-                .into_iter()
-                .map(|s| (front, Effect::Sound(s)))
-                .collect(),
-            ..Reaction::default()
-        },
-        held: Held::UseOne,
     }
 }
 

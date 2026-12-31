@@ -1,38 +1,23 @@
-//! Respawn anchors: charged with glowstone, and set as respawn points in the Nether.
+//! Respawn anchors: set as respawn points in the Nether. A plugin charges them.
 
 use orewyn_shared::world::Dimension;
 use orewyn_shared::world::behaviour::Pos;
 
-use crate::model::{GameMode, NamedSound, PlayerCommand, SoundCategory, SoundFrom};
+use crate::model::{NamedSound, PlayerCommand, SoundCategory, SoundFrom};
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
-/// The most charges an anchor holds.
-const FULL: u8 = 4;
-
 impl State {
-    /// A click on a respawn anchor with the item in `hotbar`. Returns whether it did
-    /// something.
-    pub(crate) fn use_anchor(&mut self, player: EntityId, pos: Pos, hotbar: u8) -> bool {
+    /// A click on a respawn anchor. Returns whether it did something.
+    pub(crate) fn use_anchor(&mut self, player: EntityId, pos: Pos) -> bool {
         let Some(world) = self.members.get(&player).cloned() else {
             return false;
         };
         if self.name_of_block(&world, pos) != Some("minecraft:respawn_anchor") {
             return false;
         }
-        let charges = self.charges(&world, pos);
-        let held = self.hotbar_item(player, hotbar);
-        if held.as_deref() == Some("minecraft:glowstone") && charges < FULL {
-            self.set_property(&world, pos, "charges", &(charges + 1).to_string());
-            self.sound_of_anchor(&world, pos, "charge");
-            if self.game_mode(player) != GameMode::Creative {
-                self.inventory(player).use_one(hotbar);
-                self.show_window(player);
-            }
-            return true;
-        }
-        if charges == 0 {
+        if self.charges(&world, pos) == 0 {
             return false;
         }
         let nether = self
