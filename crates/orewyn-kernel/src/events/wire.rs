@@ -137,13 +137,6 @@ pub struct Item {
     pub body: Body,
 }
 
-impl Body {
-    /// Whether it is a command of the console or RCON, or one that a function runs.
-    pub(crate) const fn is_console(&self) -> bool {
-        matches!(self, Self::Console(_))
-    }
-}
-
 /// All events of one type in a tick, for one plugin.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Batch {

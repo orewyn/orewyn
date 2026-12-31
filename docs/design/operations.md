@@ -7,7 +7,7 @@
 | Plugin trap | Wasmtime trap | That plugin copy only | New copy, restore from the last save. Pause after repeated traps, unless a world uses the plugin ([plugins](plugins.md)). |
 | A chunk step of a generator fails | The step returns an error or traps | That chunk, and those that need it | Tried again at once, then after 1 second, doubling to 1 minute. The third failure in a row raises `orewyn::alert`. |
 | A plugin that a world or a required check needs does not load | The start | The instance | The start stops with an error that names the plugin. |
-| A required check (`closed = true`) traps, hangs or gives no valid answer | The call | What it was asked about is cancelled; the player is told | New copy at once; the plugin is never paused. `orewyn::alert` once. |
+| A required check (`closed = true`) traps, hangs or gives no valid answer | The call | What it was asked about is cancelled, but not a command with no free text; the player is told | New copy at once; the plugin is never paused. `orewyn::alert` once. |
 | Native plugin panic or hung tick | Panic, or the watchdog | The game instance | The process exits with status 1 and the service manager restarts it. Players reconnect, or the proxy moves them. |
 | Game instance crash or hang | The link ends, at once or after 30 seconds of silence | Players on that instance | The proxy moves players to another instance, in the order of `cluster.fallback`, on the same connection ([ADR-0301](../adr/ADR-0301-players-of-a-lost-instance-move.md)). |
 | Game instance stops cleanly | It says so on the link | Players on that instance | The proxy moves them first, in the same order, and sends it no new players; then the instance stops ([ADR-0489](../adr/ADR-0489-a-stopping-instance-drains.md)). |

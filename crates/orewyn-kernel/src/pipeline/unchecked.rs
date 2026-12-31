@@ -1,13 +1,13 @@
-//! What a plugin whose answer is needed did not answer about: the player is told, chat may
-//! wait, and the admin is alerted once
+//! A plugin whose answer is needed: which items need the answer, and for those that got none,
+//! the player is told, chat may wait and the admin is alerted once
 //! ([ADR-3521](../../../../docs/adr/ADR-3521-a-required-check-refuses-what-it-did-not-answer-about.md)).
 
 use orewyn_contracts::EventDef;
 use orewyn_contracts::contracts::Handle;
 
 use crate::kernel::events::chain::Fault;
-use crate::kernel::events::state::Work;
-use crate::kernel::events::wire::{ActCall, ClientEvent, PlayerAct};
+use crate::kernel::events::state::{Core, Work};
+use crate::kernel::events::wire::{ActCall, Body, ClientEvent, PlayerAct};
 use crate::kernel::tick::State;
 use crate::model::ClientAction;
 
@@ -15,7 +15,24 @@ use crate::model::ClientAction;
 /// 1 minute.
 const CALM: u64 = 60 * 20;
 
+/// The event of a command.
+const COMMAND: &str = "orewyn:player/command";
+
 impl State {
+    /// The items, by index, that need the answer of a plugin that checks them. A line of the
+    /// console needs none: it is how an admin mends what is broken. Nor does a command of a
+    /// player with no free text, so that operators are not locked out
+    /// ([ADR-3525](../../../../docs/adr/ADR-3525-commands-without-free-text-need-no-answer.md)).
+    pub(super) fn needing_answer(&self, def: &EventDef, items: &[&Core]) -> Vec<usize> {
+        let needs = |core: &Core| match &core.body {
+            Body::Console(_) => false,
+            Body::Client(e) if def.id == COMMAND => self.line_has_free_text(e),
+            _ => true,
+        };
+        let of = items.iter().enumerate().filter(|(_, core)| needs(core));
+        of.map(|(k, _)| k).collect()
+    }
+
     /// Alerts the admin when a plugin begins to leave needed answers out. While it goes on,
     /// it raises no other alert, however many texts it is asked about.
     pub(super) fn alert_unanswered(&mut self, def: &EventDef, faults: &[Fault]) {

@@ -2,11 +2,11 @@
 //! value of each argument, with players and positions resolved, so that no
 //! plugin parses a line.
 
-use crate::model::CommandLine;
-use crate::model::command::{CommandSpec, Invocation, Part};
+use crate::model::command::{CommandSpec, Invocation, Part, has_free_text};
+use crate::model::{ClientAction, CommandLine};
 
 use super::Source;
-use crate::kernel::events::wire::{CommandCall, CommandValue};
+use crate::kernel::events::wire::{ClientEvent, CommandCall, CommandValue};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -21,6 +21,24 @@ impl State {
             .iter()
             .find(|s| s.syntax == *matched)
             .map(|s| (s.pattern.clone(), s.omitted))
+    }
+
+    /// Whether the line that a player ran can hold words that they chose freely. So does a
+    /// line that matches no command of theirs, and whatever is not known to be a line.
+    pub(crate) fn line_has_free_text(&self, e: &ClientEvent) -> bool {
+        let Some(player) = self.handles.resolve(e.player) else {
+            return true;
+        };
+        let (source, line) = match &e.action {
+            // A signed message is text of the sender, wherever the line has it.
+            ClientAction::Command(typed) if typed.said.is_none() => {
+                (self.source(Some(player)), &*typed.line)
+            }
+            ClientAction::SignCommand(c) => (self.sign_source(player, c.sign), c.line.as_str()),
+            _ => return true,
+        };
+        let parsed = self.parse_command(&source, line);
+        parsed.map_or(true, |p| has_free_text(&p.spec, &p.invocation))
     }
 
     /// The call of a matched command of a plugin.
