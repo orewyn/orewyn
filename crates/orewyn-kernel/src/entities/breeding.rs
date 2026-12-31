@@ -40,7 +40,7 @@ impl Entity {
 }
 
 impl State {
-    /// A player uses an entity with `hand`: shears, a brush, a bucket or a bowl take what it
+    /// A player uses an entity with `hand`: shears or a brush take what it
     /// gives, a water bucket scoops a fish up, a spawn egg makes a baby, an animal takes its food, and a cart does what
     /// its kind does. `queued` is the hotbar slot of a use that waited for the plugins.
     pub(crate) fn use_entity(

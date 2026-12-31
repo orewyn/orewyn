@@ -118,15 +118,15 @@ async fn an_attribute_modifier_of_the_held_item_adds_to_the_range_of_a_use() {
 }
 
 #[tokio::test]
-async fn a_mob_past_the_clients_range_is_milked() {
+async fn a_mob_past_the_clients_range_is_leashed() {
     let (instance, mut ann, cow) = beside_cow().await;
-    hold(&instance, &mut ann, "bucket", Vec::new()).await;
+    hold(&instance, &mut ann, "lead", Vec::new()).await;
     ann.use_entity(cow, InteractionHand::MainHand)
         .await
         .unwrap();
-    let milk = item("milk_bucket");
-    let filled = |s: &Seen| matches!(s, Seen::Screen(s) if s.slots.iter().any(|(_, stack)| stack.item == milk));
-    let got = seen_until(&mut ann, |got| got.iter().any(filled)).await;
-    assert!(got.iter().any(filled), "{got:?}");
+    let lead = item("lead");
+    let used = |s: &Seen| matches!(s, Seen::Screen(s) if s.total(lead) == 0);
+    let got = seen_until(&mut ann, |got| got.iter().any(used)).await;
+    assert!(got.iter().any(used), "{got:?}");
     instance.shutdown().await;
 }

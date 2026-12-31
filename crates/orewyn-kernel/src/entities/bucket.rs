@@ -1,5 +1,5 @@
 //! Scooping a mob up with a bucket and letting it out again, as in vanilla: a water bucket
-//! takes a fish, an axolotl or a tadpole, an empty one a sulfur cube with its block.
+//! takes a fish, an axolotl or a tadpole.
 
 use orewyn_shared::world::mobs::Life;
 use orewyn_shared::world::physics::Aabb;
@@ -12,6 +12,7 @@ use crate::model::item::ItemStack;
 use crate::model::{Bucketed, GameMode, Hand, NamedSound, SoundCategory};
 
 const WATER_BUCKET: &str = "minecraft:water_bucket";
+const EMPTY_BUCKET: &str = "minecraft:bucket";
 
 /// The bucket that takes up a mob of the type, the item that it becomes and the sound of it.
 fn bucket_of(kind: &str) -> Option<(&'static str, String, &'static str)> {
@@ -21,7 +22,6 @@ fn bucket_of(kind: &str) -> Option<(&'static str, String, &'static str)> {
         }
         "axolotl" => (WATER_BUCKET, "item.bucket.fill_axolotl"),
         "tadpole" => (WATER_BUCKET, "item.bucket.fill_tadpole"),
-        "sulfur_cube" => ("minecraft:bucket", "item.bucket.fill_sulfur_cube"),
         _ => return None,
     };
     Some((vessel, format!("minecraft:{kind}_bucket"), sound))
@@ -61,6 +61,10 @@ impl State {
         let (Some((vessel, item, sound)), Some((width, height, _))) =
             (bucket_of(kind), living_size(kind))
         else {
+            // The client fills an empty bucket by itself on some mobs, such as a cow.
+            if held == EMPTY_BUCKET {
+                self.show_window(player);
+            }
             return false;
         };
         if held != vessel {
