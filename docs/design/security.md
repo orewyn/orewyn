@@ -37,7 +37,7 @@ Trusted: the admin, the config file, the database server not to attack the host 
 
 The code does not meet the model in these places yet. The change that closes one removes its line.
 
-- A permission plugin that fails sets no denials for the players who join ([#3531](https://github.com/orewyn/orewyn/issues/3531)).
+None now.
 
 ## Rules
 
@@ -325,7 +325,7 @@ A plugin with `host:permissions/write` allows and denies named permissions to si
 - **test** (`orewyn-kernel/src/worlds/permissions/entries.rs`): a name is visible ASCII of at most 256 bytes with a `*` only at the end, and a plugin has at most 4096 for a player; a denial wins over an allowance that is as specific, whatever the order of the plugins.
 - **review**: a plugin with `host:commands/run` that asks for a higher level than the player has runs the line whatever is denied, as it did before.
 - **review**: a change is one operation of the queue that plugins already share, and only one that changes something sends the command tree again and is logged, with the plugin and the name of the player. No listener, file reader or config key.
-- Until [#3531](https://github.com/orewyn/orewyn/issues/3531), a permission plugin that fails sets no denials for the players who join, who then have what their operator level gives.
+- **test** (`plugins/permits/waiting.rs` in `crates/orewyn/tests/it`, [ADR-3531](../adr/ADR-3531-a-player-waits-for-the-permission-plugin.md)): a player runs no command until the permission plugins have answered about them, also while one traps or says nothing; such a plugin is never paused, and the start stops without it.
 
 ### Profiles for plugins
 

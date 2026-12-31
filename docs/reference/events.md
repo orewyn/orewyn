@@ -957,6 +957,12 @@ Raised with a world: yes.
 
 No field: handlers react to it.
 
+## `orewyn:world/permissions-wanted`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:world/player-entered`
 
 Raised with a world: yes.

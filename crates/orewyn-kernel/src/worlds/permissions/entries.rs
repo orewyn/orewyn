@@ -1,7 +1,7 @@
 //! What plugins allow and deny to one player
 //! ([ADR-3528](../../../../../docs/adr/ADR-3528-plugins-allow-and-deny-permissions-to-players.md)).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// The most entries that one plugin has for one player.
 const MOST_ENTRIES: usize = 4096;
@@ -71,27 +71,59 @@ impl PermissionEntries {
 
 /// What every plugin allows and denies to a player.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct PlayerPermissions(BTreeMap<String, PermissionEntries>);
+pub struct PlayerPermissions {
+    said: BTreeMap<String, PermissionEntries>,
+    /// The plugins that have yet to set the player's permissions. While one is left, the
+    /// player has none
+    /// ([ADR-3531](../../../../../docs/adr/ADR-3531-a-player-waits-for-the-permission-plugin.md)).
+    waits: BTreeSet<String>,
+}
 
 impl PlayerPermissions {
-    /// Replaces the entries of a plugin; whether that changed them.
+    /// Replaces the entries of a plugin, which ends the wait for it; whether something changed.
     pub(crate) fn set(&mut self, plugin: &str, entries: PermissionEntries) -> bool {
-        if entries.0.is_empty() {
-            return self.0.remove(plugin).is_some();
-        }
-        let before = self.0.insert(plugin.to_owned(), entries);
-        before.as_ref() != self.0.get(plugin)
+        let answered = self.waits.remove(plugin);
+        let changed = if entries.0.is_empty() {
+            self.said.remove(plugin).is_some()
+        } else {
+            let before = self.said.insert(plugin.to_owned(), entries);
+            before.as_ref() != self.said.get(plugin)
+        };
+        answered || changed
     }
 
-    /// Whether no plugin said anything about the player.
+    /// Waits for these plugins to set the player's permissions.
+    pub(crate) fn wait_for(&mut self, plugins: BTreeSet<String>) {
+        self.waits = plugins;
+    }
+
+    /// The plugins that the player waits for.
+    pub(crate) const fn waits(&self) -> &BTreeSet<String> {
+        &self.waits
+    }
+
+    /// Drops what was said by, and awaited from, plugins other than these; whether that
+    /// changed something.
+    pub(crate) fn keep(&mut self, plugins: &BTreeSet<String>) -> bool {
+        let before = self.said.len() + self.waits.len();
+        self.said.retain(|plugin, _| plugins.contains(plugin));
+        self.waits.retain(|plugin| plugins.contains(plugin));
+        before != self.said.len() + self.waits.len()
+    }
+
+    /// Whether nothing differs from what the operator level says.
     pub(crate) fn is_empty(&self) -> bool {
-        self.0.is_empty()
+        self.said.is_empty() && self.waits.is_empty()
     }
 
     /// Whether the player has the permission `name`; `None` leaves it to the operator level.
-    /// The entry that holds the most of the name decides, and of two such a denial.
+    /// A player who waits has none. Else the entry that holds the most of the name decides,
+    /// and of two such a denial.
     pub(crate) fn value(&self, name: &str) -> Option<bool> {
-        let deciding = self.0.values().filter_map(|e| e.deciding(name));
+        if !self.waits.is_empty() {
+            return Some(false);
+        }
+        let deciding = self.said.values().filter_map(|e| e.deciding(name));
         let last = deciding.max_by_key(|(held, allowed)| (*held, !*allowed));
         last.map(|(_, allowed)| allowed)
     }
@@ -144,6 +176,16 @@ mod tests {
         }
         assert!(PermissionEntries::read("a:b", "a:b").is_err());
         assert!(PermissionEntries::read("", "").is_ok());
+    }
+
+    #[test]
+    fn a_player_who_waits_has_nothing_until_every_plugin_has_answered() {
+        let mut p = player(&[("a:b", "")]);
+        p.wait_for(["test:w".to_owned()].into());
+        assert_eq!(p.value("a:b"), Some(false));
+        assert!(p.set("test:w", PermissionEntries::default()));
+        assert_eq!(p.value("a:b"), Some(true));
+        assert!(p.keep(&BTreeSet::new()) && p.is_empty());
     }
 
     #[test]

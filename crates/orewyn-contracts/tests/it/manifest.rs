@@ -202,3 +202,13 @@ fn a_proxy_plugin_cannot_subscribe_to_an_event_that_a_proxy_never_raises() {
         assert!(why.contains("other roles"), "{why}");
     }
 }
+
+#[test]
+fn a_permission_plugin_must_hear_when_permissions_are_wanted() {
+    let asks = "[permissions]\nrequest = [\"host:permissions/write\"]\n";
+    let error = refused(asks);
+    assert!(error.contains("permissions-wanted"), "{error}");
+    let hears = "[events.\"orewyn:world/permissions-wanted\"]\n";
+    let toml = format!("id = \"a:b\"\nversion = \"1\"\n{asks}{hears}");
+    assert!(Manifest::parse(&toml).unwrap().sets_permissions());
+}

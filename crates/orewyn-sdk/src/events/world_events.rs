@@ -14,6 +14,10 @@ pub enum WorldEventKind {
     PlayerEntered,
     /// `orewyn:world/player-left`.
     PlayerLeft,
+    /// `orewyn:world/permissions-wanted`: a plugin with `host:permissions/write` sets the
+    /// permissions of the player, also when it has none to set. The player runs no command
+    /// until then.
+    PermissionsWanted,
     /// `orewyn:world/reset`: a copy went back to its template. There is no player.
     Reset,
     /// `orewyn:world/settings-changed`: a setting of a world was set, which
@@ -42,6 +46,7 @@ impl WorldEventKind {
         match self {
             Self::PlayerEntered => "orewyn:world/player-entered",
             Self::PlayerLeft => "orewyn:world/player-left",
+            Self::PermissionsWanted => "orewyn:world/permissions-wanted",
             Self::Reset => "orewyn:world/reset",
             Self::SettingsChanged => "orewyn:world/settings-changed",
             Self::EntitySpawned => "orewyn:world/entity-spawned",
@@ -136,6 +141,7 @@ pub(crate) fn world_event(
     let kind = match e.event.as_str() {
         "orewyn:world/player-entered" => WorldEventKind::PlayerEntered,
         "orewyn:world/player-left" => WorldEventKind::PlayerLeft,
+        "orewyn:world/permissions-wanted" => WorldEventKind::PermissionsWanted,
         "orewyn:world/reset" => WorldEventKind::Reset,
         "orewyn:world/settings-changed" => WorldEventKind::SettingsChanged,
         "orewyn:world/entity-spawned" => WorldEventKind::EntitySpawned,

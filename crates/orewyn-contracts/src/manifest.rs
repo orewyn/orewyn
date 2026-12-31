@@ -154,6 +154,13 @@ impl Manifest {
         self.events.values().any(|sub| sub.closed)
     }
 
+    /// Whether it sets the permissions of players. A player who joins then runs no command
+    /// until it has set theirs.
+    #[must_use]
+    pub fn sets_permissions(&self) -> bool {
+        self.permissions.request.contains("host:permissions/write")
+    }
+
     /// Parses and checks one manifest in TOML.
     ///
     /// # Errors

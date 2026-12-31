@@ -29,6 +29,12 @@ fn set(
 
 #[orewyn::handlers]
 impl Permits {
+    /// It has nothing to say of a player until somebody asks it.
+    #[orewyn::on_world("orewyn:world/permissions-wanted")]
+    fn wanted(&mut self, ctx: &mut Ctx, event: &WorldEvent) -> Result<(), Error> {
+        ctx.set_permissions(event.player, &Permissions::new())
+    }
+
     #[orewyn::command("permit <who:players> <names:text>")]
     fn permit(
         &mut self,

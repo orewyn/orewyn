@@ -31,6 +31,8 @@ pub(crate) struct Diagnostics {
     pub unanswered: BTreeMap<PluginId, u64>,
     /// When each player was last told that anvil text was not checked.
     pub told_unchecked: BTreeMap<Handle, u64>,
+    /// The last tick in which a player still waited for each plugin's permissions.
+    pub unset_permissions: BTreeMap<String, u64>,
     /// The run of `profiler`, if one is on.
     pub profiler: Option<Profiler>,
     /// The report of the last run that ended.
