@@ -124,12 +124,6 @@ impl VanillaBlocks {
     /// Knows the biomes by their IDs in `biomes`, for the rules that depend on one.
     #[must_use]
     pub fn with_biomes(mut self, biomes: &BiomeRegistry) -> Self {
-        self.data.humid = (0..u32::try_from(biomes.len()).unwrap_or(u32::MAX))
-            .map(|id| {
-                let name = biomes.name(id);
-                name.is_some_and(|n| self.data.humid_biomes.contains(n))
-            })
-            .collect();
         self.data.climates = (0..u32::try_from(biomes.len()).unwrap_or(u32::MAX))
             .map(|id| {
                 let name = biomes.name(id)?;

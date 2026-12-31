@@ -1,6 +1,8 @@
 //! The reports and tags that the rules read.
 
-use super::biomes::{Climate, biome_climates, humid_biomes};
+#[cfg(feature = "instance")]
+use super::biomes::humid_biomes;
+use super::biomes::{Climate, biome_climates};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -17,7 +19,7 @@ use serde_json::Value;
 
 mod fire;
 mod row;
-use fire::{flammable, infiniburn};
+use fire::flammable;
 use row::{Report, Row};
 
 /// Why the data could not be read.
@@ -52,12 +54,9 @@ pub struct Data {
     pub(crate) holds: Holds,
     /// The odds of each block that fire can catch: `(catch, burn)`.
     pub(crate) flammable: BTreeMap<String, (u32, u32)>,
-    /// The blocks that fire burns on for ever, by dimension type: a tag name.
-    pub(crate) infiniburn: BTreeMap<String, String>,
     /// The names of the biomes in which fire burns out faster.
+    #[cfg(feature = "instance")]
     pub(crate) humid_biomes: BTreeSet<String>,
-    /// By biome ID, whether it is one of them; set by `VanillaBlocks::with_biomes`.
-    pub(crate) humid: Vec<bool>,
     /// The climate of each biome, by name.
     pub(crate) biome_climates: BTreeMap<String, Climate>,
     /// The same by biome ID; set by `VanillaBlocks::with_biomes`.
@@ -135,9 +134,8 @@ impl Data {
             rows,
             pushing,
             flammable: flammable(&report.flammable),
-            infiniburn: infiniburn(vanilla_dir),
+            #[cfg(feature = "instance")]
             humid_biomes: humid_biomes(vanilla_dir),
-            humid: Vec::new(),
             biome_climates: biome_climates(vanilla_dir),
             climates: Vec::new(),
             items,
@@ -159,11 +157,6 @@ impl Data {
         let lower = self.light.get(self.light.class(below));
         let upper = self.light.get(self.light.class(above));
         !lower.occludes(upper, UP) && upper.dampening < 15
-    }
-
-    /// Whether lava can set fire beside a block of this state.
-    pub(crate) fn lava_lights(&self, state: u32) -> bool {
-        self.rows.get(state as usize).is_some_and(|r| r.2)
     }
 
     /// What a state takes from an explosion's ray; `None` for air.

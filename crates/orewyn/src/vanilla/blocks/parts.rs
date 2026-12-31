@@ -4,23 +4,20 @@
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 use orewyn_shared::world::ticks::{Reaction, TickRandom};
 
+use super::families::eyeblossom;
 use super::families::growth::{self, Dice};
-use super::families::{self, eyeblossom};
 use super::family::family;
 use super::{VanillaBlocks, weather};
-use crate::vanilla::worldgen::features::flag;
 
 /// The parts of vanilla survival that the blocks leave out. None by default.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "five switches that are each on or off, in any combination"
+    reason = "four switches that are each on or off, in any combination"
 )]
 pub struct LeftOut {
     /// Crops, saplings, ice, snow and the rest that grows or decays.
     pub growth: bool,
-    /// Fire spreading and lava setting fires.
-    pub fire: bool,
     /// Copper ageing by itself.
     pub copper: bool,
     /// Frames that light and eyes that fill end portal frames.
@@ -55,13 +52,6 @@ impl VanillaBlocks {
         state: u32,
         random: &mut TickRandom,
     ) -> Reaction {
-        if self.data.states.has(state, flag::LAVA) {
-            return if self.left_out.fire {
-                Reaction::default()
-            } else {
-                families::fire::lava::tick(&self.world(view), pos, random)
-            };
-        }
         if self.lit_ore(state) {
             return self.put_out(view, pos, state);
         }
@@ -79,8 +69,7 @@ impl VanillaBlocks {
     fn stilled(&self, state: u32) -> bool {
         let states = &self.data.states;
         let is = |class: &str| self.known(state) && states.is_class(state, class);
-        (self.left_out.fire && is("FireBlock"))
-            || (self.left_out.growth && GROWING.iter().any(|class| is(class)))
+        self.left_out.growth && GROWING.iter().any(|class| is(class))
     }
 
     pub(super) fn scheduled_ticked(

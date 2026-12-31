@@ -2,8 +2,7 @@
 
 use orewyn_shared::world::behaviour::{BlockBehaviour, Pos};
 use orewyn_shared::world::game_rules::{
-    FIRE_SPREAD_RADIUS_AROUND_PLAYER, GameRule, LAVA_SOURCE_CONVERSION, RuleValue, SPREAD_VINES,
-    WATER_SOURCE_CONVERSION,
+    GameRule, LAVA_SOURCE_CONVERSION, RuleValue, SPREAD_VINES, WATER_SOURCE_CONVERSION,
 };
 use orewyn_shared::world::ticks::{Reaction, TickRandom};
 
@@ -72,31 +71,4 @@ fn vines_stop_spreading_without_spread_vines() {
     assert!(changes(&rules, &world, at, tick));
     set(&mut world, SPREAD_VINES.rule(), RuleValue::Bool(false));
     assert!(!changes(&rules, &world, at, tick));
-}
-
-#[test]
-fn a_fire_spread_radius_of_zero_stops_fire_and_lava() {
-    let rules = Rules::load();
-    let at = [0, 64, 0];
-    let mut fire = rules.world(&[(at, "fire"), ([1, 64, 0], "white_wool")]);
-    let burn = |r: &Rules, w: &Flat, state, seed| {
-        r.blocks
-            .scheduled_tick(w, at, state, &mut TickRandom::new(&[seed]))
-    };
-    let mut lava = rules.world(&[(at, "lava"), ([1, 65, 0], "oak_planks")]);
-    let light = |r: &Rules, w: &Flat, state, seed| {
-        r.blocks
-            .random_tick(w, at, state, &mut TickRandom::new(&[seed]))
-    };
-    assert!(changes(&rules, &fire, at, burn));
-    assert!(changes(&rules, &lava, at, light));
-    for world in [&mut fire, &mut lava] {
-        set(
-            world,
-            FIRE_SPREAD_RADIUS_AROUND_PLAYER.rule(),
-            RuleValue::Int(0),
-        );
-    }
-    assert!(!changes(&rules, &fire, at, burn));
-    assert!(!changes(&rules, &lava, at, light));
 }

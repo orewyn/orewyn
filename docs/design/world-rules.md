@@ -20,7 +20,7 @@ Who owns each rule and whether it is applied is in the [vanilla audit](../refere
 | `spread_vines` | Whether vines spread |
 | `tnt_explodes` | Whether TNT and TNT minecarts can be primed and explode |
 | `tnt_explosion_drop_decay` | Whether some of the loot of blocks that TNT takes is lost |
-| `fire_spread_radius_around_player` | 0 stops fire and lava from setting fires. Every other value burns wherever blocks tick |
+| `fire_spread_radius_around_player` | The plugin `fallow:fire` applies it. Orewyn holds the value |
 | `players_nether_portal_default_delay`, `players_nether_portal_creative_delay` | Ticks in a Nether portal before travel |
 | `allow_entering_nether_using_portals` | Whether a portal leads into the Nether |
 | `max_block_modifications` | The most blocks of one `fill` |
