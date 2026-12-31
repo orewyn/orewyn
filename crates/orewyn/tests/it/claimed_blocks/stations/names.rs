@@ -14,6 +14,8 @@ use crate::common::building::joined;
 use crate::common::inventory::{Player, some};
 use crate::containers::enchanting::set_experience;
 
+const UNCHECKED: &str = "Your text could not be checked, so it was not used. Try again soon";
+
 /// Ann at a claimed anvil with a stick and diamonds, and Bob beside her. Only the check
 /// `test:acts-<check>` hears the names, as `decides` says in its manifest.
 async fn at_an_anvil(
@@ -25,7 +27,10 @@ async fn at_an_anvil(
          [permissions]\nrequest = [\"host:display/write\", \"host:players/change\"]\n\
          [events.\"orewyn:player/rename-item\"]\n{decides}\n"
     );
-    let dir = stations_and(&[("orewyn_test_acts", &[manifest])]);
+    // The package declares a command of this plugin, which is turned off here.
+    let checked = "id = \"test:acts-checked\"\nversion = \"1.0.0\"\n".to_owned();
+    let dir = stations_and(&[("orewyn_test_acts", &[manifest, checked])])
+        .toggle("test:acts-checked", false);
     let temp = tempfile::tempdir().unwrap();
     let save = temp.path().join("world");
     let instance = start_in(&dir, &save).await;
@@ -103,15 +108,19 @@ async fn a_refused_name_never_reaches_the_item() {
 
 #[tokio::test]
 async fn a_name_is_the_one_that_the_check_gives_and_none_when_it_crashes_or_stalls() {
-    let decides = "decide = { cancel = [\"cancel\"], name = [\"set\"] }";
+    let decides = "closed = true\ndecide = { cancel = [\"cancel\"], name = [\"set\"] }";
     let (_dir, _temp, instance, mut ann, mut bob) = at_an_anvil("change", decides).await;
     type_name(&mut ann, "typed").await;
     ann.until(|p| offered(p).contains("ours")).await;
-    for name in ["crash", "stall"] {
+    // Far more failures than pause a plugin, which this one, `closed`, never is.
+    for name in ["crash 1", "crash 2", "crash 3", "crash 4", "stall"] {
         type_name(&mut ann, name).await;
-        ann.stays(1500, |p| !offered(p).contains(name)).await;
-        // The refusal keeps the name that the anvil had.
-        ann.until(|p| offered(p).contains("ours")).await;
+        // The refusal is told, and keeps the name that the anvil had.
+        let refused = |p: &Player, said: &[String]| {
+            said.iter().any(|s| s == UNCHECKED) && offered(p).contains("ours")
+        };
+        ann.until_said(refused).await;
+        assert!(!offered(&ann).contains(name), "{name}: {}", offered(&ann));
     }
     let item = seen_by_bob(&mut ann, &mut bob).await;
     assert!(item.contains("ours"), "{item}");
