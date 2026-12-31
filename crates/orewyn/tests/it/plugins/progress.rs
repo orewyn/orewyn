@@ -11,6 +11,7 @@ use common::building::{item, joined, with_mobs};
 use common::inventory::Player;
 use common::plugins;
 use common::reload;
+use common::scene;
 use common::worlds::join;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{BookSeen, TestClient};
@@ -151,5 +152,33 @@ async fn a_plugin_gives_and_takes_the_recipes_of_the_recipe_book() {
     let taken =
         |p: &Player| matches!(p.book.last(), Some(BookSeen::Removed(ids)) if ids.contains(&given));
     ann.until(taken).await;
+    running.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_plugin_shears_a_saddle_off_and_leaves_the_click_on_a_bare_mob_alone() {
+    let dir = scene::add(plugins::package_of("orewyn_test_progress"));
+    let extra = format!("keep-alive-interval-ms = 100\n{}{WORLD}", reload::FAST);
+    let running = reload::start_on(dir, &with_mobs(&extra), "stone").await;
+    let (mut ann, _) = join(&running.instance, "Ann").await;
+    scene::give(&running.instance, "Ann", "shears", 1);
+    ann.seen_for(Duration::from_millis(1000)).await.unwrap();
+    let saddled = "{NoAI:1b,Tame:1b,equipment:{saddle:{id:\"minecraft:saddle\",count:1}}}";
+    scene::summon(&running.instance, "horse", [0.5, 63.0, 1.5], saddled);
+    let seen = next(&mut ann, |s| !spawned(s, "horse").is_empty()).await;
+    let horse = spawned(&seen, "horse")[0];
+    // The plugin reads the mobs of the tick before.
+    ann.seen_for(Duration::from_millis(500)).await.unwrap();
+
+    // A use that nothing cancels tells of a trade, which completes this.
+    let traded = "done: minecraft:adventure/trade";
+    let told = trade(&mut ann, horse, InteractionHand::MainHand).await;
+    assert!(told.says("done: test:shear"), "{told:?}");
+    assert!(!told.says(traded), "{told:?}");
+
+    // The plugin reads the mobs of the tick before.
+    ann.seen_for(Duration::from_millis(500)).await.unwrap();
+    let told = trade(&mut ann, horse, InteractionHand::MainHand).await;
+    assert!(told.says(traded), "{told:?}");
     running.shutdown().await;
 }

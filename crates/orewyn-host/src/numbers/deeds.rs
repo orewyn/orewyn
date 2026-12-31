@@ -76,10 +76,16 @@ fn items(found: Vec<SeenItem>) -> Vec<u8> {
 }
 
 fn mobs(found: Vec<SeenMob>) -> Vec<u8> {
-    let row = |seen: SeenMob| NearMobRow {
-        uuid: seen.uuid,
-        kind: seen.kind.to_owned(),
-        position: seen.position.into(),
+    let row = |seen: SeenMob| {
+        let mut items = Vec::new();
+        let worn = seen.worn.iter().map(|(slot, stack)| (*slot, stack));
+        host_items::pack(&mut items, worn);
+        NearMobRow {
+            uuid: seen.uuid,
+            kind: seen.kind.to_owned(),
+            position: seen.position.into(),
+            items,
+        }
     };
     db::encode(&found.into_iter().map(row).collect::<Vec<_>>())
 }
