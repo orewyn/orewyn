@@ -4,8 +4,10 @@ use super::{Intent, Waiting};
 use crate::kernel::events::chain::Applied;
 use crate::kernel::events::resolve::Resolution;
 use crate::kernel::events::wire::{ActCall, Datum, PlayerAct};
+use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::SignEdit;
+use crate::model::item::ItemStack;
+use crate::model::{GameMode, SignEdit};
 
 /// The value that the plugins decided for a field, if any did.
 fn decided<'r>(res: &'r Resolution, field: &str) -> Option<&'r Datum> {
@@ -106,8 +108,38 @@ impl State {
                 let amount = int(res, "amount", amount);
                 self.apply_experience(player, amount, levels);
             }
+            (PlayerAct::CreativeText { .. }, Intent::Creative { at, stack, before }) => {
+                return self.take_creative(player, at, stack, before.as_ref());
+            }
             _ => return Err("the act does not fit what waits"),
         }
+        Ok(())
+    }
+
+    /// Takes a creative stack whose texts nothing refused.
+    fn take_creative(
+        &mut self,
+        player: EntityId,
+        at: Option<usize>,
+        stack: ItemStack,
+        before: Option<&ItemStack>,
+    ) -> Result<(), &'static str> {
+        if self.game_mode(player) != GameMode::Creative {
+            self.show_window(player);
+            return Err("the player is not in creative mode");
+        }
+        let Some(at) = at else {
+            self.drop_creative(player, stack);
+            return Ok(());
+        };
+        let there = self.inventory(player).own.get(at).and_then(Option::as_ref);
+        if there != before {
+            self.show_window(player);
+            return Err("the slot has changed");
+        }
+        self.put_creative(player, at, Some(stack));
+        // The client may have been shown the old slot while the answer was open.
+        self.show_window(player);
         Ok(())
     }
 
@@ -127,8 +159,10 @@ impl State {
                     self.resend_sign(&world, block);
                 }
             }
-            // The client changed the book on its own.
-            PlayerAct::EditBook { .. } => self.show_window(player),
+            // The client changed the book or the slot on its own.
+            PlayerAct::EditBook { .. } | PlayerAct::CreativeText { .. } => {
+                self.show_window(player);
+            }
             PlayerAct::TakeLecternBook { .. }
             | PlayerAct::Enchant { .. }
             | PlayerAct::Experience { .. } => {}

@@ -55,6 +55,9 @@ mod shoulder;
 mod spawner;
 mod station;
 mod table;
+// Only the kernel reads it.
+#[cfg(feature = "instance")]
+mod texts;
 mod tool;
 mod trade;
 mod window;

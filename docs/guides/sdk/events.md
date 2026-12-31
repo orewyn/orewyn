@@ -1080,8 +1080,25 @@ A decide handler tells the player nothing: keep what you saw in `self` and use i
 | `orewyn:player/take-lectern-book` | `PlayerTakeLecternBook` | `player`, `block`, `item` | `cancel` | The book stays on the lectern |
 | `orewyn:player/enchant-item` | `PlayerEnchantItem` | `player`, `block`, `item`, `button`, `level`, `cost` | `cancel`, `set_cost`, `modify_cost` | Nothing is enchanted or paid |
 | `orewyn:player/experience` | `PlayerExperience` | `player`, `amount`, `levels`, `cause` (`ExperienceCause`) | `cancel`, `set_amount`, `modify_amount` | The experience does not change |
+| `orewyn:player/creative-text` | `PlayerCreativeText` | `player`, `item`, `texts`, `dropped` | `cancel` | The slot keeps what it had, and nothing is dropped |
 
 `experience` is raised for orbs, advancements, `ctx.give_experience`, `ctx.add_experience` and the payments of an enchanting table and an anvil. A cancelled payment makes the work free. A death takes experience without the event ([`death`](#death-and-respawn) decides that), and so does a plugin that sets a level. Only players raise `step-on-block`. A plugin that claims a block hears of the players and mobs on it with the [`step-on` and `fall-on` hooks](blocks.md#steps-and-falls). Like the events below, these change nothing until the plugins have answered.
+
+A creative client makes items with any data, so it can write a text past the events for signs, books and anvils. `creative-text` is raised when such a client puts or drops a stack that carries text: a name, lore, book pages, title and author, sign lines, the name of a player head, and the same inside containers, bundles and the data of the entity or block. `texts` lists each string, also translation keys, their arguments and hover texts. A stack without text raises nothing, and neither does one with the texts of a stack that the server already gave this player.
+
+Its `cancel` fails closed: when your handler traps or misses its deadline, the stack is refused. A plugin that is paused is not asked, so keep the handler simple enough never to trap.
+
+```rust
+use orewyn::prelude::*;
+
+fn refuse_links(ev: &PlayerCreativeText) -> Decisions<PlayerCreativeText> {
+    match ev.texts.iter().any(|text| text.contains("http")) {
+        true => Decisions::new().cancel(),
+        false => Decisions::new(),
+    }
+}
+# let _ = refuse_links;
+```
 
 ### Clicks in messages
 

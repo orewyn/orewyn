@@ -107,7 +107,9 @@ fn of_act(act: &PlayerAct, d: &mut Defaults) {
         }
         PlayerAct::Enchant { cost, .. } => one("cost", Datum::Int(i64::from(*cost))),
         PlayerAct::Experience { amount, .. } => one("amount", Datum::Int(*amount)),
-        PlayerAct::StepOn { .. } | PlayerAct::TakeLecternBook { .. } => {}
+        PlayerAct::StepOn { .. }
+        | PlayerAct::TakeLecternBook { .. }
+        | PlayerAct::CreativeText { .. } => {}
     }
 }
 

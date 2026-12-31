@@ -77,9 +77,9 @@ use alloc::vec::Vec;
 use core::marker::PhantomData;
 
 pub use act::{
-    ACT_FIELDS, BOOK_FIELDS, ENCHANT_FIELDS, EXPERIENCE_FIELDS, ExperienceCause, PlayerEditBook,
-    PlayerEditSign, PlayerEnchantItem, PlayerExperience, PlayerStepOnBlock, PlayerTakeLecternBook,
-    SIGN_FIELDS,
+    ACT_FIELDS, BOOK_FIELDS, ENCHANT_FIELDS, EXPERIENCE_FIELDS, ExperienceCause,
+    PlayerCreativeText, PlayerEditBook, PlayerEditSign, PlayerEnchantItem, PlayerExperience,
+    PlayerStepOnBlock, PlayerTakeLecternBook, SIGN_FIELDS,
 };
 pub use advancement::{AdvancementLoad, AdvancementReward};
 pub use block::{

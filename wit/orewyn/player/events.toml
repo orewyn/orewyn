@@ -857,6 +857,18 @@ merge   = "value"
 kinds   = ["override", "set"]
 timeout = "open"
 
+# A creative client puts or drops a stack that carries text which the player could have
+# written. A cancel leaves the slot as it was. A plugin that traps or misses its deadline
+# cancels, so that no text goes in unchecked.
+[event."orewyn:player/creative-text"]
+world = true
+
+[event."orewyn:player/creative-text".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "closed"
+
 # A player takes the book from a lectern. A cancel leaves it there.
 [event."orewyn:player/take-lectern-book"]
 world = true

@@ -26,6 +26,7 @@ pub(crate) mod composter_slot;
 mod consume;
 pub(crate) mod container;
 mod crafter;
+mod creative;
 pub(crate) mod display;
 mod enchanting;
 pub(crate) mod enchantments;

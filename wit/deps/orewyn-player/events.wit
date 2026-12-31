@@ -1201,6 +1201,17 @@ interface events {
     cause: experience-cause,
   }
 
+  /// A creative client puts or drops a stack that carries text.
+  record creative-text-act {
+    player: player-handle,
+    /// The item's ID.
+    item: string,
+    /// Every text on the stack that a player could have written.
+    texts: list<string>,
+    /// Whether the client drops the stack rather than puts it into a slot.
+    dropped: bool,
+  }
+
   /// What a player is about to do, held back until plugins answer.
   variant player-act {
     step-on-block(step-act),
@@ -1209,6 +1220,7 @@ interface events {
     take-lectern-book(lectern-act),
     enchant-item(enchant-act),
     experience(experience-act),
+    creative-text(creative-text-act),
   }
 
   record client-event {

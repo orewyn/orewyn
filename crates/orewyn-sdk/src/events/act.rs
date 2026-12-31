@@ -93,6 +93,20 @@ pub struct PlayerExperience {
     pub cause: ExperienceCause,
 }
 
+/// `orewyn:player/creative-text`: a creative client puts or drops a stack that carries text.
+/// A cancel leaves the slot as it was. A handler that traps or misses its deadline cancels.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlayerCreativeText {
+    /// The player.
+    pub player: PlayerHandle,
+    /// The item's ID.
+    pub item: String,
+    /// Every text on the stack that a player could have written.
+    pub texts: Vec<String>,
+    /// Whether the client drops the stack rather than puts it into a slot.
+    pub dropped: bool,
+}
+
 /// The fields of the acts that have only `cancel`.
 pub const ACT_FIELDS: &[FieldDef] = &[CANCEL];
 /// The fields of `orewyn:player/edit-sign`.
@@ -111,6 +125,7 @@ event! {
     PlayerTakeLecternBook => "orewyn:player/take-lectern-book", ACT_FIELDS;
     PlayerEnchantItem => "orewyn:player/enchant-item", ENCHANT_FIELDS;
     PlayerExperience => "orewyn:player/experience", EXPERIENCE_FIELDS;
+    PlayerCreativeText => "orewyn:player/creative-text", ACT_FIELDS;
 }
 
 fn strings(lines: impl IntoIterator<Item = impl Into<String>>) -> Value {
