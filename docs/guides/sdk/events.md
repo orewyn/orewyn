@@ -1084,14 +1084,15 @@ A decide handler tells the player nothing: keep what you saw in `self` and use i
 
 `experience` is raised for orbs, advancements, `ctx.give_experience`, `ctx.add_experience` and the payments of an enchanting table and an anvil. A cancelled payment makes the work free. A death takes experience without the event ([`death`](#death-and-respawn) decides that), and so does a plugin that sets a level. Only players raise `step-on-block`. A plugin that claims a block hears of the players and mobs on it with the [`step-on` and `fall-on` hooks](blocks.md#steps-and-falls). Like the events below, these change nothing until the plugins have answered.
 
-`rename-item` is for filters of what players type. The anvil makes nothing until the answer. A client sends the name again for each key: one question at a time is open, and the last name counts. A new name of a filter has at most 50 characters. A `cancel` that times out or traps counts as a cancel. That covers only a plugin that declares `cancel`, so a filter that only replaces names declares it too:
+`rename-item` is for filters of what players type. The anvil makes nothing until the answer. A client sends the name again for each key: one question at a time is open, and the last name counts. A new name of a filter has at most 50 characters. A `cancel` that times out or traps counts as a cancel. That covers only a plugin that declares `cancel`, so a filter that only replaces names declares it too. A moderation plugin also sets [`closed = true`](#a-check-that-must-answer), so that the instance never pauses it:
 
 ```toml
 [plugin.events."orewyn:player/rename-item"]
+closed = true
 decide = { cancel = ["cancel"], name = ["set"] }
 ```
 
-A plugin that the instance has paused for its traps hears nothing, and the names pass.
+Without `closed`, a plugin that the instance has paused for its traps hears nothing, and the names pass.
 
 ### Clicks in messages
 
@@ -1497,6 +1498,10 @@ decide = { cancel = ["cancel"], lines = ["set"] }
 [plugin.events."orewyn:player/edit-book"]
 closed = true
 decide = { cancel = ["cancel"], pages = ["set"], title = ["set"] }
+
+[plugin.events."orewyn:player/rename-item"]
+closed = true
+decide = { cancel = ["cancel"], name = ["set"] }
 ```
 
 - The event is cancelled when the handler traps or misses the hard deadline, when no handler is for the event, and when the host drops one of its decisions, such as a text that is too long.
