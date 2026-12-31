@@ -3,12 +3,10 @@
 use alloc::{string::String, vec::Vec};
 
 use super::{
-    act::PlayerEditBook, act::PlayerEditSign, act::PlayerEnchantItem, act::PlayerExperience,
-    act::PlayerStepOnBlock, act::PlayerTakeLecternBook, block::BlockBurn, block::BlockDecay,
-    block::BlockExplode, block::BlockFade, block::BlockFlow, block::BlockForm, block::BlockGrow,
-    block::BlockIgnite, block::BlockPiston, block::BlockSpread, build::PlayerBreakBlock,
-    build::PlayerPlaceBlock, change::PlayerGameMode, change::PlayerJump, change::PlayerPush,
-    change::PlayerSettings, change::PlayerSwapHands, change::PlayerTeleport,
+    block::BlockBurn, block::BlockDecay, block::BlockExplode, block::BlockFade, block::BlockFlow,
+    block::BlockForm, block::BlockGrow, block::BlockIgnite, block::BlockPiston, block::BlockSpread,
+    build::PlayerBreakBlock, build::PlayerPlaceBlock, change::PlayerGameMode, change::PlayerJump,
+    change::PlayerPush, change::PlayerSettings, change::PlayerSwapHands, change::PlayerTeleport,
     change::PlayerToggleFlight, change::PlayerToggleGlide, change::PlayerToggleSneak,
     change::PlayerToggleSprint, chat::PlayerChat, command::PlayerCommand,
     command::PlayerCommandSuggest, containers::PlayerContainerClose,
@@ -51,17 +49,19 @@ pub enum Raised {
     /// `orewyn:player/exertion`.
     PlayerExertion(super::exertion::PlayerExertion),
     /// `orewyn:player/step-on-block`.
-    PlayerStepOnBlock(PlayerStepOnBlock),
+    PlayerStepOnBlock(super::act::PlayerStepOnBlock),
     /// `orewyn:player/edit-sign`.
-    PlayerEditSign(PlayerEditSign),
+    PlayerEditSign(super::act::PlayerEditSign),
     /// `orewyn:player/edit-book`.
-    PlayerEditBook(PlayerEditBook),
+    PlayerEditBook(super::act::PlayerEditBook),
+    /// `orewyn:player/rename-item`.
+    PlayerRenameItem(super::act::PlayerRenameItem),
     /// `orewyn:player/take-lectern-book`.
-    PlayerTakeLecternBook(PlayerTakeLecternBook),
+    PlayerTakeLecternBook(super::act::PlayerTakeLecternBook),
     /// `orewyn:player/enchant-item`.
-    PlayerEnchantItem(PlayerEnchantItem),
+    PlayerEnchantItem(super::act::PlayerEnchantItem),
     /// `orewyn:player/experience`.
-    PlayerExperience(PlayerExperience),
+    PlayerExperience(super::act::PlayerExperience),
     /// A swing at nothing.
     PlayerSwing(PlayerSwing),
     /// `orewyn:player/attack`.

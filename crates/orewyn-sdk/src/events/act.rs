@@ -37,6 +37,18 @@ pub struct PlayerEditSign {
     pub lines: [String; 4],
 }
 
+/// `orewyn:player/rename-item`: a player typed a name at an anvil. A cancel keeps the name
+/// that the anvil had, and a check that times out or traps counts as one.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlayerRenameItem {
+    /// The player.
+    pub player: PlayerHandle,
+    /// The anvil.
+    pub block: BlockPos,
+    /// What was typed, at most 50 characters.
+    pub name: String,
+}
+
 /// `orewyn:player/edit-book`: a player saves a book and quill, or signs it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlayerEditBook {
@@ -99,6 +111,8 @@ pub const ACT_FIELDS: &[FieldDef] = &[CANCEL];
 pub const SIGN_FIELDS: &[FieldDef] = &[CANCEL, value("lines", TEXT)];
 /// The fields of `orewyn:player/edit-book`.
 pub const BOOK_FIELDS: &[FieldDef] = &[CANCEL, value("pages", TEXT), value("title", TEXT)];
+/// The fields of `orewyn:player/rename-item`.
+pub const RENAME_FIELDS: &[FieldDef] = &[CANCEL, value("name", TEXT)];
 /// The fields of `orewyn:player/enchant-item`.
 pub const ENCHANT_FIELDS: &[FieldDef] = &[CANCEL, value("cost", NUMBER)];
 /// The fields of `orewyn:player/experience`.
@@ -108,6 +122,7 @@ event! {
     PlayerStepOnBlock => "orewyn:player/step-on-block", ACT_FIELDS;
     PlayerEditSign => "orewyn:player/edit-sign", SIGN_FIELDS;
     PlayerEditBook => "orewyn:player/edit-book", BOOK_FIELDS;
+    PlayerRenameItem => "orewyn:player/rename-item", RENAME_FIELDS;
     PlayerTakeLecternBook => "orewyn:player/take-lectern-book", ACT_FIELDS;
     PlayerEnchantItem => "orewyn:player/enchant-item", ENCHANT_FIELDS;
     PlayerExperience => "orewyn:player/experience", EXPERIENCE_FIELDS;
@@ -124,6 +139,15 @@ impl Decisions<PlayerEditSign> {
     decide_fn!(
         /// Puts these lines on the sign. The host refuses more than four lines and fills up fewer.
         override_lines, SIGN_FIELDS, "lines", value Override(Vec<String>) => strings);
+}
+
+impl Decisions<PlayerRenameItem> {
+    decide_fn!(
+        /// Gives what the anvil makes this name, of at most 50 characters.
+        set_name, RENAME_FIELDS, "name", into Set(impl Into<String>) => Value::Str);
+    decide_fn!(
+        /// Gives the name at override rank.
+        override_name, RENAME_FIELDS, "name", into Override(impl Into<String>) => Value::Str);
 }
 
 impl Decisions<PlayerEditBook> {
