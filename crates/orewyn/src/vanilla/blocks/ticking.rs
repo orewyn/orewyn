@@ -1,7 +1,7 @@
 //! What the block hooks take from the growth rules.
 
 use crate::vanilla::worldgen::features::flag;
-use orewyn_shared::world::behaviour::{BlockView, Effect, Held, ItemUse, Lid, Pos, Side, Used};
+use orewyn_shared::world::behaviour::{BlockView, Effect, Lid, Pos, Side};
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
 use super::families::growth::{self, Cx, Dice};
@@ -85,28 +85,6 @@ impl VanillaBlocks {
             return Reaction::default();
         }
         fluid::tick(&self.world(view), pos, state)
-    }
-
-    /// Bone meal on the clicked block.
-    pub(super) fn bone_meal(
-        &self,
-        view: &dyn BlockView,
-        used: &ItemUse<'_>,
-        random: &mut TickRandom,
-    ) -> Used {
-        if self.left_out.growth {
-            return Used::NotMine;
-        }
-        let Some((pos, ..)) = used.clicked else {
-            return Used::NotMine;
-        };
-        match self.meal(view, pos, random) {
-            Some(reaction) => Used::Done {
-                reaction,
-                held: Held::UseOne,
-            },
-            None => Used::NotMine,
-        }
     }
 
     /// The random tick of a plant that grows, or else of the block's family.

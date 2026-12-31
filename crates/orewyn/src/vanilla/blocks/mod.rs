@@ -169,20 +169,17 @@ impl BlockBehaviour for VanillaBlocks {
         self.clicked(view, used, random)
     }
 
-    fn use_item(&self, view: &dyn BlockView, used: &ItemUse<'_>, random: &mut TickRandom) -> Used {
-        self.used(view, used, random)
+    fn use_item(&self, view: &dyn BlockView, used: &ItemUse<'_>, _: &mut TickRandom) -> Used {
+        self.used(view, used)
     }
 
     fn dispense(
         &self,
         view: &dyn BlockView,
         dispensed: &Dispensed<'_>,
-        random: &mut TickRandom,
+        _: &mut TickRandom,
     ) -> Used {
-        match dispensed.item {
-            "minecraft:bone_meal" => self.bone_meal(view, &dispense::on_front(dispensed), random),
-            _ => dispense::dispense(&self.world(view), dispensed, !self.left_out.hives),
-        }
+        dispense::dispense(&self.world(view), dispensed, !self.left_out.hives)
     }
 
     fn land(&self, view: &dyn BlockView, fall: &Fall, random: &mut TickRandom) -> Landing {
