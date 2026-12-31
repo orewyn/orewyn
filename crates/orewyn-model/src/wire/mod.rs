@@ -2,6 +2,7 @@
 //! its world files. Storage and the packet codecs share them, so a build without
 //! the Java protocol still reads worlds.
 //!
+//! Bounded zstd, which storage and the packed chunks compress with, is here too.
 //! Everything here is pure: no I/O. [`Decode`] never panics and checks every
 //! length against a limit before it allocates.
 #![forbid(unsafe_code)]
@@ -11,6 +12,7 @@
 pub mod codec;
 pub mod nbt;
 mod string;
+pub mod zstd;
 
 pub use codec::{
     Decode, Encode, VarInt, VarLong, decode_exact, encode_to_vec, read_len, read_varint, take,

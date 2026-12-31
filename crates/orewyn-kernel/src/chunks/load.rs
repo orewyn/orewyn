@@ -8,13 +8,13 @@ use std::sync::Arc;
 use orewyn_shared::world::{Chunk, ChunkPos, Status};
 
 use super::jobs::default_light;
-use super::loads::{Read, Source, batches};
+use super::loads::{Behind, Read, Source, batches};
 use super::world::WorldChunks;
 use crate::kernel::tick::pool::Pool;
 
 impl WorldChunks {
     /// Asks for the chunks that entered memory, nearest to a player first. With no storage
-    /// there is nothing to read, and they are empty at once.
+    /// there is nothing to read for one that is not held, and it is empty at once.
     pub(super) fn load(&mut self, pool: &Pool) {
         let mut pending = std::mem::take(&mut self.unloaded);
         if pending.is_empty() {
@@ -23,13 +23,20 @@ impl WorldChunks {
         let near = |p: &ChunkPos| self.entries.get(p).and_then(|e| e.queued);
         pending.sort_unstable_by_key(|p| (near(p), *p));
         pending.dedup();
-        let Some(source) = self.source() else {
-            for pos in pending {
+        let source = self.source();
+        if matches!(source.behind, Behind::Nothing) {
+            let (held, new): (Vec<ChunkPos>, Vec<ChunkPos>) = pending
+                .into_iter()
+                .partition(|p| source.held.contains_key(p));
+            for pos in new {
                 let chunk = self.ungenerated(pos);
                 self.set_loaded(pos, Some(chunk));
             }
+            pending = held;
+        }
+        if pending.is_empty() {
             return;
-        };
+        }
         if self.settings.beside_ticks {
             self.loads.ask(pool, &source, &pending);
         } else {
@@ -44,19 +51,15 @@ impl WorldChunks {
         let waiting = wanted.iter().copied().filter(|p| self.loading(*p));
         let waiting: Vec<ChunkPos> = waiting.collect();
         self.loads.forget(&waiting);
-        if let Some(source) = self.source() {
-            self.read_now(pool, &source, &waiting);
-        }
+        let source = self.source();
+        self.read_now(pool, &source, &waiting);
     }
 
     /// Applies what has been read, in position order. When a read is done depends on the clock,
     /// so a recording notes what each tick applied, and its replay reads that in the tick.
     pub(super) fn take_loads(&mut self, pool: &Pool) {
         let read = match self.loads.replayed() {
-            Some(asked) => {
-                let source = self.source();
-                source.map_or_else(Vec::new, |s| s.read_batches(pool, &asked))
-            }
+            Some(asked) => self.source().read_batches(pool, &asked),
             None => self.loads.finished(),
         };
         let taken = self.apply_read(read);
@@ -69,12 +72,16 @@ impl WorldChunks {
         self.entries.get(&pos).is_some_and(|e| !e.loaded)
     }
 
-    fn source(&self) -> Option<Source> {
-        if let Some(template) = &self.template {
-            return Some(Source::Template(Arc::clone(template)));
+    fn source(&self) -> Source {
+        let behind = match (&self.template, &self.providers.storage) {
+            (Some(template), _) => Behind::Template(Arc::clone(template)),
+            (None, Some(storage)) => Behind::Storage(Arc::clone(storage), self.ctx.world.clone()),
+            (None, None) => Behind::Nothing,
+        };
+        Source {
+            held: self.away.held.clone(),
+            behind,
         }
-        let storage = self.providers.storage.as_ref()?;
-        Some(Source::Storage(Arc::clone(storage), self.ctx.world.clone()))
     }
 
     fn read_now(&mut self, pool: &Pool, source: &Source, pending: &[ChunkPos]) {
@@ -111,7 +118,11 @@ impl WorldChunks {
                 continue;
             }
             let chunk = found.map(|c| c.unwrap_or_else(|| Arc::new(self.absent(pos))));
+            let back = chunk.is_some() && self.away.held.remove(&pos).is_some();
             self.set_shared(pos, chunk);
+            if let Some(e) = self.entries.get_mut(&pos) {
+                e.decorated |= back;
+            }
         }
         taken
     }

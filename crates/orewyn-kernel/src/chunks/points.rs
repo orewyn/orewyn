@@ -11,6 +11,7 @@ use orewyn_shared::world::provider::Found;
 use orewyn_shared::world::{BlockPos, BlockRegistry, ChunkPos, Status};
 
 use super::entry::Entry;
+use super::packed::Held;
 use super::world::WorldChunks;
 
 /// A search of which the chunks in memory are done. [`Survey::finish`] reads the others, and
@@ -18,6 +19,8 @@ use super::world::WorldChunks;
 pub(crate) struct Survey {
     found: Vec<Point>,
     stored: Vec<ChunkPos>,
+    /// The chunks that are held packed: those of `stored` that are read from there.
+    held: Held,
     storage: Option<Arc<dyn WorldStorage>>,
     registry: Arc<BlockRegistry>,
     world: String,
@@ -125,9 +128,11 @@ impl WorldChunks {
                 None => stored.push(pos),
             }
         }
+        let held = self.away.held.clone();
         Some(Survey {
             found,
             stored,
+            held,
             storage: self.providers.storage.clone(),
             registry,
             world: self.ctx.world.clone(),
@@ -183,7 +188,8 @@ impl Survey {
     pub(crate) fn finish(self) -> Result<Vec<Point>, String> {
         let Self {
             mut found,
-            stored,
+            mut stored,
+            held,
             storage,
             registry,
             world,
@@ -191,6 +197,23 @@ impl Survey {
             center,
             radius,
         } = self;
+        let mut failed = None;
+        stored.retain(|pos| match held.get(pos).map(|c| c.unpack()) {
+            Some(Ok(chunk)) => {
+                if chunk.status == Status::Full {
+                    found.extend(points_in(&chunk, &registry, |_| true));
+                }
+                false
+            }
+            Some(Err(why)) => {
+                failed = Some(why);
+                false
+            }
+            None => true,
+        });
+        if let Some(why) = failed {
+            return Err(why);
+        }
         if let Some(storage) = storage.filter(|_| !stored.is_empty()) {
             if let Some(points) = storage.points_of_interest(&world, &stored) {
                 found.extend(points?);

@@ -77,6 +77,7 @@ impl WorldChunks {
     pub(crate) fn replay_jobs(&mut self, jobs: ChunkJobs) {
         self.offtick.counted = Some(jobs.written);
         self.loads.follow(jobs.loaded.clone());
+        self.away.follow(jobs.packed.clone());
         self.flights.script = Some(jobs);
     }
 

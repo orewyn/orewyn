@@ -21,6 +21,7 @@ Unit costs. These are estimates for stressors that do not exist yet (chunks, mob
 |---|---|
 | Hot chunk (simulated), memory | 60–80 KB (a lit overworld chunk with no entities keeps 25 KB, [measured](#memory)) |
 | Warm chunk (beyond the simulation distance and unused), memory | about 3 KB packed, and its frame of about 3 KB for each variant ([ADR-0537](../adr/ADR-0537-a-chunk-nobody-uses-is-held-packed.md)) |
+| Decorated chunk held packed, memory | at most 9 KB more than the data that stays typed ([ADR-3367](../adr/ADR-3367-decorated-chunks-are-held-packed-when-they-leave.md)) |
 | Mob tick, CPU | about 5 µs |
 | New chunk generation, CPU | 2–10 ms |
 

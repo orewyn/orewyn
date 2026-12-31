@@ -55,6 +55,11 @@ impl<'a> Reader<'a> {
         self.take(n)
     }
 
+    /// Every byte that is left.
+    pub fn rest(&mut self) -> &'a [u8] {
+        core::mem::take(&mut self.bytes)
+    }
+
     pub fn finish(&self) -> Result<(), WorldError> {
         if self.bytes.is_empty() {
             Ok(())

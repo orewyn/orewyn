@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex, PoisonError, RwLock};
 
 use orewyn_shared::world::{Chunk, ChunkPos};
 
+use super::packed::Held;
 use super::template::Template;
 use crate::kernel::tick::pool::Pool;
 use crate::model::world_storage::WorldStorage;
@@ -15,19 +16,54 @@ const LOAD_BATCH: usize = 16;
 /// What a read gave: a chunk for each position that it holds one for.
 pub(super) type Read = Result<Vec<Option<Arc<Chunk>>>, String>;
 
-/// Where the chunks of a world are read from.
+/// Where the chunks of a world are read from: the held ones first, then what is behind them.
 #[derive(Clone)]
-pub(super) enum Source {
+pub(super) struct Source {
+    pub held: Held,
+    pub behind: Behind,
+}
+
+/// What a chunk that is not held is read from.
+#[derive(Clone)]
+pub(super) enum Behind {
+    /// The world has no storage: it holds nothing else.
+    Nothing,
     Storage(Arc<dyn WorldStorage>, String),
     Template(Arc<Template>),
 }
 
-impl Source {
+impl Behind {
     fn read(&self, positions: &[ChunkPos]) -> Read {
         match self {
+            Self::Nothing => Ok(vec![None; positions.len()]),
             Self::Template(template) => template.chunks(positions),
             Self::Storage(storage, world) => storage.load_shared(world, positions),
         }
+    }
+}
+
+impl Source {
+    fn read(&self, positions: &[ChunkPos]) -> Read {
+        let others: Vec<ChunkPos> = positions
+            .iter()
+            .filter(|p| !self.held.contains_key(*p))
+            .copied()
+            .collect();
+        if others.len() == positions.len() {
+            return self.behind.read(positions);
+        }
+        let found = self.behind.read(&others)?;
+        if found.len() != others.len() {
+            return Err("the wrong number of chunks came back".to_owned());
+        }
+        let mut found = found.into_iter();
+        positions
+            .iter()
+            .map(|pos| match self.held.get(pos) {
+                Some(held) => held.unpack().map(|c| Some(Arc::new(c))),
+                None => Ok(found.next().flatten()),
+            })
+            .collect()
     }
 
     /// Reads these batches on the pool and waits for them.
