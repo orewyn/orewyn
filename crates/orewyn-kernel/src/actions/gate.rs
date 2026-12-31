@@ -21,6 +21,7 @@ fn while_dead(action: &ClientAction) -> bool {
             | ClientAction::ResourcePack(_)
             | ClientAction::MenuClosed(_)
             | ClientAction::MenuText(_)
+            | ClientAction::AnswerRefused(_)
             | ClientAction::ContainerClosed(_)
     )
 }

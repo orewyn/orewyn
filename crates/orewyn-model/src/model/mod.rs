@@ -79,6 +79,7 @@ mod png;
 pub mod pregen;
 mod profile;
 mod recorded;
+mod refused;
 mod region;
 mod registries;
 mod reply;
@@ -198,6 +199,7 @@ pub use player_data::{
 pub use png::{PngError, check_png_64x64};
 pub use profile::{ConnectionInfo, PlayerProfile};
 pub use recorded::{Fed, Input};
+pub use refused::{AnswerRefused, RefusedScreen};
 pub use region::{RegionKey, SECTION_BLOCKS, Section};
 pub use registries::{RegistrySync, Tag};
 pub use reply::HostReply;

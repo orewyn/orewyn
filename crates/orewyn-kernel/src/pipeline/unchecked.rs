@@ -15,6 +15,9 @@ use crate::model::ClientAction;
 /// 1 minute.
 const CALM: u64 = 60 * 20;
 
+/// The ticks between two notices about anvil text: 5 seconds.
+const NOTICE: u64 = 5 * 20;
+
 /// The event of a command.
 const COMMAND: &str = "orewyn:player/command";
 
@@ -63,12 +66,32 @@ impl State {
                 }
                 return;
             }
-            ClientAction::Chat(_) | ClientAction::Command(_) => {
+            ClientAction::Chat(_)
+            | ClientAction::Command(_)
+            | ClientAction::DialogAnswer(_)
+            | ClientAction::SignAnswer(_) => self.tell_unchecked(e.player, work),
+            // Each key in an anvil is an event of its own, so this is said only now and then.
+            ClientAction::MenuText(_) if !self.was_told_lately(e.player, work) => {
                 self.tell_unchecked(e.player, work);
             }
             _ => {}
         }
+        self.refuse_answer(e);
         self.cancel_action(e);
+    }
+
+    /// Whether `player` got this notice for anvil text within the last [`NOTICE`] ticks. If
+    /// not, and it gets one now, this remembers it.
+    fn was_told_lately(&mut self, player: Handle, work: &Work) -> bool {
+        if work.closed_by.is_empty() {
+            return false;
+        }
+        let now = self.tick;
+        let told = &mut self.diagnostics.told_unchecked;
+        told.retain(|_, at| *at + NOTICE > now);
+        let lately = told.contains_key(&player);
+        told.entry(player).or_insert(now);
+        lately
     }
 
     /// Tells a player whose sign, book, anvil name or item was not checked.

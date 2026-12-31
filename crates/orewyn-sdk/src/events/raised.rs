@@ -101,7 +101,9 @@ pub enum Raised {
     /// `orewyn:player/set-command`.
     PlayerSetCommand(super::set_command::PlayerSetCommand),
     /// `orewyn:player/sign-answer`.
-    PlayerSignAnswer(super::sign_answer::PlayerSignAnswer),
+    PlayerSignAnswer(super::answers::PlayerSignAnswer),
+    /// `orewyn:player/answer-refused`.
+    PlayerAnswerRefused(super::answers::PlayerAnswerRefused),
     /// `orewyn:player/custom-click`.
     PlayerCustomClick(PlayerCustomClick),
     /// `orewyn:player/message-click`.
