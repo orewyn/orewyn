@@ -12,3 +12,5 @@ request = [
     "host:permissions/write",
     "host:players/read",
 ]
+
+[plugin.events."orewyn:world/permissions-wanted"]

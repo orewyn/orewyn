@@ -85,6 +85,7 @@ mod pace;
 pub mod path;
 mod paths;
 mod pause;
+mod permission_waits;
 mod pipeline;
 mod placed;
 mod places;
