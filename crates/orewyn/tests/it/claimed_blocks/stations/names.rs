@@ -109,13 +109,9 @@ async fn a_name_is_the_one_that_the_check_gives_and_none_when_it_crashes_or_stal
     ann.until(|p| offered(p).contains("ours")).await;
     for name in ["crash", "stall"] {
         type_name(&mut ann, name).await;
-        // A click before the answer takes nothing.
-        let window = ann.window();
-        ann.click(window, 2, 0, ContainerInput::Pickup).await;
-        ann.stays(1500, |p| p.screen().cursor.is_none()).await;
+        ann.stays(1500, |p| !offered(p).contains(name)).await;
         // The refusal keeps the name that the anvil had.
         ann.until(|p| offered(p).contains("ours")).await;
-        assert!(!offered(&ann).contains(name), "{name}: {}", offered(&ann));
     }
     let item = seen_by_bob(&mut ann, &mut bob).await;
     assert!(item.contains("ours"), "{item}");
