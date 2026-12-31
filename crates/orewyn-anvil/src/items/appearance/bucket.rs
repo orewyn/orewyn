@@ -1,9 +1,8 @@
-//! What a mob's bucket item keeps, and what the mob takes back from it and from the components.
+//! What the mob of a bucket takes back from the item and its components.
 
 use super::super::held::CUSTOM_NAME;
-use super::{decode, number};
+use super::number;
 use crate::model::appearance::{DYES, FISH, name_of};
-use crate::model::{Bucketed, Metadata, MetadataValue};
 use crate::wire::{Nbt, NbtCompound};
 
 mod cube;
@@ -28,59 +27,6 @@ const KEPT: [&str; 9] = [
     "AgeLocked",
     "HuntingCooldown",
 ];
-
-/// The number that clients see at `index`.
-fn seen(metadata: &[Metadata], index: u8) -> Option<i32> {
-    metadata.iter().find_map(|(i, value)| match value {
-        MetadataValue::Int(n) if *i == index => Some(*n),
-        _ => None,
-    })
-}
-
-/// The components of the item of a bucket with `mob` in it.
-pub(super) fn fill(kind: &str, mob: &Bucketed<'_>) -> NbtCompound {
-    let entity = decode(mob.nbt);
-    let mut out = NbtCompound::new();
-    if let Some(name) = entity.get("CustomName") {
-        out.insert(CUSTOM_NAME, name.clone());
-    }
-    let mut data = NbtCompound::new();
-    for key in KEPT {
-        if let Some(value) = entity.get(key) {
-            data.insert(key, value.clone());
-        }
-    }
-    let string = |v: &str| Nbt::String(v.to_owned());
-    match kind {
-        "axolotl" => {
-            if let Some(name) = seen(mob.metadata, 18).and_then(|n| name_of(kind, "variant", n)) {
-                out.insert(AXOLOTL, string(name));
-            }
-            data.insert("Age", Nbt::Int(mob.age));
-        }
-        "salmon" => {
-            if let Some(name) = seen(mob.metadata, 17).and_then(|n| name_of(kind, "variant", n)) {
-                out.insert(SALMON, string(name));
-            }
-        }
-        "tropical_fish" => {
-            let packed = seen(mob.metadata, 17).unwrap_or(0);
-            let pattern = FISH.iter().find(|f| f.1 == packed & 0xffff);
-            out.insert(PATTERN, string(pattern.map_or("kob", |f| f.0)));
-            for (key, shift) in [(BASE, 16), (COLOR, 24)] {
-                let dye = usize::try_from((packed >> shift) & 0xff).ok();
-                let dye = dye.and_then(|n| DYES.get(n));
-                out.insert(key, string(dye.copied().unwrap_or("white")));
-            }
-        }
-        "sulfur_cube" => cube::fill(&entity, mob.age, &mut data, &mut out),
-        _ => {}
-    }
-    if !data.is_empty() {
-        out.insert(DATA, Nbt::Compound(data));
-    }
-    out
-}
 
 /// The entity keys of the mob in a bucket whose item has `components`, and its age.
 pub(super) fn empty(kind: &str, components: &NbtCompound) -> (NbtCompound, i32) {

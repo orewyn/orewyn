@@ -1,21 +1,9 @@
-//! What the bucket of a sulfur cube keeps: its block, and its age under vanilla's own keys.
+//! What a sulfur cube takes back from its bucket: its block and its age.
 
 use super::super::number;
 use super::CONTENT;
 use crate::model::item::KEPT_CHANCE;
 use crate::wire::{Nbt, NbtCompound};
-
-/// Adds to the components `out` and the entity data `data` what a cube keeps.
-pub(super) fn fill(entity: &NbtCompound, age: i32, data: &mut NbtCompound, out: &mut NbtCompound) {
-    let equipment = entity.get("equipment").and_then(Nbt::as_compound);
-    if let Some(block) = equipment.and_then(|e| e.get("body")) {
-        out.insert(CONTENT, block.clone());
-    }
-    data.remove("Age");
-    let locked = data.remove("AgeLocked").unwrap_or(Nbt::Byte(0));
-    data.insert("age", Nbt::Int(age));
-    data.insert("age_locked", locked);
-}
 
 /// The entity keys and the age of the cube in a bucket, whose other keys are in `out`.
 pub(super) fn empty(

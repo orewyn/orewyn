@@ -1,4 +1,4 @@
-//! A water bucket takes a fish, an axolotl or a tadpole up, and lets the same one out again.
+//! A bucket lets its mob out with its looks. A plugin takes it up.
 
 use crate::common::clock::{self, InGame};
 use std::time::Duration;
@@ -46,89 +46,28 @@ async fn appeared(client: &mut TestClient, kind: &str) -> i32 {
     .await
 }
 
-/// Uses the water bucket in the hand on `entity`; what is seen until `done`.
-async fn scoop(client: &mut TestClient, entity: i32, done: impl Fn(&[Seen]) -> bool) -> Vec<Seen> {
-    client
-        .use_entity(entity, InteractionHand::MainHand)
-        .await
-        .unwrap();
-    seen_until(client, |_, got| done(got)).await
-}
-
 fn holds(got: &[Seen], bucket: &str) -> bool {
     let held = inventory(got).and_then(|s| s.at(HELD));
     held.is_some_and(|s| s.item == item(bucket))
 }
 
-fn filled(seen: &Seen) -> bool {
-    matches!(seen, Seen::PlayedSound { name, .. } if name == "minecraft:item.bucket.fill_fish")
-}
-
 #[tokio::test]
-async fn a_water_bucket_takes_each_of_them_up() {
-    let (instance, mut ann) = ann("creative").await;
-    ann.set_creative_slot(HOTBAR, item("water_bucket"))
-        .await
-        .unwrap();
-    let kinds = [
-        "cod",
-        "salmon",
-        "pufferfish",
-        "tropical_fish",
-        "axolotl",
-        "tadpole",
-    ];
-    for kind in kinds {
-        instance.command(&format!("summon {kind} 1.5 63 0.5"));
-        let id = appeared(&mut ann, kind).await;
-        ann.use_entity(id, InteractionHand::MainHand).await.unwrap();
-        others(&mut ann, |seen| {
-            let gone = seen
-                .iter()
-                .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&id)));
-            gone.then_some(())
-        })
-        .await;
-    }
-    // In creative mode the water stays in the hand, and the buckets are added.
-    ann.set_creative_slot(HOTBAR + 8, item("stone"))
-        .await
-        .unwrap();
-    instance.command("give Ann stone");
-    // The given stone shows the inventory as it is after every catch.
-    let got = seen_until(&mut ann, |_, got| {
-        inventory(got).is_some_and(|s| s.total(item("stone")) > 0)
-    })
-    .await;
-    let screen = inventory(&got).unwrap();
-    assert_eq!(screen.total(item("water_bucket")), 1, "{screen:?}");
-    for kind in kinds {
-        let bucket = item(&format!("{kind}_bucket"));
-        assert_eq!(screen.total(bucket), 1, "{kind}: {screen:?}");
-    }
-    instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn in_survival_the_water_bucket_becomes_the_cod_bucket_with_a_sound() {
+async fn without_a_plugin_a_water_bucket_takes_no_fish() {
     let (instance, mut ann) = ann("survival").await;
-    instance.command("give Ann water_bucket");
     instance.command("summon cod 1.5 63 0.5");
     let cod = appeared(&mut ann, "cod").await;
-    let got = scoop(&mut ann, cod, |got| {
-        holds(got, "cod_bucket") && got.iter().any(filled)
-    })
-    .await;
-    let screen = inventory(&got).unwrap();
-    assert_eq!(screen.at(HELD).map(|s| s.item), Some(item("cod_bucket")));
-    assert_eq!(screen.total(item("water_bucket")), 0, "{screen:?}");
-    assert!(got.iter().any(filled), "{got:#?}");
+    instance.command("give Ann water_bucket");
+    seen_until(&mut ann, |_, got| holds(got, "water_bucket")).await;
+    ann.use_entity(cod, InteractionHand::MainHand)
+        .await
+        .unwrap();
+    // The client has filled its bucket already, so it is shown the hand again.
+    seen_until(&mut ann, |_, got| holds(got, "water_bucket")).await;
     instance.shutdown().await;
 }
 
-/// Lets the mob of `bucket` out with `looks`, and takes it up again. Returns what clients
-/// saw of it and the components of the new bucket.
-async fn round_trip(bucket: &str, kind: &str, looks: Vec<DataComponent>) -> (String, String) {
+/// Lets the mob of `bucket` out with `looks`. Returns what clients saw of it.
+async fn let_out(bucket: &str, kind: &str, looks: Vec<DataComponent>) -> String {
     let (instance, mut ann) = ann("creative").await;
     // The water goes against the block above the player's head, and the mob with it.
     instance.command("setblock 0 66 0 stone");
@@ -140,7 +79,7 @@ async fn round_trip(bucket: &str, kind: &str, looks: Vec<DataComponent>) -> (Str
         .await
         .unwrap();
     let wanted = entity_kind(kind);
-    let (id, data) = others(&mut ann, |seen| {
+    let data = others(&mut ann, |seen| {
         let id = seen.iter().find_map(|o| match o {
             Other::Spawned { id, kind, .. } if *kind == wanted => Some(*id),
             _ => None,
@@ -149,34 +88,11 @@ async fn round_trip(bucket: &str, kind: &str, looks: Vec<DataComponent>) -> (Str
             Other::Described { id: of, values } if *of == id => Some(format!("{values:?}")),
             _ => None,
         })?;
-        Some((id, data))
+        Some(data)
     })
     .await;
-    ann.set_creative_slot(HOTBAR, item("water_bucket"))
-        .await
-        .unwrap();
-    // The water stays in the hand in creative mode, and the bucket is added.
-    let got = scoop(&mut ann, id, |got| {
-        let added = inventory(got).is_some_and(|s| s.total(item(bucket)) == 1);
-        holds(got, "water_bucket") && added
-    })
-    .await;
-    let screen = inventory(&got).unwrap();
-    let new = screen.total(item(bucket));
-    assert_eq!(new, 1, "{screen:?}");
-    let components = format!("{:?}", screen.components);
     instance.shutdown().await;
-    (data, components)
-}
-
-fn kept(components: &str, looks: &[DataComponent]) {
-    for look in looks {
-        // The components of a slot are their debug text, quoted once more.
-        let look = format!("{look:?}");
-        let quoted = format!("{look:?}");
-        let quoted = &quoted[1..quoted.len() - 1];
-        assert!(components.contains(quoted), "{look} is not in {components}");
-    }
+    data
 }
 
 fn name(of: &str) -> DataComponent {
@@ -185,7 +101,7 @@ fn name(of: &str) -> DataComponent {
 }
 
 #[tokio::test]
-async fn a_tropical_fish_keeps_its_name_pattern_and_colours() {
+async fn a_tropical_fish_is_let_out_with_its_name_pattern_and_colours() {
     let looks = vec![
         name("Nemo"),
         // Stripey: the second pattern of the large body.
@@ -199,29 +115,18 @@ async fn a_tropical_fish_keeps_its_name_pattern_and_colours() {
             value: DyeColor::Blue,
         },
     ];
-    let (data, components) =
-        round_trip("tropical_fish_bucket", "tropical_fish", looks.clone()).await;
+    let data = let_out("tropical_fish_bucket", "tropical_fish", looks).await;
     assert!(data.contains("Nemo"), "{data}");
     let variant = 0x101 | 1 << 16 | 11 << 24;
     assert!(data.contains(&variant.to_string()), "{data}");
-    kept(&components, &looks);
 }
 
 #[tokio::test]
-async fn an_axolotl_keeps_its_colour() {
+async fn an_axolotl_is_let_out_with_its_colour() {
     // Cyan.
     let looks = vec![DataComponent::AxolotlVariant { value: VarInt(3) }];
-    let (data, components) = round_trip("axolotl_bucket", "axolotl", looks.clone()).await;
+    let data = let_out("axolotl_bucket", "axolotl", looks).await;
     assert!(data.contains("18, Int"), "{data}");
-    kept(&components, &looks);
-}
-
-#[tokio::test]
-async fn a_salmon_keeps_its_size() {
-    // Large.
-    let looks = vec![DataComponent::SalmonSize { value: VarInt(2) }];
-    let (_, components) = round_trip("salmon_bucket", "salmon", looks.clone()).await;
-    kept(&components, &looks);
 }
 
 #[tokio::test]
