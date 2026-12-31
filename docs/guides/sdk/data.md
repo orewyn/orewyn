@@ -308,7 +308,7 @@ fn switch_off(ctx: &mut Ctx, id: &str) -> Result<(), Error> {
 # let _ = switch_off;
 ```
 
-The built-in block behaviour, physics and mob spawning read the new tags too, and so do the trees that grow from saplings ([ADR-2766](../../adr/ADR-2766-a-reload-replaces-the-providers-that-read-tags.md)). A replay does not read the packs again.
+The built-in block behaviour, physics and mob spawning read the new tags too, ([ADR-2766](../../adr/ADR-2766-a-reload-replaces-the-providers-that-read-tags.md)). A replay does not read the packs again.
 
 ## Saved structures
 
@@ -841,12 +841,12 @@ With the permission `host:blocks/write` a plugin also causes what the game would
 | `ctx.strike_lightning(world, at, harmless)` | A bolt. A harmless one lights no fire and hurts nothing, but still powers a lightning rod and cleans copper. Plugins hear it as `orewyn:world/lightning-strike` with the cause `command`, and may cancel it |
 | `ctx.break_naturally(world, pos)` | The block breaks into what its loot table gives without a tool, and drops what it holds |
 | `ctx.bone_meal(world, pos)` | One dose of bone meal, with its chance to fail. Returns a ticket |
-| `ctx.grow_tree(world, pos)` | The tree of the sapling, propagule, azalea or mushroom there grows at once, where it has room. Set the sapling with `ctx.set_blocks` first to grow one anywhere. Returns a ticket |
+| `ctx.grow_tree(world, pos)` | The plugin that claims `grow-tree` of the sapling, propagule, azalea or mushroom there grows its tree at once, where it has room; Orewyn grows none. Set the sapling with `ctx.set_blocks` first to grow one anywhere. Returns a ticket |
 | `ctx.play_level_event(world, pos, event, data)` | Those near see and hear a vanilla level event, such as 2003 for an eye of ender that shatters. It changes nothing and raises no event |
 
 Explosions, lightning, bone meal and trees raise the [events](events.md) that vanilla's own causes raise, such as `orewyn:block/explode` and `orewyn:block/grow`, also to the plugin that asked, so a handler that causes the same again must end somewhere. `break_naturally` raises none, as a block that loses its support does. Nothing happens in a chunk that is not loaded. A plugin causes at most 16 explosions and 256 of the other calls in one tick.
 
-`ctx.bone_meal` and `ctx.grow_tree` tell what happened after the end of the tick, at `#[orewyn::grew]` with the `Answer<bool>` of their ticket. `false` means that the block did not take it: no plugin claims bone meal on the block, no rule grows a tree from it, a tree has no room or the chunk is not loaded. A bone meal whose roll fails is still taken. A plugin that claims [`bone-meal` or `grow-tree`](blocks.md#the-other-hooks) of the block answers in place of the core, which has no bone meal of its own.
+`ctx.bone_meal` and `ctx.grow_tree` tell what happened after the end of the tick, at `#[orewyn::grew]` with the `Answer<bool>` of their ticket. `false` means that the block did not take it: no plugin claims bone meal or `grow-tree` on the block, a tree has no room or the chunk is not loaded. A bone meal whose roll fails is still taken. A plugin that claims [`bone-meal` or `grow-tree`](blocks.md#the-other-hooks) of the block answers. Orewyn has no bone meal and no tree growth of its own.
 
 ```rust
 use orewyn::prelude::*;

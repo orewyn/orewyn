@@ -26,7 +26,7 @@ pub use effects::{
     Sound, TRAVEL, Vary,
 };
 pub use fall::{Fall, Landing};
-pub use growing::{Growing, Grows};
+pub use growing::Growing;
 pub use level::{
     BlockLevel, Click, DETECTOR, Flags, LiveBlocks, Moving, Pistons, Pressing, PushReaction,
     Pushing, TorchToggles, TouchBox,

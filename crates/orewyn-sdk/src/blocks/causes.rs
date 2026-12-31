@@ -97,9 +97,9 @@ impl Ctx {
         Ok(Ticket(write::bone_meal(world.to_wit(), x, y, z)?))
     }
 
-    /// Grows the tree of the sapling, azalea or mushroom at a block at once. To grow one
-    /// anywhere, set the sapling with [`Self::set_blocks`] first, in the same call. A plugin
-    /// that claims `grow-tree` of the block grows it in place of the core.
+    /// Grows the tree of the sapling, azalea or mushroom at a block at once, by the plugin that
+    /// claims `grow-tree` of the block. Orewyn grows none itself. To grow one
+    /// anywhere, set the sapling with [`Self::set_blocks`] first, in the same call.
     ///
     /// The answer arrives after the end of the tick at `#[orewyn::grew]`. It is `false` when
     /// nothing grew.
