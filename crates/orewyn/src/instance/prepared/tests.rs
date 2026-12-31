@@ -1,9 +1,11 @@
 use std::path::PathBuf;
 
+use orewyn_datapack::{Content, Packs, VanillaFiles};
 use orewyn_shared::world::BlockRegistry;
 
 use super::sections::{BEHAVIOUR, COLLISION, LIGHT, PICKS, STATES};
 use super::*;
+use crate::instance::vanilla::files::{read_network, read_report};
 use crate::vanilla::blocks::BlockTables;
 use crate::vanilla::progress::catalogue::{Files, Source};
 use crate::vanilla::reports::PickTable;
@@ -127,7 +129,7 @@ fn the_table_of_the_file_equals_the_table_of_the_report() {
 fn the_advancements_of_the_file_equal_those_of_the_json_files() {
     let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla");
     let vanilla = data.join(VERSION_NAME);
-    let content = orewyn_datapack::Content::vanilla(&vanilla).unwrap();
+    let content = Content::vanilla(&vanilla).unwrap();
     let dir = folder();
     keep(dir.path(), &ADVANCEMENTS, || Ok(Files::read(&vanilla)?)).unwrap();
     let kept = keep(dir.path(), &ADVANCEMENTS, || {
@@ -176,6 +178,38 @@ fn the_block_states_of_the_file_equal_those_of_the_reports() {
     })
     .unwrap();
     assert!(kept == made, "the block states differ");
+}
+
+/// What `section` of the file gives, when nothing but the file can make it.
+fn kept<T: Serialize + DeserializeOwned>(section: &Section<T>, made: T) -> T {
+    let dir = folder();
+    keep(dir.path(), section, || Ok(made)).unwrap();
+    keep(dir.path(), section, || {
+        anyhow::bail!("the file has no table")
+    })
+    .unwrap()
+}
+
+#[test]
+fn the_registries_tags_and_recipes_of_the_file_equal_those_of_the_json_files() {
+    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla");
+    let version = data.join(VERSION_NAME);
+    let network = || read_network(&version).unwrap();
+    let report = || read_report(&version).unwrap();
+    assert_eq!(kept(&NETWORK, network()), network());
+    assert_eq!(kept(&REPORT, report()), report());
+    let read = || VanillaFiles::read(&version).unwrap();
+    let files = kept(&CONTENT, read());
+    assert_eq!(files, read());
+    let packs = Packs::default();
+    let (made, _) = Content::load_with(&version, &files, &packs, &|_, _| true, &[]).unwrap();
+    let vanilla = Content::vanilla(&version).unwrap();
+    assert!(!made.recipes.is_empty());
+    assert_eq!(format!("{:?}", made.tags), format!("{:?}", vanilla.tags));
+    assert_eq!(
+        format!("{:?}", made.recipes),
+        format!("{:?}", vanilla.recipes)
+    );
 }
 
 #[test]

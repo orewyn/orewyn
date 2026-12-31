@@ -199,7 +199,7 @@ pub use png::{PngError, check_png_64x64};
 pub use profile::{ConnectionInfo, PlayerProfile};
 pub use recorded::{Fed, Input};
 pub use region::{RegionKey, SECTION_BLOCKS, Section};
-pub use registries::{RegistrySync, Tag};
+pub use registries::{NetworkData, RegistryReport, RegistrySync, Tag};
 pub use reply::HostReply;
 pub use resource_pack::{PACKS_PER_PLUGIN, PackAnswer, PackCommand, PackOffer, PackState};
 pub use ride::{DismountReason, Ride, VehicleMove};

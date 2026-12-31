@@ -18,7 +18,7 @@ mod sections;
 
 pub(crate) use blocks::{block_data, block_tables, collision, light, picks, states};
 use sections::Section;
-pub(crate) use sections::{ADVANCEMENTS, BLOCKS, ITEMS};
+pub(crate) use sections::{ADVANCEMENTS, BLOCKS, CONTENT, ITEMS, NETWORK, REPORT};
 
 /// The file of `data/vanilla/<version>/`.
 const FILE: &str = "prepared.bin";
