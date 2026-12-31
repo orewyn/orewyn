@@ -81,7 +81,7 @@ async fn a_command_without_free_text_runs_while_the_check_fails() {
     let versions = |_: &Player, said: &[String]| said.len() >= 3;
     let got = told(&mut ann, versions).await;
     assert!(got[0].starts_with("Minecraft version: "), "{got:?}");
-    ann.client.command("msg Bob crash").await.unwrap();
+    ann.client.command("whisper Bob crash").await.unwrap();
     unchecked(&mut ann).await;
     nothing_for(&mut bob.client, 800, |s| matches!(s, Seen::Message(_))).await;
     // A line that names no command is refused too: nobody knows what it holds.

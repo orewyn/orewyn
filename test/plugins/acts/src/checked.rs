@@ -56,6 +56,12 @@ impl CheckedActs {
         ctx.tell(cmd.player()?, &format!("echo {text}"))
     }
 
+    /// A private message.
+    #[orewyn::command("whisper <to:player> <what:message>", needs_player)]
+    fn whisper(&mut self, ctx: &mut Ctx, _: &Command, to: PlayerHandle, what: &str) -> Result<(), Error> {
+        ctx.tell(to, what)
+    }
+
     #[orewyn::on("orewyn:player/edit-sign")]
     fn sign(&mut self, _: &mut Ctx, ev: &PlayerEditSign) -> Decisions<PlayerEditSign> {
         answer(&ev.lines[0])
