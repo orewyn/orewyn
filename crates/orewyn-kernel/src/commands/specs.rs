@@ -63,12 +63,16 @@ impl State {
     }
 
     /// The level that each named permission needs: what the config says, or
-    /// else the plugin's own default.
+    /// else the default of the plugin or of the built-in command.
     pub(crate) fn permission_levels(&self) -> BTreeMap<String, u8> {
         let mut out: BTreeMap<String, u8> = self
             .manifests()
             .flat_map(|m| m.named_permissions.clone())
             .collect();
+        let built_in = builtin::ALL
+            .iter()
+            .filter(|b| !self.commands.absent.contains(b.name) && !self.takes_name(b.name));
+        out.extend(built_in.map(|b| (b.permission(), b.level)));
         for (name, level) in &self.commands.permissions {
             if let Some(l) = out.get_mut(name) {
                 *l = *level;
@@ -99,7 +103,7 @@ impl State {
     }
 
     /// Publishes the commands for the first time, and says which names of
-    /// `commands.disabled` no command has.
+    /// `commands.disabled` and `commands.permissions` nothing has.
     pub(crate) fn start_commands(&mut self) {
         self.publish_commands();
         let built_in = |name: &str| builtin::ALL.iter().any(|b| b.spec().is_called(name));
@@ -114,6 +118,14 @@ impl State {
             tracing::warn!(
                 minecraft.command.name = name.as_str(),
                 "commands.disabled names no command"
+            );
+        }
+        let known = self.permission_levels();
+        let set = self.commands.permissions.keys();
+        for name in set.filter(|n| !known.contains_key(*n)) {
+            tracing::warn!(
+                minecraft.command.permission = name.as_str(),
+                "commands.permissions names no permission"
             );
         }
     }
@@ -136,10 +148,13 @@ impl State {
                     !self.off(name) && !s.alias_of.as_ref().is_some_and(|of| self.off(of))
                 });
                 for s in on {
-                    let needed = s
-                        .permission
-                        .as_ref()
-                        .map_or(0, |p| levels.get(p).copied().unwrap_or(CONSOLE_LEVEL));
+                    // An open way stays so beside one for operators, unless the config says.
+                    let needed = if s.open {
+                        self.commands.permissions.get(&s.permission).copied()
+                    } else {
+                        levels.get(&s.permission).copied()
+                    };
+                    let needed = needed.unwrap_or(if s.open { 0 } else { CONSOLE_LEVEL });
                     out.push(PluginCommand {
                         permission: s.permission.clone(),
                         spec: CommandSpec {
@@ -182,9 +197,14 @@ impl State {
             .iter()
             .filter(|b| !self.off(b.name) && !self.commands.absent.contains(b.name))
             .filter(|b| !self.plugin_commands.iter().any(|c| c.spec.name == b.name))
-            .filter(|b| rights.reach(b.level, None))
-            .map(|b| {
+            .filter_map(|b| {
+                let level = b.level_in(&self.commands.permissions);
+                let reached = rights.reach(level, Some(&b.permission()));
+                reached.then_some((b, level))
+            })
+            .map(|(b, level)| {
                 let mut spec = b.spec();
+                spec.level = level;
                 spec.aliases.retain(|a| {
                     !self.off(a) && !self.plugin_commands.iter().any(|c| c.spec.name == *a)
                 });
@@ -194,7 +214,7 @@ impl State {
             .chain(
                 self.plugin_commands
                     .iter()
-                    .filter(|c| rights.reach(c.spec.level, c.permission.as_deref()))
+                    .filter(|c| rights.reach(c.spec.level, Some(&c.permission)))
                     .map(|c| c.spec.clone()),
             )
             .collect();
