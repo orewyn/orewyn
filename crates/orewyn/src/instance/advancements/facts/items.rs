@@ -54,6 +54,14 @@ pub(super) fn events(
                     .with("item", item(data, stack)),
             ]
         }
+        Deed::ShearedEquipment { mob, item: stack } => {
+            let mob = Fact::record([("type", id(mob))]);
+            vec![
+                event(Trigger::PlayerShearedEquipment)
+                    .with("entity", mob)
+                    .with("item", item(data, stack)),
+            ]
+        }
         Deed::Unlocked(recipe) => one(Trigger::RecipeUnlocked, "recipe", id(recipe)),
         _ => Vec::new(),
     }

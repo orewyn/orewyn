@@ -38,4 +38,6 @@ pub struct NearMobRow {
     pub kind: String,
     /// Its feet.
     pub position: Vec3,
+    /// What it holds and wears, packed as the items of a container, by the number of the slot.
+    pub items: Vec<u8>,
 }

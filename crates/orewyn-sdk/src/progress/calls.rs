@@ -124,6 +124,28 @@ impl Ctx {
         Ok(write::used_ender_eye(player.to_wit(), target.x, target.z)?)
     }
 
+    /// Raises the `minecraft:player_sheared_equipment` trigger for a player whose shears
+    /// your plugin used to take `item` off `mob`, the UUID of a mob in the player's world,
+    /// whose type a criterion sees. Nothing happens when there is no such mob.
+    ///
+    /// # Errors
+    ///
+    /// A stale handle, no such item, or the permission is missing.
+    pub fn raise_player_sheared_equipment(
+        &mut self,
+        player: PlayerHandle,
+        mob: Uuid,
+        item: &Item,
+    ) -> Result<(), Error> {
+        let mut stack = Vec::new();
+        pack(&mut stack, 0, Some(item))?;
+        Ok(write::sheared_equipment(
+            player.to_wit(),
+            &mob.to_string(),
+            &stack,
+        )?)
+    }
+
     /// Raises the `minecraft:villager_trade` trigger for a player who got `item` in a trade
     /// that your plugin ran, such as after
     /// [`PlayerMenuTrade`](crate::events::PlayerMenuTrade). `villager` is the UUID of the

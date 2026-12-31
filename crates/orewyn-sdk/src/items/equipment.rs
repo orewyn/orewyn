@@ -16,4 +16,8 @@ pub enum EquipmentSlot {
     Chest,
     /// A helmet or any block or item worn on the head.
     Head,
+    /// The armour or cloth of an animal, such as a harness. Only a mob has it.
+    Body,
+    /// The saddle. Only a mob has it.
+    Saddle,
 }

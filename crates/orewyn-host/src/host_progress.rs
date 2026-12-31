@@ -103,6 +103,14 @@ pub(crate) fn call(
         }
         (
             "host:progress/write",
+            "sheared-equipment",
+            [Value::Str(mob), Value::Bytes(item)],
+        ) => {
+            let (mob, item) = (uuid(mob)?, one_stack(worlds, item)?);
+            send(ClientOp::ShearedEquipment { mob, item })
+        }
+        (
+            "host:progress/write",
             "toast",
             [Value::Str(icon), Value::Str(title), Value::Str(frame)],
         ) => {
@@ -135,19 +143,24 @@ fn recipe_changes(
 
 /// The change that `villager-trade` asks for: `item` is the one stack that was traded.
 fn trade(worlds: &Worlds, villager: &str, item: &[u8]) -> Result<ClientOp, ContractError> {
+    Ok(ClientOp::VillagerTrade {
+        item: one_stack(worlds, item)?,
+        villager: uuid(villager)?,
+    })
+}
+
+/// The one stack that packed items hold, as a deed tells of it.
+fn one_stack(worlds: &Worlds, item: &[u8]) -> Result<DeedItem, ContractError> {
     let data = worlds.item_data().map_err(failed)?;
     let mut stacks = host_items::read(&data, item, Some(MAX_COUNT))?.into_iter();
     let (Some((_, Some(stack))), None) = (stacks.next(), stacks.next()) else {
-        return Err(failed("a trade gives one stack"));
+        return Err(failed("the item is one stack"));
     };
-    Ok(ClientOp::VillagerTrade {
-        villager: uuid(villager)?,
-        item: DeedItem {
-            name: stack.kind.name.clone(),
-            count: stack.count,
-            damage: stack.damage,
-            components: stack.components,
-        },
+    Ok(DeedItem {
+        name: stack.kind.name.clone(),
+        count: stack.count,
+        damage: stack.damage,
+        components: stack.components,
     })
 }
 

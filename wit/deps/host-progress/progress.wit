@@ -61,6 +61,12 @@ interface write {
   /// that entity. Nothing happens when there is no such entity.
   villager-trade: func(player: player-handle, villager: string, item: list<u8>) -> result<_, string>;
 
+  /// Tells the player's advancements that they sheared `item`, one stack as `host:inventory`
+  /// packs it, off the mob with the UUID `mob` in the player's world. A
+  /// `minecraft:player_sheared_equipment` criterion sees the type of that mob. Nothing
+  /// happens when there is no such mob.
+  sheared-equipment: func(player: player-handle, mob: string, item: list<u8>) -> result<_, string>;
+
   /// Shows a toast, as of a completed advancement. `icon` is an item ID, `title` the text
   /// of its second line, and `frame` `task`, `goal` or `challenge`, which picks the first
   /// line and the sound.

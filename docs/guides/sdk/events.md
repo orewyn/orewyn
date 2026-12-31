@@ -1433,6 +1433,16 @@ fn open(ctx: &mut Ctx, player: PlayerHandle, mob: u32, sold: u32) -> Result<(), 
 - Nothing opens when the mob has no hit box, the player is too far, dead or a spectator, or another player trades with the mob.
 - A trade gives the player no experience, statistic or advancement. Give those yourself on the event.
 
+A plugin that shears gear off a mob does it at `orewyn:player/interact-entity`, which it has to be able to cancel. `ctx.mobs_near` tells what the mob wears (permission `host:entities/read`). When the slot holds something that shears take off, cancel the event, empty the slot with `equip_any` and tell the advancements with `raise_player_sheared_equipment` (permission `host:progress/write`). Leave the event alone for a mob that wears nothing, so that the click still mounts it.
+
+```rust,ignore
+let saddle = mob.worn(EquipmentSlot::Saddle);
+if let Some(saddle) = saddle {
+    ctx.equip_any(mob.uuid, &[(EquipmentSlot::Saddle, None)])?;
+    ctx.raise_player_sheared_equipment(player, mob.uuid, saddle)?;
+}
+```
+
 A villager trade counts for advancements when your plugin tells of it with `raise_villager_trade` (permission `host:progress/write`): the player, the UUID of the entity that they traded with and the item that they got. A `minecraft:villager_trade` criterion then matches as in vanilla, on the `item` and on the type of the `villager`, in an advancement of a data pack too. The entity is in the player's world; nothing happens when there is none. A shift click that takes an offer several times is several trades to vanilla: call it once for each.
 
 ```rust
