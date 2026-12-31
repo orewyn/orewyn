@@ -204,8 +204,6 @@ pub struct Reaction {
     pub spawns: Vec<(&'static str, Vec3, f32)>,
     /// Mobs that leave a bucket, which never despawn.
     pub releases: Vec<Released>,
-    /// The food that the player who clicked eats, by its name without the namespace.
-    pub eats: Option<&'static str>,
 }
 
 impl Reaction {

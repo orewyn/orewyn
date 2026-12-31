@@ -275,7 +275,7 @@ The living entities of `reports/spawn.json` that have a mind. Rows: 4 done in Fa
 
 ## Blocks
 
-The block classes of `reports/block_classes.json`. Rows: 49 done in Fallow, 36 open in Fallow, 49 done in Orewyn.
+The block classes of `reports/block_classes.json`. Rows: 51 done in Fallow, 34 open in Fallow, 49 done in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -305,7 +305,7 @@ The block classes of `reports/block_classes.json`. Rows: 49 done in Fallow, 36 o
 | `RedstoneWireBlock`, `LeverBlock`, `ButtonBlock`, `PressurePlateBlock`, `WeightedPressurePlateBlock` | Fallow | done | Fallow `plugins/fallow-redstone/tests/it/circuit.rs` and `crates/orewyn/tests/vanilla/redstone/cases/dust_steps_and_corners.json` and `crates/orewyn/tests/vanilla/redstone/cases/buttons.json` and `crates/orewyn/tests/vanilla/redstone/cases/pressure_plates.json` |
 | `CactusBlock` | Orewyn | done | Grows by Fallow `plugins/fallow-growth`, hurts, and destroys dropped items: `crates/orewyn/tests/it/drops/harm.rs` |
 | `CactusFlowerBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/column.rs` |
-| `CakeBlock` | Fallow | open: [fallow#624](https://github.com/orewyn/fallow/issues/624) | Orewyn still runs it. `crates/orewyn/tests/vanilla/blocks/cases/cakes.json` and `crates/orewyn/tests/it/composters.rs` |
+| `CakeBlock` | Fallow | done | Fallow `plugins/fallow-block-uses/src/cake.rs`. Orewyn keeps the support of a cake |
 | `CalibratedSculkSensorBlock` | Fallow | open: [fallow#298](https://github.com/orewyn/fallow/issues/298) |  |
 | `CampfireBlock` | Fallow | done | Fallow `plugins/fallow-crafting/src/smelting.rs` cooks; `crates/orewyn/tests/vanilla/blocks/cases/campfires.json` and `crates/orewyn/tests/it/environment_hazards.rs` |
 | `CandleBlock`, `CandleCakeBlock` | Fallow | open: [fallow#626](https://github.com/orewyn/fallow/issues/626) | Orewyn still runs it. `crates/orewyn/tests/it/projectiles/block_hits.rs` |
@@ -380,7 +380,7 @@ The block classes of `reports/block_classes.json`. Rows: 49 done in Fallow, 36 o
 | `PointedDripstoneBlock` | Fallow | open: [fallow#626](https://github.com/orewyn/fallow/issues/626) | Orewyn still runs it. `crates/orewyn/tests/it/projectiles/block_hits.rs` and `crates/orewyn/tests/it/falling/mod.rs` |
 | `PotentSulfurBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/potent_sulfur.json` |
 | `PowderSnowBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/powder_snow_fire.json` and `crates/orewyn/tests/vanilla/blocks/cases/powder_snow_fluids.json` |
-| `PumpkinBlock` | Fallow | open: [fallow#624](https://github.com/orewyn/fallow/issues/624) | Orewyn still carves it. `crates/orewyn/tests/it/block_hands.rs` |
+| `PumpkinBlock` | Fallow | done | Fallow `plugins/fallow-block-uses/src/pumpkin.rs` |
 | `RedStoneOreBlock` | Fallow | open: [fallow#548](https://github.com/orewyn/fallow/issues/548) | Lights for players, not for mobs that step on it |
 | `RedstoneTorchBlock`, `RedstoneWallTorchBlock`, `RepeaterBlock` | Fallow | done | Fallow `plugins/fallow-redstone/src/redstone` and `crates/orewyn/tests/vanilla/redstone/cases/torch_inverter.json` and `crates/orewyn/tests/vanilla/redstone/cases/repeater_delays.json` |
 | `RespawnAnchorBlock` | Fallow | done | Fallow `plugins/fallow-daylight/src/sleep/beds.rs` and `crates/orewyn/tests/it/respawn_points.rs` |
@@ -416,7 +416,7 @@ The block classes of `reports/block_classes.json`. Rows: 49 done in Fallow, 36 o
 
 ## Items
 
-The registry `minecraft:item`. Rows: 105 done in Fallow, 105 open in Fallow, 136 done in Orewyn, 4 open in Orewyn.
+The registry `minecraft:item`. Rows: 107 done in Fallow, 103 open in Fallow, 136 done in Orewyn, 4 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -461,7 +461,7 @@ The registry `minecraft:item`. Rows: 105 done in Fallow, 105 open in Fallow, 136
 | `bone_meal` | Fallow | done | Grows plants by hand and dispenser: Fallow `plugins/fallow-growth/src/rules/bonemeal` |
 | `fishing_rod` | Orewyn | done | Casts, hooks entities and flying projectiles, catches by Fallow `plugins/fallow-fishing`, burns as fuel: `crates/orewyn/tests/it/fishing.rs` and `crates/orewyn/tests/it/fishing/edges.rs` and `crates/orewyn/tests/it/fishing/scenery.rs` |
 | `brush` | Fallow | open: [fallow#307](https://github.com/orewyn/fallow/issues/307) | Takes armadillo scutes by hand and dispenser: `crates/orewyn/tests/it/dispensers/shears.rs`. Suspicious sand and gravel cannot be brushed |
-| `shears` | Fallow | open: [fallow#622](https://github.com/orewyn/fallow/issues/622) | Orewyn still runs what works. Shears sheep, snow golems, mooshrooms, bogged, hives and leashes: `crates/orewyn/tests/it/dispensers/shears.rs`. Carves pumpkins (`crates/orewyn/tests/it/block_hands.rs`), which moves with fallow#624, and takes the block of a sulfur cube and the poppy of a copper golem, which move with fallow#627. Missing: taking saddles, harnesses and armour off a mob; vine tips are fallow#546 |
+| `shears` | Fallow | open: [fallow#622](https://github.com/orewyn/fallow/issues/622) | Orewyn still runs what works. Shears sheep, snow golems, mooshrooms, bogged, hives and leashes: `crates/orewyn/tests/it/dispensers/shears.rs`. Carving pumpkins is Fallow `plugins/fallow-block-uses/src/pumpkin.rs`. Takes the block of a sulfur cube and the poppy of a copper golem, which move with fallow#627. Missing: taking saddles, harnesses and armour off a mob; vine tips are fallow#546 |
 | `carrot_on_a_stick`, `warped_fungus_on_a_stick` | Fallow | open: [fallow#272](https://github.com/orewyn/fallow/issues/272) | Steers a saddled pig or strider (`crates/orewyn-kernel/src/riding/mounts.rs`). Using it gives no boost and wears nothing, and no vanilla mob is steered |
 | `shield` | Orewyn | done | Blocks, wears, is disabled by axes, takes banner patterns in crafting, dispensed onto wearers: `crates/orewyn/tests/it/melee/gear.rs` and `crates/orewyn-kernel/src/combat/shield.rs` and `crates/orewyn/src/instance/item_data/special.rs` |
 | `totem_of_undying` | Fallow | open: [fallow#621](https://github.com/orewyn/fallow/issues/621) | Orewyn still saves a player from death: `crates/orewyn/tests/it/totem.rs`. A mob that holds one dies |
@@ -580,7 +580,7 @@ The registry `minecraft:item`. Rows: 105 done in Fallow, 105 open in Fallow, 136
 | `acacia_button`, `bamboo_button`, `birch_button`, `cherry_button`, `crimson_button`, `dark_oak_button`, `jungle_button`, `mangrove_button`, `oak_button`, `pale_oak_button`, `polished_blackstone_button`, `poplar_button`, `spruce_button`, `stone_button`, `warped_button` | Fallow | done | Places its block: see the row of `ButtonBlock` |
 | `cactus` | Orewyn | done | Places its block: see the row of `CactusBlock` |
 | `cactus_flower` | Fallow | done | Places its block: see the row of `CactusFlowerBlock` |
-| `cake` | Fallow | open: [fallow#624](https://github.com/orewyn/fallow/issues/624) | Places its block: see the row of `CakeBlock` |
+| `cake` | Fallow | done | Places its block: see the row of `CakeBlock` |
 | `calibrated_sculk_sensor` | Fallow | open: [fallow#298](https://github.com/orewyn/fallow/issues/298) | Places its block: see the row of `CalibratedSculkSensorBlock` |
 | `campfire`, `soul_campfire` | Fallow | done | Places its block: see the row of `CampfireBlock` |
 | `black_candle`, `blue_candle`, `brown_candle`, `candle`, `cyan_candle`, `gray_candle`, `green_candle`, `light_blue_candle`, `light_gray_candle`, `lime_candle`, `magenta_candle`, `orange_candle`, `pink_candle`, `purple_candle`, `red_candle`, `white_candle`, `yellow_candle` | Fallow | open: [fallow#626](https://github.com/orewyn/fallow/issues/626) | Places its block: see the row of `CandleBlock` |
@@ -687,7 +687,7 @@ The registry `minecraft:item`. Rows: 105 done in Fallow, 105 open in Fallow, 136
 | `redstone_block` | Fallow | done | Places its block: see the row of `PoweredBlock` |
 | `activator_rail`, `powered_rail` | Fallow | done | Places its block: see the row of `PoweredRailBlock` |
 | `acacia_pressure_plate`, `bamboo_pressure_plate`, `birch_pressure_plate`, `cherry_pressure_plate`, `crimson_pressure_plate`, `dark_oak_pressure_plate`, `jungle_pressure_plate`, `mangrove_pressure_plate`, `oak_pressure_plate`, `pale_oak_pressure_plate`, `polished_blackstone_pressure_plate`, `poplar_pressure_plate`, `spruce_pressure_plate`, `stone_pressure_plate`, `warped_pressure_plate` | Fallow | done | Places its block: see the row of `PressurePlateBlock` |
-| `pumpkin` | Fallow | open: [fallow#624](https://github.com/orewyn/fallow/issues/624) | Places its block: see the row of `PumpkinBlock` |
+| `pumpkin` | Fallow | done | Places its block: see the row of `PumpkinBlock` |
 | `rail` | Fallow | done | Places its block: see the row of `RailBlock` |
 | `deepslate_redstone_ore`, `redstone_ore` | Fallow | open: [fallow#548](https://github.com/orewyn/fallow/issues/548) | Places its block: see the row of `RedStoneOreBlock` |
 | `redstone_lamp` | Fallow | done | Places its block: see the row of `RedstoneLampBlock` |

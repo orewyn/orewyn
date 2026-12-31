@@ -57,8 +57,6 @@ pub struct BlockUse<'a> {
     pub pitch: f32,
     /// What the components of the held item say.
     pub facts: ItemFacts,
-    /// Whether the player can eat now: it is hungry, or in creative mode.
-    pub hungry: bool,
 }
 
 /// The components of an item that a block cares about. A provider does not read item data.

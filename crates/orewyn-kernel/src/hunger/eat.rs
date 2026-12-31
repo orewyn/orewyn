@@ -35,8 +35,7 @@ impl State {
         let claim = self.claims.item(&item);
         let creative = mode == GameMode::Creative;
         let hunger = &mut self.fighter(player).hunger;
-        // The table's `cake` is a slice of the block; the item cannot be eaten.
-        let food = food(&item).filter(|f| f.name != "cake");
+        let food = food(&item);
         let ticks = match claim {
             Some(c) => (!c.needs_hunger || creative || hunger.food.food < 20).then_some(c.ticks),
             None => food
