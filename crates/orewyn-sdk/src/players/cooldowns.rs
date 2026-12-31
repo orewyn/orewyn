@@ -30,7 +30,7 @@ impl Ctx {
         Ok(state::cooldown(player.to_wit(), group)?)
     }
 
-    /// Keeps a player from using the items of a cooldown group for `ticks` ticks; 0 ends
+    /// Keeps a player from using the items of a cooldown group for `ticks` ticks. 0 ends
     /// the cooldown. The group of an item is its ID, such as `minecraft:ender_pearl`,
     /// unless its `use_cooldown` component names another. The client draws the cooldown
     /// over the items, and a respawn and a quit end it.

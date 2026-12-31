@@ -595,6 +595,7 @@ Version 0.1.0; implemented by the host.
 
 Version 0.3.0; implemented by the host.
 
+- `set-cooldown(player: Handle, group: String, ticks: u32) -> ()`
 - `set-health(player: Handle, health: f32) -> ()`
 - `set-food(player: Handle, food: u32) -> ()`
 - `set-saturation(player: Handle, saturation: f32) -> ()`
@@ -646,6 +647,7 @@ Version 0.3.0; implemented by the host.
 - `bed(player: Handle) -> Option<(i32, i32, i32)>`
 - `shoulder(player: Handle, left: bool) -> Option<Vec<u8>>`
 - `vitals(player: Handle) -> vitals-row`
+- `cooldown(player: Handle, group: String) -> u32`
 - `effects(player: Handle) -> String`
 - `attribute(player: Handle, name: String) -> f64`
 - `attribute-value(player: Handle, name: String) -> f64`

@@ -2,6 +2,7 @@
 //! the client is told, and a use in that time does nothing (issue 3378).
 
 use orewyn::instance::Instance;
+use orewyn::protocol::Identifier;
 use orewyn::tools::testclient::protocol::generated::types::{
     BlockFace, DataComponent, UseCooldown,
 };
@@ -99,7 +100,7 @@ async fn a_group_of_a_component_holds_only_its_items() {
     let dash = DataComponent::UseCooldown {
         value: UseCooldown {
             seconds: 1.0,
-            cooldown_group: Some("test:dash".parse().unwrap()),
+            cooldown_group: Some(Identifier::new("test:dash").unwrap()),
         },
     };
     ann.set_creative_stack(HOTBAR, item("snowball"), 1, vec![dash])
