@@ -1,7 +1,7 @@
 //! Droppers and dispensers, which give out an item as in vanilla
 //! ([redstone](../../../../../docs/design/redstone.md#droppers-and-dispensers)).
 
-use orewyn_shared::world::behaviour::{BlockView, Effect, Pos, Side};
+use orewyn_shared::world::behaviour::{BlockView, DispenseAnswer, Effect, Pos, Side};
 use orewyn_shared::world::ticks::TickRandom;
 
 use self::behaviour::Behaviour;
@@ -81,22 +81,22 @@ pub(super) fn dispense<S: Store>(store: &mut S, pos: Pos) {
         .as_ref()
         .and_then(|s| behaviour::of(s.kind.name.as_str()))
         .filter(|_| dispenser && claim.is_none());
-    let done = match claim {
-        Some(held) => {
+    let succeeded = match claim {
+        Some(DispenseAnswer::Used(held)) => {
             spend(store, pos, facing, &mut own, slot, held);
-            Some(())
-        }
-        None => behaviour.and_then(|b| used(store, pos, facing, &mut own, slot, b)),
-    };
-    let succeeded = match (done, behaviour) {
-        (Some(()), _) => true,
-        (None, Some(b)) if !b.throws() || act::stops(store, facing.from(pos), b) => false,
-        (None, _) => {
-            if let Some(one) = own.take_one(slot) {
-                store.throw(pos, facing, one);
-            }
             true
         }
+        Some(DispenseAnswer::Refused) => false,
+        None => match behaviour.and_then(|b| used(store, pos, facing, &mut own, slot, b)) {
+            Some(()) => true,
+            None if behaviour.is_some_and(|b| !b.throws()) => false,
+            None => {
+                if let Some(one) = own.take_one(slot) {
+                    store.throw(pos, facing, one);
+                }
+                true
+            }
+        },
     };
     own.save(store);
     // A shot is heard by its own sound, without the click.

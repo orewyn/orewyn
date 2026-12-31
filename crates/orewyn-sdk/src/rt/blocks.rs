@@ -10,11 +10,13 @@ use orewyn_shared::world::packed;
 
 use super::{SLOT, Slot};
 use crate::blocks::level::{Level, Sections};
-use crate::blocks::{BlockState, BlockUse, ItemCost};
+use crate::blocks::{BlockState, BlockUse, Dispense, ItemCost};
 use crate::events::{Hand, hit_target};
 use crate::handles::{PlayerHandle, WorldHandle};
 use crate::rt::instance::Instance;
-use crate::world::exports::orewyn::block::behaviour::{Footstep as WitStep, ItemCost as WitCost};
+use crate::world::exports::orewyn::block::behaviour::{
+    DispenseAnswer as WitDispense, Footstep as WitStep, ItemCost as WitCost,
+};
 use crate::world::host::types::handles::{PlayerHandle as WitPlayer, WorldHandle as WitWorld};
 use crate::{BlockPos, Ctx};
 
@@ -235,9 +237,12 @@ pub fn dispense(
     at: u64,
     facing: u8,
     item: &str,
-) -> Result<Option<WitCost>, String> {
+) -> Result<Option<WitDispense>, String> {
     with_level(world, seed, |inst, ctx, level| {
         inst.dispensed(ctx, level, pos(at), facing, item)
-            .map(wit_cost)
+            .map(|answer| match answer {
+                Dispense::Used(cost) => WitDispense::Used(wit_cost(cost)),
+                Dispense::Refused => WitDispense::Refused,
+            })
     })
 }

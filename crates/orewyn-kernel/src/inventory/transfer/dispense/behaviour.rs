@@ -20,7 +20,6 @@ pub(super) enum Behaviour {
     FireworkRocket,
     FlintAndSteel,
     GlassBottle,
-    Glowstone,
     Honeycomb,
     Minecart,
     Potion,
@@ -57,7 +56,6 @@ impl Behaviour {
                 | Self::Equipment
                 | Self::FilledBucket
                 | Self::GlassBottle
-                | Self::Glowstone
                 | Self::Honeycomb
                 | Self::Minecart
                 | Self::Potion
@@ -94,7 +92,6 @@ pub fn of(item: &str) -> Option<Behaviour> {
         | "sulfur_cube_bucket" => Behaviour::FilledBucket,
         "flint_and_steel" => Behaviour::FlintAndSteel,
         "glass_bottle" => Behaviour::GlassBottle,
-        "glowstone" => Behaviour::Glowstone,
         "honeycomb" => Behaviour::Honeycomb,
         "potion" => Behaviour::Potion,
         "shears" => Behaviour::Shears,

@@ -1,7 +1,7 @@
 //! Claims the hopper and the crafter. The hopper moves a few items, one in each tick, from
 //! the container above to the one below, whatever runs them. The crafter crafts what its grid
 //! holds into the container below. A dispenser carves a pumpkin with shears and takes a melon's
-//! juice as honey with a glass bottle. A carved pumpkin on two blocks of snow builds an allay
+//! juice as honey with a glass bottle, and refuses glowstone. A carved pumpkin on two blocks of snow builds an allay
 //! and leaves gold, in place of the snow golem of the core. Its composter takes cobblestone
 //! and pumpkin pie and nothing else, two layers for each.
 #![no_std]
@@ -11,7 +11,7 @@ extern crate alloc;
 use alloc::format;
 use alloc::vec::Vec;
 
-use orewyn::blocks::{BlockState, ItemCost, Level};
+use orewyn::blocks::{BlockState, Dispense, ItemCost, Level};
 use orewyn::handles::PlayerHandle;
 use orewyn::inventory::Container;
 use orewyn::prelude::*;
@@ -183,8 +183,9 @@ impl Movers {
         at: BlockPos,
         _facing: u8,
         item: &str,
-    ) -> Option<ItemCost> {
+    ) -> Option<Dispense> {
         let (turned, cost) = match item {
+            "minecraft:glowstone" => return Some(Dispense::Refused),
             "minecraft:shears" => ("minecraft:carved_pumpkin", ItemCost::Damage(1)),
             "minecraft:glass_bottle" => (
                 "minecraft:melon",
@@ -194,6 +195,6 @@ impl Movers {
         };
         let state = ctx.block_state(turned).ok()?;
         level.set(at, state).ok()?;
-        Some(cost)
+        Some(Dispense::Used(cost))
     }
 }

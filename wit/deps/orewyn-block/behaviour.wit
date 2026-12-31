@@ -34,6 +34,14 @@ interface behaviour {
     becomes(string),
   }
 
+  /// What a claimed block does to a dispenser's item.
+  variant dispense-answer {
+    /// The plugin used the item, at this cost.
+    used(item-cost),
+    /// The dispense fails: the dispenser keeps the item and does not throw it out.
+    refused,
+  }
+
   /// A player who holds an item in use on a claimed block.
   record held-use {
     /// The block that the player looks at now, as a packed position.
@@ -147,9 +155,9 @@ interface behaviour {
   use-block: func(target: world-handle, seed: u64, at: u64, player: player-handle, face: u8, cursor: tuple<f32, f32, f32>, off-hand: bool, item: string) -> result<option<item-cost>, string>;
 
   /// A dispenser that faces the claimed block gives out `item`. `facing` is the way it faces
-  /// (down, up, north, south, west, east), so it is one block from `at` the other way. The cost
-  /// if the plugin used the item; none to let the dispenser go on as for any block.
-  dispense: func(target: world-handle, seed: u64, at: u64, facing: u8, item: string) -> result<option<item-cost>, string>;
+  /// (down, up, north, south, west, east), so it is one block from `at` the other way. None to
+  /// let the dispenser go on as for any block.
+  dispense: func(target: world-handle, seed: u64, at: u64, facing: u8, item: string) -> result<option<dispense-answer>, string>;
 
   /// A hopper, a dropper or a plugin puts one `item` into a claimed composter. True if it went
   /// in, which uses it up. The core's rule is not asked: the plugin sets the block itself.
