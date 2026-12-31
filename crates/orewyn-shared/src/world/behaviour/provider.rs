@@ -200,16 +200,6 @@ pub trait BlockBehaviour: Builds + Grows + Stamps + TakesHits + Send + Sync {
         None
     }
 
-    /// A survival player starts to dig the block at `pos`: what jumps away from a punch does.
-    fn punched(
-        &self,
-        _view: &dyn BlockView,
-        _pos: Pos,
-        _random: &mut TickRandom,
-    ) -> Option<Reaction> {
-        None
-    }
-
     /// A sound of a block that the kernel plays, by vanilla's name for it.
     fn named_sound(&self, _key: &str, _volume: f32, _pitch: f32) -> Option<Sound> {
         None

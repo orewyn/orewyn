@@ -206,10 +206,6 @@ impl BlockBehaviour for VanillaBlocks {
         families::fire::for_explosion(&self.world(view), pos)
     }
 
-    fn punched(&self, view: &dyn BlockView, pos: Pos, random: &mut TickRandom) -> Option<Reaction> {
-        families::egg::teleport(&self.world(view), pos, random)
-    }
-
     fn named_sound(&self, key: &str, volume: f32, pitch: f32) -> Option<Sound> {
         self.data.sounds.named(key, volume, (pitch, Vary::No))
     }

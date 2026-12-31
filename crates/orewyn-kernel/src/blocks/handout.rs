@@ -1,5 +1,4 @@
-//! What a click on a block gives the player, and what drops from the block: a full composter, a
-//! flower pot.
+//! What a click on a block gives the player, and what drops from the block: a full composter.
 
 use orewyn_shared::world::behaviour::Pos;
 
