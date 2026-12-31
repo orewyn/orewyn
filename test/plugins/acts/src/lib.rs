@@ -18,6 +18,11 @@ pub(crate) struct SeeActs;
 #[derive(Default)]
 pub(crate) struct StopActs;
 
+/// Traps when it is asked about the texts of an item.
+#[orewyn::plugin(id = "test:acts-fail")]
+#[derive(Default)]
+pub(crate) struct FailActs;
+
 /// Writes its own text into a sign and a book.
 #[orewyn::plugin(id = "test:acts-change")]
 #[derive(Default)]
@@ -93,6 +98,13 @@ impl SeeActs {
         let _ = ctx.tell(e.player, &format!("experience {} {:?}", e.amount, e.cause));
     }
 
+    #[orewyn::react("orewyn:player/creative-text")]
+    fn creative(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerCreativeText>) {
+        let e = r.event;
+        let what = if e.dropped { "drop" } else { "put" };
+        let _ = ctx.tell(e.player, &format!("{what} {}", e.texts.join("|")));
+    }
+
     #[orewyn::react("orewyn:player/held-slot")]
     fn held(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerHeldSlot>) {
         let e = r.event;
@@ -146,6 +158,11 @@ impl StopActs {
         stop()
     }
 
+    #[orewyn::on("orewyn:player/creative-text")]
+    fn creative(&mut self, _: &mut Ctx, _: &PlayerCreativeText) -> Decisions<PlayerCreativeText> {
+        stop()
+    }
+
     #[orewyn::on("orewyn:player/held-slot")]
     fn held(&mut self, _: &mut Ctx, _: &PlayerHeldSlot) -> Decisions<PlayerHeldSlot> {
         stop()
@@ -154,6 +171,14 @@ impl StopActs {
     #[orewyn::on("orewyn:player/swing")]
     fn swing(&mut self, _: &mut Ctx, _: &PlayerSwing) -> Decisions<PlayerSwing> {
         stop()
+    }
+}
+
+#[orewyn::handlers(id = "test:acts-fail")]
+impl FailActs {
+    #[orewyn::on("orewyn:player/creative-text")]
+    fn creative(&mut self, _: &mut Ctx, _: &PlayerCreativeText) -> Decisions<PlayerCreativeText> {
+        panic!("a trap over the texts of an item")
     }
 }
 
@@ -234,4 +259,4 @@ impl Interact {
     }
 }
 
-orewyn::export!(SeeActs, StopActs, ChangeActs, CheckedActs, Interact);
+orewyn::export!(SeeActs, StopActs, FailActs, ChangeActs, CheckedActs, Interact);

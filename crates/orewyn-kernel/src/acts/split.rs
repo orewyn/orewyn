@@ -13,6 +13,7 @@ impl Split for Acts {
             next,
             standing,
             seen,
+            given,
         } = self;
         let held: BTreeMap<_, _> = held
             .extract_if(.., |_, waiting| part.has(waiting.player))
@@ -23,6 +24,7 @@ impl Split for Acts {
             next: next.split(part),
             standing: standing.split(part),
             seen: seen.split(part),
+            given: given.split(part),
         }
     }
 
@@ -33,11 +35,13 @@ impl Split for Acts {
             next,
             standing,
             seen,
+            given,
         } = other;
         self.new.extend(new);
         self.held.append(&mut held);
         self.next.join(next);
         self.standing.join(standing);
         self.seen.join(seen);
+        self.given.join(given);
     }
 }

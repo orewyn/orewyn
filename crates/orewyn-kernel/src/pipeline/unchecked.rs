@@ -71,11 +71,14 @@ impl State {
         self.cancel_action(e);
     }
 
-    /// Tells a player whose sign, book or anvil name was not checked.
+    /// Tells a player whose sign, book, anvil name or item was not checked.
     pub(super) fn tell_unchecked_act(&mut self, call: &ActCall, work: &Work) {
         if matches!(
             call.act,
-            PlayerAct::EditSign { .. } | PlayerAct::EditBook { .. } | PlayerAct::RenameItem { .. }
+            PlayerAct::EditSign { .. }
+                | PlayerAct::EditBook { .. }
+                | PlayerAct::RenameItem { .. }
+                | PlayerAct::CreativeText { .. }
         ) {
             self.tell_unchecked(call.player, work);
         }

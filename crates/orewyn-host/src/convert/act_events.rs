@@ -57,6 +57,16 @@ pub(super) fn act_to_wit(call: &ActCall) -> wit::Body {
             level: *level,
             cost: *cost,
         }),
+        PlayerAct::CreativeText {
+            item,
+            texts,
+            dropped,
+        } => pe::PlayerAct::CreativeText(pe::CreativeTextAct {
+            player,
+            item: item.clone(),
+            texts: texts.clone(),
+            dropped: *dropped,
+        }),
         PlayerAct::Experience {
             amount,
             levels,

@@ -5,9 +5,7 @@ use std::sync::Arc;
 
 use orewyn_shared::world::facts::Facts;
 
-use crate::kernel::item_flow::Cause;
-use crate::model::CreativeItem;
-use crate::model::item::{ItemStack, keeps_components};
+use crate::model::item::ItemStack;
 
 use super::claimed::packed;
 use super::click::moves::fill;
@@ -158,51 +156,5 @@ impl State {
             self.throw_item(player, stack);
         }
         self.show_window(player);
-    }
-
-    /// The only way an item comes from a client: a creative client filled a slot.
-    pub(super) fn creative_slot(
-        &mut self,
-        player: EntityId,
-        slot: i16,
-        item: Option<&CreativeItem>,
-    ) {
-        // -1 is a drop into the world.
-        let at = usize::try_from(slot).ok().filter(|s| (1..OWN).contains(s));
-        // A client that moves a stack empties one slot and fills another, so both are
-        // refused for a stack that cannot be kept: it stays where it is.
-        let there = at.and_then(|at| self.inventory(player).own.get(at)?.as_ref());
-        let refused = there.is_some_and(|s| !keeps_components(&s.components))
-            || item.is_some_and(|c| !keeps_components(&c.components));
-        if refused || self.game_mode(player) != crate::model::GameMode::Creative {
-            return self.show_window(player);
-        }
-        let stack = item.and_then(|c| {
-            let kind = self.inventories.data.table.by_id(c.item)?;
-            let count = u8::try_from(c.count.clamp(0, i32::from(kind.max_stack))).ok()?;
-            let mut stack = ItemStack::new(kind, count)?;
-            stack.damage = c.damage.min(kind.max_damage);
-            stack.components = c.components.clone().into();
-            Some(stack)
-        });
-        if slot == -1 {
-            // Vanilla throttles these too: a client makes them out of nothing.
-            if let Some(stack) = stack
-                && self.entities.drops.allow_creative(player, self.tick)
-            {
-                if self.watched(DROP) {
-                    let (item, count) = (stack.kind.name.clone(), stack.count);
-                    self.hold_drop(player, &item, count, DropFrom::Creative(stack));
-                } else {
-                    self.count_drop(player, &stack);
-                    self.making(Cause::Creative, |st| st.throw_item(player, stack));
-                }
-            }
-            return;
-        }
-        self.player_flow(player, None, Cause::Creative);
-        if let Some(s) = at.and_then(|at| self.inventory(player).own.get_mut(at)) {
-            *s = stack;
-        }
     }
 }
