@@ -1,24 +1,59 @@
 //! The commands that a sender may run: the built-in ones and those of plugins.
 
 use std::collections::BTreeMap;
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
-use super::{CONSOLE_LEVEL, builtin};
+use super::rights::{PluginCommand, Rights};
+use super::{CONSOLE_LEVEL, Source, builtin};
+use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::command::CommandSpec;
 use orewyn_contracts::Manifest;
 
+/// The commands that a player with these rights may run.
+type PlayerTable = (Rights, Arc<[CommandSpec]>);
+
 /// The command table of each level, built when first asked for. Building it parses
 /// every syntax, and a client asks for it with every packet that completes a line.
 #[derive(Debug, Default)]
-pub(crate) struct SpecTables([OnceLock<Arc<[CommandSpec]>>; CONSOLE_LEVEL as usize + 1]);
+pub(crate) struct SpecTables {
+    levels: [OnceLock<Arc<[CommandSpec]>>; CONSOLE_LEVEL as usize + 1],
+    /// The last table of each player to whom plugins allow or deny something.
+    players: Mutex<BTreeMap<EntityId, PlayerTable>>,
+}
 
 impl SpecTables {
     /// The table of a level; a level over the console's is the console's.
     fn get(&self, level: u8, build: impl FnOnce(u8) -> Vec<CommandSpec>) -> Arc<[CommandSpec]> {
         let level = level.min(CONSOLE_LEVEL);
-        let table = &self.0[usize::from(level)];
+        let table = &self.levels[usize::from(level)];
         Arc::clone(table.get_or_init(|| build(level).into()))
+    }
+
+    /// The table of a player with these rights.
+    pub(super) fn of_player(
+        &self,
+        player: EntityId,
+        rights: Rights,
+        build: impl FnOnce(&Rights) -> Vec<CommandSpec>,
+    ) -> Arc<[CommandSpec]> {
+        let mut players = self.players.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some((of, table)) = players.get(&player)
+            && of.same(&rights)
+        {
+            return Arc::clone(table);
+        }
+        let table: Arc<[CommandSpec]> = build(&rights).into();
+        players.insert(player, (rights, Arc::clone(&table)));
+        table
+    }
+
+    /// Drops the table of a player who left.
+    pub(crate) fn forget(&mut self, player: EntityId) {
+        let players = self.players.get_mut();
+        players
+            .unwrap_or_else(PoisonError::into_inner)
+            .remove(&player);
     }
 }
 
@@ -86,12 +121,12 @@ impl State {
     /// The built-in command of a name, unless a plugin takes its place.
     pub(super) fn builtin(&self, name: &str) -> Option<&'static builtin::Builtin> {
         let found = builtin::ALL.iter().find(|b| b.name == name);
-        found.filter(|_| !self.plugin_commands.iter().any(|c| c.name == name))
+        found.filter(|_| !self.plugin_commands.iter().any(|c| c.spec.name == name))
     }
 
     /// The commands that plugins add: one spec for each syntax, with the
     /// level that its sender needs now.
-    pub(super) fn plugin_specs(&self) -> Vec<CommandSpec> {
+    pub(super) fn plugin_specs(&self) -> Vec<PluginCommand> {
         let levels = self.permission_levels();
         let mut out = Vec::new();
         for m in self.manifests() {
@@ -105,12 +140,15 @@ impl State {
                         .permission
                         .as_ref()
                         .map_or(0, |p| levels.get(p).copied().unwrap_or(CONSOLE_LEVEL));
-                    out.push(CommandSpec {
-                        name: name.clone(),
-                        aliases: self.aliases_of(name),
-                        level: needed,
-                        description: c.description.clone(),
-                        syntaxes: vec![s.syntax.clone()],
+                    out.push(PluginCommand {
+                        permission: s.permission.clone(),
+                        spec: CommandSpec {
+                            name: name.clone(),
+                            aliases: self.aliases_of(name),
+                            level: needed,
+                            description: c.description.clone(),
+                            syntaxes: vec![s.syntax.clone()],
+                        },
                     });
                 }
             }
@@ -118,16 +156,17 @@ impl State {
         out
     }
 
-    /// The commands that a sender of a level may run, by name, each with the
+    /// The commands that a level alone may run, by name, each with the
     /// syntaxes that the level allows.
     pub(crate) fn specs(&self, level: u8) -> Arc<[CommandSpec]> {
-        self.spec_tables.get(level, |level| self.build_specs(level))
+        self.spec_tables
+            .get(level, |level| self.build_specs(&Rights::of_level(level)))
     }
 
-    /// The commands that a sender of a level may run. Without a player, the syntaxes that
+    /// The commands that a sender may run. Without a player, the syntaxes that
     /// need one are left out, and so are the commands that have no other.
-    pub(super) fn runnable(&self, level: u8, player: bool) -> Vec<CommandSpec> {
-        let mut specs = self.specs(level).to_vec();
+    pub(super) fn runnable(&self, by: &Source, player: bool) -> Vec<CommandSpec> {
+        let mut specs = self.specs_of(by).to_vec();
         if !player {
             specs.retain_mut(|s| {
                 let name = s.name.clone();
@@ -138,20 +177,26 @@ impl State {
         specs
     }
 
-    fn build_specs(&self, level: u8) -> Vec<CommandSpec> {
+    pub(super) fn build_specs(&self, rights: &Rights) -> Vec<CommandSpec> {
         let builtins = builtin::ALL
             .iter()
             .filter(|b| !self.off(b.name) && !self.commands.absent.contains(b.name))
-            .filter(|b| !self.plugin_commands.iter().any(|c| c.name == b.name))
+            .filter(|b| !self.plugin_commands.iter().any(|c| c.spec.name == b.name))
+            .filter(|b| rights.reach(b.level, None))
             .map(|b| {
                 let mut spec = b.spec();
-                spec.aliases
-                    .retain(|a| !self.off(a) && !self.plugin_commands.iter().any(|c| c.name == *a));
+                spec.aliases.retain(|a| {
+                    !self.off(a) && !self.plugin_commands.iter().any(|c| c.spec.name == *a)
+                });
                 spec
             });
         let mut out: Vec<CommandSpec> = builtins
-            .chain(self.plugin_commands.iter().cloned())
-            .filter(|s| s.level <= level)
+            .chain(
+                self.plugin_commands
+                    .iter()
+                    .filter(|c| rights.reach(c.spec.level, c.permission.as_deref()))
+                    .map(|c| c.spec.clone()),
+            )
             .collect();
         // Stable, so the syntaxes of a command keep their order.
         out.sort_by(|a, b| a.name.cmp(&b.name));

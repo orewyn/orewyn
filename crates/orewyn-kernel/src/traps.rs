@@ -83,7 +83,7 @@ impl State {
             );
             // A plugin that chat waits for is never paused: its lines would wait too.
             if slot.holds_chat() {
-            } else if critical.contains_key(&id) {
+            } else if critical.contains_key(&id) || slot.manifest.has_required_check() {
                 let recent = self.diagnostics.recent_traps.entry(id.clone()).or_default();
                 note_kept_trap(recent, &id, n, limit, tick);
             } else if slot.pause.trapped(tick, n, limit) {

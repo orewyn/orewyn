@@ -77,7 +77,7 @@ fn advance(ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> Result<(), Err
 #[orewyn::handlers(id = "test:pistons")]
 impl Pistons {
     #[orewyn::neighbour_changed]
-    fn told(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) {
+    fn told(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos, _source: BlockState) {
         let power = ctx.block_state("minecraft:redstone_block").ok();
         if level.get(east(at, -1)) == power
             && let Err(e) = level.event(at, EXTEND, EAST)

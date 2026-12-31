@@ -237,8 +237,8 @@ pub use ticking::{InstanceOp, StartArea, TickChange, TickSettings};
 pub use worlds::{
     BoxMove, Catalog, ClientOp, ClientRow, DataOwner, DialogIds, Edited, EntityChange, EntityKey,
     EntityView, ExportRequest, FakeChange, FolderWrite, MAX_STORED_CHUNKS, NewWorld, NpcChange,
-    NpcGesture, PluginFolder, PostEffectChange, Sender, Setting, Shared, WeatherKind, WorldLimits,
-    WorldRow, WorldState, Worlds, check_template_path,
+    NpcGesture, PermissionEntries, PluginFolder, PostEffectChange, Sender, Setting, Shared,
+    WeatherKind, WorldLimits, WorldRow, WorldState, Worlds, check_template_path,
 };
 pub use worlds::{HiddenChange, HiddenSubject, Hide, Look, Sight};
 pub use worlds::{MAX_SOUNDS_PER_TICK, SoundOrigin, SoundSource};

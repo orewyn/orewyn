@@ -598,6 +598,27 @@ A change does what the built-in command does: it writes the vanilla file, discon
 
 A player who is away is found as the commands find them: `ctx.find_listed_player(name)` reads the lists, or in offline mode makes the UUID from the name. When it gives `None`, ask [`ctx.look_up_profile`](#look-up-profiles), which reads the user cache and then the profile service.
 
+## Permissions of players
+
+A permission plugin decides which [named permissions](events.md#commands) each player has (permission `host:permissions/write`):
+
+```rust
+use orewyn::permissions::Permissions;
+use orewyn::prelude::*;
+
+fn guest(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    let mut permissions = Permissions::new();
+    permissions.allow("acme:command.warp").deny("fallow:command.*");
+    ctx.set_permissions(player, &permissions)
+}
+```
+
+- `set_permissions` replaces all that your plugin said about the player. It applies after the calls of the tick, and lasts until the player leaves: set it at each join.
+- A name that ends in `*` after a `:` or a `.` covers every permission that starts so, and `*` covers all. The entry that holds the most of a name decides, whichever plugin set it, and a denial goes before an allowance that holds as much.
+- A name need not be declared, so the order in which plugins load does not matter.
+- `ctx.has_permission` gives every plugin the result. Where no plugin says anything, the operator level decides.
+- Do not check `ctx.operator_level` in your own plugin. Declare a named permission with that level, so that a permission plugin can decide.
+
 ## Look up profiles
 
 `ctx.look_up_profile(name)` and `ctx.look_up_profile_by_id(uuid)` ask for the UUID, name and signed skin of a player, online or not (permission `host:profiles/read`). The call returns a ticket, and the answer arrives later at `#[orewyn::profiled]`: an `Answer<Option<Profile>>`. It holds `None` when no player has the name or the UUID, and an error when the profile service did not answer. The instance keeps a profile for ten minutes, so a repeat asks nobody, and a plugin has at most 8 lookups open. The lookup asks Mojang also in offline mode ([ADR-0375](../../adr/ADR-0375-plugins-look-up-profiles.md)).

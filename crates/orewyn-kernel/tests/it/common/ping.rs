@@ -23,6 +23,7 @@ pub fn decided(input: &TickInput, f: impl Fn(usize) -> StatusDecision) -> Vec<Ba
                     _ => Vec::new(),
                 })
                 .collect(),
+            unread: Vec::new(),
         })
         .collect()
 }
@@ -73,6 +74,7 @@ pub fn decide_event(
         .map(|b| BatchDecisions {
             event: b.event.clone(),
             items: b.items.iter().map(&f).collect(),
+            unread: Vec::new(),
         })
         .collect()
 }

@@ -1,0 +1,14 @@
+# Sets the permissions of a player when somebody asks, for the integration tests of
+# `host:permissions`.
+[[plugin]]
+id = "test:permits"
+version = "0.1.0"
+
+[plugin.permissions]
+request = [
+    "host:clients/read",
+    "host:commands/run",
+    "host:display/write",
+    "host:permissions/write",
+    "host:players/read",
+]

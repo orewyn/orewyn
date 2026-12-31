@@ -1,0 +1,78 @@
+//! What a plugin whose answer is needed did not answer about: the player is told, chat may
+//! wait, and the admin is alerted once
+//! ([ADR-3521](../../../../docs/adr/ADR-3521-a-required-check-refuses-what-it-did-not-answer-about.md)).
+
+use orewyn_contracts::EventDef;
+use orewyn_contracts::contracts::Handle;
+
+use crate::kernel::events::chain::Fault;
+use crate::kernel::events::state::Work;
+use crate::kernel::events::wire::{ActCall, ClientEvent, PlayerAct};
+use crate::kernel::tick::State;
+use crate::model::ClientAction;
+
+/// The ticks without a missing answer after which the next one raises an alert again:
+/// 1 minute.
+const CALM: u64 = 60 * 20;
+
+impl State {
+    /// Alerts the admin when a plugin begins to leave needed answers out. While it goes on,
+    /// it raises no other alert, however many texts it is asked about.
+    pub(super) fn alert_unanswered(&mut self, def: &EventDef, faults: &[Fault]) {
+        let missed = |f: &&Fault| f.is_unanswered() && !f.needed.is_empty();
+        for f in faults.iter().filter(missed) {
+            let plugin = &f.origin.plugin;
+            let last = self
+                .diagnostics
+                .unanswered
+                .insert(plugin.clone(), self.tick);
+            if last.is_none_or(|at| at + CALM <= self.tick) {
+                tracing::error!(
+                    target: "orewyn::alert",
+                    { plugin.id = %plugin, plugin.event.id = %def.id },
+                    "a required check gives no valid answer; what it checks is refused"
+                );
+            }
+        }
+    }
+
+    /// Ends a cancelled action of a client. A chat line that a plugin with `hold` did not
+    /// answer about waits instead.
+    pub(super) fn cancel_client(&mut self, e: &ClientEvent, work: &Work) {
+        match &e.action {
+            ClientAction::Chat(said) if self.chat_is_held(work) => {
+                if let Some(sender) = self.handles.resolve(e.player) {
+                    self.hold_chat(sender, said);
+                }
+                return;
+            }
+            ClientAction::Chat(_) | ClientAction::Command(_) => {
+                self.tell_unchecked(e.player, work);
+            }
+            _ => {}
+        }
+        self.cancel_action(e);
+    }
+
+    /// Tells a player whose sign, book or item was not checked.
+    pub(super) fn tell_unchecked_act(&mut self, call: &ActCall, work: &Work) {
+        if matches!(
+            call.act,
+            PlayerAct::EditSign { .. }
+                | PlayerAct::EditBook { .. }
+                | PlayerAct::CreativeText { .. }
+        ) {
+            self.tell_unchecked(call.player, work);
+        }
+    }
+
+    fn tell_unchecked(&mut self, player: Handle, work: &Work) {
+        if work.closed_by.is_empty() {
+            return;
+        }
+        if let Some(player) = self.handles.resolve(player) {
+            let why = "Your text could not be checked, so it was not used. Try again soon";
+            self.tell_sender(player, why);
+        }
+    }
+}

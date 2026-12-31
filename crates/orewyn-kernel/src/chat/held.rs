@@ -74,7 +74,7 @@ impl Held {
 
 impl State {
     /// Whether a plugin that holds chat gave no answer about a line.
-    pub(super) fn chat_is_held(&self, work: &Work) -> bool {
+    pub(crate) fn chat_is_held(&self, work: &Work) -> bool {
         work.unanswered.iter().any(|(plugin, _)| {
             let slot = self.routes.slot(plugin).and_then(|i| self.slots.get(i));
             slot.is_some_and(crate::kernel::slot::PluginSlot::holds_chat)
@@ -82,7 +82,7 @@ impl State {
     }
 
     /// Puts a line that found no answer into the queue.
-    pub(super) fn hold_chat(&mut self, player: EntityId, said: &ChatMessage) {
+    pub(crate) fn hold_chat(&mut self, player: EntityId, said: &ChatMessage) {
         let Some(uuid) = self.uuid_of(player) else {
             return;
         };
@@ -131,7 +131,8 @@ impl State {
         }
     }
 
-    fn tell_sender(&mut self, player: EntityId, message: &str) {
+    /// Tells a player what became of a text of theirs.
+    pub(crate) fn tell_sender(&mut self, player: EntityId, message: &str) {
         let source = self.source(Some(player));
         self.reply(&source, message);
     }

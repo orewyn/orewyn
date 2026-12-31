@@ -14,5 +14,5 @@ A creative client sends the components of its items, so it can write any name, l
 
 - Texts are compared, not the bytes of components, which a client sends back in another encoding than the server stored. A change of style alone is not asked about again.
 - The texts that left a slot are remembered for 64 stacks of each player, until they quit. After that a move is asked about again.
-- A paused plugin is not asked.
+- A plugin that moderates sets `closed = true` ([ADR-3521](ADR-3521-a-required-check-refuses-what-it-did-not-answer-about.md)). Without it, a paused plugin is not asked.
 - A component that gains a text under a new key needs that key added to the search.

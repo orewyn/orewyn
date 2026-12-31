@@ -289,6 +289,17 @@ disabled = ["seed"]
 "acme:warp" = 0   # who may use a plugin's named permission
 ```
 
+## Permissions of single players
+
+A plugin command that needs an operator level has a named permission: the one that its plugin gives it, or one made from its words, such as `fallow:command.weather.clear` for `/weather clear`. A permission plugin allows or denies each to single players or to groups that it keeps, as on Bukkit:
+
+- A player to whom a command is allowed sees and runs it without being an operator.
+- A player to whom it is denied neither sees nor runs it, operators included, also not through `/execute run`.
+- `fallow:command.*` covers every permission that starts so, and `*` covers all. The entry that holds the most of a name counts, and a denial before an allowance that holds as much.
+- Where the plugin says nothing, the operator level decides.
+
+Standard input and RCON are not players and run everything. Signs and functions run commands up to their own level for everyone. The built-in commands and the commands that everyone may run have no permission yet, and a selector such as `@a` still needs operator level 2.
+
 ## Operators, bans and the whitelist
 
 In a cluster with a service instance, operators and bans [hold on every game instance](clusters.md#operators-and-bans). The four files have vanilla's formats, so the files of a vanilla server can be copied over. They are read at start and written by the commands. Their keys are `ops-file`, `banned-players-file`, `banned-ips-file` and `whitelist-file`; see the [config reference](../reference/config.md). `white-list = true` lets in only the players on the whitelist and operators. `whitelist on` and `off` last until the instance stops. With `enforce-whitelist = true`, turning the whitelist on, taking a player off it and `deop` kick the players who are not on it.

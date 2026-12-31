@@ -7,7 +7,7 @@ use uuid::Uuid;
 
 use crate::model::command::{CommandSpec, Invocation, Syntax};
 
-use super::Source;
+use super::{Asked, Source};
 use crate::kernel::events::chain::New;
 use crate::kernel::events::wire::{Body, ConsoleCommand};
 use crate::kernel::tick::State;
@@ -25,8 +25,8 @@ pub(super) struct Waiting {
     reply: Option<oneshot::Sender<String>>,
     /// Whether its event is over.
     done: bool,
-    /// The operator level of who ran it.
-    level: u8,
+    /// The operator level of who ran it, and the level that the line was given.
+    level: (u8, Option<u8>),
     /// Whether it came over RCON.
     rcon: bool,
     /// The plugin whose command it is, and the player who sent the line, if one did.
@@ -80,7 +80,7 @@ impl Consoles {
             done: false,
             result: None,
             until: None,
-            level: by.level,
+            level: (by.level, by.given),
         });
         self.next
     }
@@ -94,11 +94,11 @@ impl Consoles {
         }
     }
 
-    /// The level of the command `console`, if it waits, is one of `plugin` and was sent by
-    /// `sender`: only that plugin runs lines at it, and only for that sender.
-    pub(super) fn level(&self, console: u32, plugin: &str, sender: Option<Uuid>) -> Option<u8> {
+    /// The levels of the command that `ask` is part of, if it waits: only its plugin runs lines
+    /// at them, and only for its sender.
+    pub(super) fn level(&self, ask: &Asked) -> Option<(u8, Option<u8>)> {
         let mut waiting = self.waiting.iter();
-        let found = waiting.find(|w| w.is(console, plugin) && w.owner.1 == sender);
+        let found = waiting.find(|w| w.is(ask.console, &ask.plugin) && w.owner.1 == ask.sender);
         found.map(|w| w.level)
     }
 

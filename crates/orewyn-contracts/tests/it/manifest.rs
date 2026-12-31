@@ -96,6 +96,22 @@ fn events_and_fields_must_exist() {
 }
 
 #[test]
+fn a_required_answer_is_for_a_decision_on_an_event_that_can_be_cancelled() {
+    let with = |event: &str, rest: &str| format!("[events.\"{event}\"]\n{rest}");
+    let chat = "orewyn:player/chat";
+    let text = with(chat, "closed = true\nsets = [\"message\"]");
+    let manifest = Manifest::parse(&format!("id = \"a:b\"\nversion = \"1\"\n{text}")).unwrap();
+    assert!(manifest.has_required_check());
+    let why = refused(&with(chat, "closed = true\nreact = true"));
+    assert!(why.contains("needs a decision"), "{why}");
+    let ping = with("orewyn:status/ping", "closed = true\nsets = [\"motd\"]");
+    let why = refused(&ping);
+    assert!(why.contains("with `cancel`"), "{why}");
+    let why = refused(&with("other:plugin/event", "closed = true"));
+    assert!(why.contains("another plugin"), "{why}");
+}
+
+#[test]
 fn a_component_belongs_to_its_plugins_namespace() {
     assert!(refused("[components.\"other:x\"]\nsize = 4").contains("namespace"));
 }

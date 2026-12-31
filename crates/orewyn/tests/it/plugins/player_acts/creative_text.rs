@@ -23,7 +23,7 @@ async fn creative(id: &str) -> (Instance, Player, plugins::Dir) {
     (instance, ann, dir)
 }
 
-fn named(name: &str) -> Vec<DataComponent> {
+pub(super) fn named(name: &str) -> Vec<DataComponent> {
     vec![DataComponent::CustomName {
         value: TextComponent::plain(name),
     }]
@@ -49,7 +49,7 @@ fn book() -> Vec<DataComponent> {
 }
 
 /// Puts a stack into a slot, or drops it with slot -1.
-async fn put(ann: &mut Player, slot: i16, name: &str, components: Vec<DataComponent>) {
+pub(super) async fn put(ann: &mut Player, slot: i16, name: &str, components: Vec<DataComponent>) {
     // Forgotten, so that only an inventory that is sent again shows.
     ann.own.size = 0;
     ann.client

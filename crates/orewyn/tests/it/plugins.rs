@@ -82,6 +82,7 @@ mod npcs;
 mod operate;
 mod operations;
 mod particles;
+mod permits;
 mod placed;
 mod player_acts;
 mod point_claims;

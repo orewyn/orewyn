@@ -1,5 +1,7 @@
 //! What commands and the day cycle keep in the directory.
 
+mod entries;
+
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -9,6 +11,8 @@ use super::{Op, Sender, Worlds, lock_err};
 use crate::model::ManagementCall;
 use crate::model::access::Access;
 use uuid::Uuid;
+
+pub use entries::{PermissionEntries, PlayerPermissions};
 
 /// What `host:access` reads.
 #[derive(Debug, Clone)]
@@ -48,8 +52,8 @@ impl Worlds {
         self.push(by, Op::Access(Box::new(change)))
     }
 
-    /// Whether a player has a named permission: its operator level reaches
-    /// the level of the permission.
+    /// Whether a player has a named permission: what plugins allow and deny to it says so, or
+    /// else its operator level, which reaches the level of the permission or not.
     ///
     /// # Errors
     ///
@@ -62,7 +66,10 @@ impl Worlds {
             .get(name)
             .copied()
             .ok_or_else(|| format!("no plugin declares the permission `{name}`"))?;
-        Ok(self.client(player)?.operator >= needed)
+        self.with_client(player, |row| {
+            let said = row.permissions.value(name);
+            said.unwrap_or(row.operator >= needed)
+        })
     }
 
     /// Moves the spawn point of a world.

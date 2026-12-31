@@ -1086,7 +1086,7 @@ A decide handler tells the player nothing: keep what you saw in `self` and use i
 
 A creative client makes items with any data, so it can write a text past the events for signs, books and anvils. `creative-text` is raised when such a client puts or drops a stack that carries text: a name, lore, book pages, title and author, sign lines, the name of a player head, and the same inside containers, bundles and the data of the entity or block. `texts` lists each string, also translation keys, their arguments and hover texts. A stack without text raises nothing, and neither does one with the texts of a stack that the server already gave this player.
 
-Its `cancel` fails closed: when your handler traps or misses its deadline, the stack is refused. A plugin that is paused is not asked, so keep the handler simple enough never to trap.
+Its `cancel` fails closed: when your handler traps or misses its deadline, the stack is refused. A moderation plugin also sets `closed = true`, so that it is never paused: see [a check that must answer](#a-check-that-must-answer).
 
 ```rust
 use orewyn::prelude::*;
@@ -1368,7 +1368,7 @@ The level is the lowest of what `source` says and what the line may have. That i
 "acme:warp" = 2            # the operator level it needs
 ```
 
-An admin changes it with `[commands.permissions]` in the config. For `level = 2` the permission is named after the command's words, such as `acme:command.warp.mode`, so the admin can change that too. `ctx.has_permission(player, "acme:warp")` (permission `host:clients/read`) checks one elsewhere. A permission or cluster service name is visible ASCII, with no space; a manifest with another does not load. One plugin declares a name: a start or a reload is refused when two plugins declare it, or when one declares the name that a command of the other generates.
+An admin changes it with `[commands.permissions]` in the config. For `level = 2` the permission is named after the command's words, such as `acme:command.warp.mode`, so the admin can change that too. `ctx.has_permission(player, "acme:warp")` (permission `host:clients/read`) checks one elsewhere. A [permission plugin](data.md#permissions-of-players) can allow or deny each to single players, and the command follows it. A permission or cluster service name is visible ASCII, with no space; a manifest with another does not load. One plugin declares a name: a start or a reload is refused when two plugins declare it, or when one declares the name that a command of the other generates.
 
 **A click that runs a command** (a span of text, a dialog button, a written book) needs no permission: the command runs as the player who clicks. When the command needs an operator level, the client shows an operator the whole command and asks before it runs. A command that everyone may run is not asked about, so one that costs the player something, such as paying money, asks for itself. A name that runs alone only with a level, but has words everyone may use (`/arena` beside `/arena join`), asks an operator for those words too.
 
@@ -1483,6 +1483,40 @@ The test plugin [`trades`](../../../test/plugins/trades/src/lib.rs) does this.
 ## Stations with no block
 
 `open_station` opens a station that works as a placed one does, with no block: `Crafting`, `Stonecutter`, `CartographyTable`, `Smithing` or `EnderChest` (the player's own). What lies in it goes back to the player when it closes.
+
+## A check that must answer
+
+An event goes on as if your plugin were not there when your handler traps or is late. A plugin that moderates what players write must not let that happen. Set `closed = true` on each event that it checks:
+
+```toml
+[plugin.events."orewyn:player/chat"]
+closed = true
+decide = { cancel = ["cancel"], message = ["set"] }
+
+[plugin.events."orewyn:player/command"]
+closed = true
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/edit-sign"]
+closed = true
+decide = { cancel = ["cancel"], lines = ["set"] }
+
+[plugin.events."orewyn:player/edit-book"]
+closed = true
+decide = { cancel = ["cancel"], pages = ["set"], title = ["set"] }
+
+[plugin.events."orewyn:player/creative-text"]
+closed = true
+sets = ["cancel"]
+```
+
+- The event is cancelled when the handler traps or misses the hard deadline, when no handler is for the event, and when the host drops one of its decisions, such as a text that is too long.
+- The player is told that the text was not checked and can send it again.
+- The plugin is never paused, and it stays on until the next start. The instance does not start when the plugin is on and does not load.
+- Commands from the console, RCON and functions run without the answer.
+- The event must have a `cancel` field, and the plugin must decide it.
+
+To make chat wait instead of refusing it, add `hold = true`, as the next section says ([ADR-3521](../../adr/ADR-3521-a-required-check-refuses-what-it-did-not-answer-about.md)).
 
 ## Chat that waits
 
