@@ -22,6 +22,11 @@ interface state {
     forced: bool,
   }
 
+  /// Whether the player's hand can change the block at these coordinates, in its world.
+  /// The core decides it: false in adventure and spectator mode and out of reach. False
+  /// outside the world border and under spawn protection too.
+  can-build: func(player: player-handle, x: s32, y: s32, z: s32) -> result<bool, string>;
+
   /// Every player who is online, in any world: each player handle as its slot and
   /// generation, 8 little-endian bytes.
   online: func() -> result<list<u8>, string>;

@@ -3,6 +3,7 @@
 
 use crate::common::clock::count_ticks;
 use crate::common::clock::hurry;
+use crate::common::lists::Lists;
 use std::path::Path;
 
 use orewyn::instance::Instance;
@@ -50,7 +51,7 @@ async fn until_night(ann: &mut TestClient) {
 async fn nap(ann: &mut TestClient, what: &str) -> String {
     ann.command(&format!("nap {what}")).await.unwrap();
     let answers = |m: &str| match what {
-        "bed" | "point" | "world" => m.starts_with(what),
+        "bed" | "point" | "world" | "may" => m.starts_with(what),
         "careful" => m == "not safe" || m == "lay down",
         _ => m.strip_prefix("done ") == Some(what),
     };
@@ -195,5 +196,27 @@ async fn a_plugin_reads_the_dimension_and_the_clock_of_a_world() {
         nap(&mut ann, "world").await,
         "world minecraft:overworld rate 1 paused false"
     );
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_plugin_asks_what_a_hand_may_change() {
+    let lists = Lists::new("plugin-can-build");
+    let dir = plugins::package_of("orewyn_test_napper");
+    let keys = format!(
+        "spawn-protection = 2\n{}{}",
+        lists.toml(),
+        world("survival", 0.5, None)
+    );
+    let config = plugins::config(&dir, &keys);
+    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
+        .await
+        .inspect(count_ticks)
+        .unwrap();
+    let mut ann = stand(&instance, "Ann", 0.5).await;
+    let mut bob = stand(&instance, "Bob", 1.5).await;
+    // Ann is an operator, whom the spawn does not keep away.
+    assert_eq!(nap(&mut ann, "may").await, "may yes yes no");
+    assert_eq!(nap(&mut bob, "may").await, "may no yes no");
     instance.shutdown().await;
 }
