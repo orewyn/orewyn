@@ -12,4 +12,4 @@ pub mod mobs;
 pub mod redstone;
 pub mod spawning;
 
-pub use orewyn_behaviour::{light, loot, physics, progress, rules, worldgen};
+pub use orewyn_behaviour::{light, loot, physics, progress, reports, rules, worldgen};

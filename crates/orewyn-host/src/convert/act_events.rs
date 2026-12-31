@@ -25,6 +25,11 @@ pub(super) fn act_to_wit(call: &ActCall) -> wit::Body {
             front: *front,
             lines: lines.clone(),
         }),
+        PlayerAct::RenameItem { block: at, name } => pe::PlayerAct::RenameItem(pe::RenameAct {
+            player,
+            block: block(*at),
+            name: name.clone(),
+        }),
         PlayerAct::EditBook { slot, pages, title } => pe::PlayerAct::EditBook(pe::BookAct {
             player,
             slot: *slot,
