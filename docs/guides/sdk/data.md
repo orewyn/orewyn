@@ -1229,7 +1229,7 @@ fn collect(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 ## Mobs near a point
 
-`ctx.mobs_near(world, center, radius)` (permission `host:entities/read`) lists the living mobs within `radius` blocks of a point, nearest first, as the last tick left them. It does not matter who spawned them: the instance, `/summon` or any plugin. Players, armour stands and dying mobs are left out, and it reaches loaded chunks only. Each has its `uuid`, `kind` and `position`. The first read after the plugin loads is empty until the next tick.
+`ctx.mobs_near(world, center, radius)` (permission `host:entities/read`) lists the living mobs within `radius` blocks of a point, nearest first, as the last tick left them. It does not matter who spawned them: the instance, `/summon` or any plugin. Players, armour stands and dying mobs are left out, and it reaches loaded chunks only. Each has its `uuid`, `kind` and `position`, and `worn` says what it holds and wears in a slot. The first read after the plugin loads is empty until the next tick.
 
 Which mobs count is your rule. A plugin that runs beds keeps a player awake while a monster is within 8 blocks of the bed across and 5 up or down:
 

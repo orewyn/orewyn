@@ -224,7 +224,7 @@ records! {
     Output { columns, rows, affected }
     LooseItemRow { uuid, position, item }
     CartRow { uuid, kind, position, velocity }
-    NearMobRow { uuid, kind, position }
+    NearMobRow { uuid, kind, position, items }
 }
 
 impl Wire for Request {

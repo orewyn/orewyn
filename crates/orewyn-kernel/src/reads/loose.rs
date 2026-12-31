@@ -7,6 +7,7 @@ use crate::kernel::minecart::Cart;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::Fleet;
 use crate::kernel::worlds::{SeenCart, SeenItem, SeenMob};
+use crate::model::item::{Gear, ItemStack};
 
 impl State {
     pub(super) fn publish_mobs(&self) {
@@ -29,6 +30,7 @@ impl State {
                 uuid: entity.uuid.as_u128(),
                 kind: info.name,
                 position: entity.position,
+                worn: worn(entity.gear.as_deref()),
             };
             let world = entity.world().clone();
             worlds.entry(world).or_default().push(seen);
@@ -73,4 +75,12 @@ impl State {
         });
         self.worlds.publish(worlds.collect());
     }
+}
+
+/// What is in the slots of `gear` that hold something, by their numbers.
+fn worn(gear: Option<&Gear>) -> Vec<(u8, ItemStack)> {
+    let slots = gear.into_iter().flat_map(|g| (0_u8..).zip(&g.items));
+    slots
+        .filter_map(|(slot, stack)| Some((slot, stack.clone()?)))
+        .collect()
 }

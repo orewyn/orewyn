@@ -8,6 +8,7 @@ use orewyn_shared::world::{NearMobRow, db};
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::WorldHandle;
+use crate::items::{EquipmentSlot, Item, unpack};
 use crate::world::host::entities::read;
 use crate::{Uuid, Vec3};
 
@@ -20,6 +21,16 @@ pub struct NearMob {
     pub kind: String,
     /// Its feet.
     pub position: Vec3,
+    items: Vec<(u8, Item)>,
+}
+
+impl NearMob {
+    /// What it holds or wears in a slot, as the last tick left it.
+    #[must_use]
+    pub fn worn(&self, slot: EquipmentSlot) -> Option<&Item> {
+        let slot = slot as u8;
+        self.items.iter().find(|(at, _)| *at == slot).map(|i| &i.1)
+    }
 }
 
 impl Ctx {
@@ -54,11 +65,14 @@ impl Ctx {
         let bytes = read::mobs(world.to_wit(), x, y, z, radius)?;
         let rows: Vec<NearMobRow> = db::decode(&bytes)
             .ok_or_else(|| Error::new("the instance sent a list that does not read"))?;
-        let mob = |row: NearMobRow| NearMob {
-            uuid: Uuid(row.uuid),
-            kind: row.kind,
-            position: row.position,
+        let mob = |row: NearMobRow| {
+            Ok(NearMob {
+                uuid: Uuid(row.uuid),
+                kind: row.kind,
+                position: row.position,
+                items: unpack(&row.items)?,
+            })
         };
-        Ok(rows.into_iter().map(mob).collect())
+        rows.into_iter().map(mob).collect()
     }
 }

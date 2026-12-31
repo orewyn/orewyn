@@ -40,6 +40,8 @@ pub struct SeenMob {
     pub kind: &'static str,
     /// Its feet.
     pub position: [f64; 3],
+    /// What it holds and wears, by the number of the slot.
+    pub worn: Vec<(u8, ItemStack)>,
 }
 
 /// One loose item as the last tick left it.
