@@ -1,7 +1,7 @@
 //! A shulker bullet, as a plugin's mob shoots it (`test:herd`): a client sees it follow, gets
 //! Levitation where it is hit and can hit the bullet away (issue #2876).
 
-use crate::common::clock;
+use crate::common::{clock, scene};
 use std::time::Duration;
 
 use orewyn::tools::testclient::{Effected, Seen, TestClient};
@@ -12,12 +12,19 @@ use crate::common::worlds::seen;
 use crate::mobs_hurt::{next, spawned};
 
 /// Ann, away from the skeleton, and the bullet that it shot at her. It shoots no more.
+///
+/// They stand on single blocks high above the flat ground: on some ticks the way of a bullet
+/// strays far enough to break on that ground, as in vanilla, and in the air it comes back.
 async fn shot_at() -> (orewyn::instance::Instance, TestClient, i32) {
     let (instance, mut ann, _) = hunted().await;
-    instance.command("tp Ann 6.5 63 0.5");
-    instance.command("give Ann shulker_shell");
+    for at in [[1, 99, 0], [6, 99, 0], [6, 99, 6]] {
+        scene::block(&instance, at, "stone");
+    }
+    scene::teleport(&instance, "@e[type=skeleton,limit=1]", [1.5, 100.0, 0.5]);
+    scene::teleport(&instance, "Ann", [6.5, 100.0, 0.5]);
+    scene::give(&instance, "Ann", "shulker_shell", 1);
     let shot = next(&mut ann, |s| !spawned(s, "shulker_bullet").is_empty()).await;
-    instance.command("clear Ann");
+    scene::clear(&instance, "Ann");
     (instance, ann, spawned(&shot, "shulker_bullet")[0])
 }
 
@@ -25,7 +32,7 @@ async fn shot_at() -> (orewyn::instance::Instance, TestClient, i32) {
 async fn it_follows_whom_the_mob_goes_for_and_lifts_them() {
     let (instance, mut ann, _) = shot_at().await;
     // Aside from the way that the bullet first took.
-    instance.command("tp Ann 6.5 63 6.5");
+    scene::teleport(&instance, "Ann", [6.5, 100.0, 6.5]);
 
     let lifted = |e: &Effected| {
         matches!(

@@ -37,6 +37,7 @@ async fn hunted() -> (Instance, TestClient, i32) {
 /// Ann in survival at x = 0.5 with a skeleton at `x`, in line with her along that axis.
 async fn hunted_from(x: f64) -> (Instance, TestClient, i32) {
     let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_herd"]);
+    let dir = common::scene::add(dir);
     let instance = plugins::start(&dir, WORLD).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     instance.command(&format!("summon skeleton {x} 63 0.5"));
