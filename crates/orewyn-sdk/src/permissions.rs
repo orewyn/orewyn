@@ -1,8 +1,8 @@
 //! What a plugin allows and denies to single players (`host:permissions/write`), as a plugin
 //! that manages permissions does.
 //!
-//! An entry is the name of a permission, such as `acme:command.warp`, or ends in `*` after a
-//! `:` or a `.` and covers every permission that starts so. The entry that holds the most of
+//! An entry is the name of a permission, such as `acme:command.warp`. One that ends in `*`
+//! after a `:` or a `.` covers every permission that starts so. The entry that holds the most of
 //! a name decides, and a denial goes before an allowance that holds as much, whichever plugin
 //! set it. Where there is none, the operator level decides. `ctx.has_permission` gives the
 //! answer.
@@ -26,10 +26,6 @@ use alloc::string::String;
 
 /// The permissions that a plugin allows and denies to a player.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-#[cfg_attr(
-    not(orewyn_worlds),
-    allow(dead_code, reason = "read by the calls of a world plugin")
-)]
 pub struct Permissions {
     allow: String,
     deny: String,
@@ -64,6 +60,12 @@ impl Permissions {
         add(&mut self.deny, name);
         self
     }
+
+    /// Whether it allows and denies nothing.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.allow.is_empty() && self.deny.is_empty()
+    }
 }
 
 #[cfg(orewyn_worlds)]
@@ -80,8 +82,8 @@ mod calls {
         ///
         /// # Errors
         ///
-        /// When the handle is stale, a name is not valid or both allowed and denied, there
-        /// are more than 4096 names, or the permission is missing.
+        /// When the handle is stale, the permission is missing or there are more than 4096
+        /// names. Also when a name is not valid, or both allowed and denied.
         pub fn set_permissions(
             &mut self,
             player: PlayerHandle,
