@@ -18,6 +18,9 @@ react = true
 [plugin.events."orewyn:player/edit-book"]
 react = true
 
+[plugin.events."orewyn:player/rename-item"]
+react = true
+
 [plugin.events."orewyn:player/take-lectern-book"]
 react = true
 
@@ -50,6 +53,9 @@ sets = ["cancel"]
 [plugin.events."orewyn:player/edit-book"]
 sets = ["cancel"]
 
+[plugin.events."orewyn:player/rename-item"]
+sets = ["cancel"]
+
 [plugin.events."orewyn:player/take-lectern-book"]
 sets = ["cancel"]
 
@@ -75,6 +81,9 @@ request = ["host:display/write", "host:players/change"]
 
 [plugin.events."orewyn:player/chat"]
 react = true
+
+[plugin.events."orewyn:player/rename-item"]
+decide = { cancel = ["cancel"], name = ["set"] }
 
 [plugin.events."orewyn:player/edit-sign"]
 decide = { lines = ["set"] }

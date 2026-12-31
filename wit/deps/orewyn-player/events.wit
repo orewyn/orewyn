@@ -1149,6 +1149,15 @@ interface events {
     lines: list<string>,
   }
 
+  /// A player typed a name in the field of an anvil.
+  record rename-act {
+    player: player-handle,
+    /// The anvil.
+    block: block-position,
+    /// What was typed, at most 50 characters.
+    name: string,
+  }
+
   /// A player saves or signs a book.
   record book-act {
     player: player-handle,
@@ -1206,6 +1215,7 @@ interface events {
     step-on-block(step-act),
     edit-sign(sign-act),
     edit-book(book-act),
+    rename-item(rename-act),
     take-lectern-book(lectern-act),
     enchant-item(enchant-act),
     experience(experience-act),

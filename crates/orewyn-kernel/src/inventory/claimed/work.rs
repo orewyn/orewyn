@@ -115,7 +115,7 @@ impl State {
                 creative: self.game_mode(player) == GameMode::Creative,
                 input: packed([(0, input)]),
                 addition: packed(addition.iter().map(|s| (0, s))),
-                name: self.inventory(player).anvil_name.clone(),
+                name: self.inventory(player).anvil.name.clone(),
             };
             self.ask_forge(open, owner, question)
         });

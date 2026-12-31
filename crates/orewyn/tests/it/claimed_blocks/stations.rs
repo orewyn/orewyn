@@ -7,6 +7,7 @@ mod cartography;
 mod cooking;
 mod grind;
 mod loom;
+mod names;
 mod work;
 
 use std::path::Path;
