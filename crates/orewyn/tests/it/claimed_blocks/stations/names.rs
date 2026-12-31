@@ -1,0 +1,119 @@
+//! The name that a player types at an anvil, with a plugin that checks it
+//! ([ADR-3522](../../../../../../docs/adr/ADR-3522-plugins-check-the-names-typed-at-anvils.md)):
+//! what the player is offered, and what another client sees of the item.
+
+use std::time::Duration;
+
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::TestClient;
+use orewyn::tools::testclient::protocol::generated::play::serverbound::RenameItem;
+use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
+
+use super::{Dir, open, put, start_in, stations_and};
+use crate::common::building::joined;
+use crate::common::inventory::{Player, some};
+use crate::containers::enchanting::set_experience;
+
+/// Ann at a claimed anvil with a stick and diamonds, and Bob beside her. Only the check
+/// `test:acts-<check>` hears the names, as `decides` says in its manifest.
+async fn at_an_anvil(
+    check: &str,
+    decides: &str,
+) -> (Dir, tempfile::TempDir, Instance, Player, TestClient) {
+    let manifest = format!(
+        "id = \"test:acts-{check}\"\nversion = \"1.0.0\"\n\
+         [permissions]\nrequest = [\"host:display/write\", \"host:players/change\"]\n\
+         [events.\"orewyn:player/rename-item\"]\n{decides}\n"
+    );
+    let dir = stations_and(&[("orewyn_test_acts", &[manifest])]);
+    let temp = tempfile::tempdir().unwrap();
+    let save = temp.path().join("world");
+    let instance = start_in(&dir, &save).await;
+    drop(joined(&instance, "Ann").await);
+    instance.shutdown().await;
+    set_experience(&save, 30, 1);
+
+    let instance = start_in(&dir, &save).await;
+    let mut ann = Player::new(joined(&instance, "Ann").await);
+    let bob = joined(&instance, "Bob").await;
+    open(&instance, &mut ann, "anvil", &["stick", "diamond 5"]).await;
+    // Two inputs, the result and 27 main slots before the hotbar.
+    put(&mut ann, 30, 2).await;
+    ann.until(|p| p.screen().at(2).is_some()).await;
+    (dir, temp, instance, ann, bob)
+}
+
+async fn type_name(ann: &mut Player, name: &str) {
+    let name = RenameItem {
+        name: name.to_owned().try_into().unwrap(),
+    };
+    ann.client.send_packet(&name).await.unwrap();
+}
+
+/// What the result slot holds, as text.
+fn offered(ann: &Player) -> String {
+    let screen = ann.screen();
+    format!("{:?} {:?}", screen.at(2), screen.components)
+}
+
+/// Ann takes the result and throws it out of the window; what Bob sees of the dropped item.
+async fn seen_by_bob(ann: &mut Player, bob: &mut TestClient) -> String {
+    let window = ann.window();
+    ann.click(window, 2, 0, ContainerInput::Pickup).await;
+    ann.until(|p| p.screen().cursor == some("blaze_rod", 1))
+        .await;
+    ann.click(window, -999, 0, ContainerInput::Pickup).await;
+    for _ in 0..100 {
+        bob.seen_for(Duration::from_millis(100)).await.unwrap();
+        let mut shown = bob.entities().map(|e| format!("{:?}", e.metadata));
+        if let Some(item) = shown.find(|m| m.contains("ItemStack")) {
+            return item;
+        }
+    }
+    panic!("Bob never saw the dropped item");
+}
+
+#[tokio::test]
+async fn an_allowed_name_is_on_the_item_that_others_see() {
+    let (_dir, _temp, instance, mut ann, mut bob) = at_an_anvil("see", "react = true").await;
+    for name in ["R", "Ro", "Rod"] {
+        type_name(&mut ann, name).await;
+    }
+    let answered = |p: &Player, said: &[String]| {
+        said.iter().any(|s| s == "rename Rod") && offered(p).contains("Rod")
+    };
+    let said = ann.until_said(answered).await;
+    let renames: Vec<_> = said.iter().filter(|s| s.starts_with("rename ")).collect();
+    assert!(renames.len() <= 2, "one question at a time: {renames:?}");
+    assert!(seen_by_bob(&mut ann, &mut bob).await.contains("Rod"));
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_refused_name_never_reaches_the_item() {
+    let cancels = "sets = [\"cancel\"]";
+    let (_dir, _temp, instance, mut ann, mut bob) = at_an_anvil("stop", cancels).await;
+    type_name(&mut ann, "Rod").await;
+    ann.stays(1000, |p| !offered(p).contains("Rod")).await;
+    ann.until(|p| p.screen().at(2).is_some()).await;
+    let item = seen_by_bob(&mut ann, &mut bob).await;
+    assert!(!item.contains("Rod"), "{item}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_name_is_the_one_that_the_check_gives_and_none_when_it_crashes_or_stalls() {
+    let decides = "decide = { cancel = [\"cancel\"], name = [\"set\"] }";
+    let (_dir, _temp, instance, mut ann, mut bob) = at_an_anvil("change", decides).await;
+    type_name(&mut ann, "typed").await;
+    ann.until(|p| offered(p).contains("ours")).await;
+    for name in ["crash", "stall"] {
+        type_name(&mut ann, name).await;
+        ann.stays(1500, |p| !offered(p).contains(name)).await;
+        // The refusal keeps the name that the anvil had.
+        ann.until(|p| offered(p).contains("ours")).await;
+    }
+    let item = seen_by_bob(&mut ann, &mut bob).await;
+    assert!(item.contains("ours"), "{item}");
+    instance.shutdown().await;
+}

@@ -69,6 +69,12 @@ impl SeeActs {
         let _ = ctx.tell(e.player, &format!("book {} {title}", e.pages.len()));
     }
 
+    #[orewyn::react("orewyn:player/rename-item")]
+    fn rename(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerRenameItem>) {
+        let e = r.event;
+        let _ = ctx.tell(e.player, &format!("rename {}", e.name));
+    }
+
     #[orewyn::react("orewyn:player/take-lectern-book")]
     fn lectern(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerTakeLecternBook>) {
         let e = r.event;
@@ -116,6 +122,11 @@ impl StopActs {
         stop()
     }
 
+    #[orewyn::on("orewyn:player/rename-item")]
+    fn rename(&mut self, _: &mut Ctx, _: &PlayerRenameItem) -> Decisions<PlayerRenameItem> {
+        stop()
+    }
+
     #[orewyn::on("orewyn:player/take-lectern-book")]
     fn lectern(
         &mut self,
@@ -151,6 +162,16 @@ impl ChangeActs {
     #[orewyn::react("orewyn:player/chat")]
     fn chat(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerChat>) {
         give(ctx, r);
+    }
+
+    /// A check that traps on `crash` and never ends on `stall`.
+    #[orewyn::on("orewyn:player/rename-item")]
+    fn rename(&mut self, _: &mut Ctx, e: &PlayerRenameItem) -> Decisions<PlayerRenameItem> {
+        assert!(e.name != "crash", "crashed as asked");
+        while e.name == "stall" {
+            core::hint::spin_loop();
+        }
+        Decisions::new().set_name("ours")
     }
 
     #[orewyn::on("orewyn:player/edit-sign")]

@@ -25,8 +25,10 @@ pub enum PhysicsError {
     NoShape(usize),
 }
 
-#[derive(serde::Deserialize)]
-struct Report {
+/// `reports/collision.json`: the shapes of the block states and what differs from a full
+/// block, as the report has them.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct CollisionReport {
     shapes: Vec<Vec<[f64; 6]>>,
     states: Vec<usize>,
     /// The outline shape of each state, in `shapes`; reports written by hand may leave it out.
@@ -45,45 +47,52 @@ pub struct VanillaPhysics {
     traits: Vec<block::Traits>,
 }
 
-/// Reads `reports/collision.json`: the boxes of each block state at the origin of its block,
-/// those of its collision shape and those of its outline shape.
-///
-/// # Errors
-///
-/// The report is malformed.
-pub fn state_shapes(json: &str) -> Result<(Shapes, Shapes), PhysicsError> {
-    shapes_of(serde_json::from_str(json)?)
-}
-
-fn shapes_of(report: Report) -> Result<(Shapes, Shapes), PhysicsError> {
-    let mut collided = report.states.iter().enumerate();
-    let mut drawn = report.outlines.iter().enumerate();
-    let missing = |(_, s): &(usize, &usize)| **s >= report.shapes.len();
-    if let Some((state, _)) = collided.find(missing).or_else(|| drawn.find(missing)) {
-        return Err(PhysicsError::NoShape(state));
+impl CollisionReport {
+    /// Reads `reports/collision.json`.
+    ///
+    /// # Errors
+    ///
+    /// The report is malformed.
+    pub fn from_json(json: &str) -> Result<Self, PhysicsError> {
+        Ok(serde_json::from_str(json)?)
     }
-    let shapes: Vec<Vec<Aabb>> = report
-        .shapes
-        .iter()
-        .map(|boxes| {
-            boxes
-                .iter()
-                .map(|&[x0, y0, z0, x1, y1, z1]| Aabb {
-                    min: [x0, y0, z0].into(),
-                    max: [x1, y1, z1].into(),
-                })
-                .collect()
-        })
-        .collect();
-    let outlines = Shapes {
-        shapes: shapes.clone(),
-        states: report.outlines,
-    };
-    let collision = Shapes {
-        shapes,
-        states: report.states,
-    };
-    Ok((collision, outlines))
+
+    /// The boxes of each block state at the origin of its block, those of its collision shape
+    /// and those of its outline shape.
+    ///
+    /// # Errors
+    ///
+    /// A state names a shape that the report does not have.
+    pub fn shapes(self) -> Result<(Shapes, Shapes), PhysicsError> {
+        let mut collided = self.states.iter().enumerate();
+        let mut drawn = self.outlines.iter().enumerate();
+        let missing = |(_, s): &(usize, &usize)| **s >= self.shapes.len();
+        if let Some((state, _)) = collided.find(missing).or_else(|| drawn.find(missing)) {
+            return Err(PhysicsError::NoShape(state));
+        }
+        let shapes: Vec<Vec<Aabb>> = self
+            .shapes
+            .iter()
+            .map(|boxes| {
+                boxes
+                    .iter()
+                    .map(|&[x0, y0, z0, x1, y1, z1]| Aabb {
+                        min: [x0, y0, z0].into(),
+                        max: [x1, y1, z1].into(),
+                    })
+                    .collect()
+            })
+            .collect();
+        let outlines = Shapes {
+            shapes: shapes.clone(),
+            states: self.outlines,
+        };
+        let collision = Shapes {
+            shapes,
+            states: self.states,
+        };
+        Ok((collision, outlines))
+    }
 }
 
 /// The boxes of one kind of shape of the block states, deduplicated as the report has them.
@@ -111,7 +120,18 @@ impl VanillaPhysics {
     ///
     /// The report is malformed.
     pub fn from_report(json: &str, blocks: &BlockRegistry) -> Result<Self, PhysicsError> {
-        let report: Report = serde_json::from_str(json)?;
+        Self::from_table(CollisionReport::from_json(json)?, blocks)
+    }
+
+    /// Like [`from_report`](Self::from_report), from a report that was read before.
+    ///
+    /// # Errors
+    ///
+    /// A state names a shape that the report does not have.
+    pub fn from_table(
+        report: CollisionReport,
+        blocks: &BlockRegistry,
+    ) -> Result<Self, PhysicsError> {
         let traits = (0..report.states.len())
             .map(|id| {
                 u32::try_from(id).map_or_else(
@@ -120,7 +140,7 @@ impl VanillaPhysics {
                 )
             })
             .collect();
-        let (shapes, outlines) = shapes_of(report)?;
+        let (shapes, outlines) = report.shapes()?;
         Ok(Self {
             shapes,
             outlines,

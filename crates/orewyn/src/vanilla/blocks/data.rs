@@ -12,15 +12,18 @@ use crate::vanilla::blocks::families;
 use crate::vanilla::blocks::families::fluid::Holds;
 use crate::vanilla::blocks::sounds::Sounds;
 use crate::vanilla::light::LightProps;
-use crate::vanilla::physics::{Shapes, state_shapes};
+use crate::vanilla::physics::Shapes;
+use crate::vanilla::reports::Row;
 use crate::vanilla::worldgen::features::{StateRegistry, Tags, flag, library_of};
 use orewyn_shared::world::behaviour::{Pushing, Traits};
 use serde_json::Value;
 
-mod fire;
-mod row;
-use fire::flammable;
-use row::{Report, Row};
+mod tables;
+#[cfg(feature = "instance")]
+pub(crate) use tables::LIGHT;
+#[cfg(feature = "instance")]
+pub(crate) use tables::read_report;
+pub(crate) use tables::{BEHAVIOUR, BlockTables, COLLISION};
 
 /// Why the data could not be read.
 #[derive(Debug, thiserror::Error)]
@@ -79,44 +82,35 @@ impl Data {
     ///
     /// Fails if a report is missing or has another shape.
     pub fn load(vanilla_dir: &Path, tags: &orewyn_datapack::Tags) -> Result<Self, LoadError> {
+        Self::from_tables(vanilla_dir, tags, BlockTables::read(vanilla_dir)?)
+    }
+
+    /// Like [`load`](Self::load), with the tables of the reports read before.
+    pub(crate) fn from_tables(
+        vanilla_dir: &Path,
+        tags: &orewyn_datapack::Tags,
+        tables: BlockTables,
+    ) -> Result<Self, LoadError> {
         let states = Arc::clone(&library_of(vanilla_dir, tags)?.shared.registry);
-        let path = vanilla_dir.join("reports/behaviour.json");
-        let bad = |reason: &str| LoadError::File {
-            path: path.clone(),
+        let BlockTables {
+            behaviour,
+            light,
+            collision,
+        } = tables;
+        let bad = |report: &str, reason: &str| LoadError::File {
+            path: vanilla_dir.join(report),
             reason: reason.to_owned(),
         };
-        let text = std::fs::read_to_string(&path).map_err(|e| bad(&e.to_string()))?;
-        let report: Report = serde_json::from_str(&text).map_err(|e| bad(&e.to_string()))?;
-        if report.states.first().is_none_or(|s| !s.mapped) {
-            return Err(bad("no map colours; run `cargo xtask extract-data` again"));
+        if behaviour.rows.len() != states.len() {
+            let reason = "the state count differs from `blocks.json`";
+            return Err(bad(BEHAVIOUR, reason));
         }
-        if report.states.len() != states.len() {
-            return Err(bad("the state count differs from `blocks.json`"));
-        }
-        let rows: Vec<Row> = report.states.iter().map(|s| s.row).collect();
-        let pushing = report.states.iter().map(|s| s.pushing).collect();
-        let place = report.states.iter().map(|s| s.place).collect();
-        let items = report
-            .items
-            .iter()
-            .map(|(item, blocks)| (item.clone(), names(blocks)))
-            .collect();
         let air = states
             .default_state("minecraft:air")
-            .ok_or_else(|| bad("no air"))?;
-        let light_path = vanilla_dir.join("reports/light.json");
-        let light = std::fs::read_to_string(&light_path)
-            .map_err(|e| e.to_string())
-            .and_then(|text| LightProps::from_report(&text))
-            .map_err(|reason| LoadError::File {
-                path: light_path,
-                reason,
-            })?;
-        let path = vanilla_dir.join("reports/collision.json");
-        let (shapes, outlines) = std::fs::read_to_string(&path)
-            .map_err(|e| e.to_string())
-            .and_then(|text| state_shapes(&text).map_err(|e| e.to_string()))
-            .map_err(|reason| LoadError::File { path, reason })?;
+            .ok_or_else(|| bad(BEHAVIOUR, "no air"))?;
+        let (shapes, outlines) = collision
+            .shapes()
+            .map_err(|e| bad(COLLISION, &e.to_string()))?;
         let blocks = Tags::of(tags, "block");
         Ok(Self {
             light,
@@ -128,15 +122,15 @@ impl Data {
             states,
             blocks,
             fluids: Tags::of(tags, "fluid"),
-            rows,
-            pushing,
-            flammable: flammable(&report.flammable),
+            rows: behaviour.rows,
+            pushing: behaviour.pushing,
+            flammable: behaviour.flammable,
             #[cfg(feature = "instance")]
             humid_biomes: humid_biomes(vanilla_dir),
             biome_climates: biome_climates(vanilla_dir),
             climates: Vec::new(),
-            items,
-            sounds: Sounds::new(place, &report.toggles, &report.used),
+            items: behaviour.items,
+            sounds: Sounds::new(behaviour.place, behaviour.toggles, behaviour.used),
             air,
         })
     }
@@ -202,12 +196,4 @@ pub(super) fn json_files(dir: &Path) -> impl Iterator<Item = (String, Value)> {
         let doc = serde_json::from_slice(&std::fs::read(file.path()).ok()?).ok()?;
         Some((format!("minecraft:{id}"), doc))
     })
-}
-
-fn names(v: &Value) -> Vec<String> {
-    v.as_array()
-        .into_iter()
-        .flatten()
-        .filter_map(|n| n.as_str().map(str::to_owned))
-        .collect()
 }

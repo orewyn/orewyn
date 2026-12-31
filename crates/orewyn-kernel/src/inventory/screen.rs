@@ -5,6 +5,7 @@ use crate::model::{ClientAction, OpenedContainer, PlayerCommand};
 use orewyn_shared::world::behaviour::Pos;
 
 use super::allowed::Allowed;
+use super::anvil::NameField;
 use super::click::Drag;
 use super::container::Kind;
 use super::layout::Open;
@@ -126,7 +127,7 @@ impl State {
         let inventory = self.inventory(player);
         let open = inventory.open.take();
         inventory.drag = Drag::default();
-        inventory.anvil_name.clear();
+        inventory.anvil = NameField::default();
         // Vanilla drops what still lies in a beacon; it does not go back into the inventory.
         let payment = open
             .as_ref()

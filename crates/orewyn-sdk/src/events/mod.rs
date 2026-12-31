@@ -78,8 +78,8 @@ use core::marker::PhantomData;
 
 pub use act::{
     ACT_FIELDS, BOOK_FIELDS, ENCHANT_FIELDS, EXPERIENCE_FIELDS, ExperienceCause, PlayerEditBook,
-    PlayerEditSign, PlayerEnchantItem, PlayerExperience, PlayerStepOnBlock, PlayerTakeLecternBook,
-    SIGN_FIELDS,
+    PlayerEditSign, PlayerEnchantItem, PlayerExperience, PlayerRenameItem, PlayerStepOnBlock,
+    PlayerTakeLecternBook, RENAME_FIELDS, SIGN_FIELDS,
 };
 pub use advancement::{AdvancementLoad, AdvancementReward};
 pub use block::{
