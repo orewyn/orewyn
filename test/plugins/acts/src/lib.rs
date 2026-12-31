@@ -189,10 +189,10 @@ impl ChangeActs {
         give(ctx, r);
     }
 
-    /// A check that traps on `crash` and never ends on `stall`.
+    /// A check that traps on `crash...` and never ends on `stall`.
     #[orewyn::on("orewyn:player/rename-item")]
     fn rename(&mut self, _: &mut Ctx, e: &PlayerRenameItem) -> Decisions<PlayerRenameItem> {
-        assert!(e.name != "crash", "crashed as asked");
+        assert!(!e.name.starts_with("crash"), "crashed as asked");
         while e.name == "stall" {
             core::hint::spin_loop();
         }

@@ -1101,14 +1101,15 @@ fn refuse_links(ev: &PlayerCreativeText) -> Decisions<PlayerCreativeText> {
 # let _ = refuse_links;
 ```
 
-`rename-item` is for filters of what players type. The anvil makes nothing until the answer. A client sends the name again for each key: one question at a time is open, and the last name counts. A new name of a filter has at most 50 characters. A `cancel` that times out or traps counts as a cancel. That covers only a plugin that declares `cancel`, so a filter that only replaces names declares it too:
+`rename-item` is for filters of what players type. The anvil makes nothing until the answer. A client sends the name again for each key: one question at a time is open, and the last name counts. A new name of a filter has at most 50 characters. A `cancel` that times out or traps counts as a cancel. That covers only a plugin that declares `cancel`, so a filter that only replaces names declares it too. A moderation plugin also sets [`closed = true`](#a-check-that-must-answer), so that the instance never pauses it:
 
 ```toml
 [plugin.events."orewyn:player/rename-item"]
+closed = true
 decide = { cancel = ["cancel"], name = ["set"] }
 ```
 
-A plugin that the instance has paused for its traps hears nothing, and the names pass.
+Without `closed`, a plugin that the instance has paused for its traps hears nothing, and the names pass.
 
 ### Clicks in messages
 
@@ -1518,6 +1519,10 @@ decide = { cancel = ["cancel"], pages = ["set"], title = ["set"] }
 [plugin.events."orewyn:player/creative-text"]
 closed = true
 sets = ["cancel"]
+
+[plugin.events."orewyn:player/rename-item"]
+closed = true
+decide = { cancel = ["cancel"], name = ["set"] }
 ```
 
 - The event is cancelled when the handler traps or misses the hard deadline, when no handler is for the event, and when the host drops one of its decisions, such as a text that is too long.
