@@ -39,6 +39,7 @@ impl State {
         let creative = self.may_build(player, dig.block)?;
         let traits = self.breakable(player, dig.block)?;
         if creative {
+            self.may_break_in_creative(player)?;
             // The client of a creative player only starts.
             return match dig.stage {
                 DigStage::Start => self.break_in_creative(player, dig.block),
@@ -70,6 +71,20 @@ impl State {
                 }
                 self.break_with_tool(player, dig.block, traits)
             }
+        }
+    }
+
+    /// Refuses a creative player who holds an item such as a sword, as vanilla does.
+    ///
+    /// `ponytail:` the `tool` of the item kind, as mining reads it. Upgrade path: the stack's
+    /// own component.
+    fn may_break_in_creative(&self, player: EntityId) -> Result<(), String> {
+        let held = self.inventories.players.get(&player).and_then(|i| i.held());
+        match held.and_then(|h| h.kind.tool.as_ref()) {
+            Some(tool) if !tool.breaks_in_creative => {
+                Err("this item breaks no block in creative mode".to_owned())
+            }
+            _ => Ok(()),
         }
     }
 

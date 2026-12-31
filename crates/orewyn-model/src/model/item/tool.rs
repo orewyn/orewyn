@@ -22,6 +22,8 @@ pub struct Tool {
     pub default_speed: f32,
     /// The damage that breaking one block costs.
     pub damage_per_block: u32,
+    /// Whether a creative player breaks blocks while they hold it.
+    pub breaks_in_creative: bool,
 }
 
 impl Tool {
