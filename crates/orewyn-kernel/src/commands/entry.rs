@@ -1,5 +1,7 @@
 //! One built-in command and the macro that writes the table of them.
 
+use std::collections::BTreeMap;
+
 use crate::model::command::{CommandSpec, parse_syntax};
 
 use super::Run;
@@ -18,6 +20,17 @@ impl Builtin {
     #[cfg(test)]
     pub(super) const fn syntax_count(&self) -> usize {
         self.syntaxes.len()
+    }
+
+    /// The named permission that a permission plugin allows or denies.
+    pub(super) fn permission(&self) -> String {
+        format!("orewyn:command.{}", self.name)
+    }
+
+    /// The operator level that it needs: what the config says, or else vanilla's.
+    pub(super) fn level_in(&self, levels: &BTreeMap<String, u8>) -> u8 {
+        let said = levels.get(&self.permission());
+        said.copied().unwrap_or(self.level)
     }
 
     pub(super) fn spec(&self) -> CommandSpec {

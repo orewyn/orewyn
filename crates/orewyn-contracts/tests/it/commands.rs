@@ -48,22 +48,35 @@ fn the_forms_of_a_command_are_ordered_by_how_specific_they_are() {
     let patterns: Vec<_> = m.commands["kit"]
         .syntaxes
         .iter()
-        .map(|s| (s.pattern.as_str(), s.permission.as_deref()))
+        .map(|s| (s.pattern.as_str(), s.permission.as_str(), s.open))
         .collect();
     assert_eq!(
         patterns,
         [
-            ("kit list", None),
-            ("kit give <who:players>", Some("x:command.kit.give")),
-            ("kit <name:word>", None),
+            ("kit list", "x:command.kit.list", true),
+            ("kit give <who:players>", "x:command.kit.give", false),
+            ("kit <name:word>", "x:command.kit", true),
         ]
     );
     assert_eq!(m.named_permissions["x:command.kit.give"], 3);
-    assert_eq!(
-        m.commands["warp"].syntaxes[0].permission.as_deref(),
-        Some("x:warp")
-    );
+    assert_eq!(m.named_permissions["x:command.kit"], 0);
+    assert_eq!(m.commands["warp"].syntaxes[0].permission, "x:warp");
     assert!(m.events["orewyn:player/command"].react);
+}
+
+#[test]
+fn forms_and_aliases_of_a_command_share_its_permission() {
+    let lines = [
+        line("base", ""),
+        line("base <name:word>", ",\"level\":2"),
+        line("b", ",\"alias_of\":\"base\""),
+    ]
+    .concat();
+    let m = read(&lines).unwrap();
+    let ways = m.commands.values().flat_map(|c| &c.syntaxes);
+    assert!(ways.clone().all(|s| s.permission == "x:command.base"));
+    assert_eq!(ways.filter(|s| s.open).count(), 2);
+    assert_eq!(m.named_permissions["x:command.base"], 2);
 }
 
 #[test]

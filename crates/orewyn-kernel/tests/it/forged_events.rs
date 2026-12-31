@@ -74,9 +74,10 @@ fn thief(seen: Seen, ran: Arc<AtomicBool>, echoed: Arc<AtomicBool>) -> PluginSlo
         pattern: "forge".to_owned(),
         syntax: Vec::new(),
         omitted: 0,
-        permission: None,
+        permission: "t:command.forge".to_owned(),
         needs_player: false,
         alias_of: None,
+        open: true,
     };
     let command = CommandDecl {
         syntaxes: vec![syntax],
