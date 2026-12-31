@@ -1,8 +1,8 @@
-//! `use-block` and `dispense`: the uses of an item, which answer with its cost.
+//! `use-block` and `dispense`: the uses of an item, and what the block does with it.
 
-use orewyn_shared::world::behaviour::Held;
+use orewyn_shared::world::behaviour::{DispenseAnswer, Held};
 
-use super::{BEHAVIOURS, Cost, Dispense, Use};
+use super::{Answer, BEHAVIOURS, Cost, Dispense, Use};
 use crate::kernel::{ClickAt, Lent, PluginFault};
 use crate::plugin::BlockHook;
 use crate::plugin::contracts::Handle;
@@ -33,7 +33,7 @@ impl Cell {
         })
     }
 
-    /// Calls `dispense`; what the dispenser pays, if the plugin used the item.
+    /// Calls `dispense`; what the block does with the item, unless the plugin lets it be.
     pub(crate) fn block_dispense(
         &mut self,
         level: &Lent,
@@ -41,12 +41,12 @@ impl Cell {
         at: u64,
         facing: u8,
         item: &str,
-    ) -> Result<Option<Held>, PluginFault> {
+    ) -> Result<Option<DispenseAnswer>, PluginFault> {
         self.claim_call(|copy| {
             let params = |world| -> Dispense<'_> { (world, seed, at, facing, item) };
             let export = BlockHook::Dispense.export();
-            copy.with_level::<_, Cost>(level, BEHAVIOURS, export, params)
-                .map(|(r,)| r.map(|cost| cost.map(Held::from)))
+            copy.with_level::<_, Answer>(level, BEHAVIOURS, export, params)
+                .map(|(r,)| r.map(|answer| answer.map(DispenseAnswer::from)))
         })
     }
 }

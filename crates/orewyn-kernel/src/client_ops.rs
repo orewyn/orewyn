@@ -101,6 +101,7 @@ impl State {
             ClientOp::VillagerTrade { villager, item } => {
                 return self.traded_elsewhere(entity, villager, item);
             }
+            ClientOp::Sheared(mob, item) => return self.sheared_elsewhere(entity, mob, item),
             ClientOp::Sound(source, sound) => match self.sound_entity(entity, &source) {
                 Some(uuid) => PlayerCommand::Sound(SoundFrom::Entity(uuid), sound),
                 // Nothing to follow: the player left, or there is no such NPC.

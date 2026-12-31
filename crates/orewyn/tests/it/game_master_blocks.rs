@@ -4,8 +4,6 @@
 use crate::common;
 use crate::common::clock;
 
-mod debug_stick;
-
 use common::building::{joined, passes, place, seen_until_ack, start, world};
 use common::lists::Lists;
 use common::movement::PATIENCE;

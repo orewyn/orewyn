@@ -192,8 +192,8 @@ pub trait BlockHandlers: CompostHandlers + StationHandlers + StrikeHandlers {
 
     /// A dispenser that faces the claimed block at `at` gives out `item`
     /// (`#[orewyn::dispensed]`). `facing` is the way it faces: down, up, north, south, west,
-    /// east. Return what its use of the item costs, or `None` to let the dispenser go on as for
-    /// any block.
+    /// east. Return what the block does with the item, or `None` to let the dispenser go on as
+    /// for any block.
     #[cfg(orewyn_blocks)]
     fn dispensed(
         &mut self,
@@ -202,7 +202,7 @@ pub trait BlockHandlers: CompostHandlers + StationHandlers + StrikeHandlers {
         _at: crate::BlockPos,
         _facing: u8,
         _item: &str,
-    ) -> Option<crate::blocks::ItemCost> {
+    ) -> Option<crate::blocks::Dispense> {
         None
     }
 

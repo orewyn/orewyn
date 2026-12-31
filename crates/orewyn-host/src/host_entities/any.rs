@@ -12,13 +12,15 @@ use crate::plugin::host::host_api::{bad, failed};
 use crate::plugin::host::host_players;
 
 /// The slots of `equip`, in the order of their numbers.
-const SLOTS: [EquipmentSlot; 6] = [
+const SLOTS: [EquipmentSlot; 8] = [
     EquipmentSlot::MainHand,
     EquipmentSlot::OffHand,
     EquipmentSlot::Feet,
     EquipmentSlot::Legs,
     EquipmentSlot::Chest,
     EquipmentSlot::Head,
+    EquipmentSlot::Body,
+    EquipmentSlot::Saddle,
 ];
 
 /// Answers the calls that take no floats; the UUID is the first argument.
@@ -149,7 +151,7 @@ fn tags(worlds: &Worlds, uuid: &str) -> Result<Value, ContractError> {
 }
 
 fn equip(worlds: &Worlds, items: &[u8]) -> Result<Act, ContractError> {
-    let slots = super::placed::entries(worlds, items, 6)?;
+    let slots = super::placed::entries(worlds, items, 8)?;
     let slots = slots
         .into_iter()
         .filter_map(|(slot, stack)| Some((*SLOTS.get(usize::from(slot))?, stack)));

@@ -2,16 +2,19 @@
 //! reads and revokes one, 3 changes and reads a statistic, and at first the counters of time, 4 shows a toast, 5 uses an eye
 //! of ender that flies far, 6 one that flies near, 8 gives a recipe, 0 takes every recipe, and
 //! any other asks for what does not exist. A use of an entity tells of a trade with it: of a
-//! bread with the main hand, and of two emeralds with the other.
+//! bread with the main hand, and of two emeralds with the other. A use of a saddled mob with
+//! shears takes the saddle off and tells of that instead.
 #![no_std]
 extern crate alloc;
 
 use alloc::format;
+use alloc::vec::Vec;
 
 use orewyn::events::{
     AdvancementDone, AdvancementLoad, AdvancementRevoke, HitTarget, PlayerHeldSlot,
     PlayerInteractEntity, Reaction, StatisticChange,
 };
+use orewyn::Uuid;
 use orewyn::prelude::*;
 
 /// Its message goes out.
@@ -38,6 +41,50 @@ const TRADE_JSON: &str = r#"{"criteria":{"paid":{"trigger":"minecraft:villager_t
     "conditions":{"villager":{"type":"minecraft:entity_properties","entity":"this",
         "predicate":{"minecraft:entity_type":"minecraft:villager"}},
     "item":{"items":"minecraft:emerald","count":{"min":2}}}}}}"#;
+
+/// Earned by shearing the saddle off a horse.
+const SHEAR: &str = "test:shear";
+const SHEAR_JSON: &str = r#"{"criteria":{"off":{"trigger":"minecraft:player_sheared_equipment",
+    "conditions":{"entity":{"type":"minecraft:entity_properties","entity":"this",
+        "predicate":{"minecraft:entity_type":"minecraft:horse"}},
+    "item":{"items":"minecraft:saddle"}}}}}"#;
+
+/// A saddle to take off a mob, and for whom.
+struct Shorn {
+    player: PlayerHandle,
+    mob: Uuid,
+    saddle: Item,
+}
+
+/// The saddle to take off the used mob, if the player holds shears.
+fn shearable(ctx: &Ctx, used: &PlayerInteractEntity) -> Result<Option<Shorn>, Error> {
+    let HitTarget::Entity(entity) = &used.target else {
+        return Ok(None);
+    };
+    let held = 36 + ctx.held_slot(used.player)?;
+    let shears = ctx.inventory(used.player)?;
+    let shears = shears
+        .iter()
+        .any(|(at, i)| *at == held && i.id() == "minecraft:shears");
+    if !shears {
+        return Ok(None);
+    }
+    let world = ctx.world_of(used.player)?;
+    let near = ctx.mobs_near(world, entity.position, 0.5)?;
+    let mob = near.iter().find(|m| m.uuid == entity.uuid);
+    let saddle = mob.and_then(|m| m.worn(EquipmentSlot::Saddle));
+    Ok(saddle.map(|saddle| Shorn {
+        player: used.player,
+        mob: entity.uuid,
+        saddle: saddle.clone(),
+    }))
+}
+
+/// A decision changes nothing, so this runs in the tick after it.
+fn shear(ctx: &mut Ctx, shorn: &Shorn) -> Result<(), Error> {
+    ctx.equip_any(shorn.mob, &[(EquipmentSlot::Saddle, None)])?;
+    ctx.raise_player_sheared_equipment(shorn.player, shorn.mob, &shorn.saddle)
+}
 
 fn trade(ctx: &mut Ctx, used: PlayerInteractEntity) -> Result<(), Error> {
     let HitTarget::Entity(entity) = used.target else {
@@ -99,13 +146,15 @@ fn act(ctx: &mut Ctx, player: PlayerHandle, slot: u8) -> Result<(), Error> {
 
 #[orewyn::plugin(id = "test:progress")]
 #[derive(Default)]
-struct Progress;
+struct Progress {
+    shorn: Vec<Shorn>,
+}
 
 #[orewyn::handlers(id = "test:progress")]
 impl Progress {
     #[orewyn::react("orewyn:advancement/load")]
     fn load(&mut self, ctx: &mut Ctx, _event: &Reaction<'_, AdvancementLoad>) {
-        for (name, json) in [(EYE, EYE_JSON), (TRADE, TRADE_JSON)] {
+        for (name, json) in [(EYE, EYE_JSON), (TRADE, TRADE_JSON), (SHEAR, SHEAR_JSON)] {
             if let Err(e) = ctx.add_advancement(name, json) {
                 ctx.warn(e.message());
             }
@@ -124,6 +173,34 @@ impl Progress {
     fn used(&mut self, ctx: &mut Ctx, event: &Reaction<'_, PlayerInteractEntity>) {
         if let Err(e) = trade(ctx, event.event.clone()) {
             ctx.warn(e.message());
+        }
+    }
+
+    #[orewyn::on("orewyn:player/interact-entity")]
+    fn sheared(
+        &mut self,
+        ctx: &mut Ctx,
+        event: &PlayerInteractEntity,
+    ) -> Decisions<PlayerInteractEntity> {
+        match shearable(ctx, event) {
+            Ok(Some(shorn)) => {
+                self.shorn.push(shorn);
+                Decisions::new().cancel()
+            }
+            Ok(None) => Decisions::new(),
+            Err(e) => {
+                ctx.warn(e.message());
+                Decisions::new()
+            }
+        }
+    }
+
+    #[orewyn::tick]
+    fn shear_off(&mut self, ctx: &mut Ctx) {
+        for shorn in core::mem::take(&mut self.shorn) {
+            if let Err(e) = shear(ctx, &shorn) {
+                ctx.warn(e.message());
+            }
         }
     }
 

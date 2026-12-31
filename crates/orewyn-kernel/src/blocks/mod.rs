@@ -24,7 +24,6 @@ mod grown;
 pub(crate) use command_block::COMMAND_BLOCKS;
 mod contacts;
 mod daylight;
-mod debug_stick;
 mod destroy;
 mod dig;
 pub(crate) mod effects;

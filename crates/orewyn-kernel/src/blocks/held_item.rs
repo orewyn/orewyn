@@ -35,7 +35,7 @@ impl State {
         };
         let kind = match edit {
             ItemEdit::WaterBottle => data.table.get("minecraft:potion"),
-            ItemEdit::Lodestone(_) | ItemEdit::DebugProperty { .. } => Some(&held.kind),
+            ItemEdit::Lodestone(_) => Some(&held.kind),
         };
         let Some(mut one) = kind.and_then(|kind| ItemStack::new(kind, 1)) else {
             return;

@@ -60,7 +60,7 @@ impl Entity {
         }
     }
 
-    /// The sound of a goat that does `what`, `milk` or `eat`, and who hears it as what.
+    /// The sound of a goat that does `what`, such as `eat`, and who hears it as what.
     pub(super) fn goat_sound(&self, what: &str) -> (String, SoundCategory) {
         let voice = if self.screams() { "screaming." } else { "" };
         let name = format!("entity.goat.{voice}{what}");

@@ -5,6 +5,7 @@
 //! It reaches the world through [`Store`], so a running instance and the simulation that the
 //! recorded cases run on move items with the same code.
 
+mod ask;
 mod cart_tick;
 pub(crate) mod composter;
 mod craft;
@@ -18,8 +19,8 @@ mod sim;
 
 use std::sync::Arc;
 
-use orewyn_shared::world::behaviour::{Dispensed, Effect, Held, Pos, Side, Used};
-use orewyn_shared::world::ticks::{Reaction, TickRandom};
+use orewyn_shared::world::behaviour::{DispenseAnswer, Dispensed, Effect, Held, Pos, Side};
+use orewyn_shared::world::ticks::Reaction;
 
 use super::Holding;
 use super::container::Kind;
@@ -30,25 +31,6 @@ use crate::model::item::{ContainerData, ItemData, ItemStack};
 pub(crate) use hopper::Hoppers;
 pub(crate) use jukebox::Playing;
 pub(crate) use sim::{contents, disable, fill, shelve, tick as tick_simulated};
-
-/// Keeps the random source of a dispensed item apart from those of ticks.
-const USE: u64 = 0xD15F;
-
-/// What the providers of `chunks` do with an item: the changes that they ask for, and what it
-/// costs.
-fn ask(chunks: &WorldChunks, used: &Dispensed<'_>) -> Option<(Reaction, Held)> {
-    let [x, y, z] = used.from.map(|v| i64::from(v).cast_unsigned());
-    let seed = chunks.seed().cast_unsigned();
-    let mut random = TickRandom::new(&[seed, USE, chunks.now().cast_unsigned(), x, y, z]);
-    let providers = chunks.providers.blocks.iter();
-    let answer = providers
-        .map(|p| p.dispense(chunks, used, &mut random))
-        .find(|used| !matches!(used, Used::NotMine))?;
-    match answer {
-        Used::Done { reaction, held } => Some((reaction, held)),
-        Used::NotMine | Used::Refused => None,
-    }
-}
 
 /// Where a container is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -194,7 +176,12 @@ pub(crate) trait Store {
 
     /// Asks the plugin that claims the block in front of a dispenser to use `item` on it.
     /// Returns what that costs, or `None` where no plugin used it.
-    fn claimed_dispense(&mut self, _front: Pos, _facing: Side, _item: &str) -> Option<Held> {
+    fn claimed_dispense(
+        &mut self,
+        _front: Pos,
+        _facing: Side,
+        _item: &str,
+    ) -> Option<DispenseAnswer> {
         None
     }
 
