@@ -192,6 +192,9 @@ pub trait ContainerFormat:
     /// The `instrument` component of an item with these components, if it has its own.
     fn instrument(&self, components: &[u8]) -> Option<InstrumentRef>;
 
+    /// The `cooldown_group` of the `use_cooldown` component that an item has of its own.
+    fn cooldown_group(&self, components: &[u8]) -> Option<String>;
+
     /// The `damage_resistant` component of an item with these components, if it sets or
     /// removes its own.
     fn resists(&self, components: &[u8]) -> Option<Resists>;

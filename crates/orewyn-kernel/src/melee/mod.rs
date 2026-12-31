@@ -3,9 +3,11 @@
 //! The rules themselves are the pure module [`crate::kernel::combat`].
 
 use crate::kernel::claims::BlockHolding;
+use crate::kernel::cooldowns::Cooldowns;
 use std::collections::BTreeMap;
 
 use crate::model::full_health;
+use crate::model::item::ItemStack;
 use crate::model::{EffectChange, EquipmentSlot, Hand};
 
 use crate::kernel::combat::{Exposure, Living, Traits, fall_damage};
@@ -53,8 +55,6 @@ pub(crate) struct Fighter {
     held: String,
     /// The tick since which a shield is up, and its hand.
     raised: Option<(u64, Hand)>,
-    /// Until when an axe keeps the shield down.
-    disabled: u64,
     /// The highest point since the player last stood or floated.
     peak: Option<f64>,
     /// What the clients know about the status effects.
@@ -70,8 +70,8 @@ pub(crate) struct Fighter {
     held_use: Option<held_use::HeldUse>,
     /// The item that a plugin holds in use on a block.
     pub(crate) block: BlockHolding,
-    /// The tick until which each item with a cooldown cannot be used.
-    cooldowns: BTreeMap<&'static str, u64>,
+    /// What the player cannot use for now.
+    pub(crate) cooldowns: Cooldowns,
 }
 
 impl Fighter {
@@ -93,7 +93,6 @@ impl Default for Fighter {
             reset: None,
             held: String::new(),
             raised: None,
-            disabled: 0,
             peak: None,
             speed_sq: 0.0,
             spear: spear::Held::default(),
@@ -101,7 +100,7 @@ impl Default for Fighter {
             hunger: Hunger::default(),
             held_use: None,
             block: BlockHolding::default(),
-            cooldowns: BTreeMap::new(),
+            cooldowns: Cooldowns::default(),
         }
     }
 }
@@ -178,8 +177,12 @@ impl State {
 
     /// The name of what a player holds or wears in a slot.
     pub(crate) fn item_in(&self, player: EntityId, slot: EquipmentSlot) -> Option<String> {
+        self.stack_in(player, slot).map(|s| s.kind.name.clone())
+    }
+
+    fn stack_in(&self, player: EntityId, slot: EquipmentSlot) -> Option<ItemStack> {
         let inventory = self.inventories.players.get(&player)?;
-        inventory.shown(slot).map(|s| s.kind.name.clone())
+        inventory.shown(slot).cloned()
     }
 
     /// A changed item in the main hand resets the cooldown and lowers its shield.
@@ -212,11 +215,12 @@ impl State {
 
     /// The player uses the item in a hand: a shield goes up.
     pub(crate) fn raise_shield(&mut self, player: EntityId, hand: Hand) {
-        let shield = self.item_in(player, hand.slot()).as_deref() == Some("minecraft:shield");
-        let tick = self.tick;
-        let fighter = self.fighter(player);
-        if shield && fighter.disabled <= tick {
-            fighter.raised = Some((tick, hand));
+        let Some(stack) = self.stack_in(player, hand.slot()) else {
+            return;
+        };
+        if stack.kind.name == "minecraft:shield" && !self.cooling(player, &stack) {
+            let tick = self.tick;
+            self.fighter(player).raised = Some((tick, hand));
         }
     }
 

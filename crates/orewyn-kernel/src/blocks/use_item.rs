@@ -37,6 +37,11 @@ impl State {
         if self.block_hold_hand(player).is_some() || self.eat_claimed(player, used.hand) {
             return Ok(());
         }
+        if self.cooling_in(player, used.hand, hotbar) {
+            // The client may have taken the item on its own.
+            self.show_window(player);
+            return Ok(());
+        }
         // ponytail: the providers see only the main hand, as for placing.
         let [yaw, pitch] = used.rotation;
         if self.throw(player, used.hand, hotbar, used.rotation)

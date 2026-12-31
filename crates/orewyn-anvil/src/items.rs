@@ -18,6 +18,7 @@ mod data;
 mod entity_data;
 mod format;
 use stack::int;
+mod cooldown;
 mod display;
 mod edits;
 mod gateway;

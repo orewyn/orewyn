@@ -10,7 +10,8 @@ use super::{Call, Id, Import, handle, rest};
 use crate::plugin::host::host_api::failed;
 use crate::plugin::host::host_players::vitals::{self, Vital};
 use crate::plugin::host::host_players::{
-    attribute, damage, post_effect, set_attribute, set_velocity, set_waypoint,
+    attribute, cooldown_group, damage, post_effect, set_attribute, set_cooldown, set_velocity,
+    set_waypoint,
 };
 
 #[derive(ComponentType, Lift, Lower)]
@@ -222,6 +223,21 @@ pub(super) fn body(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
         "set-progress" => vital(import, Vital::Progress),
         "damage" => import.answer(|call, (p, kind, amount): (Id, String, f32)| {
             change(call, p, damage(&kind, amount)?)
+        }),
+        "cooldown" => import.answer(|call, (p, group): (Id, String)| {
+            let group = cooldown_group(&group)?;
+            let (worlds, _) = call.by();
+            worlds
+                .with_client(handle(p), |row| {
+                    let mut left = row.vitals.cooldowns.iter();
+                    Ok(left
+                        .find(|(g, _)| *g == group)
+                        .map_or(0, |&(_, ticks)| ticks))
+                })
+                .map_err(failed)?
+        }),
+        "set-cooldown" => import.answer(|call, (p, group, ticks): (Id, String, u32)| {
+            change(call, p, set_cooldown(&group, ticks)?)
         }),
         "set-velocity" => import.answer(|call, (p, x, y, z): (Id, f64, f64, f64)| {
             change(call, p, set_velocity([x, y, z])?)

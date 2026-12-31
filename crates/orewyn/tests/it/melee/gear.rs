@@ -12,7 +12,7 @@ use orewyn::tools::testclient::{Fought, TestClient};
 use crate::common::building::{start, world};
 use crate::common::inventory::Player;
 use crate::common::mobs::removed;
-use crate::common::worlds::{join, others_until};
+use crate::common::worlds::{join, others_until, seen_until};
 use crate::melee::{Duel, duel, duel_on, health, hurt, rest};
 use crate::melee_enchanted::equip;
 
@@ -150,6 +150,25 @@ async fn a_blocked_hit_costs_the_shield_durability() {
     rest(&mut d, 12).await;
     // One, and the 7 that it stopped.
     assert_eq!(wear_of_bob(d, 45, 8).await, Some(8));
+}
+
+/// As vanilla: the client draws it, and the shield cannot be raised until it ends.
+#[tokio::test]
+async fn an_axe_puts_the_shield_on_cooldown() {
+    let mut d = duel("").await;
+    equip(&mut d, "Ann", HELD, "iron_axe", SHARPNESS, 0).await;
+    equip(&mut d, "Bob", OFF_HAND, "shield", SHARPNESS, 0).await;
+    d.bob.look(90.0, 0.0).await.unwrap();
+    d.bob
+        .use_item(InteractionHand::OffHand, (90.0, 0.0), 1)
+        .await
+        .unwrap();
+    handled(&mut d.bob).await;
+    rest(&mut d, 22).await;
+    d.ann.attack(d.bob_seen).await.unwrap();
+    let cooling = |c: &TestClient| c.cooldown("minecraft:shield");
+    seen_until(&mut d.bob, |c, _| cooling(c).is_some()).await;
+    assert_eq!(cooling(&d.bob), Some(100));
 }
 
 #[tokio::test]

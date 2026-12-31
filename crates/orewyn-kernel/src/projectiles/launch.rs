@@ -120,13 +120,7 @@ impl State {
             return false;
         };
         let mode = self.game_mode(player);
-        let tick = self.tick;
-        let resting = self
-            .projectiles
-            .ready
-            .get(&player)
-            .is_some_and(|&t| tick < t);
-        if mode == GameMode::Spectator || (kind.cooldown() > 0 && resting) {
+        if mode == GameMode::Spectator {
             // The client may have taken the item on its own.
             self.show_window(player);
             return true;
@@ -163,9 +157,8 @@ impl State {
             return true;
         }
         if kind.cooldown() > 0 {
-            self.projectiles
-                .ready
-                .insert(player, tick + kind.cooldown());
+            let group = self.cooldown_group(&stack);
+            self.set_cooldown(player, &group, kind.cooldown());
         }
         self.used(player, &stack.kind.name);
         if mode != GameMode::Creative {
