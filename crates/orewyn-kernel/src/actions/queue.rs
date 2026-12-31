@@ -23,6 +23,14 @@ impl Actions {
     }
 }
 
+/// When the window of `arrived` opened: `opens`, or the first receive before it. A kernel
+/// that is late takes some actions after `opens` that it got before, and counted from there
+/// they would all arrive at 0.
+fn window(opens: Instant, arrived: &[(u64, Acted)]) -> Instant {
+    let received = arrived.iter().filter_map(|(_, a)| a.received);
+    received.fold(opens, Instant::min)
+}
+
 /// The arrival of each action that came from a client, counted from `since`.
 fn stamp(actions: &mut [(u64, Acted)], since: Instant) {
     for (_, a) in actions {
@@ -36,19 +44,17 @@ fn stamp(actions: &mut [(u64, Acted)], since: Instant) {
 impl State {
     /// The actions that the edge queued, each with its arrival: microseconds after the
     /// window of the tick opened, which is when the kernel stopped taking actions for the
-    /// tick before. A replayed action has no receive time and keeps what was recorded
+    /// tick before, or the first receive of those still waiting, if that was earlier. A replayed action has no receive time and keeps what was recorded
     /// ([ADR-0486](../../../../docs/adr/ADR-0486-client-events-carry-their-arrival.md)).
     /// Each comes with the number of player events queued before it.
     pub(crate) fn arrivals(&mut self) -> Vec<(u64, Acted)> {
-        let since = self
-            .actions
-            .opens
-            .take()
-            .unwrap_or_else(|| SystemClock.now());
-        self.actions.drained = Some(since);
+        let opens = self.actions.opens.take();
+        let opens = opens.unwrap_or_else(|| SystemClock.now());
         // What an intake left for this tick, then what arrived since.
         let mut actions = std::mem::take(&mut self.intake.later);
         let mut arrived = self.events.drain_some_actions(usize::MAX);
+        let since = window(opens, &arrived);
+        self.actions.drained = Some(since);
         stamp(&mut arrived, since);
         actions.append(&mut arrived);
         actions
@@ -95,5 +101,27 @@ impl State {
         self.actions.seq += 1;
         self.actions.push(player, action);
         true
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use super::*;
+
+    #[test]
+    fn actions_that_waited_for_a_late_kernel_keep_their_distance() {
+        let first = SystemClock.now();
+        let swing = |after| Acted {
+            uuid: uuid::Uuid::nil(),
+            action: ClientAction::Swing,
+            arrival: 0,
+            received: Some(first + Duration::from_millis(after)),
+        };
+        let mut late = [(0, swing(0)), (0, swing(5))];
+        let since = window(first + Duration::from_millis(40), &late);
+        stamp(&mut late, since);
+        assert_eq!([late[0].1.arrival, late[1].1.arrival], [0, 5_000]);
     }
 }
