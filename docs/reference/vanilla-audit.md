@@ -48,7 +48,7 @@ The registry `minecraft:game_rule`. Rows: 12 done in Fallow, 1 not built by anyb
 | `spawn_phantoms` | Fallow | done | `crates/orewyn/tests/it/spawning/phantoms.rs` |
 | `spawn_wandering_traders` | Fallow | open: [fallow#246](https://github.com/orewyn/fallow/issues/246) |  |
 | `spawn_wardens` | Fallow | open: [fallow#261](https://github.com/orewyn/fallow/issues/261) |  |
-| `spawner_blocks_work` | Fallow | done | `crates/orewyn/tests/it/spawning/spawners.rs` |
+| `spawner_blocks_work` | Fallow | done | `crates/orewyn/tests/it/spawning/plugin_spawner.rs` |
 | `spread_vines` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/vine.rs` |
 | `tnt_explodes`, `tnt_explosion_drop_decay` | Orewyn | done | `crates/orewyn/tests/it/explosions.rs` |
 | `water_source_conversion`, `lava_source_conversion` | Orewyn | done | `crates/orewyn/tests/it/vanilla/blocks/game_rules.rs` |
@@ -393,7 +393,7 @@ The block classes of `reports/block_classes.json`. Rows: 52 done in Fallow, 33 o
 | `SlabBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/slabs.json` |
 | `SnowLayerBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/decay.rs` and `crates/orewyn/tests/it/weather.rs` |
 | `SoulFireBlock` | Orewyn | done | `crates/orewyn/tests/it/vanilla/blocks/fire.rs` |
-| `SpawnerBlock` | Fallow | done | `crates/orewyn/tests/it/spawning/spawners.rs` |
+| `SpawnerBlock` | Fallow | done | `crates/orewyn/tests/it/spawning/plugin_spawner.rs` |
 | `SpongeBlock`, `WetSpongeBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/sponges.json` |
 | `StairBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/stairs.json` |
 | `StemBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/stem.rs` |

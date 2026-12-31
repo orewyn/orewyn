@@ -115,7 +115,7 @@ ShelfMushroomBlock | Orewyn | done | `crates/orewyn/src/vanilla/blocks/families/
 SlabBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/slabs.json`
 SnowLayerBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/decay.rs` and `crates/orewyn/tests/it/weather.rs`
 SoulFireBlock | Orewyn | done | `crates/orewyn/tests/it/vanilla/blocks/fire.rs`
-SpawnerBlock | Fallow | done | `crates/orewyn/tests/it/spawning/spawners.rs`
+SpawnerBlock | Fallow | done | `crates/orewyn/tests/it/spawning/plugin_spawner.rs`
 SpongeBlock WetSpongeBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/sponges.json`
 StairBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/stairs.json`
 StemBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/stem.rs`
