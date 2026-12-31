@@ -1,6 +1,6 @@
 //! The providers that the server links in.
 
-use crate::instance::vanilla::{extracted, json};
+use crate::instance::vanilla::json;
 use crate::model::world_storage::WorldStorage;
 use std::path::Path;
 use std::sync::Arc;
@@ -53,13 +53,7 @@ pub(crate) fn add(
     // Temporary worlds with a generator light what it makes.
     let wants = wants || !config.templates.templates.is_empty() || config.worlds.max_saved > 0;
     if wants && !p.lightings.contains_key(LIGHT) {
-        let path = config
-            .data_dir
-            .join(crate::version::VERSION_NAME)
-            .join("reports/light.json");
-        let text = extracted(&path)?;
-        let props = crate::vanilla::light::LightProps::from_report(&text)
-            .map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))?;
+        let props = crate::instance::prepared::light(&config.data_dir)?;
         p.lightings.insert(
             LIGHT.to_owned(),
             Arc::new(crate::vanilla::light::VanillaLighting::new(Arc::new(props))),
@@ -206,13 +200,9 @@ pub(super) fn vanilla_physics(
     blocks: &BlockRegistry,
     tags: &orewyn_datapack::Tags,
 ) -> anyhow::Result<Arc<dyn Physics>> {
-    let path = config
-        .data_dir
-        .join(crate::version::VERSION_NAME)
-        .join("reports/collision.json");
-    let text = extracted(&path)?;
-    let physics = crate::vanilla::physics::VanillaPhysics::from_report(&text, blocks)
-        .map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))?;
+    let report = crate::instance::prepared::collision(&config.data_dir)?;
+    let physics = crate::vanilla::physics::VanillaPhysics::from_table(report, blocks)
+        .context("reports/collision.json")?;
     let climbable = tags.members("block", "climbable").unwrap_or_default();
     Ok(Arc::new(physics.with_climbable(blocks, climbable)))
 }

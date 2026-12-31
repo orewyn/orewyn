@@ -104,8 +104,8 @@ pub(crate) struct Inventory {
     pub picked: Option<(ItemStack, usize)>,
     /// The bundle that is being emptied by using it.
     pub emptying: Option<bundle::Emptying>,
-    /// What the player typed in the name field of an anvil.
-    pub anvil_name: String,
+    /// The name field of the anvil that is open.
+    pub anvil: anvil::NameField,
     pub open: Option<Open>,
     pub drag: click::Drag,
     pub menu: Option<plugin_menu::PluginMenu>,
@@ -137,7 +137,7 @@ impl Default for Inventory {
             selected: 0,
             picked: None,
             emptying: None,
-            anvil_name: String::new(),
+            anvil: anvil::NameField::default(),
             open: None,
             drag: click::Drag::default(),
             menu: None,

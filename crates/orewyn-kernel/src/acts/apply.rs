@@ -84,6 +84,13 @@ impl State {
                     return Err("the sign cannot be edited any more");
                 }
             }
+            (PlayerAct::RenameItem { name, .. }, Intent::Rename(window)) => {
+                let new = match decided(res, "name") {
+                    Some(Datum::Str(new)) => new.clone(),
+                    _ => name.clone(),
+                };
+                return self.settle_name(player, (window, &name), Some(new));
+            }
             (PlayerAct::EditBook { slot, pages, title }, Intent::Book(book)) => {
                 if self.writable_book(player, slot).as_ref() != Some(&book) {
                     self.show_window(player);
@@ -152,11 +159,17 @@ impl State {
 
     fn undo(&mut self, waiting: &Waiting) {
         let player = waiting.player;
-        match waiting.act {
-            PlayerAct::StepOn { block, .. } => self.acts.answer(player, block, false),
+        match &waiting.act {
+            PlayerAct::StepOn { block, .. } => self.acts.answer(player, *block, false),
             PlayerAct::EditSign { block, .. } => {
                 if let Some(world) = self.members.get(&player).cloned() {
-                    self.resend_sign(&world, block);
+                    self.resend_sign(&world, *block);
+                }
+            }
+            PlayerAct::RenameItem { name, .. } => {
+                if let Intent::Rename(window) = waiting.intent {
+                    // A refusal keeps the name that the anvil had.
+                    let _ = self.settle_name(player, (window, name), None);
                 }
             }
             // The client changed the book or the slot on its own.

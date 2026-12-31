@@ -15,6 +15,7 @@ Purpose: the behaviours of the vanilla game that stay in the core ([what the cor
 | `loot` | The loot table engine |
 | `rules` | World rules: game rules, weather, sleeping, the world border |
 | `progress` | Advancements and statistics |
+| `reports` | The tables of `reports/behaviour.json` that the block rules and the items read, as plain data |
 
 Must not depend on: `orewyn`, or any crate of the workspace but `orewyn-shared` and `orewyn-model`. A module uses no other module, except that `loot` and `rules` use `worldgen`.
 

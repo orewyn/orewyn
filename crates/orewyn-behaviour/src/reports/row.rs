@@ -1,29 +1,12 @@
-//! The behaviour report, as far as the rules read it.
+//! One row of `states`.
 
-use std::collections::BTreeMap;
-
-use orewyn_shared::world::behaviour::{PushReaction, Pushing, Sound};
+use orewyn_shared::world::behaviour::{PushReaction, Pushing, Sound, Vary};
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::vanilla::blocks::sounds;
-
-/// The keys that the rules read. The others are skipped and every state is turned into a
-/// [`StateRow`] as it is read, so no tree of the file is built
-/// ([ADR-0186](../../../../../../docs/adr/ADR-0186-tables-are-shared-and-chunks-are-packed.md)).
-#[derive(Deserialize)]
-pub(super) struct Report {
-    pub(super) states: Vec<StateRow>,
-    pub(super) flammable: BTreeMap<String, Value>,
-    pub(super) items: BTreeMap<String, Value>,
-    pub(super) toggles: BTreeMap<String, Value>,
-    #[serde(rename = "use")]
-    pub(super) used: BTreeMap<String, Value>,
-}
-
 /// Hardness, tool need, whether lava lights it, the blast resistance and the two map
 /// colours of one state.
-pub(super) type Row = (f32, bool, bool, Option<f32>, [u8; 2]);
+pub type Row = (f32, bool, bool, Option<f32>, [u8; 2]);
 /// Where a row of the report has the blast resistance.
 const BLAST: usize = 8;
 /// Where a row has the map colour, then the one that a column of fluid under it takes.
@@ -50,7 +33,7 @@ impl From<Value> for StateRow {
                 fixed: row.0 < 0.0,
                 block_entity: v[7] == 1,
             },
-            place: sounds::place(&v),
+            place: place(&v),
             mapped: v.as_array().map_or(0, Vec::len) > MAP + 1,
             row,
         }
@@ -77,4 +60,19 @@ fn row(v: &Value) -> Row {
     };
     let colors = [color(MAP), color(MAP + 1)];
     (hardness, v[1] == 1, v[2] == 1, blast, colors)
+}
+
+/// A state's row: `[hardness, tool, lava, sound, volume, pitch]`.
+fn place(row: &Value) -> Option<Sound> {
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "vanilla's volumes and pitches are floats"
+    )]
+    let number = |v: &Value| v.as_f64().unwrap_or(1.0) as f32;
+    Some(Sound {
+        id: row[3].as_u64().and_then(|v| u32::try_from(v).ok())?,
+        volume: f32::midpoint(number(&row[4]), 1.0),
+        pitch: number(&row[5]) * 0.8,
+        vary: Vary::No,
+    })
 }

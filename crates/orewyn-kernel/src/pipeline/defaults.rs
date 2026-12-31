@@ -99,6 +99,7 @@ fn of_act(act: &PlayerAct, d: &mut Defaults) {
     };
     match act {
         PlayerAct::EditSign { lines, .. } => one("lines", Datum::Strings(lines.clone())),
+        PlayerAct::RenameItem { name, .. } => one("name", Datum::Str(name.clone())),
         PlayerAct::EditBook { pages, title, .. } => {
             one("pages", Datum::Strings(pages.clone()));
             if let Some(title) = title {

@@ -17,7 +17,8 @@ pub(super) fn vanilla(
     tags: &orewyn_datapack::Tags,
 ) -> anyhow::Result<VanillaBlocks> {
     let dir = config.data_dir.join(crate::version::VERSION_NAME);
-    let vanilla = VanillaBlocks::load_with(&dir, tags)?.with_biomes(biomes);
+    let tables = crate::instance::prepared::block_tables(&config.data_dir)?;
+    let vanilla = VanillaBlocks::from_tables(&dir, tags, tables)?.with_biomes(biomes);
     let parts = Parts::of(&config.plugins.toggles)?;
     let vanilla = vanilla.without(LeftOut {
         growth: !parts.on(Part::Growth),

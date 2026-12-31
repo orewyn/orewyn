@@ -606,6 +606,15 @@ Raised with a world: yes.
 
 No field: handlers react to it.
 
+## `orewyn:player/rename-item`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | closed: counts as a Cancel |
+| `name` | string | value | override, set | open: the field keeps its default |
+
 ## `orewyn:player/resource-pack`
 
 Raised with a world: yes.

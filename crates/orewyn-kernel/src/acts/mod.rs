@@ -8,6 +8,7 @@ mod apply;
 mod book;
 mod creative;
 mod experience;
+mod name;
 mod raise;
 mod sign;
 mod split;
@@ -33,6 +34,8 @@ pub(crate) enum Intent {
     /// Turn the farmland to dirt.
     Trample,
     Sign,
+    /// The number of the anvil's screen.
+    Rename(i32),
     /// The book as it was.
     Book(ItemStack),
     /// The lectern screen that was open.

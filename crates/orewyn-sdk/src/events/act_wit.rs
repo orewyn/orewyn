@@ -3,7 +3,7 @@
 use super::Raised;
 use super::act::{
     PlayerCreativeText, PlayerEditBook, PlayerEditSign, PlayerEnchantItem, PlayerExperience,
-    PlayerStepOnBlock, PlayerTakeLecternBook,
+    PlayerRenameItem, PlayerStepOnBlock, PlayerTakeLecternBook,
 };
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
@@ -27,6 +27,11 @@ pub(super) fn act(act: pe::PlayerAct) -> Raised {
                 lines: core::array::from_fn(|_| lines.next().unwrap_or_default()),
             })
         }
+        pe::PlayerAct::RenameItem(a) => Raised::PlayerRenameItem(PlayerRenameItem {
+            player: player(a.player),
+            block: at(a.block).into(),
+            name: a.name,
+        }),
         pe::PlayerAct::EditBook(a) => Raised::PlayerEditBook(PlayerEditBook {
             player: player(a.player),
             slot: a.slot,

@@ -869,6 +869,24 @@ merge   = "veto"
 kinds   = ["allow", "cancel"]
 timeout = "closed"
 
+# A player typed a name at an anvil, which makes nothing with it until the answer. A cancel
+# keeps the name that it had; `name` starts as what was typed. A check that times out or traps
+# counts as a cancel.
+[event."orewyn:player/rename-item"]
+world = true
+
+[event."orewyn:player/rename-item".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "closed"
+
+[event."orewyn:player/rename-item".field.name]
+type    = "string"
+merge   = "value"
+kinds   = ["override", "set"]
+timeout = "open"
+
 # A player takes the book from a lectern. A cancel leaves it there.
 [event."orewyn:player/take-lectern-book"]
 world = true

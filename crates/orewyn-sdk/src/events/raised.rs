@@ -7,17 +7,15 @@ use super::{
     BlockForm, BlockGrow, BlockIgnite, BlockPiston, BlockSpread, ItemFlow, PlayerAttack,
     PlayerBreakBlock, PlayerChat, PlayerCommand, PlayerCommandSuggest, PlayerConsumeItem,
     PlayerContainerClick, PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag,
-    PlayerContainerOpen, PlayerCreativeText, PlayerCustomClick, PlayerDamage, PlayerDamageItem,
-    PlayerDeath, PlayerDialogAnswer, PlayerDig, PlayerDismount, PlayerDropItem, PlayerEditBook,
-    PlayerEditSign, PlayerEffectChange, PlayerEnchantItem, PlayerExperience, PlayerGameMode,
-    PlayerHeldSlot, PlayerIgnite, PlayerInteractEntity, PlayerJoin, PlayerJump, PlayerLogin,
-    PlayerMenuClick, PlayerMenuClosed, PlayerMenuText, PlayerMenuTrade, PlayerMount, PlayerMove,
-    PlayerPayload, PlayerPickupItem, PlayerPlaceBlock, PlayerPong, PlayerPortal, PlayerPush,
-    PlayerResourcePack, PlayerRespawn, PlayerRespawnPoint, PlayerSettings, PlayerSleep,
-    PlayerStepOnBlock, PlayerSwapHands, PlayerSwing, PlayerSwitch, PlayerTakeLecternBook,
-    PlayerTeleport, PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint,
-    PlayerUseBucket, PlayerUseItem, PlayerUseOnBlock, PlayerVehicleMove, PlayerWake,
-    StatisticChange, StatusPing,
+    PlayerContainerOpen, PlayerCustomClick, PlayerDamage, PlayerDamageItem, PlayerDeath,
+    PlayerDialogAnswer, PlayerDig, PlayerDismount, PlayerDropItem, PlayerEffectChange,
+    PlayerGameMode, PlayerHeldSlot, PlayerIgnite, PlayerInteractEntity, PlayerJoin, PlayerJump,
+    PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMenuText, PlayerMenuTrade, PlayerMount,
+    PlayerMove, PlayerPayload, PlayerPickupItem, PlayerPlaceBlock, PlayerPong, PlayerPortal,
+    PlayerPush, PlayerResourcePack, PlayerRespawn, PlayerRespawnPoint, PlayerSettings, PlayerSleep,
+    PlayerSwapHands, PlayerSwing, PlayerSwitch, PlayerTeleport, PlayerToggleFlight,
+    PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint, PlayerUseBucket, PlayerUseItem,
+    PlayerUseOnBlock, PlayerVehicleMove, PlayerWake, StatisticChange, StatusPing,
 };
 
 /// An event of one of the types that the SDK knows.
@@ -43,19 +41,21 @@ pub enum Raised {
     /// `orewyn:player/exertion`.
     PlayerExertion(super::exertion::PlayerExertion),
     /// `orewyn:player/step-on-block`.
-    PlayerStepOnBlock(PlayerStepOnBlock),
+    PlayerStepOnBlock(super::act::PlayerStepOnBlock),
     /// `orewyn:player/edit-sign`.
-    PlayerEditSign(PlayerEditSign),
+    PlayerEditSign(super::act::PlayerEditSign),
     /// `orewyn:player/edit-book`.
-    PlayerEditBook(PlayerEditBook),
+    PlayerEditBook(super::act::PlayerEditBook),
+    /// `orewyn:player/rename-item`.
+    PlayerRenameItem(super::act::PlayerRenameItem),
     /// `orewyn:player/take-lectern-book`.
-    PlayerTakeLecternBook(PlayerTakeLecternBook),
+    PlayerTakeLecternBook(super::act::PlayerTakeLecternBook),
     /// `orewyn:player/enchant-item`.
-    PlayerEnchantItem(PlayerEnchantItem),
+    PlayerEnchantItem(super::act::PlayerEnchantItem),
     /// `orewyn:player/experience`.
-    PlayerExperience(PlayerExperience),
+    PlayerExperience(super::act::PlayerExperience),
     /// `orewyn:player/creative-text`.
-    PlayerCreativeText(PlayerCreativeText),
+    PlayerCreativeText(super::act::PlayerCreativeText),
     /// A swing at nothing.
     PlayerSwing(PlayerSwing),
     /// `orewyn:player/attack`.

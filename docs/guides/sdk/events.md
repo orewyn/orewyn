@@ -1077,6 +1077,7 @@ A decide handler tells the player nothing: keep what you saw in `self` and use i
 | `orewyn:player/step-on-block` | `PlayerStepOnBlock` | `player`, `block`, `block_id` | `cancel` | The plate or tripwire is not pressed until the player steps off; farmland is not trampled |
 | `orewyn:player/edit-sign` | `PlayerEditSign` | `player`, `block`, `front`, `lines` | `cancel`, `set_lines` | The sign keeps its text |
 | `orewyn:player/edit-book` | `PlayerEditBook` | `player`, `slot`, `pages`, `title` (set when signing) | `cancel`, `set_pages`, `set_title` | The book is unchanged |
+| `orewyn:player/rename-item` | `PlayerRenameItem` | `player`, `block`, `name` | `cancel`, `set_name` | The anvil keeps the name that it had |
 | `orewyn:player/take-lectern-book` | `PlayerTakeLecternBook` | `player`, `block`, `item` | `cancel` | The book stays on the lectern |
 | `orewyn:player/enchant-item` | `PlayerEnchantItem` | `player`, `block`, `item`, `button`, `level`, `cost` | `cancel`, `set_cost`, `modify_cost` | Nothing is enchanted or paid |
 | `orewyn:player/experience` | `PlayerExperience` | `player`, `amount`, `levels`, `cause` (`ExperienceCause`) | `cancel`, `set_amount`, `modify_amount` | The experience does not change |
@@ -1099,6 +1100,15 @@ fn refuse_links(ev: &PlayerCreativeText) -> Decisions<PlayerCreativeText> {
 }
 # let _ = refuse_links;
 ```
+
+`rename-item` is for filters of what players type. The anvil makes nothing until the answer. A client sends the name again for each key: one question at a time is open, and the last name counts. A new name of a filter has at most 50 characters. A `cancel` that times out or traps counts as a cancel. That covers only a plugin that declares `cancel`, so a filter that only replaces names declares it too:
+
+```toml
+[plugin.events."orewyn:player/rename-item"]
+decide = { cancel = ["cancel"], name = ["set"] }
+```
+
+A plugin that the instance has paused for its traps hears nothing, and the names pass.
 
 ### Clicks in messages
 
