@@ -1,7 +1,7 @@
 //! What each behaviour does: with entities through the [`Store`], or with blocks through the
 //! block providers.
 
-use orewyn_shared::world::behaviour::{BlockView, Dispensed, Held, Pos, Side};
+use orewyn_shared::world::behaviour::{Dispensed, Held, Pos, Side};
 use orewyn_shared::world::ticks::TickRandom;
 use orewyn_shared::world::{BoatKind, CartKind, PlacedBody, SavedPlaced};
 use uuid::Uuid;
@@ -56,21 +56,6 @@ pub(super) fn act<S: Store>(
         _ => return ask(store, pos, facing, stack),
     };
     done.then_some(Held::UseOne)
-}
-
-/// Whether the behaviour fails at `front` without going on to throw the item out: a full
-/// respawn anchor.
-pub(super) fn stops<S: Store>(store: &mut S, front: Pos, behaviour: Behaviour) -> bool {
-    behaviour == Behaviour::Glowstone
-        && store.chunks().is_some_and(|chunks| {
-            let state = chunks.state(front);
-            let registry = chunks.registry();
-            state.zip(registry).is_some_and(|(id, r)| {
-                r.block_name(id) == Some("minecraft:respawn_anchor")
-                    && r.state(id)
-                        .is_some_and(|s| s.pairs().any(|p| p == ("charges", "4")))
-            })
-        })
 }
 
 fn ask<S: Store>(store: &mut S, pos: Pos, facing: Side, stack: &ItemStack) -> Option<Held> {

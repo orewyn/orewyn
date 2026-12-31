@@ -45,7 +45,7 @@ behaviour is not built:
 | Flint and steel | Lights | Stays, with the click of an empty one |
 | Bone meal | Given to a block that a plugin claims it for | Kept, where no plugin claims it |
 | Honeycomb | Waxes the copper in front, both halves of a chest or door | Thrown out |
-| Glowstone | Nothing of its own: a plugin charges a respawn anchor, as `fallow:daylight` does | Thrown out; stays at a full anchor |
+| Glowstone | Nothing of its own: a plugin charges a respawn anchor, as `fallow:daylight` does | Thrown out |
 | Shulker box | Is placed in front with its contents: up from a floor, else the way the dispenser faces | Stays |
 | Armour stand | Stands in front, turned as the dispenser faces, with the name and `entity_data` of the item, and falls | Stays |
 | Armour, elytra, mob heads, shield | Is put on the player in front whose slot for it is free, else on such an armour stand; others see it and hear it. A shield needs a stand with arms | Thrown out |
@@ -67,7 +67,7 @@ The table of items is `kernel::inventory::transfer::dispense::behaviour`, and a 
 the item report of the vanilla data. A stand keeps a slot shut that its `DisabledSlots` names. The
 recorded cases have no entities, so tests on a running instance cover what a dispenser puts on.
 Blocks are changed by the block providers
-(`BlockProvider::dispense`). A plugin that claims `dispense` of the block in front comes first, for every item ([ADR-2748](../adr/ADR-2748-plugins-say-what-a-dispenser-does-to-a-block.md)); entities through the store that items move by, so the simulation of
+(`BlockProvider::dispense`). A plugin that claims `dispense` of the block in front comes first, for every item ([ADR-2748](../adr/ADR-2748-plugins-say-what-a-dispenser-does-to-a-block.md)) and may refuse the dispense ([ADR-3489](../adr/ADR-3489-plugins-refuse-a-dispense.md)); entities through the store that items move by, so the simulation of
 the recorded cases has none. A projectile has no owner, and a cart takes no name or data from its
 item ([#2105](https://github.com/orewyn/orewyn/issues/2105)). Of the `entity_data` of a spawn egg, a mob runs the type, name, looks and `NoAI` only; the rest is
 kept and saved with it. A blue egg hatches cold chicks and a brown one warm ones, shot or thrown.

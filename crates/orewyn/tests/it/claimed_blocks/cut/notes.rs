@@ -10,7 +10,7 @@ use orewyn::kernel::{
 use orewyn::plugin::BlockHook;
 use orewyn::plugin::contracts::Handle;
 use orewyn::plugin::host::{NativeContext, NativePlugin};
-use orewyn_shared::world::behaviour::Held;
+use orewyn_shared::world::behaviour::{DispenseAnswer, Held};
 
 /// The seed and the starts of each call.
 pub type Calls = Arc<Mutex<Vec<(u64, Vec<u64>)>>>;
@@ -109,7 +109,7 @@ impl ClaimedBlocks for Notes {
         _: u64,
         _: u8,
         _: &str,
-    ) -> Result<Option<Held>, PluginFault> {
+    ) -> Result<Option<DispenseAnswer>, PluginFault> {
         Ok(None)
     }
 

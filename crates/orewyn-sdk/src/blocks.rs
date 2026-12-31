@@ -105,6 +105,16 @@ pub struct BlockUse {
     pub hand: crate::events::Hand,
 }
 
+/// What a claimed block does to the item of a dispenser (`#[orewyn::dispensed]`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum Dispense {
+    /// The plugin used the item, at this cost.
+    Used(ItemCost),
+    /// The dispense fails: the dispenser keeps the item and does not throw it out.
+    Refused,
+}
+
 /// What a use of an item on a claimed block costs it (`#[orewyn::use_block]`,
 /// `#[orewyn::dispensed]`).
 #[derive(Debug, Clone, PartialEq, Eq)]
