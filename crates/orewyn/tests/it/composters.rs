@@ -1,13 +1,11 @@
-//! Composters and cakes for a survival player and for hoppers: the items that go in, the bone
-//! meal that comes out, and the slices that feed.
+//! Composters for a survival player and for hoppers: the items that go in and the bone meal
+//! that comes out.
 
-use crate::common::clock;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
 use crate::common::building::{hold_in_survival, item, joined, start, state_of, world};
 use crate::common::inventory::{Player, some};
-use crate::common::movement::PATIENCE;
 use crate::common::setups::caught_up;
 
 /// Within reach, and close enough for Ann to pick up what drops from it.
@@ -83,45 +81,5 @@ async fn hoppers_fill_a_composter_and_take_its_bone_meal() {
     ann.until(|ann| block(ann, [2, 64, 0]) == last).await;
     assert_eq!(block(&ann, [2, 64, 0]), last, "{:?}", ann.own);
     assert_eq!(ann.screen().at(0), some("bone_meal", 1));
-    instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn a_hungry_player_eats_a_cake_and_takes_the_candle_off_a_candle_cake() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
-    let mut ann = Player::new(joined(&instance, "Ann").await);
-    instance.command("gamemode survival Ann");
-    instance.command("setblock 1 63 0 cake");
-    ann.until(|ann| block(ann, AT) == state_of("cake")).await;
-    // A full player takes no slice.
-    ann.use_on(AT).await;
-    ann.stays(400, |ann| block(ann, AT) == state_of("cake"))
-        .await;
-    instance.command("effect give Ann hunger 2 255");
-    // Ann clicks until hungry enough for a slice: the effect takes as long as the ticks do.
-    let bitten = state_of("cake[bites=1]");
-    let deadline = clock::now() + PATIENCE;
-    while block(&ann, AT) != bitten && clock::now() < deadline {
-        ann.use_on(AT).await;
-    }
-    assert_eq!(block(&ann, AT), bitten);
-
-    instance.command("setblock 1 63 0 candle_cake");
-    ann.until(|ann| block(ann, AT) == state_of("candle_cake"))
-        .await;
-    ann.use_on(AT).await;
-    ann.until(|ann| block(ann, AT) == bitten).await;
-    assert_eq!(block(&ann, AT), bitten);
-    // The candle hops out of the cake to any side and lands up to 1.7 blocks from its middle,
-    // which is further than a player reaches: from the four corners Ann reaches all of it.
-    let corners = ["2.4 63 1.4", "0.6 63 1.4", "0.6 63 -0.4", "2.4 63 -0.4"];
-    let mut corners = corners.iter().cycle();
-    let deadline = clock::now() + PATIENCE;
-    while carries(&ann, "candle") == 0 && clock::now() < deadline {
-        let corner = corners.next().unwrap();
-        instance.command(&format!("tp Ann {corner}"));
-        ann.wait(750).await;
-    }
-    assert_eq!(carries(&ann, "candle"), 1);
     instance.shutdown().await;
 }

@@ -18,7 +18,7 @@ pub enum FoodEffect {
 /// One food or drink.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Food {
-    /// The item ID without `minecraft:`; `cake` is one slice of the block.
+    /// The item ID without `minecraft:`.
     pub name: &'static str,
     /// Food points.
     pub nutrition: u32,
@@ -110,7 +110,6 @@ const FOODS: &[Food] = &[
     Food::new("beetroot", 1, 0.6),
     Food::new("beetroot_soup", 6, 0.6),
     Food::new("bread", 5, 0.6),
-    Food::new("cake", 2, 0.1),
     Food::new("carrot", 3, 0.6),
     Food::new("chicken", 2, 0.3).with(Give(0.3, &[(Hunger, 0, 600)])),
     // ponytail: the random teleport is a movement rule; add it with ender pearls.

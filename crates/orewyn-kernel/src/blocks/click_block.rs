@@ -1,4 +1,4 @@
-//! Clicking a block for what its provider knows: doors, levers, cauldrons, cakes.
+//! Clicking a block for what its provider knows: doors, levers, cauldrons.
 
 use crate::model::{BlockDeed, GameMode, UseOnBlock};
 use orewyn_shared::world::behaviour::{BlockUse, BlockView, Click, Held, ItemEdit, Pos};
@@ -53,7 +53,6 @@ impl State {
             yaw,
             pitch,
             facts: self.held_facts(player, hotbar),
-            hungry: self.can_eat(player),
         };
         let Some((reaction, held)) = self.block_answer(player, &used)? else {
             return Ok(false);
@@ -88,9 +87,8 @@ impl State {
         held: &Held,
     ) -> Result<(), String> {
         let (spills, gives) = (reaction.spills.clone(), reaction.gives.clone());
-        let eats = reaction.eats;
         self.react_now(player, reaction)?;
-        self.hand_out(player, spills, gives, eats);
+        self.hand_out(player, spills, gives);
         self.count_cauldron(player, pos, None, held);
         self.used_deed(player, pos, hotbar, matches!(held, Held::Keep));
         self.block_deed(player, BlockDeed::Used, pos, None);

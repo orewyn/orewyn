@@ -112,8 +112,6 @@ public final class BehaviourReport {
             .append(named("item.bottle.empty", SoundEvents.BOTTLE_EMPTY))
             .append(named("block.composter.empty", SoundEvents.COMPOSTER_EMPTY))
             .append(named("block.composter.ready", SoundEvents.COMPOSTER_READY))
-            .append(named("block.cake.add_candle", SoundEvents.CAKE_ADD_CANDLE))
-            .append(named("block.pumpkin.carve", SoundEvents.PUMPKIN_CARVE))
             .append(named("block.fire.extinguish", SoundEvents.FIRE_EXTINGUISH))
             .append(named("block.amethyst_block.chime", SoundEvents.AMETHYST_BLOCK_CHIME))
             .append(signalSounds())
