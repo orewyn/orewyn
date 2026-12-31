@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use crate::model::command::{CommandSpec, parse_syntax};
 
 use super::Run;
+use crate::kernel::tick::State;
 
 /// One built-in command.
 pub(super) struct Builtin {
@@ -46,6 +47,14 @@ impl Builtin {
                 .filter_map(|s| parse_syntax(s).ok())
                 .collect(),
         }
+    }
+}
+
+impl State {
+    /// The built-in command of a name, unless a plugin takes its place.
+    pub(super) fn builtin(&self, name: &str) -> Option<&'static Builtin> {
+        let found = super::builtin::ALL.iter().find(|b| b.name == name);
+        found.filter(|_| !self.plugin_commands.iter().any(|c| c.spec.name == name))
     }
 }
 

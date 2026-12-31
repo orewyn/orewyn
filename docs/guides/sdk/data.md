@@ -606,14 +606,25 @@ A permission plugin decides which [named permissions](events.md#commands) each p
 use orewyn::permissions::Permissions;
 use orewyn::prelude::*;
 
-fn guest(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
-    let mut permissions = Permissions::new();
-    permissions.allow("acme:command.warp").deny("fallow:command.*");
-    ctx.set_permissions(player, &permissions)
+#[orewyn::plugin]
+#[derive(Default)]
+struct Guests;
+
+#[orewyn::handlers]
+impl Guests {
+    #[orewyn::on_world("orewyn:world/permissions-wanted")]
+    fn guest(&mut self, ctx: &mut Ctx, event: &WorldEvent) -> Result<(), Error> {
+        let mut permissions = Permissions::new();
+        permissions.allow("acme:command.warp").deny("fallow:command.*");
+        ctx.set_permissions(event.player, &permissions)
+    }
 }
 ```
 
-- `set_permissions` replaces all that your plugin said about the player. It applies after the calls of the tick, and lasts until the player leaves: set it at each join.
+The manifest needs `[plugin.events."orewyn:world/permissions-wanted"]` with the permission, or it does not load.
+
+- `set_permissions` replaces all that your plugin said about the player. It applies after the calls of the tick, and lasts until the player leaves.
+- A player who joins runs no command until your plugin has called it for them, also with nothing to say. Until then `orewyn:world/permissions-wanted` comes again, after 1 second and then twice as long each time. See [permission plugins](../plugins.md#permission-plugins).
 - A name that ends in `*` after a `:` or a `.` covers every permission that starts so, and `*` covers all. The entry that holds the most of a name decides, whichever plugin set it, and a denial goes before an allowance that holds as much.
 - A name need not be declared, so the order in which plugins load does not matter.
 - `ctx.has_permission` gives every plugin the result. Where no plugin says anything, the operator level decides.

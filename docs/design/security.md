@@ -37,7 +37,7 @@ Trusted: the admin, the config file, the database server not to attack the host 
 
 The code does not meet the model in these places yet. The change that closes one removes its line.
 
-- A permission plugin that fails sets no denials for the players who join ([#3531](https://github.com/orewyn/orewyn/issues/3531)).
+None now.
 
 ## Rules
 
@@ -327,7 +327,7 @@ A plugin with `host:permissions/write` allows and denies named permissions to si
 - **review**: a change is one operation of the queue that plugins already share, and only one that changes something sends the command tree again and is logged, with the plugin and the name of the player. No listener, file reader or config key.
 - **test** (`crates/orewyn/tests/it/plugins/permits_rights.rs`, `save_failures.rs`): [the rights of operators](../guides/commands.md#the-rights-of-operators) are permissions ([ADR-3530](../adr/ADR-3530-the-rights-of-operators-are-permissions.md)). A plugin gives each to a player who is no operator and takes it from one who is.
 - **review**: `orewyn:game-master-blocks` is worth operator level 2: signs and command blocks that its holder writes run at that level, whatever commands the holder is denied.
-- Until [#3531](https://github.com/orewyn/orewyn/issues/3531), a permission plugin that fails sets no denials for the players who join, who then have what their operator level gives.
+- **test** (`plugins/permits/waiting.rs` in `crates/orewyn/tests/it`, [ADR-3531](../adr/ADR-3531-a-player-waits-for-the-permission-plugin.md)): a player runs no command until the permission plugins have answered about them, also while one traps or says nothing; such a plugin is never paused, and the start stops without it.
 
 ### Profiles for plugins
 

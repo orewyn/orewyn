@@ -6,12 +6,13 @@ use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 use orewyn::tools::testclient::{Seen, TestClient};
 
 use crate::commands::replies::reply;
+use crate::common::answers::{answered, up_to_now};
 use crate::common::beds::stand;
 use crate::common::building::{HOTBAR, item, providers, state_of, world};
 use crate::common::clock::count_ticks;
 use crate::common::lists::Lists;
 use crate::common::plugins::{self, Dir};
-use crate::common::worlds::{message, seen};
+use crate::common::worlds::message;
 use crate::plugins::permits::said;
 
 /// An instance with the plugin that sets permissions, Ann as an operator and Bob beside her.
@@ -44,14 +45,22 @@ async fn swap(ann: &mut TestClient, names: &str) {
 }
 
 /// Whether the client can place a block of `name` beside the spawn point, at `x`.
-async fn places(client: &mut TestClient, name: &str, x: i32, sequence: i32) -> bool {
+async fn places(
+    instance: &Instance,
+    client: &mut TestClient,
+    name: &str,
+    x: i32,
+    sequence: i32,
+) -> bool {
     client.set_creative_slot(HOTBAR, item(name)).await.unwrap();
     let ground = [x, 62, 0];
     client
         .use_item_on(ground, BlockFace::Up, sequence)
         .await
         .unwrap();
-    seen(client, 500).await;
+    // The answer comes after the block is handled, and what the tick shows before the next.
+    answered(client, "msg Bob placed").await;
+    up_to_now(instance, client).await;
     client.block_at(x, 63, 0) == state_of(name)
 }
 
@@ -72,10 +81,10 @@ async fn selectors_need_their_permission() {
 async fn game_master_blocks_need_their_permission() {
     let keys = "spawn-protection = 0\n";
     let (_lists, _dir, instance, mut ann, mut bob) = start("right-blocks", keys).await;
-    assert!(!places(&mut bob, "command_block", 2, 1).await);
+    assert!(!places(&instance, &mut bob, "command_block", 2, 1).await);
     swap(&mut ann, "orewyn:game-master-blocks").await;
-    assert!(places(&mut bob, "command_block", 2, 2).await);
-    assert!(!places(&mut ann, "jigsaw", 3, 1).await);
+    assert!(places(&instance, &mut bob, "command_block", 2, 2).await);
+    assert!(!places(&instance, &mut ann, "jigsaw", 3, 1).await);
     instance.shutdown().await;
 }
 
@@ -83,16 +92,16 @@ async fn game_master_blocks_need_their_permission() {
 async fn building_at_the_spawn_needs_its_permission() {
     let keys = "spawn-protection = 3\n";
     let (_lists, _dir, instance, mut ann, mut bob) = start("right-spawn", keys).await;
-    assert!(!places(&mut bob, "glass", 2, 1).await);
+    assert!(!places(&instance, &mut bob, "glass", 2, 1).await);
     swap(&mut ann, "orewyn:spawn-protection.bypass").await;
-    assert!(places(&mut bob, "glass", 2, 2).await);
-    assert!(!places(&mut ann, "glass", 3, 1).await);
+    assert!(places(&instance, &mut bob, "glass", 2, 2).await);
+    assert!(!places(&instance, &mut ann, "glass", 3, 1).await);
     instance.shutdown().await;
 }
 
 /// Whether the client hears that the console changed something.
-async fn hears_console(client: &mut TestClient) -> bool {
-    let got = seen(client, 800).await;
+async fn hears_console(instance: &Instance, client: &mut TestClient) -> bool {
+    let got = up_to_now(instance, client).await;
     got.iter()
         .any(|s| matches!(s, Seen::Message(t) if t.contains("[Server: ")))
 }
@@ -101,9 +110,10 @@ async fn hears_console(client: &mut TestClient) -> bool {
 async fn hearing_commands_needs_its_permission() {
     let (_lists, _dir, instance, mut ann, mut bob) = start("right-hear", "").await;
     swap(&mut ann, "orewyn:notify.commands").await;
-    seen(&mut bob, 300).await;
-    instance.command("weather rain");
-    assert!(hears_console(&mut bob).await);
-    assert!(!hears_console(&mut ann).await);
+    up_to_now(&instance, &mut ann).await;
+    up_to_now(&instance, &mut bob).await;
+    instance.command("whitelist add Cat");
+    assert!(hears_console(&instance, &mut bob).await);
+    assert!(!hears_console(&instance, &mut ann).await);
     instance.shutdown().await;
 }

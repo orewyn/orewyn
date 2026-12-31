@@ -70,6 +70,7 @@ interface types {
   }
 
   /// A world event: `orewyn:world/player-entered` or `orewyn:world/player-left`,
+  /// `orewyn:world/permissions-wanted`, which asks for the permissions of `player`,
   /// or `orewyn:world/entity-spawned` or `orewyn:world/entity-removed`, which
   /// carry `entity` and no valid `player`.
   /// `orewyn:world/loaded` and `orewyn:world/unloaded` carry a world name only;

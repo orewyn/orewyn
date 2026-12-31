@@ -10,6 +10,7 @@
 - One permission covers all that only a game master does in creative mode, as one check of vanilla does.
 - They are in the same table as the permissions of commands, so `commands.permissions` sets their level and `has-permission` answers for them.
 - A sign, a function or a lectern keeps its selectors at its own level, as it keeps its commands.
+- A player who waits for a permission plugin ([ADR-3531](ADR-3531-a-player-waits-for-the-permission-plugin.md)) has none of these rights, operators included.
 - Joining a full instance stays `bypassesPlayerLimit` of the ops file, because a login is decided before a plugin can say anything.
 
 ## Consequences

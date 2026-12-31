@@ -60,27 +60,26 @@ impl Worlds {
     ///
     /// A stale handle, or a name that no plugin declares.
     pub fn has_permission(&self, player: Handle, name: &str) -> Result<bool, String> {
-        let needed = self
-            .permissions
-            .read()
-            .map_err(|_| lock_err())?
-            .get(name)
-            .copied()
-            .ok_or_else(|| format!("no plugin declares the permission `{name}`"))?;
-        self.with_client(player, |row| {
-            let said = row.permissions.value(name);
-            said.unwrap_or(row.operator >= needed)
-        })
+        let needed = self.published_level(name)?;
+        let needed = needed.ok_or_else(|| format!("no plugin declares the permission `{name}`"))?;
+        self.reaches(player, name, needed)
     }
 
     /// Whether a player has a right of operators.
     pub(crate) fn may(&self, player: Handle, right: operator::Right) -> Result<bool, String> {
         // Before the levels are published, the default counts.
+        let needed = self.published_level(right.name)?.unwrap_or(right.level);
+        self.reaches(player, right.name, needed)
+    }
+
+    fn published_level(&self, name: &str) -> Result<Option<u8>, String> {
         let levels = self.permissions.read().map_err(|_| lock_err())?;
-        let needed = levels.get(right.name).copied().unwrap_or(right.level);
-        drop(levels);
+        Ok(levels.get(name).copied())
+    }
+
+    fn reaches(&self, player: Handle, name: &str, needed: u8) -> Result<bool, String> {
         self.with_client(player, |row| {
-            let said = row.permissions.value(right.name);
+            let said = row.permissions.value(name);
             said.unwrap_or(row.operator >= needed)
         })
     }

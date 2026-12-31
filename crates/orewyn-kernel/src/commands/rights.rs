@@ -45,6 +45,9 @@ impl Rights {
             return true;
         }
         let entries = self.entries.as_ref();
+        if entries.is_some_and(|e| !e.waits().is_empty()) {
+            return false;
+        }
         let said = entries.and_then(|e| e.value(permission?));
         said.unwrap_or(needed <= self.level)
     }

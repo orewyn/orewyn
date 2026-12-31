@@ -212,7 +212,7 @@
         { "title": "Selectors and the other rights of operators as permissions", "status": "built" },
         { "title": "Permissions without an operator level, and a list of all", "status": "open" },
         { "title": "Many permissions registered once with a regular expression", "status": "open" },
-        { "title": "Players keep their limits when a permission plugin fails", "status": "open" },
+        { "title": "Players keep their limits when a permission plugin fails", "status": "built" },
         { "title": "Access lists and bans", "status": "built" },
         { "title": "Starting from a vanilla server.properties", "status": "built" },
         { "title": "Every argument form of the operator commands", "status": "built" },

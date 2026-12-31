@@ -132,12 +132,6 @@ impl State {
         }
     }
 
-    /// The built-in command of a name, unless a plugin takes its place.
-    pub(super) fn builtin(&self, name: &str) -> Option<&'static builtin::Builtin> {
-        let found = builtin::ALL.iter().find(|b| b.name == name);
-        found.filter(|_| !self.plugin_commands.iter().any(|c| c.spec.name == name))
-    }
-
     /// The commands that plugins add: one spec for each syntax, with the
     /// level that its sender needs now.
     pub(super) fn plugin_specs(&self) -> Vec<PluginCommand> {
