@@ -1,11 +1,10 @@
-//! What a player takes from a mob with shears, a brush, a bucket or a bowl in hand, as the
-//! player and others see it.
+//! What a player takes from a mob with shears or a brush in hand, as the player and others see
+//! it.
 
 use crate::common;
-use common::building::{HOTBAR, inventory, item};
-use common::farm::{acting_farm, farm, farm_with, has, led, untied};
+use common::building::{HOTBAR, item};
+use common::farm::{acting_farm, farm, has, led, untied};
 use common::mobs::{byte, dropped, spawned};
-use common::worlds::seen_until;
 
 mod worn;
 
@@ -58,35 +57,22 @@ async fn a_brush_takes_a_scute_by_hand_and_wears_by_sixteen() {
 }
 
 #[tokio::test]
-async fn a_bucket_milks_a_cow_and_a_goat() {
-    for (kind, sound) in [("cow", "cow"), ("goat", "goat"), ("mooshroom", "cow")] {
-        let mut farm = farm(kind, "bucket", "survival").await;
-        let used = farm.click().await;
-        let screen = used.screen.as_ref().unwrap();
-        assert_eq!(
-            screen.at(HELD).map(|s| s.item),
-            Some(item("milk_bucket")),
-            "{used:?}"
-        );
-        assert_eq!(screen.total(item("bucket")), 0, "{used:?}");
-        let milk = format!("Player minecraft:entity.{sound}.milk");
-        assert!(has(&used.heard, &milk), "{used:?}");
-        // Ann's client played it already.
-        assert!(!has(&used.own, &milk), "{used:?}");
-        farm.instance.shutdown().await;
-    }
+async fn a_bucket_milks_no_cow_without_a_plugin() {
+    let mut farm = farm("cow", "bucket", "survival").await;
+    let used = farm.click().await;
+    // The client filled its bucket already, so it is shown the empty one again.
+    let screen = used.screen.as_ref().unwrap();
+    assert_eq!(
+        screen.at(HELD).map(|s| s.item),
+        Some(item("bucket")),
+        "{used:?}"
+    );
+    farm.instance.shutdown().await;
 }
 
 #[tokio::test]
-async fn a_screaming_goat_screams_when_milked_and_fed() {
-    let screams = "{IsScreamingGoat:1b}";
-    let mut farm = farm_with("goat", screams, "bucket", "survival").await;
-    let used = farm.click().await;
-    let milk = "Player minecraft:entity.goat.screaming.milk";
-    assert!(has(&used.heard, milk), "{used:?}");
-    farm.instance.shutdown().await;
-
-    let mut farm = acting_farm("goat", screams, "wheat").await;
+async fn a_screaming_goat_screams_when_fed() {
+    let mut farm = acting_farm("goat", "{IsScreamingGoat:1b}", "wheat").await;
     let used = farm.click().await;
     let eat = "Neutral minecraft:entity.goat.screaming.eat";
     assert!(has(&used.heard, eat), "{used:?}");
@@ -94,60 +80,10 @@ async fn a_screaming_goat_screams_when_milked_and_fed() {
 }
 
 #[tokio::test]
-async fn creative_mode_keeps_the_bucket_and_gets_one_milk() {
-    let mut farm = farm("cow", "bucket", "creative").await;
-    farm.click().await;
-    farm.click().await;
-    // The inventory is shown again when it changes.
-    farm.instance.command("give Ann stone");
-    let stone = item("stone");
-    let got = seen_until(&mut farm.ann, |_, got| {
-        inventory(got).is_some_and(|s| s.total(stone) > 0)
-    })
-    .await;
-    let screen = inventory(&got).unwrap();
-    assert_eq!(screen.total(item("bucket")), 1, "{screen:?}");
-    assert_eq!(screen.total(item("milk_bucket")), 1, "{screen:?}");
-    farm.instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn a_bowl_takes_stew_from_a_mooshroom_but_not_from_a_cow() {
-    let mut farm = farm("mooshroom", "bowl", "survival").await;
-    let used = farm.click().await;
-    let held = used.screen.as_ref().and_then(|s| s.at(HELD));
-    assert_eq!(
-        held.map(|s| s.item),
-        Some(item("mushroom_stew")),
-        "{used:?}"
-    );
-    assert!(
-        has(&used.heard, "Neutral minecraft:entity.mooshroom.milk"),
-        "{used:?}"
-    );
-    farm.instance.shutdown().await;
-
-    let mut farm = common::farm::farm("cow", "bowl", "survival").await;
-    let used = farm.click().await;
-    assert!(used.screen.is_none(), "{used:?}");
-    farm.instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn a_bucket_unties_a_led_cow_before_it_milks_it() {
+async fn a_bucket_unties_a_led_cow() {
     let mut farm = led("cow", "bucket").await;
     let used = farm.click().await;
     assert!(untied(&used.got), "{used:?}");
-    assert!(
-        !has(&used.heard, "Player minecraft:entity.cow.milk"),
-        "{used:?}"
-    );
-
-    let used = farm.click().await;
-    assert!(
-        has(&used.heard, "Player minecraft:entity.cow.milk"),
-        "{used:?}"
-    );
     farm.instance.shutdown().await;
 }
 
