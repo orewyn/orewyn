@@ -639,6 +639,7 @@ Version 0.3.0; implemented by the host.
 
 Version 0.3.0; implemented by the host.
 
+- `can-build(player: Handle, x: i32, y: i32, z: i32) -> bool`
 - `online() -> Vec<u8>`
 - `name(player: Handle) -> String`
 - `respawn-point(player: Handle) -> Option<respawn-point-row>`

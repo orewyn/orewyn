@@ -159,6 +159,7 @@ impl Worlds {
 
 mod advancements;
 pub(crate) mod blocks;
+mod can_build;
 mod chunk_tickets;
 pub use chunk_tickets::ChunkAsk;
 mod clients;

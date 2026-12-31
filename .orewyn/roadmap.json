@@ -175,6 +175,7 @@
         { "title": "Melee between players", "status": "built" },
         { "title": "Damage from the environment", "status": "built" },
         { "title": "Death and respawn", "status": "built" },
+        { "title": "Plugins ask what a player may build", "status": "built" },
         { "title": "Projectiles", "status": "built" },
         { "title": "Ice balls, and snowballs that hurt blazes", "status": "built" },
         { "title": "Hits that turn a wind charge", "status": "built" },

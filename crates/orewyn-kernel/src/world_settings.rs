@@ -2,6 +2,7 @@
 //! change, publishes what they read and forgets the settings of a world that unloaded
 //! ([ADR-0367](../../../docs/adr/ADR-0367-plugins-set-the-settings-of-a-world.md)).
 
+use crate::kernel::blocks::protect::overworld;
 use orewyn_shared::world::ticks::TickRandom;
 use orewyn_shared::world::weather::Weather;
 
@@ -151,6 +152,7 @@ impl State {
             weather: *self.weather_of(world),
             levels: self.weather_levels(world),
             border: self.border_of(world),
+            overworld: self.chunks.get(world).is_some_and(overworld),
         };
         self.worlds.publish_state(world, &state);
     }
