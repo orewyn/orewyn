@@ -63,6 +63,7 @@ pub(super) const MODULES: [ModuleRule; 41] = [
             "vanilla::physics",
             "vanilla::progress",
             "vanilla::redstone",
+            "vanilla::reports",
             "vanilla::rules",
             "vanilla::spawning",
             "vanilla::worldgen",
@@ -160,6 +161,7 @@ pub(super) const MODULES: [ModuleRule; 41] = [
         &[
             "vanilla::light",
             "vanilla::physics",
+            "vanilla::reports",
             "vanilla::rules",
             "vanilla::worldgen",
         ],
@@ -172,6 +174,7 @@ pub(super) const MODULES: [ModuleRule; 41] = [
     ("vanilla::physics", &[]),
     ("vanilla::progress", &["extraction"]),
     ("vanilla::redstone", &[]),
+    ("vanilla::reports", &[]),
     ("vanilla::rules", &["vanilla::worldgen"]),
     ("vanilla::spawning", &["vanilla::worldgen", "wire"]),
     ("vanilla::worldgen", &["extraction"]),

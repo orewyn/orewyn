@@ -20,8 +20,10 @@ use serde_json::Value;
 
 mod tables;
 #[cfg(feature = "instance")]
+pub(crate) use tables::LIGHT;
+#[cfg(feature = "instance")]
 pub(crate) use tables::read_report;
-pub(crate) use tables::{BEHAVIOUR, BlockTables, COLLISION, LIGHT};
+pub(crate) use tables::{BEHAVIOUR, BlockTables, COLLISION};
 
 /// Why the data could not be read.
 #[derive(Debug, thiserror::Error)]
