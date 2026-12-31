@@ -99,21 +99,20 @@ async fn building_at_the_spawn_needs_its_permission() {
     instance.shutdown().await;
 }
 
-/// Whether the client hears that the console changed something.
-async fn hears_console(instance: &Instance, client: &mut TestClient) -> bool {
-    let got = up_to_now(instance, client).await;
+/// Whether `listener` hears that the command of `speaker` changed something.
+async fn hears(instance: &Instance, speaker: &mut TestClient, listener: &mut TestClient) -> bool {
+    answered(speaker, "announce").await;
+    let got = up_to_now(instance, listener).await;
     got.iter()
-        .any(|s| matches!(s, Seen::Message(t) if t.contains("[Server: ")))
+        .any(|s| matches!(s, Seen::Message(t) if t.contains(": Announced]")))
 }
 
 #[tokio::test]
 async fn hearing_commands_needs_its_permission() {
     let (_lists, _dir, instance, mut ann, mut bob) = start("right-hear", "").await;
+    assert!(!hears(&instance, &mut ann, &mut bob).await);
     swap(&mut ann, "orewyn:notify.commands").await;
-    up_to_now(&instance, &mut ann).await;
-    up_to_now(&instance, &mut bob).await;
-    instance.command("announce");
-    assert!(hears_console(&instance, &mut bob).await);
-    assert!(!hears_console(&instance, &mut ann).await);
+    assert!(hears(&instance, &mut ann, &mut bob).await);
+    assert!(!hears(&instance, &mut bob, &mut ann).await);
     instance.shutdown().await;
 }

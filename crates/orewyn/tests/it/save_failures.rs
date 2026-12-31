@@ -73,7 +73,7 @@ async fn start_on(config: &Config, refuses: bool, space: u64) -> (Instance, Arc<
         refuses: AtomicBool::new(refuses),
         space: AtomicU64::new(space),
     });
-    let providers = providers("stone").storage("test:broken", broken.clone());
+    let providers = providers("stone").storage("test:broken", Arc::<Broken>::clone(&broken));
     let instance = Instance::start_full(config, Vec::new(), None, &providers)
         .await
         .inspect(count_ticks)
