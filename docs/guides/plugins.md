@@ -33,7 +33,6 @@ Orewyn still holds most of vanilla survival itself. Each part has an ID under `[
 | ID | What `false` stops |
 |---|---|
 | `vanilla:mobs` | What mobs do; natural spawning, the animals of new chunks and phantoms. `/summon`, spawn eggs and the spawn rules of plugins still work. `vanilla:mobs/<name>` stops only what that mob does. |
-| `vanilla:totem` | The totem of undying of players. A plugin that has its own turns it off itself, with [`replaces`](sdk/events.md#save-the-dying). |
 | `vanilla:redstone` | Circuits, pistons, hoppers and dispensers. |
 | `vanilla:growth` | Plants and grass growing and spreading, leaf decay, farmland drying, ice and snow forming and melting, dripstone, coral dying, eggs hatching. A plant still breaks when its support goes. |
 | `vanilla:copper` | Copper ageing. An axe and wax still work. |

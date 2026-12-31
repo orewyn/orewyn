@@ -1017,7 +1017,6 @@ names = ["pit", "sky"]
 id = "test:death-save"
 version = "0.3.1"
 roles = ["game"]
-replaces = ["vanilla:totem"]
 
 [plugin.permissions]
 request = ["host:registry/read", "host:clients/read", "host:clients/manage", "host:chat/moderate", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state", "host:players/change"]

@@ -42,8 +42,6 @@ pub enum Part {
     Commands,
     /// The trade of villagers.
     Trading,
-    /// The totem of undying of players.
-    Totem,
 }
 
 impl Part {
@@ -67,7 +65,6 @@ impl Part {
             Self::Hives => "vanilla:hives",
             Self::Commands => "vanilla:commands",
             Self::Trading => "vanilla:trading",
-            Self::Totem => "vanilla:totem",
         }
     }
 
@@ -92,7 +89,6 @@ impl Part {
         Self::Hives,
         Self::Commands,
         Self::Trading,
-        Self::Totem,
     ];
 }
 
