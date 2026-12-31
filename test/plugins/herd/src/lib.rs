@@ -192,7 +192,6 @@ fn rules(kind: &str) -> MobRules {
                 durability: 8,
                 sound: "item.wolf_armor.repair".to_string(),
             }]),
-            shears_off: Some("item.armor.unequip_wolf".to_string()),
         }),
         ..MobRules::default()
     }
