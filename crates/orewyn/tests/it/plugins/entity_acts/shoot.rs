@@ -1,13 +1,15 @@
 //! `shoot` and `projectile-hit`.
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
+use orewyn::tools::testclient::protocol::generated::types::{
+    BlockFace, InteractionHand, PlayerActionKind,
+};
 use orewyn::tools::testclient::{Fought, Other};
 
 use super::{instance_with, player, told};
-use crate::bows::shoot;
 use crate::common;
 use common::building::item;
+use common::clock::ticks_pass;
 use common::fights::fought_for_ticks;
 use common::inventory::Player;
 use common::plugins;
@@ -30,6 +32,22 @@ async fn pair(id: &str, held: &str, away: f64) -> (Instance, Player, Player, plu
         ann.until(|a| a.own.total(item("arrow")) == 1).await;
     }
     (instance, ann, bob, dir)
+}
+
+/// Draws the bow in full and lets go. The game counts the draw in ticks, so a fixed time
+/// draws too briefly on a busy machine.
+async fn full_shot(instance: &Instance, ann: &mut Player, pitch: f32) {
+    ann.client
+        .use_item(InteractionHand::MainHand, (EAST, pitch), 1)
+        .await
+        .unwrap();
+    ann.synced().await;
+    ticks_pass(instance, 25).await;
+    let release = PlayerActionKind::ReleaseUseItem;
+    ann.client
+        .dig(release, [0, 0, 0], BlockFace::Down, 0)
+        .await
+        .unwrap();
 }
 
 async fn throw(ann: &mut Player) {
@@ -67,7 +85,7 @@ async fn a_throw_and_its_hit_are_heard() {
 #[tokio::test]
 async fn a_bow_is_heard_with_its_speed() {
     let (instance, mut ann, _bob, _dir) = pair("test:entity-acts-see", "bow", 6.0).await;
-    shoot(&mut ann.client, (EAST, 80.0), 1300).await;
+    full_shot(&instance, &mut ann, 80.0).await;
     told(&mut ann, &["shoot arrow 3000", "hit block"]).await;
     instance.shutdown().await;
 }
@@ -75,7 +93,7 @@ async fn a_bow_is_heard_with_its_speed() {
 #[tokio::test]
 async fn a_stopped_shot_keeps_the_arrow() {
     let (instance, mut ann, mut bob, _dir) = pair("test:entity-acts-stop", "bow", 6.0).await;
-    shoot(&mut ann.client, (EAST, -2.0), 1300).await;
+    full_shot(&instance, &mut ann, -2.0).await;
     ann.synced().await;
     let shot = |o: &Other| of_kind(std::slice::from_ref(o), "arrow").next().is_some();
     no_others_for(&mut bob.client, 1000, shot).await;
@@ -89,7 +107,7 @@ async fn a_stopped_shot_keeps_the_arrow() {
 #[tokio::test]
 async fn a_plugin_slows_a_shot() {
     let (instance, mut ann, mut bob, _dir) = pair("test:entity-acts-change", "bow", 6.0).await;
-    shoot(&mut ann.client, (EAST, -2.0), 1300).await;
+    full_shot(&instance, &mut ann, -2.0).await;
     let shot = |got: &[Other]| of_kind(got, "arrow").next();
     let mut got = others_until(&mut bob.client, |got| shot(got).is_some()).await;
     let arrow = shot(&got).unwrap();
