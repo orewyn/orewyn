@@ -2,11 +2,12 @@ use std::path::PathBuf;
 
 use orewyn_shared::world::BlockRegistry;
 
-use super::sections::{BEHAVIOUR, COLLISION, LIGHT, PICKS};
+use super::sections::{BEHAVIOUR, COLLISION, LIGHT, PICKS, STATES};
 use super::*;
 use crate::vanilla::blocks::BlockTables;
 use crate::vanilla::progress::catalogue::{Files, Source};
 use crate::vanilla::reports::PickTable;
+use crate::vanilla::worldgen::features::StateRegistry;
 
 /// A data folder whose block report has air alone.
 fn folder() -> tempfile::TempDir {
@@ -161,6 +162,20 @@ fn the_block_tables_of_the_file_equal_those_of_the_reports() {
     assert_eq!(kept.light, made.light);
     assert_eq!(kept.collision, made.collision);
     assert_eq!(picks(dir.path()).unwrap(), picked());
+}
+
+#[test]
+fn the_block_states_of_the_file_equal_those_of_the_reports() {
+    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla");
+    let vanilla = data.join(VERSION_NAME);
+    let made = StateRegistry::load(&vanilla).unwrap();
+    let dir = folder();
+    keep(dir.path(), &STATES, || Ok(StateRegistry::load(&vanilla)?)).unwrap();
+    let kept = keep(dir.path(), &STATES, || {
+        anyhow::bail!("the file has no block states")
+    })
+    .unwrap();
+    assert!(kept == made, "the block states differ");
 }
 
 #[test]
