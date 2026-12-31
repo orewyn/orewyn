@@ -30,7 +30,6 @@ mod bows;
 mod brewing;
 mod buckets;
 mod cargo_orewyn;
-mod cauldrons;
 mod chat;
 mod chunks;
 mod chunks_blocked;

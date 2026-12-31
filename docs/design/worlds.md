@@ -59,7 +59,7 @@ A block that a player, a command or a plugin sets has its block entity from that
 
 Not built: drops, tools, the off hand, splitting a large batch over ticks in the SDK.
 
-A click that changes the held item's components, such as washing in a cauldron, gives the block provider only the facts it asks about (`ItemFacts`) and gets the change back by name (`ItemEdit`); the storage format applies it ([ADR-0412](../adr/ADR-0412-blocks-edit-items-by-name.md)). A click can also drop items from the block, which a full composter does ([ADR-0413](../adr/ADR-0413-a-click-can-feed-and-drop-items.md)).
+A click that changes the held item's components, such as a lodestone compass, gives the block provider only the facts it asks about (`ItemFacts`) and gets the change back by name (`ItemEdit`); the storage format applies it ([ADR-0412](../adr/ADR-0412-blocks-edit-items-by-name.md)). A click can also drop items from the block, which a full composter does ([ADR-0413](../adr/ADR-0413-a-click-can-feed-and-drop-items.md)).
 
 A geyser of potent sulfur waits by scheduled block ticks, and the kernel looks for its gas around the players who stand in water ([ADR-0414](../adr/ADR-0414-geysers-wait-by-block-ticks.md)). The client lifts its own player, so the instance sends it only the state and the block event.
 

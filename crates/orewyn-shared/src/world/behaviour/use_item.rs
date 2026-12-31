@@ -64,10 +64,6 @@ pub struct BlockUse<'a> {
 pub struct ItemFacts {
     /// A potion of water.
     pub water_potion: bool,
-    /// It has a dye colour, `minecraft:dyed_color`.
-    pub dyed: bool,
-    /// It has a banner pattern, `minecraft:banner_patterns`.
-    pub patterned: bool,
     /// The chance in percent that a composter gains a layer from it. The chance is 0 for none.
     pub compost: u8,
 }
@@ -75,12 +71,6 @@ pub struct ItemFacts {
 /// A change of the components of one held item, which keeps the rest of them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ItemEdit {
-    /// Loses its dye colour. Vanilla does so in creative mode too.
-    Undye,
-    /// Loses the top pattern of a banner.
-    PopPattern,
-    /// Turns into another item, such as a dyed shulker box into a plain one.
-    Transmute(String),
     /// Turns into a bottle of water.
     WaterBottle,
     /// A compass points at the lodestone in this world, or at nothing any more.

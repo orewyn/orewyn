@@ -2,8 +2,8 @@
 
 use super::{VanillaContainers, block_data, decode};
 use super::{
-    book_text, comparator, components, crossbow, data, display, held, instrument, loot, nested,
-    placed, potion, reach, read_stack, resists, stored, washing,
+    book_text, comparator, components, crossbow, data, display, edits, held, instrument, loot,
+    nested, placed, potion, reach, read_stack, resists, stored,
 };
 use crate::convert::{dress_stand, fill_frame};
 use crate::model::Reader;
@@ -192,7 +192,7 @@ impl ContainerFormat for VanillaContainers {
     }
 
     fn lodestone(&self, components: &[u8]) -> Option<(String, [i32; 3])> {
-        washing::lodestone(components)
+        edits::lodestone(components)
     }
 
     fn enchanted(&self, components: &[u8]) -> bool {
@@ -210,11 +210,11 @@ impl ContainerFormat for VanillaContainers {
     }
 
     fn facts(&self, components: &[u8]) -> ItemFacts {
-        washing::facts(components)
+        edits::facts(components)
     }
 
     fn edited(&self, components: &[u8], edit: &ItemEdit) -> Vec<u8> {
-        washing::edited(components, edit)
+        edits::edited(components, edit)
     }
 
     fn kept_state(&self, components: &[u8]) -> Vec<(String, String)> {

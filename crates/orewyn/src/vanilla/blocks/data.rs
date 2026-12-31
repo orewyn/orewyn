@@ -3,7 +3,7 @@
 #[cfg(feature = "instance")]
 use super::biomes::humid_biomes;
 use super::biomes::{Climate, biome_climates};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -56,13 +56,11 @@ pub struct Data {
     pub(crate) flammable: BTreeMap<String, (u32, u32)>,
     /// The names of the biomes in which fire burns out faster.
     #[cfg(feature = "instance")]
-    pub(crate) humid_biomes: BTreeSet<String>,
+    pub(crate) humid_biomes: std::collections::BTreeSet<String>,
     /// The climate of each biome, by name.
     pub(crate) biome_climates: BTreeMap<String, Climate>,
     /// The same by biome ID; set by `VanillaBlocks::with_biomes`.
     pub(crate) climates: Vec<Option<Climate>>,
-    /// The items that a water cauldron takes the dye off.
-    pub(crate) washable: BTreeSet<String>,
     /// The blocks that each item places: the standing block, then its wall form.
     pub(crate) items: BTreeMap<String, Vec<String>>,
     pub(crate) air: u32,
@@ -121,7 +119,6 @@ impl Data {
             .map_err(|reason| LoadError::File { path, reason })?;
         let blocks = Tags::of(tags, "block");
         Ok(Self {
-            washable: washable(tags),
             light,
             families: families::by_state(&states),
             growth: families::growth::by_state(&states),
@@ -195,13 +192,6 @@ impl Data {
             conductor: s.has(state, flag::CONDUCTOR),
         }
     }
-}
-
-/// The items of the tag `cauldron_can_remove_dye`.
-fn washable(all: &orewyn_datapack::Tags) -> BTreeSet<String> {
-    let tags = Tags::of(all, "item");
-    let members = tags.members("minecraft:cauldron_can_remove_dye");
-    members.into_iter().map(str::to_owned).collect()
 }
 
 /// The documents of a folder of vanilla data, by ID.

@@ -1,13 +1,11 @@
-//! What a cauldron reads of an item's components, and what it takes off them.
+//! What a click reads of an item's components, and the changes that it makes to them.
 
-use crate::tag::{bytes_or_none, list};
+use crate::tag::bytes_or_none;
 use crate::wire::{Nbt, NbtCompound};
 use orewyn_shared::world::behaviour::{ItemEdit, ItemFacts, Pos};
 
 use super::decode;
 
-const DYED_COLOR: &str = "minecraft:dyed_color";
-const PATTERNS: &str = "minecraft:banner_patterns";
 const POTION: &str = "minecraft:potion_contents";
 const WATER: &str = "minecraft:water";
 const TRACKER: &str = "minecraft:lodestone_tracker";
@@ -38,13 +36,6 @@ pub(super) fn lodestone(components: &[u8]) -> Option<(String, Pos)> {
     Some((dimension, pos.as_slice().try_into().ok()?))
 }
 
-fn layers(components: &NbtCompound) -> &[Nbt] {
-    match components.get(PATTERNS) {
-        Some(Nbt::List(layers)) => layers.items(),
-        _ => &[],
-    }
-}
-
 pub(super) fn facts(components: &[u8]) -> ItemFacts {
     let components = decode(components);
     // Vanilla's codec also reads a potion written as its name alone.
@@ -54,8 +45,6 @@ pub(super) fn facts(components: &[u8]) -> ItemFacts {
     });
     ItemFacts {
         water_potion: potion == Some(WATER),
-        dyed: components.get(DYED_COLOR).is_some(),
-        patterned: !layers(&components).is_empty(),
         ..ItemFacts::default()
     }
 }
@@ -64,19 +53,6 @@ pub(super) fn facts(components: &[u8]) -> ItemFacts {
 pub(super) fn edited(components: &[u8], edit: &ItemEdit) -> Vec<u8> {
     let mut all = decode(components);
     match edit {
-        ItemEdit::Undye => {
-            all.remove(DYED_COLOR);
-        }
-        ItemEdit::PopPattern => {
-            let mut left = layers(&all).to_vec();
-            left.pop();
-            if left.is_empty() {
-                all.remove(PATTERNS);
-            } else {
-                all.insert(PATTERNS, list(left));
-            }
-        }
-        ItemEdit::Transmute(_) => {}
         ItemEdit::Lodestone(target) => {
             all.insert(TRACKER, Nbt::Compound(tracker(target.as_ref())));
         }

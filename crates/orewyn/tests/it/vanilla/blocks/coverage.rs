@@ -92,7 +92,14 @@ fn list(v: &Value) -> impl Iterator<Item = &Value> {
     v.as_array().into_iter().flatten()
 }
 
-/// Every family has a case recorded from vanilla, which the runner of `orewyn` plays.
+/// The families that no recording shows (ADR-3500).
+const EXEMPT: [&str; 1] = [
+    // `speleothems.rs` and `weather.rs` cover the filling. The clicks are a plugin's.
+    "AbstractCauldronBlock",
+];
+
+/// Every family has a case recorded from vanilla, which the runner of `orewyn` plays, but for
+/// exactly those of [`EXEMPT`].
 #[test]
 fn every_family_has_a_recorded_case() {
     let rules = VanillaBlocks::load(&data()).unwrap();
@@ -107,5 +114,9 @@ fn every_family_has_a_recorded_case() {
             .filter_map(|l| l.split(' ').nth(1))
             .filter(|family| !recorded.contains(family))
             .collect();
-    assert!(missing.is_empty(), "no case places a block of {missing:?}");
+    let exempt = std::collections::BTreeSet::from(EXEMPT);
+    assert_eq!(
+        missing, exempt,
+        "the families that no case places a block of"
+    );
 }
