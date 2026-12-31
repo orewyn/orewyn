@@ -121,16 +121,8 @@ impl State {
         hotbar: u8,
         held: Option<&ItemStack>,
     ) -> Result<bool, String> {
-        let fuels = held.is_some_and(|i| i.kind.name == "minecraft:glowstone");
-        if self.use_bed(player, used.block) {
+        if self.use_bed(player, used.block) || self.use_anchor(player, used.block) {
             self.block_deed(player, BlockDeed::UsedWithoutItem, used.block, held);
-        } else if self.use_anchor(player, used.block, hotbar) {
-            let deed = if fuels {
-                BlockDeed::ItemUsedOn
-            } else {
-                BlockDeed::UsedWithoutItem
-            };
-            self.block_deed(player, deed, used.block, held);
         } else if self.use_display(player, used, side(used.face), hotbar)
             || self.use_campfire(player, used.block, hotbar)
         {

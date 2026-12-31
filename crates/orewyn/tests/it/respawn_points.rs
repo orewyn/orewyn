@@ -59,28 +59,22 @@ async fn a_charged_anchor_sets_the_spawn_point_in_the_nether_and_spends_a_charge
     let mut ann = killer(&instance).await;
     let mut bob = stand(&instance, "Bob", 0.5).await;
     let id = target(&mut ann).await.unwrap();
-    instance.command("setblock 2 63 0 respawn_anchor");
-    instance.command("give Bob glowstone 2");
+    instance.command("setblock 2 63 0 respawn_anchor[charges=2]");
+    instance.command("give Bob glowstone");
     let glowstone = item("glowstone");
     let given = |got: &[Seen]| {
         got.iter()
-            .any(|s| matches!(s, Seen::Screen(s) if s.total(glowstone) == 2))
+            .any(|s| matches!(s, Seen::Screen(s) if s.total(glowstone) == 1))
     };
     seen_until(&mut bob, |_, got| given(got)).await;
-    passes(&mut bob, HEAD, "respawn_anchor").await;
+    passes(&mut bob, HEAD, "respawn_anchor[charges=2]").await;
+    // Orewyn charges no anchor, so the click with glowstone sets the point.
     bob.use_item_on(HEAD, BlockFace::Up, 1).await.unwrap();
-    bob.use_item_on(HEAD, BlockFace::Up, 2).await.unwrap();
-    bob.select_slot(1).await.unwrap();
-    bob.use_item_on(HEAD, BlockFace::Up, 3).await.unwrap();
-    let set = |got: &[Seen]| {
-        said(got, "block.minecraft.set_spawn") && heard(got, "charge") && heard(got, "set_spawn")
-    };
+    let set = |got: &[Seen]| said(got, "block.minecraft.set_spawn") && heard(got, "set_spawn");
     let got = seen_until(&mut bob, |_, got| set(got)).await;
     assert!(said(&got, "block.minecraft.set_spawn"), "{got:?}");
     let charges = |n: u8| state_of(&format!("respawn_anchor[charges={n}]"));
-    passes(&mut bob, HEAD, "respawn_anchor[charges=2]").await;
-    assert_eq!(bob.block_at(2, 63, 0), charges(2));
-    assert!(heard(&got, "charge") && heard(&got, "set_spawn"), "{got:?}");
+    assert!(heard(&got, "set_spawn"), "{got:?}");
 
     walk_to_ann(&mut bob).await;
     let spent = |got: &[Seen]| teleported(got).is_some() && heard(got, "deplete");

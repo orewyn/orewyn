@@ -44,7 +44,7 @@ behaviour is not built:
 | Brush | Takes an armadillo scute from the grown armadillo in front and loses 16 durability | Stays, with the click of an empty one |
 | Flint and steel, bone meal | Lights or grows | Stays, with the click of an empty one |
 | Honeycomb | Waxes the copper in front, both halves of a chest or door | Thrown out |
-| Glowstone | Charges the respawn anchor in front | Thrown out; stays at a full anchor |
+| Glowstone | Nothing of its own: a plugin charges a respawn anchor, as `fallow:daylight` does | Thrown out; stays at a full anchor |
 | Shulker box | Is placed in front with its contents: up from a floor, else the way the dispenser faces | Stays |
 | Armour stand | Stands in front, turned as the dispenser faces, with the name and `entity_data` of the item, and falls | Stays |
 | Armour, elytra, mob heads, shield | Is put on the player in front whose slot for it is free, else on such an armour stand; others see it and hear it. A shield needs a stand with arms | Thrown out |

@@ -95,7 +95,7 @@ Plugins decide through `orewyn:player/sleep`, `wake` and `respawn-point` ([ADR-0
 
 ## Respawn points
 
-A player's respawn point is a bed or a respawn anchor, kept in its player data as vanilla's `respawn`, with the yaw and the pitch that the player looks with when it comes back. A bed or an anchor that a player sets itself keeps a level pitch ([ADR-0765](../adr/ADR-0765-a-respawn-point-keeps-its-pitch.md)). A respawn anchor takes up to four glowstone, and a click on a charged one in the Nether sets the respawn point there. Each respawn at it takes a charge. A respawn waits for the chunk of the point to load. When the bed or the charge is gone, the player is told and comes back at the world's spawn point, [spread](#spread-around-the-spawn-point) as a new player is. A player who leaves from the death screen is saved with no health and respawns the same way when it joins again ([ADR-0432](../adr/ADR-0432-a-player-who-leaves-dead-respawns-at-the-join.md)).
+A player's respawn point is a bed or a respawn anchor, kept in its player data as vanilla's `respawn`, with the yaw and the pitch that the player looks with when it comes back. A bed or an anchor that a player sets itself keeps a level pitch ([ADR-0765](../adr/ADR-0765-a-respawn-point-keeps-its-pitch.md)). A respawn anchor holds up to four charges, which a plugin puts in with glowstone (`fallow:daylight` does), and a click on a charged one in the Nether sets the respawn point there. Each respawn at it takes a charge. A respawn waits for the chunk of the point to load. When the bed or the charge is gone, the player is told and comes back at the world's spawn point, [spread](#spread-around-the-spawn-point) as a new player is. A player who leaves from the death screen is saved with no health and respawns the same way when it joins again ([ADR-0432](../adr/ADR-0432-a-player-who-leaves-dead-respawns-at-the-join.md)).
 
 ### Spread around the spawn point
 
@@ -103,7 +103,7 @@ A new player, and a dead one with no respawn point, appears within `respawn_radi
 
 A spawn point that the config sets is exact, and so is that of a spectator, of an adventure player and of a world without sky light ([ADR-0450](../adr/ADR-0450-a-configured-spawn-is-exact.md)). Against vanilla, only a full cube counts as ground, so no spot is on a slab or stairs.
 
-In the Nether and the End a bed explodes when used, as does a charged anchor outside the Nether. The explosion sets fire on solid ground, and whoever it kills dies by "Intentional Game Design". An anchor is heard when it is charged and when it becomes a respawn point; the player who respawns at it hears a charge go.
+In the Nether and the End a bed explodes when used, as does a charged anchor outside the Nether. The explosion sets fire on solid ground, and whoever it kills dies by "Intentional Game Design". An anchor is heard when it becomes a respawn point; the player who respawns at it hears a charge go.
 
 ## Phantoms
 
