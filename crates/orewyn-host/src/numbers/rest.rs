@@ -67,9 +67,13 @@ fn block(x: i32, y: i32, z: i32) -> Result<Pos, ContractError> {
     Ok([x, y, z])
 }
 
-/// The sleep and respawn functions of `host:players/state` and `change`.
+/// The build, sleep and respawn functions of `host:players/state` and `change`.
 pub(super) fn players(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     Some(match import.function {
+        "can-build" => import.answer(|call, (p, x, y, z): (Id, i32, i32, i32)| {
+            let (worlds, _) = call.by();
+            worlds.can_build(handle(p), [x, y, z]).map_err(failed)
+        }),
         "respawn-point" => import.answer(|call, (p,): (Id,)| {
             let (worlds, _) = call.by();
             worlds

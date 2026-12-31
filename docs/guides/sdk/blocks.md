@@ -611,6 +611,8 @@ Return `true` when you took the head. The core then builds nothing, and a dispen
 
 The world border and spawn protection keep a player from some blocks. Ask `level.can_change(at)` for each block of the pattern before you change any. When one fails, change nothing and return `true`.
 
+Outside `#[orewyn::built]`, ask `ctx.can_build(player, at)`. It needs `host:players/state` and can run in decide. It answers as the core does for the player's hand: it is `false` in adventure and spectator mode, out of reach, outside the world border and under spawn protection. Ask it before you act on an `orewyn:player/dig` that you cancel, because the core does not check a cancelled dig.
+
 ```rust,ignore
 #[orewyn::built]
 fn built(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos, head: BlockState, player: Option<PlayerHandle>) -> bool {

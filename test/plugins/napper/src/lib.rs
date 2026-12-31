@@ -51,6 +51,16 @@ fn world(ctx: &mut Ctx) -> Result<String, Error> {
     ))
 }
 
+/// What a hand may change: near the spawn, beside it, and out of reach.
+fn may(ctx: &mut Ctx, player: PlayerHandle) -> Result<String, Error> {
+    let mut answers = String::from("may");
+    for x in [1, 3, 20] {
+        let may = ctx.can_build(player, BlockPos { x, y: 63, z: 0 })?;
+        answers.push_str(if may { " yes" } else { " no" });
+    }
+    Ok(answers)
+}
+
 #[orewyn::handlers(id = "test:napper")]
 impl Napper {
     #[orewyn::command("nap <what:word>", needs_player)]
@@ -59,6 +69,7 @@ impl Napper {
         match what {
             "sleep" => ctx.sleep(player, BED)?,
             "careful" => return careful(ctx, player),
+            "may" => return may(ctx, player),
             "wake" => ctx.wake(player)?,
             "bed" => return bed(ctx, player),
             "set" => {

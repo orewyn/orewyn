@@ -4,7 +4,8 @@
 use orewyn_shared::world::Dimension;
 use orewyn_shared::world::behaviour::Pos;
 
-use crate::kernel::{store::EntityId, tick::State};
+use crate::kernel::{chunks::WorldChunks, store::EntityId, tick::State};
+use crate::model::access::Access;
 
 impl State {
     /// Refuses blocks outside the world border or under spawn protection.
@@ -37,27 +38,18 @@ impl State {
 
     /// The columns that spawn protection keeps the player away from.
     pub(crate) fn protected_square(&self, player: EntityId) -> Option<Square> {
-        let access = &self.commands.access;
-        let radius = access.live().world.spawn_protection_radius();
-        if radius == 0 || self.level_of(player) > 0 || !access.has_operators() {
-            return None;
-        }
         let world = self.members.get(&player)?;
-        let overworld = self.chunks.get(world).is_some_and(|c| {
-            let dimension = c.dimension();
-            dimension != Dimension::NETHER && dimension != Dimension::END
-        });
-        let (sx, _, sz) = self.worlds.row(world).filter(|_| overworld)?.spawn;
-        #[allow(
-            clippy::cast_possible_truncation,
-            reason = "a block coordinate; saturates"
-        )]
-        let centre = [sx.floor() as i64, sz.floor() as i64];
-        Some(Square {
-            centre,
-            radius: i64::from(radius),
-        })
+        let overworld = self.chunks.get(world).is_some_and(overworld);
+        let spawn = self.worlds.row(world)?.spawn;
+        let access = &self.commands.access;
+        Square::around(access, self.level_of(player), overworld, spawn)
     }
+}
+
+/// Whether spawn protection applies to the world of `chunks`.
+pub(crate) fn overworld(chunks: &WorldChunks) -> bool {
+    let dimension = chunks.dimension();
+    dimension != Dimension::NETHER && dimension != Dimension::END
 }
 
 /// The columns within `radius` blocks of `centre`.
@@ -68,6 +60,29 @@ pub(crate) struct Square {
 }
 
 impl Square {
+    /// What spawn protection keeps a player of operator level `level` away from, in a
+    /// world with this `spawn`.
+    pub(crate) fn around(
+        access: &Access,
+        level: u8,
+        overworld: bool,
+        (sx, _, sz): (f64, f64, f64),
+    ) -> Option<Self> {
+        let radius = access.live().world.spawn_protection_radius();
+        if radius == 0 || level > 0 || !overworld || !access.has_operators() {
+            return None;
+        }
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "a block coordinate; saturates"
+        )]
+        let centre = [sx.floor() as i64, sz.floor() as i64];
+        Some(Self {
+            centre,
+            radius: i64::from(radius),
+        })
+    }
+
     pub(crate) fn holds(self, x: i32, z: i32) -> bool {
         let [sx, sz] = self.centre;
         let far = (i64::from(x) - sx).abs().max((i64::from(z) - sz).abs());
