@@ -9,7 +9,7 @@ use super::behaviour;
 
 /// The behaviours of `data/minecraft/dispense_behavior` that are built. `filled_bucket` pours
 /// water, lava and powder snow and lets the mobs of buckets out.
-const BUILT: [&str; 26] = [
+const BUILT: [&str; 25] = [
     "armor_stand",
     "boat",
     "bone_meal",
@@ -25,7 +25,6 @@ const BUILT: [&str; 26] = [
     "firework_rocket",
     "flint_and_steel",
     "glass_bottle",
-    "glowstone",
     "honeycomb",
     "minecart",
     "potion",
@@ -38,8 +37,9 @@ const BUILT: [&str; 26] = [
     "wither_skeleton_skull",
 ];
 
-/// Not a behaviour of the dispenser: `dropper` is the dropper's own.
-const PENDING: [&str; 1] = ["dropper"];
+/// Not behaviours of this dispenser: `dropper` is the dropper's own, and `glowstone` charges a
+/// respawn anchor, which is a plugin's.
+const PENDING: [&str; 2] = ["dropper", "glowstone"];
 
 fn data(path: &str) -> PathBuf {
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla/26.4.1");
