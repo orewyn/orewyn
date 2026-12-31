@@ -183,6 +183,14 @@ impl BlockRegistry {
         self.inner.states.get(id as usize)
     }
 
+    /// The default state of the block at `block` in [`Self::block_names`].
+    #[must_use]
+    pub fn default_of(&self, block: u32) -> Option<u32> {
+        let states = self.inner.by_block.get(block as usize)?;
+        let default = |id: &u32| self.state(*id).is_some_and(|s| s.default);
+        states.iter().copied().find(default)
+    }
+
     /// The name of the block of a state.
     #[must_use]
     pub fn block_name(&self, id: u32) -> Option<&str> {
