@@ -113,6 +113,9 @@ fn components(
     Ok(())
 }
 
+/// The event that asks a plugin for the permissions of a player.
+const PERMISSIONS_WANTED: &str = "orewyn:world/permissions-wanted";
+
 fn events(m: &Manifest, invalid: &dyn Fn(String) -> ManifestError) -> Result<(), ManifestError> {
     let namespace = m.id.as_str().split(':').next().unwrap_or_default();
     for id in m.defines.keys() {
@@ -124,6 +127,12 @@ fn events(m: &Manifest, invalid: &dyn Fn(String) -> ManifestError) -> Result<(),
         if host_events().iter().any(|e| &e.id == id) {
             return Err(invalid(format!("event {id} is an event of the host")));
         }
+    }
+    if m.sets_permissions() && !m.events.contains_key(PERMISSIONS_WANTED) {
+        return Err(invalid(format!(
+            "`host:permissions/write` needs a subscription to {PERMISSIONS_WANTED}: \
+             a player runs no command until the plugin has set their permissions"
+        )));
     }
     for (id, sub) in &m.events {
         let Some(def) = host_events()
