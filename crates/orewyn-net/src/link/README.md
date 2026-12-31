@@ -42,6 +42,9 @@ Behaviour that a user must know:
 - One address holds at most `Limits::max_pending_per_address` (4) of the `Limits::max_pending` (16) handshakes; `accept` closes a connection over that share.
 - A message is 1 byte to `Limits::max_frame` (8 MiB by default).
 - `send` waits while the queue is full; `try_send` returns `Full`, so a caller can disconnect a slow peer. A peer that takes nothing for `write_timeout` ends the link.
+- Messages that wait in the send queue are joined into writes of 16 KiB, one TLS record each. The link flushes when the queue is empty, so a lone message goes out at once.
+- `send` and `try_send` take anything that becomes `Bytes`. A clone of `Bytes` shares its buffer, so one message to many links is not copied for each.
+- `recv` gives `Bytes`. A message of 16 KiB or more shares the read buffer; a shorter one is copied out, so that a waiting message cannot keep a large buffer alive.
 - A queued message is not a delivered one. A link that fails drops its queues.
 - Dropping every `LinkSender` writes the queue out and closes that direction; `recv` on the other side then returns `None`. Dropping the `LinkReceiver` stops reading.
 - Both ends should use the same `idle_timeout`.

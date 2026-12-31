@@ -4,7 +4,7 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
-use bytes::BytesMut;
+use bytes::{Bytes, BytesMut};
 use rustls::pki_types::ServerName;
 use tokio::io::{AsyncRead, AsyncReadExt as _, AsyncWrite, AsyncWriteExt as _};
 use tokio::net::TcpStream;
@@ -93,7 +93,7 @@ pub(super) async fn write_hello(
 pub(super) async fn read_hello(
     tls: &mut (impl AsyncRead + Unpin),
     buf: &mut BytesMut,
-) -> Result<Vec<u8>, LinkError> {
+) -> Result<Bytes, LinkError> {
     loop {
         if let Some(hello) = frame::decode(buf, MAX_HELLO)? {
             return Ok(hello);
