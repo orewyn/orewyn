@@ -75,7 +75,6 @@ mod experience_bottles;
 mod explosions;
 mod eyeblossoms;
 mod falling;
-mod fire;
 mod fishing;
 mod flat_world;
 mod fluids;

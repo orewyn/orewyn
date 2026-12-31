@@ -1,13 +1,12 @@
-//! Fire and soul fire: which state fire takes at a place, and where it can stay. Spreading is in
-//! [`spread`], lava setting things alight in [`lava`], and lighting with an item in [`ignite`].
+//! Fire and soul fire: which state fire takes at a place, and where it can stay. Lighting with
+//! an item is in [`ignite`]. Spreading and lava setting things alight are a plugin's
+//! (`fallow:fire`), which claims the tick that a flame asks for here.
 
 pub(crate) mod ignite;
-pub(crate) mod lava;
-mod spread;
 
 use crate::vanilla::worldgen::features::{State, flag};
 use orewyn_shared::world::behaviour::{Pos, Side};
-use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
+use orewyn_shared::world::ticks::{TickPriority, TickRandom};
 
 use crate::vanilla::blocks::family::Family;
 use crate::vanilla::blocks::level::World;
@@ -105,16 +104,6 @@ impl Family for Fire {
         let parts = [x, y, z].map(|v| i64::from(v).cast_unsigned());
         let mut random = TickRandom::new(&[parts[0], parts[1], parts[2], u64::from(state)]);
         Some((delay(random.next_below(10)), TickPriority::Normal))
-    }
-
-    fn scheduled_tick(
-        &self,
-        w: &World<'_>,
-        pos: Pos,
-        state: State,
-        random: &mut TickRandom,
-    ) -> Reaction {
-        spread::tick(w, pos, state, random)
     }
 }
 

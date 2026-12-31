@@ -1,4 +1,4 @@
-//! What blocks no longer do by themselves: growth, fire spread, ageing copper, portals and
+//! What blocks no longer do by themselves: growth, ageing copper, portals and
 //! the loot of structures.
 
 use orewyn::instance::Instance;
@@ -9,7 +9,7 @@ use super::off;
 use crate::common;
 use crate::loot_chests;
 use common::building::{
-    HOTBAR, item, joined, passes, place, seen_until_ack, start, state, state_of, world,
+    HOTBAR, item, joined, passes, seen_until_ack, start, state, state_of, world,
 };
 use common::portals;
 use common::worlds::{seen, stays};
@@ -36,30 +36,6 @@ async fn without_growth_wheat_stays_young_even_with_bone_meal() {
     seen_until_ack(&mut ann, 1).await;
     let young = |c: &TestClient| c.block_at(2, 63, 0) == state_of("wheat[age=0]");
     stays(&mut ann, 3_000, young).await;
-    instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn without_fire_spread_wool_does_not_burn() {
-    let (instance, mut ann) = fast_ticks("vanilla:fire").await;
-    // Lava under wool sets it alight within a tick or two at this speed.
-    instance.command("setblock 3 62 3 lava");
-    instance.command("setblock 3 64 3 white_wool");
-    // Fire beside wool on netherrack burns for ever.
-    place(&mut ann, "netherrack", [0, 62, 3], 1).await;
-    instance.command("setblock 1 63 3 white_wool");
-    instance.command("setblock 0 64 3 fire");
-    passes(&mut ann, [3, 64, 3], "white_wool").await;
-    passes(&mut ann, [1, 63, 3], "white_wool").await;
-    passes(&mut ann, [0, 64, 3], "fire").await;
-    let unburnt = |c: &TestClient| {
-        c.block_at(3, 63, 3) == state("air")
-            && c.block_at(3, 64, 3) == state("white_wool")
-            && c.block_at(1, 63, 3) == state("white_wool")
-            // The fire did not go out.
-            && c.block_at(0, 64, 3) != state("air")
-    };
-    stays(&mut ann, 15_000, unburnt).await;
     instance.shutdown().await;
 }
 

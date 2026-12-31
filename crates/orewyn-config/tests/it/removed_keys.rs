@@ -35,3 +35,17 @@ fn the_crafting_switch_is_refused_and_names_the_plugin_to_install() {
         );
     }
 }
+
+#[test]
+fn the_fire_switch_is_refused_and_names_the_plugin_to_install() {
+    for text in [
+        "[plugins]\n\"vanilla:fire\" = false\n",
+        "[plugins.\"vanilla:fire\"]\nenabled = true\n",
+    ] {
+        let why = Config::from_toml(text).unwrap_err().to_string();
+        assert!(
+            why.contains("install the plugin `fallow:fire`"),
+            "{text}: {why}"
+        );
+    }
+}
