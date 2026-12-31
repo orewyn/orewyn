@@ -80,6 +80,7 @@ impl State {
             ClientOp::Waypoint(icon) => return self.set_waypoint_icon(entity, *icon),
             ClientOp::Body(change) => return self.change_body(entity, change),
             ClientOp::Rest(change) => return self.change_rest(entity, change),
+            ClientOp::Permissions(entries) => return self.permissions_asked(entity, entries),
             ClientOp::Bite(baited) => return self.bait_line(entity, baited.map(|b| *b)),
             ClientOp::Statistic {
                 kind,
@@ -108,8 +109,7 @@ impl State {
                 None => return,
             },
             ClientOp::Abilities(abilities) => {
-                self.worlds
-                    .set_client(entity, |row| row.abilities = abilities);
+                self.worlds.set_client(entity, |r| r.abilities = abilities);
                 PlayerCommand::Abilities(abilities)
             }
         };

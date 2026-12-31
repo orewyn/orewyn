@@ -19,6 +19,9 @@ pub(crate) struct Source {
     pub player: Option<EntityId>,
     /// The operator level of the sender.
     pub level: u8,
+    /// The level that the instance or a plugin gives the line, as to a sign or a function:
+    /// up to it, the line runs whatever plugins deny to the player.
+    pub given: Option<u8>,
     /// Whether the line came over RCON.
     pub rcon: bool,
     /// What `@s` means.
@@ -79,6 +82,7 @@ impl State {
         Source {
             player,
             level: player.map_or(CONSOLE_LEVEL, |p| self.level_of(p)),
+            given: None,
             rcon: false,
             executor: player,
             world,
@@ -95,6 +99,7 @@ impl State {
     pub(super) fn sign_source(&self, player: EntityId, pos: [i32; 3]) -> Source {
         Source {
             level: SIGN_LEVEL,
+            given: Some(SIGN_LEVEL),
             position: pos.map(|v| f64::from(v) + 0.5),
             rotation: [0.0, 0.0],
             heard: Heard::Nothing,

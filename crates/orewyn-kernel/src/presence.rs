@@ -176,6 +176,7 @@ impl State {
         self.handles.release(entity);
         self.activity.forget(entity);
         self.actions.forget(entity);
+        self.spec_tables.forget(entity);
         self.addresses.remove(&entity);
         self.blocks.forget(entity);
         self.end_block_hold(entity);

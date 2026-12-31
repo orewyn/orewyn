@@ -61,6 +61,7 @@ impl State {
     fn lectern_source(&self, player: Option<EntityId>, (world, pos): (&str, [i32; 3])) -> Source {
         Source {
             level: LECTERN_LEVEL,
+            given: Some(LECTERN_LEVEL),
             world: world.to_owned(),
             position: pos.map(|c| f64::from(c) + 0.5),
             rotation: [0.0, 0.0],

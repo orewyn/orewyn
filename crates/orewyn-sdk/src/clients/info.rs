@@ -112,8 +112,9 @@ mod calls {
             Ok(u8::try_from(read::operator_level(player.to_wit())?).unwrap_or(u8::MAX))
         }
 
-        /// Whether the player's operator level reaches the level of a named
-        /// permission that a plugin declares in `named-permissions`.
+        /// Whether the player has a named permission that a plugin declares in
+        /// `named-permissions`: a plugin allows or denies it ([`crate::permissions`]), or
+        /// else the operator level reaches the level of the permission or not.
         ///
         /// # Errors
         ///

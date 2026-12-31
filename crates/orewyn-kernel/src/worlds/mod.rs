@@ -207,7 +207,7 @@ mod entity_reads;
 mod offers;
 mod owned;
 mod permissions;
-pub use permissions::Lists;
+pub use permissions::{Lists, PermissionEntries, PlayerPermissions};
 mod placed;
 mod placeholders;
 mod plugin_data;

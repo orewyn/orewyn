@@ -86,7 +86,8 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Scheduled tick | A tick that a block or fluid asked for, after a number of ticks. Chunk data keeps the ones that wait. |
 | Handle | An opaque token the host issues for an entity. Plugins pass handles, never entity IDs. |
 | Operator level | What a player may run, 0 to 4, as in vanilla: 0 for everyone, 4 for an operator that `op` made. |
-| Named permission | A `vendor:name` that a plugin declares with the operator level it needs; the admin can change the level. |
+| Named permission | A `vendor:name` that a plugin declares with the operator level it needs; the admin can change the level, and a permission plugin can allow or deny it to a player. |
+| Permission plugin | A plugin that decides which named permissions each player has, with `host:permissions/write`. |
 | Manifest | The TOML that describes one plugin: ID, version, contracts, permissions, queries, events. |
 | Cluster identity | The core ID of a player. It maps to a Java UUID or a Bedrock XUID. |
 | Cluster services | Shared state for all instances in a cluster: player data, chat, economy. |

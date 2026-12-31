@@ -98,6 +98,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:templates/write", "host:templates/write"),
     ("host:access/read", "host:access/read"),
     ("host:access/write", "host:access/write"),
+    ("host:permissions/write", "host:permissions/write"),
     ("host:saved-worlds/manage", "host:saved-worlds/manage"),
     ("host:saved-worlds/delete", "host:saved-worlds/delete"),
     ("host:storage/write", "host:storage/write"),
