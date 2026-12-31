@@ -131,15 +131,7 @@ fn events(m: &Manifest, invalid: &dyn Fn(String) -> ManifestError) -> Result<(),
             .find(|e| &e.id == id)
             .or_else(|| m.defines.get(id))
         else {
-            // An event of another plugin is checked when the plugins are planned.
-            if id.starts_with("orewyn:") {
-                return Err(invalid(format!("unknown event {id}")));
-            }
-            if sub.needs_answer() {
-                return Err(invalid(format!(
-                    "{id}: an event of another plugin takes no `closed` and no `hold`"
-                )));
-            }
+            of_another(id, sub).map_err(invalid)?;
             continue;
         };
         // The role of a plugin's own event is its plugin's.
@@ -168,6 +160,20 @@ fn events(m: &Manifest, invalid: &dyn Fn(String) -> ManifestError) -> Result<(),
                 }
             }
         }
+    }
+    Ok(())
+}
+
+/// An event that neither the host nor this plugin defines. One of another plugin is checked
+/// when the plugins are planned.
+fn of_another(id: &str, sub: &EventSub) -> Result<(), String> {
+    if id.starts_with("orewyn:") {
+        return Err(format!("unknown event {id}"));
+    }
+    if sub.needs_answer() {
+        return Err(format!(
+            "{id}: an event of another plugin takes no `closed` and no `hold`"
+        ));
     }
     Ok(())
 }

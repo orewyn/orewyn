@@ -101,8 +101,6 @@ pub(super) fn closed_cancels(
 
 #[cfg(test)]
 mod tests {
-    #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
     use super::*;
     use crate::kernel::events::resolve::{Defaults, resolve};
 

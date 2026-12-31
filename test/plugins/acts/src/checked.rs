@@ -9,7 +9,7 @@ use orewyn::prelude::*;
 pub(crate) struct CheckedActs;
 
 /// Whether `text` is refused.
-#[allow(clippy::panic, reason = "a test of a call that fails")]
+#[expect(clippy::panic, reason = "a test of a call that fails")]
 fn refuses(text: &str) -> bool {
     if text.contains("crash") {
         panic!("a trap in the check")
@@ -41,7 +41,7 @@ impl CheckedActs {
     }
 
     #[orewyn::on("orewyn:player/command")]
-    #[allow(clippy::panic, reason = "a test of a call that fails")]
+    #[expect(clippy::panic, reason = "a test of a call that fails")]
     fn command(&mut self, _: &mut Ctx, ev: &PlayerCommand) -> Decisions<PlayerCommand> {
         if ev.player.is_none() {
             panic!("a trap at a line of the console")
