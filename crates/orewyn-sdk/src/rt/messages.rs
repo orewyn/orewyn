@@ -45,7 +45,7 @@ pub(super) fn route(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) {
     }
 }
 
-/// Paths found, what mobs see, what listeners heard, how a reload of the data packs and a
+/// Saves, paths found, what mobs see, what listeners heard, how a reload of the data packs and a
 /// game test ended. False is for another message.
 fn senses(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) -> bool {
     if m.sender == crate::paths::SENDER {
@@ -60,6 +60,8 @@ fn senses(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) -> bool {
         if let Some(heard) = crate::vibrations::heard(&m.payload) {
             inst.heard(ctx, &heard);
         }
+    } else if m.sender == crate::instance::SAVED_SENDER {
+        inst.saved(ctx, &crate::instance::saved(m.seq, &m.payload));
     } else if m.sender == PACKS_SENDER {
         #[cfg(orewyn_worlds)]
         inst.data_packs_reloaded(ctx, &crate::data_packs::reply(m.seq, &m.payload));

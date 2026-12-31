@@ -51,6 +51,7 @@ impl State {
         let average = self.tick_times.average();
         let max_players = self.max_players();
         let set = self.ticking.set;
+        let autosave = self.autosaves();
         let operations = self.published_operations();
         self.worlds.set_instance_facts(|facts| {
             facts.tick_micros = average;
@@ -59,6 +60,7 @@ impl State {
             facts.frozen = set.frozen;
             facts.step_ticks = set.step;
             facts.sprint_ticks = set.sprint;
+            facts.autosave = autosave;
             facts.operations = operations;
         });
         self.note_tick_time(average);

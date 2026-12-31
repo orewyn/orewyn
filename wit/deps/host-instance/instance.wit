@@ -40,6 +40,10 @@ interface read {
   /// How the ticks of the instance are set: the ticks a second it aims for,
   /// whether the game is frozen, and the ticks left of a step and of a sprint.
   ticking: func() -> result<tuple<f32, bool, u32, u32>, string>;
+
+  /// Whether the worlds and players are saved between ticks, as `save-off` and `save-on`
+  /// leave it.
+  autosave: func() -> result<bool, string>;
 }
 
 /// The ticks of the instance, as `/tick` sets them. Needs the permission
@@ -64,4 +68,28 @@ interface manage {
   /// Runs `ticks` ticks as fast as the machine can, also of a frozen game; 0
   /// ends a sprint.
   sprint: func(ticks: u32) -> result<_, string>;
+}
+
+/// What operates the instance, as `/stop`, `/save-all`, `/save-off`, `/save-on` and
+/// `/setidletimeout` do. Needs the permission `host:instance/operate`. Each change applies at
+/// the end of the call's phase of the tick.
+///
+/// orewyn:contract host
+interface operate {
+  /// Stops the instance, which saves as it does for `stop`.
+  stop: func() -> result<_, string>;
+
+  /// Saves everything now, also while the saving between ticks is off, and gives the number
+  /// of the request. The answer is a message from `host:instance/operate` with that number
+  /// and one byte: 1 when everything was written, 0 when something was not.
+  save-all: func() -> result<u64, string>;
+
+  /// Turns the saving between ticks on or off. A stop and `save-all` save either way. It is
+  /// not saved: a restart turns it on.
+  set-autosave: func(on: bool) -> result<_, string>;
+
+  /// Sets the minutes after which an idle player is kicked; 0 kicks none. It is not saved:
+  /// a restart takes the config's. Refused on a game instance of a cluster, where the proxy
+  /// holds the connections.
+  set-idle-timeout: func(minutes: u32) -> result<_, string>;
 }

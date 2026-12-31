@@ -2,6 +2,7 @@
 //! moving players, applying the changes that plugins asked for.
 
 mod fetch;
+mod operate;
 mod requests;
 
 use crate::model::{PlayerCommand, WorldInfo};

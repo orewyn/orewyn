@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use crate::kernel::InstanceOp;
 use crate::kernel::events::wire::{ModeCause, Teleport, TeleportCause};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -50,6 +51,7 @@ impl State {
         let mut players = BTreeMap::<_, Vec<_>>::new();
         let mut lines = Vec::new();
         let mut scores = Vec::new();
+        let mut saves = Vec::new();
         // The plugin of a line that runs now, which these ops are part of.
         let outer = std::mem::take(&mut self.asked.by);
         for (by, op) in ops {
@@ -87,6 +89,9 @@ impl State {
                 Op::Wake(plugin) => self.wake(plugin),
                 Op::Access(call) => self.access_asked(*call),
                 Op::WorldSound { world, at, sound } => self.play_named(&world, at, &sound),
+                Op::Instance(InstanceOp::Save(ticket)) => {
+                    saves.push((self.asked.by.clone(), ticket));
+                }
                 Op::Instance(op) => self.operate_asked(op),
                 Op::Scoreboard(change) => self.change_scoreboard(*change, &mut scores),
                 Op::Fetch(fetch) => self.fetch_chunks(fetch),
@@ -115,6 +120,8 @@ impl State {
         self.asked.by = outer;
         self.write_player_data(players);
         self.tell_scoreboard(&scores);
+        // One save for all that asked, with the writes above in it.
+        self.save_asked(saves);
         // After the changes that the same calls asked for, in the order asked.
         for line in lines {
             self.run_asked(&line);

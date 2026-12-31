@@ -23,6 +23,8 @@ pub struct HostServices {
     pub offline_mode: bool,
     /// `host:instance`: `cluster.name`, empty when unset.
     pub instance_name: String,
+    /// `host:instance/operate`: the instance is a game instance of a cluster.
+    pub game_instance: bool,
     /// `host:database`.
     pub database: PluginDb,
     /// `host:structures`.
@@ -68,6 +70,7 @@ impl HostServices {
         std::sync::Arc::new(Self {
             offline_mode: config.offline_mode(),
             instance_name: config.instance_name.clone(),
+            game_instance: matches!(config.cluster, crate::config::Cluster::Game { .. }),
             vanilla: VanillaFiles::new(&config.data_dir),
             data_packs: PackFiles::new(packs),
             saved_structures,

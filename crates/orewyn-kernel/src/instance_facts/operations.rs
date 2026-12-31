@@ -33,6 +33,14 @@ pub enum InstanceOp {
     StartProfiler,
     /// Stops it and publishes its report.
     StopProfiler,
+    /// Stops the instance.
+    Stop,
+    /// Saves everything, for the request with this number.
+    Save(u64),
+    /// Whether the worlds are saved between ticks.
+    Autosave(bool),
+    /// The minutes after which an idle player is kicked; 0 kicks none.
+    IdleTimeout(u32),
 }
 
 /// What a plugin names as the area of a run.
@@ -59,6 +67,11 @@ impl State {
     pub(crate) fn operate_asked(&mut self, op: InstanceOp) {
         let done = match op {
             InstanceOp::Ticks(change) => return self.change_ticks(change),
+            op @ (InstanceOp::Stop | InstanceOp::Autosave(_) | InstanceOp::IdleTimeout(_)) => {
+                return self.run_instance(&op);
+            }
+            // `apply_asked` collects the saves, so that one serves all.
+            InstanceOp::Save(_) => return,
             InstanceOp::Backup => return self.ask_backup(),
             InstanceOp::Pregenerate { world, area } => self
                 .area_of(&world, area)

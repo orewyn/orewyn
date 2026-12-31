@@ -439,6 +439,7 @@ world world-plugin {
   import host:http/send@0.1.0;
   import host:instance/read@0.1.0;
   import host:instance/manage@0.1.0;
+  import host:instance/operate@0.1.0;
   import host:instance/backups@0.1.0;
   import host:instance/pregeneration@0.1.0;
   import host:instance/profiler@0.1.0;

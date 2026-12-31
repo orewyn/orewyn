@@ -11,9 +11,21 @@ use crate::version::VERSION_NAME;
 use wasmtime::component::{LinkerInstance, Val};
 
 use crate::plugin::host::ctx::Ctx;
-use crate::plugin::host::host_api::bad;
+use crate::plugin::host::host_api::{INSTANCE, bad};
 use crate::plugin::host::services::HostServices;
 use crate::plugin::host::val::{self, result_val};
+
+/// The proxy holds the connections of a game instance, and so the idle timeout.
+const IDLE_TIMEOUT: &str = "set-idle-timeout";
+
+/// Whether [`link`] defines the function: those of `host:instance/read`, and the idle
+/// timeout on a game instance of a cluster.
+pub(crate) fn answers(contract: &str, function: &str, services: &HostServices) -> bool {
+    contract == INSTANCE
+        || (services.game_instance
+            && contract == "host:instance/operate"
+            && function == IDLE_TIMEOUT)
+}
 
 /// Defines one function of the contract.
 pub(crate) fn link(
@@ -29,6 +41,12 @@ pub(crate) fn link(
         let view = data.reading.of(&worlds, &data.caller.plugin);
         view.instance_facts()
     };
+    if function == IDLE_TIMEOUT {
+        return def.func_wrap(function, |_, (_,): (u32,)| {
+            let why = "a game instance has no idle timeout: the proxy holds the connections";
+            Ok((Err::<(), String>(why.to_owned()),))
+        });
+    }
     // A tuple is no value of a contract, so this one answers with the types of the component.
     if function == "ticking" {
         return def.func_new(function, move |cx, _, _, r| {
@@ -45,6 +63,7 @@ pub(crate) fn link(
         "plugins" => |_, _, v| Value::Str(v.plugins.clone()),
         "plugin-versions" => |_, _, v| Value::Str(v.plugin_versions.clone()),
         "instance-name" => |_, name, _| Value::Str(name.to_owned()),
+        "autosave" => |_, _, v| Value::Bool(v.autosave),
         other => return Err(bad(other).into()),
     };
     def.func_new(function, move |cx, _, _, r| {

@@ -74,6 +74,7 @@ const WORLD_AWARE: &[&str] = &[
     "host:http/send",
     "host:instance/read",
     "host:instance/manage",
+    "host:instance/operate",
     "host:instance/backups",
     "host:instance/pregeneration",
     "host:instance/profiler",
