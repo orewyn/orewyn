@@ -1061,13 +1061,16 @@ react = true
 ```
 
 ```rust
-#[orewyn::react("orewyn:player/answer-refused")]
-fn refused(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerAnswerRefused>) {
-    if r.event.plugin == "example:shop" {
-        let _ = ctx.tell(r.event.player, "Choose another name");
+use orewyn::prelude::*;
+
+fn refused(ctx: &mut Ctx, ev: &PlayerAnswerRefused) {
+    if ev.plugin == "example:shop" {
+        let _ = ctx.tell(ev.player, "Choose another name");
     }
 }
 ```
+
+In the `#[orewyn::handlers]` block, mark `fn refused(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerAnswerRefused>)` with `#[orewyn::react("orewyn:player/answer-refused")]` and call `refused(ctx, &r.event)`.
 
 `menu-text`, `dialog-answer` and `sign-answer` can be cancelled, so a `react` handler of one needs `react = true` in the manifest. An empty table asks to decide, not to react.
 
