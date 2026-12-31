@@ -56,7 +56,7 @@ pub struct Data {
     pub(crate) flammable: BTreeMap<String, (u32, u32)>,
     /// The names of the biomes in which fire burns out faster.
     #[cfg(feature = "instance")]
-    pub(crate) humid_biomes: BTreeSet<String>,
+    pub(crate) humid_biomes: std::collections::BTreeSet<String>,
     /// The climate of each biome, by name.
     pub(crate) biome_climates: BTreeMap<String, Climate>,
     /// The same by biome ID; set by `VanillaBlocks::with_biomes`.
