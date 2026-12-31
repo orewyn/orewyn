@@ -6,6 +6,7 @@ use orewyn_shared::world::provider::OldChunks;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 
+use orewyn::config::Config;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Seen, TestClient};
 use orewyn_shared::world::{Chunk, ChunkPos, DimensionType};
@@ -52,23 +53,32 @@ impl WorldStorage for Broken {
     }
 }
 
-async fn start(lists: &Lists, refuses: bool, space: u64) -> Instance {
-    let text = format!(
+fn worlds(lists: &Lists) -> String {
+    format!(
         "{}[worlds]\nview-distance = 2\nsave-interval = 5\n[worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\n\
          storage = \"test:broken\"\npath = \"/tmp/orewyn-unused-{}\"\nspawn = [0.5, 63.0, 0.5]\n",
         lists.toml(),
         std::process::id()
-    );
-    let config = plain(&text);
+    )
+}
+
+async fn start(lists: &Lists, refuses: bool, space: u64) -> Instance {
+    let config = plain(&worlds(lists));
+    let (instance, _) = start_on(&config, refuses, space).await;
+    instance
+}
+
+async fn start_on(config: &Config, refuses: bool, space: u64) -> (Instance, Arc<Broken>) {
     let broken = Arc::new(Broken {
         refuses: AtomicBool::new(refuses),
         space: AtomicU64::new(space),
     });
-    let providers = providers("stone").storage("test:broken", broken);
-    Instance::start_full(&config, Vec::new(), None, &providers)
+    let providers = providers("stone").storage("test:broken", broken.clone());
+    let instance = Instance::start_full(config, Vec::new(), None, &providers)
         .await
         .inspect(count_ticks)
-        .unwrap()
+        .unwrap();
+    (instance, broken)
 }
 
 /// Whether the client is warned within a few seconds.
@@ -118,4 +128,25 @@ async fn a_nearly_full_disk_warns_operators_and_a_good_stop_reports_nothing() {
     instance.shutdown().await;
     assert_eq!(stats.saves().failures(), 0);
     assert_eq!(stats.saves().unsaved(), Vec::<String>::new());
+}
+
+#[tokio::test]
+async fn a_plugin_decides_who_is_warned() {
+    let lists = Lists::new("warned-by-permission");
+    let packages =
+        crate::common::packages::packages_of(&["orewyn_test_permits", "orewyn_test_clients"]);
+    let dir = crate::common::clients::only_in(packages, "test:commands");
+    let config = crate::common::plugins::config(&dir, &worlds(&lists));
+    let (instance, broken) = start_on(&config, false, PLENTY).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    let (mut bob, _) = join(&instance, "Bob").await;
+
+    instance.command("permit Bob orewyn:notify.warnings");
+    instance.command("forbid Ann orewyn:notify.warnings");
+    seen(&mut ann, 500).await;
+    broken.space.store(1024, Ordering::Relaxed);
+
+    assert!(warned(&mut bob).await, "the player was not warned");
+    nothing_for(&mut ann, 500, |s| *s == Seen::LowDiskSpace).await;
+    instance.shutdown().await;
 }

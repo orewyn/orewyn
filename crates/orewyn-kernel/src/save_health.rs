@@ -11,6 +11,7 @@ use uuid::Uuid;
 
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::tick::State;
+use crate::kernel::worlds::permissions::operator::HEAR_WARNINGS;
 
 /// Vanilla warns below this.
 const LOW_DISK: u64 = 64 * 1024 * 1024;
@@ -18,8 +19,6 @@ const LOW_DISK: u64 = 64 * 1024 * 1024;
 const CHECK_EVERY: u64 = 100;
 /// The fewest ticks between two warnings.
 const WARN_EVERY: u64 = 1200;
-/// The operator level that hears the warning, as in vanilla.
-const ADMIN_LEVEL: u8 = 3;
 
 /// What the metrics and a stop read about saves.
 #[derive(Debug, Default)]
@@ -114,10 +113,7 @@ impl State {
             .players
             .values()
             .copied()
-            .filter(|&e| {
-                let client = self.worlds.client_of(e);
-                client.is_some_and(|c| c.operator >= ADMIN_LEVEL)
-            })
+            .filter(|&e| self.player_may(e, HEAR_WARNINGS))
             .collect();
         for &admin in &admins {
             // Left out of replay records: the disk is not in them.

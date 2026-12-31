@@ -1,9 +1,10 @@
-//! `spawn-protection`: only operators change and use blocks near the spawn point, as in
-//! vanilla.
+//! `spawn-protection`: only players with `orewyn:spawn-protection.bypass`, operators by
+//! default, change and use blocks near the spawn point.
 
 use orewyn_shared::world::Dimension;
 use orewyn_shared::world::behaviour::Pos;
 
+use crate::kernel::worlds::permissions::operator::BUILD_AT_SPAWN;
 use crate::kernel::{chunks::WorldChunks, store::EntityId, tick::State};
 use crate::model::access::Access;
 
@@ -42,7 +43,8 @@ impl State {
         let overworld = self.chunks.get(world).is_some_and(overworld);
         let spawn = self.worlds.row(world)?.spawn;
         let access = &self.commands.access;
-        Square::around(access, self.level_of(player), overworld, spawn)
+        let bypasses = self.player_may(player, BUILD_AT_SPAWN);
+        Square::around(access, bypasses, overworld, spawn)
     }
 }
 
@@ -60,16 +62,16 @@ pub(crate) struct Square {
 }
 
 impl Square {
-    /// What spawn protection keeps a player of operator level `level` away from, in a
-    /// world with this `spawn`.
+    /// What spawn protection keeps a player away from, in a world with this `spawn`, unless
+    /// the player `bypasses` it.
     pub(crate) fn around(
         access: &Access,
-        level: u8,
+        bypasses: bool,
         overworld: bool,
         (sx, _, sz): (f64, f64, f64),
     ) -> Option<Self> {
         let radius = access.live().world.spawn_protection_radius();
-        if radius == 0 || level > 0 || !overworld || !access.has_operators() {
+        if radius == 0 || bypasses || !overworld || !access.has_operators() {
             return None;
         }
         #[allow(

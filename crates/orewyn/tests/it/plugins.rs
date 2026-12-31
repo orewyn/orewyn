@@ -83,6 +83,7 @@ mod operate;
 mod operations;
 mod particles;
 mod permits;
+mod permits_rights;
 mod placed;
 mod player_acts;
 mod point_claims;

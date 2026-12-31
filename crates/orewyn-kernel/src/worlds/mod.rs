@@ -206,7 +206,7 @@ pub use limits::WorldLimits;
 mod entity_reads;
 mod offers;
 mod owned;
-mod permissions;
+pub(crate) mod permissions;
 pub use permissions::{Lists, PermissionEntries, PlayerPermissions};
 mod placed;
 mod placeholders;

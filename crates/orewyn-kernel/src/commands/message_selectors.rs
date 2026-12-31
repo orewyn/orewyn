@@ -4,16 +4,17 @@ use crate::model::command::{ArgKind, selector_at};
 
 use super::Source;
 use crate::kernel::tick::State;
+use crate::kernel::worlds::permissions::operator::SELECTOR;
 
 impl State {
     /// `text` with each selector replaced, as vanilla's `MessageArgument` does for a
-    /// sender of level 2 or more.
+    /// sender who may use selectors.
     ///
     /// # Errors
     ///
     /// A selector that is wrong.
     pub(super) fn message(&self, by: &Source, text: &str) -> Result<String, String> {
-        if by.level < 2 {
+        if !self.source_may(by, SELECTOR) {
             return Ok(text.to_owned());
         }
         let mut out = String::new();

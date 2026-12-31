@@ -7,6 +7,7 @@ use super::rights::{PluginCommand, Rights};
 use super::{CONSOLE_LEVEL, Source, builtin};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::worlds::permissions::operator;
 use crate::model::command::CommandSpec;
 use orewyn_contracts::Manifest;
 
@@ -73,6 +74,7 @@ impl State {
             .iter()
             .filter(|b| !self.commands.absent.contains(b.name) && !self.takes_name(b.name));
         out.extend(built_in.map(|b| (b.permission(), b.level)));
+        out.extend(operator::ALL.map(|r| (r.name.to_owned(), r.level)));
         for (name, level) in &self.commands.permissions {
             if let Some(l) = out.get_mut(name) {
                 *l = *level;

@@ -1,6 +1,7 @@
 //! What commands and the day cycle keep in the directory.
 
 mod entries;
+pub(crate) mod operator;
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -68,6 +69,18 @@ impl Worlds {
             .ok_or_else(|| format!("no plugin declares the permission `{name}`"))?;
         self.with_client(player, |row| {
             let said = row.permissions.value(name);
+            said.unwrap_or(row.operator >= needed)
+        })
+    }
+
+    /// Whether a player has a right of operators.
+    pub(crate) fn may(&self, player: Handle, right: operator::Right) -> Result<bool, String> {
+        // Before the levels are published, the default counts.
+        let levels = self.permissions.read().map_err(|_| lock_err())?;
+        let needed = levels.get(right.name).copied().unwrap_or(right.level);
+        drop(levels);
+        self.with_client(player, |row| {
+            let said = row.permissions.value(right.name);
             said.unwrap_or(row.operator >= needed)
         })
     }
