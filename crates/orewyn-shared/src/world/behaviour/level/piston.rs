@@ -39,6 +39,7 @@ impl Flags {
 }
 
 /// Vanilla's `PushReaction` of a block state.
+#[cfg_attr(feature = "report", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum PushReaction {
     /// Pushed and pulled.
@@ -66,6 +67,7 @@ impl PushReaction {
 }
 
 /// How a block state meets a piston.
+#[cfg_attr(feature = "report", derive(serde::Serialize, serde::Deserialize))]
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct Pushing {
     /// Its reaction.

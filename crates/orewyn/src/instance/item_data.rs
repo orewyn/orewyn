@@ -26,13 +26,12 @@ use std::path::Path;
 use std::sync::Arc;
 
 use crate::instance::prepared;
-use crate::instance::vanilla::{extracted, json};
+use crate::instance::vanilla::json;
 use crate::model::item::{ContainerFormat, ItemData, ItemFiles, Pick};
 use crate::storage::anvil::VanillaContainers;
 use crate::version::VERSION_NAME;
 use anyhow::Context as _;
 use orewyn_datapack::Content;
-use serde::Deserialize;
 use serde_json::Value;
 
 /// The tags of one registry.
@@ -130,13 +129,14 @@ pub(crate) fn load(
 ) -> anyhow::Result<Arc<ItemData>> {
     let version = data_dir.join(VERSION_NAME);
     let files = prepared::keep(data_dir, &prepared::ITEMS, || files::read(&version, ids))?;
-    build(files, &version, content)
+    let rows = prepared::picks(data_dir)?.rows;
+    build(files, rows, content)
 }
 
 /// Applies the tags and packs of `content` to the vanilla `files`.
 fn build(
     files: ItemFiles,
-    version: &Path,
+    rows: BTreeMap<String, Vec<String>>,
     content: &Arc<Content>,
 ) -> anyhow::Result<Arc<ItemData>> {
     let tags = |registry: &'static str| Tags {
@@ -161,30 +161,14 @@ fn build(
         recipes,
         paintings: paintings::load(files.paintings, &tags("painting_variant"), content)?,
         format: Some(format),
-        picks: picks(version)?,
+        picks: picks(rows)?,
         trades,
         instruments: files.instruments,
     }))
 }
 
-/// What `picks` reads of the behaviour report: every other key is skipped, not kept
-/// ([ADR-0186](../../../docs/adr/ADR-0186-tables-are-shared-and-chunks-are-packed.md)).
-#[derive(Deserialize)]
-struct PickReport {
-    picks: Option<BTreeMap<String, Vec<String>>>,
-}
-
 /// The `picks` of the behaviour report: `"block": [item, property...]`.
-fn picks(version: &Path) -> anyhow::Result<BTreeMap<String, Pick>> {
-    let path = version.join("reports/behaviour.json");
-    let report: PickReport =
-        serde_json::from_str(&extracted(&path)?).with_context(|| path.display().to_string())?;
-    let rows = report.picks.with_context(|| {
-        format!(
-            "{} has no `picks`: run `cargo xtask extract-data`",
-            path.display()
-        )
-    })?;
+fn picks(rows: BTreeMap<String, Vec<String>>) -> anyhow::Result<BTreeMap<String, Pick>> {
     rows.into_iter()
         .map(|(block, row)| {
             let mut names = row.into_iter();

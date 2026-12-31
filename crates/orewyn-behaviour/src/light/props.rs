@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::vanilla::light::grid::flag;
 
@@ -17,7 +17,7 @@ const FULL: Mask = [u64::MAX; 4];
 const EMPTY: Mask = [0; 4];
 
 /// The light properties of one block state, as the vanilla engine reads them.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct StateLight {
     /// The light the state gives (0 to 15).
     pub emission: u8,
@@ -86,7 +86,7 @@ impl StateLight {
 
 /// The light properties of every block state, by state ID, stored as a short list of distinct
 /// classes.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct LightProps {
     classes: Vec<StateLight>,
     class_of_state: Vec<u16>,
