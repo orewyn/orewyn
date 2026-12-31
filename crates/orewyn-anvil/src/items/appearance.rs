@@ -11,7 +11,7 @@ use orewyn_shared::world::{BlockRegistry, SavedCart, SavedPlaced};
 use super::{VanillaContainers, decode, stack::int};
 use crate::convert::{cart_compound, cart_of, cart_with, stand_with};
 use crate::model::appearance::{DYES, Out, Packed, name_of, row, villager};
-use crate::model::{AppearanceFormat, Bucketed, Metadata, MetadataValue};
+use crate::model::{AppearanceFormat, Metadata, MetadataValue};
 use crate::tag::bytes_or_none;
 use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 
@@ -22,10 +22,6 @@ mod mannequin;
 pub(super) mod name;
 
 impl AppearanceFormat for VanillaContainers {
-    fn bucketed(&self, kind: &str, mob: &Bucketed<'_>) -> Vec<u8> {
-        encode_to_vec(&bucket::fill(kind, mob))
-    }
-
     fn unbucketed(&self, kind: &str, components: &[u8]) -> (Vec<u8>, i32) {
         let (nbt, age) = bucket::empty(kind, &decode(components));
         (bytes_or_none(&nbt), age)

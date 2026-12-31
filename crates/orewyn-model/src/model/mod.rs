@@ -63,7 +63,7 @@ mod player_data;
 mod plugin_folder;
 pub mod window;
 
-pub use appearance::{AppearanceFormat, Bucketed};
+pub use appearance::AppearanceFormat;
 pub use cluster_said::{ClusterSaid, Whisper};
 pub use nbt_data::{
     Applied, CommandStore, DataAction, MAX_DATA_BYTES, NbtPath, PathError, Refusal, compound,

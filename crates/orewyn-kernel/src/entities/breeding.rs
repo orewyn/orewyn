@@ -41,8 +41,8 @@ impl Entity {
 
 impl State {
     /// A player uses an entity with `hand`: shears or a brush take what it
-    /// gives, a water bucket scoops a fish up, a spawn egg makes a baby, an animal takes its food, and a cart does what
-    /// its kind does. `queued` is the hotbar slot of a use that waited for the plugins.
+    /// gives, a spawn egg makes a baby, an animal takes its food, and a cart does what its
+    /// kind does. `queued` is the hotbar slot of a use that waited for the plugins.
     pub(crate) fn use_entity(
         &mut self,
         player: EntityId,
@@ -58,7 +58,7 @@ impl State {
             && !self.click_mind(player, EntityId(target), hand, queued)
             && !self.handwork(player, EntityId(target), hand, queued)
             && !self.light_creeper(player, EntityId(target), hand, queued)
-            && !self.scoop(player, EntityId(target), hand, queued)
+            && !self.resync_bucket(player, hand, queued)
             && !self.armor_pet(player, EntityId(target), hand, queued)
             && !self.feed(player, EntityId(target), hand, queued)
             && !self.tame_or_order(player, EntityId(target), hand, queued)
