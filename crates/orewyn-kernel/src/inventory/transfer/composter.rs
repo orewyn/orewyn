@@ -48,7 +48,6 @@ pub(crate) fn click(chunks: &mut WorldChunks, pos: Pos, stack: &ItemStack) -> Op
             compost: stack.kind.compost,
             ..ItemFacts::default()
         },
-        hungry: false,
     };
     let provider = chunks.behaviour(chunks.state(pos)?)?;
     match provider.use_block(chunks, &used, &mut random) {

@@ -27,7 +27,7 @@ CarpetBlock WoolCarpetBlock MangroveRootsBlock MudBlock StructureVoidBlock Nethe
 RedstoneWireBlock LeverBlock ButtonBlock PressurePlateBlock WeightedPressurePlateBlock | Fallow | done | Fallow `plugins/fallow-redstone/tests/it/circuit.rs` and `crates/orewyn/tests/vanilla/redstone/cases/dust_steps_and_corners.json` and `crates/orewyn/tests/vanilla/redstone/cases/buttons.json` and `crates/orewyn/tests/vanilla/redstone/cases/pressure_plates.json`
 CactusBlock | Orewyn | done | Grows by Fallow `plugins/fallow-growth`, hurts, and destroys dropped items: `crates/orewyn/tests/it/drops/harm.rs`
 CactusFlowerBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/column.rs`
-CakeBlock | Fallow | fallow#624 | Orewyn still runs it. `crates/orewyn/tests/vanilla/blocks/cases/cakes.json` and `crates/orewyn/tests/it/composters.rs`
+CakeBlock | Fallow | done | Fallow `plugins/fallow-block-uses/src/cake.rs`. Orewyn keeps the support of a cake
 CalibratedSculkSensorBlock | Fallow | fallow#298 |
 CampfireBlock | Fallow | done | Fallow `plugins/fallow-crafting/src/smelting.rs` cooks; `crates/orewyn/tests/vanilla/blocks/cases/campfires.json` and `crates/orewyn/tests/it/environment_hazards.rs`
 CandleBlock CandleCakeBlock | Fallow | fallow#626 | Orewyn still runs it. `crates/orewyn/tests/it/projectiles/block_hits.rs`
@@ -102,7 +102,7 @@ PistonHeadBlock | Fallow | done | `crates/orewyn/tests/vanilla/redstone/cases/pi
 PointedDripstoneBlock | Fallow | fallow#626 | Orewyn still runs it. `crates/orewyn/tests/it/projectiles/block_hits.rs` and `crates/orewyn/tests/it/falling/mod.rs`
 PotentSulfurBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/potent_sulfur.json`
 PowderSnowBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/powder_snow_fire.json` and `crates/orewyn/tests/vanilla/blocks/cases/powder_snow_fluids.json`
-PumpkinBlock | Fallow | fallow#624 | Orewyn still carves it. `crates/orewyn/tests/it/block_hands.rs`
+PumpkinBlock | Fallow | done | Fallow `plugins/fallow-block-uses/src/pumpkin.rs`
 RedStoneOreBlock | Fallow | fallow#548 | Lights for players, not for mobs that step on it
 RedstoneTorchBlock RedstoneWallTorchBlock RepeaterBlock | Fallow | done | Fallow `plugins/fallow-redstone/src/redstone` and `crates/orewyn/tests/vanilla/redstone/cases/torch_inverter.json` and `crates/orewyn/tests/vanilla/redstone/cases/repeater_delays.json`
 RespawnAnchorBlock | Fallow | done | Fallow `plugins/fallow-daylight/src/sleep/beds.rs` and `crates/orewyn/tests/it/respawn_points.rs`

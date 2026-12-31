@@ -40,7 +40,7 @@ Counted:
 - Deaths, the time since the last one, and who killed whom between players.
 - Damage, in tenths of a health point: dealt by a swing, a spear stab or a spear charge (not a sweep or a shot), taken, blocked by a shield, resisted and absorbed. The counters for what the resistance or absorption of a target took from the attacker's hit stay at zero, as vanilla counts them only against mobs.
 - Falls of two blocks or more, as the block landed on counts them, of a player that may not fly.
-- Opening or using containers, furnaces, stations and campfires; playing and tuning note blocks, ringing bells, using cauldrons, eating cake, potting plants and enchanting.
+- Opening or using containers, furnaces, stations and campfires; playing and tuning note blocks, ringing bells, using cauldrons, potting plants and enchanting.
 - Fish caught with a fishing rod.
 
 Not counted, because Orewyn does not have what they count yet: riding, breeding, trading, and damage and kills between players and mobs. `time_since_death` and `time_since_rest` start over at a death; `time_since_rest` also when the player sleeps, and it does not count while it lies in bed.
