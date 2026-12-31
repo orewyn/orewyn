@@ -3,28 +3,29 @@
 
 use alloc::collections::BTreeMap;
 use alloc::string::String;
-use alloc::vec::Vec;
 
 use orewyn_shared::guest::state::Single;
 use orewyn_shared::world::packed;
 
 use super::{SLOT, Slot};
 use crate::blocks::level::{Level, Sections};
-use crate::blocks::{BlockState, BlockUse, Dispense, ItemCost};
-use crate::events::{Hand, hit_target};
+use crate::blocks::{BlockState, BlockUse, Dispense, ItemCost, Side};
+use crate::events::Hand;
 use crate::handles::{PlayerHandle, WorldHandle};
 use crate::rt::instance::Instance;
 use crate::world::exports::orewyn::block::behaviour::{
-    DispenseAnswer as WitDispense, Footstep as WitStep, ItemCost as WitCost,
+    DispenseAnswer as WitDispense, ItemCost as WitCost,
 };
 use crate::world::host::types::handles::{PlayerHandle as WitPlayer, WorldHandle as WitWorld};
 use crate::{BlockPos, Ctx};
 
 mod compost;
 mod held;
+mod steps;
 mod strike;
 pub use compost::compost;
 pub use held::{held_ends, held_steps, hold_use};
+pub use steps::{fall_ons, step_ons};
 pub use strike::projectile_hit;
 
 static SECTIONS: Single<BTreeMap<WorldHandle, Sections>> = Single::new();
@@ -86,25 +87,34 @@ pub(super) fn pos(at: u64) -> BlockPos {
 )]
 pub fn batch(world: WitWorld, seed: u64, hook: Hook, starts: &[u64]) -> Result<(), String> {
     with_level(world, seed, |inst, ctx, level| {
-        let paired = matches!(hook, Hook::Placed | Hook::Removed | Hook::Event);
-        for start in starts.chunks_exact(if paired { 2 } else { 1 }) {
+        let single = matches!(
+            hook,
+            Hook::RandomTick | Hook::Scheduled | Hook::Entity | Hook::Moving | Hook::EntityTick
+        );
+        for start in starts.chunks_exact(if single { 1 } else { 2 }) {
             let at = pos(start.first().copied().unwrap_or_default());
             let data = start.get(1).copied().unwrap_or_default();
-            let old = BlockState(data as u32);
+            let state = BlockState(data as u32);
             match hook {
                 Hook::RandomTick => inst.random_tick(ctx, level, at),
                 Hook::Scheduled => inst.scheduled_tick(ctx, level, at),
-                Hook::Neighbour => inst.neighbour_changed(ctx, level, at),
-                Hook::Shape => inst.shape_changed(ctx, level, at),
+                Hook::Neighbour => inst.neighbour_changed(ctx, level, at, state),
+                Hook::Shape => inst.shape_changed(ctx, level, at, side(data)),
                 Hook::Entity => inst.entity_inside(ctx, level, at),
                 Hook::Moving => inst.moving_tick(ctx, level, at),
                 Hook::EntityTick => inst.block_entity_tick(ctx, level, at),
-                Hook::Placed => inst.placed(ctx, level, at, old),
-                Hook::Removed => inst.removed(ctx, level, at, old),
+                Hook::Placed => inst.placed(ctx, level, at, state),
+                Hook::Removed => inst.removed(ctx, level, at, state),
                 Hook::Event => inst.block_event(ctx, level, at, data as u8, (data >> 8) as u8),
             }
         }
     })
+}
+
+/// The side that a `shapes` word numbers.
+fn side(word: u64) -> Side {
+    let at = usize::try_from(word).unwrap_or(usize::MAX);
+    Side::ALL.get(at).copied().unwrap_or(Side::Down)
 }
 
 /// `bone-meal` of the behaviour export.
@@ -155,34 +165,6 @@ pub fn build(
     let player = player.map(PlayerHandle::from_wit);
     with_level(world, seed, |inst, ctx, level| {
         inst.built(ctx, level, pos(at), BlockState(head), player)
-    })
-}
-
-/// `step-ons` of the behaviour export.
-///
-/// # Errors
-///
-/// When the plugin has not been initialised.
-pub fn step_ons(world: WitWorld, seed: u64, steps: Vec<WitStep>) -> Result<(), String> {
-    with_level(world, seed, |inst, ctx, level| {
-        for step in steps {
-            let at = pos(step.at);
-            inst.stepped_on(ctx, level, at, &hit_target(step.who), step.sneaking);
-        }
-    })
-}
-
-/// `fall-ons` of the behaviour export.
-///
-/// # Errors
-///
-/// When the plugin has not been initialised.
-pub fn fall_ons(world: WitWorld, seed: u64, falls: Vec<WitStep>) -> Result<(), String> {
-    with_level(world, seed, |inst, ctx, level| {
-        for fall in falls {
-            let at = pos(fall.at);
-            inst.fallen_on(ctx, level, at, &hit_target(fall.who), fall.fallen);
-        }
     })
 }
 

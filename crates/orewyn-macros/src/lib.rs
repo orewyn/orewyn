@@ -94,8 +94,8 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// |---|---|---|
 /// | `#[orewyn::random_tick]` | for a random tick | none |
 /// | `#[orewyn::scheduled_tick]` | when a scheduled tick is due | none |
-/// | `#[orewyn::neighbour_changed]` | when a neighbour changed | none |
-/// | `#[orewyn::shape_changed]` | when the block takes its shape from a neighbour | none |
+/// | `#[orewyn::neighbour_changed]` | when a neighbour changed, with the block that caused it | none |
+/// | `#[orewyn::shape_changed]` | when the block takes its shape from a neighbour, with its side | none |
 /// | `#[orewyn::block_entity_tick]` | in every game tick, for each claimed block entity near a player | none |
 /// | `#[orewyn::entity_inside]` | when an entity is in the block | none |
 /// | `#[orewyn::stepped_on]` | in each tick that a player or a mob is on the block | `who: &HitTarget, sneaking: bool` |

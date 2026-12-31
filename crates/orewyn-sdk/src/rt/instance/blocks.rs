@@ -19,10 +19,20 @@ forwarded! {
     fn scheduled_tick(ctx: &mut Ctx, level: &mut crate::blocks::Level<'_>, at: crate::BlockPos);
     /// See [`BlockHandlers::neighbour_changed`].
     #[cfg(orewyn_blocks)]
-    fn neighbour_changed(ctx: &mut Ctx, level: &mut crate::blocks::Level<'_>, at: crate::BlockPos);
+    fn neighbour_changed(
+        ctx: &mut Ctx,
+        level: &mut crate::blocks::Level<'_>,
+        at: crate::BlockPos,
+        source: crate::blocks::BlockState,
+    );
     /// See [`BlockHandlers::shape_changed`].
     #[cfg(orewyn_blocks)]
-    fn shape_changed(ctx: &mut Ctx, level: &mut crate::blocks::Level<'_>, at: crate::BlockPos);
+    fn shape_changed(
+        ctx: &mut Ctx,
+        level: &mut crate::blocks::Level<'_>,
+        at: crate::BlockPos,
+        side: crate::blocks::Side,
+    );
     /// See [`BlockHandlers::block_entity_tick`].
     #[cfg(orewyn_blocks)]
     fn block_entity_tick(ctx: &mut Ctx, level: &mut crate::blocks::Level<'_>, at: crate::BlockPos);
