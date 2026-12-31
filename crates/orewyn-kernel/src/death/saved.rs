@@ -7,10 +7,10 @@ use crate::kernel::events::wire::{Datum, Doomed};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
-use crate::model::{CombatCommand, EquipmentSlot, PlayerCommand};
+use crate::model::{CombatCommand, Deed, DeedItem, EquipmentSlot, PlayerCommand};
 
 /// Vanilla's entity event of the totem's animation and sound.
-pub(super) const TOTEM_ANIMATION: i8 = 35;
+const TOTEM_ANIMATION: i8 = 35;
 
 /// What the plugins decided for one that they keep alive.
 #[derive(Debug, Default)]
@@ -79,6 +79,14 @@ impl State {
                 held,
             };
             self.send_command(id, PlayerCommand::Combat(shown));
+            // Vanilla's trigger of a used totem, which looks at the item itself.
+            self.deed(id, || {
+                Deed::UsedTotem(DeedItem {
+                    name: item.kind.name.clone(),
+                    count: 1,
+                    ..DeedItem::default()
+                })
+            });
             world
         } else if let Some(e) = self.entities.all.get(&id) {
             e.world().clone()

@@ -3,7 +3,8 @@
 use orewyn::prelude::*;
 
 /// Keeps players and mobs alive with a little health and shows a golden apple as the
-/// totem, except against what bypasses invulnerability.
+/// totem, or the totem of undying that a player holds in the off hand, except against
+/// what bypasses invulnerability.
 /// A decide handler tells nothing, so what a player held is told in the next tick.
 #[orewyn::plugin(id = "test:death-save")]
 #[derive(Default)]
@@ -20,10 +21,11 @@ impl Saver {
         if e.bypasses_invulnerability {
             return Decisions::new();
         }
-        Decisions::new()
-            .cancel()
-            .set_health(7.0)
-            .set_totem("minecraft:golden_apple")
+        let totem = match e.off_hand.as_deref() {
+            Some("minecraft:totem_of_undying") => "minecraft:totem_of_undying",
+            _ => "minecraft:golden_apple",
+        };
+        Decisions::new().cancel().set_health(7.0).set_totem(totem)
     }
 
     #[orewyn::tick]

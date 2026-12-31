@@ -26,7 +26,6 @@ const PARTS: [&str; 17] = [
     "vanilla:hives",
     "vanilla:commands",
     "vanilla:trading",
-    "vanilla:totem",
 ];
 
 /// The config tables that turn `ids` off. Tables, so that they fit after any other table.

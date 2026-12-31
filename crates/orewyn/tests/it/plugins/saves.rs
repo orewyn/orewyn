@@ -82,6 +82,34 @@ async fn a_saved_player_keeps_the_health_and_sees_the_item_that_the_plugin_names
 }
 
 #[tokio::test]
+async fn a_player_saved_with_a_totem_earns_the_advancement_of_vanilla() {
+    let world_dir = tempfile::tempdir().unwrap();
+    let folder = world_dir.path().join("world");
+    let (instance, mut ann, _bob, _dir) = arena_in(&world("survival", 0.5, Some(&folder))).await;
+    instance.command("give Ann totem_of_undying");
+    let totem = item("totem_of_undying");
+    told(&mut ann, |s| shows(s, totem)).await;
+    ann.swap_hands().await.unwrap();
+    told(
+        &mut ann,
+        |s| matches!(s, Seen::Screen(s) if s.at(45).is_some_and(|i| i.item == totem)),
+    )
+    .await;
+    instance.command("effect give Ann instant_damage 1 10");
+    let got = fought_until(&mut ann, |got| got.contains(&Fought::Health(7.0))).await;
+    assert!(!died(&got), "{got:?}");
+    instance.shutdown().await;
+
+    let mut files = std::fs::read_dir(folder.join("players/advancements")).unwrap();
+    let earned = files.any(|file| {
+        let text = std::fs::read_to_string(file.unwrap().path()).unwrap();
+        let saved: serde_json::Value = serde_json::from_str(&text).unwrap();
+        saved["minecraft:adventure/totem_of_undying"]["criteria"]["used_totem"].is_string()
+    });
+    assert!(earned);
+}
+
+#[tokio::test]
 async fn the_plugin_learns_what_the_dying_hold() {
     let (instance, mut ann, _bob, _dir) = arena().await;
     instance.command("give Ann totem_of_undying");

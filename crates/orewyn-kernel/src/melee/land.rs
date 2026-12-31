@@ -30,7 +30,6 @@ impl State {
         let outcome = living.apply(&data, &hit);
         let lost = before - living.health;
         let fatal = living.is_dead();
-        let died = fatal && !self.use_totem(blow.target, blow.source.kind);
         // Before the shield can be disabled, which lowers it.
         self.wear_gear(&data, blow, &hit);
         let kind = data.damage_type(blow.source.kind);
@@ -53,7 +52,7 @@ impl State {
             self.infest(blow.target, &effects, health);
             self.strike_sweep(blow);
         }
-        if died {
+        if fatal {
             self.die(blow.target, blow.source, blow.slayer.clone());
         }
         if outcome.success {
