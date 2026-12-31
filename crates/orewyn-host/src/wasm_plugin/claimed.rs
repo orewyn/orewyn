@@ -1,6 +1,6 @@
 //! The hooks of the blocks that a WebAssembly plugin claims.
 
-use orewyn_shared::world::behaviour::Held;
+use orewyn_shared::world::behaviour::{DispenseAnswer, Held};
 
 use super::WasmPlugin;
 use crate::kernel::{ClickAt, PluginFault, Strike, StrikeOutcome};
@@ -86,7 +86,7 @@ impl crate::kernel::ClaimedBlocks for WasmPlugin {
         at: u64,
         facing: u8,
         item: &str,
-    ) -> Result<Option<Held>, PluginFault> {
+    ) -> Result<Option<DispenseAnswer>, PluginFault> {
         self.locked()?.block_dispense(level, seed, at, facing, item)
     }
 

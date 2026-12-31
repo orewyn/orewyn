@@ -121,3 +121,12 @@ pub enum Held {
     /// The components of one change.
     Edited(ItemEdit),
 }
+
+/// What a claimed block does to a dispenser's item.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DispenseAnswer {
+    /// The plugin used the item, at this cost.
+    Used(Held),
+    /// The dispense fails: the dispenser keeps the item and does not throw it out.
+    Refused,
+}

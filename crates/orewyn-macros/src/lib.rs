@@ -110,7 +110,7 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::built]` | when a player or a dispenser sets a block with the claim `build` | `head: BlockState, player: Option<PlayerHandle>` `-> bool` |
 /// | `#[orewyn::struck]` | when a projectile hits the block | `strike: &Strike` `-> StrikeOutcome` |
 /// | `#[orewyn::lightning_struck]` | when a lightning bolt comes down on the block | none `-> bool` |
-/// | `#[orewyn::dispensed]` | when a dispenser that faces the block gives out an item | `facing: u8, item: &str` `-> Option<ItemCost>` |
+/// | `#[orewyn::dispensed]` | when a dispenser that faces the block gives out an item | `facing: u8, item: &str` `-> Option<Dispense>` |
 /// | `#[orewyn::composted]` | when a hopper, a dropper or a plugin puts an item into the composter | `item: &str` `-> bool` |
 /// | `#[orewyn::hold_use]` | when a player right-clicks the block, claim `held-use` | `used: BlockUse, item: &str` `-> u32` (ticks to hold) |
 /// | `#[orewyn::held_use]` | in each tick that a player still holds | `held: HeldUse, item: &str` `-> u32` (wear) |

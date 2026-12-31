@@ -1,5 +1,5 @@
 //! A block that a plugin claims for `dispense`: `test:movers` says what a dispenser's shears and
-//! glass bottle do to a pumpkin, and every other item goes its usual way
+//! glass bottle do to a pumpkin, that it refuses glowstone, and every other item goes its usual way
 //! ([ADR-2748](../../../../../docs/adr/ADR-2748-plugins-say-what-a-dispenser-does-to-a-block.md)).
 
 use orewyn::instance::Instance;
@@ -33,8 +33,9 @@ async fn a_plugin_says_what_a_dispenser_does_to_the_block_it_claims() {
         ("shears", 1, "carved_pumpkin"),
         ("glass_bottle", 2, "melon"),
         ("stick", 1, "pumpkin"),
+        ("glowstone", 1, "pumpkin"),
     ];
-    let x = |i: usize| 2 + 2 * i32::try_from(i).unwrap();
+    let x = |i: usize| 2 * i32::try_from(i).unwrap() - 2;
     for (i, (held, count, _)) in cases.iter().enumerate() {
         instance.command(&format!("setblock {} 63 0 pumpkin", x(i)));
         instance.command(&format!(
@@ -65,6 +66,8 @@ async fn a_plugin_says_what_a_dispenser_does_to_the_block_it_claims() {
         ],
         // The plugin let the stick be, so the dispenser threw it out.
         [None, None],
+        // The plugin refused the glowstone, so the dispenser kept it.
+        [Some((item("glowstone"), 1)), None],
     ];
     for (i, slots) in held.iter().enumerate() {
         ann.use_on([x(i), 63, 1]).await;

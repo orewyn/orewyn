@@ -5,7 +5,7 @@ use crate::kernel::claims::Footstep;
 use crate::kernel::plugin::PluginFault;
 use orewyn_contracts::BlockHook;
 use orewyn_contracts::contracts::Handle;
-use orewyn_shared::world::behaviour::Held;
+use orewyn_shared::world::behaviour::{DispenseAnswer, Held};
 
 /// The calls of a plugin that claims blocks. The blocks of one world are lent to it in
 /// `level` for the call, and the tick takes them back at the hard deadline of a call in step
@@ -64,7 +64,7 @@ pub trait ClaimedBlocks {
         at: u64,
         facing: u8,
         item: &str,
-    ) -> Result<Option<Held>, PluginFault>;
+    ) -> Result<Option<DispenseAnswer>, PluginFault>;
 
     /// One `item` goes into a claimed composter; whether the plugin took it.
     ///

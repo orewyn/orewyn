@@ -109,7 +109,7 @@ macro_rules! __export_blocks {
                 facing: u8,
                 item: $crate::__private::String,
             ) -> Result<
-                Option<$crate::world::exports::orewyn::block::behaviour::ItemCost>,
+                Option<$crate::world::exports::orewyn::block::behaviour::DispenseAnswer>,
                 $crate::__private::String,
             > {
                 $crate::rt::blocks::dispense(target, seed, at, facing, &item)

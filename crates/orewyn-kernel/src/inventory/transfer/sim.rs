@@ -5,7 +5,8 @@ use std::sync::Arc;
 use orewyn_shared::world::behaviour::{Dispensed, Flags, Held, Pos};
 use orewyn_shared::world::ticks::Reaction;
 
-use super::{Store, ask, cart_tick, craft, dispense, hopper, jukebox};
+use super::ask::ask;
+use super::{Store, cart_tick, craft, dispense, hopper, jukebox};
 use crate::kernel::blocks::react::{Reactor, Watched};
 use crate::kernel::blocks::write::{Changed, Editor};
 use crate::kernel::chunks::WorldChunks;

@@ -3,7 +3,7 @@
 //! ([ADR-0649](../../../../../docs/adr/ADR-0649-a-call-in-step-never-keeps-the-tick.md)).
 
 use crate::common::clock;
-use orewyn_shared::world::behaviour::Held;
+use orewyn_shared::world::behaviour::{DispenseAnswer, Held};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -124,7 +124,7 @@ impl ClaimedBlocks for Sleeper {
         _: u64,
         _: u8,
         _: &str,
-    ) -> Result<Option<Held>, PluginFault> {
+    ) -> Result<Option<DispenseAnswer>, PluginFault> {
         Ok(None)
     }
 
