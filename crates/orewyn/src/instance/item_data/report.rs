@@ -105,6 +105,11 @@ fn tool(components: &Value) -> anyhow::Result<Option<Tool>> {
         rules,
         default_speed: speed(tool.get("default_mining_speed")).unwrap_or(1.0),
         damage_per_block: number(tool.get("damage_per_block")).unwrap_or(1),
+        // The reports leave out the default.
+        breaks_in_creative: tool
+            .get("can_destroy_blocks_in_creative")
+            .and_then(Value::as_bool)
+            != Some(false),
     }))
 }
 
