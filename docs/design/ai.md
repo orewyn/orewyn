@@ -167,21 +167,7 @@ The mobs that structure templates hold are a second source, such as the villager
 
 ## Monster spawners
 
-The kernel (`kernel/spawners`) ticks each spawner of a simulated chunk as vanilla's `BaseSpawner` does ([ADR-0505](../adr/ADR-0505-spawners-count-down-in-the-live-state.md)), in every world whose game rule `spawner_blocks_work` is on. The rule `spawn_mobs` does not stop it.
-
-| Piece | What it does |
-|---|---|
-| Settings | From the block entity: `Delay`, `MinSpawnDelay` (200), `MaxSpawnDelay` (800), `SpawnCount` (4), `MaxNearbyEntities` (6), `RequiredPlayerRange` (16), `SpawnRange` (4), `SpawnData` and `SpawnPotentials` |
-| Rest | It counts only while a living player who is no spectator is in range |
-| Place | Up to `SpawnRange` across, and one block below to one above, where no block, body or liquid is in the way |
-| Rules | Those of the type for a spawner: monsters need the dark but no ground to spawn on, animals need light and grass, silverfish only the place that they like. `custom_spawn_rules` replace them with light limits. No monster appears in a peaceful world |
-| Limit | With `MaxNearbyEntities` of the type within `SpawnRange`, it waits for the next delay |
-| Client | A new delay and mob are saved and sent with a block event, which restarts the turning mob; a spawn shows level event 2004 |
-| Spawn egg | Used on a spawner, it names the mob |
-
-The rules and sizes come from `vanilla:spawning`, so a world without it has spawners that do nothing. The mobs despawn as those of the spawn cycle do. Vanilla mobs without a mind stand where they appear.
-
-Not yet as in vanilla: the `equipment` of the spawn data and the `entity_data` of an egg are not applied, a mob shows no puff of smoke of its own, spawner minecarts do not spawn, and the delay that is saved is the one last drawn, so a restart starts that count again.
+The instance runs no monster spawners: a plugin claims their `block-entity-tick`, as Fallow's `fallow:mobs/spawners` does ([ADR-3479](../adr/ADR-3479-plugins-alone-run-monster-spawners.md)). The instance keeps what the plugin needs ([guide](../guides/sdk/blocks.md#spawners)): the block entity, `spawn-natural` with the spawn rules of each type, `count-entities`, and the mob that a spawn egg gives a spawner. Without a plugin, a spawner keeps its settings and spawns nothing.
 
 ## Mobs of plugins
 

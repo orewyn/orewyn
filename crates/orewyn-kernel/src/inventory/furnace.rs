@@ -212,7 +212,6 @@ impl State {
             self.wake_source(world, pos);
             self.wake_gateway(world, pos);
             self.wake_hive(world, pos);
-            self.wake_spawner(world, pos);
             self.wake_detector(world, pos);
         }
         let furnaces: BTreeMap<Pos, ContainerData> = found

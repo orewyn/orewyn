@@ -40,15 +40,7 @@ impl VanillaBlocks {
         }
     }
 
-    pub(super) fn used(
-        &self,
-        view: &dyn BlockView,
-        used: &ItemUse<'_>,
-        random: &mut TickRandom,
-    ) -> Used {
-        if used.item == "minecraft:bone_meal" {
-            return self.bone_meal(view, used, random);
-        }
+    pub(super) fn used(&self, view: &dyn BlockView, used: &ItemUse<'_>) -> Used {
         let w = self.world(view);
         if let done @ (Used::Done { .. } | Used::Refused) = families::plants::lily_pad(&w, used) {
             return done;

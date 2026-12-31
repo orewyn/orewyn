@@ -8,9 +8,8 @@
  [[-3,1,0,"minecraft:air"],[-3,2,0,"minecraft:air"]],
  [[-1,0,0,"minecraft:big_dripleaf[facing=north,tilt=none,waterlogged=false]"]],
  [[-1,0,0,"minecraft:big_dripleaf_stem[facing=north,waterlogged=false]"],[-1,1,0,"minecraft:big_dripleaf[facing=north,tilt=none,waterlogged=false]"]],
- [[-1,1,0,"minecraft:big_dripleaf_stem[facing=north,waterlogged=false]"],[-1,2,0,"minecraft:big_dripleaf[facing=north,tilt=none,waterlogged=false]"]],
  [[-1,-1,0,"minecraft:air"]],
- [[-1,0,0,"minecraft:air"],[-1,1,0,"minecraft:air"],[-1,2,0,"minecraft:air"]],
+ [[-1,0,0,"minecraft:air"],[-1,1,0,"minecraft:air"]],
  [[1,0,0,"minecraft:small_dripleaf[facing=east,half=lower,waterlogged=false]"],[1,1,0,"minecraft:small_dripleaf[facing=east,half=upper,waterlogged=false]"]]
 ]
 }

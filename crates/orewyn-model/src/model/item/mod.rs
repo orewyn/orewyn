@@ -89,7 +89,7 @@ pub use reach::{AttackRange, ItemReach};
 pub use recipe::{Cooking, CookingKind, Grids, Ingredient, Recipes, Shaped, Shapeless, Smithing};
 pub use resists::Resists;
 pub use shoulder::ShoulderFormat;
-pub use spawner::{SpawnEntry, SpawnerFormat, SpawnerSettings};
+pub use spawner::SpawnerFormat;
 pub use station::{Cut, Grinding, Made, RecipeEdits, SpecialRecipe, Weaving};
 pub use table::ItemTable;
 pub use tool::{Tool, ToolRule};

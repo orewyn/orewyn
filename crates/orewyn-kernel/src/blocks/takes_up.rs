@@ -43,12 +43,6 @@ impl LiveState {
             self.hives.insert(pos);
         }
         let spawner = name.and_then(crate::kernel::spawners::entity_of);
-        if spawner.is_some() {
-            self.spawners
-                .insert(pos, crate::kernel::spawners::Spawner::default());
-        } else {
-            self.spawners.remove(&pos);
-        }
         let format = self.items.as_ref().and_then(|d| d.format.clone())?;
         let container = source
             .or_else(|| hopper.then_some("minecraft:hopper"))

@@ -5,7 +5,6 @@ mod angle;
 mod eggs;
 mod phantoms;
 mod plugin_spawner;
-mod spawners;
 mod spread;
 pub(crate) mod structures;
 

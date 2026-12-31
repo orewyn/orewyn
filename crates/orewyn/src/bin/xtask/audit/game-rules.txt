@@ -38,7 +38,7 @@ spawn_mobs spawn_monsters | Orewyn | done | `crates/orewyn/tests/it/spawning.rs`
 spawn_phantoms | Fallow | done | `crates/orewyn/tests/it/spawning/phantoms.rs`
 spawn_wandering_traders | Fallow | fallow#246 |
 spawn_wardens | Fallow | fallow#261 |
-spawner_blocks_work | Fallow | done | `crates/orewyn/tests/it/spawning/spawners.rs`
+spawner_blocks_work | Fallow | done | `crates/orewyn/tests/it/spawning/plugin_spawner.rs`
 spread_vines | Fallow | done | Fallow `plugins/fallow-growth/src/rules/vine.rs`
 tnt_explodes tnt_explosion_drop_decay | Orewyn | done | `crates/orewyn/tests/it/explosions.rs`
 water_source_conversion lava_source_conversion | Orewyn | done | `crates/orewyn/tests/it/vanilla/blocks/game_rules.rs`

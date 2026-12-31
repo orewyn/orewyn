@@ -14,7 +14,6 @@ use crate::vanilla::blocks::level::World;
 use crate::vanilla::worldgen::features::{State, StateRegistry};
 
 mod bamboo;
-mod bonemeal;
 mod column;
 mod copper;
 pub(crate) use copper::{ages as is_ageing_copper, is_copper, scraped, unaged};
@@ -30,10 +29,10 @@ mod stem;
 mod tree;
 mod vine;
 
-pub(crate) use bonemeal::{bonemeal, tree_now};
 pub(crate) use cx::{Cx, Dice};
 pub(crate) use decay::leaf_distance;
 pub(crate) use plants::PLANTS;
+pub(crate) use tree::tree_now;
 
 /// The rules of one kind of growing block.
 pub(crate) trait Growth: Sync {

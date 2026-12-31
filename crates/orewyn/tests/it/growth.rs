@@ -1,14 +1,14 @@
 //! Growth in a running world: wheat matures and a sapling becomes a tree in front of a client,
-//! and bone meal that the client uses grows wheat (milestone 0.2.3).
+//! and bone meal of a client leaves a crop that no plugin claims (milestone 0.2.3).
 
 use crate::common;
 use crate::common::clock::count_ticks;
 
 use std::sync::Arc;
 
-use common::building::{joined, place, plain, state, state_of, world};
+use common::building::{joined, place, plain, seen_until_ack, state, state_of, world};
 use common::flat::{Flat, registry};
-use common::worlds::seen;
+use common::worlds::{seen, stays};
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::TestClient;
 use orewyn_shared::world::Chunk;
@@ -123,14 +123,14 @@ async fn the_random_tick_speed_rule_wins_over_the_config() {
 }
 
 #[tokio::test]
-async fn bone_meal_of_a_client_grows_wheat() {
+async fn bone_meal_on_a_crop_that_nobody_claims_does_nothing() {
     let instance = start(0).await;
     let mut ann = joined(&instance, "Ann").await;
     sees(&mut ann, WHEAT, &[state_of("wheat[age=0]")]).await;
     place(&mut ann, "bone_meal", WHEAT, 1).await;
-    let grown: Vec<Option<u32>> = (2..=5)
-        .map(|age| state_of(&format!("wheat[age={age}]")))
-        .collect();
-    sees(&mut ann, WHEAT, &grown).await;
+    seen_until_ack(&mut ann, 1).await;
+    let [x, y, z] = WHEAT;
+    let young = move |c: &TestClient| c.block_at(x, y, z) == state_of("wheat[age=0]");
+    stays(&mut ann, 1_000, young).await;
     instance.shutdown().await;
 }

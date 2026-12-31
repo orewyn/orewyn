@@ -1,8 +1,6 @@
-//! Growth, decay and bone meal against what vanilla 26.4.1 can give for one tick, and over many
+//! Growth and decay against what vanilla 26.4.1 can give for one tick, and over many
 //! ticks.
 
-mod bonemeal;
-mod bonemeal_plants;
 mod columns;
 mod crops;
 mod spread;

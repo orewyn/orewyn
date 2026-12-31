@@ -44,8 +44,6 @@ pub enum Part {
     Commands,
     /// The trade of villagers.
     Trading,
-    /// The monster spawners, which `vanilla:mobs` turns off too.
-    Spawners,
 }
 
 impl Part {
@@ -70,7 +68,6 @@ impl Part {
             Self::Hives => "vanilla:hives",
             Self::Commands => "vanilla:commands",
             Self::Trading => "vanilla:trading",
-            Self::Spawners => "vanilla:spawners",
         }
     }
 
@@ -78,7 +75,7 @@ impl Part {
         1 << (self as u32)
     }
 
-    const ALL: [Self; 18] = [
+    const ALL: [Self; 17] = [
         Self::Mobs,
         Self::Redstone,
         Self::Growth,
@@ -96,7 +93,6 @@ impl Part {
         Self::Hives,
         Self::Commands,
         Self::Trading,
-        Self::Spawners,
     ];
 }
 
