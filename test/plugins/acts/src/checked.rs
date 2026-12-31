@@ -59,6 +59,21 @@ impl CheckedActs {
         answer(&ev.lines[0])
     }
 
+    #[orewyn::on("orewyn:player/menu-text")]
+    fn anvil(&mut self, _: &mut Ctx, ev: &PlayerMenuText) -> Decisions<PlayerMenuText> {
+        answer(&ev.text)
+    }
+
+    #[orewyn::on("orewyn:player/dialog-answer")]
+    fn form(&mut self, _: &mut Ctx, ev: &PlayerDialogAnswer) -> Decisions<PlayerDialogAnswer> {
+        answer(ev.text("nick").unwrap_or_default())
+    }
+
+    #[orewyn::on("orewyn:player/sign-answer")]
+    fn editor(&mut self, _: &mut Ctx, ev: &PlayerSignAnswer) -> Decisions<PlayerSignAnswer> {
+        answer(&ev.lines.join("|"))
+    }
+
     #[orewyn::on("orewyn:player/edit-book")]
     fn book(&mut self, _: &mut Ctx, ev: &PlayerEditBook) -> Decisions<PlayerEditBook> {
         answer(ev.title.as_deref().unwrap_or_default())

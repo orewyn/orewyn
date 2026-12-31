@@ -13,8 +13,8 @@ mod target;
 pub(super) use target::{entity_to_wit, target_to_wit};
 
 use answers::{
-    custom_click, dialog_answer, menu_closed, menu_text, menu_trade, message_click, set_command,
-    sign_answer,
+    answer_refused, custom_click, dialog_answer, menu_closed, menu_text, menu_trade, message_click,
+    set_command, sign_answer,
 };
 pub(super) use command::console_to_wit;
 use command::{command, suggest};
@@ -118,6 +118,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::ContainerDrag(_)
         | ClientAction::ContainerClose(_) => screen(action),
         ClientAction::MenuClosed(m) => menu_closed(m),
+        ClientAction::AnswerRefused(r) => answer_refused(r),
         ClientAction::MenuText(t) => menu_text(t),
         ClientAction::MenuTrade(t) => menu_trade(t),
         ClientAction::Chat(m) => chat(m),

@@ -17,13 +17,11 @@ use super::{
     interaction::PlayerHeldSlot, interaction::PlayerPayload, interaction::PlayerSwing,
     interaction::PlayerUseItem, interaction::PlayerUseOnBlock, item::PlayerConsumeItem,
     item::PlayerDamageItem, item::PlayerDropItem, item::PlayerPickupItem, life::PlayerDeath,
-    life::PlayerRespawn, menu::PlayerMenuClick, menu::PlayerMenuClosed, menu::PlayerMenuText,
-    menu::PlayerMenuTrade, player::PlayerJoin, player::PlayerLogin, player::PlayerMove,
-    player::PlayerPong, player::PlayerSwitch, portal::PlayerPortal, progress::AdvancementDone,
+    life::PlayerRespawn, player::PlayerJoin, player::PlayerLogin, player::PlayerMove,
+    player::PlayerPong, player::PlayerSwitch, progress::AdvancementDone,
     progress::AdvancementRevoke, progress::StatisticChange, resource_pack::PlayerResourcePack,
-    rest::PlayerRespawnPoint, rest::PlayerSleep, rest::PlayerWake, ride::PlayerDismount,
-    ride::PlayerMount, ride::PlayerVehicleMove, status::StatusPing, use_item::PlayerIgnite,
-    use_item::PlayerUseBucket,
+    ride::PlayerDismount, ride::PlayerMount, ride::PlayerVehicleMove, status::StatusPing,
+    use_item::PlayerIgnite, use_item::PlayerUseBucket,
 };
 
 /// An event of one of the types that the SDK knows.
@@ -95,19 +93,21 @@ pub enum Raised {
     /// A custom payload.
     PlayerPayload(PlayerPayload),
     /// `orewyn:player/menu-click`.
-    PlayerMenuClick(PlayerMenuClick),
+    PlayerMenuClick(super::menu::PlayerMenuClick),
     /// `orewyn:player/menu-closed`.
-    PlayerMenuClosed(PlayerMenuClosed),
+    PlayerMenuClosed(super::menu::PlayerMenuClosed),
     /// `orewyn:player/menu-trade`.
-    PlayerMenuTrade(PlayerMenuTrade),
+    PlayerMenuTrade(super::menu::PlayerMenuTrade),
     /// `orewyn:player/menu-text`.
-    PlayerMenuText(PlayerMenuText),
+    PlayerMenuText(super::menu::PlayerMenuText),
     /// `orewyn:player/dialog-answer`.
     PlayerDialogAnswer(PlayerDialogAnswer),
     /// `orewyn:player/set-command`.
     PlayerSetCommand(super::set_command::PlayerSetCommand),
     /// `orewyn:player/sign-answer`.
-    PlayerSignAnswer(super::sign_answer::PlayerSignAnswer),
+    PlayerSignAnswer(super::answers::PlayerSignAnswer),
+    /// `orewyn:player/answer-refused`.
+    PlayerAnswerRefused(super::answers::PlayerAnswerRefused),
     /// `orewyn:player/custom-click`.
     PlayerCustomClick(PlayerCustomClick),
     /// `orewyn:player/message-click`.
@@ -125,13 +125,13 @@ pub enum Raised {
     /// `orewyn:player/respawn`.
     PlayerRespawn(PlayerRespawn),
     /// `orewyn:player/portal`.
-    PlayerPortal(PlayerPortal),
+    PlayerPortal(super::portal::PlayerPortal),
     /// `orewyn:player/sleep`.
-    PlayerSleep(PlayerSleep),
+    PlayerSleep(super::rest::PlayerSleep),
     /// `orewyn:player/wake`.
-    PlayerWake(PlayerWake),
+    PlayerWake(super::rest::PlayerWake),
     /// `orewyn:player/respawn-point`.
-    PlayerRespawnPoint(PlayerRespawnPoint),
+    PlayerRespawnPoint(super::rest::PlayerRespawnPoint),
     /// `orewyn:player/drop-item`.
     PlayerDropItem(PlayerDropItem),
     /// `orewyn:player/pickup-item`.

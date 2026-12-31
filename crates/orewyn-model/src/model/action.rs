@@ -195,6 +195,8 @@ pub enum ClientAction {
     MenuClosed(MenuId),
     /// `orewyn:player/menu-trade`: the player took an offer of a plugin's trade screen.
     MenuTrade(MenuTrade),
+    /// `orewyn:player/answer-refused`: a plugin refused a text, which the kernel raises.
+    AnswerRefused(crate::model::AnswerRefused),
     /// `orewyn:player/dialog-answer`: a button of a plugin's dialog.
     DialogAnswer(DialogAnswer),
     /// `orewyn:player/message-click`: a click in a plugin's message.

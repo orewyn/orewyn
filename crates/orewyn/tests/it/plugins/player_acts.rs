@@ -4,6 +4,7 @@
 mod checked;
 mod interact;
 mod items;
+mod typed;
 
 use crate::common::clock::{InGame, hurry};
 use std::path::Path;

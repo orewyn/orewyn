@@ -1,11 +1,22 @@
 //! The events of what a player does on a plugin's menu, dialog or message.
 
 use crate::model::{
-    CommandBlockMode, CommandHolder, CommandSet, CustomClick, DialogAnswer, DialogValue, MenuId,
-    MenuText, MenuTrade, MessageClick, SignAnswer,
+    AnswerRefused, CommandBlockMode, CommandHolder, CommandSet, CustomClick, DialogAnswer,
+    DialogValue, MenuId, MenuText, MenuTrade, MessageClick, RefusedScreen, SignAnswer,
 };
 
 use crate::plugin::host::bindings::orewyn::player::events as pe;
+
+pub(super) fn answer_refused(r: &AnswerRefused) -> pe::ClientAction {
+    pe::ClientAction::AnswerRefused(pe::AnswerRefused {
+        plugin: r.plugin.clone(),
+        screen: match r.screen {
+            RefusedScreen::Menu(n) => pe::RefusedScreen::Menu(n),
+            RefusedScreen::Dialog(n) => pe::RefusedScreen::Dialog(n),
+            RefusedScreen::Sign(n) => pe::RefusedScreen::Sign(n),
+        },
+    })
+}
 
 pub(super) fn menu_closed(m: &MenuId) -> pe::ClientAction {
     pe::ClientAction::MenuClosed(pe::MenuClosed {

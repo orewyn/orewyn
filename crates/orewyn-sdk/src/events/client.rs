@@ -4,6 +4,7 @@
 use core::time::Duration;
 
 use super::Raised;
+use super::answers::{self, PlayerSignAnswer};
 use super::change::PlayerSwapHands;
 use super::chat::PlayerChat;
 use super::click;
@@ -19,7 +20,6 @@ use super::player::PlayerPong;
 use super::resource_pack;
 use super::screen;
 use super::set_command::{CommandBlockMode, CommandHolder, PlayerSetCommand};
-use super::sign_answer::PlayerSignAnswer;
 use crate::Uuid;
 use crate::cmd::{Arg, Entity, Profile, Range};
 use crate::handles::PlayerHandle;
@@ -92,6 +92,7 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
         | pe::ClientAction::MenuTrade(_)) => menu::raised(player, c.seq, a),
         pe::ClientAction::DialogAnswer(a) => dialog(player, c.seq, a),
         pe::ClientAction::SignAnswer(a) => sign(player, c.seq, a),
+        pe::ClientAction::AnswerRefused(a) => answers::refused(player, c.seq, a),
         pe::ClientAction::SetCommand(a) => set_command(player, c.seq, a),
         pe::ClientAction::MessageClick(a) => message_click::raised(player, c.seq, a),
         pe::ClientAction::CustomClick(a) => custom_click::raised(player, c.seq, a),

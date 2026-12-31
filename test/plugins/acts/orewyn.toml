@@ -121,6 +121,18 @@ decide = { cancel = ["cancel"], lines = ["set"] }
 closed = true
 sets = ["cancel"]
 
+[plugin.events."orewyn:player/menu-text"]
+closed = true
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/dialog-answer"]
+closed = true
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/sign-answer"]
+closed = true
+sets = ["cancel"]
+
 [[plugin]]
 id = "test:interact"
 version = "1.0.0"

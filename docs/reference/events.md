@@ -130,6 +130,12 @@ Raised with a world: yes.
 
 No field: handlers react to it.
 
+## `orewyn:player/answer-refused`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:player/attack`
 
 Raised with a world: yes.
@@ -289,7 +295,9 @@ Raised with a world: yes.
 
 Raised with a world: yes.
 
-No field: handlers react to it.
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
 ## `orewyn:player/died`
 
@@ -501,7 +509,9 @@ No field: handlers react to it.
 
 Raised with a world: yes.
 
-No field: handlers react to it.
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
 ## `orewyn:player/menu-trade`
 
@@ -664,7 +674,9 @@ Raised with a world: yes.
 
 Raised with a world: yes.
 
-No field: handlers react to it.
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 
 ## `orewyn:player/sleep`
 

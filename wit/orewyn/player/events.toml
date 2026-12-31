@@ -224,6 +224,10 @@ world = true
 [event."orewyn:player/menu-click"]
 world = true
 
+# A plugin refused what a player typed for another plugin. No field: handlers react to it.
+[event."orewyn:player/answer-refused"]
+world = true
+
 [event."orewyn:player/menu-closed"]
 world = true
 
@@ -233,11 +237,29 @@ world = true
 [event."orewyn:player/menu-text"]
 world = true
 
+[event."orewyn:player/menu-text".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
 [event."orewyn:player/dialog-answer"]
 world = true
 
+[event."orewyn:player/dialog-answer".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
 [event."orewyn:player/sign-answer"]
 world = true
+
+[event."orewyn:player/sign-answer".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
 
 [event."orewyn:player/set-command"]
 world = true

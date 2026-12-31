@@ -222,6 +222,22 @@ interface events {
     times: u16,
   }
 
+  /// The screen of another plugin whose text was refused, with the plugin's
+  /// number for it.
+  variant refused-screen {
+    menu(u32),
+    dialog(u32),
+    sign(u32),
+  }
+
+  /// A text of a player that a plugin refused: the answer never reached the
+  /// plugin that asked for it.
+  record answer-refused {
+    /// The ID of the plugin that asked.
+    plugin: string,
+    screen: refused-screen,
+  }
+
   /// What one input of a dialog held.
   variant dialog-value {
     /// Of a text input, or the ID of the chosen option.
@@ -894,6 +910,8 @@ interface events {
     sign-answer(sign-answer),
     /// `orewyn:player/set-command`.
     set-command(command-set),
+    /// `orewyn:player/answer-refused`.
+    answer-refused(answer-refused),
   }
 
   /// A game mode, by its vanilla name.

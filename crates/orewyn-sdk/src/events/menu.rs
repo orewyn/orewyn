@@ -1,6 +1,6 @@
 //! The events of what a player does on a plugin's menu.
 
-use super::decl::event;
+use super::decl::{CANCEL, event};
 use alloc::string::String;
 
 use super::{PlayerSwing, Raised};
@@ -27,7 +27,8 @@ pub struct PlayerMenuClick {
 }
 
 /// `orewyn:player/menu-text`: a player typed in the text field of a menu on an
-/// anvil screen. React to it.
+/// anvil screen. React to it. A moderator can cancel it: then the plugin that opened the menu
+/// hears [`PlayerAnswerRefused`](super::PlayerAnswerRefused) instead.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlayerMenuText {
     /// The player.
@@ -79,7 +80,7 @@ event! {
     PlayerMenuTrade => "orewyn:player/menu-trade";
     PlayerMenuClick => "orewyn:player/menu-click";
     PlayerMenuClosed => "orewyn:player/menu-closed";
-    PlayerMenuText => "orewyn:player/menu-text";
+    PlayerMenuText => "orewyn:player/menu-text", &[CANCEL];
 }
 
 /// The event of one menu action.
