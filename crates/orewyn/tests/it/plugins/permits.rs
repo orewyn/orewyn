@@ -12,6 +12,8 @@ use common::lists::{Lists, may};
 use common::plugins::Dir;
 use common::worlds::{TWO_WORLDS, message};
 
+mod waiting;
+
 /// The plugin that sets permissions and the one whose permissions they are: `test:warp` of
 /// `/warp`, and `test:command.kit.give` of `/kit give`, both of level 2.
 async fn start(name: &str) -> (Lists, Dir, Instance) {
@@ -32,6 +34,7 @@ async fn said(client: &mut TestClient, line: &str, wanted: &str) {
 async fn a_plugin_allows_a_command_to_a_player_who_is_no_operator() {
     let (_lists, _dir, instance) = start("permit").await;
     let (mut ann, mut bob) = ann_and_bob(&instance).await;
+    until_client(&mut bob, |c| may(c, "gamemode") || may(c, "hello")).await;
     assert!(!may(&bob, "warp"));
     said(&mut bob, "may test:warp", "may false").await;
 
@@ -54,6 +57,7 @@ async fn a_plugin_allows_a_command_to_a_player_who_is_no_operator() {
 async fn a_denied_operator_has_no_way_round_it() {
     let (_lists, _dir, instance) = start("forbid").await;
     let (mut ann, _bob) = ann_and_bob(&instance).await;
+    until_client(&mut ann, |c| may(c, "warp")).await;
     assert!(may(&ann, "warp") && may(&ann, "kit give"));
 
     said(&mut ann, "forbid Ann test:*", "set test:*").await;

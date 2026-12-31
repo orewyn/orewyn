@@ -46,7 +46,7 @@ pub enum BootError {
     /// The dependency graph has a problem.
     #[error("{0}")]
     Graph(#[from] GraphError),
-    /// A plugin that a world or a required check needs does not load.
+    /// A plugin that a world, a required check or the permissions need does not load.
     #[error("{by} needs {plugin}, which does not load: {reason}")]
     Needed {
         /// What needs it.

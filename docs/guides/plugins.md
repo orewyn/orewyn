@@ -271,6 +271,19 @@ The instance never pauses a critical plugin, and a plugin that becomes critical 
 | You turn it off or remove its package | Logs a warning. The change applies at the next start. |
 | You replace its package | Reloads it. The old code answers until the new code is ready. |
 
+## Permission plugins
+
+A plugin with `host:permissions/write` decides what players may do, so a failure of it never gives anyone more ([ADR-3531](../adr/ADR-3531-a-player-waits-for-the-permission-plugin.md)):
+
+| What happens | What the instance does |
+|---|---|
+| A player joins | The player runs no command, and `has-permission` says no, until each such plugin has set their permissions. |
+| The plugin traps, misses its deadline or says nothing | Players who are online keep what was last set. Those who wait are asked for again after 1 second, then twice as long each time, up to 1 minute. After 5 seconds the instance logs an `orewyn::alert` error that names the plugin. |
+| It keeps trapping | It is never paused. |
+| You turn it off or remove its package, with a reload | What it said goes, and the operator levels decide again. |
+
+The console and RCON work throughout.
+
 ## What startup refuses
 
 The instance does not start, and names the plugins and the contract, when:
@@ -281,7 +294,7 @@ The instance does not start, and names the plugins and the contract, when:
 - two plugins provide an exclusive contract;
 - two plugins set the same field of an event, or two define the same component;
 - two installed plugins define the same event, also when one is off (remove one of them);
-- a plugin that a world needs (its generator, or a claim on blocks), or that makes a required check, is turned on but does not load, or lacks an approval.
+- a plugin that a world needs (its generator, or a claim on blocks), or that makes a required check or sets permissions, is turned on but does not load, or lacks an approval.
 
 Any other plugin that only fails to load (it imports something its manifest does not declare, or its code reads more than the manifest declares) is left out, with its hard dependents, and the instance starts without it.
 

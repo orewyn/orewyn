@@ -1,5 +1,5 @@
 //! The start stops when a plugin that a world of the config needs does not load, or one that
-//! makes a required check: the instance does not run without it
+//! makes a required check or sets permissions: the instance does not run without it
 //! ([ADR-0592](../../../docs/adr/ADR-0592-a-critical-plugin-is-never-stopped.md),
 //! [ADR-3521](../../../docs/adr/ADR-3521-a-required-check-refuses-what-it-did-not-answer-about.md)).
 
@@ -27,10 +27,12 @@ pub(crate) fn check<'a>(
         .iter()
         .filter(|m| !m.blocks.is_empty() || !m.items.is_empty());
     let checks = manifests.iter().filter(|m| m.has_required_check());
+    let permits = manifests.iter().filter(|m| m.sets_permissions());
     // Each needed plugin with what needs it.
     let mut needed: BTreeMap<String, &'static str> = checks
         .map(|m| (m.id.to_string(), "a required check"))
         .collect();
+    needed.extend(permits.map(|m| (m.id.to_string(), "setting permissions")));
     needed.extend(claims.map(|m| (m.id.to_string(), "a world")));
     needed.extend(generators.map(|g| (g.to_owned(), "a world")));
     for (id, why) in failed {
