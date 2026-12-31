@@ -20,6 +20,7 @@ use orewyn_shared::world::BiomeRegistry;
 use orewyn_shared::world::facts::Facts;
 
 use crate::instance::facts::registries::{TAGGED, entries, tags_of};
+use crate::instance::prepared;
 use crate::instance::world_providers::biome_registry;
 use crate::model::RegistrySync;
 use crate::model::item::{ItemData, ItemKind};
@@ -76,7 +77,7 @@ impl VanillaFacts {
         let read = self.read.get_or_init(|| {
             let tags = &self.content.tags;
             Ok(Read {
-                blocks: self.blocks().map_err(|e| format!("{e:#}"))?,
+                blocks: prepared::block_data(&self.data_dir, tags).map_err(|e| format!("{e:#}"))?,
                 tags: TAGGED
                     .iter()
                     .map(|&(_, folder)| (folder, Tags::of(tags, folder)))
@@ -84,13 +85,6 @@ impl VanillaFacts {
             })
         });
         read.as_ref().map_err(Clone::clone)
-    }
-
-    /// The block rules' data, with the reports from the prepared data file.
-    fn blocks(&self) -> anyhow::Result<Data> {
-        let tables = crate::instance::prepared::block_tables(&self.data_dir)?;
-        let dir = self.data_dir.join(VERSION_NAME);
-        Ok(Data::from_tables(&dir, &self.content.tags, tables)?)
     }
 
     /// The data, if `state` is a block state.

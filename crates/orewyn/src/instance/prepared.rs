@@ -16,7 +16,7 @@ use crate::version::VERSION_NAME;
 mod blocks;
 mod sections;
 
-pub(crate) use blocks::{block_tables, collision, light, picks};
+pub(crate) use blocks::{block_data, block_tables, collision, light, picks};
 use sections::Section;
 pub(crate) use sections::{ADVANCEMENTS, BLOCKS, ITEMS};
 

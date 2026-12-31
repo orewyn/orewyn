@@ -5,7 +5,7 @@ use std::path::Path;
 
 use super::keep;
 use super::sections::{BEHAVIOUR, COLLISION, LIGHT, PICKS};
-use crate::vanilla::blocks::{self, BlockTables, read_report};
+use crate::vanilla::blocks::{self, BlockTables, Data, read_report};
 use crate::vanilla::light::LightProps;
 use crate::vanilla::physics::CollisionReport;
 use crate::vanilla::reports::{BehaviourTable, PickTable};
@@ -48,6 +48,16 @@ pub(crate) fn collision(data_dir: &Path) -> anyhow::Result<CollisionReport> {
         let parse = CollisionReport::from_json;
         Ok(read_report(&version, blocks::COLLISION, parse)?)
     })
+}
+
+/// The data of the block rules, from the three tables.
+pub(crate) fn block_data(data_dir: &Path, tags: &orewyn_datapack::Tags) -> anyhow::Result<Data> {
+    let tables = block_tables(data_dir)?;
+    Ok(Data::from_tables(
+        &data_dir.join(VERSION_NAME),
+        tags,
+        tables,
+    )?)
 }
 
 /// The three tables that the block rules read.
