@@ -846,7 +846,7 @@ With the permission `host:blocks/write` a plugin also causes what the game would
 
 Explosions, lightning, bone meal and trees raise the [events](events.md) that vanilla's own causes raise, such as `orewyn:block/explode` and `orewyn:block/grow`, also to the plugin that asked, so a handler that causes the same again must end somewhere. `break_naturally` raises none, as a block that loses its support does. Nothing happens in a chunk that is not loaded. A plugin causes at most 16 explosions and 256 of the other calls in one tick.
 
-`ctx.bone_meal` and `ctx.grow_tree` tell what happened after the end of the tick, at `#[orewyn::grew]` with the `Answer<bool>` of their ticket. `false` means that the block did not take it: no rule is for the block, a tree has no room or the chunk is not loaded. A bone meal whose roll fails is still taken. A plugin that claims [`bone-meal` or `grow-tree`](blocks.md#the-other-hooks) of the block answers in place of the core.
+`ctx.bone_meal` and `ctx.grow_tree` tell what happened after the end of the tick, at `#[orewyn::grew]` with the `Answer<bool>` of their ticket. `false` means that the block did not take it: no plugin claims bone meal on the block, no rule grows a tree from it, a tree has no room or the chunk is not loaded. A bone meal whose roll fails is still taken. A plugin that claims [`bone-meal` or `grow-tree`](blocks.md#the-other-hooks) of the block answers in place of the core, which has no bone meal of its own.
 
 ```rust
 use orewyn::prelude::*;

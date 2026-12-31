@@ -102,7 +102,7 @@ A call holds at most 256 starts of one hook. When more wait, the host calls agai
 
 The hooks `smelt`, `brew`, `enchant`, `smith`, `forge`, `grind`, `weave`, `chart`, `beacon` and `conduit` are the [station blocks](#station-blocks). `loot` is for [containers with a loot table](#containers-with-a-loot-table).
 
-A block that claims `bone-meal` hears bone meal from every source: a hand that `use` did not take, a dispenser and `ctx.bone_meal` of any plugin. It loses the core's rule for bone meal. `true` uses up one bone meal of a hand or dispenser and shows the particles; `false` leaves the item and nothing happens. Only the main hand gives bone meal.
+A block that claims `bone-meal` hears bone meal from every source: a hand that `use` did not take, a dispenser and `ctx.bone_meal` of any plugin. The core has no rule for bone meal: on a block that no plugin claims it does nothing and is kept. `true` uses up one bone meal of a hand or dispenser and shows the particles; `false` leaves the item and nothing happens. Only the main hand gives bone meal.
 
 ### Composters
 

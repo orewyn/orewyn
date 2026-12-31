@@ -296,7 +296,7 @@ The block classes of `reports/block_classes.json`. Rows: 49 done in Fallow, 36 o
 | `BellBlock` | Fallow | open: [fallow#626](https://github.com/orewyn/fallow/issues/626) | Orewyn still runs it. `crates/orewyn/tests/it/projectiles/block_hits.rs`. Raiders that glow come with raids (fallow#315) |
 | `BigDripleafBlock`, `BigDripleafStemBlock`, `SmallDripleafBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/bamboo_and_dripleaves.json` and `crates/orewyn/tests/vanilla/dripleaf/cases/tilting.json`; bone meal: Fallow `plugins/fallow-growth` |
 | `FurnaceBlock`, `BlastFurnaceBlock`, `SmokerBlock` | Fallow | done | Fallow `plugins/fallow-crafting/tests/vanilla` |
-| `BonemealableFeaturePlacerBlock`, `NetherFungusBlock`, `ShortDryGrassBlock`, `TallDryGrassBlock`, `SeagrassBlock`, `TallSeagrassBlock`, `SeaPickleBlock`, `GlowLichenBlock`, `MultifaceBlock`, `FlowerBedBlock`, `LeafLitterBlock`, `HangingMossBlock`, `HangingRootsBlock`, `MossyCarpetBlock` | Orewyn | done | `crates/orewyn/tests/it/vanilla/blocks/growth/bonemeal_plants.rs` and `crates/orewyn/tests/vanilla/blocks/cases/ground_covers.json` and `crates/orewyn/tests/vanilla/blocks/cases/multiface.json`; the core places them and runs bone meal where Fallow claims none |
+| `BonemealableFeaturePlacerBlock`, `NetherFungusBlock`, `ShortDryGrassBlock`, `TallDryGrassBlock`, `SeagrassBlock`, `TallSeagrassBlock`, `SeaPickleBlock`, `GlowLichenBlock`, `MultifaceBlock`, `FlowerBedBlock`, `LeafLitterBlock`, `HangingMossBlock`, `HangingRootsBlock`, `MossyCarpetBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/ground_covers.json` and `crates/orewyn/tests/vanilla/blocks/cases/multiface.json`; the core places them; bone meal: Fallow `plugins/fallow-growth` |
 | `BrewingStandBlock` | Fallow | done | Fallow `plugins/fallow-crafting/src/brewing.rs` and Fallow `plugins/fallow-crafting/tests/vanilla` |
 | `FrostedIceBlock`, `BrittleIceBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/decay.rs` |
 | `BrushableBlock` | Fallow | open: [fallow#307](https://github.com/orewyn/fallow/issues/307) | Falls in the core |
@@ -334,7 +334,7 @@ The block classes of `reports/block_classes.json`. Rows: 49 done in Fallow, 36 o
 | `RailBlock`, `PoweredRailBlock`, `DetectorRailBlock` | Fallow | done | `crates/orewyn/tests/vanilla/redstone/cases/rail_shapes.json` and `crates/orewyn/tests/vanilla/redstone/cases/powered_rails.json` and `crates/orewyn/tests/vanilla/redstone/cases/detector_rail.json` |
 | `DispenserBlock`, `DropperBlock` | Fallow | done | `crates/orewyn/tests/it/dispensers.rs` and `crates/orewyn/tests/vanilla/transfer/cases/droppers_and_dispensers.json` |
 | `DoorBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/doors.json` and `crates/orewyn/tests/vanilla/redstone/cases/doors_read_both_halves.json`; by hand and by signal |
-| `TallGrassBlock`, `FlowerBlock`, `DoublePlantBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/double_plants.json` and `crates/orewyn/tests/vanilla/blocks/cases/plants.json` and `crates/orewyn/tests/it/vanilla/blocks/growth/bonemeal.rs` |
+| `TallGrassBlock`, `FlowerBlock`, `DoublePlantBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/double_plants.json` and `crates/orewyn/tests/vanilla/blocks/cases/plants.json`; bone meal: Fallow `plugins/fallow-growth` |
 | `DragonEggBlock` | Fallow | open: [fallow#624](https://github.com/orewyn/fallow/issues/624) | Orewyn still moves it at a click. `crates/orewyn/tests/it/block_hands.rs` and `crates/orewyn/tests/vanilla/blocks/cases/falling.json` |
 | `DriedGhastBlock` | Fallow | done | `crates/orewyn/tests/vanilla/blocks/cases/hives_statues_ghasts.json`; the core runs it |
 | `EnchantingTableBlock` | Fallow | done | Fallow `plugins/fallow-crafting/tests/it/enchanting.rs` |
@@ -389,7 +389,7 @@ The block classes of `reports/block_classes.json`. Rows: 49 done in Fallow, 36 o
 | `SculkBlock`, `SculkCatalystBlock`, `SculkVeinBlock` | Fallow | open: [fallow#288](https://github.com/orewyn/fallow/issues/288) | Placed and broken; nothing spreads |
 | `SculkSensorBlock` | Fallow | open: [fallow#316](https://github.com/orewyn/fallow/issues/316) | Its output is fallow#298 |
 | `SculkShriekerBlock` | Fallow | open: [fallow#262](https://github.com/orewyn/fallow/issues/262) |  |
-| `ShelfMushroomBlock` | Orewyn | done | `crates/orewyn/src/vanilla/blocks/families/growth/bonemeal/decor.rs` and its placement case `crates/orewyn/tests/it/vanilla/blocks/coverage.rs` |
+| `ShelfMushroomBlock` | Orewyn | done | bone meal: Fallow `plugins/fallow-growth`; its placement case `crates/orewyn/tests/it/vanilla/blocks/coverage.rs` |
 | `SlabBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/slabs.json` |
 | `SnowLayerBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/decay.rs` and `crates/orewyn/tests/it/weather.rs` |
 | `SoulFireBlock` | Orewyn | done | `crates/orewyn/tests/it/vanilla/blocks/fire.rs` |
@@ -458,7 +458,7 @@ The registry `minecraft:item`. Rows: 105 done in Fallow, 105 open in Fallow, 136
 | `wind_charge` | Orewyn | open: [orewyn#3107](https://github.com/orewyn/orewyn/issues/3107) | Thrown and dispensed, bursts and opens doors: `crates/orewyn/tests/it/wind_and_fireworks.rs`. A player's hit does not turn the charge in flight |
 | `fire_charge`, `flint_and_steel` | Orewyn | done | Lights fire, campfires, candles, TNT and creepers; from a dispenser too: `crates/orewyn/tests/it/fire.rs` and `crates/orewyn/tests/it/explosions.rs` and `crates/orewyn/tests/it/mobs/creepers.rs` and `crates/orewyn/tests/it/dispensers/fireballs.rs` and `crates/orewyn/src/vanilla/blocks/families/fire/ignite.rs` |
 | `ender_eye` | Fallow | done | Fills end portal frames and flies to a stronghold: Fallow `plugins/fallow-portals/tests/it/throw.rs` and `crates/orewyn/tests/it/portals.rs` |
-| `bone_meal` | Fallow | done | Grows plants by hand and dispenser: `crates/orewyn/tests/it/vanilla/blocks/growth/bonemeal.rs` and Fallow `plugins/fallow-growth/src/rules/bonemeal` |
+| `bone_meal` | Fallow | done | Grows plants by hand and dispenser: Fallow `plugins/fallow-growth/src/rules/bonemeal` |
 | `fishing_rod` | Orewyn | done | Casts, hooks entities and flying projectiles, catches by Fallow `plugins/fallow-fishing`, burns as fuel: `crates/orewyn/tests/it/fishing.rs` and `crates/orewyn/tests/it/fishing/edges.rs` and `crates/orewyn/tests/it/fishing/scenery.rs` |
 | `brush` | Fallow | open: [fallow#307](https://github.com/orewyn/fallow/issues/307) | Takes armadillo scutes by hand and dispenser: `crates/orewyn/tests/it/dispensers/shears.rs`. Suspicious sand and gravel cannot be brushed |
 | `shears` | Fallow | open: [fallow#622](https://github.com/orewyn/fallow/issues/622) | Orewyn still runs what works. Shears sheep, snow golems, mooshrooms, bogged, hives and leashes: `crates/orewyn/tests/it/dispensers/shears.rs`. Carves pumpkins (`crates/orewyn/tests/it/block_hands.rs`), which moves with fallow#624, and takes the block of a sulfur cube and the poppy of a copper golem, which move with fallow#627. Missing: taking saddles, harnesses and armour off a mob; vine tips are fallow#546 |

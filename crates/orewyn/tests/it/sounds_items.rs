@@ -126,19 +126,6 @@ async fn water_boils_away_in_the_nether() {
 }
 
 #[tokio::test]
-async fn everyone_sees_bone_meal() {
-    let (instance, [mut ann, mut bob, _carl]) = start_three().await;
-    instance.command("setblock 2 62 0 farmland");
-    instance.command("setblock 2 63 0 wheat");
-    let _ = heard(&mut bob).await;
-    place(&mut ann, "bone_meal", [2, 63, 0], 1).await;
-    for player in [&mut ann, &mut bob] {
-        assert_eq!(heard(player).await, [level(1505, (2, 63, 0), 15)]);
-    }
-    instance.shutdown().await;
-}
-
-#[tokio::test]
 async fn everyone_hears_a_block_that_a_tick_removes() {
     let (instance, [_ann, mut bob, _carl]) = start_three().await;
     instance.command("setblock 4 62 4 sand");

@@ -22,12 +22,6 @@ fn click<'a>(dispensed: &Dispensed<'a>, pos: Pos, side: Side) -> ItemUse<'a> {
     }
 }
 
-/// A click on the block in front, from the side of the dispenser.
-pub(super) fn on_front<'a>(dispensed: &Dispensed<'a>) -> ItemUse<'a> {
-    let front = dispensed.facing.from(dispensed.from);
-    click(dispensed, front, dispensed.facing.opposite())
-}
-
 /// `hives` says whether shears and bottles take the honey of a full hive.
 pub(super) fn dispense(w: &World<'_>, dispensed: &Dispensed<'_>, hives: bool) -> Used {
     match dispensed.item {

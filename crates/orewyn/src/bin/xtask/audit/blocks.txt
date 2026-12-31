@@ -18,7 +18,7 @@ CropBlock CarrotBlock PotatoBlock BeetrootBlock TorchflowerCropBlock PitcherCrop
 BellBlock | Fallow | fallow#626 | Orewyn still runs it. `crates/orewyn/tests/it/projectiles/block_hits.rs`. Raiders that glow come with raids (fallow#315)
 BigDripleafBlock BigDripleafStemBlock SmallDripleafBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/bamboo_and_dripleaves.json` and `crates/orewyn/tests/vanilla/dripleaf/cases/tilting.json`; bone meal: Fallow `plugins/fallow-growth`
 FurnaceBlock BlastFurnaceBlock SmokerBlock | Fallow | done | Fallow `plugins/fallow-crafting/tests/vanilla`
-BonemealableFeaturePlacerBlock NetherFungusBlock ShortDryGrassBlock TallDryGrassBlock SeagrassBlock TallSeagrassBlock SeaPickleBlock GlowLichenBlock MultifaceBlock FlowerBedBlock LeafLitterBlock HangingMossBlock HangingRootsBlock MossyCarpetBlock | Orewyn | done | `crates/orewyn/tests/it/vanilla/blocks/growth/bonemeal_plants.rs` and `crates/orewyn/tests/vanilla/blocks/cases/ground_covers.json` and `crates/orewyn/tests/vanilla/blocks/cases/multiface.json`; the core places them and runs bone meal where Fallow claims none
+BonemealableFeaturePlacerBlock NetherFungusBlock ShortDryGrassBlock TallDryGrassBlock SeagrassBlock TallSeagrassBlock SeaPickleBlock GlowLichenBlock MultifaceBlock FlowerBedBlock LeafLitterBlock HangingMossBlock HangingRootsBlock MossyCarpetBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/ground_covers.json` and `crates/orewyn/tests/vanilla/blocks/cases/multiface.json`; the core places them; bone meal: Fallow `plugins/fallow-growth`
 BrewingStandBlock | Fallow | done | Fallow `plugins/fallow-crafting/src/brewing.rs` and Fallow `plugins/fallow-crafting/tests/vanilla`
 FrostedIceBlock BrittleIceBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/decay.rs`
 BrushableBlock | Fallow | fallow#307 | Falls in the core
@@ -56,7 +56,7 @@ DecoratedPotBlock | Orewyn | done | `crates/orewyn/tests/it/displays.rs`
 RailBlock PoweredRailBlock DetectorRailBlock | Fallow | done | `crates/orewyn/tests/vanilla/redstone/cases/rail_shapes.json` and `crates/orewyn/tests/vanilla/redstone/cases/powered_rails.json` and `crates/orewyn/tests/vanilla/redstone/cases/detector_rail.json`
 DispenserBlock DropperBlock | Fallow | done | `crates/orewyn/tests/it/dispensers.rs` and `crates/orewyn/tests/vanilla/transfer/cases/droppers_and_dispensers.json`
 DoorBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/doors.json` and `crates/orewyn/tests/vanilla/redstone/cases/doors_read_both_halves.json`; by hand and by signal
-TallGrassBlock FlowerBlock DoublePlantBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/double_plants.json` and `crates/orewyn/tests/vanilla/blocks/cases/plants.json` and `crates/orewyn/tests/it/vanilla/blocks/growth/bonemeal.rs`
+TallGrassBlock FlowerBlock DoublePlantBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/double_plants.json` and `crates/orewyn/tests/vanilla/blocks/cases/plants.json`; bone meal: Fallow `plugins/fallow-growth`
 DragonEggBlock | Fallow | fallow#624 | Orewyn still moves it at a click. `crates/orewyn/tests/it/block_hands.rs` and `crates/orewyn/tests/vanilla/blocks/cases/falling.json`
 DriedGhastBlock | Fallow | done | `crates/orewyn/tests/vanilla/blocks/cases/hives_statues_ghasts.json`; the core runs it
 EnchantingTableBlock | Fallow | done | Fallow `plugins/fallow-crafting/tests/it/enchanting.rs`
@@ -111,7 +111,7 @@ ScaffoldingBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/sca
 SculkBlock SculkCatalystBlock SculkVeinBlock | Fallow | fallow#288 | Placed and broken; nothing spreads
 SculkSensorBlock | Fallow | fallow#316 | Its output is fallow#298
 SculkShriekerBlock | Fallow | fallow#262 |
-ShelfMushroomBlock | Orewyn | done | `crates/orewyn/src/vanilla/blocks/families/growth/bonemeal/decor.rs` and its placement case `crates/orewyn/tests/it/vanilla/blocks/coverage.rs`
+ShelfMushroomBlock | Orewyn | done | bone meal: Fallow `plugins/fallow-growth`; its placement case `crates/orewyn/tests/it/vanilla/blocks/coverage.rs`
 SlabBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/slabs.json`
 SnowLayerBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/decay.rs` and `crates/orewyn/tests/it/weather.rs`
 SoulFireBlock | Orewyn | done | `crates/orewyn/tests/it/vanilla/blocks/fire.rs`
