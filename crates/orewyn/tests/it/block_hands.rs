@@ -1,9 +1,7 @@
-//! What a hand gets from the dragon egg, a beehive and a copper golem statue: what a
-//! client sees.
+//! What a hand gets from the dragon egg and a beehive: what a client sees.
 
 use crate::common;
 
-use crate::mobs_hurt::next;
 use common::building::{
     HOTBAR, assert_blocks, dig, inventory, item, joined, passes, start, state_of, world,
 };
@@ -77,30 +75,6 @@ async fn shears_take_honeycomb_from_a_full_beehive() {
     let empty = state_of("beehive[facing=north,honey_level=0]");
     seen_until(&mut ann, |c, _| c.block_at(AT[0], AT[1], AT[2]) == empty).await;
     assert_blocks(&ann, &[(AT, empty)]);
-    instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn an_axe_wakes_the_golem_of_a_copper_statue() {
-    let instance = start(&world("creative", 0.5, None), "stone").await;
-    let mut ann = joined(&instance, "Ann").await;
-    // A random tick would weather the statue, and the axe would then scrape it instead.
-    instance.command("gamerule random_tick_speed 0");
-    instance.command("setblock 2 63 0 copper_golem_statue");
-    ann.set_creative_slot(HOTBAR, item("iron_axe"))
-        .await
-        .unwrap();
-    passes(&mut ann, AT, "copper_golem_statue").await;
-    ann.use_item_on(AT, BlockFace::Up, 1).await.unwrap();
-    // A busy machine answers later than any fixed window.
-    let golem = entity_kind("copper_golem");
-    next(&mut ann, |s| {
-        s.iter()
-            .any(|o| matches!(o, Other::Spawned { kind, .. } if *kind == golem))
-    })
-    .await;
-    passes(&mut ann, AT, "air").await;
-    assert_blocks(&ann, &[(AT, state_of("air"))]);
     instance.shutdown().await;
 }
 

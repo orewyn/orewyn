@@ -275,7 +275,7 @@ The living entities of `reports/spawn.json` that have a mind. Rows: 4 done in Fa
 
 ## Blocks
 
-The block classes of `reports/block_classes.json`. Rows: 51 done in Fallow, 34 open in Fallow, 49 done in Orewyn.
+The block classes of `reports/block_classes.json`. Rows: 52 done in Fallow, 33 open in Fallow, 49 done in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -325,7 +325,7 @@ The block classes of `reports/block_classes.json`. Rows: 51 done in Fallow, 34 o
 | `ComposterBlock` | Fallow | open: [fallow#624](https://github.com/orewyn/fallow/issues/624) | Orewyn still runs it. `crates/orewyn/tests/it/composters.rs` |
 | `ConduitBlock` | Fallow | open: [fallow#297](https://github.com/orewyn/fallow/issues/297) | Gives its effect; does not attack hostile mobs |
 | `CopperBulbBlock`, `WeatheringCopperBulbBlock` | Fallow | done | `crates/orewyn/tests/vanilla/redstone/cases/copper_bulbs.json`; ageing: Fallow `plugins/fallow-copper` |
-| `CopperGolemStatueBlock` | Fallow | open: [fallow#624](https://github.com/orewyn/fallow/issues/624) | Orewyn still runs it. `crates/orewyn/tests/vanilla/blocks/cases/hives_statues_ghasts.json` and `crates/orewyn/tests/it/tools_by_hand.rs` |
+| `CopperGolemStatueBlock` | Fallow | done | Fallow `plugins/fallow-copper/tests/it/statues.rs`; placing: `crates/orewyn/tests/vanilla/blocks/cases/hives_statues_ghasts.json`, waxing and scraping: `crates/orewyn/tests/it/tools_by_hand.rs` |
 | `CrafterBlock` | Fallow | done | `crates/orewyn/tests/it/crafter.rs` and `crates/orewyn/tests/vanilla/transfer/cases/crafter.json` |
 | `CraftingTableBlock`, `StonecutterBlock` | Fallow | done | Fallow `plugins/fallow-crafting/src/plugin.rs` and Fallow `plugins/fallow-crafting/tests/it/grid.rs` |
 | `CreakingHeartBlock` | Fallow | open: [fallow#296](https://github.com/orewyn/fallow/issues/296) |  |
@@ -416,7 +416,7 @@ The block classes of `reports/block_classes.json`. Rows: 51 done in Fallow, 34 o
 
 ## Items
 
-The registry `minecraft:item`. Rows: 107 done in Fallow, 103 open in Fallow, 136 done in Orewyn, 4 open in Orewyn.
+The registry `minecraft:item`. Rows: 108 done in Fallow, 102 open in Fallow, 136 done in Orewyn, 4 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -600,7 +600,7 @@ The registry `minecraft:item`. Rows: 107 done in Fallow, 103 open in Fallow, 136
 | `conduit` | Fallow | open: [fallow#297](https://github.com/orewyn/fallow/issues/297) | Places its block: see the row of `ConduitBlock` |
 | `waxed_copper_bulb`, `waxed_exposed_copper_bulb`, `waxed_oxidized_copper_bulb`, `waxed_weathered_copper_bulb` | Fallow | done | Places its block: see the row of `CopperBulbBlock` |
 | `waxed_copper_chest`, `waxed_exposed_copper_chest`, `waxed_oxidized_copper_chest`, `waxed_weathered_copper_chest` | Orewyn | done | Places its block: see the row of `CopperChestBlock` |
-| `waxed_copper_golem_statue`, `waxed_exposed_copper_golem_statue`, `waxed_oxidized_copper_golem_statue`, `waxed_weathered_copper_golem_statue` | Fallow | open: [fallow#624](https://github.com/orewyn/fallow/issues/624) | Places its block: see the row of `CopperGolemStatueBlock` |
+| `waxed_copper_golem_statue`, `waxed_exposed_copper_golem_statue`, `waxed_oxidized_copper_golem_statue`, `waxed_weathered_copper_golem_statue` | Fallow | done | Places its block: see the row of `CopperGolemStatueBlock` |
 | `brain_coral_block`, `bubble_coral_block`, `fire_coral_block`, `horn_coral_block`, `tube_coral_block` | Fallow | done | Places its block: see the row of `CoralBlock` |
 | `brain_coral_fan`, `bubble_coral_fan`, `fire_coral_fan`, `horn_coral_fan`, `tube_coral_fan` | Fallow | done | Places its block: see the row of `CoralFanBlock` |
 | `brain_coral`, `bubble_coral`, `fire_coral`, `horn_coral`, `tube_coral` | Fallow | done | Places its block: see the row of `CoralPlantBlock` |
