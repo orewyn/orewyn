@@ -17,43 +17,43 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use orewyn_contracts::BlockHook;
 
-/// The longest name, as vanilla counts it.
-const MAX_NAME: usize = 50;
 /// The chance that a use wears the anvil.
 const WEAR: u64 = 12;
 /// The level events of an anvil that breaks and one that is used.
 const BROKEN: i32 = 1029;
 const USED: i32 = 1030;
 
+/// The name field of an anvil
+/// ([ADR-3522](../../../../../docs/adr/ADR-3522-plugins-check-the-names-typed-at-anvils.md)).
+#[derive(Debug, Default)]
+pub(crate) struct NameField {
+    /// The name that the anvil gives what it makes.
+    pub(crate) name: String,
+    /// What the player typed last.
+    pub(crate) typed: String,
+    /// Whether the plugins have yet to answer about `typed`.
+    pub(crate) waits: bool,
+}
+
 /// What an anvil asks of the game to work a stack.
 pub(in crate::inventory) type Forge = Box<dyn Fn(&ItemStack, Option<&ItemStack>) -> Forged>;
 
 impl State {
     /// The anvil that `open` shows, if a plugin claims it, with the level of the player. An
-    /// anvil that no plugin claims makes nothing.
+    /// anvil that no plugin claims makes nothing, and neither does one whose name waits for
+    /// the plugins.
     pub(super) fn anvil_forge(
         &mut self,
         player: EntityId,
         open: Option<&Open>,
     ) -> Option<(Forge, u32)> {
         let open = open.filter(|o| o.kind == Kind::Anvil)?;
+        if self.inventory(player).anvil.waits {
+            return None;
+        }
         let owner = self.works(open, BlockHook::Forge)?;
         let forge = self.claimed_forge(player, open, owner);
         Some((forge, self.spendable_levels(player)))
-    }
-
-    /// The player typed in the name field of an anvil.
-    pub(crate) fn name_anvil_item(&mut self, player: EntityId, name: &str) {
-        let inventory = self.inventory(player);
-        let at_anvil = inventory
-            .open
-            .as_ref()
-            .is_some_and(|o| o.kind == Kind::Anvil);
-        if !at_anvil || name.chars().count() > MAX_NAME || inventory.anvil_name == name {
-            return;
-        }
-        name.clone_into(&mut inventory.anvil_name);
-        self.show_window(player);
     }
 
     /// The player pays the levels of what was taken, and the anvil may wear.
