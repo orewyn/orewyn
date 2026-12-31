@@ -15,7 +15,7 @@ mod shared;
 
 pub use entities::StructureEntity;
 
-pub use shared::Shared;
+pub use shared::{Shared, shared_registry};
 
 use self::height::{prime, update_height};
 use super::heightmap::Heightmap;

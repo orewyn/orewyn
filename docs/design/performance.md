@@ -446,6 +446,14 @@ What the blocks and items take from `reports/behaviour.json`, `reports/light.jso
 
 `vanilla:physics` still derives what each state does to who moves through it, which costs as much as before.
 
+The block states of features (`StateRegistry`: properties, flags, class chains and new block entities) are in the file too ([issue 2981](https://github.com/orewyn/orewyn/issues/2981)). Release builds of b60269f without and with it, one persistent world, no plugin directory, on another 4-core x86-64 cloud machine, both with the earlier tables in the file. A second start opens none of the four reports for them.
+
+| | From the JSON files | From `prepared.bin` |
+|---|---|---|
+| Instructions of the block states (`StateRegistry`) | 750 M | 56 M |
+| Instructions up to the start of the plugin host | 2.46 G | 1.76 G |
+| Time until the instance listens (median of 15 starts, three sittings) | 390 to 405 ms | 315 to 318 ms |
+
 What a format can save, on the same files (median of seven, one thread; "tree" is a generic tree of values, so a typed table is cheaper):
 
 | Files | Open and read | JSON to a tree | MessagePack to a tree | `postcard` to a tree | `postcard`, JSON kept as text |
