@@ -19,6 +19,7 @@ use crate::edge::states::control::Control;
 use crate::edge::states::idle::Idle;
 use crate::edge::states::switch::Moves;
 use crate::edge::states::{budget, health, inbound};
+use crate::protocol::Uuid;
 
 /// What the connection keeps about what its client sends.
 pub(super) struct Inbound {
@@ -32,6 +33,29 @@ pub(super) struct Inbound {
 }
 
 impl Inbound {
+    /// The state of a connection that enters play at `start`, with the
+    /// keep-alive `pending` of the instance before.
+    pub(super) fn new(
+        ctx: &EdgeContext,
+        player: Uuid,
+        pending: Option<(i64, Instant)>,
+        start: Instant,
+    ) -> Self {
+        let s = &ctx.settings;
+        Self {
+            gate: ChatGate::new(
+                s.chat_spam_threshold_seconds,
+                s.command_spam_threshold_seconds,
+                start,
+            ),
+            rate: PacketBudget::new(s.max_packets_per_second, start),
+            idle: Idle::new(start),
+            pending,
+            meter: ctx.link.meter(player),
+            burst: health::Burst::default(),
+        }
+    }
+
     /// Handles `first` and what arrived with it, up to a limit that lets the other
     /// branches of the connection run.
     pub(super) async fn wake(

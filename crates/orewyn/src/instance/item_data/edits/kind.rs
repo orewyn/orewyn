@@ -1,4 +1,4 @@
-//! The kinds of vanilla recipes that a plugin turns on while `vanilla:crafting` is off.
+//! The kinds of vanilla recipes that a plugin turns on.
 
 use serde_json::Value;
 

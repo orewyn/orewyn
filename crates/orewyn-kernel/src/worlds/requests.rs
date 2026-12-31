@@ -56,7 +56,7 @@ impl Worlds {
         if row.persistent {
             return Err(format!("`{id}` is persistent and cannot unload"));
         }
-        self.push(by, Op::Unload { id })
+        self.push(by, Op::Unload(id))
     }
 
     /// Asks to move a player.
@@ -143,7 +143,7 @@ mod tests {
                 plugin: "t:p",
                 call,
             };
-            let asked = worlds.push(&by, Op::Unload { id: String::new() });
+            let asked = worlds.push(&by, Op::Unload(String::new()));
             assert_eq!(asked, Ok(()));
         }
         let q = worlds.queue.lock().map(|q| {

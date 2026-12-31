@@ -4,6 +4,32 @@
 
 The contracts that the platform defines, from `wit/`. A plugin lists the ones it calls under `requires` or `optional` and the ones it implements under `provides` in `orewyn.toml`. A plugin can define its own contracts too ([contracts guide](../guides/sdk/contracts.md)). Every function returns `result<_, string>`; the type below is the ok type.
 
+## `host:access/read`
+
+Version 0.1.0; implemented by the host.
+
+- `operators() -> String`
+- `bans() -> String`
+- `ip-bans() -> String`
+- `whitelist() -> String`
+- `whitelist-on() -> bool`
+- `find(name: String) -> String`
+
+## `host:access/write`
+
+Version 0.1.0; implemented by the host.
+
+- `op(uuid: String, name: String, level: u32) -> ()`
+- `deop(name: String) -> ()`
+- `ban(uuid: String, name: String, reason: String, source: String, expires: String) -> ()`
+- `pardon(name: String) -> ()`
+- `ban-ip(target: String, reason: String, source: String, expires: String) -> ()`
+- `pardon-ip(address: String) -> ()`
+- `whitelist-add(uuid: String, name: String) -> ()`
+- `whitelist-remove(name: String) -> ()`
+- `set-whitelist(on: bool) -> ()`
+- `reload-whitelist() -> ()`
+
 ## `host:advancements/read`
 
 Version 0.1.0; implemented by the host.
@@ -116,6 +142,7 @@ Version 0.1.0; implemented by the host.
 
 - `run(line: String, sender: String, executor: String, world: String, place: Vec<u8>, level: u8, heard: u8, console: u32, tag: u32) -> ()`
 - `resolve(words: String, sender: String, executor: String, world: String, place: Vec<u8>, level: u8, console: u32, tag: u32) -> ()`
+- `list(sender: String, level: u8, console: u32, tag: u32) -> ()`
 - `function(function: String, arguments: String, sender: String, executor: String, world: String, place: Vec<u8>, level: u8, heard: u8, console: u32, tag: u32) -> ()`
 - `return-value(value: i32) -> ()`
 - `return-run(line: String, sender: String, executor: String, world: String, place: Vec<u8>, level: u8, heard: u8, console: u32) -> ()`
@@ -348,6 +375,13 @@ Version 0.1.0; implemented by the host.
 
 - `render(target: Handle, view: Vec<u8>) -> u64`
 
+## `host:instance/backups`
+
+Version 0.1.0; implemented by the host.
+
+- `start() -> ()`
+- `status() -> state`
+
 ## `host:instance/manage`
 
 Version 0.1.0; implemented by the host.
@@ -365,6 +399,27 @@ Version 0.1.0; implemented by the host.
 - `save-all() -> u64`
 - `set-autosave(on: bool) -> ()`
 - `set-idle-timeout(minutes: u32) -> ()`
+
+## `host:instance/pregeneration`
+
+Version 0.1.0; implemented by the host.
+
+- `start-around-spawn(world: String, radius: u32) -> ()`
+- `start-around(world: String, x: f64, z: f64, radius: u32) -> ()`
+- `start-border(world: String) -> ()`
+- `pause(world: String) -> ()`
+- `resume(world: String) -> ()`
+- `cancel(world: String) -> ()`
+- `runs() -> Vec<run>`
+
+## `host:instance/profiler`
+
+Version 0.1.0; implemented by the host.
+
+- `start() -> ()`
+- `stop() -> ()`
+- `running() -> bool`
+- `report() -> Option<summary>`
 
 ## `host:instance/read`
 

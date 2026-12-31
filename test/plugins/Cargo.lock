@@ -194,6 +194,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-access"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-acts"
 version = "0.0.2"
 dependencies = [
@@ -398,6 +405,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-help"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-hives"
 version = "0.0.2"
 dependencies = [
@@ -525,6 +539,13 @@ dependencies = [
 
 [[package]]
 name = "orewyn-test-operate"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
+name = "orewyn-test-operations"
 version = "0.0.2"
 dependencies = [
  "orewyn-sdk",

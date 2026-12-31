@@ -12,10 +12,12 @@ use super::HeldNote;
 use super::level::{Level, Stock};
 use super::steps::Step;
 use super::table::Start;
+use crate::kernel::commands::{Run, Source};
 use crate::kernel::item_flow::Cause;
 use crate::kernel::plugin::PluginFault;
 use crate::kernel::slot::port::{Ask, Done};
 use crate::kernel::tick::State;
+use crate::model::command::Invocation;
 use orewyn_contracts::{BlockHook, Part, PluginId};
 
 /// Keeps the seeds of the calls apart from the draws of the ticks.
@@ -38,6 +40,18 @@ struct Due {
 }
 
 impl State {
+    /// Runs a built-in command, and then gives the plugins what it did to their blocks, so
+    /// that they see the world as it was before the next command changes it, as vanilla's
+    /// blocks do.
+    ///
+    /// `ponytail:` one command that sets many blocks, such as `fill`, sets all of them before
+    /// the first hook, where vanilla runs each block's hook inside its set. Upgrade path: run
+    /// the hooks after each block of `fill` and `clone`.
+    pub(crate) fn run_then_react(&mut self, run: Run, source: &Source, invocation: &Invocation) {
+        run(self, source, invocation);
+        self.run_claimed();
+    }
+
     /// Calls the plugins until nothing waits for them. Whether any was called.
     pub(crate) fn run_claimed(&mut self) -> bool {
         let mut called = false;
@@ -161,6 +175,7 @@ impl State {
             campfires: std::mem::take(&mut self.inventories.campfires),
             discs: BTreeSet::new(),
             fed: BTreeMap::new(),
+            composting: matches!(ask, Ask::Compost { .. }),
             keep_out: ask.keep_out(),
         };
         let mut level = Box::new(Level::new(handle, chunks, changed, held, stock));

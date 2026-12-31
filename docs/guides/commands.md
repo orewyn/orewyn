@@ -58,7 +58,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `test run <test>`, `test runclosest`, `test resetclosest`, `test stop`, `test clearall [<radius>]` | 2 | The [game tests](#game-tests) of data packs |
 | `kick <players> [<reason>]` | 3 | Disconnects players |
 | `transfer <hostname> [<port> [<players>]]` | 3 | Sends players to another instance, on port 25565 unless one is given. It must have `allow-transfers = true` |
-| `instance <name> [<players>]` | 2 | On a game instance of a cluster only: the proxy [moves the players](clusters.md#move-players) there |
+| `instance <name> [<players>]` | 2 | On a proxy only, which checks its own `ops.json`: [moves the players](clusters.md#move-players) there |
 | `ban <players> [<reason>]` | 3 | Bans players |
 | `ban-ip <address or player> [<reason>]` | 3 | Bans an address |
 | `banlist [players|ips]` | 3 | Shows the bans |
@@ -270,7 +270,16 @@ broadcast-rcon-to-ops = false
 
 ## Turn commands off and change levels
 
-A plugin with the name of a built-in command that changes a game, such as `give`, replaces it, with its other names; the commands that operate the instance stay ([ADR-0566](../adr/ADR-0566-a-plugin-takes-a-vanilla-name.md)).
+A plugin with the name of a built-in command, such as `give` or `stop`, replaces it, with its other names, also on the console and RCON. The built-in command answers again when the plugin is off ([ADR-3414](../adr/ADR-3414-a-plugin-takes-any-name.md)).
+
+### Turn a command off
+
+`commands.disabled` turns off each command of a name, whoever provides it: Orewyn, Fallow or another plugin. A command that is off is in no command tree, completion or `help`. A player, the console, RCON, a sign, `execute` and a function cannot run it, and are told that it does not exist.
+
+- The other names of a command go with it: `teleport` also turns off `tp`. A name such as `tp` turns off only itself.
+- To turn off every command of one plugin part, [turn the part off](configure.md#plugins) instead, such as `"fallow:commands/give" = false`.
+- A name that no command has gives one warning at the start.
+- A [proxy](clusters.md) reads its own key, for its own commands: `instance` turns off the `/instance` that it takes from a player on an external instance. To turn off `/instance` on a game instance, set the key there.
 
 ```toml
 [commands]

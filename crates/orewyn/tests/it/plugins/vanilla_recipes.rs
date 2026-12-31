@@ -1,4 +1,4 @@
-//! `host:recipes` with `vanilla:crafting` off: a plugin turns on vanilla's crafting and
+//! `host:recipes`: a plugin turns on vanilla's crafting and
 //! stonecutting recipes, and another removes and replaces some of them.
 
 use crate::common;
@@ -97,8 +97,7 @@ async fn a_plugin_turns_on_vanilla_crafting_and_stonecutting() {
         "orewyn_test_recipes",
         "orewyn_test_vanilla_recipes",
     ]);
-    let off = "[plugins.\"vanilla:crafting\"]\nenabled = false\n";
-    let extra = format!("keep-alive-interval-ms = 100\n{}{WORLD}{off}", reload::FAST);
+    let extra = format!("keep-alive-interval-ms = 100\n{}{WORLD}", reload::FAST);
     let mut running = reload::start(dir, &extra).await;
     let mut ann = player(&running, "Ann", 0, &ITEMS).await;
 

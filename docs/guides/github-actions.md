@@ -1,6 +1,6 @@
 # GitHub Actions
 
-[`ci.yml`](../../.github/workflows/ci.yml) checks a pull request. [`full-sweep.yml`](../../.github/workflows/full-sweep.yml) runs every test on main: after each push of code, once a night, and by hand. [`main.yml`](../../.github/workflows/main.yml) builds each commit of main and keeps the build, for the other two to start from. Their steps are [composite actions](../../.github/actions), one for each job ([ADR-2742](../adr/ADR-2742-ci-and-the-full-sweep-share-composite-actions.md)). [`advisories.yml`](../../.github/workflows/advisories.yml) looks each day for a security advisory among the dependencies. [`codeql.yml`](../../.github/workflows/codeql.yml) looks each day for security flaws in the code of main ([ADR-0618](../adr/ADR-0618-codeql-scans-main-once-a-day.md)). [`recordings.yml`](../../.github/workflows/recordings.yml) records the vanilla server for the tests. [`website.yml`](../../.github/workflows/website.yml) rebuilds the website when a push to main changes [`roadmap.json`](../../.orewyn/roadmap.json): it calls the Cloudflare Pages deploy hook in the secret `CLOUDFLARE_PAGES_DEPLOYMENT_HOOK`. Why they are built this way: [ADR-0603](../adr/ADR-0603-github-actions-check-pull-requests.md).
+[`ci.yml`](../../.github/workflows/ci.yml) checks a pull request. [`full-sweep.yml`](../../.github/workflows/full-sweep.yml) runs every test on main: after each push of code, once a night, and by hand. [`main.yml`](../../.github/workflows/main.yml) builds each commit of main and keeps the build, for the other two to start from. Their steps are [composite actions](../../.github/actions), one for each job ([ADR-2742](../adr/ADR-2742-ci-and-the-full-sweep-share-composite-actions.md)). [`advisories.yml`](../../.github/workflows/advisories.yml) looks each day for a security advisory among the dependencies. [`codeql.yml`](../../.github/workflows/codeql.yml) looks each day for security flaws in the code of main ([ADR-0618](../adr/ADR-0618-codeql-scans-main-once-a-day.md)). [`recordings.yml`](../../.github/workflows/recordings.yml) records the vanilla server for the tests. [`release.yml`](../../.github/workflows/release.yml) makes a [release](#releases) once a week. [`website.yml`](../../.github/workflows/website.yml) rebuilds the website when a push to main changes [`roadmap.json`](../../.orewyn/roadmap.json): it calls the Cloudflare Pages deploy hook in the secret `CLOUDFLARE_PAGES_DEPLOYMENT_HOOK`. Why they are built this way: [ADR-0603](../adr/ADR-0603-github-actions-check-pull-requests.md).
 
 ## The code scan
 
@@ -75,6 +75,38 @@ GitHub keeps 10 GB of caches for a repository and deletes the others by last use
 ## The seeds
 
 The shards run on seed 0. *Full sweep* also has one job for each of the seeds 1, 2 and 3, which runs the tests of the nextest profile `seeds` from the same build ([ADR-3262](../adr/ADR-3262-tests-run-on-a-fixed-seed-and-print-how-to-run-again.md)). The name of the job is its seed, and each failed test prints [how to run it again](../design/testing.md#a-failed-test).
+
+## Releases
+
+[`release.yml`](../../.github/workflows/release.yml) makes a GitHub release each Friday at 01:00 in London, in winter and summer time. GitHub can start it some minutes late. A week without a change has no release.
+
+**The commit.** It takes the newest commit of main whose tests passed in [`full-sweep.yml`](../../.github/workflows/full-sweep.yml). When main is broken, that is an older one, and what came after waits for the next release.
+
+**The version.** [`release.sh`](../../.github/scripts/release.sh) reads the labels of the pull requests merged since the last release, as they are at that moment. The biggest change decides:
+
+| Change | In v0 | After v1 |
+|---|---|---|
+| Label `breaking` | Minor | Major |
+| Label `feature` | Patch | Minor |
+| Any other label, or none | Patch | Patch |
+
+No label takes v0 to v1. To make the first v1 release, add a file `VERSION` to the root of the repository that holds `1`. The next release is then v1.0.0, whatever changed. After it the file means nothing, so delete it.
+
+**The notes.** One line for each commit: its title, and a link to its pull request. A commit without a pull request links to itself.
+
+**The files.** `SHA256SUMS`, and an archive with `orewyn` and `cargo-orewyn` for each platform:
+
+| Platform | Targets | Built on | Started before the release |
+|---|---|---|---|
+| Linux with glibc 2.28 or newer | `x86_64-unknown-linux-gnu`, `aarch64-unknown-linux-gnu` | Linux | Yes |
+| Windows | `x86_64-pc-windows-msvc`, `aarch64-pc-windows-msvc` | Windows | Yes |
+| macOS 11 or newer | `x86_64-apple-darwin`, `aarch64-apple-darwin` | Linux | No |
+
+[`build-release.sh`](../../.github/scripts/build-release.sh) builds them. Zig is the linker for Linux and macOS ([`release-tools.txt`](../../.github/scripts/release-tools.txt)), so no job needs a macOS runner. Zig has no Apple frameworks, and Apple's may not be copied, so [`macos-frameworks`](../../.github/scripts/macos-frameworks) names the functions that the programs call. When the link for macOS fails with an undefined symbol of a framework, add its name there. The programs carry the version of the release; `Cargo.toml` on main does not change. Each week the full suite has run on x86-64 Linux only ([ADR-3469](../adr/ADR-3469-a-release-each-week-for-linux-windows-and-macos.md)).
+
+**By hand.** **Actions**, **Release**, **Run workflow** makes a release of main at once. With *dry run* it builds everything and publishes nothing: the version and the notes are in the summary of the run, and the files are its artifacts. A run on another branch is always a dry run.
+
+When a run fails, nothing is published. Start it again by hand after the fix. GitHub can refuse a release of an older commit when a workflow changed after it: start it again once the tests of the newest commit have passed.
 
 ## Before the repository is public
 

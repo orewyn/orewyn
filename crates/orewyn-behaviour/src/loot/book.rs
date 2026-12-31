@@ -17,7 +17,6 @@ use crate::vanilla::loot::item::{Id, id};
 use crate::vanilla::loot::random::RandomSequences;
 use crate::vanilla::loot::tables::LootTables;
 
-mod anvil;
 mod asked;
 mod entity;
 mod named;

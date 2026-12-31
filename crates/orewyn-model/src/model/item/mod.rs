@@ -62,7 +62,7 @@ mod wire;
 #[cfg(feature = "instance")]
 mod written;
 
-pub use anvil::{AnvilFacts, AnvilFormat, Forged, Reforge, Rename};
+pub use anvil::Forged;
 pub use book::{
     Book, BookCategory, BookKind, BookRecipe, BookSettings, BookUpdate, Heat, Look, PlaceRecipe,
     RecipeBook,

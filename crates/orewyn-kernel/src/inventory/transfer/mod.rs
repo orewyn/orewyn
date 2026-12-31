@@ -147,9 +147,9 @@ pub(crate) trait Store {
         false
     }
 
-    /// Lets a brush brush a mob in the block at `pos`. Returns whether it did.
-    fn brush(&mut self, _pos: Pos) -> bool {
-        false
+    /// Lets a brush brush a mob in the block at `pos`. Returns what that costs the brush.
+    fn brush(&mut self, _pos: Pos) -> Option<u32> {
+        None
     }
 
     /// Whether a player, a mob or an armour stand is in the block at `pos`.
@@ -195,6 +195,12 @@ pub(crate) trait Store {
     /// Asks the plugin that claims the block in front of a dispenser to use `item` on it.
     /// Returns what that costs, or `None` where no plugin used it.
     fn claimed_dispense(&mut self, _front: Pos, _facing: Side, _item: &str) -> Option<Held> {
+        None
+    }
+
+    /// Asks the plugin that claims the composter at `pos` whether one `item` goes into it.
+    /// Returns `None` where no plugin claims it.
+    fn claimed_compost(&mut self, _pos: Pos, _item: &str) -> Option<bool> {
         None
     }
 

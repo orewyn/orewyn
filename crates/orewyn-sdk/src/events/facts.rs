@@ -38,6 +38,17 @@ pub struct PlayerCrafted {
     pub count: u32,
 }
 
+/// `orewyn:player/used-recipe`: a player took what a recipe of the recipe book made, from a
+/// crafting grid or a furnace. One take from a furnace raises it for each recipe that the
+/// furnace counted.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlayerUsedRecipe {
+    /// The player.
+    pub player: PlayerHandle,
+    /// The recipe, such as `minecraft:oak_planks`.
+    pub recipe: String,
+}
+
 /// `orewyn:player/dropped`: a stack left a player as a drop: thrown, lost at death, or thrown
 /// out of a screen or a full inventory.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -151,6 +162,8 @@ pub enum Fact {
     PlayerUsed(PlayerUsed),
     /// [`PlayerCrafted`].
     PlayerCrafted(PlayerCrafted),
+    /// [`PlayerUsedRecipe`].
+    PlayerUsedRecipe(PlayerUsedRecipe),
     /// [`PlayerDropped`].
     PlayerDropped(PlayerDropped),
     /// [`PlayerPickedUp`].

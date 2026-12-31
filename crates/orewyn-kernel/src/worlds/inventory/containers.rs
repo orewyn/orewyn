@@ -20,6 +20,18 @@ impl Worlds {
         level_of(registry, self.block_state(world, pos)?)
     }
 
+    /// Says whether a plugin claims `compost` of the composter, so that a write of its slot
+    /// is not checked by the core's rule.
+    pub(crate) fn set_composters_claimed(&self, claimed: bool) {
+        if self.composters_claimed() != claimed {
+            self.composters.set(claimed);
+        }
+    }
+
+    pub(crate) fn composters_claimed(&self) -> bool {
+        self.composters.read().is_ok_and(|c| **c)
+    }
+
     /// Refuses a write that the block at a position cannot hold, while the plugin can still
     /// keep the items.
     fn check_slots(
@@ -34,7 +46,8 @@ impl Worlds {
         if let Some(level) = self.composter(&registry, world, pos) {
             let slot = writes.iter().find(|w| w.0 == 0);
             if let Some((_, stack)) = slot {
-                composter_slot::asked(&*self.item_data()?, level, stack.as_ref())?;
+                let claimed = self.composters_claimed();
+                composter_slot::asked(&*self.item_data()?, level, stack.as_ref(), claimed)?;
             }
             return Ok(());
         }

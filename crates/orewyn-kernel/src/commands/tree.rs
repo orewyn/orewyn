@@ -32,6 +32,10 @@ impl State {
         self.plugin_commands = self.plugin_specs();
         self.spec_tables = SpecTables::default();
         self.worlds.set_permissions(self.permission_levels());
+        self.worlds.set_access(crate::kernel::Lists {
+            access: std::sync::Arc::clone(&self.commands.access),
+            offline_id: self.commands.offline_id,
+        });
         // The same plugins decide which cookies a login asks for.
         let cookies: BTreeSet<String> = self.manifests().flat_map(|m| m.cookies.clone()).collect();
         self.events.want_cookies(cookies.into_iter().collect());
@@ -45,13 +49,7 @@ impl State {
     /// plugin command, which needs a player, and no `@s` or `@p`, which name
     /// the sender.
     pub(crate) fn complete_console(&self, line: &str) -> command::Suggestions {
-        let mut specs = self.specs(CONSOLE_LEVEL).to_vec();
-        // Of the plugins' commands, only what runs without a player.
-        specs.retain_mut(|s| {
-            let name = s.name.clone();
-            s.syntaxes.retain(|x| !self.needs_player(&name, x));
-            !s.syntaxes.is_empty()
-        });
+        let specs = self.runnable(CONSOLE_LEVEL, false);
         let mut found = command::suggest(&specs, &self.online_names(None), line);
         found.items.retain(|i| i != "@s" && i != "@p");
         found

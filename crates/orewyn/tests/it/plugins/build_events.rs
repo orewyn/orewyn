@@ -1,6 +1,7 @@
 //! `orewyn:player/break-block` and `place-block`: plugins hear them, refuse them and change
 //! what a block drops (issue #511).
 
+mod items;
 mod uses;
 
 use orewyn::instance::Instance;

@@ -47,8 +47,6 @@ struct State {
 /// [`RecipeEdits`] over the data of one instance.
 #[derive(Debug)]
 pub(super) struct Editor {
-    /// Whether vanilla's recipes are under the edits.
-    vanilla: bool,
     stations: StationFiles,
     items: ItemTable,
     content: RwLock<Arc<Content>>,
@@ -57,13 +55,11 @@ pub(super) struct Editor {
 
 impl Editor {
     pub(super) fn new(
-        vanilla: bool,
         stations: StationFiles,
         items: ItemTable,
         content: Arc<Content>,
     ) -> Arc<Self> {
         Arc::new(Self {
-            vanilla,
             stations,
             items,
             content: RwLock::new(content),
@@ -128,13 +124,10 @@ impl RecipeEdits for Editor {
 
     fn turn_on_vanilla(&self, plugin: &str, kind: &str) -> Result<(), String> {
         let kind = Kind::named(kind)?;
-        // With vanilla's recipes on there is nothing to read again.
-        if !self.vanilla {
-            let mut state = self.state();
-            let own = state.plugins.entry(plugin.to_owned()).or_default();
-            if own.kinds.insert(kind) {
-                state.changed = true;
-            }
+        let mut state = self.state();
+        let own = state.plugins.entry(plugin.to_owned()).or_default();
+        if own.kinds.insert(kind) {
+            state.changed = true;
         }
         Ok(())
     }
@@ -171,7 +164,6 @@ impl RecipeEdits for Editor {
         // or a rate limit, if a plugin edits recipes during play.
         let format: Arc<dyn ContainerFormat> = Arc::new(VanillaContainers);
         load::recipes(
-            self.vanilla,
             &self.stations,
             &self.items,
             &self.content(),

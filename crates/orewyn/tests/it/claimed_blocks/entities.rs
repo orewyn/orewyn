@@ -4,6 +4,7 @@
 //! ([ADR-0820](../../../../../docs/adr/ADR-0820-plugins-run-block-entities.md)).
 
 use crate::common::clock::hurry;
+use crate::common::recipes;
 use std::sync::Arc;
 
 use orewyn::instance::{Instance, WorldProviders};
@@ -111,7 +112,9 @@ async fn start(dir: &Dir, source: &'static [(i8, &'static str, i32)]) -> Instanc
     common::logs::capture();
     let providers =
         WorldProviders::default().generator("test:flat", Arc::new(Machines(flat(), source)));
-    let config = config(dir, &world("creative", 0.5, None));
+    let folder = dir.path.join("world");
+    recipes::pack(&folder);
+    let config = config(dir, &world("creative", 0.5, Some(&folder)));
     Instance::start_full(&config, Vec::new(), None, &providers)
         .await
         .expect("instance starts")

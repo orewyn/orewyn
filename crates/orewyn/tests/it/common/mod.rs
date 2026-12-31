@@ -76,6 +76,7 @@ pub mod portals;
 pub mod ports;
 pub mod provider;
 pub mod rcon;
+pub mod recipes;
 pub mod recordings;
 pub mod reference;
 pub mod reload;

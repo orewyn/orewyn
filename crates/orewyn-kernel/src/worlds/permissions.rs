@@ -1,15 +1,51 @@
 //! What commands and the day cycle keep in the directory.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use orewyn_contracts::contracts::Handle;
 
-use super::{Worlds, lock_err};
+use super::{Op, Sender, Worlds, lock_err};
+use crate::model::ManagementCall;
+use crate::model::access::Access;
+use uuid::Uuid;
+
+/// What `host:access` reads.
+#[derive(Debug, Clone)]
+pub struct Lists {
+    /// The lists that the logins and the commands use.
+    pub access: Arc<Access>,
+    /// In offline mode, the ID of a player by name.
+    pub offline_id: Option<fn(&str) -> Uuid>,
+}
 
 impl Worlds {
     /// Publishes the level of each named permission.
     pub(crate) fn set_permissions(&self, levels: BTreeMap<String, u8>) {
         self.permissions.set(levels);
+    }
+
+    /// Publishes the access lists for `host:access`.
+    pub(crate) fn set_access(&self, lists: Lists) {
+        self.access.set(Some(lists));
+    }
+
+    /// The operators, the bans and the whitelist.
+    ///
+    /// # Errors
+    ///
+    /// Before the instance published them.
+    pub fn access(&self) -> Result<Lists, String> {
+        (*self.access.share()).clone().ok_or_else(lock_err)
+    }
+
+    /// Queues a change of the access lists for the end of the calls of this tick.
+    ///
+    /// # Errors
+    ///
+    /// When the queue cannot be reached.
+    pub fn change_access(&self, by: &Sender<'_>, change: ManagementCall) -> Result<(), String> {
+        self.push(by, Op::Access(Box::new(change)))
     }
 
     /// Whether a player has a named permission: its operator level reaches

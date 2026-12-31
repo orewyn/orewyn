@@ -1,8 +1,10 @@
 //! The test plugin of spawners: it runs each spawner by the `SpawnData` and the
-//! `MaxNearbyEntities` of its block entity, one mob in each tick, with no delay.
+//! `MaxNearbyEntities` of its block entity, one mob in each tick, with no delay. It also
+//! runs the two weighted pressure plates, whose power is the number of entities on them: all
+//! of them on the light one, the living ones on the heavy one.
 #![no_std]
 
-use orewyn::blocks::Level;
+use orewyn::blocks::{Level, Pressing};
 use orewyn::chunks::tag::{Compound, Tag};
 use orewyn::nbt;
 use orewyn::prelude::*;
@@ -77,8 +79,28 @@ fn spawn(level: &mut Level<'_>, at: BlockPos) -> Result<(), Error> {
     Ok(())
 }
 
+fn weigh(ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> Result<(), Error> {
+    for (plate, which) in [("light", Pressing::All), ("heavy", Pressing::Living)] {
+        let name = format!("minecraft:{plate}_weighted_pressure_plate[power=0]");
+        let BlockState(off) = ctx.block_state(&name)?;
+        let here = level.get(at).and_then(|state| state.0.checked_sub(off));
+        if here.is_some_and(|power| power <= 15) {
+            let on = level.entities_on(at, which, [0.0625, 0.0, 0.0625], [0.9375, 0.25, 0.9375])?;
+            level.set(at, BlockState(off + on.min(15)))?;
+        }
+    }
+    Ok(())
+}
+
 #[orewyn::handlers]
 impl Spawner {
+    #[orewyn::entity_inside]
+    fn pressed(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) {
+        if let Err(why) = weigh(ctx, level, at) {
+            ctx.info(format!("no weight: {why}"));
+        }
+    }
+
     #[orewyn::block_entity_tick]
     fn tick(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) {
         if let Err(why) = spawn(level, at) {

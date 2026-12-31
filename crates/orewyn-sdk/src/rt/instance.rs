@@ -38,6 +38,7 @@ macro_rules! forwarded {
 }
 
 mod blocks;
+mod composts;
 mod stations;
 mod strikes;
 
@@ -81,6 +82,8 @@ forwarded! {
     fn test_ended(ctx: &mut Ctx, ended: &crate::game_tests::Ended);
     /// The answer of words to resolve.
     fn resolved(ctx: &mut Ctx, resolved: &crate::cmd::Resolved);
+    /// See [`Handlers::fetched_commands`].
+    fn fetched_commands(ctx: &mut Ctx, listed: &crate::cmd::Listed);
     /// See [`Handlers::timer`].
     fn timer(ctx: &mut Ctx, name: &str);
     /// See [`Handlers::database`].

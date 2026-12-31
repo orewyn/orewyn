@@ -1,6 +1,6 @@
 //! What a plugin that claims blocks is called for.
 
-use super::{Answer, HeldCall, Lent, Question, Strike, StrikeOutcome};
+use super::{Answer, ClickAt, HeldCall, Lent, Question, Strike, StrikeOutcome};
 use crate::kernel::claims::Footstep;
 use crate::kernel::plugin::PluginFault;
 use orewyn_contracts::BlockHook;
@@ -37,7 +37,7 @@ pub trait ClaimedBlocks {
         steps: &[Footstep],
     ) -> Result<(), PluginFault>;
 
-    /// A player right-clicks a claimed block; whether the plugin took the use.
+    /// A player right-clicks a claimed block; what the use costs, if the plugin took it.
     ///
     /// # Errors
     ///
@@ -48,9 +48,9 @@ pub trait ClaimedBlocks {
         seed: u64,
         at: u64,
         player: Handle,
-        hand: (u8, bool),
+        click: ClickAt,
         item: &str,
-    ) -> Result<bool, PluginFault>;
+    ) -> Result<Option<Held>, PluginFault>;
 
     /// A dispenser uses `item` on a claimed block; what it pays, if the plugin used it.
     ///
@@ -65,6 +65,19 @@ pub trait ClaimedBlocks {
         facing: u8,
         item: &str,
     ) -> Result<Option<Held>, PluginFault>;
+
+    /// One `item` goes into a claimed composter; whether the plugin took it.
+    ///
+    /// # Errors
+    ///
+    /// A trap, the plugin's error, or no behaviour.
+    fn block_compost(
+        &mut self,
+        level: &Lent,
+        seed: u64,
+        at: u64,
+        item: &str,
+    ) -> Result<bool, PluginFault>;
 
     /// A block with the claim `build` is set; whether the plugin took it.
     ///

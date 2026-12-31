@@ -1,0 +1,42 @@
+# The functions and values of macOS frameworks that the programs of a release use,
+# as <framework> <name>. Zig links for macOS but has no frameworks, and Apple's own
+# files may not be copied to Linux, so build-release.sh tells the linker these names.
+# On a Mac the programs load the real frameworks. When the link fails with an
+# undefined symbol, add it here. A framework alone is loaded without a name.
+SystemConfiguration
+CoreFoundation CFArrayCreate
+CoreFoundation CFArrayGetCount
+CoreFoundation CFArrayGetValueAtIndex
+CoreFoundation CFDataCreate
+CoreFoundation CFDataGetBytePtr
+CoreFoundation CFDataGetLength
+CoreFoundation CFDateCreate
+CoreFoundation CFDictionaryGetValueIfPresent
+CoreFoundation CFEqual
+CoreFoundation CFErrorCopyDescription
+CoreFoundation CFErrorGetCode
+CoreFoundation CFNumberGetValue
+CoreFoundation CFRelease
+CoreFoundation CFRetain
+CoreFoundation CFStringCreateWithBytes
+CoreFoundation CFStringCreateWithBytesNoCopy
+CoreFoundation CFStringGetBytes
+CoreFoundation CFStringGetCStringPtr
+CoreFoundation CFStringGetLength
+Security SecCertificateCopyData
+Security SecCertificateCopySubjectSummary
+Security SecCertificateCreateWithData
+Security SecCopyErrorMessageString
+Security SecPolicyCreateSSL
+Security SecTrustCreateWithCertificates
+Security SecTrustEvaluateWithError
+Security SecTrustSetAnchorCertificates
+Security SecTrustSetAnchorCertificatesOnly
+Security SecTrustSetOCSPResponse
+Security SecTrustSetVerifyDate
+Security SecTrustSettingsCopyCertificates
+Security SecTrustSettingsCopyTrustSettings
+CoreFoundation kCFAbsoluteTimeIntervalSince1970
+CoreFoundation kCFAllocatorDefault
+CoreFoundation kCFAllocatorNull
+CoreFoundation kCFTypeArrayCallBacks

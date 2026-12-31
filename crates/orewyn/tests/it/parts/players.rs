@@ -1,8 +1,9 @@
-//! What players no longer get from the core: hunger, vanilla's recipes, unlocked recipes,
+//! What players no longer get from the core: hunger, unlocked recipes,
 //! statistics and vanilla's advancements.
 
 use crate::common::clock;
 use crate::common::clock::InGame;
+use crate::common::recipes;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -117,9 +118,9 @@ async fn without_hunger_a_plugin_still_hears_exertion_and_eating_feeds_nothing()
 }
 
 #[tokio::test]
-async fn without_crafting_a_log_in_the_grid_makes_nothing() {
-    let (instance, ann) = without("vanilla:crafting").await;
-    let mut ann = Player::new(ann);
+async fn with_no_plugin_a_log_in_the_grid_makes_nothing() {
+    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let mut ann = Player::new(joined(&instance, "Ann").await);
     instance.command("give Ann oak_log");
     ann.until(|p| p.own.at(36).is_some()).await;
     ann.pick(36).await;
@@ -134,7 +135,9 @@ async fn without_crafting_a_log_in_the_grid_makes_nothing() {
 
 #[tokio::test]
 async fn without_the_recipe_book_nothing_is_unlocked() {
-    let (instance, ann) = without("vanilla:recipe-book").await;
+    let (_world, config) = recipes::given(&world("survival", 0.5, None));
+    let instance = start(&(config + &off(&["vanilla:recipe-book"])), "stone").await;
+    let ann = joined(&instance, "Ann").await;
     let mut ann = Player::new(ann);
     ann.wait(1_000).await;
     ann.book.clear();

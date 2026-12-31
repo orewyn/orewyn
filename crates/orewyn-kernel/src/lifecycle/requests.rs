@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use crate::kernel::InstanceOp;
 use crate::kernel::events::wire::{ModeCause, Teleport, TeleportCause};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -66,7 +67,7 @@ impl State {
                 Op::LoadStored { world, chunks } => self.load_stored(&world, &chunks),
                 Op::Export { world, request } => self.export_world(&world, request),
                 Op::ChunkTicket(ask) => self.apply_chunk_ticket(ask),
-                Op::Unload { id } => self.unload_world(&id),
+                Op::Unload(id) => self.unload_world(&id),
                 Op::Move { entity, world, at } => self.move_asked(entity, &world, at),
                 op @ (Op::SetBlocks(..)
                 | Op::SetBiomes(..)
@@ -86,8 +87,12 @@ impl State {
                 }
                 Op::FillLoot(fill) => self.fill_asked(*fill),
                 Op::Wake(plugin) => self.wake(plugin),
+                Op::Access(call) => self.access_asked(*call),
                 Op::WorldSound { world, at, sound } => self.play_named(&world, at, &sound),
-                Op::Operate(operation) => self.operate(operation, &mut saves),
+                Op::Instance(InstanceOp::Save(ticket)) => {
+                    saves.push((self.asked.by.clone(), ticket));
+                }
+                Op::Instance(op) => self.operate_asked(op),
                 Op::Scoreboard(change) => self.change_scoreboard(*change, &mut scores),
                 Op::Fetch(fetch) => self.fetch_chunks(fetch),
                 Op::Points(op) => self.points_asked(op),

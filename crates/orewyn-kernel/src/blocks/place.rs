@@ -4,10 +4,10 @@ use crate::kernel::vibrations::centre;
 use crate::model::BlockDeed;
 use crate::model::item::ItemStack;
 use crate::model::{Face, Hand, UseOnBlock};
-use orewyn_shared::world::behaviour::{Held, Placed, Placement, Pos, Side};
+use orewyn_shared::world::behaviour::{Held, Side};
 use orewyn_shared::world::vibrations::Vibration;
 
-use super::asked::{PLACE_BLOCK, Placing, USE_BUCKET};
+use super::asked::{ITEM_ON_BLOCK, Placing};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -65,7 +65,7 @@ impl State {
         if opens
             && self.reaches(player, used.block)
             && (self.click_command_block(player, used.block)
-                || self.use_claimed(player, used, held.as_ref())
+                || self.use_claimed(player, used, hotbar, held.as_ref())
                 || self.use_block(player, used, hotbar, held.as_ref())?)
         {
             self.swing(player, used.hand);
@@ -76,56 +76,10 @@ impl State {
             return Ok(());
         };
         let creative = self.may_build(player, used.block)?;
-        if self.use_item_on_block(player, used, hotbar, &held, creative)? {
-            return Ok(());
+        if self.watched(ITEM_ON_BLOCK) {
+            return self.hold_item_on_block(player, used, (hotbar, creative), held);
         }
-        let at = self
-            .activity
-            .positions
-            .get(&player)
-            .ok_or("the player is nowhere")?;
-        let (yaw, pitch) = (at.yaw, at.pitch);
-        let clicked = Some((used.block, used.face, used.cursor));
-        if self.use_held(player, hotbar, clicked, (yaw, pitch))? {
-            self.swing(player, used.hand);
-            return Ok(());
-        }
-        if self.place_entity(player, used, hotbar, &held.kind.name, creative)? {
-            return Ok(());
-        }
-        let placement = Placement {
-            item: &held.kind.name,
-            against: used.block,
-            face: side(used.face),
-            cursor: used.cursor,
-            yaw,
-            pitch,
-            sneaking,
-        };
-        let mut states = self.placed_states(player, &placement)?;
-        if let Some((_, state)) = states.first_mut() {
-            *state = self.with_kept_state(player, *state, &held);
-        }
-        if states.is_empty() {
-            return Ok(());
-        }
-        let placed: Vec<u32> = states.iter().map(|(_, s)| *s).collect();
-        self.may_use_game_master(player, &placed, None)?;
-        self.may_change_all(player, states.iter().map(|(p, _)| *p))?;
-        self.room_for(player, &states)?;
-        let placing = Placing {
-            hotbar,
-            creative,
-            held,
-            states,
-        };
-        // Powder snow is poured, so it is a use of a bucket and not a placed block.
-        let poured = placing.held.kind.name == "minecraft:powder_snow_bucket";
-        let event = if poured { USE_BUCKET } else { PLACE_BLOCK };
-        if self.watched(event) {
-            return self.hold_place(player, used.block, placing);
-        }
-        self.place_blocks(player, &placing)
+        self.item_on_block(player, used, (hotbar, creative), held)
     }
 
     /// Puts the blocks in the world and takes the item.
@@ -195,28 +149,6 @@ impl State {
         }
         self.block_deed(player, BlockDeed::Used, used.block, held);
         Ok(true)
-    }
-
-    /// Asks the providers in turn what the item places.
-    fn placed_states(
-        &self,
-        player: EntityId,
-        placement: &Placement<'_>,
-    ) -> Result<Vec<(Pos, u32)>, String> {
-        let chunks = self
-            .members
-            .get(&player)
-            .and_then(|w| self.chunks.get(w))
-            .ok_or("this world has no blocks")?;
-        for provider in &chunks.providers.blocks {
-            match provider.place(chunks, placement) {
-                Placed::NotMine => {}
-                Placed::Refused => return Err("the block cannot go there".to_owned()),
-                Placed::Blocks(states) => return Ok(states),
-            }
-        }
-        // An item that places no block does nothing here.
-        Ok(Vec::new())
     }
 }
 

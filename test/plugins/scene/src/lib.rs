@@ -1,11 +1,16 @@
-//! `/scene` arranges what a test starts from, on public calls only: `block` and `give`. The tests call it through `common::scene`.
+//! `/scene` arranges what a test starts from, on public calls only. The tests call it
+//! through `common::scene`, which says what each command does.
 #![no_std]
 
+extern crate alloc;
+
+use orewyn::cmd::Entity;
 use orewyn::prelude::*;
 
-// ponytail: blocks go into the default world; a `<world:world>` argument when a
-// test arranges another one.
-const WORLD: &str = "orewyn:world";
+mod blocks;
+mod entities;
+mod items;
+mod world;
 
 #[orewyn::plugin]
 #[derive(Default)]
@@ -13,24 +18,223 @@ struct Scene;
 
 #[orewyn::handlers]
 impl Scene {
-    /// A state is a name, with all of its properties or none, as `Ctx::block_state` takes it.
-    #[orewyn::command("scene block <at:block_pos> <state:text>")]
-    fn block(&mut self, ctx: &mut Ctx, _: &Command, at: BlockPos, state: &str) -> Result<(), Error> {
-        let world = ctx.world(WORLD)?;
-        let state = ctx.block_state(state)?;
-        ctx.set_blocks(world, &[(at, state)], true)
+    /// Two sets in one command, the first of `states` at `first`, then the second.
+    #[orewyn::command("scene blocks <in:world> <first:block_pos> <second:block_pos> <states:text>")]
+    fn blocks(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        world: &str,
+        first: BlockPos,
+        second: BlockPos,
+        states: &str,
+    ) -> Result<(), Error> {
+        let world = ctx.world(world)?;
+        [first, second]
+            .into_iter()
+            .zip(states.split(' '))
+            .try_for_each(|(at, state)| blocks::set(ctx, world, at, at, state))
     }
 
-    #[orewyn::command("scene give <who:player> <count:int(1..99)> <item:item>")]
+    #[orewyn::command("scene fill <in:world> <from:block_pos> <to:block_pos> <state:text>")]
+    fn fill(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        world: &str,
+        from: BlockPos,
+        to: BlockPos,
+        state: &str,
+    ) -> Result<(), Error> {
+        let world = ctx.world(world)?;
+        blocks::set(ctx, world, from, to, state)
+    }
+
+    /// Lays an item on a block, which nobody picks up.
+    #[orewyn::command("scene item <in:world> <at:block_pos> <item:text>")]
+    fn item(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        world: &str,
+        at: BlockPos,
+        item: &str,
+    ) -> Result<(), Error> {
+        let world = ctx.world(world)?;
+        entities::item(ctx, world, at, &items::parse(ctx, item)?)
+    }
+
+    #[orewyn::command("scene put <in:world> <at:block_pos> <slot:int(0..53)> <item:text>")]
+    fn put(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        world: &str,
+        at: BlockPos,
+        slot: i32,
+        item: &str,
+    ) -> Result<(), Error> {
+        let world = ctx.world(world)?;
+        blocks::put(ctx, world, at, slot, items::parse(ctx, item)?)
+    }
+
+    #[orewyn::command("scene give <who:players> <count:int(1..99)> <item:text>")]
     fn give(
         &mut self,
         ctx: &mut Ctx,
         _: &Command,
-        who: PlayerHandle,
+        who: &[PlayerHandle],
         count: i32,
         item: &str,
     ) -> Result<(), Error> {
-        let count = u8::try_from(count).unwrap_or(1);
-        ctx.give_items(who, &[Item::new(item).count(count)])
+        let item = items::parse(ctx, item)?.count(u8::try_from(count).unwrap_or(1));
+        who.iter()
+            .try_for_each(|&p| ctx.give_items(p, core::slice::from_ref(&item)))
+    }
+
+    #[orewyn::command("scene clear <who:players>")]
+    fn clear(&mut self, ctx: &mut Ctx, _: &Command, who: &[PlayerHandle]) -> Result<(), Error> {
+        who.iter().try_for_each(|&p| ctx.clear_inventory(p))
+    }
+
+    #[orewyn::command("scene gamemode <who:players> <mode:survival|creative|adventure|spectator>")]
+    fn gamemode(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        who: &[PlayerHandle],
+        mode: &str,
+    ) -> Result<(), Error> {
+        let mode = GameMode::parse(mode).ok_or_else(|| Error::new("no such game mode"))?;
+        who.iter().try_for_each(|&p| ctx.set_game_mode(p, mode))
+    }
+
+    #[orewyn::command("scene experience <who:players> <amount:int> <unit:points|levels>")]
+    fn experience(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        who: &[PlayerHandle],
+        amount: i32,
+        unit: &str,
+    ) -> Result<(), Error> {
+        who.iter()
+            .try_for_each(|&p| ctx.add_experience(p, amount, unit == "levels"))
+    }
+
+    #[orewyn::command("scene tell <who:players> <message:text>")]
+    fn tell(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        who: &[PlayerHandle],
+        message: &str,
+    ) -> Result<(), Error> {
+        who.iter().try_for_each(|&p| ctx.tell(p, message))
+    }
+
+    #[orewyn::command("scene summon <in:world> <kind:id> <at:position> [data:nbt]")]
+    fn summon(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        world: &str,
+        kind: &str,
+        at: Vec3,
+        data: Option<&str>,
+    ) -> Result<(), Error> {
+        let world = ctx.world(world)?;
+        entities::summon(ctx, world, kind, at, data)
+    }
+
+    #[orewyn::command("scene teleport <in:world> <who:entities> <at:position> [look:rotation]")]
+    fn teleport(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        world: &str,
+        who: &[Entity],
+        at: Vec3,
+        look: Option<Rotation>,
+    ) -> Result<(), Error> {
+        let world = ctx.world(world)?;
+        let look = look.unwrap_or(Rotation {
+            yaw: 0.0,
+            pitch: 0.0,
+        });
+        who.iter()
+            .try_for_each(|e| ctx.teleport_any(e.uuid, world, at, look))
+    }
+
+    #[orewyn::command("scene meet <in:world> <who:entities> <whom:entity>")]
+    fn meet(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        world: &str,
+        who: &[Entity],
+        whom: Entity,
+    ) -> Result<(), Error> {
+        let world = ctx.world(world)?;
+        let look = Rotation {
+            yaw: 0.0,
+            pitch: 0.0,
+        };
+        who.iter()
+            .try_for_each(|e| ctx.teleport_any(e.uuid, world, whom.position, look))
+    }
+
+    #[orewyn::command(
+        "scene effect <who:entities> <effect:resource(mob_effect)> <seconds:int(-1..1000000)> <amplifier:int(0..255)>"
+    )]
+    fn effect(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        who: &[Entity],
+        effect: &str,
+        seconds: i32,
+        amplifier: i32,
+    ) -> Result<(), Error> {
+        entities::effect(ctx, who, effect, seconds, amplifier)
+    }
+
+    #[orewyn::command("scene cure <who:entities> [effect:resource(mob_effect)]")]
+    fn cure(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        who: &[Entity],
+        effect: Option<&str>,
+    ) -> Result<(), Error> {
+        who.iter().try_for_each(|e| match effect {
+            Some(effect) => ctx.remove_effect_any(e.uuid, effect),
+            None => ctx.clear_effects_any(e.uuid),
+        })
+    }
+
+    #[orewyn::command("scene tag <who:entities> <tag:word>")]
+    fn tag(&mut self, ctx: &mut Ctx, _: &Command, who: &[Entity], tag: &str) -> Result<(), Error> {
+        who.iter().try_for_each(|e| ctx.add_tag_any(e.uuid, tag))
+    }
+
+    #[orewyn::command("scene kill <who:entities>")]
+    fn kill(&mut self, ctx: &mut Ctx, _: &Command, who: &[Entity]) -> Result<(), Error> {
+        who.iter().try_for_each(|e| ctx.kill_any(e.uuid))
+    }
+
+    #[orewyn::command(
+        "scene set <in:world> <setting:gamerule|time|weather|difficulty|border|forceload> <value:text>"
+    )]
+    fn set(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        world: &str,
+        setting: &str,
+        value: &str,
+    ) -> Result<(), Error> {
+        let world = ctx.world(world)?;
+        world::set(ctx, world, setting, value)
     }
 }

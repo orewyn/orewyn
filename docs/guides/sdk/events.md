@@ -175,7 +175,7 @@ fn load(ctx: &mut Ctx, _event: &Reaction<'_, RecipeLoad>) -> Result<(), Error> {
 # let _ = load;
 ```
 
-While `vanilla:crafting` is off, the instance has only the recipes that plugins add. A plugin with `host:recipes/write` turns on vanilla's `crafting` recipes (every type of the crafting grid, dyeing and repairing included) or `stonecutting` recipes:
+The instance has only the recipes of data packs and those that plugins add. A plugin with `host:recipes/write` turns on vanilla's `crafting` recipes (every type of the crafting grid, dyeing and repairing included) or `stonecutting` recipes:
 
 ```rust
 use orewyn::events::{Reaction, RecipeLoad};
@@ -188,7 +188,7 @@ fn load(ctx: &mut Ctx, _event: &Reaction<'_, RecipeLoad>) -> Result<(), Error> {
 # let _ = load;
 ```
 
-They stay vanilla's recipes: `ctx.remove_recipe` of any plugin hides one, and a recipe added under the same ID replaces it. A kind is on while at least one plugin has it on. With `vanilla:crafting` on, the call changes nothing. Cooking, smithing and brewing recipes cannot be turned on; the plugin that claims the station holds them ([stations](blocks.md)).
+They stay vanilla's recipes: `ctx.remove_recipe` of any plugin hides one, and a recipe added under the same ID replaces it. A kind is on while at least one plugin has it on. Cooking, smithing and brewing recipes cannot be turned on; the plugin that claims the station holds them ([stations](blocks.md)).
 
 The JSON is vanilla's data pack form. The types are `crafting_shaped`, `crafting_shapeless`, `smelting`, `blasting`, `smoking`, `campfire_cooking`, `stonecutting` and `smithing_transform` (vanilla's `smithing_trim` recipes can be removed, not added). A crafting, cooking or smithing recipe of a plugin wins over vanilla's for the same items. Adding a vanilla recipe's ID replaces it. The server keeps each plugin's edits apart and drops them when the plugin is reloaded or turned off. An edit applies after the plugin calls of its tick.
 
@@ -204,7 +204,7 @@ fn cooks(ctx: &mut Ctx) -> Result<bool, Error> {
 # let _ = cooks;
 ```
 
-The answer has the recipes of all plugins, and vanilla's cooking recipes when `vanilla:crafting` is on, without the ones that a plugin removed. A plugin that claims a station uses it for the recipes that other plugins added ([stations](blocks.md)). Only cooking recipes can be asked for.
+The answer has the recipes of all plugins, and those of data packs, without the ones that a plugin removed. A plugin that claims a station uses it for the recipes that other plugins added ([stations](blocks.md)). Only cooking recipes can be asked for.
 
 ## Advancements
 
@@ -504,6 +504,7 @@ These events tell what has happened, also with `vanilla:statistics` off, so a pl
 |---|---|---|---|
 | `orewyn:player/used` | `PlayerUsed` | `item` | an item was used and did something |
 | `orewyn:player/crafted` | `PlayerCrafted` | `item`, `count` | a crafting slot, a station or a furnace gave something out, by a shift click too |
+| `orewyn:player/used-recipe` | `PlayerUsedRecipe` | `recipe` | a crafting grid or a furnace gave out what a recipe of the recipe book made; once for each recipe that a furnace counted |
 | `orewyn:player/dropped` | `PlayerDropped` | `item`, `count` | a stack left as a drop: thrown, lost at death, or thrown out of a screen or a full inventory |
 | `orewyn:player/picked-up` | `PlayerPickedUp` | `item`, `count` | a stack went into the inventory; `count` is the whole stack, also when only a part fit |
 | `orewyn:player/mined` | `PlayerMined` | `block` | a block broken in survival dropped |
@@ -694,7 +695,7 @@ Summed like this, the events give what is loaded: the first events after a plugi
 
 `updates` has each block that changes, with its state and the state it gets, so a door, a tall plant or a bed is one event. `drops` has the loot of those blocks, one `BlockDrop` for each item; it is empty in creative mode and with a tool that harvests nothing. `add_drop` of exactly an entry that is there changes nothing: remove it first, or add another count. `experience` is what the block gives, as in vanilla: 0 for most blocks, in creative mode and with silk touch. `set_experience` changes it. The points drop as orbs at the block.
 
-Buckets and lighting have [their own events](#buckets-and-lighting); carts and other uses of an item raise neither, so cancel `use-on-block` for those. Blocks that break because they lost their support, and what a container held, are not in `drops`.
+Buckets and lighting have [their own events](#buckets-and-lighting); carts and other uses of an item raise neither, so cancel [`use-item-on-block`](#an-item-used-on-a-block) for those. Blocks that break because they lost their support, and what a container held, are not in `drops`.
 
 ```rust
 use orewyn::prelude::*;
@@ -772,6 +773,33 @@ fn no_lava(ev: &PlayerUseBucket) -> Decisions<PlayerUseBucket> {
 ```
 
 The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/use-bucket"]`. While a plugin watches one of these events, what it decides happens one tick later than in vanilla.
+
+### An item used on a block
+
+| Event | Type | Fields | Decisions |
+|---|---|---|---|
+| `orewyn:player/use-item-on-block` | `PlayerUseItemOnBlock` | `player`, `block`, `face`, `cursor`, `item`, `block_id` | `cancel`, `cost` |
+
+It comes after the block's own use: a lever, a door or a chest is used first, and you hear of the click only when the block took nothing or the player sneaks. Use it to decide what an item does to a block. It is raised for the main hand only.
+
+- `cancel` stops what the core does with the item, such as placing it.
+- `take(cost)` takes the use. The core does nothing with the item, takes the `orewyn::blocks::ItemCost` from it, counts it as used and raises the `item_used_on_block` advancement trigger. Creative mode pays nothing, and Unbreaking and `orewyn:player/damage-item` apply. You change the blocks yourself.
+
+```rust
+use orewyn::blocks::ItemCost;
+use orewyn::prelude::*;
+
+fn wax(e: &PlayerUseItemOnBlock) -> Decisions<PlayerUseItemOnBlock> {
+    if e.item == "minecraft:honeycomb" && e.block_id == "minecraft:copper_block" {
+        Decisions::new().take(ItemCost::UseOne)
+    } else {
+        Decisions::new()
+    }
+}
+# let _ = wax;
+```
+
+The manifest asks with `sets = ["cancel", "cost"]` under `[plugin.events."orewyn:player/use-item-on-block"]`. While a plugin watches it, the use happens one tick later than in vanilla.
 
 ### Entities and projectiles
 
@@ -1242,6 +1270,8 @@ The values that are text become typed ones with `orewyn::values`, which needs `h
 | `<x:nbt>`, `<x:nbt_tag>` | `ctx.parse_snbt` | a `Tag` |
 
 A chain that no pattern declares, such as that of `execute`, is one `<chain:text>` that the plugin splits itself. `cmd.resolve(ctx, &source, &[Words::Entities("@e[type=cow,limit=1]"), Words::Position("^ ^ ^2")])` resolves its selectors, positions and rotations for a source that the plugin changed; the call returns a `Ticket`, and the values reach `#[orewyn::resolved]` in `resolved.answer`. `resolved.run` goes on as part of the same command. It needs `host:commands/run`, and a selector a level of 2. One call takes at most 128 words, which match at most 65,536 entities and players together; past a limit the result is an error.
+
+**Listing commands:** `cmd.fetch_commands(ctx, &source)`, or `ctx.fetch_commands` outside a command, asks for the commands that a source may run, those of every plugin among them, as `help` shows them. The call returns a `Ticket`, and a method with `#[orewyn::fetched_commands]` gets a `Listed` whose `answer` holds each command's `name`, `aliases`, `description` and `ways`. A way is the words after the name, such as `<player> [reason]`. A source without a player gets no way that needs one. Keep the command open with `cmd.later` to answer it from there. It needs `host:commands/run`, and a plugin gets at most 64 lists in a tick.
 
 A predicate reads what vanilla's `clear` reads: every test, every sub-predicate after `~`, and the item's default components. The instance matches it, so `predicate.matches(ctx, &item)` is one host call for each item.
 

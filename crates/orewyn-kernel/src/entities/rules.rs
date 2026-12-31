@@ -2,7 +2,7 @@
 //! of vanilla 26.4.1.
 
 use orewyn_shared::world::mobs::{
-    Breeding, Grazing, Laying, MobRules, NativeMobs, Shearing, Taming,
+    Breeding, Brushing, GearSlot, Grazing, Laying, MobRules, NativeMobs, Shearing, Taming, Worn,
 };
 
 use crate::kernel::tick::State;
@@ -23,7 +23,13 @@ impl State {
 
 /// The rules of vanilla. Only the mob that runs the type knows what tames it.
 fn vanilla(kind: &str, tamed_by: Option<&str>) -> MobRules {
-    let sheared = matches!(kind, "sheep" | "mooshroom" | "snow_golem" | "bogged");
+    let loot = matches!(kind, "sheep" | "mooshroom" | "snow_golem" | "bogged");
+    let worn = match kind {
+        "sulfur_cube" => Some((GearSlot::Body, None)),
+        // The antenna of a copper golem is its saddle slot.
+        "copper_golem" => Some((GearSlot::Saddle, Some("minecraft:poppy".to_owned()))),
+        _ => None,
+    };
     let lays = match kind {
         "chicken" => Some(("chicken_lay", "entity.chicken.egg")),
         "armadillo" => Some(("armadillo_shed", "entity.armadillo.scute_drop")),
@@ -46,9 +52,15 @@ fn vanilla(kind: &str, tamed_by: Option<&str>) -> MobRules {
         // No vanilla mob of the core is healed by food.
         healing: Vec::new(),
         tamed_food: false,
-        shearing: sheared.then(|| Shearing {
+        shearing: (loot || worn.is_some()).then(|| Shearing {
             table: format!("minecraft:shearing/{kind}"),
             becomes: (kind == "mooshroom").then(|| "cow".to_owned()),
+            worn: worn.map(|(slot, item)| Worn { slot, item }),
+        }),
+        brushing: (kind == "armadillo").then(|| Brushing {
+            item: "minecraft:armadillo_scute".to_owned(),
+            sound: "entity.armadillo.brush".to_owned(),
+            wear: 16,
         }),
         grazing: Some(Grazing {
             plants: true,

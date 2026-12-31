@@ -17,12 +17,17 @@ use uuid::Uuid;
 pub struct CommandEnv {
     /// Whether a recording runs again: what a thread answered is then taken when it was.
     pub replaying: bool,
+    /// Who holds the connections of the players.
+    pub connections: Connections,
     /// The functions and function tags of the default world's data packs.
     pub functions: Arc<crate::model::function::Functions>,
     /// The config's `function-permission-level`; `None` is vanilla's default of 2.
     pub function_level: Option<u8>,
-    /// Built-in commands that are turned off, by name.
+    /// The commands that the admin turned off, by name, whoever provides them.
     pub disabled: BTreeSet<String>,
+    /// The built-in commands that this instance does not have. A plugin may still
+    /// provide one.
+    pub absent: BTreeSet<String>,
     /// Levels that the admin gives named permissions.
     pub permissions: BTreeMap<String, u8>,
     /// The operators, bans and whitelist.
@@ -84,10 +89,20 @@ pub struct CommandEnv {
     pub directory: Option<Arc<dyn Directory>>,
 }
 
+/// Who holds the connections of the players.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Connections {
+    /// This instance does.
+    #[default]
+    Here,
+    /// A proxy does, as on a game instance of a cluster.
+    Proxy,
+}
+
 /// The built-in commands that change a game, which `vanilla:commands` turns off.
 /// `version` stays, though a plugin may replace it.
 pub fn game_commands() -> impl Iterator<Item = String> {
     let all = super::builtin::ALL.iter().map(|b| b.name);
-    all.filter(|name| !crate::model::command::RESERVED.contains(name) && *name != "version")
+    all.filter(|name| !crate::model::command::OPERATING.contains(name) && *name != "version")
         .map(str::to_owned)
 }

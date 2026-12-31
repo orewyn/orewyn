@@ -2,8 +2,8 @@
 //! vanilla.
 //!
 //! A world keeps the places of its sources (`LiveState::sources`), taken up when a block is
-//! set or a chunk is loaded, so a tick costs what exists of them and not the world. A plugin
-//! that claims one says what it gives to whom
+//! set or a chunk is loaded, so a tick costs what exists of them and not the world. The plugin
+//! that claims one says what it gives to whom; one that no plugin claims gives nothing
 //! ([ADR-0669](../../../../docs/adr/ADR-0669-plugins-give-the-effects-of-beacons-and-conduits.md)).
 
 use orewyn_shared::world::ChunkPos;
@@ -12,7 +12,7 @@ use orewyn_shared::world::behaviour::{BlockView, Pos};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{GameMode, NamedSound, SoundCategory};
-use orewyn_contracts::{BlockHook, Part};
+use orewyn_contracts::BlockHook;
 
 mod beacon;
 mod claimed;
@@ -114,8 +114,8 @@ impl State {
                 continue;
             }
             let size = match source {
-                // The work of a beacon is that of a station.
-                Some(Source::Beacon) if !self.beacon_works(&world, pos) => 0,
+                // A beacon that no plugin claims does not light.
+                Some(Source::Beacon) if self.station(&world, pos, BlockHook::Beacon).is_none() => 0,
                 Some(Source::Beacon) => self.tick_beacon(&world, pos, lit.size),
                 _ => self.tick_conduit(&world, pos, lit.size),
             };
@@ -127,11 +127,6 @@ impl State {
                 kept.size = size;
             }
         }
-    }
-
-    /// Whether a beacon does anything: by vanilla's powers, or by the plugin that claims it.
-    fn beacon_works(&self, world: &str, pos: Pos) -> bool {
-        self.cfg.parts.on(Part::Crafting) || self.station(world, pos, BlockHook::Beacon).is_some()
     }
 
     /// The living players of a world, but spectators, whose box meets the box from `low` to

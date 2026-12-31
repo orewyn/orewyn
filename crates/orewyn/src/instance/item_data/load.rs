@@ -5,7 +5,6 @@ use std::sync::Arc;
 use crate::model::item::{
     Book, BookRecipe, ContainerFormat, Cut, ItemTable, Recipes, StationFiles,
 };
-use crate::storage::anvil::crafting::BareGrind;
 use anyhow::Context as _;
 use orewyn_datapack::Content;
 use serde_json::Value;
@@ -32,11 +31,9 @@ impl Built {
     }
 }
 
-/// Reads the recipes of the data and the packs with the `changes` of plugins. Without
-/// `vanilla` there are no recipes of vanilla but those of the kinds that plugins turned on, a
-/// grindstone that makes nothing.
+/// Reads the recipes of the packs, those of vanilla's kinds that plugins turned on, and the
+/// `changes` of plugins.
 pub(super) fn recipes(
-    vanilla: bool,
     stations: &StationFiles,
     items: &ItemTable,
     content: &Content,
@@ -56,7 +53,7 @@ pub(super) fn recipes(
     // In the order of the IDs, so that two recipes of one pattern always give the same one.
     for (id, document) in &content.recipes {
         let shadowed = changes.removed.contains(id) || changes.added.contains_key(id);
-        let given = vanilla || document.pack;
+        let given = document.pack;
         if shadowed || !given && changes.kinds.is_empty() {
             continue;
         }
@@ -100,8 +97,5 @@ pub(super) fn recipes(
     }
     built.recipes.format = Some(Arc::clone(format));
     super::stations::load(stations, items, &content.tags, &mut built.recipes)?;
-    if !vanilla {
-        built.recipes.grinding = Some(Arc::new(BareGrind));
-    }
     Ok(built.finish())
 }

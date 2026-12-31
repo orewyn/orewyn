@@ -12,15 +12,13 @@ use orewyn::tools::testclient::{Effected, TestClient};
 use crate::common::building::{joined, registry_id, start_plugins, world};
 use crate::common::plugins::stage;
 
-/// An instance in which the plugin claims both blocks and `vanilla:crafting` is off.
+/// An instance in which the plugin claims both blocks.
 async fn start() -> (Instance, TestClient) {
     let manifest = "id = \"test:stations\"\nversion = \"1.0.0\"\n\
          [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:log/write\", \"host:recipes/read\"]\n\
          [blocks]\n\"minecraft:beacon\" = [\"beacon\"]\n\"minecraft:conduit\" = [\"conduit\"]\n";
     let dir = stage(&[("orewyn_test_stations", &[manifest.to_owned()])]);
-    let extra = world("survival", 0.5, None)
-        + "lighting = \"vanilla:lighting\"\n\
-           [plugins.\"vanilla:crafting\"]\nenabled = false\n";
+    let extra = world("survival", 0.5, None) + "lighting = \"vanilla:lighting\"\n";
     let instance = start_plugins(&dir, &extra).await;
     let ann = joined(&instance, "Ann").await;
     (instance, ann)
@@ -85,5 +83,11 @@ async fn a_claimed_conduit_gives_what_its_plugin_says() {
     let (wet, duration) = given(&mut ann, "slow_falling", &["conduit_power"]).await;
     assert_eq!(wet, 0);
     assert!(duration > 0, "{duration}");
+    // Rain makes Ann wet too.
+    instance.command("weather rain 1000s");
+    let deadline = clock::now() + Duration::from_secs(30);
+    while given(&mut ann, "slow_falling", &["conduit_power"]).await.0 != 1 {
+        assert!(clock::now() < deadline, "rain does not reach the plugin");
+    }
     instance.shutdown().await;
 }

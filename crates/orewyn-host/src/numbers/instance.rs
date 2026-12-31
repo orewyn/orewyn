@@ -1,6 +1,6 @@
 //! The ticks of the instance: the functions of `host:instance/manage`.
 
-use crate::kernel::{Operation, TickChange};
+use crate::kernel::TickChange;
 use crate::plugin::contracts::ContractError;
 
 use super::{Call, Import};
@@ -12,7 +12,7 @@ const RATES: std::ops::RangeInclusive<f32> = 1.0..=10_000.0;
 
 fn change(call: &Call<'_>, change: TickChange) -> Result<(), ContractError> {
     let (worlds, by) = call.by();
-    done_unit(worlds.operate(&by, Operation::Ticks(change)))
+    done_unit(worlds.change_ticks(&by, change))
 }
 
 /// Defines one function of the contract.

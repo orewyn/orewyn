@@ -6,8 +6,8 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::EditBook;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
-use super::{CHANGE, FLOOR, SEE, STOP, ann_with, answered, shows, start, told};
-use crate::common::building::{item, joined};
+use super::{ALL, CHANGE, FLOOR, SEE, STOP, ann_with, answered, shows, start, told};
+use crate::common::building::{item, joined, start_plugins, world};
 use crate::common::inventory::{Player, some};
 use crate::common::plugins;
 use crate::common::worlds::join;
@@ -122,12 +122,16 @@ async fn enchant(
     instance.shutdown().await;
     set_experience(&save, 30, 42);
 
-    let (instance, dir) = start(id, "survival", Some(&save)).await;
+    let dir = plugins::packages_of(&["orewyn_test_acts", "orewyn_test_stations"]);
+    let dir = ALL
+        .iter()
+        .fold(dir, |d, other| d.toggle(other, *other == id));
+    let instance = start_plugins(&dir, &world("survival", 0.5, Some(&save))).await;
     let mut ann = Player::new(join(&instance, "Ann").await.0);
     // The floor must have arrived before she places the table on it.
     ann.until(|p| shows(p, FLOOR, "stone") && p.experience.is_some())
         .await;
-    for (slot, item) in ["enchanting_table", "diamond_sword", "lapis_lazuli 5"]
+    for (slot, item) in ["enchanting_table", "stick", "lapis_lazuli 5"]
         .iter()
         .enumerate()
     {
@@ -151,12 +155,12 @@ async fn enchant(
     let window = ann.window();
     ann.click(window, 30, 0, ContainerInput::QuickMove).await;
     ann.click(window, 31, 0, ContainerInput::QuickMove).await;
-    ann.until(|p| p.data.get(&2) == Some(&30)).await;
+    ann.until(|p| p.data.get(&2) == Some(&10)).await;
     ann.client.click_button(window, 2).await.unwrap();
     let got = if id == SEE {
-        let lines = ["enchant 2 3", "experience -3 ExperienceCause::Enchanting"];
+        let lines = ["enchant 2 7", "experience -7 ExperienceCause::Enchanting"];
         let paid = |p: &Player, said: &[String]| {
-            p.experience == Some((27, 0))
+            p.experience == Some((23, 0))
                 && p.screen().at(1) == some("lapis_lazuli", 2)
                 && format!("{:?}", p.screen().components).contains("Enchantments")
                 && lines.iter().all(|line| said.iter().any(|s| s == line))
@@ -170,18 +174,18 @@ async fn enchant(
 
 #[tokio::test]
 async fn an_enchantment_is_paid_and_given_only_when_allowed() {
-    for (id, level, lapis) in [(SEE, 27, 2), (STOP, 30, 5)] {
+    for (id, level, lapis) in [(SEE, 23, 2), (STOP, 30, 5)] {
         let (instance, ann, got, _folder, _dir) = enchant(id).await;
         assert_eq!(ann.experience, Some((level, 0)), "{id} {got:?}");
         assert_eq!(ann.screen().at(1), some("lapis_lazuli", lapis), "{id}");
         let enchanted = format!("{:?}", ann.screen().components).contains("Enchantments");
         assert_eq!(enchanted, id == SEE, "{id}");
         assert_eq!(
-            got.contains(&"enchant 2 3".to_owned()),
+            got.contains(&"enchant 2 7".to_owned()),
             id == SEE,
             "{got:?}"
         );
-        let paid = got.contains(&"experience -3 ExperienceCause::Enchanting".to_owned());
+        let paid = got.contains(&"experience -7 ExperienceCause::Enchanting".to_owned());
         assert_eq!(paid, id == SEE, "{got:?}");
         instance.shutdown().await;
     }

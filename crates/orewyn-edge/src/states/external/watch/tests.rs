@@ -12,7 +12,7 @@ fn command(line: &str) -> Vec<u8> {
 fn the_channel_of_the_proxy_is_read_from_the_instance_and_kept_from_the_client() {
     let (mut watch, mut info) = (Watch::default(), ClientInfo::default());
     let done = frame(&configuration::serverbound::FinishConfiguration);
-    assert!(watch.client_sent(&done, 0, &mut info).is_none());
+    assert!(watch.client_sent(&done, &mut info).is_none());
 
     let sent = |channel: &str, data: &[u8]| {
         frame(&play::clientbound::CustomPayload {
@@ -34,26 +34,19 @@ fn the_channel_of_the_proxy_is_read_from_the_instance_and_kept_from_the_client()
         channel: Identifier::new(bungee::CHANNEL).unwrap(),
         data: RestBytes::new(connect.to_vec()).unwrap(),
     });
-    let said = watch.client_sent(&forged, 4, &mut info);
+    let said = watch.client_sent(&forged, &mut info);
     assert!(matches!(said, Some(Said::Nothing)));
 }
 
 #[test]
-fn only_an_operator_in_play_moves_with_the_command() {
+fn a_command_is_read_in_play_and_a_move_waits_for_the_client() {
     let (mut watch, mut info) = (Watch::default(), ClientInfo::default());
     let done = frame(&configuration::serverbound::FinishConfiguration);
-    assert!(watch.client_sent(&done, 4, &mut info).is_none());
+    assert!(watch.client_sent(&done, &mut info).is_none());
     assert!(watch.in_play());
 
-    for (line, level) in [("instance lobby", 1), ("instance a b", 4), ("list", 4)] {
-        assert!(
-            watch
-                .client_sent(&command(line), level, &mut info)
-                .is_none()
-        );
-    }
-    let said = watch.client_sent(&command("instance lobby"), 2, &mut info);
-    assert!(matches!(said, Some(Said::Instance(name)) if name == "lobby"));
+    let said = watch.client_sent(&command("instance lobby"), &mut info);
+    assert!(matches!(said, Some(Said::Command(line)) if line == "instance lobby"));
 
     // Inside a bundle the client takes no move.
     let delimiter = frame(&play::clientbound::BundleDelimiter);
@@ -66,8 +59,8 @@ fn only_an_operator_in_play_moves_with_the_command() {
     watch.instance_sent(&frame(&play::clientbound::StartConfiguration));
     assert!(!watch.in_play());
     let ack = frame(&play::serverbound::ConfigurationAcknowledged);
-    assert!(watch.client_sent(&ack, 4, &mut info).is_none());
-    assert!(watch.client_sent(&done, 4, &mut info).is_none());
+    assert!(watch.client_sent(&ack, &mut info).is_none());
+    assert!(watch.client_sent(&done, &mut info).is_none());
     assert!(watch.in_play());
 }
 
@@ -82,7 +75,7 @@ fn a_goodbye_fits_the_state_that_the_client_reads_in() {
     // has answered.
     watch.instance_sent(&frame(&configuration::clientbound::FinishConfiguration));
     assert_eq!(watch.goodbye("why"), [play_goodbye("why")]);
-    watch.client_sent(&done, 0, &mut info);
+    watch.client_sent(&done, &mut info);
     assert_eq!(watch.goodbye("why"), [play_goodbye("why")]);
 
     // A client holds a bundle back until it ends.
@@ -98,7 +91,7 @@ fn a_goodbye_fits_the_state_that_the_client_reads_in() {
     watch.instance_sent(&frame(&play::clientbound::StartConfiguration));
     assert!(configuring(&watch));
     let ack = frame(&play::serverbound::ConfigurationAcknowledged);
-    watch.client_sent(&ack, 0, &mut info);
+    watch.client_sent(&ack, &mut info);
     assert!(configuring(&watch));
 }
 

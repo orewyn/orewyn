@@ -1,11 +1,7 @@
 //! The screen of an anvil: its name field, what it costs and how the block wears out
 //! ([ADR-0490](../../../../../docs/adr/ADR-0490-the-anvil.md)).
 
-pub(crate) mod rules;
-
-pub(crate) use rules::{Inputs, forge};
-
-use orewyn_shared::world::anvil::{AnvilBook, worn};
+use orewyn_shared::world::anvil::worn;
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::behaviour::{BlockView, Effect};
 use orewyn_shared::world::ticks::TickRandom;
@@ -33,39 +29,17 @@ const USED: i32 = 1030;
 pub(in crate::inventory) type Forge = Box<dyn Fn(&ItemStack, Option<&ItemStack>) -> Forged>;
 
 impl State {
-    /// The anvil that `open` shows, if it is one, with the level of the player: the plugin's
-    /// if the block is claimed, else that of the rules.
+    /// The anvil that `open` shows, if a plugin claims it, with the level of the player. An
+    /// anvil that no plugin claims makes nothing.
     pub(super) fn anvil_forge(
         &mut self,
         player: EntityId,
         open: Option<&Open>,
     ) -> Option<(Forge, u32)> {
         let open = open.filter(|o| o.kind == Kind::Anvil)?;
-        let forge = match self.works(open, BlockHook::Forge) {
-            Some(owner) => self.claimed_forge(player, open, owner),
-            None if self.cfg.parts.on(orewyn_contracts::Part::Crafting) => self.ruled_forge(player),
-            None => return None,
-        };
+        let owner = self.works(open, BlockHook::Forge)?;
+        let forge = self.claimed_forge(player, open, owner);
         Some((forge, self.spendable_levels(player)))
-    }
-
-    fn ruled_forge(&mut self, player: EntityId) -> Forge {
-        let creative = self.game_mode(player) == GameMode::Creative;
-        let name = self.inventory(player).anvil_name.clone();
-        let data = std::sync::Arc::clone(&self.inventories.data);
-        let book = self.worlds.loot_book();
-        Box::new(move |input, addition| {
-            let Some(format) = data.format.as_deref() else {
-                return Forged::default();
-            };
-            let on = Inputs {
-                input,
-                addition,
-                name: &name,
-                creative,
-            };
-            forge(format, book.as_deref().map(|b| -> &dyn AnvilBook { b }), on)
-        })
     }
 
     /// The player typed in the name field of an anvil.

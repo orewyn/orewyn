@@ -3,7 +3,7 @@
 use orewyn_shared::world::behaviour::Held;
 
 use super::WasmPlugin;
-use crate::kernel::{PluginFault, Strike, StrikeOutcome};
+use crate::kernel::{ClickAt, PluginFault, Strike, StrikeOutcome};
 
 impl crate::kernel::ClaimedBlocks for WasmPlugin {
     fn block_hook(
@@ -62,11 +62,21 @@ impl crate::kernel::ClaimedBlocks for WasmPlugin {
         seed: u64,
         at: u64,
         player: crate::plugin::contracts::Handle,
-        hand: (u8, bool),
+        click: ClickAt,
+        item: &str,
+    ) -> Result<Option<Held>, PluginFault> {
+        self.locked()?
+            .block_use(level, seed, at, player, click, item)
+    }
+
+    fn block_compost(
+        &mut self,
+        level: &crate::kernel::Lent,
+        seed: u64,
+        at: u64,
         item: &str,
     ) -> Result<bool, PluginFault> {
-        self.locked()?
-            .block_use(level, seed, at, player, hand, item)
+        self.locked()?.block_compost(level, seed, at, item)
     }
 
     fn block_dispense(

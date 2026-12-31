@@ -221,3 +221,10 @@ pub(super) fn velocity(velocity: [f64; 3]) -> Result<[f64; 3], ContractError> {
         "`{x} {y} {z}` is not `x y z`, each from -{MAX_VELOCITY} to {MAX_VELOCITY}"
     )))
 }
+
+/// Whether every function of the contract names a player first.
+pub(crate) fn of_a_player(contract: &str) -> bool {
+    ["host:players/", "host:progress/", "host:clients/"]
+        .iter()
+        .any(|family| contract.starts_with(family))
+}

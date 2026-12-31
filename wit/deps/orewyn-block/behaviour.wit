@@ -22,8 +22,8 @@ interface behaviour {
     fallen: f64,
   }
 
-  /// What a dispenser's use of an item on a claimed block costs it.
-  variant dispense-cost {
+  /// What a use of an item on a claimed block costs it: a dispenser's, or a player's click.
+  variant item-cost {
     /// Nothing.
     keep,
     /// One item is used up.
@@ -140,20 +140,26 @@ interface behaviour {
   build: func(target: world-handle, seed: u64, at: u64, head: u32, player: option<player-handle>) -> result<bool, string>;
 
   /// A player right-clicks a claimed block with `item` (empty for an empty hand) on the side
-  /// `face` (down, up, north, south, west, east), with the off hand if `off-hand`. True if
-  /// the plugin took the use; else it goes on as for any block.
-  use-block: func(target: world-handle, seed: u64, at: u64, player: player-handle, face: u8, off-hand: bool, item: string) -> result<bool, string>;
+  /// `face` (down, up, north, south, west, east), with the off hand if `off-hand`. `cursor`
+  /// is where on the block, from 0 to 1 on each axis. The cost if the plugin took the use,
+  /// which `keep` is for one that costs nothing; creative mode, Unbreaking and
+  /// `orewyn:player/damage-item` apply. None to let the click go on as for any block.
+  use-block: func(target: world-handle, seed: u64, at: u64, player: player-handle, face: u8, cursor: tuple<f32, f32, f32>, off-hand: bool, item: string) -> result<option<item-cost>, string>;
 
   /// A dispenser that faces the claimed block gives out `item`. `facing` is the way it faces
   /// (down, up, north, south, west, east), so it is one block from `at` the other way. The cost
   /// if the plugin used the item; none to let the dispenser go on as for any block.
-  dispense: func(target: world-handle, seed: u64, at: u64, facing: u8, item: string) -> result<option<dispense-cost>, string>;
+  dispense: func(target: world-handle, seed: u64, at: u64, facing: u8, item: string) -> result<option<item-cost>, string>;
+
+  /// A hopper, a dropper or a plugin puts one `item` into a claimed composter. True if it went
+  /// in, which uses it up. The core's rule is not asked: the plugin sets the block itself.
+  compost: func(target: world-handle, seed: u64, at: u64, item: string) -> result<bool, string>;
 
   /// The `held-use` claim: asked as `use-block` is, before it and also of a sneaking player.
   /// A number above 0 takes the use and holds the item on the block for that many ticks at
   /// most; 0 leaves the use to `use-block` and to the core. Others see the use animation
   /// while it holds.
-  hold-use: func(target: world-handle, seed: u64, at: u64, player: player-handle, face: u8, off-hand: bool, item: string) -> result<u32, string>;
+  hold-use: func(target: world-handle, seed: u64, at: u64, player: player-handle, face: u8, cursor: tuple<f32, f32, f32>, off-hand: bool, item: string) -> result<u32, string>;
 
   /// In each tick after the start, one entry for each player of a world who still holds. The
   /// answer is the durability that the item loses, one number for each entry (at most 1000);

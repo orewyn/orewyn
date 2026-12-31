@@ -1,12 +1,12 @@
-//! What rain and thunderstorms do beside the sky: Channeling and Riptide tridents, Conduit
-//! Power and the monsters of a dark day (issues #751 and #878).
+//! What rain and thunderstorms do beside the sky: Channeling and Riptide tridents and the
+//! monsters of a dark day (issues #751 and #878).
 
 use crate::common::clock;
 use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::{Effected, Fought, Other, Seen, TestClient};
+use orewyn::tools::testclient::{Fought, Other, Seen, TestClient};
 
 use crate::bows::shoot;
 use crate::common;
@@ -124,45 +124,6 @@ async fn a_riptide_trident_carries_its_thrower_in_rain() {
     let hit = Fought::Health(12.0);
     let wet = fought_until(&mut bob, |got| got.contains(&hit)).await;
     assert!(wet.contains(&hit), "{wet:?}");
-    instance.shutdown().await;
-}
-
-/// Whether Conduit Power starts for `client` within `time`.
-async fn conduit_power(client: &mut TestClient, time: Duration) -> bool {
-    let power = registry_id("mob_effect", "conduit_power");
-    let deadline = clock::now() + time;
-    while clock::now() < deadline {
-        let got = client.effected_in(Duration::from_millis(500)).await;
-        let started =
-            |e: &Effected| matches!(e, Effected::Started { effect, .. } if *effect == power);
-        if got.unwrap().iter().any(started) {
-            return true;
-        }
-    }
-    false
-}
-
-#[tokio::test]
-async fn a_conduit_gives_conduit_power_to_a_player_in_rain() {
-    let instance = flat("minecraft:plains").await;
-    let mut ann = joined(&instance, "Ann").await;
-    // Far enough that the water that runs out of the frame does not reach her.
-    instance.command("tp Ann -14.5 -60 0.5");
-    instance.command("fill 1 -56 -1 3 -54 1 water");
-    instance.command("setblock 2 -55 0 conduit");
-    // The three rings of the frame, five blocks wide.
-    for a in -2_i32..=2 {
-        for b in -2_i32..=2 {
-            if a.abs() == 2 || b.abs() == 2 {
-                instance.command(&format!("setblock {} {} 0 prismarine", 2 + a, b - 55));
-                instance.command(&format!("setblock {} -55 {b} prismarine", 2 + a));
-                instance.command(&format!("setblock 2 {} {b} prismarine", a - 55));
-            }
-        }
-    }
-    assert!(!conduit_power(&mut ann, Duration::from_secs(5)).await);
-    instance.command("weather rain 1000s");
-    assert!(conduit_power(&mut ann, Duration::from_secs(30)).await);
     instance.shutdown().await;
 }
 

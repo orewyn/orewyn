@@ -128,6 +128,7 @@ pub fn open_no_link(options: &OpenOptions, path: &Path) -> io::Result<File> {
 
 /// The bytes that the instance's user can still write on the disk of `path`, or of its
 /// closest parent that exists. `None` if the system cannot say.
+#[cfg(unix)]
 #[must_use]
 pub fn usable(path: &Path) -> Option<u64> {
     let found = path.ancestors().find_map(|p| {
@@ -139,6 +140,16 @@ pub fn usable(path: &Path) -> Option<u64> {
         rustix::fs::statvfs(p).ok()
     })?;
     Some(found.f_bavail.saturating_mul(found.f_frsize))
+}
+
+/// `None`: `std` cannot ask Windows.
+///
+/// `ponytail:` no warning of a nearly full disk on Windows. Upgrade path:
+/// `GetDiskFreeSpaceExW` through a crate, once Windows is a supported platform.
+#[cfg(not(unix))]
+#[must_use]
+pub const fn usable(_path: &Path) -> Option<u64> {
+    None
 }
 
 /// `<path>.tmp`, in the same folder so that the rename stays on one file system.

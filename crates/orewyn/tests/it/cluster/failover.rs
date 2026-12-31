@@ -12,7 +12,7 @@ use orewyn::tools::testclient::{Seen, TestClient};
 use super::crashes::killable;
 use super::messages::{WAIT, linked_games, proxy_in_cluster, start_game};
 use super::play::join;
-use super::players::{carries, certificates, proxy_of, start_linked};
+use super::players::{carries, certificates, proxy_with, start_linked};
 use super::service::{certify, service_at};
 use crate::common::lists::{Lists, offline, run};
 
@@ -46,7 +46,12 @@ async fn a_player_of_a_killed_instance_moves_to_another_with_what_was_saved() {
     let extra = offline(&ops, "");
     let (killed, first) = killable(dir.path(), "game-1", &extra, &address).await;
     let second = start_linked(dir.path(), "game-2", &extra, &address, "").await;
-    let proxy = proxy_of(dir.path(), &[("game-1", &first), ("game-2", &second)]).await;
+    let proxy = proxy_with(
+        dir.path(),
+        &[("game-1", &first), ("game-2", &second)],
+        &ops.toml(),
+    )
+    .await;
 
     let mut ann = join(proxy.local_addr(), "Ann").await;
     assert!(ann.wait_for_chunks(9, WAIT).await.unwrap(), "no chunks");
@@ -98,7 +103,7 @@ async fn the_fallback_order_skips_an_instance_that_refuses_the_player() {
         writeln!(addresses, "{name} = \"{}\"", game.local_addr()).unwrap();
     }
     let order = "fallback = [\"game-3\", \"game-4\"]\n";
-    let proxy = proxy_in_cluster(path, "proxy-1", &addresses, "", order).await;
+    let proxy = proxy_in_cluster(path, "proxy-1", &addresses, &ops.toml(), order).await;
     linked_games(&proxy, 4).await;
 
     let mut ann = join(proxy.local_addr(), "Ann").await;

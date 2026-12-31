@@ -1,12 +1,12 @@
 //! What a plugin does for the blocks that it claims. `#[orewyn::handlers]` writes this trait
 //! next to [`Handlers`](super::Handlers).
 
-use super::{StationHandlers, StrikeHandlers};
+use super::{CompostHandlers, StationHandlers, StrikeHandlers};
 #[cfg(orewyn_blocks)]
 use crate::ctx::Ctx;
 
 /// The block hooks of a plugin. Every method has a default that does nothing.
-pub trait BlockHandlers: StationHandlers + StrikeHandlers {
+pub trait BlockHandlers: CompostHandlers + StationHandlers + StrikeHandlers {
     /// A random tick of a claimed block (`#[orewyn::random_tick]`, `block-plugin` world).
     #[cfg(orewyn_blocks)]
     fn random_tick(
@@ -177,7 +177,7 @@ pub trait BlockHandlers: StationHandlers + StrikeHandlers {
         false
     }
 
-    /// A player right-clicks a claimed block (`#[orewyn::use_block]`). Return true to take the use.
+    /// `#[orewyn::use_block]`: a cost takes the right click, `None` leaves it.
     #[cfg(orewyn_blocks)]
     fn use_block(
         &mut self,
@@ -186,8 +186,8 @@ pub trait BlockHandlers: StationHandlers + StrikeHandlers {
         _at: crate::BlockPos,
         _used: crate::blocks::BlockUse,
         _item: &str,
-    ) -> bool {
-        false
+    ) -> Option<crate::blocks::ItemCost> {
+        None
     }
 
     /// A dispenser that faces the claimed block at `at` gives out `item`
@@ -202,7 +202,7 @@ pub trait BlockHandlers: StationHandlers + StrikeHandlers {
         _at: crate::BlockPos,
         _facing: u8,
         _item: &str,
-    ) -> Option<crate::blocks::DispenseCost> {
+    ) -> Option<crate::blocks::ItemCost> {
         None
     }
 

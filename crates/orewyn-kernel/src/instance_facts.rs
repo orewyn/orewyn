@@ -6,6 +6,9 @@ use std::time::Duration;
 
 use crate::kernel::tick::State;
 use crate::kernel::{KernelParts, PluginSlot, Worlds};
+use crate::model::operations::Operations;
+
+pub(crate) mod operations;
 
 /// Vanilla averages the tick time over this many ticks.
 const WINDOW: usize = 100;
@@ -16,6 +19,8 @@ pub(crate) struct TickTimes {
     micros: VecDeque<u32>,
     /// The average that a replay takes from its record, instead of measuring.
     pub(crate) recorded: Option<u32>,
+    /// What a replay takes from its record for backups, pregeneration and the profiler.
+    pub(crate) operations: Option<Operations>,
 }
 
 impl TickTimes {
@@ -47,6 +52,7 @@ impl State {
         let max_players = self.max_players();
         let set = self.ticking.set;
         let autosave = self.autosaves();
+        let operations = self.published_operations();
         self.worlds.set_instance_facts(|facts| {
             facts.tick_micros = average;
             facts.max_players = max_players;
@@ -55,6 +61,7 @@ impl State {
             facts.step_ticks = set.step;
             facts.sprint_ticks = set.sprint;
             facts.autosave = autosave;
+            facts.operations = operations;
         });
         self.note_tick_time(average);
     }

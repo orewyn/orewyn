@@ -3,5 +3,4 @@
 mod book;
 mod common;
 mod context;
-mod enchanting;
 mod world;

@@ -91,6 +91,24 @@ ctx.save_instance()?;
 
 Neither setting is saved: a restarted instance saves between ticks and takes the idle timeout of its config ([ADR-3416](../../adr/ADR-3416-plugins-operate-the-instance.md)).
 
+## Backups, pre-generation and the profiler
+
+A plugin does what `/backup`, `/pregenerate` and `/profiler` do. Each needs its own permission.
+
+| Call | Does |
+|---|---|
+| `ctx.start_backup()` | Starts a backup (`host:instance/backups`) |
+| `ctx.backups()` | Gives `available`, `running`, `ended`, `last` and the `names` of the backups |
+| `ctx.start_pregeneration_around_spawn(world, radius)` | Generates the square around the spawn (`host:instance/pregeneration`) |
+| `ctx.start_pregeneration_around(world, x, z, radius)` | Generates the square around a column |
+| `ctx.start_pregeneration_border(world)` | Generates what the world border holds |
+| `ctx.pause_pregeneration(world)` and `resume_`, `cancel_` | Steers the run of a world |
+| `ctx.pregeneration_runs()` | Gives `world`, `done`, `total`, `missing` and `paused` of each run |
+| `ctx.start_profiler()`, `ctx.stop_profiler()` | Times the plugins in between (`host:instance/profiler`) |
+| `ctx.profiler_report()` | Gives the ticks and one row for each plugin |
+
+What you read is as it stood when the tick began, so a change shows from the next tick. To learn how a backup ended, note `ended` before you start it, poll with a timer until it grows, then read `last`: the name of the new backup, or why it failed. A run goes on after a restart, and leaves the list once its chunks are saved.
+
 ## Who is online
 
 `ctx.players()` lists every player who is online, in any world, ordered by name. Each entry has the `handle`, `name`, `uuid`, `world`, `position`, `yaw` and `pitch`, as the last tick left them. It needs `host:players/read` and a `world-plugin` or `stateful-world-plugin` crate. No query in the manifest is needed.
@@ -571,6 +589,14 @@ fn planned(ctx: &mut Ctx, done: &Answer<Vec<u8>>) {
     }
 }
 ```
+
+## Operators, bans and the whitelist
+
+`ctx.operators`, `banned_players`, `banned_addresses`, `whitelist` and `whitelist_on` read the access lists (permission `host:access/read`). `ctx.add_operator`, `remove_operator`, `add_ban`, `remove_ban`, `add_address_ban`, `remove_address_ban`, `add_to_whitelist`, `remove_from_whitelist`, `set_whitelist` and `reload_whitelist` change them (permission `host:access/write`). Neither permission includes the other, and no other permission includes one of them.
+
+A change does what the built-in command does: it writes the vanilla file, disconnects whom it must, reaches the other instances of a cluster and tells the clients of the management protocol. It applies after the calls of the tick. The log says which plugin changed which list.
+
+A player who is away is found as the commands find them: `ctx.find_listed_player(name)` reads the lists, or in offline mode makes the UUID from the name. When it gives `None`, ask [`ctx.look_up_profile`](#look-up-profiles), which reads the user cache and then the profile service.
 
 ## Look up profiles
 

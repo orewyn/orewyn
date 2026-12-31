@@ -4,12 +4,8 @@ use std::time::Duration;
 
 use crate::model::{BlockPlace, CombatCommand, ConnectionInfo, PlayerCommand};
 
-use crate::edge::rate::PacketBudget;
 use crate::edge::states::budget;
-use crate::edge::states::chat::ChatGate;
 use crate::edge::states::handover::Handover;
-use crate::edge::states::health;
-use crate::edge::states::idle::Idle;
 use crate::edge::states::kick;
 use crate::edge::states::switch::{Moves, Next};
 use crate::protocol::marker;
@@ -35,13 +31,15 @@ use self::wake::Inbound;
 const PACKETS_PER_WAKE: u32 = 32;
 
 /// What ends a connection in play from the outside.
-pub(crate) struct End {
+pub(crate) struct End<'a> {
     /// What the kernel wants the client to show. Closed when the kernel drops the player.
     pub commands: mpsc::Receiver<PlayerCommand>,
     /// Cancelled when the player logs in again on another connection.
     pub replaced: tokio_util::sync::CancellationToken,
     /// What the client holds of the instance before, on a seamless move.
     pub handover: Option<Box<Handover>>,
+    /// Where the proxy is asked to move the player, by `/instance`.
+    pub asked: &'a mut mpsc::Receiver<String>,
 }
 
 /// Puts the player in the world and keeps the connection alive until the
@@ -52,7 +50,7 @@ pub(crate) async fn run(
     io: &mut Io<marker::Play>,
     ctx: &EdgeContext,
     profile: &Profile,
-    end: End,
+    end: End<'_>,
     connection: &mut ConnectionInfo,
     entity_id: i32,
 ) -> Result<(Next, Option<Box<Handover>>), EdgeError> {
@@ -60,6 +58,7 @@ pub(crate) async fn run(
         mut commands,
         replaced,
         handover,
+        asked,
     } = end;
     let _online = ctx.shared.join();
     let mut moves = Moves::new();
@@ -78,18 +77,7 @@ pub(crate) async fn run(
         connection.client.chat_mode != "full" && !connection.client.chat_mode.is_empty();
     let start = ctx.clock.now();
     let mut heard = start;
-    let mut inbound = Inbound {
-        gate: ChatGate::new(
-            s.chat_spam_threshold_seconds,
-            s.command_spam_threshold_seconds,
-            start,
-        ),
-        rate: PacketBudget::new(s.max_packets_per_second, start),
-        idle: Idle::new(start),
-        pending,
-        meter: ctx.link.meter(profile.id),
-        burst: health::Burst::default(),
-    };
+    let mut inbound = Inbound::new(ctx, profile.id, pending, start);
     let mut batch = Batch::new(ctx);
     loop {
         tokio::select! {
@@ -108,6 +96,7 @@ pub(crate) async fn run(
                 let who = (profile, &*connection);
                 batch.commands(io, ctx, with, who, (command, &mut commands)).await?;
             }
+            Some(to) = asked.recv(), if !moves.lost() => moves.ask(io, ctx, &to, (profile, &*connection)).await?,
             () = batch.tick_over(), if batch.waits() => io.flush().await?,
             event = moves.wait() => {
                 if let Some(next) = moves.handle(event, io, ctx, &mut control, (profile, connection)).await? {

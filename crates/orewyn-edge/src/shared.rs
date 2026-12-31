@@ -40,6 +40,8 @@ pub struct Shared {
     external: OnceLock<BTreeMap<String, Target>>,
     /// On a proxy, where a player of a lost game instance goes, in order.
     fallback: OnceLock<Vec<String>>,
+    /// On a proxy, the commands of its own that the admin turned off.
+    commands_off: OnceLock<BTreeSet<String>>,
     /// On a proxy, the host and port that its players are sent to when it stops.
     successor: OnceLock<(String, u16)>,
 }
@@ -60,6 +62,7 @@ impl Shared {
             proxy: OnceLock::new(),
             external: OnceLock::new(),
             fallback: OnceLock::new(),
+            commands_off: OnceLock::new(),
             successor: OnceLock::new(),
         }
     }
@@ -80,6 +83,19 @@ impl Shared {
         let _ = self.external.set(external);
     }
 
+    /// Turns off the proxy's own commands of these names.
+    pub fn set_commands_off(&self, names: &[String]) {
+        let _ = self.commands_off.set(names.iter().cloned().collect());
+    }
+
+    /// Whether the proxy's own command `name` is on.
+    pub(crate) fn has_command(&self, name: &str) -> bool {
+        !self
+            .commands_off
+            .get()
+            .is_some_and(|off| off.contains(name))
+    }
+
     /// The external instance `name`.
     pub(crate) fn external(&self, name: &str) -> Option<&Target> {
         self.external.get()?.get(name)
@@ -93,6 +109,14 @@ impl Shared {
     /// Sets `cluster.transfer-to` of a proxy, once, before the first connection.
     pub fn set_successor(&self, address: (String, u16)) {
         let _ = self.successor.set(address);
+    }
+
+    /// The names of the instances of a proxy, game and external ones.
+    pub(crate) fn instance_names(&self) -> Vec<String> {
+        let mut names: Vec<String> = self.games().keys().cloned().collect();
+        let external = self.external.get().into_iter().flat_map(BTreeMap::keys);
+        names.extend(external.cloned());
+        names
     }
 
     /// Where the players go when the proxy stops, if it says so.

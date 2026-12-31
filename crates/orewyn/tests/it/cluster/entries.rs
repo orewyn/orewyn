@@ -106,7 +106,7 @@ async fn a_player_of_a_proxy_gets_the_entries_of_the_instance_that_they_are_on()
         packed(folders[1].path(), "two"),
     ];
     let (games, addresses) = games(dir.path(), &offline(&ops, ""), &worlds).await;
-    let proxy = start_proxy(dir.path(), "proxy-1", &addresses, "").await;
+    let proxy = start_proxy(dir.path(), "proxy-1", &addresses, &ops.toml()).await;
     linked_games(&proxy, 2).await;
     let (mut ann, first) = configured(&proxy).await;
     has_only(&first, "one");

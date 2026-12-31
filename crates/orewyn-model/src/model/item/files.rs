@@ -27,8 +27,6 @@ pub struct ItemFiles {
 /// What the grindstone and the loom take from the vanilla files.
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub struct StationFiles {
-    /// The base and per level cost of each enchantment.
-    pub enchantments: BTreeMap<String, (i32, i32)>,
     /// The tag of banner patterns that an item provides, by item.
     pub banner_patterns: BTreeMap<String, String>,
 }

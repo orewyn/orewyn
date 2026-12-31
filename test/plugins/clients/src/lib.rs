@@ -44,7 +44,7 @@ mod tab;
 mod travel;
 
 use board::{Board, Particles, Scores, TeamMove};
-use building::{ChangeDrops, KeepBlocks, NoDrops, SeeBlocks};
+use building::{ChangeDrops, ItemsOnBlocks, KeepBlocks, NoDrops, SeeBlocks};
 use builds::Builds;
 use changes::{SeeChanges, StopChanges};
 use chat::{Chat, Held};
@@ -60,7 +60,6 @@ use hits::Hits;
 use interaction::Hands;
 use items::{ClaimItems, KeepItems, SeeItems, UnwornItems};
 use life::{KeepAtDeath, NoDeath, NotYet, ToTheEnd};
-use saves::Saver;
 use lightning::LightningStop;
 use links::Links;
 use menu::{Operator, Shop};
@@ -72,6 +71,7 @@ use portals::{Send, Stop, Watch};
 use rest::{KeepInBed, NoRest};
 use richevents::RichEvents;
 use richtext::RichText;
+use saves::Saver;
 use screen_kinds::{Anvil, Kinds, Stations};
 use screens::Screens;
 use sounds::Sounds;
@@ -549,6 +549,7 @@ orewyn::export!(
     Environment,
     KeepBlocks,
     SeeBlocks,
+    ItemsOnBlocks,
     ChangeDrops,
     NoDrops,
     Screens,

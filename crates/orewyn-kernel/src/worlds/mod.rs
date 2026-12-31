@@ -54,6 +54,8 @@ pub struct Worlds {
     registry: Table<Option<Arc<orewyn_shared::world::BlockRegistry>>>,
     /// The loot tables that plugins edit and roll.
     loot: Table<Option<Arc<dyn orewyn_shared::world::loot::LootBook>>>,
+    /// Whether a plugin claims `compost` of the composter.
+    composters: Table<bool>,
     /// The command storage, which the tick changes.
     pub(crate) storages: Arc<crate::kernel::nbt_data::SharedStorages>,
     /// The dialogs that plugins show by their ID.
@@ -76,6 +78,8 @@ pub struct Worlds {
     critical: Arc<critical::Critical>,
     /// The day clock and the dimension type of each world.
     clocks: Table<BTreeMap<String, world_settings::WorldClock>>,
+    /// The operators, the bans and the whitelist, which the instance shares with its logins.
+    access: Table<Option<Lists>>,
     /// The other settings of each world, published by the kernel.
     states: Table<BTreeMap<String, WorldState>>,
     /// What can search each world for structures.
@@ -202,6 +206,7 @@ mod entity_reads;
 mod offers;
 mod owned;
 mod permissions;
+pub use permissions::Lists;
 mod placed;
 mod placeholders;
 mod plugin_data;

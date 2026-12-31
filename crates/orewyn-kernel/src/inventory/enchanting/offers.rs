@@ -1,6 +1,6 @@
-//! What the three buttons of a table offer: by the rules, or as a plugin says.
+//! What the three buttons of a table offer, as a plugin says.
 
-use orewyn_shared::world::enchanting::{BUTTONS, Enchanting, Offer};
+use orewyn_shared::world::enchanting::BUTTONS;
 
 use super::super::layout::Open;
 use crate::kernel::store::EntityId;
@@ -18,15 +18,13 @@ pub(in crate::inventory) struct Button {
     pub lapis: u8,
     /// The enchantment that the button names, by number, with its level.
     pub clue: Option<(i32, i32)>,
-    /// What the item becomes, when a plugin says; else the rules of the table say at the
-    /// press.
-    pub result: Option<ItemStack>,
+    /// What the item becomes.
+    pub result: ItemStack,
 }
 
 impl State {
     /// What the table that `open` shows offers for `item`: what the plugin that claims it
-    /// says, or else the rules, which offer nothing for an item that is enchanted already or
-    /// that no table enchants.
+    /// says. A table that no plugin claims offers nothing.
     pub(super) fn offers(
         &mut self,
         open: &Open,
@@ -34,44 +32,10 @@ impl State {
         item: Option<&ItemStack>,
         seed: i32,
     ) -> [Option<Button>; BUTTONS] {
-        let Some(item) = item else {
-            return Default::default();
-        };
-        match self.station(&open.world, open.used, BlockHook::Enchant) {
-            Some(owner) => self.claimed_offers(open, owner, player, item, seed),
-            None => self.ruled(open, item, seed),
+        let owner = self.station(&open.world, open.used, BlockHook::Enchant);
+        match (item, owner) {
+            (Some(item), Some(owner)) => self.claimed_offers(open, owner, player, item, seed),
+            _ => Default::default(),
         }
-    }
-
-    fn ruled(&self, open: &Open, item: &ItemStack, seed: i32) -> [Option<Button>; BUTTONS] {
-        let format = self.inventories.data.format.as_ref();
-        if !self.cfg.parts.on(orewyn_contracts::Part::Crafting)
-            || format.is_none_or(|f| f.enchanted(&item.components))
-        {
-            return Default::default();
-        }
-        let Some(book) = self.worlds.loot_book() else {
-            return Default::default();
-        };
-        let on = Enchanting {
-            item: &item.kind.name,
-            seed,
-            bookshelves: self.bookshelves(&open.world, open.used),
-        };
-        let offers = book.offers(on).unwrap_or_else(|e| {
-            tracing::error!(exception.message = %e, "no enchantment offers");
-            [Offer::default(); BUTTONS]
-        });
-        let mut price = 0;
-        offers.map(|offer| {
-            price += 1;
-            (offer.cost > 0).then(|| Button {
-                needs: offer.cost,
-                levels: u32::from(price),
-                lapis: price,
-                clue: offer.clue,
-                result: None,
-            })
-        })
     }
 }

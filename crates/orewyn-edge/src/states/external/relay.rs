@@ -6,16 +6,21 @@ use orewyn_model::clock::Clock;
 use std::sync::Arc;
 use std::time::Duration;
 
+use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 
 use super::Relayed;
 use super::watch::{Said, Watch};
+mod pass;
+
+use self::pass::Pass;
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::{Io, payload};
 use crate::edge::rate::PacketBudget;
+use crate::edge::states::instance;
 use crate::edge::states::switch::{self, Next, Switching};
-use crate::edge::states::world;
+use crate::edge::states::{commands, world};
 use crate::model::{ConnectionInfo, Text};
 use crate::net::Connection;
 use crate::net::auth::session::Profile;
@@ -28,6 +33,8 @@ pub(crate) struct Carried<'a> {
     pub(crate) connection: &'a mut ConnectionInfo,
     /// Cancelled when the player logs in again on another connection.
     pub(crate) replaced: CancellationToken,
+    /// Where the proxy is asked to move the player, by `/instance`.
+    pub(crate) asked: &'a mut mpsc::Receiver<String>,
 }
 
 /// Serves the player until a side closes, the player logs in again, the proxy
@@ -93,21 +100,34 @@ async fn carry(
         // Where a side asked to move to.
         let mut told = None;
         tokio::select! {
+            Some(to) = player.asked.recv() => told = Some(to),
             frame = client.read_frame() => {
-                let level = ctx.settings.access.level(player.profile.id);
                 let counted = Some((&mut budget, &*ctx.clock));
+                // What the proxy itself answers to the client.
+                let mut answers = Vec::new();
                 let sent = forward(frame?, client, instance, counted, |frame| {
-                    match watch.client_sent(frame, level, &mut player.connection.client) {
-                        Some(Said::Cookie(c)) => !switching.as_ref().is_some_and(|s| s.cookie(&c)),
-                        Some(Said::Instance(to)) => {
-                            told.get_or_insert(to);
-                            false
+                    match watch.client_sent(frame, &mut player.connection.client) {
+                        Some(Said::Cookie(c)) => {
+                            Pass::when(!switching.as_ref().is_some_and(|s| s.cookie(&c)))
                         }
-                        Some(Said::Nothing) => false,
-                        None => true,
+                        Some(Said::Command(line)) => {
+                            let answer = instance::run(ctx, player.profile.id, &line);
+                            let answer = answer.map(|text| world::system_chat(&text));
+                            Pass::answered(answer, &mut answers)
+                        }
+                        Some(Said::Suggest { id, line }) => {
+                            let found = instance::complete(ctx, player.profile.id, &line);
+                            let answer = found.map(|f| commands::suggestions_packet(id, &f));
+                            Pass::answered(answer, &mut answers)
+                        }
+                        Some(_) => Pass::Stop,
+                        None => Pass::On,
                     }
                 })
                 .await;
+                for answer in answers {
+                    client.write_frame(&answer).await?;
+                }
                 if let Err(e) = sent {
                     // An instance that kicks a player or stops closes while
                     // the client still sends: its reason is still to be read.
@@ -121,10 +141,16 @@ async fn carry(
                 forward(frame?, instance, client, None, |frame| match watch.instance_sent(frame) {
                     Some(Said::Instance(to)) => {
                         told.get_or_insert(to);
-                        false
+                        Pass::Stop
                     }
-                    Some(_) => false,
-                    None => true,
+                    Some(Said::Tree(tree)) => {
+                        match instance::in_tree(ctx, player.profile.id, *tree) {
+                            Ok(tree) => tree.map_or(Pass::On, Pass::Instead),
+                            Err(e) => Pass::Fail(e),
+                        }
+                    }
+                    Some(_) => Pass::Stop,
+                    None => Pass::On,
                 })
                 .await?;
             }
@@ -173,7 +199,7 @@ async fn say(client: &mut Connection, text: &Text) -> Result<(), EdgeError> {
 async fn drain(from: &mut Connection, to: &mut Connection) -> Result<(), EdgeError> {
     loop {
         let frame = from.read_frame().await?;
-        forward(frame, from, to, None, |_| true).await?;
+        forward(frame, from, to, None, |_| Pass::On).await?;
     }
 }
 
@@ -184,7 +210,7 @@ async fn forward(
     from: &mut Connection,
     to: &mut Connection,
     mut budget: Option<(&mut PacketBudget, &dyn Clock)>,
-    mut carried: impl FnMut(&[u8]) -> bool,
+    mut carried: impl FnMut(&[u8]) -> Pass,
 ) -> Result<(), EdgeError> {
     let mut frame = Some(first);
     while let Some(payload) = frame {
@@ -195,7 +221,13 @@ async fn forward(
                 per_second: budget.per_second(),
             });
         }
-        if carried(&payload) {
+        let carried = match carried(&payload) {
+            Pass::On => Some(payload),
+            Pass::Stop => None,
+            Pass::Instead(other) => Some(other),
+            Pass::Fail(e) => return Err(e),
+        };
+        if let Some(payload) = carried {
             if !to.can_frame(&payload) {
                 return Err(EdgeError::Unexpected("a packet too long to carry"));
             }

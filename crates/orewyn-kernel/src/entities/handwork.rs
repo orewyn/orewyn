@@ -17,8 +17,6 @@ pub(super) const SHEARS: &str = "minecraft:shears";
 const BRUSH: &str = "minecraft:brush";
 const BUCKET: &str = "minecraft:bucket";
 const BOWL: &str = "minecraft:bowl";
-/// What a brush costs for one scute.
-const BRUSH_WEAR: u32 = 16;
 
 impl State {
     /// The window slot and the name of the item that a player uses with `hand`.
@@ -116,11 +114,11 @@ impl State {
                 true
             }
             BRUSH => {
-                let took = self.brush(&world, target);
-                if took {
-                    self.wear_used(player, slot, BRUSH_WEAR);
+                let wear = self.brush(&world, target);
+                if let Some(wear) = wear {
+                    self.wear_used(player, slot, wear);
                 }
-                took
+                wear.is_some()
             }
             BUCKET => {
                 // The player's own sound, which their client played already.

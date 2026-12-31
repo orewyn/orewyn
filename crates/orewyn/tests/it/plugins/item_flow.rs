@@ -1,6 +1,7 @@
 //! `orewyn:world/item-flow`: a plugin hears where items come from and where they go, and what it
 //! adds up is what there is (issue #1197).
 
+use crate::common::recipes;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::Stack;
 use orewyn::tools::testclient::protocol::generated::types::{ContainerInput, PlayerActionKind};
@@ -73,7 +74,9 @@ async fn open_loot_chest(instance: &Instance, ann: &mut Player) -> Vec<Stack> {
 async fn the_flows_name_their_causes_and_add_up_to_what_there_is() {
     let dir = plugins::package_of("orewyn_test_flow");
     common::logs::capture();
-    let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
+    let folder = dir.path.join("world");
+    recipes::pack(&folder);
+    let instance = start_plugins(&dir, &world("survival", 0.5, Some(&folder))).await;
     let mut ann = standing(&instance, "Ann", 500).await;
 
     instance.command("give Ann stone 10");
@@ -166,7 +169,9 @@ async fn mine_box(ann: &mut Player) {
 async fn what_a_machine_makes_has_a_source_and_what_is_inside_an_item_is_counted() {
     let dir = plugins::package_of("orewyn_test_flow");
     common::logs::capture();
-    let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
+    let folder = dir.path.join("world");
+    recipes::pack(&folder);
+    let instance = start_plugins(&dir, &world("survival", 0.5, Some(&folder))).await;
     let mut ann = standing(&instance, "Ann", 500).await;
 
     instance

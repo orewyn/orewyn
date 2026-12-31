@@ -12,7 +12,6 @@ mod condition;
 mod context;
 mod data;
 mod edit;
-mod enchanting;
 mod entry;
 mod environment;
 mod error;

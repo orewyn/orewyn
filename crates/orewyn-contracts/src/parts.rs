@@ -20,8 +20,6 @@ pub enum Part {
     Fire,
     /// Copper that ages.
     Copper,
-    /// The vanilla recipes and the work of the crafting stations.
-    Crafting,
     /// Exhaustion, starving, healing by food and eating's food.
     Hunger,
     /// The day cycle and weather that changes by itself.
@@ -62,7 +60,6 @@ impl Part {
             Self::Growth => "vanilla:growth",
             Self::Fire => "vanilla:fire",
             Self::Copper => "vanilla:copper",
-            Self::Crafting => "vanilla:crafting",
             Self::Hunger => "vanilla:hunger",
             Self::Daylight => "vanilla:daylight",
             Self::Sleep => "vanilla:sleep",
@@ -84,13 +81,12 @@ impl Part {
         1 << (self as u32)
     }
 
-    const ALL: [Self; 20] = [
+    const ALL: [Self; 19] = [
         Self::Mobs,
         Self::Redstone,
         Self::Growth,
         Self::Fire,
         Self::Copper,
-        Self::Crafting,
         Self::Hunger,
         Self::Daylight,
         Self::Sleep,

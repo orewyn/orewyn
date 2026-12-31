@@ -2,7 +2,7 @@
 //! `[named-permissions]` table of its manifest
 //! ([ADR-0187](../../../../docs/adr/ADR-0187-commands-are-declared-in-code.md)).
 
-use crate::model::command::{Part, RESERVED, Syntax, parse_optional, parse_syntax};
+use crate::model::command::{Part, Syntax, parse_optional, parse_syntax};
 use serde::Deserialize;
 
 mod permissions;
@@ -35,6 +35,8 @@ pub struct CommandSyntax {
     pub permission: Option<String>,
     /// Whether standard input and RCON are refused.
     pub needs_player: bool,
+    /// The name that this way is another name for, if the code declares it as an alias.
+    pub alias_of: Option<String>,
 }
 
 /// A command of a plugin.
@@ -63,6 +65,9 @@ pub struct CodeCommand {
     /// The arguments that the plugin completes itself.
     #[serde(default)]
     suggests: Vec<String>,
+    /// The name of the method's pattern, on a line that writes it under an alias.
+    #[serde(default)]
+    alias_of: Option<String>,
 }
 
 fn invalid(id: &PluginId, reason: String) -> ManifestError {
@@ -191,7 +196,7 @@ pub fn declare(manifest: &mut Manifest, command: &CodeCommand) -> Result<(), Man
     let bad_name = !matches!(parse_syntax(name).as_deref(), Ok([Part::Literal(_)]))
         || name == "*"
         || name.bytes().any(|b| b.is_ascii_uppercase());
-    if bad_name || RESERVED.contains(&name) {
+    if bad_name {
         return Err(invalid(
             &manifest.id,
             format!("`{name}` cannot be the name of a command"),
@@ -228,6 +233,7 @@ pub fn declare(manifest: &mut Manifest, command: &CodeCommand) -> Result<(), Man
         omitted: 0,
         permission,
         needs_player: command.needs_player,
+        alias_of: command.alias_of.clone(),
     };
     add_ways(manifest, name, &command.description, &way, required)?;
     if !command.suggests.is_empty() {

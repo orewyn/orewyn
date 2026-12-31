@@ -1,8 +1,6 @@
-//! The enchanting table: what its three buttons offer, and what a press does. The rules
-//! and their data are behind [`EnchantingTable`](orewyn_shared::world::enchanting).
+//! The enchanting table: what its three buttons offer, as the plugin that claims it says,
+//! and what a press does.
 
-use orewyn_shared::world::behaviour::{BlockView, Pos};
-use orewyn_shared::world::enchanting::Enchanting;
 use orewyn_shared::world::ticks::TickRandom;
 
 use crate::model::GameMode;
@@ -27,35 +25,6 @@ pub(super) const ITEM: usize = 1;
 pub(super) const LAPIS: usize = 2;
 
 impl State {
-    /// The bookshelves that reach the table at `pos`: two blocks out and up to one up,
-    /// with room between them and the table.
-    fn bookshelves(&self, world: &str, pos: Pos) -> i32 {
-        let (Some(book), Some(chunks)) = (self.worlds.loot_book(), self.chunks.get(world)) else {
-            return 0;
-        };
-        let Some(registry) = chunks.registry() else {
-            return 0;
-        };
-        let name = |[dx, dy, dz]: [i32; 3]| {
-            let at = [pos[0] + dx, pos[1] + dy, pos[2] + dz];
-            chunks.state(at).and_then(|s| registry.block_name(s))
-        };
-        let mut count = 0;
-        for x in -2..=2_i32 {
-            for z in -2..=2_i32 {
-                if x.abs() != 2 && z.abs() != 2 {
-                    continue;
-                }
-                for y in 0..=1 {
-                    let gives = name([x, y, z]).is_some_and(|b| book.gives_power(b));
-                    let passes = name([x / 2, y, z / 2]).is_some_and(|b| book.passes_power(b));
-                    count += i32::from(gives && passes);
-                }
-            }
-        }
-        count
-    }
-
     /// The seed of the offers of a player, drawn when it has none yet.
     fn enchantment_seed(&mut self, player: EntityId) -> i32 {
         let tick = self.tick;
@@ -85,7 +54,7 @@ impl State {
     }
 
     /// A press of the button `button` of an enchanting table: the item gets what the
-    /// button offers, for its lapis lazuli and levels (one to three by the rules). A
+    /// button offers, for its lapis lazuli and levels. A
     /// creative player pays no lapis lazuli and needs no level.
     pub(super) fn enchant(&mut self, player: EntityId, open: &Open, button: i32) {
         let Ok(button) = usize::try_from(button) else {
@@ -148,16 +117,13 @@ impl State {
         let lapis = inventory.table[LAPIS].as_ref().map_or(0, |s| s.count);
         let offers = self.offers(open, player, item.as_ref(), seed);
         let offer = offers.into_iter().nth(button).flatten();
-        let item = item.filter(|i| i == expected).ok_or("the item is gone")?;
+        item.filter(|i| i == expected).ok_or("the item is gone")?;
         let offer = offer.ok_or("there is no such offer")?;
         let needed = u32::try_from(offer.needs).unwrap_or(u32::MAX);
         if !free && (lapis < offer.lapis || level < needed.max(cost)) {
             return Err("the player cannot pay for it");
         }
-        let done = offer
-            .result
-            .or_else(|| self.enchanted_stack(open, &item, seed, button, offer.needs))
-            .ok_or("nothing to enchant it with")?;
+        let done = offer.result;
         let enchanted = crate::kernel::advancements::item(&done);
         let next = new_seed(&[self.tick, u64::from(seed.cast_unsigned())]);
         let inventory = self.inventory(player);
@@ -182,28 +148,6 @@ impl State {
         });
         self.show_window(player);
         Ok(())
-    }
-
-    /// `item` with what the button puts on it; a book becomes an enchanted book.
-    fn enchanted_stack(
-        &self,
-        open: &Open,
-        item: &ItemStack,
-        seed: i32,
-        button: usize,
-        cost: i32,
-    ) -> Option<ItemStack> {
-        let on = Enchanting {
-            item: &item.kind.name,
-            seed,
-            bookshelves: self.bookshelves(&open.world, open.used),
-        };
-        let chosen = self.worlds.loot_book()?.chosen(on, button, cost).ok()?;
-        if chosen.is_empty() {
-            return None;
-        }
-        let data = &self.inventories.data;
-        data.format.as_ref()?.enchant(&data.table, item, &chosen)
     }
 }
 

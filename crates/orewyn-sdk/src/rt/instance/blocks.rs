@@ -1,5 +1,6 @@
 //! The block hooks of an instance, which only the `block-plugin` world has.
 
+use super::composts::CompostInstance;
 use super::stations::StationInstance;
 use super::strikes::StrikeInstance;
 #[cfg(orewyn_blocks)]
@@ -8,7 +9,7 @@ use crate::plugin::BlockHandlers;
 
 forwarded! {
     /// The block hooks of a plugin. Not for plugin code.
-    trait BlockInstance: StationInstance, StrikeInstance;
+    trait BlockInstance: CompostInstance, StationInstance, StrikeInstance;
     impl for BlockHandlers => BlockHandlers;
     /// See [`BlockHandlers::random_tick`].
     #[cfg(orewyn_blocks)]
@@ -97,7 +98,7 @@ forwarded! {
         at: crate::BlockPos,
         used: crate::blocks::BlockUse,
         item: &str,
-    ) -> bool;
+    ) -> Option<crate::blocks::ItemCost>;
     /// See [`BlockHandlers::dispensed`].
     #[cfg(orewyn_blocks)]
     fn dispensed(
@@ -106,7 +107,7 @@ forwarded! {
         at: crate::BlockPos,
         facing: u8,
         item: &str,
-    ) -> Option<crate::blocks::DispenseCost>;
+    ) -> Option<crate::blocks::ItemCost>;
     /// See [`BlockHandlers::hold_use`].
     #[cfg(orewyn_blocks)]
     fn hold_use(

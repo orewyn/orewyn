@@ -4,6 +4,8 @@
 
 use std::collections::BTreeMap;
 
+use crate::kernel::ticking::InstanceOp;
+use crate::kernel::ticking::TickChange;
 use crate::model::Difficulty;
 use crate::model::time::WorldTime;
 use orewyn_contracts::contracts::Handle;
@@ -140,6 +142,24 @@ impl Worlds {
         mode: crate::model::GameMode,
     ) -> Result<(), String> {
         self.push(by, Op::DefaultGameMode(mode))
+    }
+
+    /// Asks to change the ticks of the instance, at the end of the tick.
+    ///
+    /// # Errors
+    ///
+    /// The queue of this tick cannot take it.
+    pub fn change_ticks(&self, by: &Sender<'_>, change: TickChange) -> Result<(), String> {
+        self.operate(by, InstanceOp::Ticks(change))
+    }
+
+    /// Asks for a change of the instance, which applies at the end of the phase of the tick.
+    ///
+    /// # Errors
+    ///
+    /// The plugin asked for too much in this tick.
+    pub fn operate(&self, by: &Sender<'_>, op: InstanceOp) -> Result<(), String> {
+        self.push(by, Op::Instance(op))
     }
 
     /// Publishes the settings of a world.

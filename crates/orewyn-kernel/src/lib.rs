@@ -138,12 +138,6 @@ mod vibrations;
 mod virtual_screens;
 mod weather;
 mod world_events;
-/// The rules of the anvil, for the test that compares them with vanilla's answers
-/// through the item data of the instance.
-#[doc(hidden)]
-pub mod anvil {
-    pub use super::inventory::anvil::rules::{Inputs, forge};
-}
 mod world_settings;
 mod world_values;
 mod worlds;
@@ -195,7 +189,7 @@ pub const SETTINGS_SENDER: &str = "host:settings";
 /// The permission of a plugin that serves HTTP.
 pub const HTTP_PERMISSION: &str = "host:http/serve";
 
-pub use worlds::{Awaited, Job, PointSearch, Reading, Scene, Searchable, Seen, Sent};
+pub use worlds::{Awaited, Job, Lists, PointSearch, Reading, Scene, Searchable, Seen, Sent};
 
 pub use blocks::causes::{AskedTick, Deed};
 pub use chunks::{
@@ -204,11 +198,11 @@ pub use chunks::{
     valid_saved_id,
 };
 pub use claims::{
-    Answer, Brewed, Charted, ClaimedBlocks, ContainerChoice, Footstep, Gift, HeldCall, Lent, Level,
-    NaturalSpawn, Nearby, Offered, Question, Reforged, Reground, Smelted, Strike, StrikeOutcome,
-    Travelling, side_of,
+    Answer, Brewed, Charted, ClaimedBlocks, ClickAt, ContainerChoice, Footstep, Gift, HeldCall,
+    Lent, Level, NaturalSpawn, Nearby, Offered, Question, Reforged, Reground, Smelted, Strike,
+    StrikeOutcome, Travelling, side_of,
 };
-pub use commands::{AskKind, Asked, CommandEnv, Success, game_commands};
+pub use commands::{AskKind, Asked, CommandEnv, Connections, Success, game_commands};
 pub use config::KernelConfig;
 pub use entities::EntityDeed;
 pub use entities::tags::{LONGEST as LONGEST_TAG, is_word as is_tag_word};
@@ -216,7 +210,7 @@ pub use entities::{Act, EntityOp, Origin, walker};
 pub use event_settings::EventSettings;
 pub use handles::{SharedHandles, Target};
 pub use inventory::{FillTarget, craft_grid};
-pub use lifecycle::{ENTERED, LEFT, Operation};
+pub use lifecycle::{ENTERED, LEFT};
 pub use liveness::{Life, Liveness};
 pub use orewyn_contracts::contracts::Registry;
 pub use pace::Pace;
@@ -238,7 +232,7 @@ pub use step_times::StepTimes;
 pub use store::{ComponentArray, ComponentView, EntityId, Store, StoreError};
 pub use tick::pool::{Pool, spawn_thread};
 pub use tick::{JOIN, LOGIN, PING};
-pub use ticking::{TickChange, TickSettings};
+pub use ticking::{InstanceOp, StartArea, TickChange, TickSettings};
 pub use worlds::{
     BoxMove, Catalog, ClientOp, ClientRow, DataOwner, DialogIds, Edited, EntityChange, EntityKey,
     EntityView, ExportRequest, FakeChange, FolderWrite, MAX_STORED_CHUNKS, NewWorld, NpcChange,

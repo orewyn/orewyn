@@ -84,7 +84,7 @@ A call holds at most 256 starts of one hook. When more wait, the host calls agai
 | `shape` | `#[orewyn::shape_changed]` | |
 | `placing` | `#[orewyn::placed]` | `old: BlockState` |
 | `removing` | `#[orewyn::removed]` | `old: BlockState` |
-| `use` | `#[orewyn::use_block]`, returns `true` to take the use | `used: BlockUse, item: &str` |
+| `use` | `#[orewyn::use_block]`, returns `Option<ItemCost>`: the cost takes the use ([using a block](#using-a-block)) | `used: BlockUse, item: &str` |
 | `held-use` | `#[orewyn::hold_use]`, `#[orewyn::held_use]` and `#[orewyn::held_use_ended]` ([held use](#hold-an-item-on-a-block)) | |
 | `block-event` | `#[orewyn::block_event]` | `id: u8, param: u8` |
 | `bone-meal` | `#[orewyn::bone_meal]`, returns `true` to take the bone meal | |
@@ -94,7 +94,8 @@ A call holds at most 256 starts of one hook. When more wait, the host calls agai
 | `step-on` | `#[orewyn::stepped_on]` | `who: &HitTarget, sneaking: bool` |
 | `fall-on` | `#[orewyn::fallen_on]` | `who: &HitTarget, fallen: f64` |
 | `block-entity-tick` | `#[orewyn::block_entity_tick]` ([block entities](#block-entities)) | |
-| `dispense` | `#[orewyn::dispensed]`, returns `Option<DispenseCost>` ([dispensers](#dispensers)) | `facing: u8, item: &str` |
+| `dispense` | `#[orewyn::dispensed]`, returns `Option<ItemCost>` ([dispensers](#dispensers)) | `facing: u8, item: &str` |
+| `compost` | `#[orewyn::composted]`, returns `true` if the item went in ([composters](#composters)) | `item: &str` |
 | `projectile-hit` | `#[orewyn::struck]`, returns `StrikeOutcome` ([projectiles](#projectiles)) | `strike: &Strike` |
 | `lightning-strike` | `#[orewyn::lightning_struck]`, returns `true` to take the strike ([lightning](#lightning)) | |
 | `build` | `#[orewyn::built]`, returns `true` to take the head ([mobs of blocks](#build-a-mob-from-blocks)) | `head: BlockState, player: Option<PlayerHandle>` |
@@ -102,6 +103,12 @@ A call holds at most 256 starts of one hook. When more wait, the host calls agai
 The hooks `smelt`, `brew`, `enchant`, `smith`, `forge`, `grind`, `weave`, `chart`, `beacon` and `conduit` are the [station blocks](#station-blocks). `loot` is for [containers with a loot table](#containers-with-a-loot-table).
 
 A block that claims `bone-meal` hears bone meal from every source: a hand that `use` did not take, a dispenser and `ctx.bone_meal` of any plugin. It loses the core's rule for bone meal. `true` uses up one bone meal of a hand or dispenser and shows the particles; `false` leaves the item and nothing happens. Only the main hand gives bone meal.
+
+### Composters
+
+A composter that claims `compost` hears of every item that a hopper, a dropper or a plugin puts into it, and loses the core's rule for them ([ADR-3422](../../adr/ADR-3422-plugins-say-what-goes-into-a-composter.md)). Return `true` if the item went in: it is then used up, and you set the block with `level`. Return `false` to leave it where it is. An item that a plugin wrote with `set_container` and that you refuse drops at the composter.
+
+A hopper asks again in each tick while it holds an item that you refuse. A player's click is the `use` claim, so claim both.
 
 ### Projectiles
 
@@ -136,7 +143,7 @@ The event `orewyn:world/lightning-strike` comes before the bolt, and a cancel of
 
 A block that claims `grow-tree` answers `ctx.grow_tree` of any plugin in place of the core ([ADR-3159](../../adr/ADR-3159-grow-tree-is-a-hook-and-growth-answers.md)). Grow the tree yourself, and return `true` if something grew. The claim is apart from `bone-meal`, so claim both on a sapling that your plugin grows.
 
-`used` is an `orewyn::blocks::BlockUse`: `player`, `face` and `hand` (`Hand::Main` or `Hand::Off` of `orewyn::events`). `item` is what that hand holds. A use with the off hand reaches claimed blocks only, and only with an item in that hand: a client sends it after any main-hand use that it expects to do nothing.
+`used` is an `orewyn::blocks::BlockUse`: `player`, `face`, `cursor` (where on the block, from 0 to 1 on each axis) and `hand` (`Hand::Main` or `Hand::Off` of `orewyn::events`). `item` is what that hand holds. A use with the off hand reaches claimed blocks only, and only with an item in that hand: a client sends it after any main-hand use that it expects to do nothing.
 
 Beside `get` and `set`, a hook has `level.schedule(at, delay, priority)`, `level.event(at, id, param)` for a block event, `level.effect(at, event, data)` for a vanilla level event such as the particles of bone meal, and `level.destroy(at)`, which breaks a block and drops its loot and what it held. Outside a block hook, `ctx.play_level_event(world, at, event, data)` plays a level event ([what a plugin causes](data.md#causing-what-vanilla-causes)).
 
@@ -150,6 +157,22 @@ fn extend_sound(ctx: &mut Ctx, level: &Level<'_>, at: BlockPos) -> Result<(), Er
     let sound = Sound::new("block.piston.extend").category(SoundCategory::Block);
     let centre = [at.x, at.y, at.z].map(|v| f64::from(v) + 0.5);
     ctx.play_sound_at(level.world(), &sound, centre)
+}
+```
+
+## Using a block
+
+`#[orewyn::use_block]` returns `None` to let the click go on as for any block, or what the click costs the held item to take it ([ADR-3421](../../adr/ADR-3421-a-claimed-use-answers-with-its-cost.md)). The costs are those of [`ItemCost`](#dispensers); `ItemCost::Keep` takes the click for free.
+
+The server takes the cost from the hand that clicked, so your plugin does not write the inventory. Creative mode costs nothing, and Unbreaking and `orewyn:player/damage-item` apply to `Damage`. A use with a cost counts the item as used and raises the advancement triggers of an item used on a block. A use with `Keep` or an empty hand raises those of a block used without an item.
+
+```rust
+use orewyn::blocks::{BlockUse, ItemCost};
+
+/// An empty bucket fills from the upper half of a claimed block.
+fn fill(used: BlockUse, item: &str) -> Option<ItemCost> {
+    let fills = item == "minecraft:bucket" && used.cursor[1] > 0.5;
+    fills.then(|| ItemCost::Becomes("minecraft:water_bucket".into()))
 }
 ```
 
@@ -356,7 +379,7 @@ fn chart(&mut self, _: &mut Ctx, _: &mut Level<'_>, _: BlockPos, items: &[Option
 }
 ```
 
-A claimed block has no vanilla recipes or offers: what the plugin does not make, the station does not make. Fuel is still what the game says, and `vanilla:crafting` does not have to be on.
+A claimed block has no vanilla recipes or offers: what the plugin does not make, the station does not make. Fuel is still what the game says.
 
 To claim a campfire, claim `"minecraft:campfire"` or `"minecraft:soul_campfire"` with `smelt`.
 
@@ -373,7 +396,7 @@ For the recipes of the instance, those of other plugins included, request `host:
 - A take from a claimed anvil uses up the whole input, the levels and `used` of the addition; `used: 0` keeps it. The anvil wears as usual. The levels are at least 1, and a creative player pays none. A client says "Too Expensive!" from 40 levels on, but lets the player take the result.
 - The grindstone asks at each click and each change of its screen. Give the same result for the same stacks. The experience can differ each time, for example from a random draw: a take drops the experience of the answer for that click.
 - A grindstone takes only items that wear or have an enchantment. A take uses up both slots whole and drops the experience as orbs at the block, at most 1000 points. A shift click takes the result once.
-- A grindstone that no plugin claims makes nothing while `vanilla:crafting` is off.
+- A grindstone that no plugin claims makes nothing.
 - A loom takes banners, dyes and pattern items, and offers the patterns that the client shows. It offers none for a banner with six layers. The plugin is asked about the chosen pattern only. A take uses up one banner and one dye.
 - A cartography table takes a saved map, and paper, an empty map or a glass pane. The instance keeps the maps: it shows no result for a map that the save does not hold, or that cannot be scaled or locked. A take uses up one of each.
 - The loom and the cartography table ask at each click and each change of their screen. Give the same answer for the same arguments.
@@ -414,7 +437,7 @@ impl Beacons {
 
 - A beacon asks every 80 ticks while its beam reaches the sky and it has a layer, also before a player paid. A conduit asks every 40 ticks while 16 or more frame blocks surround it in water.
 - `near` holds the living players who are not spectators within 128 blocks in x and z, at any height. A gift for another player is dropped, as is one with an unknown effect or a duration outside 1 to 12,000 ticks. An instant effect acts once.
-- A claimed beacon works with `vanilla:crafting` off. A failed call gives nothing until the next look.
+- A beacon or conduit that no plugin claims gives nothing. A failed call gives nothing until the next look.
 
 ## Containers with a loot table
 
@@ -472,11 +495,26 @@ A plugin runs monster spawners with `"minecraft:spawner" = ["block-entity-tick"]
 
 The mob is vanilla's, not your plugin's. The provider of the world's mobs moves it, and the world saves it. A claim replaces the core's spawner at that block. `"vanilla:spawners" = false` turns off all of them, also while your plugin does not run. `test/plugins/spawner` is a small example.
 
+### Entities on a block
+
+`level.entities_on(at, which, min, max)` counts the entities that press the block at `at`, as a pressure plate, a button or a tripwire reads them. The box is in blocks from the lowest corner of the block. `which` is `Pressing::All`, `Living`, `Arrows`, `Minecarts` or `Standing`. It needs `host:entities/read`.
+
+```rust
+use orewyn::blocks::{Level, Pressing};
+use orewyn::prelude::*;
+
+fn weight(level: &mut Level<'_>, at: BlockPos) -> Result<u32, Error> {
+    level.entities_on(at, Pressing::All, [0.0625, 0.0, 0.0625], [0.9375, 0.25, 0.9375])
+}
+```
+
+Only a block that you claim with `entity-contact` has entities to count. Ask in that hook or in a scheduled tick of the block.
+
 ### Containers
 
 In a hook, `level.container` reads a container block and `level.set_container` writes it. Both apply at once, in the order of your other writes, and comparators react. They need `host:inventory/read` and `host:inventory/write`. Use them in a hook in place of `ctx.container`, which answers as of the start of the tick.
 
-`ctx.crafting_recipe` says what a grid of 4 or 9 cells crafts and what stays in it. It needs `host:recipes/read`. Vanilla's recipes are there only while `vanilla:crafting` is on or a plugin turned them on.
+`ctx.crafting_recipe` says what a grid of 4 or 9 cells crafts and what stays in it. It needs `host:recipes/read`. Vanilla's recipes are there only when a plugin turned them on.
 
 ```toml
 [plugin.permissions]
@@ -525,7 +563,7 @@ Your plugin decides the rules of each side of a container, such as which slot of
 | Campfire | 4, each holds one item | New food starts to cook; a lit campfire drops what it becomes |
 | Composter | 1 | See below |
 
-A composter holds nothing until it is ready. Then its slot holds one bone meal, and an empty slot takes it out. Write one compostable item to the empty slot to compost it, by the rules of the composter's provider. A write fails while the composter is full, and for an item that does not compost, so you keep the item. In a block hook, the item is composted after the call, and one composter takes one item in each call. An item that the composter no longer takes by then drops at the composter.
+A composter holds nothing until it is ready. Then its slot holds one bone meal, and an empty slot takes it out. Write one compostable item to the empty slot to compost it, by the rules of the composter's provider. A write fails while the composter is full, and for an item that does not compost, so you keep the item. In a block hook, the item is composted after the call, and one composter takes one item in each call. An item that the composter no longer takes by then drops at the composter. Where a plugin claims [`compost`](#composters), it decides instead: a write takes any single item, also into a full composter. A `compost` hook cannot write into a claimed composter.
 
 As with a furnace, your plugin decides which items go where: the core does not stop a stone in a jukebox.
 
@@ -535,7 +573,7 @@ A block with the claim `dispense` says what a dispenser that faces it does with 
 
 `facing` is the way the dispenser faces: down, up, north, south, west or east. The dispenser is one block from `at` the other way. Return `None` to let the dispenser do what it does for any block. Return a cost when you used the item:
 
-| `DispenseCost` | What the dispenser loses |
+| `ItemCost` | What is lost |
 |---|---|
 | `Keep` | Nothing |
 | `UseOne` | One item |
@@ -545,16 +583,16 @@ A block with the claim `dispense` says what a dispenser that faces it does with 
 Players hear the click of the dispenser and see its smoke. Do not write the slots of the dispenser in this hook: the cost says what changes. A failed call or a paused plugin counts as `None`.
 
 ```rust
-use orewyn::blocks::{DispenseCost, Level};
+use orewyn::blocks::{ItemCost, Level};
 use orewyn::prelude::*;
 
 /// Shears carve a claimed pumpkin.
-fn carve(level: &mut Level<'_>, at: BlockPos, carved: BlockState, item: &str) -> Option<DispenseCost> {
+fn carve(level: &mut Level<'_>, at: BlockPos, carved: BlockState, item: &str) -> Option<ItemCost> {
     if item != "minecraft:shears" {
         return None;
     }
     level.set(at, carved).ok()?;
-    Some(DispenseCost::Damage(1))
+    Some(ItemCost::Damage(1))
 }
 ```
 

@@ -13,6 +13,7 @@ mod external;
 mod failover;
 mod fences;
 mod identity;
+mod instance_command;
 mod lists;
 mod logins;
 mod messages;

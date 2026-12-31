@@ -2,6 +2,7 @@
 //! hears it craft.
 
 use crate::common;
+use crate::common::recipes;
 
 use common::building::{joined, start, state_of, world};
 use common::clicks::game_mode;
@@ -32,6 +33,7 @@ async fn placed(ann: &mut Player) {
 #[tokio::test]
 async fn a_player_sees_the_switches_and_the_result_and_hears_a_craft() {
     let dir = tempfile::tempdir().unwrap();
+    recipes::pack(&dir.path().join("world"));
     let config = world("creative", 0.5, Some(&dir.path().join("world")));
     let instance = start(&config, "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);

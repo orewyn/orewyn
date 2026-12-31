@@ -21,13 +21,16 @@ Risk: the Bedrock ecosystem in Go (gophertunnel, Dragonfly) is more mature than 
 
 ## Platforms
 
-A release has binaries for two platforms and one container image for both ([ADR-2621](../adr/ADR-2621-releases-support-linux-on-x86-64-and-arm64.md)). Their target triples are the names of the binaries.
+A [release](../guides/github-actions.md#releases) has programs for each of these targets ([ADR-3469](../adr/ADR-3469-a-release-each-week-for-linux-windows-and-macos.md)). There is no container image yet.
 
 | Platform | Target | Level |
 |---|---|---|
-| Linux on x86-64 | `x86_64-unknown-linux-gnu` | Supported: a binary and an image, and the tests pass before each merge and each release |
-| Linux on ARM64 | `aarch64-unknown-linux-gnu` | Supported: a binary and an image, and the tests pass before each release |
-| macOS and Windows | none | Builds from source for development, without a binary, a test run or a promise |
+| Linux on x86-64 | `x86_64-unknown-linux-gnu` | Supported: the full suite passes before each release |
+| Linux on ARM64 | `aarch64-unknown-linux-gnu` | Supported: the program is started before each release |
+| Windows on x86-64 and ARM64 | `x86_64-pc-windows-msvc`, `aarch64-pc-windows-msvc` | No promise: the program is started before each release |
+| macOS on x86-64 and ARM64 | `x86_64-apple-darwin`, `aarch64-apple-darwin` | No promise: built on Linux and not started |
+
+On Windows the instance does not check who can read its secrets or write to its cache of compiled plugins, which holds machine code that it runs. Limit its folder to the user that runs it.
 
 A bug that only macOS or Windows has does not block a release. A fix for one is welcome.
 

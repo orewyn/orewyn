@@ -10,6 +10,7 @@ use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 
 use crate::common::building::{joined, start, state_of, world};
 use crate::common::inventory::{Player, some};
+use crate::common::recipes;
 use crate::give_components::components;
 use crate::statistics::Screen;
 
@@ -122,7 +123,9 @@ async fn copy(instance: &Instance, ann: &mut Player, source: i16, to: i16) {
 
 #[tokio::test]
 async fn copies_count_generations_and_a_copy_of_a_copy_cannot_be_copied() {
-    let (instance, mut ann) = setup(None).await;
+    let world = tempfile::tempdir().unwrap();
+    recipes::pack(world.path());
+    let (instance, mut ann) = setup(Some(world.path())).await;
     sign(&instance, &mut ann).await;
 
     copy(&instance, &mut ann, 36, 40).await;

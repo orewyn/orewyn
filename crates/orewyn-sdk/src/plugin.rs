@@ -19,8 +19,10 @@ mod id;
 pub use id::Plugin;
 mod blocks;
 pub use blocks::BlockHandlers;
+mod composts;
 mod stations;
 mod strikes;
+pub use composts::CompostHandlers;
 pub use stations::StationHandlers;
 pub use strikes::StrikeHandlers;
 
@@ -67,6 +69,8 @@ pub trait Handlers: BlockHandlers {
 
     /// The values of words that [`Ctx::resolve`] asked for (`#[orewyn::resolved]`).
     fn resolved(&mut self, _ctx: &mut Ctx, _resolved: &crate::cmd::Resolved) {}
+    /// The commands that [`Ctx::fetch_commands`] asked for (`#[orewyn::fetched_commands]`).
+    fn fetched_commands(&mut self, _ctx: &mut Ctx, _listed: &crate::cmd::Listed) {}
 
     /// The database answered a request of this copy.
     fn database(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<Vec<crate::db::Output>>) {}
