@@ -2,12 +2,13 @@
 
 use std::sync::Arc;
 
-use bytes::BytesMut;
+use bytes::{Bytes, BytesMut};
 use tokio::io::{AsyncRead, AsyncReadExt as _, AsyncWrite, AsyncWriteExt as _};
 use tokio::sync::{OwnedSemaphorePermit, Semaphore, mpsc};
 use tokio_util::sync::CancellationToken;
 
 use super::Queued;
+use super::batch::Batch;
 use crate::net::link::error::LinkError;
 use crate::net::link::frame;
 use crate::net::link::limits::Limits;
@@ -36,26 +37,17 @@ pub(super) async fn write(
     _slot: Slot,
 ) {
     let work = async {
+        let mut batch = Batch::new();
         loop {
             let next = tokio::time::timeout(limits.idle_timeout / 3, queue.recv()).await;
-            let (message, budget) = match next {
+            let first = match next {
                 Ok(Some((message, budget))) => (message, Some(budget)),
                 Ok(None) => break,
-                Err(_) => (Vec::new(), None),
+                Err(_) => (Bytes::new(), None),
             };
-            let flush = queue.is_empty();
-            let write = async {
-                stream.write_all(&frame::header(message.len())).await?;
-                stream.write_all(&message).await?;
-                if flush {
-                    stream.flush().await?;
-                }
-                Ok::<_, std::io::Error>(())
-            };
-            tokio::time::timeout(limits.write_timeout, write)
-                .await
-                .map_err(|_| LinkError::Timeout("write"))??;
-            drop(budget);
+            batch
+                .write(&mut stream, &mut queue, first, limits.write_timeout)
+                .await?;
         }
         tokio::time::timeout(limits.write_timeout, stream.shutdown())
             .await

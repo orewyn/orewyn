@@ -75,7 +75,7 @@ async fn an_open_link_ends_when_its_peer_is_revoked() {
     assert!(!matches!(closed, Ok(Some(_))));
     assert!(game_send.send(vec![1]).await.is_err());
     other_send.send(vec![2]).await.unwrap();
-    assert_eq!(from_other.recv().await.unwrap(), Some(vec![2]));
+    assert_eq!(from_other.recv().await.unwrap(), Some(vec![2].into()));
 
     // A list that goes away, or is broken, takes nothing back.
     for broken in [None, Some("not a list")] {

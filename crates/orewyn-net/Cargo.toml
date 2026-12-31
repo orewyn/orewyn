@@ -68,5 +68,10 @@ tokio = { workspace = true, features = ["test-util"] }
 time = { workspace = true, features = ["parsing"] }
 x509-parser = { workspace = true }
 
+[[bench]]
+name = "link"
+harness = false
+required-features = ["instance"]
+
 [lints]
 workspace = true
