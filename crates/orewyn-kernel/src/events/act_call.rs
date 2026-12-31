@@ -85,6 +85,15 @@ pub enum PlayerAct {
         /// Why.
         cause: ExperienceCause,
     },
+    /// `orewyn:player/creative-text`.
+    CreativeText {
+        /// The item's ID.
+        item: String,
+        /// The texts on the stack.
+        texts: Vec<String>,
+        /// Whether the client drops the stack rather than puts it into a slot.
+        dropped: bool,
+    },
 }
 
 impl PlayerAct {
@@ -98,6 +107,7 @@ impl PlayerAct {
             Self::TakeLecternBook { .. } => "orewyn:player/take-lectern-book",
             Self::Enchant { .. } => "orewyn:player/enchant-item",
             Self::Experience { .. } => "orewyn:player/experience",
+            Self::CreativeText { .. } => "orewyn:player/creative-text",
         }
     }
 }

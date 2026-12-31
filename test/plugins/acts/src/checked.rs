@@ -92,4 +92,9 @@ impl CheckedActs {
     fn book(&mut self, _: &mut Ctx, ev: &PlayerEditBook) -> Decisions<PlayerEditBook> {
         answer(ev.title.as_deref().unwrap_or_default())
     }
+
+    #[orewyn::on("orewyn:player/creative-text")]
+    fn item(&mut self, _: &mut Ctx, ev: &PlayerCreativeText) -> Decisions<PlayerCreativeText> {
+        answer(&ev.texts.join(" "))
+    }
 }

@@ -3,25 +3,19 @@
 use alloc::{string::String, vec::Vec};
 
 use super::{
-    block::BlockBurn, block::BlockDecay, block::BlockExplode, block::BlockFade, block::BlockFlow,
-    block::BlockForm, block::BlockGrow, block::BlockIgnite, block::BlockPiston, block::BlockSpread,
-    build::PlayerBreakBlock, build::PlayerPlaceBlock, change::PlayerGameMode, change::PlayerJump,
-    change::PlayerPush, change::PlayerSettings, change::PlayerSwapHands, change::PlayerTeleport,
-    change::PlayerToggleFlight, change::PlayerToggleGlide, change::PlayerToggleSneak,
-    change::PlayerToggleSprint, chat::PlayerChat, command::PlayerCommand,
-    command::PlayerCommandSuggest, containers::PlayerContainerClose,
-    containers::PlayerContainerCraft, containers::PlayerContainerDrag,
-    containers::PlayerContainerOpen, custom_click::PlayerCustomClick, damage::PlayerDamage,
-    dialog::PlayerDialogAnswer, effect::PlayerEffectChange, flow::ItemFlow, hit::PlayerAttack,
-    hit::PlayerInteractEntity, interaction::PlayerContainerClick, interaction::PlayerDig,
-    interaction::PlayerHeldSlot, interaction::PlayerPayload, interaction::PlayerSwing,
-    interaction::PlayerUseItem, interaction::PlayerUseOnBlock, item::PlayerConsumeItem,
-    item::PlayerDamageItem, item::PlayerDropItem, item::PlayerPickupItem, life::PlayerDeath,
-    life::PlayerRespawn, player::PlayerJoin, player::PlayerLogin, player::PlayerMove,
-    player::PlayerPong, player::PlayerSwitch, progress::AdvancementDone,
-    progress::AdvancementRevoke, progress::StatisticChange, resource_pack::PlayerResourcePack,
-    ride::PlayerDismount, ride::PlayerMount, ride::PlayerVehicleMove, status::StatusPing,
-    use_item::PlayerIgnite, use_item::PlayerUseBucket,
+    AdvancementDone, AdvancementRevoke, BlockBurn, BlockDecay, BlockExplode, BlockFade, BlockFlow,
+    BlockForm, BlockGrow, BlockIgnite, BlockPiston, BlockSpread, ItemFlow, PlayerAttack,
+    PlayerBreakBlock, PlayerChat, PlayerCommand, PlayerCommandSuggest, PlayerConsumeItem,
+    PlayerContainerClick, PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag,
+    PlayerContainerOpen, PlayerCustomClick, PlayerDamage, PlayerDamageItem, PlayerDeath,
+    PlayerDialogAnswer, PlayerDig, PlayerDismount, PlayerDropItem, PlayerEffectChange,
+    PlayerGameMode, PlayerHeldSlot, PlayerIgnite, PlayerInteractEntity, PlayerJoin, PlayerJump,
+    PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMenuText, PlayerMenuTrade, PlayerMount,
+    PlayerMove, PlayerPayload, PlayerPickupItem, PlayerPlaceBlock, PlayerPong, PlayerPortal,
+    PlayerPush, PlayerResourcePack, PlayerRespawn, PlayerRespawnPoint, PlayerSettings, PlayerSleep,
+    PlayerSwapHands, PlayerSwing, PlayerSwitch, PlayerTeleport, PlayerToggleFlight,
+    PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint, PlayerUseBucket, PlayerUseItem,
+    PlayerUseOnBlock, PlayerVehicleMove, PlayerWake, StatisticChange, StatusPing,
 };
 
 /// An event of one of the types that the SDK knows.
@@ -60,6 +54,8 @@ pub enum Raised {
     PlayerEnchantItem(super::act::PlayerEnchantItem),
     /// `orewyn:player/experience`.
     PlayerExperience(super::act::PlayerExperience),
+    /// `orewyn:player/creative-text`.
+    PlayerCreativeText(super::act::PlayerCreativeText),
     /// A swing at nothing.
     PlayerSwing(PlayerSwing),
     /// `orewyn:player/attack`.
@@ -93,13 +89,13 @@ pub enum Raised {
     /// A custom payload.
     PlayerPayload(PlayerPayload),
     /// `orewyn:player/menu-click`.
-    PlayerMenuClick(super::menu::PlayerMenuClick),
+    PlayerMenuClick(PlayerMenuClick),
     /// `orewyn:player/menu-closed`.
-    PlayerMenuClosed(super::menu::PlayerMenuClosed),
+    PlayerMenuClosed(PlayerMenuClosed),
     /// `orewyn:player/menu-trade`.
-    PlayerMenuTrade(super::menu::PlayerMenuTrade),
+    PlayerMenuTrade(PlayerMenuTrade),
     /// `orewyn:player/menu-text`.
-    PlayerMenuText(super::menu::PlayerMenuText),
+    PlayerMenuText(PlayerMenuText),
     /// `orewyn:player/dialog-answer`.
     PlayerDialogAnswer(PlayerDialogAnswer),
     /// `orewyn:player/set-command`.
@@ -125,13 +121,13 @@ pub enum Raised {
     /// `orewyn:player/respawn`.
     PlayerRespawn(PlayerRespawn),
     /// `orewyn:player/portal`.
-    PlayerPortal(super::portal::PlayerPortal),
+    PlayerPortal(PlayerPortal),
     /// `orewyn:player/sleep`.
-    PlayerSleep(super::rest::PlayerSleep),
+    PlayerSleep(PlayerSleep),
     /// `orewyn:player/wake`.
-    PlayerWake(super::rest::PlayerWake),
+    PlayerWake(PlayerWake),
     /// `orewyn:player/respawn-point`.
-    PlayerRespawnPoint(super::rest::PlayerRespawnPoint),
+    PlayerRespawnPoint(PlayerRespawnPoint),
     /// `orewyn:player/drop-item`.
     PlayerDropItem(PlayerDropItem),
     /// `orewyn:player/pickup-item`.

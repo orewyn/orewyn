@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 
 use super::{CodeCommand, MAX_LEVEL, invalid};
+use crate::model::command::Part;
 use crate::plugin::error::ManifestError;
 use crate::plugin::id::PluginId;
 use crate::plugin::manifest::Manifest;
@@ -38,13 +39,14 @@ pub(in crate::manifest) fn check_permissions(
     Ok(())
 }
 
-/// The named permission of a command: the declared one, or one made from the
-/// words of the command when it names only a level.
+/// The named permission of a command: the declared one, or one made from its words. The
+/// second value says that everyone may run it by default.
 pub(super) fn permission(
     manifest: &mut Manifest,
     command: &CodeCommand,
-    words: &[&str],
-) -> Result<Option<String>, ManifestError> {
+    name: &str,
+    rest: &[Part],
+) -> Result<(String, bool), ManifestError> {
     let fail = |reason| invalid(&manifest.id, reason);
     let syntax = &command.syntax;
     if command.level > MAX_LEVEL {
@@ -61,11 +63,15 @@ pub(super) fn permission(
                 "`{syntax}` needs `{name}`, which `named-permissions` does not list"
             )));
         }
-        return Ok(Some(name.clone()));
+        return Ok((name.clone(), false));
     }
-    if command.level == 0 {
-        return Ok(None);
-    }
+    // An alias has the permission of the name that it stands for.
+    let words: Vec<&str> = std::iter::once(command.alias_of.as_deref().unwrap_or(name))
+        .chain(rest.iter().map_while(|p| match p {
+            Part::Literal(l) => Some(l.as_str()),
+            Part::Arg { .. } => None,
+        }))
+        .collect();
     let name = format!("{}:command.{}", vendor(&manifest.id), words.join("."));
     let level = manifest
         .named_permissions
@@ -73,5 +79,5 @@ pub(super) fn permission(
         .or_insert(command.level);
     // Syntaxes that share their words share a permission, at the stricter level.
     *level = (*level).max(command.level);
-    Ok(Some(name))
+    Ok((name, command.level == 0))
 }

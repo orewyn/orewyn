@@ -5,9 +5,10 @@
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::Seen;
 
+use super::creative_text::{named, put};
 use super::items::write;
-use super::{CHECKED, first_line, only, start_plugins, told, type_on, world};
-use crate::common::building::joined;
+use super::{CHECKED, answered, first_line, only, start, start_plugins, told, type_on, world};
+use crate::common::building::{HOTBAR, joined};
 use crate::common::inventory::{Player, some};
 use crate::common::plugins::Dir;
 use crate::common::worlds::nothing_for;
@@ -113,6 +114,28 @@ async fn a_sign_and_a_book_that_were_not_checked_stay_as_they_were() {
     ann.until(|p| p.own.size > 0 && p.own.at(36) == some("written_book", 1))
         .await;
     instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn an_item_that_was_not_checked_is_not_taken() {
+    let (instance, dir) = start(CHECKED, "creative", None).await;
+    let mut ann = Player::new(joined(&instance, "Ann").await);
+    answered(&mut ann).await;
+    // Far more traps than pause a plugin.
+    for _ in 0..5 {
+        put(&mut ann, HOTBAR, "stick", named("crash")).await;
+        unchecked(&mut ann).await;
+        ann.until(|p| p.own.size > 0).await;
+        assert_eq!(ann.own.at(36), None);
+    }
+    put(&mut ann, HOTBAR, "stick", named("fine")).await;
+    put(&mut ann, HOTBAR + 1, "stick", named("bad")).await;
+    ann.until(|p| p.own.size > 0).await;
+    assert_eq!(ann.own.at(36), some("stick", 1));
+    assert_eq!(ann.own.at(37), None);
+    assert!(instance.kernel_stats().pauses().is_empty());
+    instance.shutdown().await;
+    drop(dir);
 }
 
 #[tokio::test]

@@ -18,6 +18,8 @@ pub(super) fn vanilla(
 ) -> anyhow::Result<VanillaBlocks> {
     let dir = config.data_dir.join(crate::version::VERSION_NAME);
     let tables = crate::instance::prepared::block_tables(&config.data_dir)?;
+    // Held until the vanilla blocks hold them.
+    let _states = crate::instance::prepared::states(&config.data_dir)?;
     let vanilla = VanillaBlocks::from_tables(&dir, tags, tables)?.with_biomes(biomes);
     let parts = Parts::of(&config.plugins.toggles)?;
     let vanilla = vanilla.without(LeftOut {

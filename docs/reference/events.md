@@ -251,6 +251,14 @@ Raised with a world: yes.
 
 No field: handlers react to it.
 
+## `orewyn:player/creative-text`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | closed: counts as a Cancel |
+
 ## `orewyn:player/custom-click`
 
 Raised with a world: yes.

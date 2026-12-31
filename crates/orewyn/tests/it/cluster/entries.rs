@@ -16,8 +16,9 @@ use super::configs::proxy_config;
 use super::messages::{WAIT, linked_games, start_game, start_proxy};
 use super::switch::ask;
 use crate::common;
+use common::answers::until_client;
 use common::folders::pack_meta;
-use common::lists::{Lists, offline};
+use common::lists::{Lists, may, offline};
 use common::logs;
 
 /// The `name` of a game instance, and the lines of its world table: a saved world with a
@@ -78,10 +79,14 @@ fn has_only(seen: &Configured, name: &str) {
 /// Logs in and configures. A game instance that just started takes no identity for a few
 /// seconds, so the first tries may fail.
 async fn configured(proxy: &Proxy) -> (TestClient, Configured) {
+    configured_as(proxy, "Ann").await
+}
+
+async fn configured_as(proxy: &Proxy, name: &str) -> (TestClient, Configured) {
     let started = clock::now();
     loop {
         let mut client = TestClient::connect(proxy.local_addr()).await.unwrap();
-        if client.login("Ann", |_, _| {}).await.is_ok()
+        if client.login(name, |_, _| {}).await.is_ok()
             && let Ok(seen) = client.configure(None).await
         {
             return (client, seen);
@@ -143,6 +148,27 @@ async fn a_game_instance_with_added_entries_refuses_a_proxy_of_an_older_link() {
         clock::sleep(Duration::from_millis(30)).await;
     }
     assert!(proxy.linked().borrow().is_empty());
+    proxy.shutdown().await;
+    for game in games {
+        game.shutdown().await;
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_config_of_a_proxy_sets_the_level_of_instance() {
+    let dir = tempfile::tempdir().unwrap();
+    let ops = Lists::new("instance-level");
+    let folder = tempfile::tempdir().unwrap();
+    let worlds = [packed(folder.path(), "one")];
+    let (games, addresses) = games(dir.path(), &offline(&ops, ""), &worlds).await;
+    let level = "commands.permissions = { \"orewyn:command.instance\" = 0 }\n";
+    let config = format!("{}{level}", ops.toml());
+    let proxy = start_proxy(dir.path(), "proxy-1", &addresses, &config).await;
+    linked_games(&proxy, 1).await;
+    // Cat is no operator.
+    let (mut cat, _) = configured_as(&proxy, "Cat").await;
+    cat.join().await.unwrap();
+    until_client(&mut cat, |c| may(c, "instance")).await;
     proxy.shutdown().await;
     for game in games {
         game.shutdown().await;

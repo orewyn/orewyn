@@ -1112,8 +1112,25 @@ A decide handler tells the player nothing: keep what you saw in `self` and use i
 | `orewyn:player/take-lectern-book` | `PlayerTakeLecternBook` | `player`, `block`, `item` | `cancel` | The book stays on the lectern |
 | `orewyn:player/enchant-item` | `PlayerEnchantItem` | `player`, `block`, `item`, `button`, `level`, `cost` | `cancel`, `set_cost`, `modify_cost` | Nothing is enchanted or paid |
 | `orewyn:player/experience` | `PlayerExperience` | `player`, `amount`, `levels`, `cause` (`ExperienceCause`) | `cancel`, `set_amount`, `modify_amount` | The experience does not change |
+| `orewyn:player/creative-text` | `PlayerCreativeText` | `player`, `item`, `texts`, `dropped` | `cancel` | The slot keeps what it had, and nothing is dropped |
 
 `experience` is raised for orbs, advancements, `ctx.give_experience`, `ctx.add_experience` and the payments of an enchanting table and an anvil. A cancelled payment makes the work free. A death takes experience without the event ([`death`](#death-and-respawn) decides that), and so does a plugin that sets a level. Only players raise `step-on-block`. A plugin that claims a block hears of the players and mobs on it with the [`step-on` and `fall-on` hooks](blocks.md#steps-and-falls). Like the events below, these change nothing until the plugins have answered.
+
+A creative client makes items with any data, so it can write a text past the events for signs, books and anvils. `creative-text` is raised when such a client puts or drops a stack that carries text: a name, lore, book pages, title and author, sign lines, the name of a player head, and the same inside containers, bundles and the data of the entity or block. `texts` lists each string, also translation keys, their arguments and hover texts. A stack without text raises nothing, and neither does one with the texts of a stack that the server already gave this player.
+
+Its `cancel` fails closed: when your handler traps or misses its deadline, the stack is refused. A moderation plugin also sets `closed = true`, so that it is never paused: see [a check that must answer](#a-check-that-must-answer).
+
+```rust
+use orewyn::prelude::*;
+
+fn refuse_links(ev: &PlayerCreativeText) -> Decisions<PlayerCreativeText> {
+    match ev.texts.iter().any(|text| text.contains("http")) {
+        true => Decisions::new().cancel(),
+        false => Decisions::new(),
+    }
+}
+# let _ = refuse_links;
+```
 
 `rename-item` is for filters of what players type. The anvil makes nothing until the answer. A client sends the name again for each key: one question at a time is open, and the last name counts. A new name of a filter has at most 50 characters. A `cancel` that times out or traps counts as a cancel. That covers only a plugin that declares `cancel`, so a filter that only replaces names declares it too. A moderation plugin also sets [`closed = true`](#a-check-that-must-answer), so that the instance never pauses it:
 
@@ -1393,7 +1410,7 @@ The level is the lowest of what `source` says and what the line may have. That i
 "acme:warp" = 2            # the operator level it needs
 ```
 
-An admin changes it with `[commands.permissions]` in the config. For `level = 2` the permission is named after the command's words, such as `acme:command.warp.mode`, so the admin can change that too. `ctx.has_permission(player, "acme:warp")` (permission `host:clients/read`) checks one elsewhere. A [permission plugin](data.md#permissions-of-players) can allow or deny each to single players, and the command follows it. A permission or cluster service name is visible ASCII, with no space; a manifest with another does not load. One plugin declares a name: a start or a reload is refused when two plugins declare it, or when one declares the name that a command of the other generates.
+Every command has a permission. Without `permission = …` it is named after the command's words, such as `acme:command.warp.mode`, also for a command that everyone may run. An `alias` has the permission of its command. An admin changes the level of each with `[commands.permissions]` in the config. `ctx.has_permission(player, "acme:warp")` (permission `host:clients/read`) checks one elsewhere. A [permission plugin](data.md#permissions-of-players) can allow or deny each to single players, and the command follows it. A permission or cluster service name is visible ASCII, with no space; a manifest with another does not load. One plugin declares a name: a start or a reload is refused when two plugins declare it, or when one declares the name that a command of the other generates.
 
 **A click that runs a command** (a span of text, a dialog button, a written book) needs no permission: the command runs as the player who clicks. When the command needs an operator level, the client shows an operator the whole command and asks before it runs. A command that everyone may run is not asked about, so one that costs the player something, such as paying money, asks for itself. A name that runs alone only with a level, but has words everyone may use (`/arena` beside `/arena join`), asks an operator for those words too.
 
@@ -1529,6 +1546,10 @@ decide = { cancel = ["cancel"], lines = ["set"] }
 [plugin.events."orewyn:player/edit-book"]
 closed = true
 decide = { cancel = ["cancel"], pages = ["set"], title = ["set"] }
+
+[plugin.events."orewyn:player/creative-text"]
+closed = true
+sets = ["cancel"]
 
 [plugin.events."orewyn:player/rename-item"]
 closed = true

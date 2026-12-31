@@ -2,6 +2,7 @@
 //! sees when each is allowed and when it is stopped.
 
 mod checked;
+mod creative_text;
 mod interact;
 mod items;
 mod typed;
@@ -24,10 +25,11 @@ use common::worlds::{no_others_for, none_in, nothing_for, others_until, seen_unt
 const SEE: &str = "test:acts-see";
 const STOP: &str = "test:acts-stop";
 const CHANGE: &str = "test:acts-change";
+const FAIL: &str = "test:acts-fail";
 const CHECKED: &str = "test:acts-checked";
 
 /// Every plugin of the package of these tests.
-const ALL: [&str; 5] = [SEE, STOP, CHANGE, CHECKED, "test:interact"];
+const ALL: [&str; 6] = [SEE, STOP, CHANGE, FAIL, CHECKED, "test:interact"];
 
 /// The package with only `on` turned on.
 fn only(on: &str) -> plugins::Dir {

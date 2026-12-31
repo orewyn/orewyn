@@ -41,15 +41,25 @@ pub(super) struct Front {
     shared: Arc<Shared>,
 }
 
-/// Turns off the proxy's commands that the config names. It has `instance` alone, so
-/// another name is a mistake.
-fn turn_off(shared: &Shared, names: &[String]) {
-    shared.set_commands_off(names);
-    for name in names.iter().filter(|n| *n != "instance") {
+/// Turns off the proxy's commands that the config names, and takes the level that it gives
+/// them. The proxy has `instance` alone, so another name is a mistake.
+fn set_commands(shared: &Shared, disabled: &[String], levels: &BTreeMap<String, u8>) {
+    shared.set_commands_off(disabled);
+    for name in disabled.iter().filter(|n| *n != "instance") {
         tracing::warn!(
             minecraft.command.name = name.as_str(),
             "commands.disabled names no command"
         );
+    }
+    for (name, level) in levels {
+        if name == "orewyn:command.instance" {
+            shared.set_instance_level(*level);
+        } else {
+            tracing::warn!(
+                minecraft.command.permission = name.as_str(),
+                "commands.permissions names no permission"
+            );
+        }
     }
 }
 
@@ -64,7 +74,8 @@ impl Front {
         let registries = crate::instance::vanilla::load(data, &report)?;
         let (blocks, _) = crate::instance::vanilla::registries(data, &report, &registries)?;
         let shared = Arc::new(Shared::new(config.max_logins_per_address_per_minute));
-        turn_off(&shared, &config.commands.disabled);
+        let commands = &config.commands;
+        set_commands(&shared, &commands.disabled, &commands.permissions);
         Ok(Self {
             config: config.clone(),
             java: Java::prepare(config, metrics, clock)?,

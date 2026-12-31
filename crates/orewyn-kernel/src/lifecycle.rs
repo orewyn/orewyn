@@ -99,6 +99,7 @@ impl State {
         self.forget_spread(entity);
         self.rules.forget_player(entity);
         self.entities.drops.forget(entity);
+        self.acts.forget(entity);
         if let Some(world) = self.members.remove(&entity) {
             let player = self.handles.ensure(entity);
             self.raise(LEFT, player, &world, "");

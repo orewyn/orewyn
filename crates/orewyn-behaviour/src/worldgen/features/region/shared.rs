@@ -14,6 +14,19 @@ use crate::vanilla::worldgen::data::DataError;
 static REGISTRIES: crate::vanilla::worldgen::shared::Shared<PathBuf, StateRegistry> =
     crate::vanilla::worldgen::shared::Shared::new();
 
+/// The block states of `vanilla_dir` that somebody holds, or else those that `make` gives. An
+/// instance takes them from the prepared data file this way, and every library shares them
+/// for as long as it holds the value.
+///
+/// # Errors
+/// What `make` returns.
+pub fn shared_registry<E>(
+    vanilla_dir: &Path,
+    make: impl FnOnce() -> Result<StateRegistry, E>,
+) -> Result<Arc<StateRegistry>, E> {
+    REGISTRIES.get(&vanilla_dir.to_path_buf(), make)
+}
+
 /// What the region shares between chunks.
 pub struct Shared {
     /// The block states, which block behaviour holds too.
@@ -33,7 +46,7 @@ impl Shared {
     /// When a report is missing or malformed.
     pub fn load(vanilla_dir: &Path, tags: &orewyn_datapack::Tags) -> Result<Self, DataError> {
         let load = || StateRegistry::load(vanilla_dir);
-        let registry = REGISTRIES.get(&vanilla_dir.to_path_buf(), load)?;
+        let registry = shared_registry(vanilla_dir, load)?;
         let blocks = Tags::of(tags, "block");
         let fluids = Tags::of(tags, "fluid");
         let heights = HeightPredicates::new(&registry, &blocks);

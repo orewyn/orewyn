@@ -30,6 +30,9 @@ react = true
 [plugin.events."orewyn:player/experience"]
 react = true
 
+[plugin.events."orewyn:player/creative-text"]
+react = true
+
 [plugin.events."orewyn:player/held-slot"]
 react = true
 
@@ -63,6 +66,9 @@ sets = ["cancel"]
 sets = ["cancel"]
 
 [plugin.events."orewyn:player/experience"]
+sets = ["cancel"]
+
+[plugin.events."orewyn:player/creative-text"]
 sets = ["cancel"]
 
 [plugin.events."orewyn:player/held-slot"]
@@ -133,6 +139,10 @@ sets = ["cancel"]
 closed = true
 sets = ["cancel"]
 
+[plugin.events."orewyn:player/creative-text"]
+closed = true
+sets = ["cancel"]
+
 [[plugin]]
 id = "test:interact"
 version = "1.0.0"
@@ -158,4 +168,15 @@ sets = ["cancel"]
 sets = ["cancel"]
 
 [plugin.events."orewyn:player/step-on-block"]
+sets = ["cancel"]
+
+[[plugin]]
+id = "test:acts-fail"
+version = "1.0.0"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:display/write", "host:players/change"]
+
+[plugin.events."orewyn:player/creative-text"]
 sets = ["cancel"]

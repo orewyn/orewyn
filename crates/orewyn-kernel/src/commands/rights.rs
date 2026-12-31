@@ -13,7 +13,7 @@ use crate::model::command::CommandSpec;
 /// A command of a plugin and the named permission that it needs.
 #[derive(Debug, Clone)]
 pub(crate) struct PluginCommand {
-    pub(super) permission: Option<String>,
+    pub(super) permission: String,
     pub(super) spec: CommandSpec,
 }
 
