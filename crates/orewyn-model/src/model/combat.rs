@@ -40,7 +40,7 @@ pub enum CombatCommand {
     },
     /// Its food or drink is used up: the client ends the use.
     Consumed,
-    /// This entity event of the player itself, such as the one of a totem that saved it.
+    /// This entity event of the player itself, such as the one of a charge that hit.
     Status(i8),
     /// Before the totem animation that a plugin shows: the client takes the item of the
     /// animation from its main hand, which shows it until the animation is told.

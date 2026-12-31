@@ -29,7 +29,6 @@ mod respawn;
 mod saved;
 mod slayer;
 mod split;
-mod totem;
 
 pub(crate) use ask::DEATH;
 pub(crate) use saved::Saving;

@@ -46,8 +46,6 @@ pub enum Part {
     Trading,
     /// The monster spawners, which `vanilla:mobs` turns off too.
     Spawners,
-    /// The totem of undying of players.
-    Totem,
 }
 
 impl Part {
@@ -73,7 +71,6 @@ impl Part {
             Self::Commands => "vanilla:commands",
             Self::Trading => "vanilla:trading",
             Self::Spawners => "vanilla:spawners",
-            Self::Totem => "vanilla:totem",
         }
     }
 
@@ -81,7 +78,7 @@ impl Part {
         1 << (self as u32)
     }
 
-    const ALL: [Self; 19] = [
+    const ALL: [Self; 18] = [
         Self::Mobs,
         Self::Redstone,
         Self::Growth,
@@ -100,7 +97,6 @@ impl Part {
         Self::Commands,
         Self::Trading,
         Self::Spawners,
-        Self::Totem,
     ];
 }
 
