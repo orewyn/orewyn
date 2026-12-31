@@ -994,7 +994,7 @@ fn save(ev: &PlayerDeath) -> Decisions<PlayerDeath> {
 
 A decide handler changes nothing, and a cancelled event reaches no `react` handler. To take the item or to give effects, keep the player or mob in `self` and do it in a `#[orewyn::tick]` system.
 
-The core has its own totem for players, which answers before `orewyn:player/death`. A plugin that has its own turns it off with `replaces = ["vanilla:totem"]` in its manifest, with the permission `host:players/change`.
+Orewyn has no totem of its own. A player that is saved with `set_totem("minecraft:totem_of_undying")` earns the advancement of vanilla for it. Count the statistic in the plugin.
 
 ### Status effects
 

@@ -1,4 +1,4 @@
-//! Shelves, chiseled bookshelves, decorated pots and flower pots: what goes in by hand comes
+//! Shelves, chiseled bookshelves, decorated pots: what goes in by hand comes
 //! out again, stays over a restart, moves through hoppers and drops with the block.
 
 use orewyn::instance::Instance;
@@ -100,21 +100,6 @@ async fn what_shelves_bookshelves_and_pots_hold_stays_over_a_restart_and_comes_o
         .await;
     assert_eq!(carries(&ann, "diamond"), 2, "{:?}", ann.own);
     assert_eq!(carries(&ann, "decorated_pot"), 1, "{:?}", ann.own);
-    instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn a_click_takes_the_plant_out_of_a_flower_pot() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
-    let mut ann = ann(&instance).await;
-    instance.command("setblock 1 63 1 potted_poppy");
-    ann.until(|a| block(a, SHELF) == state_of("potted_poppy"))
-        .await;
-    ann.use_on(SHELF).await;
-    ann.until(|a| block(a, SHELF) == state_of("flower_pot") && carries(a, "poppy") == 1)
-        .await;
-    assert_eq!(block(&ann, SHELF), state_of("flower_pot"));
-    assert_eq!(carries(&ann, "poppy"), 1, "{:?}", ann.own);
     instance.shutdown().await;
 }
 

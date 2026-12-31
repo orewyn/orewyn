@@ -57,7 +57,7 @@ RailBlock PoweredRailBlock DetectorRailBlock | Fallow | done | `crates/orewyn/te
 DispenserBlock DropperBlock | Fallow | done | `crates/orewyn/tests/it/dispensers.rs` and `crates/orewyn/tests/vanilla/transfer/cases/droppers_and_dispensers.json`
 DoorBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/doors.json` and `crates/orewyn/tests/vanilla/redstone/cases/doors_read_both_halves.json`; by hand and by signal
 TallGrassBlock FlowerBlock DoublePlantBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/double_plants.json` and `crates/orewyn/tests/vanilla/blocks/cases/plants.json`; bone meal: Fallow `plugins/fallow-growth`
-DragonEggBlock | Fallow | fallow#624 | Orewyn still moves it at a click. `crates/orewyn/tests/it/block_hands.rs` and `crates/orewyn/tests/vanilla/blocks/cases/falling.json`
+DragonEggBlock | Fallow | done | Fallow `plugins/fallow-block-uses`; it falls in the core: `crates/orewyn/tests/vanilla/blocks/cases/falling.json`
 DriedGhastBlock | Fallow | done | `crates/orewyn/tests/vanilla/blocks/cases/hives_statues_ghasts.json`; the core runs it
 EnchantingTableBlock | Fallow | done | Fallow `plugins/fallow-crafting/tests/it/enchanting.rs`
 EndPortalBlock EndGatewayBlock | Orewyn | done | `crates/orewyn/tests/it/portals.rs` and `crates/orewyn/tests/it/end_world/gateways.rs`; the exit of a new gateway: Fallow `plugins/fallow-portals`
@@ -67,7 +67,7 @@ FarmlandBlock | Fallow | fallow#548 | Grows moist and is trampled by players, no
 FenceBlock IronBarsBlock StainedGlassPaneBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/fences_and_panes.json`
 FenceGateBlock TrapDoorBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/gates_and_trapdoors.json` and `crates/orewyn/tests/vanilla/blocks/cases/openings.json`; by hand. Signals are in the circuit cases
 FireBlock | Fallow | done | Fallow `plugins/fallow-fire`
-FlowerPotBlock | Fallow | fallow#624 | Orewyn still runs it. `crates/orewyn/tests/vanilla/blocks/cases/pots.json` and `crates/orewyn/tests/vanilla/blocks/cases/eyeblossoms.json`
+FlowerPotBlock | Fallow | done | Fallow `plugins/fallow-block-uses`; a potted eyeblossom turns in the core: `crates/orewyn/tests/vanilla/blocks/cases/eyeblossoms.json`
 SnifferEggBlock FrogspawnBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/eggs.rs` and Fallow `plugins/fallow-growth/tests/it/eggs.rs`
 GrassBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/bonemeal`
 GrindstoneBlock | Fallow | done | Fallow `plugins/fallow-crafting/tests/it/grind.rs`

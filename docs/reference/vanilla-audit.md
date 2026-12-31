@@ -275,7 +275,7 @@ The living entities of `reports/spawn.json` that have a mind. Rows: 4 done in Fa
 
 ## Blocks
 
-The block classes of `reports/block_classes.json`. Rows: 52 done in Fallow, 33 open in Fallow, 49 done in Orewyn.
+The block classes of `reports/block_classes.json`. Rows: 54 done in Fallow, 31 open in Fallow, 49 done in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -335,7 +335,7 @@ The block classes of `reports/block_classes.json`. Rows: 52 done in Fallow, 33 o
 | `DispenserBlock`, `DropperBlock` | Fallow | done | `crates/orewyn/tests/it/dispensers.rs` and `crates/orewyn/tests/vanilla/transfer/cases/droppers_and_dispensers.json` |
 | `DoorBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/doors.json` and `crates/orewyn/tests/vanilla/redstone/cases/doors_read_both_halves.json`; by hand and by signal |
 | `TallGrassBlock`, `FlowerBlock`, `DoublePlantBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/double_plants.json` and `crates/orewyn/tests/vanilla/blocks/cases/plants.json`; bone meal: Fallow `plugins/fallow-growth` |
-| `DragonEggBlock` | Fallow | open: [fallow#624](https://github.com/orewyn/fallow/issues/624) | Orewyn still moves it at a click. `crates/orewyn/tests/it/block_hands.rs` and `crates/orewyn/tests/vanilla/blocks/cases/falling.json` |
+| `DragonEggBlock` | Fallow | done | Fallow `plugins/fallow-block-uses`; it falls in the core: `crates/orewyn/tests/vanilla/blocks/cases/falling.json` |
 | `DriedGhastBlock` | Fallow | done | `crates/orewyn/tests/vanilla/blocks/cases/hives_statues_ghasts.json`; the core runs it |
 | `EnchantingTableBlock` | Fallow | done | Fallow `plugins/fallow-crafting/tests/it/enchanting.rs` |
 | `EndPortalBlock`, `EndGatewayBlock` | Orewyn | done | `crates/orewyn/tests/it/portals.rs` and `crates/orewyn/tests/it/end_world/gateways.rs`; the exit of a new gateway: Fallow `plugins/fallow-portals` |
@@ -345,7 +345,7 @@ The block classes of `reports/block_classes.json`. Rows: 52 done in Fallow, 33 o
 | `FenceBlock`, `IronBarsBlock`, `StainedGlassPaneBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/fences_and_panes.json` |
 | `FenceGateBlock`, `TrapDoorBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/gates_and_trapdoors.json` and `crates/orewyn/tests/vanilla/blocks/cases/openings.json`; by hand. Signals are in the circuit cases |
 | `FireBlock` | Fallow | done | Fallow `plugins/fallow-fire` |
-| `FlowerPotBlock` | Fallow | open: [fallow#624](https://github.com/orewyn/fallow/issues/624) | Orewyn still runs it. `crates/orewyn/tests/vanilla/blocks/cases/pots.json` and `crates/orewyn/tests/vanilla/blocks/cases/eyeblossoms.json` |
+| `FlowerPotBlock` | Fallow | done | Fallow `plugins/fallow-block-uses`; a potted eyeblossom turns in the core: `crates/orewyn/tests/vanilla/blocks/cases/eyeblossoms.json` |
 | `SnifferEggBlock`, `FrogspawnBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/eggs.rs` and Fallow `plugins/fallow-growth/tests/it/eggs.rs` |
 | `GrassBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/bonemeal` |
 | `GrindstoneBlock` | Fallow | done | Fallow `plugins/fallow-crafting/tests/it/grind.rs` |
@@ -416,7 +416,7 @@ The block classes of `reports/block_classes.json`. Rows: 52 done in Fallow, 33 o
 
 ## Items
 
-The registry `minecraft:item`. Rows: 108 done in Fallow, 102 open in Fallow, 136 done in Orewyn, 4 open in Orewyn.
+The registry `minecraft:item`. Rows: 110 done in Fallow, 100 open in Fallow, 136 done in Orewyn, 4 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -456,7 +456,7 @@ The registry `minecraft:item`. Rows: 108 done in Fallow, 102 open in Fallow, 136
 | `experience_bottle` | Orewyn | done | Thrown or dispensed, gives experience: `crates/orewyn/tests/it/experience_bottles.rs` and `crates/orewyn-kernel/src/projectiles/dispensed.rs` |
 | `splash_potion`, `lingering_potion` | Orewyn | done | Thrown or dispensed, gives effects, leaves a cloud, water puts out fire: `crates/orewyn/tests/it/potions.rs` and `crates/orewyn/tests/it/dispensers.rs` and `crates/orewyn-kernel/src/projectiles/potion.rs` |
 | `wind_charge` | Orewyn | open: [orewyn#3107](https://github.com/orewyn/orewyn/issues/3107) | Thrown and dispensed, bursts and opens doors: `crates/orewyn/tests/it/wind_and_fireworks.rs`. A player's hit does not turn the charge in flight |
-| `fire_charge`, `flint_and_steel` | Orewyn | done | Lights fire, campfires, candles, TNT and creepers; from a dispenser too: `crates/orewyn/tests/it/fire.rs` and `crates/orewyn/tests/it/explosions.rs` and `crates/orewyn/tests/it/mobs/creepers.rs` and `crates/orewyn/tests/it/dispensers/fireballs.rs` and `crates/orewyn/src/vanilla/blocks/families/fire/ignite.rs` |
+| `fire_charge`, `flint_and_steel` | Orewyn | done | Lights fire, campfires, candles, TNT and creepers; from a dispenser too: `crates/orewyn/tests/it/explosions.rs` and `crates/orewyn/tests/it/mobs/creepers.rs` and `crates/orewyn/tests/it/dispensers/fireballs.rs` and `crates/orewyn/src/vanilla/blocks/families/fire/ignite.rs` |
 | `ender_eye` | Fallow | done | Fills end portal frames and flies to a stronghold: Fallow `plugins/fallow-portals/tests/it/throw.rs` and `crates/orewyn/tests/it/portals.rs` |
 | `bone_meal` | Fallow | done | Grows plants by hand and dispenser: Fallow `plugins/fallow-growth/src/rules/bonemeal` |
 | `fishing_rod` | Orewyn | done | Casts, hooks entities and flying projectiles, catches by Fallow `plugins/fallow-fishing`, burns as fuel: `crates/orewyn/tests/it/fishing.rs` and `crates/orewyn/tests/it/fishing/edges.rs` and `crates/orewyn/tests/it/fishing/scenery.rs` |
@@ -464,7 +464,7 @@ The registry `minecraft:item`. Rows: 108 done in Fallow, 102 open in Fallow, 136
 | `shears` | Fallow | open: [fallow#622](https://github.com/orewyn/fallow/issues/622) | Orewyn still runs what works. Shears sheep, snow golems, mooshrooms, bogged, hives and leashes: `crates/orewyn/tests/it/dispensers/shears.rs`. Carving pumpkins is Fallow `plugins/fallow-block-uses/src/pumpkin.rs`. Takes the block of a sulfur cube and the poppy of a copper golem, which move with fallow#627. Missing: taking saddles, harnesses and armour off a mob; vine tips are fallow#546 |
 | `carrot_on_a_stick`, `warped_fungus_on_a_stick` | Fallow | open: [fallow#272](https://github.com/orewyn/fallow/issues/272) | Steers a saddled pig or strider (`crates/orewyn-kernel/src/riding/mounts.rs`). Using it gives no boost and wears nothing, and no vanilla mob is steered |
 | `shield` | Orewyn | done | Blocks, wears, is disabled by axes, takes banner patterns in crafting, dispensed onto wearers: `crates/orewyn/tests/it/melee/gear.rs` and `crates/orewyn-kernel/src/combat/shield.rs` and `crates/orewyn/src/instance/item_data/special.rs` |
-| `totem_of_undying` | Fallow | open: [fallow#621](https://github.com/orewyn/fallow/issues/621) | Orewyn still saves a player from death: `crates/orewyn/tests/it/totem.rs`. A mob that holds one dies |
+| `totem_of_undying` | Fallow | open: [fallow#621](https://github.com/orewyn/fallow/issues/621) | `fallow:totem` runs it; Orewyn gives the death events and the animation: `crates/orewyn/tests/it/plugins/saves.rs` |
 | `goat_horn`, `spyglass` | Orewyn | done | Held in use, heard or seen by others, cooldown and advancement: `crates/orewyn/tests/it/bows/held_uses.rs` and `crates/orewyn/tests/it/advancements/spyglass.rs` |
 | `compass`, `recovery_compass` | Orewyn | done | Binds to a lodestone; points to where the player died: `crates/orewyn/tests/it/compasses.rs` |
 | `clock` | Orewyn | done | The client draws it from the time that the instance sends: `crates/orewyn/tests/it/day_cycle.rs` |
@@ -613,7 +613,7 @@ The registry `minecraft:item`. Rows: 108 done in Fallow, 102 open in Fallow, 136
 | `dispenser` | Fallow | done | Places its block: see the row of `DispenserBlock` |
 | `acacia_door`, `bamboo_door`, `birch_door`, `cherry_door`, `crimson_door`, `dark_oak_door`, `iron_door`, `jungle_door`, `mangrove_door`, `oak_door`, `pale_oak_door`, `poplar_door`, `spruce_door`, `warped_door`, `waxed_copper_door`, `waxed_exposed_copper_door`, `waxed_oxidized_copper_door`, `waxed_weathered_copper_door` | Orewyn | done | Places its block: see the row of `DoorBlock` |
 | `large_fern`, `pitcher_plant`, `tall_grass` | Orewyn | done | Places its block: see the row of `DoublePlantBlock` |
-| `dragon_egg` | Fallow | open: [fallow#624](https://github.com/orewyn/fallow/issues/624) | Places its block: see the row of `DragonEggBlock` |
+| `dragon_egg` | Fallow | done | Places its block: see the row of `DragonEggBlock` |
 | `dried_ghast` | Fallow | done | Places its block: see the row of `DriedGhastBlock` |
 | `coal_ore`, `copper_ore`, `deepslate_coal_ore`, `deepslate_copper_ore`, `deepslate_diamond_ore`, `deepslate_emerald_ore`, `deepslate_gold_ore`, `deepslate_iron_ore`, `deepslate_lapis_ore`, `diamond_ore`, `emerald_ore`, `gold_ore`, `iron_ore`, `lapis_ore`, `nether_gold_ore`, `nether_quartz_ore` | Orewyn | done | Places its block: see the row of `DropExperienceBlock` |
 | `dropper` | Fallow | done | Places its block: see the row of `DropperBlock` |
@@ -629,7 +629,7 @@ The registry `minecraft:item`. Rows: 108 done in Fallow, 102 open in Fallow, 136
 | `firefly_bush` | Orewyn | done | Places its block: see the row of `FireflyBushBlock` |
 | `pink_petals`, `wildflowers` | Orewyn | done | Places its block: see the row of `FlowerBedBlock` |
 | `allium`, `azure_bluet`, `blue_orchid`, `cornflower`, `dandelion`, `golden_dandelion`, `lily_of_the_valley`, `orange_tulip`, `oxeye_daisy`, `pink_tulip`, `poppy`, `red_tulip`, `torchflower`, `white_tulip` | Orewyn | done | Places its block: see the row of `FlowerBlock` |
-| `flower_pot` | Fallow | open: [fallow#624](https://github.com/orewyn/fallow/issues/624) | Places its block: see the row of `FlowerPotBlock` |
+| `flower_pot` | Fallow | done | Places its block: see the row of `FlowerPotBlock` |
 | `frogspawn` | Fallow | done | Places its block: see the row of `FrogspawnBlock` |
 | `furnace` | Fallow | done | Places its block: see the row of `FurnaceBlock` |
 | `black_glazed_terracotta`, `blue_glazed_terracotta`, `brown_glazed_terracotta`, `cyan_glazed_terracotta`, `gray_glazed_terracotta`, `green_glazed_terracotta`, `light_blue_glazed_terracotta`, `light_gray_glazed_terracotta`, `lime_glazed_terracotta`, `magenta_glazed_terracotta`, `orange_glazed_terracotta`, `pink_glazed_terracotta`, `purple_glazed_terracotta`, `red_glazed_terracotta`, `white_glazed_terracotta`, `yellow_glazed_terracotta` | Orewyn | done | Places its block: see the row of `GlazedTerracottaBlock` |

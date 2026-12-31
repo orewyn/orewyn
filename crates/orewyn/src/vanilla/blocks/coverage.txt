@@ -101,7 +101,7 @@ FireBlock FireBlock
 FireflyBushBlock plain
 FlowerBedBlock FlowerBedBlock
 FlowerBlock plain
-FlowerPotBlock FlowerPotBlock
+FlowerPotBlock plain
 FrogspawnBlock plain
 FrostedIceBlock plain
 FurnaceBlock AbstractFurnaceBlock

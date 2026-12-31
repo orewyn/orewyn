@@ -82,7 +82,7 @@ Another part is not checked: the catalogue lists it, and a pack or plugin advanc
 | `entity_killed_player` | A player killed by another player, with the killing blow |
 | `used_ender_eye` | A plugin that throws an eye of ender and tells of it |
 | `villager_trade` | A trade on a villager's screen, and a trade that a plugin runs and tells of. A condition on more than the type of the villager and the ID and count of the item is undecided |
-| `used_totem` | A [totem of undying](../adr/ADR-0488-the-totem-of-undying.md) saving a player |
+| `used_totem` | A plugin [saving a player](../adr/ADR-3484-plugins-alone-run-the-totem-of-undying.md) with a totem of undying |
 | `killed_by_arrow` | An arrow of a player's bow or crossbow killing. One that pierces tells all that it has killed |
 | `levitation` | Each tick of a player with levitation, with the way and the time since it started |
 | `kill_mob_near_sculk_catalyst`, `spear_mobs` | Telling advancements of mobs |

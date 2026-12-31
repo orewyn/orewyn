@@ -21,7 +21,6 @@ pub(super) fn vanilla(
     let parts = Parts::of(&config.plugins.toggles)?;
     let vanilla = vanilla.without(LeftOut {
         growth: !parts.on(Part::Growth),
-        fire: !parts.on(Part::Fire),
         copper: !parts.on(Part::Copper),
         portals: !parts.on(Part::Portals),
         hives: !parts.on(Part::Hives),

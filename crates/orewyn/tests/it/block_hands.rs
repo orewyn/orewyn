@@ -1,19 +1,17 @@
-//! What a hand gets from the dragon egg and a beehive: what a client sees.
+//! What a hand gets from a beehive: what a client sees.
 
 use crate::common;
 
 use common::building::{
-    HOTBAR, assert_blocks, dig, inventory, item, joined, passes, start, state_of, world,
+    HOTBAR, assert_blocks, inventory, item, joined, passes, start, state_of, world,
 };
 use common::worlds::{entity_kind, seen_until, watch};
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
+use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 /// The block beside the player, on the floor.
 const AT: [i32; 3] = [2, 63, 0];
-/// The level event of the dragon egg's trail.
-const TRAIL: i32 = 2015;
 
 async fn with_block(mode: &str, block: &str) -> (Instance, TestClient) {
     let instance = start(&world(mode, 0.5, None), "stone").await;
@@ -45,25 +43,6 @@ async fn use_on_block(
             _ => None,
         })
         .collect()
-}
-
-#[tokio::test]
-async fn a_punched_dragon_egg_jumps_away() {
-    let (instance, mut ann) = with_block("survival", "dragon_egg").await;
-    assert_blocks(&ann, &[(AT, state_of("dragon_egg"))]);
-    // An egg that jumps straight up falls back to where it was.
-    instance.command("setblock 2 64 0 stone");
-    passes(&mut ann, [2, 64, 0], "stone").await;
-    dig(&mut ann, PlayerActionKind::StartDestroyBlock, AT, 1).await;
-    let trail = |s: &Seen| matches!(s, Seen::LevelEvent(TRAIL, (2, 63, 0), ..));
-    let air = state_of("air");
-    let got = seen_until(&mut ann, |c, got| {
-        got.iter().any(trail) && c.block_at(AT[0], AT[1], AT[2]) == air
-    })
-    .await;
-    assert!(got.iter().any(trail), "{got:?}");
-    assert_blocks(&ann, &[(AT, state_of("air"))]);
-    instance.shutdown().await;
 }
 
 #[tokio::test]

@@ -16,8 +16,6 @@ pub enum Part {
     Redstone,
     /// Plants, leaves, grass, ice and snow, dripstone and bone meal.
     Growth,
-    /// Fire that burns out and spreads, and lava that sets things alight.
-    Fire,
     /// Copper that ages.
     Copper,
     /// Exhaustion, starving, healing by food and eating's food.
@@ -44,8 +42,6 @@ pub enum Part {
     Commands,
     /// The trade of villagers.
     Trading,
-    /// The totem of undying of players.
-    Totem,
 }
 
 impl Part {
@@ -56,7 +52,6 @@ impl Part {
             Self::Mobs => "vanilla:mobs",
             Self::Redstone => "vanilla:redstone",
             Self::Growth => "vanilla:growth",
-            Self::Fire => "vanilla:fire",
             Self::Copper => "vanilla:copper",
             Self::Hunger => "vanilla:hunger",
             Self::Daylight => "vanilla:daylight",
@@ -70,7 +65,6 @@ impl Part {
             Self::Hives => "vanilla:hives",
             Self::Commands => "vanilla:commands",
             Self::Trading => "vanilla:trading",
-            Self::Totem => "vanilla:totem",
         }
     }
 
@@ -78,11 +72,10 @@ impl Part {
         1 << (self as u32)
     }
 
-    const ALL: [Self; 18] = [
+    const ALL: [Self; 17] = [
         Self::Mobs,
         Self::Redstone,
         Self::Growth,
-        Self::Fire,
         Self::Copper,
         Self::Hunger,
         Self::Daylight,
@@ -96,7 +89,6 @@ impl Part {
         Self::Hives,
         Self::Commands,
         Self::Trading,
-        Self::Totem,
     ];
 }
 
