@@ -1,7 +1,6 @@
 use orewyn_shared::world::BlockRegistry;
 use orewyn_shared::world::behaviour::{
-    BlockBehaviour, BlockView, Builds, Grows, Placed, Placement, Pos, Side, Stamps, TakesHits,
-    Traits,
+    BlockBehaviour, BlockView, Builds, Placed, Placement, Pos, Side, Stamps, TakesHits, Traits,
 };
 
 use super::{Arc, Providers, WorldChunks, settings, world};
@@ -21,7 +20,6 @@ const REPORT: &str = r#"{
 struct Hard(f32);
 
 impl Builds for Hard {}
-impl Grows for Hard {}
 impl Stamps for Hard {}
 impl TakesHits for Hard {}
 

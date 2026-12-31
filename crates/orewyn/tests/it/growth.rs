@@ -1,4 +1,4 @@
-//! Growth in a running world: wheat matures and a sapling becomes a tree in front of a client,
+//! Growth in a running world: wheat matures and a sapling, which no plugin claims, stays,
 //! and bone meal of a client leaves a crop that no plugin claims (milestone 0.2.3).
 
 use crate::common;
@@ -6,7 +6,7 @@ use crate::common::clock::count_ticks;
 
 use std::sync::Arc;
 
-use common::building::{joined, place, plain, seen_until_ack, state, state_of, world};
+use common::building::{joined, place, plain, seen_until_ack, state_of, world};
 use common::flat::{Flat, registry};
 use common::worlds::{seen, stays};
 use orewyn::instance::{Instance, WorldProviders};
@@ -104,11 +104,13 @@ async fn sees(client: &mut TestClient, at: [i32; 3], want: &[Option<u32>]) {
 }
 
 #[tokio::test]
-async fn wheat_matures_and_a_sapling_grows_a_tree() {
+async fn wheat_matures_and_a_sapling_stays_a_sapling() {
     let instance = start(4096).await;
     let mut ann = joined(&instance, "Ann").await;
     sees(&mut ann, WHEAT, &[state_of("wheat[age=7]")]).await;
-    sees(&mut ann, SAPLING, &[state("oak_log")]).await;
+    let [x, y, z] = SAPLING;
+    let sapling = move |c: &TestClient| c.block_at(x, y, z) == state_of("oak_sapling");
+    stays(&mut ann, 1_000, sapling).await;
     instance.shutdown().await;
 }
 

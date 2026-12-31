@@ -26,13 +26,11 @@ mod minerals;
 mod plants;
 mod spread;
 mod stem;
-mod tree;
 mod vine;
 
 pub(crate) use cx::{Cx, Dice};
 pub(crate) use decay::leaf_distance;
 pub(crate) use plants::PLANTS;
-pub(crate) use tree::tree_now;
 
 /// The rules of one kind of growing block.
 pub(crate) trait Growth: Sync {
@@ -75,8 +73,6 @@ const TABLE: &[(&str, &dyn Growth)] = &[
     ("BambooStalkBlock", &bamboo::Stalk),
     ("GrowingPlantHeadBlock", &plants::Head),
     ("GrowingPlantBodyBlock", &plants::Body),
-    ("MangrovePropaguleBlock", &tree::Propagule),
-    ("SaplingBlock", &tree::Sapling),
     ("VineBlock", &vine::Vine),
     ("SpreadingSnowyBlock", &spread::Grass),
     ("NyliumBlock", &spread::Nylium),
