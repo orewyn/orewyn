@@ -17,7 +17,7 @@ use crate::plugin::host::convert::client::footstep::{WitHeld, WitStep};
 use crate::plugin::host::copy::Copy;
 use crate::plugin::host::deadline::arm;
 use crate::plugin::host::host_level::WitWorld;
-use crate::plugin::host::item_cost::WitCost;
+use crate::plugin::host::item_cost::{WitCost, WitDispense};
 
 /// The interface that a plugin with claims exports.
 pub(crate) const BEHAVIOUR: &str = "orewyn:block/behaviour";
@@ -50,6 +50,7 @@ type Use<'a> = (
 type Taken = (Result<bool, String>,);
 type Dispense<'a> = (WitWorld, u64, u64, u8, &'a str);
 type Cost = (Result<Option<WitCost>, String>,);
+type Answer = (Result<Option<WitDispense>, String>,);
 type Holds<'a> = (WitWorld, u64, &'a [WitHeld]);
 type HeldTicks = (Result<u32, String>,);
 type Wear = (Result<Vec<u32>, String>,);

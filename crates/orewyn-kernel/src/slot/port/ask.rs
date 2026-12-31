@@ -5,7 +5,7 @@ use crate::kernel::claims::{
 };
 use orewyn_contracts::BlockHook;
 use orewyn_contracts::contracts::Handle;
-use orewyn_shared::world::behaviour::Held;
+use orewyn_shared::world::behaviour::{DispenseAnswer, Held};
 
 /// What a claimed block asks of its plugin.
 pub enum Ask {
@@ -94,7 +94,7 @@ pub enum Done {
     /// What the click costs, if the plugin took it.
     Used(Option<Held>),
     /// What the dispenser pays, if the plugin used the item.
-    Dispense(Option<Held>),
+    Dispense(Option<DispenseAnswer>),
     /// What the core does for a block that a projectile hit.
     Strike(StrikeOutcome),
     /// The answer of the station.

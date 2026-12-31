@@ -3,10 +3,11 @@
 
 use std::sync::Arc;
 
-use orewyn_shared::world::behaviour::{Dispensed, Effect, Flags, Held, Pos, Side};
+use orewyn_shared::world::behaviour::{DispenseAnswer, Dispensed, Effect, Flags, Held, Pos, Side};
 use orewyn_shared::world::ticks::Reaction;
 
-use super::{Area, Store, ask, dispense, jukebox};
+use super::ask::ask;
+use super::{Area, Store, dispense, jukebox};
 use crate::kernel::blocks::effects::Cue;
 use crate::kernel::blocks::react::Reactor;
 use crate::kernel::blocks::write::Editor;
@@ -57,7 +58,7 @@ impl Store for Running<'_> {
         self.state.claimed_station(self.world, pos)
     }
 
-    fn claimed_dispense(&mut self, front: Pos, facing: Side, item: &str) -> Option<Held> {
+    fn claimed_dispense(&mut self, front: Pos, facing: Side, item: &str) -> Option<DispenseAnswer> {
         let facing = facing as u8;
         self.state.dispense_claimed(self.world, front, facing, item)
     }
