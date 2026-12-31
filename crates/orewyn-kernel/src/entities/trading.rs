@@ -116,7 +116,7 @@ impl State {
         let Some(mob) = self.type_beside(player, mob) else {
             return;
         };
-        self.deed(player, || Deed::ShearedEquipment { mob, item });
+        self.deed(player, || Deed::ShearedEquipment(mob, item));
     }
 
     /// The type, with its namespace, of the entity `uuid` in the player's world.

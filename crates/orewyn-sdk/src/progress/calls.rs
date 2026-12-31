@@ -124,9 +124,9 @@ impl Ctx {
         Ok(write::used_ender_eye(player.to_wit(), target.x, target.z)?)
     }
 
-    /// Raises the `minecraft:player_sheared_equipment` trigger for a player whose shears
-    /// your plugin used to take `item` off `mob`, the UUID of a mob in the player's world,
-    /// whose type a criterion sees. Nothing happens when there is no such mob.
+    /// Raises the `minecraft:player_sheared_equipment` trigger. Call it when your plugin
+    /// sheared `item` off a mob for a player. `mob` is the UUID of the mob in the player's
+    /// world, and a criterion sees its type. Nothing happens when there is no such mob.
     ///
     /// # Errors
     ///
