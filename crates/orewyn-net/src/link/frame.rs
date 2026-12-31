@@ -2,7 +2,7 @@
 //! that many bytes. A length of 0 is a keep-alive. Public so that the fuzz
 //! target reads what a link reads.
 
-use bytes::{Buf, BytesMut};
+use bytes::{Buf, Bytes, BytesMut};
 
 use crate::net::link::error::LinkError;
 
@@ -12,6 +12,11 @@ pub const PREFIX: usize = 4;
 /// The most bytes reserved ahead of what has arrived, so a claimed length
 /// costs no memory before its bytes come.
 const RESERVE_STEP: usize = 64 * 1024;
+
+/// A frame this long shares the read buffer. A shorter one is copied out of it,
+/// so that a queued message keeps no more memory alive than about twice its
+/// length, which is what the queue's byte budget counts.
+const SHARED_FROM: usize = 16 * 1024;
 
 /// The prefix of a frame of `len` bytes.
 #[must_use]
@@ -25,7 +30,7 @@ pub fn header(len: usize) -> [u8; PREFIX] {
 /// # Errors
 ///
 /// Fails on a length over `max`, as soon as the prefix is there.
-pub fn decode(buf: &mut BytesMut, max: usize) -> Result<Option<Vec<u8>>, LinkError> {
+pub fn decode(buf: &mut BytesMut, max: usize) -> Result<Option<Bytes>, LinkError> {
     let Some(prefix) = buf.first_chunk::<PREFIX>() else {
         return Ok(None);
     };
@@ -39,7 +44,12 @@ pub fn decode(buf: &mut BytesMut, max: usize) -> Result<Option<Vec<u8>>, LinkErr
         return Ok(None);
     }
     buf.advance(PREFIX);
-    Ok(Some(buf.split_to(len).to_vec()))
+    let frame = buf.split_to(len);
+    Ok(Some(if len < SHARED_FROM {
+        Bytes::copy_from_slice(&frame)
+    } else {
+        frame.freeze()
+    }))
 }
 
 #[cfg(test)]

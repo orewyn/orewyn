@@ -255,6 +255,7 @@
         { "title": "Shared player data", "status": "built" },
         { "title": "One player list and chat", "status": "built" },
         { "title": "Draining an instance and rolling upgrades", "status": "built" },
+        { "title": "Waiting messages between instances go out in one write", "status": "built" },
         { "title": "Link certificate checks pass published test cases", "status": "built" },
         { "title": "An expired cluster CA opens no link", "status": "open" },
         { "title": "Revoke the certificate of one instance", "status": "built" },

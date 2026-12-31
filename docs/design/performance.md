@@ -270,6 +270,17 @@ The instance with 400 walking players, and a prototype in which each connection'
 
 The edge keeps its design ([ADR-2685](../adr/ADR-2685-the-edge-reads-each-connection-in-its-own-task.md)).
 
+## The link between instances
+
+`cargo bench -p orewyn-net --bench link`: two ends on loopback with mTLS, 100,000 messages sent in a burst, CPU time of both ends. Measured once on a cloud virtual machine, before and after queued messages were joined into writes of one TLS record.
+
+| Message | Messages/s | CPU for a message | TLS records for a message |
+|---|---|---|---|
+| 64 B, one write for each part | 167,000 | 13.0 µs | 2.00 |
+| 64 B, joined | 0.9 to 1.1 million | 1.8 to 2.3 µs | 0.025 |
+| 16 KiB, one write for each part | 52,000 | 39 µs | 2.00 |
+| 16 KiB, joined | 45,000 to 53,000 | 36 to 42 µs | 1.01 |
+
 ## Worlds
 
 `vanilla:overworld`, `vanilla:nether` and `vanilla:end` left the core ([ADR-0564](../adr/ADR-0564-the-core-does-not-generate-vanilla-terrain.md)). What this page says about them is what was measured before; terrain generation is now the plugin `fallow:world-gen`.

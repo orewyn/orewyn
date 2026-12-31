@@ -2,6 +2,14 @@
 
 A part of Orewyn that matters for speed has a criterion benchmark (`cargo bench -p orewyn --bench <name>`). A whole running instance is measured with [gauge](https://github.com/orewyn/gauge). No check or merge depends on either.
 
+## The link between instances
+
+```sh
+cargo bench -p orewyn-net --bench link
+```
+
+It prints messages a second, CPU time for a message and TLS records for a message, at 64 B and 16 KiB ([numbers](../design/performance.md#the-link-between-instances)). Linux only: it reads the CPU time from `/proc`.
+
 ## The steps of a tick
 
 A build with the `metrics` feature keeps the time of each step of a tick. A build without it times nothing.
