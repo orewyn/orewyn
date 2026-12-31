@@ -112,7 +112,7 @@ async fn hearing_commands_needs_its_permission() {
     swap(&mut ann, "orewyn:notify.commands").await;
     up_to_now(&instance, &mut ann).await;
     up_to_now(&instance, &mut bob).await;
-    instance.command("whitelist add Cat");
+    instance.command("announce");
     assert!(hears_console(&instance, &mut bob).await);
     assert!(!hears_console(&instance, &mut ann).await);
     instance.shutdown().await;
