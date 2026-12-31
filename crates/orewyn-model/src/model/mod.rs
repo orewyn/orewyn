@@ -58,6 +58,7 @@ mod movement;
 mod nbt_data;
 mod npc;
 pub mod operations;
+pub mod packed_chunk;
 pub mod particles;
 mod player_data;
 mod plugin_folder;

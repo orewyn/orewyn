@@ -10,6 +10,7 @@ use std::sync::Arc;
 use orewyn_shared::world::Preset;
 use orewyn_shared::world::{Chunk, ChunkPos, DimensionType, Status};
 
+use super::packed::Held;
 use super::world::WorldChunks;
 
 /// The format of an export.
@@ -107,6 +108,8 @@ struct Source {
     stored: Option<(Arc<dyn WorldStorage>, String)>,
     /// The chunks as memory had them, which win over the stored ones.
     loaded: BTreeMap<ChunkPos, Arc<Chunk>>,
+    /// The held chunks, which win over the stored ones too.
+    held: Held,
     region: Option<Region>,
 }
 
@@ -124,7 +127,7 @@ impl WorldStorage for Source {
     fn load(&self, _: &str, chunks: &[ChunkPos]) -> Result<Vec<Option<Chunk>>, String> {
         let missing: Vec<ChunkPos> = chunks
             .iter()
-            .filter(|p| !self.loaded.contains_key(p))
+            .filter(|p| !self.loaded.contains_key(p) && !self.held.contains_key(*p))
             .copied()
             .collect();
         let mut stored = match &self.stored {
@@ -132,13 +135,14 @@ impl WorldStorage for Source {
             None => vec![None; missing.len()],
         }
         .into_iter();
-        Ok(chunks
+        chunks
             .iter()
-            .map(|p| match self.loaded.get(p) {
-                Some(chunk) => Some((**chunk).clone()),
-                None => stored.next().flatten(),
+            .map(|p| match (self.loaded.get(p), self.held.get(p)) {
+                (Some(chunk), _) => Ok(Some((**chunk).clone())),
+                (None, Some(held)) => held.unpack().map(Some),
+                (None, None) => Ok(stored.next().flatten()),
             })
-            .collect())
+            .collect()
     }
 
     fn save(&self, _: &str, _: &[Chunk]) -> Result<(), String> {
@@ -147,6 +151,7 @@ impl WorldStorage for Source {
 
     fn chunks(&self, _: &str) -> Result<Vec<ChunkPos>, String> {
         let mut all: BTreeSet<ChunkPos> = self.loaded.keys().copied().collect();
+        all.extend(self.held.keys());
         if let Some((storage, world)) = &self.stored {
             all.extend(storage.chunks(world)?);
         }
@@ -174,8 +179,9 @@ impl WorldChunks {
         region: Option<Region>,
     ) -> Result<Arc<dyn WorldStorage>, String> {
         let wanted = |p: &ChunkPos| region.is_none_or(|r| r.touches(*p));
-        let (stored, chunks) = if self.template().is_some() {
-            (None, self.snapshot()?)
+        let copy = self.template().is_some();
+        let (stored, chunks) = if copy {
+            (None, self.unheld_snapshot()?)
         } else {
             let storage = self.providers.storage.clone();
             let loaded = self.entries.values().filter_map(|e| e.chunk.clone());
@@ -189,9 +195,15 @@ impl WorldChunks {
             .filter(|c| wanted(&c.pos))
             .map(|c| (c.pos, Arc::new(self.to_save(c.pos, &c))))
             .collect();
+        // A copy has what a template saved from it would have: the `full` chunks.
+        let least = if copy { Status::Full } else { Status::Biomes };
+        let held = self.away.held.iter();
+        let held = held.filter(|(_, c)| c.status() >= least);
+        let held = held.map(|(p, c)| (*p, Arc::clone(c))).collect();
         Ok(Arc::new(Source {
             stored,
             loaded,
+            held,
             region,
         }))
     }

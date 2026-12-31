@@ -22,9 +22,7 @@ impl WorldChunks {
             return false;
         }
         let entities = e.chunk.as_ref().and_then(|c| c.entities.as_ref());
-        // ponytail: a chunk of a generator that writes its neighbours stays, as those that
-        // stayed do not write into it again. Upgrade path: orewyn/orewyn#3367.
-        e.written || entities.is_some_and(|all| !all.is_empty()) || self.writing().is_some()
+        e.written || entities.is_some_and(|all| !all.is_empty())
     }
 
     /// Takes the chunks that nobody has wanted for the unload delay, in position order. A chunk

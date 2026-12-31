@@ -60,6 +60,9 @@ impl WorldChunks {
             let lighting = self.providers.lighting.as_deref().filter(|_| !centre);
             let beside = lighting.map(|l| lit_beside(l, before, &chunk));
             self.put(pos, Arc::new(chunk));
+            if let Some(e) = self.entries.get_mut(&pos) {
+                e.decorated = true;
+            }
             if centre {
                 self.step_done(pos);
             }

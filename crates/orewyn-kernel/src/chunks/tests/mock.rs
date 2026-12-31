@@ -89,6 +89,18 @@ impl WorldStorage for Memory {
     fn open(&self, _: &str, _: &str, _: &DimensionType) -> Result<WorldMeta, String> {
         Ok(WorldMeta::default())
     }
+    fn open_read_only(
+        &self,
+        world: &str,
+        path: &str,
+        dimension: &DimensionType,
+    ) -> Result<WorldMeta, String> {
+        self.open(world, path, dimension)
+    }
+    fn chunks(&self, _: &str) -> Result<Vec<ChunkPos>, String> {
+        let all = self.chunks.lock().map_err(|e| e.to_string())?;
+        Ok(all.keys().copied().collect())
+    }
     fn load(&self, _: &str, positions: &[ChunkPos]) -> Result<Vec<Option<Chunk>>, String> {
         let _open = self.reads.lock().map_err(|e| e.to_string())?;
         let all = self.chunks.lock().map_err(|e| e.to_string())?;

@@ -31,6 +31,7 @@ impl WorldChunks {
         self.light_changes.clear();
         self.relight.clear();
         self.held = super::held::Held::default();
+        self.away = super::packed::Away::default();
         self.recount_tickets();
     }
 
@@ -43,13 +44,29 @@ impl WorldChunks {
             .collect()
     }
 
-    /// Every chunk that a template saved from this world has: the loaded `full` ones, and the
-    /// ones of its own template that are not loaded.
+    /// Every chunk that a template saved from this world has: the loaded `full` ones, the held
+    /// ones, and the ones of its own template that are neither.
     ///
     /// # Errors
     ///
     /// A template chunk that cannot be read.
     pub(crate) fn snapshot(&self) -> Result<Vec<Arc<Chunk>>, String> {
+        let mut out = self.unheld_snapshot()?;
+        for held in self.away.held.values() {
+            if held.status() == Status::Full {
+                out.push(Arc::new(held.unpack()?));
+            }
+        }
+        out.sort_by_key(|c| c.pos);
+        Ok(out)
+    }
+
+    /// [`Self::snapshot`] without the held chunks, for a reader that unpacks them itself.
+    ///
+    /// # Errors
+    ///
+    /// A template chunk that cannot be read.
+    pub(super) fn unheld_snapshot(&self) -> Result<Vec<Arc<Chunk>>, String> {
         let mut out = self.full_chunks();
         // The blocks in the air are the world's to say, not the loaded chunk's.
         for (pos, chunk) in &mut out {
@@ -63,7 +80,7 @@ impl WorldChunks {
             let rest: Vec<ChunkPos> = t
                 .positions()
                 .iter()
-                .filter(|p| !out.contains_key(p))
+                .filter(|p| !out.contains_key(p) && self.held_full(**p).is_none())
                 .copied()
                 .collect();
             for chunk in t.chunks(&rest)?.into_iter().flatten() {

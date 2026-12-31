@@ -7,6 +7,7 @@ use orewyn_shared::world::{Chunk, ChunkPos, Status};
 
 use super::world::WorldChunks;
 use crate::kernel::tick::pool::Pool;
+use crate::model::packed_chunk::PackedChunk;
 
 type Found = Result<Vec<Option<Arc<Chunk>>>, String>;
 
@@ -30,8 +31,8 @@ impl WorldChunks {
         self.entries.get(&pos)?.chunk.clone()
     }
 
-    /// The `full` chunk at each position: the loaded one, else the template's in a copy, else
-    /// the stored one. `None` for a chunk that none of them has. Nothing is generated, nothing
+    /// The `full` chunk at each position: the loaded one, else the held one, else the
+    /// template's in a copy, else the stored one. `None` for a chunk that none of them has. Nothing is generated, nothing
     /// enters the world, and nothing is saved.
     ///
     /// # Errors
@@ -50,13 +51,20 @@ impl WorldChunks {
         let template = self.template.as_ref();
         let storage = self.providers.storage.as_ref();
         let world = self.ctx.world.as_str();
+        let held: Vec<_> = missing.iter().map(|p| self.held_full(*p)).collect();
+        let rest: Vec<ChunkPos> = missing
+            .iter()
+            .zip(&held)
+            .filter_map(|(p, c)| c.is_none().then_some(*p))
+            .collect();
         let mut job = [None];
         pool.map(&mut job, |slot| {
-            *slot = Some(match (template, storage) {
-                (Some(template), _) => template.chunks(&missing),
-                (None, Some(storage)) => stored(storage.as_ref(), world, &missing),
-                (None, None) => Ok(vec![None; missing.len()]),
-            });
+            let found = match (template, storage) {
+                (Some(template), _) => template.chunks(&rest),
+                (None, Some(storage)) => stored(storage.as_ref(), world, &rest),
+                (None, None) => Ok(vec![None; rest.len()]),
+            };
+            *slot = Some(found.and_then(|found| merged(&held, found)));
         });
         let [done] = job;
         let mut found = done.ok_or("the read did not run")??.into_iter();
@@ -65,6 +73,17 @@ impl WorldChunks {
         }
         Ok(out)
     }
+}
+
+/// The held chunks where there are some, and what was found in the gaps, in order.
+fn merged(held: &[Option<&Arc<PackedChunk>>], found: Vec<Option<Arc<Chunk>>>) -> Found {
+    let mut found = found.into_iter();
+    held.iter()
+        .map(|held| match held {
+            Some(held) => held.unpack().map(|c| Some(Arc::new(c))),
+            None => Ok(found.next().flatten()),
+        })
+        .collect()
 }
 
 fn stored(storage: &dyn WorldStorage, world: &str, at: &[ChunkPos]) -> Found {
