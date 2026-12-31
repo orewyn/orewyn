@@ -66,8 +66,9 @@ async fn a_hurt_wolf_and_those_near_it_bite_until_the_player_dies() {
     let (instance, mut ann, wolves) = pack(2).await;
     ann.attack(wolves[0]).await.unwrap();
 
-    // A bite takes 4 health on normal.
-    let seen = fight(&mut ann, |s| s.contains(&Fought::Health(16.0))).await;
+    // A bite takes 3 health on easy, the difficulty of the world. Only the first one is
+    // sure to leave a known health: regeneration moves what the later ones leave.
+    let seen = fight(&mut ann, |s| s.contains(&Fought::Health(17.0))).await;
     let bitten =
         |f: &Fought| matches!(f, Fought::Damaged { cause: Some(id), .. } if wolves.contains(id));
     assert!(seen.iter().any(bitten), "{seen:#?}");
