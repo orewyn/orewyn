@@ -1,4 +1,4 @@
-//! What a plugin causes through `host:blocks/write`: drops, a tree, explosions and lightning,
+//! What a plugin causes through `host:blocks/write`: drops, a tree that nobody claims, explosions and lightning,
 //! with the events of vanilla's causes, and bone meal, which a wheat that no plugin claims keeps
 //! (`cargo xtask plugins` builds the plugins; `cargo xtask extract-data` makes the data).
 
@@ -34,20 +34,21 @@ fn a_plugin_causes_what_vanilla_causes() {
                     "a power is 0.01 to 16",
                     // The lightning bolt and the item of the dirt.
                     "bolt true, item true",
-                    // The events of the tree and the explosion.
-                    "grow true, explode true",
+                    // The event of the explosion; no tree grew.
+                    "grow false, explode true",
                     // The broken dirt and the exploded planks.
                     "minecraft:air",
                     "minecraft:air",
                     // No tree grows from glass.
                     "minecraft:glass",
-                    "minecraft:oak_log[axis=y]",
                     // The explosion that takes no blocks.
                     "minecraft:oak_planks",
+                    // No tree grows without a plugin.
+                    "minecraft:oak_sapling[stage=0]",
                     // Bone meal on wheat that no plugin claims.
                     "minecraft:wheat[age=0]",
                     // Whether each bone meal and tree grew.
-                    "wheat false, oak true, glass false, planks false",
+                    "wheat false, oak false, glass false, planks false",
                 ]
             );
         });

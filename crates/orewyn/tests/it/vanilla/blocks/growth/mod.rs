@@ -4,7 +4,6 @@
 mod columns;
 mod crops;
 mod spread;
-mod trees;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;

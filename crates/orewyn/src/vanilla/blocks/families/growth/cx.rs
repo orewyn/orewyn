@@ -4,13 +4,12 @@ use orewyn_shared::world::behaviour::{Pos, Side};
 use orewyn_shared::world::ticks::{Cause, Change, Reaction, TickRandom};
 
 use crate::vanilla::blocks::level::World;
-use crate::vanilla::worldgen::features::{Library, State, can_survive, flag};
+use crate::vanilla::worldgen::features::{State, can_survive, flag};
 
 /// The block that ticks.
 #[derive(Clone, Copy)]
 pub(crate) struct Cx<'a> {
     pub w: World<'a>,
-    pub trees: &'a Library,
     pub pos: Pos,
     pub state: State,
 }
