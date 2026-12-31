@@ -58,7 +58,13 @@ impl CheckedActs {
 
     /// A private message.
     #[orewyn::command("whisper <to:player> <what:message>", needs_player)]
-    fn whisper(&mut self, ctx: &mut Ctx, _: &Command, to: PlayerHandle, what: &str) -> Result<(), Error> {
+    fn whisper(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        to: PlayerHandle,
+        what: &str,
+    ) -> Result<(), Error> {
         ctx.tell(to, what)
     }
 
