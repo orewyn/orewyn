@@ -68,7 +68,7 @@ impl State {
         };
         let world = self.members.get(&player).ok_or("the player is nowhere")?;
         let world = world.clone();
-        if self.spawner_at(&world, used.block).is_some() {
+        if self.is_spawner(&world, used.block) {
             self.egg_on_spawner(player, &world, used.block, held)?;
         } else {
             let chunks = self.chunks.get(&world).ok_or("this world has no blocks")?;

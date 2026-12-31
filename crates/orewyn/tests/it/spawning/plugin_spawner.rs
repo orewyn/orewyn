@@ -17,14 +17,13 @@ use common::plugins;
 use common::scene;
 use common::worlds::{others_until, stays, until};
 
-/// An instance with the plugin, whose own spawners are off, and the herd that moves its mobs.
+/// An instance with the plugin, and the herd that moves its mobs.
 async fn instance(storage: &Path) -> (Instance, TestClient) {
     let dir = plugins::packages_of(&[
         "orewyn_test_flat",
         "orewyn_test_herd",
         "orewyn_test_spawner",
-    ])
-    .toggle("vanilla:spawners", false);
+    ]);
     let config = format!(
         "{}physics = \"vanilla:physics\"\nmobs = \"test:herd\"\n",
         world("creative", 0.5, Some(storage))
@@ -102,11 +101,8 @@ async fn a_plugins_spawn_keeps_the_rules_of_the_type_and_takes_its_data() {
 }
 
 #[tokio::test]
-async fn without_its_own_spawners_the_instance_spawns_nothing_and_takes_an_egg() {
-    let config = format!(
-        "{}[plugins]\n\"vanilla:spawners\" = false\n",
-        world("creative", 0.5, None)
-    );
+async fn without_a_plugin_a_spawner_spawns_nothing_and_takes_an_egg() {
+    let config = world("creative", 0.5, None);
     let server = common::building::start(&config, "stone").await;
     server.command("gamerule advance_time false");
     server.command("time set midnight");

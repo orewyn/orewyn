@@ -1,5 +1,4 @@
-//! Whether a mob may appear where a spawner puts it, for the spawners of the core and for
-//! those of plugins.
+//! Whether a mob may appear where the spawner of a plugin puts it.
 
 use orewyn_shared::world::Vec3;
 use orewyn_shared::world::behaviour::BlockView as _;

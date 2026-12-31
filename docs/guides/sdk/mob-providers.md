@@ -673,7 +673,7 @@ A panda's genes have no key: write `MainGene` and `HiddenGene` into its entity d
 
 ## Spawners
 
-A monster spawner's mob is one of the world's mobs, so your mind moves it. A plugin can [run spawners](blocks.md#spawners) in place of the instance. Its mobs are yours to move in the same way.
+A monster spawner's mob is one of the world's mobs, so your mind moves it. A [plugin runs the spawners](blocks.md#spawners), and you move its mobs in the same way.
 
 ## Spawn lists
 
