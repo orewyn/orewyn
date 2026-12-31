@@ -87,7 +87,9 @@ async fn a_claimed_block_gets_the_tick_that_its_plugin_scheduled() {
 async fn a_claimed_block_hears_of_a_changed_neighbour() {
     let (_dir, instance, mut ann) = start("sponge", "\"neighbour-change\"").await;
     set(&instance, AT, "sponge");
+    // As in vanilla, a set block names the block that was there: air, then stone.
     set(&instance, [3, 63, 3], "stone");
+    set(&instance, [3, 63, 3], "dirt");
     passes(&mut ann, ABOVE, "iron_block").await;
     instance.shutdown().await;
 }

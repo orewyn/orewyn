@@ -13,8 +13,7 @@ impl Editor<'_> {
                 let Some(state) = self.chunks.state(pos) else {
                     return;
                 };
-                let claimed = &mut self.chunks.ticks.claimed;
-                if claimed.note(state, BlockHook::NeighbourChange, pos, None) {
+                if self.note_neighbour(state, pos, block) {
                     return;
                 }
                 let provider = self.chunks.behaviour(state);
@@ -39,6 +38,16 @@ impl Editor<'_> {
         }
     }
 
+    /// Whether a plugin claims the neighbour changes of `state`. It is told the block that
+    /// changed as that block's default state.
+    fn note_neighbour(&mut self, state: u32, pos: Pos, block: u32) -> bool {
+        let registry = self.chunks.registry();
+        let source = registry.and_then(|r| r.default_of(block));
+        let source = u64::from(source.unwrap_or_else(|| self.chunks.air()));
+        let claimed = &mut self.chunks.ticks.claimed;
+        claimed.note(state, BlockHook::NeighbourChange, pos, Some(source))
+    }
+
     fn shape(&mut self, pos: Pos, side: Side) {
         let (Some(state), Some(other)) =
             (self.chunks.state(pos), self.chunks.state(side.from(pos)))
@@ -46,7 +55,7 @@ impl Editor<'_> {
             return;
         };
         let claimed = &mut self.chunks.ticks.claimed;
-        if claimed.note(state, BlockHook::Shape, pos, None) {
+        if claimed.note(state, BlockHook::Shape, pos, Some(side as u64)) {
             return;
         }
         let Some(provider) = self.chunks.behaviour(state).cloned() else {

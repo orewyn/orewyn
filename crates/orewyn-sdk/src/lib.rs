@@ -85,6 +85,7 @@ pub mod operations;
 mod outcome;
 pub mod particles;
 pub mod paths;
+pub mod permissions;
 pub mod placeholders;
 #[cfg(orewyn_worlds)]
 pub mod players;

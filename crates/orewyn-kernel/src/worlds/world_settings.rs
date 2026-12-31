@@ -29,6 +29,8 @@ pub struct WorldState {
     pub levels: WeatherLevels,
     /// The world border.
     pub border: Border,
+    /// Whether spawn protection applies.
+    pub overworld: bool,
 }
 
 /// The kind of weather that a plugin sets.

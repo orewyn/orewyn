@@ -40,6 +40,13 @@ pub enum PlayerAct {
         /// What was typed.
         lines: Vec<String>,
     },
+    /// `orewyn:player/rename-item`.
+    RenameItem {
+        /// The anvil.
+        block: Pos,
+        /// What was typed.
+        name: String,
+    },
     /// `orewyn:player/edit-book`.
     EditBook {
         /// The hotbar slot, 0 to 8, or 40 for the off hand.
@@ -78,6 +85,15 @@ pub enum PlayerAct {
         /// Why.
         cause: ExperienceCause,
     },
+    /// `orewyn:player/creative-text`.
+    CreativeText {
+        /// The item's ID.
+        item: String,
+        /// The texts on the stack.
+        texts: Vec<String>,
+        /// Whether the client drops the stack rather than puts it into a slot.
+        dropped: bool,
+    },
 }
 
 impl PlayerAct {
@@ -87,9 +103,11 @@ impl PlayerAct {
             Self::StepOn { .. } => "orewyn:player/step-on-block",
             Self::EditSign { .. } => "orewyn:player/edit-sign",
             Self::EditBook { .. } => "orewyn:player/edit-book",
+            Self::RenameItem { .. } => "orewyn:player/rename-item",
             Self::TakeLecternBook { .. } => "orewyn:player/take-lectern-book",
             Self::Enchant { .. } => "orewyn:player/enchant-item",
             Self::Experience { .. } => "orewyn:player/experience",
+            Self::CreativeText { .. } => "orewyn:player/creative-text",
         }
     }
 }

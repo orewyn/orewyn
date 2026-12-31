@@ -13,6 +13,7 @@ use std::sync::Arc;
 use orewyn::vanilla::light::{LightProps, VanillaLighting};
 use orewyn::vanilla::progress::catalogue::{Files, Source};
 use orewyn::vanilla::worldgen::features::StateRegistry;
+use orewyn_model::model::packed_chunk::PackedChunk;
 use orewyn_shared::world::{
     BlockEntity, BlockPos, BlockRegistry, Chunk, ChunkPos, Dimension, Formats, HeightmapKind,
     SectionLight, Status, Strategy,
@@ -60,6 +61,47 @@ fn village() -> Chunk {
             .insert(pos, BlockEntity { pos, nbt });
     }
     chunk.opaque = vec![0; 4096].into();
+    chunk
+}
+
+/// A village chunk as a writing step leaves it: trees and ores scattered in the ground, a
+/// surface that is not flat, and light that fades. The vanilla generator is a plugin of
+/// Fallow, so this stands for one of its chunks.
+fn decorated() -> Chunk {
+    let mut chunk = village();
+    let mut seed = 0x2545_F491_u32;
+    let mut next = |below: u32| {
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (seed >> 16) % below
+    };
+    // 12 trees and 60 veins: blocks of one state close together.
+    for i in 0..72 {
+        let [x, z] = [next(12), next(12)].map(u32::cast_signed);
+        let (y, size) = if i < 12 {
+            (64, 60)
+        } else {
+            (next(100).cast_signed() - 60, 8)
+        };
+        for at in 0..size {
+            let (dx, dy, dz) = (at % 4, at / 16, at / 4 % 4);
+            chunk.set_block(x + dx, y + dy, z + dz, 12 + i % 20);
+        }
+    }
+    for kind in HeightmapKind::ALL {
+        let heights = std::array::from_fn(|_| 128 + u16::try_from(next(12)).unwrap_or(0));
+        chunk.heightmaps.set_map(kind, heights);
+    }
+    // Sky light that fades down through the four sections under the surface, in the shade of
+    // the trees.
+    for light in chunk.light.make_mut().sky.iter_mut().skip(7).take(4) {
+        let shade: [u8; 256] = std::array::from_fn(|_| u8::try_from(next(3)).unwrap_or(0));
+        for (at, &shade) in (0..4096).zip(shade.iter().cycle()) {
+            let (x, y, z) = (at % 16, at / 256, at / 16 % 16);
+            let level = u8::try_from(y).unwrap_or(15).saturating_sub(shade);
+            light.set(x, y, z, level);
+        }
+    }
+    chunk.pack();
     chunk
 }
 
@@ -139,6 +181,12 @@ fn memory_stays_within_the_documented_budgets() {
     println!("{buried} bytes for a block change, {top} with four new heightmaps");
     assert!(buried <= 4096, "{buried} bytes for one block change");
     assert!(top <= 6144, "{top} bytes with four new heightmaps");
+
+    let chunk = decorated();
+    let (held, packed) = kept(|| PackedChunk::new(chunk.clone()).expect("zstd"));
+    println!("a decorated chunk is held in {held} bytes");
+    assert_eq!(packed.unpack().expect("unpacks"), chunk);
+    assert!(held <= 9000, "a decorated chunk is held in {held} bytes");
 
     let (held, more) = packages::kept_for_more_bytes().expect("run `cargo xtask plugins`");
     println!("{held} bytes kept for {more} more bytes of packages");

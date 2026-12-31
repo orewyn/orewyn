@@ -148,6 +148,19 @@ pub struct Manifest {
 }
 
 impl Manifest {
+    /// Whether some event needs the answer of this plugin (`closed = true`).
+    #[must_use]
+    pub fn has_required_check(&self) -> bool {
+        self.events.values().any(|sub| sub.closed)
+    }
+
+    /// Whether it sets the permissions of players. A player who joins then runs no command
+    /// until it has set theirs.
+    #[must_use]
+    pub fn sets_permissions(&self) -> bool {
+        self.permissions.request.contains("host:permissions/write")
+    }
+
     /// Parses and checks one manifest in TOML.
     ///
     /// # Errors

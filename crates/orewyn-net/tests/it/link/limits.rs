@@ -108,7 +108,7 @@ async fn keep_alives_hold_an_idle_link_and_silence_ends_it() {
     tokio::time::pause();
     sleep(Duration::from_secs(3)).await;
     tx.send(b"still here".to_vec()).await.unwrap();
-    assert_eq!(rx.recv().await.unwrap().unwrap(), b"still here");
+    assert_eq!(rx.recv().await.unwrap().unwrap(), &b"still here"[..]);
 
     tokio::time::resume();
     // A dialer that keeps silent: its keep-alives come too seldom.
@@ -145,4 +145,25 @@ async fn a_listener_over_its_links_says_full() {
     tokio::time::timeout(Duration::from_secs(20), retry)
         .await
         .unwrap();
+}
+
+/// Queued messages are joined into writes of one TLS record. Lengths around
+/// that boundary and of several records arrive whole and in order.
+#[tokio::test]
+async fn queued_messages_of_every_length_arrive_whole_and_in_order() {
+    let pair = pair(Limits::default()).await;
+    let (a, b) = pair.open(Limits::default()).await;
+    let ((tx, _rx_a), (_tx_b, mut rx)) = (a.split(), b.split());
+    let lengths = [1, 100, 16_375, 16_380, 3, 16_384, 40_000, 5, 100_000, 64];
+    let messages: Vec<Vec<u8>> = lengths
+        .iter()
+        .zip(0_u8..)
+        .map(|(&len, at)| vec![at; len])
+        .collect();
+    for message in &messages {
+        tx.send(message.clone()).await.unwrap();
+    }
+    for message in messages {
+        assert_eq!(rx.recv().await.unwrap().unwrap(), message);
+    }
 }

@@ -14,10 +14,9 @@ use std::time::Duration;
 use orewyn::instance::Instance;
 
 use crate::common;
-use common::building::{start_plugins, with_mobs, world};
+use common::building::{joined, start_plugins, with_mobs, world};
 use common::inventory::Player;
 use common::plugins;
-use common::worlds::join;
 
 /// The test package with only the plugin `id` on.
 fn only(id: &str) -> plugins::Dir {
@@ -42,12 +41,12 @@ async fn instance_with(id: &str) -> (Instance, plugins::Dir) {
     (instance, dir)
 }
 
-/// A player who stands at `x`.
+/// A player who stands at `x`, in chunks that are loaded: commands and uses fail before that.
 async fn player(instance: &Instance, name: &str, x: f64) -> Player {
-    let (mut client, _) = join(instance, name).await;
+    let mut client = joined(instance, name).await;
     client.move_to(x, 63.0, 0.5).await.unwrap();
     let mut player = Player::new(client);
-    player.wait(500).await;
+    player.synced().await;
     player
 }
 

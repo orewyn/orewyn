@@ -99,6 +99,7 @@ fn of_act(act: &PlayerAct, d: &mut Defaults) {
     };
     match act {
         PlayerAct::EditSign { lines, .. } => one("lines", Datum::Strings(lines.clone())),
+        PlayerAct::RenameItem { name, .. } => one("name", Datum::Str(name.clone())),
         PlayerAct::EditBook { pages, title, .. } => {
             one("pages", Datum::Strings(pages.clone()));
             if let Some(title) = title {
@@ -107,7 +108,9 @@ fn of_act(act: &PlayerAct, d: &mut Defaults) {
         }
         PlayerAct::Enchant { cost, .. } => one("cost", Datum::Int(i64::from(*cost))),
         PlayerAct::Experience { amount, .. } => one("amount", Datum::Int(*amount)),
-        PlayerAct::StepOn { .. } | PlayerAct::TakeLecternBook { .. } => {}
+        PlayerAct::StepOn { .. }
+        | PlayerAct::TakeLecternBook { .. }
+        | PlayerAct::CreativeText { .. } => {}
     }
 }
 

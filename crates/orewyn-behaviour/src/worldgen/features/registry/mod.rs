@@ -16,9 +16,11 @@ pub type State = u32;
 pub mod flag;
 mod load;
 mod read;
+mod stored;
 
 use self::read::BlockEntry;
 
+#[derive(PartialEq)]
 struct BlockInfo {
     name: String,
     /// Property names and their values, in the report's order.

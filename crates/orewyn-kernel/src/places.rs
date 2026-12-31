@@ -5,6 +5,8 @@ use std::collections::BTreeMap;
 
 use uuid::Uuid;
 
+use crate::kernel::permission_waits::Asking;
+use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 /// The accepted logins that have neither joined nor been abandoned.
@@ -17,6 +19,8 @@ pub(crate) struct Places {
     pub unanswered: Vec<Uuid>,
     /// Those who left in this tick, whom the player store is not told of yet.
     pub departed: Vec<Uuid>,
+    /// Those in play who still wait for a permission plugin.
+    pub asking: BTreeMap<EntityId, Asking>,
 }
 
 impl Places {

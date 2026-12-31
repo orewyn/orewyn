@@ -6,6 +6,7 @@ mod loads;
 mod mock;
 mod near;
 mod offtick;
+mod packed;
 mod points;
 mod read_only;
 mod relight_queue;

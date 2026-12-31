@@ -70,6 +70,7 @@ interface types {
   }
 
   /// A world event: `orewyn:world/player-entered` or `orewyn:world/player-left`,
+  /// `orewyn:world/permissions-wanted`, which asks for the permissions of `player`,
   /// or `orewyn:world/entity-spawned` or `orewyn:world/entity-removed`, which
   /// carry `entity` and no valid `player`.
   /// `orewyn:world/loaded` and `orewyn:world/unloaded` carry a world name only;
@@ -420,6 +421,7 @@ world world-plugin {
   import host:templates/write@0.1.0;
   import host:access/read@0.1.0;
   import host:access/write@0.1.0;
+  import host:permissions/write@0.1.0;
   import host:saved-worlds/manage@0.1.0;
   import host:saved-worlds/delete@0.1.0;
   import host:storage/write@0.1.0;

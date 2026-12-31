@@ -144,8 +144,6 @@ pub(crate) struct Enchanted {
 pub(crate) struct Projectiles {
     /// How many were thrown, which numbers them.
     made: u64,
-    /// The tick from which each player may throw the next of a kind with a cooldown.
-    ready: BTreeMap<EntityId, u64>,
     /// The last move of each player: the tick, the way and whether it ended on the ground.
     moves: BTreeMap<EntityId, (u64, [f64; 3], bool)>,
     /// The bows that are drawn.
@@ -167,7 +165,6 @@ impl Shot {
 
 impl Projectiles {
     pub(crate) fn forget(&mut self, player: EntityId) {
-        self.ready.remove(&player);
         self.spins.remove(&player);
         self.moves.remove(&player);
         self.lower_bow(player);

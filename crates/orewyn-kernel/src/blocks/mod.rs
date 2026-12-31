@@ -54,7 +54,7 @@ mod put;
 mod sign;
 pub(crate) use place::{horizontal_side_named, side, side_named};
 mod changed;
-mod reach;
+pub(crate) mod reach;
 pub(crate) mod react;
 mod takes_up;
 pub(crate) mod toucher;

@@ -18,7 +18,6 @@ rustix = { workspace = true, features = ["fs"] }
 serde_json = { workspace = true, features = ["preserve_order", "std"] }
 thiserror = { workspace = true, features = ["default"] }
 xxhash-rust = { workspace = true, features = ["xxh32"] }
-zstd = { workspace = true }
 
 [dev-dependencies]
 proptest = { workspace = true }

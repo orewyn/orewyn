@@ -5,77 +5,16 @@ use crate::world::prelude::*;
 use alloc::collections::BTreeMap;
 
 use super::CHUNK_FORMAT;
+use super::bulk::{get_heightmaps, get_sections, put_heightmaps, put_sections};
 use super::light::{decode_light, encode_light};
 use super::reader::{Reader, put_blob, put_count};
 use super::ticks::{get_ticks, put_ticks};
 use crate::world::chunk::{BlockEntity, Chunk, Formats};
 use crate::world::dimension::Dimension;
 use crate::world::error::WorldError;
-use crate::world::heightmap::{HeightmapKind, Heightmaps};
-use crate::world::palette::{PalettedContainer, Strategy, WireView, direct_from_words, from_wire};
+use crate::world::palette::Strategy;
 use crate::world::pos::{BlockPos, ChunkPos};
-use crate::world::section::ChunkSection;
 use crate::world::status::Status;
-
-fn put_container(out: &mut Vec<u8>, c: &PalettedContainer) {
-    match c.wire() {
-        WireView::Single(v) => {
-            out.extend([0, 0]);
-            out.extend(v.to_le_bytes());
-        }
-        WireView::Indirect {
-            bits,
-            palette,
-            words,
-        } => {
-            out.extend([1, bits]);
-            out.extend(
-                u16::try_from(palette.len())
-                    .unwrap_or(u16::MAX)
-                    .to_le_bytes(),
-            );
-            for v in palette {
-                out.extend(v.to_le_bytes());
-            }
-            put_words(out, words);
-        }
-        WireView::Direct { bits, words } => {
-            out.extend([2, bits]);
-            put_words(out, words);
-        }
-    }
-}
-
-fn put_words(out: &mut Vec<u8>, words: &[u64]) {
-    put_count(out, words.len());
-    for w in words {
-        out.extend(w.to_le_bytes());
-    }
-}
-
-fn get_container(r: &mut Reader, strategy: Strategy) -> Result<PalettedContainer, WorldError> {
-    let (tag, bits) = (r.u8()?, r.u8()?);
-    let (palette, words) = match tag {
-        0 => (vec![r.u32()?], Vec::new()),
-        1 => {
-            let n = usize::from(r.u16()?);
-            let palette = (0..n).map(|_| r.u32()).collect::<Result<Vec<_>, _>>()?;
-            (palette, get_words(r)?)
-        }
-        2 => (Vec::new(), get_words(r)?),
-        _ => return Err(WorldError::Malformed("unknown container tag")),
-    };
-    if tag == 2 {
-        return direct_from_words(strategy, words);
-    }
-    from_wire(strategy, bits, palette, words)
-}
-
-fn get_words(r: &mut Reader) -> Result<Vec<u64>, WorldError> {
-    let n = r.count(8)?;
-    let (words, _) = r.take(n * 8)?.as_chunks::<8>();
-    Ok(words.iter().map(|b| u64::from_le_bytes(*b)).collect())
-}
 
 /// A chunk as bytes. A chunk never fails to encode.
 #[must_use]
@@ -88,20 +27,8 @@ pub fn encode_chunk(c: &Chunk) -> Vec<u8> {
     for s in [c.formats.blocks, c.formats.biomes] {
         out.push(s.global_bits());
     }
-    for s in &c.sections {
-        put_container(&mut out, &s.blocks);
-        put_container(&mut out, &s.biomes);
-    }
-    let present: Vec<HeightmapKind> = HeightmapKind::ALL
-        .into_iter()
-        .filter(|k| c.heightmaps.map(*k).is_some())
-        .collect();
-    out.push(present.iter().fold(0u8, |m, k| m | (1 << *k as u8)));
-    for k in present {
-        for v in c.heightmaps.map(k).into_iter().flatten() {
-            out.extend(v.to_le_bytes());
-        }
-    }
+    put_sections(&mut out, c);
+    put_heightmaps(&mut out, c);
     put_blob(&mut out, &encode_light(&c.light));
     put_count(&mut out, c.block_entities.len());
     for e in c.block_entities.values() {
@@ -160,25 +87,8 @@ pub fn decode_chunk(bytes: &[u8]) -> Result<Chunk, WorldError> {
             global_bits: r.u8()?,
         },
     };
-    let mut sections = Vec::new();
-    for _ in 0..dimension.sections() {
-        sections.push(ChunkSection {
-            blocks: get_container(&mut r, formats.blocks)?,
-            biomes: get_container(&mut r, formats.biomes)?,
-        });
-    }
-    let mask = r.u8()?;
-    let mut heightmaps = Heightmaps::default();
-    for k in HeightmapKind::ALL
-        .into_iter()
-        .filter(|k| mask & (1 << *k as u8) != 0)
-    {
-        let mut v = [0u16; 256];
-        for slot in &mut v {
-            *slot = r.u16()?;
-        }
-        heightmaps.set_map(k, v);
-    }
+    let sections = get_sections(&mut r, dimension.sections(), formats)?;
+    let heightmaps = get_heightmaps(&mut r)?;
     let light = decode_light(r.blob()?)?;
     light.check(sections.len())?;
     let block_entities = get_block_entities(&mut r)?;

@@ -162,7 +162,7 @@ Each persistent world is a table `[worlds."namespace:name"]`, and `worlds.defaul
 
 ## Commands
 
-`function-permission-level` sets [the operator level of data pack functions](commands.md#the-operator-level-of-functions). `commands.disabled` [turns commands off](commands.md#turn-a-command-off), also those of plugins. `commands.permissions` sets the operator level that a plugin's named permission needs ([commands](commands.md#turn-commands-off-and-change-levels)).
+`function-permission-level` sets [the operator level of data pack functions](commands.md#the-operator-level-of-functions). `commands.disabled` [turns commands off](commands.md#turn-a-command-off), also those of plugins. `commands.permissions` sets the operator level that the [permission of a command](commands.md#permissions-of-single-players) needs, built-in or of a plugin ([commands](commands.md#turn-commands-off-and-change-levels)).
 
 ## Plugins
 

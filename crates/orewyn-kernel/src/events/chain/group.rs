@@ -4,7 +4,8 @@ use std::collections::BTreeMap;
 
 use orewyn_contracts::EventDef;
 
-use super::{Chain, Driver, FaultKind, closed_cancels, unanswered};
+use super::faults::{closed_cancels, unanswered};
+use super::{Chain, Driver, FaultKind};
 use crate::kernel::events::resolve::{Decided, resolve};
 use crate::kernel::events::state::{Applying, Event, Raised, Resolved, Work};
 
@@ -27,6 +28,7 @@ impl<D: Driver> Chain<'_, D> {
             for field in &f.fields {
                 let what = match f.kind {
                     FaultKind::TimedOut => "timed-out",
+                    FaultKind::Unusable => "unusable",
                     FaultKind::Overran => "overran",
                 };
                 insp.fault(tick, &def.id, f.origin.plugin.as_str(), field, what);

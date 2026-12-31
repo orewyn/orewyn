@@ -1149,6 +1149,15 @@ interface events {
     lines: list<string>,
   }
 
+  /// A player typed a name in the field of an anvil.
+  record rename-act {
+    player: player-handle,
+    /// The anvil.
+    block: block-position,
+    /// What was typed, at most 50 characters.
+    name: string,
+  }
+
   /// A player saves or signs a book.
   record book-act {
     player: player-handle,
@@ -1201,14 +1210,27 @@ interface events {
     cause: experience-cause,
   }
 
+  /// A creative client puts or drops a stack that carries text.
+  record creative-text-act {
+    player: player-handle,
+    /// The item's ID.
+    item: string,
+    /// Every text on the stack that a player could have written.
+    texts: list<string>,
+    /// Whether the client drops the stack rather than puts it into a slot.
+    dropped: bool,
+  }
+
   /// What a player is about to do, held back until plugins answer.
   variant player-act {
     step-on-block(step-act),
     edit-sign(sign-act),
     edit-book(book-act),
+    rename-item(rename-act),
     take-lectern-book(lectern-act),
     enchant-item(enchant-act),
     experience(experience-act),
+    creative-text(creative-text-act),
   }
 
   record client-event {

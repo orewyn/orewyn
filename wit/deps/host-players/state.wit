@@ -22,6 +22,11 @@ interface state {
     forced: bool,
   }
 
+  /// Whether the player's hand can change the block at these coordinates, in its world.
+  /// The core decides it: false in adventure and spectator mode and out of reach. False
+  /// outside the world border and under spawn protection too.
+  can-build: func(player: player-handle, x: s32, y: s32, z: s32) -> result<bool, string>;
+
   /// Every player who is online, in any world: each player handle as its slot and
   /// generation, 8 little-endian bytes.
   online: func() -> result<list<u8>, string>;
@@ -54,6 +59,10 @@ interface state {
 
   /// Health, food and experience.
   vitals: func(player: player-handle) -> result<vitals-row, string>;
+
+  /// The ticks that the cooldown group `group` of the player has left, or 0. See
+  /// `set-cooldown` for the groups.
+  cooldown: func(player: player-handle, group: string) -> result<u32, string>;
 
   /// The status effects, one `name amplifier duration` line each, such as
   /// `speed 1 200`. The duration is in ticks, or -1 for one that never ends.
@@ -117,6 +126,13 @@ interface state {
 interface change {
   use host:types/handles@0.2.0.{player-handle, world-handle};
   use host:types/attributes@0.2.0.{attribute-modifier};
+
+  /// Keeps the player from using the items of a cooldown group for `ticks` ticks; 0 ends
+  /// the cooldown. The group of an item is its ID, such as `minecraft:chorus_fruit`, unless
+  /// its `use_cooldown` component names another. The client draws the cooldown over the
+  /// items. It ends with a respawn and a quit. A player holds at most 1024 groups; a new one
+  /// past that is dropped.
+  set-cooldown: func(player: player-handle, group: string, ticks: u32) -> result<_, string>;
 
   /// Sets hit points; 0 kills, and more than the maximum gives the maximum.
   set-health: func(player: player-handle, health: f32) -> result<_, string>;

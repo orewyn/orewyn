@@ -1,12 +1,14 @@
 //! What plugins decide about a player's other acts: `orewyn:player/step-on-block`,
-//! `edit-sign`, `edit-book`, `take-lectern-book`, `enchant-item` and `experience`
+//! `edit-sign`, `edit-book`, `take-lectern-book`, `enchant-item`, `experience` and `creative-text`
 //! ([ADR-0580](../../../../docs/adr/ADR-0580-interact-and-more-player-acts.md)). As for
 //! blocks and items, what no plugin watches happens at once, and what one watches changes
 //! nothing until the event is applied.
 
 mod apply;
 mod book;
+mod creative;
 mod experience;
+mod name;
 mod raise;
 mod sign;
 mod split;
@@ -32,6 +34,8 @@ pub(crate) enum Intent {
     /// Turn the farmland to dirt.
     Trample,
     Sign,
+    /// The number of the anvil's screen.
+    Rename(i32),
     /// The book as it was.
     Book(ItemStack),
     /// The lectern screen that was open.
@@ -42,6 +46,13 @@ pub(crate) enum Intent {
         item: ItemStack,
     },
     Experience,
+    /// A stack of a creative client, for the slot `at` or to be dropped.
+    Creative {
+        at: Option<usize>,
+        stack: ItemStack,
+        /// What the slot held when the client set it.
+        before: Option<ItemStack>,
+    },
 }
 
 /// One act that waits.
@@ -71,6 +82,8 @@ pub(crate) struct Acts {
     standing: BTreeMap<(EntityId, Pos), Standing>,
     /// Those of them that the last look found.
     seen: BTreeSet<(EntityId, Pos)>,
+    /// The stacks with texts that left a slot of a creative player.
+    given: creative::Given,
 }
 
 impl Acts {

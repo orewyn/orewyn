@@ -3,29 +3,19 @@
 use alloc::{string::String, vec::Vec};
 
 use super::{
-    act::PlayerEditBook, act::PlayerEditSign, act::PlayerEnchantItem, act::PlayerExperience,
-    act::PlayerStepOnBlock, act::PlayerTakeLecternBook, block::BlockBurn, block::BlockDecay,
-    block::BlockExplode, block::BlockFade, block::BlockFlow, block::BlockForm, block::BlockGrow,
-    block::BlockIgnite, block::BlockPiston, block::BlockSpread, build::PlayerBreakBlock,
-    build::PlayerPlaceBlock, change::PlayerGameMode, change::PlayerJump, change::PlayerPush,
-    change::PlayerSettings, change::PlayerSwapHands, change::PlayerTeleport,
-    change::PlayerToggleFlight, change::PlayerToggleGlide, change::PlayerToggleSneak,
-    change::PlayerToggleSprint, chat::PlayerChat, command::PlayerCommand,
-    command::PlayerCommandSuggest, containers::PlayerContainerClose,
-    containers::PlayerContainerCraft, containers::PlayerContainerDrag,
-    containers::PlayerContainerOpen, custom_click::PlayerCustomClick, damage::PlayerDamage,
-    dialog::PlayerDialogAnswer, effect::PlayerEffectChange, flow::ItemFlow, hit::PlayerAttack,
-    hit::PlayerInteractEntity, interaction::PlayerContainerClick, interaction::PlayerDig,
-    interaction::PlayerHeldSlot, interaction::PlayerPayload, interaction::PlayerSwing,
-    interaction::PlayerUseItem, interaction::PlayerUseOnBlock, item::PlayerConsumeItem,
-    item::PlayerDamageItem, item::PlayerDropItem, item::PlayerPickupItem, life::PlayerDeath,
-    life::PlayerRespawn, menu::PlayerMenuClick, menu::PlayerMenuClosed, menu::PlayerMenuText,
-    menu::PlayerMenuTrade, player::PlayerJoin, player::PlayerLogin, player::PlayerMove,
-    player::PlayerPong, player::PlayerSwitch, portal::PlayerPortal, progress::AdvancementDone,
-    progress::AdvancementRevoke, progress::StatisticChange, resource_pack::PlayerResourcePack,
-    rest::PlayerRespawnPoint, rest::PlayerSleep, rest::PlayerWake, ride::PlayerDismount,
-    ride::PlayerMount, ride::PlayerVehicleMove, status::StatusPing, use_item::PlayerIgnite,
-    use_item::PlayerUseBucket,
+    AdvancementDone, AdvancementRevoke, BlockBurn, BlockDecay, BlockExplode, BlockFade, BlockFlow,
+    BlockForm, BlockGrow, BlockIgnite, BlockPiston, BlockSpread, ItemFlow, PlayerAttack,
+    PlayerBreakBlock, PlayerChat, PlayerCommand, PlayerCommandSuggest, PlayerConsumeItem,
+    PlayerContainerClick, PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag,
+    PlayerContainerOpen, PlayerCustomClick, PlayerDamage, PlayerDamageItem, PlayerDeath,
+    PlayerDialogAnswer, PlayerDig, PlayerDismount, PlayerDropItem, PlayerEffectChange,
+    PlayerGameMode, PlayerHeldSlot, PlayerIgnite, PlayerInteractEntity, PlayerJoin, PlayerJump,
+    PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMenuText, PlayerMenuTrade, PlayerMount,
+    PlayerMove, PlayerPayload, PlayerPickupItem, PlayerPlaceBlock, PlayerPong, PlayerPortal,
+    PlayerPush, PlayerResourcePack, PlayerRespawn, PlayerRespawnPoint, PlayerSettings, PlayerSleep,
+    PlayerSwapHands, PlayerSwing, PlayerSwitch, PlayerTeleport, PlayerToggleFlight,
+    PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint, PlayerUseBucket, PlayerUseItem,
+    PlayerUseOnBlock, PlayerVehicleMove, PlayerWake, StatisticChange, StatusPing,
 };
 
 /// An event of one of the types that the SDK knows.
@@ -51,17 +41,21 @@ pub enum Raised {
     /// `orewyn:player/exertion`.
     PlayerExertion(super::exertion::PlayerExertion),
     /// `orewyn:player/step-on-block`.
-    PlayerStepOnBlock(PlayerStepOnBlock),
+    PlayerStepOnBlock(super::act::PlayerStepOnBlock),
     /// `orewyn:player/edit-sign`.
-    PlayerEditSign(PlayerEditSign),
+    PlayerEditSign(super::act::PlayerEditSign),
     /// `orewyn:player/edit-book`.
-    PlayerEditBook(PlayerEditBook),
+    PlayerEditBook(super::act::PlayerEditBook),
+    /// `orewyn:player/rename-item`.
+    PlayerRenameItem(super::act::PlayerRenameItem),
     /// `orewyn:player/take-lectern-book`.
-    PlayerTakeLecternBook(PlayerTakeLecternBook),
+    PlayerTakeLecternBook(super::act::PlayerTakeLecternBook),
     /// `orewyn:player/enchant-item`.
-    PlayerEnchantItem(PlayerEnchantItem),
+    PlayerEnchantItem(super::act::PlayerEnchantItem),
     /// `orewyn:player/experience`.
-    PlayerExperience(PlayerExperience),
+    PlayerExperience(super::act::PlayerExperience),
+    /// `orewyn:player/creative-text`.
+    PlayerCreativeText(super::act::PlayerCreativeText),
     /// A swing at nothing.
     PlayerSwing(PlayerSwing),
     /// `orewyn:player/attack`.

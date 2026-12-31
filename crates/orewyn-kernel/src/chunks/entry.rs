@@ -40,6 +40,8 @@ pub(super) struct Entry {
     pub reported: bool,
     /// Something in it changed: a copy and a read-only world keep it in memory.
     pub written: bool,
+    /// A writing step ran for it or wrote into it, so the generator would not make it again.
+    pub decorated: bool,
     /// The index of its points of interest, made when a query first needs it, once the chunk
     /// is at `full`. A change of a point or of a claim drops it.
     pub points: OnceLock<Vec<Point>>,

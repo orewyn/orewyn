@@ -96,6 +96,22 @@ fn events_and_fields_must_exist() {
 }
 
 #[test]
+fn a_required_answer_is_for_a_decision_on_an_event_that_can_be_cancelled() {
+    let with = |event: &str, rest: &str| format!("[events.\"{event}\"]\n{rest}");
+    let chat = "orewyn:player/chat";
+    let text = with(chat, "closed = true\nsets = [\"message\"]");
+    let manifest = Manifest::parse(&format!("id = \"a:b\"\nversion = \"1\"\n{text}")).unwrap();
+    assert!(manifest.has_required_check());
+    let why = refused(&with(chat, "closed = true\nreact = true"));
+    assert!(why.contains("needs a decision"), "{why}");
+    let ping = with("orewyn:status/ping", "closed = true\nsets = [\"motd\"]");
+    let why = refused(&ping);
+    assert!(why.contains("with `cancel`"), "{why}");
+    let why = refused(&with("other:plugin/event", "closed = true"));
+    assert!(why.contains("another plugin"), "{why}");
+}
+
+#[test]
 fn a_component_belongs_to_its_plugins_namespace() {
     assert!(refused("[components.\"other:x\"]\nsize = 4").contains("namespace"));
 }
@@ -185,4 +201,14 @@ fn a_proxy_plugin_cannot_subscribe_to_an_event_that_a_proxy_never_raises() {
         let why = parse("[\"proxy\"]", event).unwrap_err().to_string();
         assert!(why.contains("other roles"), "{why}");
     }
+}
+
+#[test]
+fn a_permission_plugin_must_hear_when_permissions_are_wanted() {
+    let asks = "[permissions]\nrequest = [\"host:permissions/write\"]\n";
+    let error = refused(asks);
+    assert!(error.contains("permissions-wanted"), "{error}");
+    let hears = "[events.\"orewyn:world/permissions-wanted\"]\n";
+    let toml = format!("id = \"a:b\"\nversion = \"1\"\n{asks}{hears}");
+    assert!(Manifest::parse(&toml).unwrap().sets_permissions());
 }

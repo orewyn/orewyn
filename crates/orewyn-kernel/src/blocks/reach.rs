@@ -15,11 +15,7 @@ impl State {
     /// Whether the player is close enough to the block and its game mode lets it build.
     /// Returns whether it builds in creative mode.
     pub(crate) fn may_build(&mut self, player: EntityId, [x, y, z]: Pos) -> Result<bool, String> {
-        let creative = match self.game_mode(player) {
-            GameMode::Creative => true,
-            GameMode::Survival => false,
-            other => return Err(format!("no building in {} mode", other.name())),
-        };
+        let creative = builds_in_creative(self.game_mode(player))?;
         if !self.reaches(player, [x, y, z]) {
             return Err("out of reach".to_owned());
         }
@@ -73,14 +69,35 @@ impl State {
 
     /// Whether the player's eyes are within `far` of the block.
     pub fn within(&self, player: EntityId, [x, y, z]: Pos, far: f64) -> bool {
-        let Some(p) = self.activity.positions.get(&player) else {
-            return false;
-        };
-        let off = |eye: f64, low: i32| {
-            let low = f64::from(low);
-            (low - eye).max(eye - low - 1.0).max(0.0)
-        };
-        let (dx, dy, dz) = (off(p.x, x), off(p.y + EYES, y), off(p.z, z));
-        dx * dx + dy * dy + dz * dz <= far * far
+        self.activity
+            .positions
+            .get(&player)
+            .is_some_and(|p| within([p.x, p.y, p.z], [x, y, z], far))
     }
+}
+
+/// Whether a player of game mode `mode` builds in creative mode; an error when it builds
+/// nothing.
+fn builds_in_creative(mode: GameMode) -> Result<bool, String> {
+    match mode {
+        GameMode::Creative => Ok(true),
+        GameMode::Survival => Ok(false),
+        other => Err(format!("no building in {} mode", other.name())),
+    }
+}
+
+/// Whether the eyes of a player whose feet are at `feet` are within `far` of the block.
+fn within([px, py, pz]: [f64; 3], [x, y, z]: Pos, far: f64) -> bool {
+    let off = |eye: f64, low: i32| {
+        let low = f64::from(low);
+        (low - eye).max(eye - low - 1.0).max(0.0)
+    };
+    let (dx, dy, dz) = (off(px, x), off(py + EYES, y), off(pz, z));
+    dx * dx + dy * dy + dz * dz <= far * far
+}
+
+/// Whether a player in this game mode, with its feet at `feet`, builds at `pos` as far as
+/// game mode and reach decide.
+pub(crate) fn hand_builds(mode: GameMode, feet: [f64; 3], pos: Pos) -> bool {
+    builds_in_creative(mode).is_ok() && within(feet, pos, REACH)
 }

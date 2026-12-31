@@ -4,6 +4,10 @@
 
 use orewyn::prelude::*;
 
+mod checked;
+
+use checked::CheckedActs;
+
 /// Says each act.
 #[orewyn::plugin(id = "test:acts-see")]
 #[derive(Default)]
@@ -13,6 +17,11 @@ pub(crate) struct SeeActs;
 #[orewyn::plugin(id = "test:acts-stop")]
 #[derive(Default)]
 pub(crate) struct StopActs;
+
+/// Traps when it is asked about the texts of an item.
+#[orewyn::plugin(id = "test:acts-fail")]
+#[derive(Default)]
+pub(crate) struct FailActs;
 
 /// Writes its own text into a sign and a book.
 #[orewyn::plugin(id = "test:acts-change")]
@@ -65,6 +74,12 @@ impl SeeActs {
         let _ = ctx.tell(e.player, &format!("book {} {title}", e.pages.len()));
     }
 
+    #[orewyn::react("orewyn:player/rename-item")]
+    fn rename(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerRenameItem>) {
+        let e = r.event;
+        let _ = ctx.tell(e.player, &format!("rename {}", e.name));
+    }
+
     #[orewyn::react("orewyn:player/take-lectern-book")]
     fn lectern(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerTakeLecternBook>) {
         let e = r.event;
@@ -81,6 +96,13 @@ impl SeeActs {
     fn experience(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerExperience>) {
         let e = r.event;
         let _ = ctx.tell(e.player, &format!("experience {} {:?}", e.amount, e.cause));
+    }
+
+    #[orewyn::react("orewyn:player/creative-text")]
+    fn creative(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerCreativeText>) {
+        let e = r.event;
+        let what = if e.dropped { "drop" } else { "put" };
+        let _ = ctx.tell(e.player, &format!("{what} {}", e.texts.join("|")));
     }
 
     #[orewyn::react("orewyn:player/held-slot")]
@@ -112,6 +134,11 @@ impl StopActs {
         stop()
     }
 
+    #[orewyn::on("orewyn:player/rename-item")]
+    fn rename(&mut self, _: &mut Ctx, _: &PlayerRenameItem) -> Decisions<PlayerRenameItem> {
+        stop()
+    }
+
     #[orewyn::on("orewyn:player/take-lectern-book")]
     fn lectern(
         &mut self,
@@ -131,6 +158,11 @@ impl StopActs {
         stop()
     }
 
+    #[orewyn::on("orewyn:player/creative-text")]
+    fn creative(&mut self, _: &mut Ctx, _: &PlayerCreativeText) -> Decisions<PlayerCreativeText> {
+        stop()
+    }
+
     #[orewyn::on("orewyn:player/held-slot")]
     fn held(&mut self, _: &mut Ctx, _: &PlayerHeldSlot) -> Decisions<PlayerHeldSlot> {
         stop()
@@ -142,11 +174,29 @@ impl StopActs {
     }
 }
 
+#[orewyn::handlers(id = "test:acts-fail")]
+impl FailActs {
+    #[orewyn::on("orewyn:player/creative-text")]
+    fn creative(&mut self, _: &mut Ctx, _: &PlayerCreativeText) -> Decisions<PlayerCreativeText> {
+        panic!("a trap over the texts of an item")
+    }
+}
+
 #[orewyn::handlers(id = "test:acts-change")]
 impl ChangeActs {
     #[orewyn::react("orewyn:player/chat")]
     fn chat(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerChat>) {
         give(ctx, r);
+    }
+
+    /// A check that traps on `crash...` and never ends on `stall`.
+    #[orewyn::on("orewyn:player/rename-item")]
+    fn rename(&mut self, _: &mut Ctx, e: &PlayerRenameItem) -> Decisions<PlayerRenameItem> {
+        assert!(!e.name.starts_with("crash"), "crashed as asked");
+        while e.name == "stall" {
+            core::hint::spin_loop();
+        }
+        Decisions::new().set_name("ours")
     }
 
     #[orewyn::on("orewyn:player/edit-sign")]
@@ -209,4 +259,4 @@ impl Interact {
     }
 }
 
-orewyn::export!(SeeActs, StopActs, ChangeActs, Interact);
+orewyn::export!(SeeActs, StopActs, FailActs, ChangeActs, CheckedActs, Interact);

@@ -1,0 +1,10 @@
+# A permission plugin that fails for some players, for the integration tests of a player who
+# waits for permissions.
+[[plugin]]
+id = "test:gate"
+version = "0.1.0"
+
+[plugin.permissions]
+request = ["host:permissions/write", "host:players/state"]
+
+[plugin.events."orewyn:world/permissions-wanted"]

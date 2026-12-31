@@ -6,7 +6,7 @@
 //! away, and a claimed observer pulses as vanilla's does.
 #![no_std]
 
-use orewyn::blocks::{BlockUse, Cause, HeldUse, ItemCost, Level, Strike, StrikeOutcome};
+use orewyn::blocks::{BlockUse, Cause, HeldUse, ItemCost, Level, Side, Strike, StrikeOutcome};
 use orewyn::events::HitTarget;
 use orewyn::prelude::*;
 
@@ -85,19 +85,28 @@ impl Crops {
     }
 
     #[orewyn::neighbour_changed]
-    fn told(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) {
-        mark(ctx, level, at, "minecraft:iron_block");
+    fn told(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos, source: BlockState) {
+        // Only stone is marked, so that the mark's own update is not.
+        if ctx.block_state("minecraft:stone").ok() == Some(source) {
+            mark(ctx, level, at, "minecraft:iron_block");
+        }
     }
 
     #[orewyn::shape_changed]
-    fn shaped(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) {
+    fn shaped(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos, side: Side) {
         if let Some((_, powered)) = self.observer(ctx, level, at) {
             if !powered && let Err(e) = level.schedule(at, 2, 0) {
                 ctx.warn(format!("could not schedule: {e}"));
             }
             return;
         }
-        mark(ctx, level, at, "minecraft:diamond_block");
+        // The mark is above, so its own update is not marked again.
+        let block = match side {
+            Side::East => "minecraft:diamond_block",
+            Side::West => "minecraft:obsidian",
+            _ => return,
+        };
+        mark(ctx, level, at, block);
     }
 
     #[orewyn::placed]

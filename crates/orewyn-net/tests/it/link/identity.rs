@@ -15,7 +15,7 @@ async fn send(from: Link, to: Link, token: Vec<u8>) -> (orewyn_net::link::Peer, 
     let peer = to.peer().clone();
     let ((tx, _), (_, mut rx)) = (from.split(), to.split());
     tx.send(token).await.unwrap();
-    (peer, rx.recv().await.unwrap().unwrap())
+    (peer, rx.recv().await.unwrap().unwrap().to_vec())
 }
 
 #[tokio::test]

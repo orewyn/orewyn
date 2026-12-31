@@ -1,12 +1,13 @@
 //! An open link: a sending and a receiving half over bounded queues.
 
+mod batch;
 #[cfg(test)]
 mod model;
 mod pump;
 
 use std::sync::Arc;
 
-use bytes::BytesMut;
+use bytes::{Bytes, BytesMut};
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::sync::{OwnedSemaphorePermit, Semaphore, mpsc};
 use tokio_util::sync::CancellationToken;
@@ -18,7 +19,7 @@ use crate::net::link::name::Peer;
 use crate::net::link::revocation::Revocations;
 
 /// A queued message and its share of the queue's byte budget.
-type Queued = (Vec<u8>, OwnedSemaphorePermit);
+type Queued = (Bytes, OwnedSemaphorePermit);
 
 /// An open link to one instance. [`Link::split`] gives the two halves.
 ///
@@ -140,7 +141,8 @@ impl LinkSender {
     /// # Errors
     ///
     /// Fails on an empty or too long message and on a closed link.
-    pub async fn send(&self, message: Vec<u8>) -> Result<(), LinkError> {
+    pub async fn send(&self, message: impl Into<Bytes>) -> Result<(), LinkError> {
+        let message = message.into();
         let size = self.size(&message)?;
         let budget = Arc::clone(&self.budget).acquire_many_owned(size);
         let permit = tokio::select! {
@@ -158,7 +160,8 @@ impl LinkSender {
     /// # Errors
     ///
     /// As [`LinkSender::send`], or [`TrySendError::Full`].
-    pub fn try_send(&self, message: Vec<u8>) -> Result<(), TrySendError> {
+    pub fn try_send(&self, message: impl Into<Bytes>) -> Result<(), TrySendError> {
+        let message = message.into();
         let size = self.size(&message)?;
         if self.queue.is_closed() {
             return Err(LinkError::Closed.into());
@@ -186,7 +189,7 @@ impl LinkReceiver {
     /// # Errors
     ///
     /// Gives the failure that ended the link, once. `None` follows.
-    pub async fn recv(&mut self) -> Result<Option<Vec<u8>>, LinkError> {
+    pub async fn recv(&mut self) -> Result<Option<Bytes>, LinkError> {
         match self.queue.recv().await {
             Some(next) => next.map(|(message, _)| Some(message)),
             None => Ok(None),

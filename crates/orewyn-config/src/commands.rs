@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 pub struct CommandsFile {
     /// The commands that are turned off, by name.
     pub disabled: Vec<String>,
-    /// The level of a named permission, in place of the plugin's default.
+    /// The level of a permission, in place of its default.
     pub permissions: BTreeMap<String, u8>,
 }
 

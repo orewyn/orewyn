@@ -191,7 +191,9 @@ fn decide(
 ) -> Vec<t::BatchDecisions> {
     let decided = batches
         .into_iter()
-        .map(|batch| {
+        // No handler for the event leaves the batch out, which the host tells from an answer
+        // with no decision.
+        .filter_map(|batch| {
             let items = batch
                 .items
                 .into_iter()
@@ -200,16 +202,16 @@ fn decide(
                     ctx.event_world = item.world_name;
                     ctx.arrival = arrival(&item.body);
                     let ev = raised(&batch.event, item.body);
-                    let decisions = inst.decide(ctx, &ev).unwrap_or_default();
-                    t::ItemDecisions {
+                    let decisions = inst.decide(ctx, &ev)?;
+                    Some(t::ItemDecisions {
                         decisions: decisions.into_iter().map(decision_out).collect(),
-                    }
+                    })
                 })
-                .collect();
-            t::BatchDecisions {
+                .collect::<Option<Vec<_>>>()?;
+            Some(t::BatchDecisions {
                 event: batch.event,
                 items,
-            }
+            })
         })
         .collect();
     // No later call is for one of these events.

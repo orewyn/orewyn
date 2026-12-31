@@ -6,8 +6,7 @@ use std::sync::atomic::Ordering;
 use orewyn_shared::world::ChunkPos;
 
 use super::mock::{Memory, Test};
-use super::writes::{Spill, square, whole};
-use super::{Providers, origin, providers, run, settings, world};
+use super::{origin, providers, run, settings, world};
 use crate::kernel::tick::pool::Pool;
 
 const AT: [i32; 3] = [1, -40, 1];
@@ -67,21 +66,4 @@ fn a_backed_up_world_is_written_only_after_the_copy() {
     w.backing_up = false;
     w.flush(&pool);
     assert_eq!(w.unsaved(), 0);
-}
-
-#[test]
-fn with_no_storage_a_chunk_that_neighbours_wrote_into_stays() {
-    let generator = Arc::new(Spill::default());
-    let providers = Providers {
-        generator: Some(Arc::<Spill>::clone(&generator)),
-        ..Providers::default()
-    };
-    let mut w = world(providers, settings());
-    let pool = Pool::single();
-    run(&mut w, &pool, &origin(), 80);
-    run(&mut w, &pool, &[ChunkPos { x: 3, z: 0 }], 80);
-    run(&mut w, &pool, &origin(), 80);
-    for pos in square(1) {
-        whole(&w, pos);
-    }
 }

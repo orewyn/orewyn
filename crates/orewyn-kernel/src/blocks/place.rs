@@ -56,8 +56,11 @@ impl State {
         let held = self.inventory(player).hotbar(hotbar).cloned();
         let sneaking = self.body(player).stance.sneaking;
         within_block(used.cursor).and_then(|()| self.may_change_all(player, [used.block]))?;
+        // As vanilla: the block still answers a click with an item on cooldown, which then
+        // does nothing itself.
+        let cooling = held.as_ref().is_some_and(|i| self.cooling(player, i));
         // As the use of an item, a hold starts also for a player who sneaks, and swings not.
-        if self.holds_on(player, used, hotbar, held.as_ref()) {
+        if !cooling && self.holds_on(player, used, hotbar, held.as_ref()) {
             return Ok(());
         }
         let opens = self.game_mode(player) != crate::model::GameMode::Spectator
@@ -75,6 +78,9 @@ impl State {
         let Some(held) = held.filter(|_| !tied) else {
             return Ok(());
         };
+        if cooling {
+            return Err("the item is on cooldown".to_owned());
+        }
         let creative = self.may_build(player, used.block)?;
         if self.watched(ITEM_ON_BLOCK) {
             return self.hold_item_on_block(player, used, (hotbar, creative), held);

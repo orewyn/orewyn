@@ -245,6 +245,14 @@ Raised with a world: yes.
 
 No field: handlers react to it.
 
+## `orewyn:player/creative-text`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | closed: counts as a Cancel |
+
 ## `orewyn:player/custom-click`
 
 Raised with a world: yes.
@@ -598,6 +606,15 @@ Raised with a world: yes.
 
 No field: handlers react to it.
 
+## `orewyn:player/rename-item`
+
+Raised with a world: yes.
+
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | closed: counts as a Cancel |
+| `name` | string | value | override, set | open: the field keeps its default |
+
 ## `orewyn:player/resource-pack`
 
 Raised with a world: yes.
@@ -928,6 +945,12 @@ Raised with a world: yes.
 
 No field: handlers react to it.
 
+## `orewyn:world/permissions-wanted`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:world/player-entered`
 
 Raised with a world: yes.
@@ -971,4 +994,4 @@ No field: handlers react to it.
 - **Kinds**: Allow (admin band only), Cancel, Override, Set, Modify, Add, Remove, Transform.
 - **Modify** computes `clamp((base + sum of adds) * product of multiplies)` in `f64`, truncates toward zero and saturates to the range of the field. Clamps intersect; an empty intersection takes the first clamp.
 - **Integers**: a decision value outside the range of an integer field is dropped and logged.
-- **Inspector file**: JSON lines, `"v": 1`. A state line has `tick`, `event`, `parent`, `type`, `state` and `world`. A decision line has `tick`, `event`, `type` and `decision` with `plugin`, `band`, `field`, `kind`, `value`, `outcome` (`won`, `agreed`, `combined`, `lost`, `dropped`, `timed-out`, `overran`) and `why`. A note line has `tick`, `event`, `type` and `note`.
+- **Inspector file**: JSON lines, `"v": 1`. A state line has `tick`, `event`, `parent`, `type`, `state` and `world`. A decision line has `tick`, `event`, `type` and `decision` with `plugin`, `band`, `field`, `kind`, `value`, `outcome` (`won`, `agreed`, `combined`, `lost`, `dropped`, `timed-out`, `unusable`, `overran`) and `why`. A note line has `tick`, `event`, `type` and `note`.

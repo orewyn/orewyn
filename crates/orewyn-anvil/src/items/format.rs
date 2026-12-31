@@ -2,8 +2,8 @@
 
 use super::{VanillaContainers, block_data, decode};
 use super::{
-    book_text, comparator, components, crossbow, data, display, edits, held, instrument, loot,
-    nested, placed, potion, reach, read_stack, resists, stored,
+    book_text, comparator, components, cooldown, crossbow, data, display, edits, held, instrument,
+    loot, nested, placed, potion, reach, read_stack, resists, stored,
 };
 use crate::convert::{dress_stand, fill_frame};
 use crate::model::Reader;
@@ -181,6 +181,10 @@ impl ContainerFormat for VanillaContainers {
 
     fn instrument(&self, components: &[u8]) -> Option<InstrumentRef> {
         instrument::instrument(components)
+    }
+
+    fn cooldown_group(&self, components: &[u8]) -> Option<String> {
+        cooldown::cooldown_group(components)
     }
 
     fn resists(&self, components: &[u8]) -> Option<Resists> {

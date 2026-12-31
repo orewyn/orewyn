@@ -598,6 +598,38 @@ A change does what the built-in command does: it writes the vanilla file, discon
 
 A player who is away is found as the commands find them: `ctx.find_listed_player(name)` reads the lists, or in offline mode makes the UUID from the name. When it gives `None`, ask [`ctx.look_up_profile`](#look-up-profiles), which reads the user cache and then the profile service.
 
+## Permissions of players
+
+A permission plugin decides which [named permissions](events.md#commands) each player has (permission `host:permissions/write`):
+
+```rust
+use orewyn::permissions::Permissions;
+use orewyn::prelude::*;
+
+#[orewyn::plugin]
+#[derive(Default)]
+struct Guests;
+
+#[orewyn::handlers]
+impl Guests {
+    #[orewyn::on_world("orewyn:world/permissions-wanted")]
+    fn guest(&mut self, ctx: &mut Ctx, event: &WorldEvent) -> Result<(), Error> {
+        let mut permissions = Permissions::new();
+        permissions.allow("acme:command.warp").deny("fallow:command.*");
+        ctx.set_permissions(event.player, &permissions)
+    }
+}
+```
+
+The manifest needs `[plugin.events."orewyn:world/permissions-wanted"]` with the permission, or it does not load.
+
+- `set_permissions` replaces all that your plugin said about the player. It applies after the calls of the tick, and lasts until the player leaves.
+- A player who joins runs no command until your plugin has called it for them, also with nothing to say. Until then `orewyn:world/permissions-wanted` comes again, after 1 second and then twice as long each time. See [permission plugins](../plugins.md#permission-plugins).
+- A name that ends in `*` after a `:` or a `.` covers every permission that starts so, and `*` covers all. The entry that holds the most of a name decides, whichever plugin set it, and a denial goes before an allowance that holds as much.
+- A name need not be declared, so the order in which plugins load does not matter.
+- `ctx.has_permission` gives every plugin the result. Where no plugin says anything, the operator level decides.
+- Do not check `ctx.operator_level` in your own plugin. Declare a named permission with that level, so that a permission plugin can decide.
+
 ## Look up profiles
 
 `ctx.look_up_profile(name)` and `ctx.look_up_profile_by_id(uuid)` ask for the UUID, name and signed skin of a player, online or not (permission `host:profiles/read`). The call returns a ticket, and the answer arrives later at `#[orewyn::profiled]`: an `Answer<Option<Profile>>`. It holds `None` when no player has the name or the UUID, and an error when the profile service did not answer. The instance keeps a profile for ten minutes, so a repeat asks nobody, and a plugin has at most 8 lookups open. The lookup asks Mojang also in offline mode ([ADR-0375](../../adr/ADR-0375-plugins-look-up-profiles.md)).
@@ -725,6 +757,29 @@ A plugin sets the shaders that change what a player sees, as `/posteffect` does.
 - An effect is a `namespace:path` of at most 256 bytes, and a screen holds at most 1024. The client draws the effects that its resource packs have.
 - The client gets the list after each change, and after each join, respawn and world change. The effects are kept with the player's data as vanilla's `post_effects`, so they stay over a death and a restart.
 - A change applies after the plugin calls of the tick. A read in the same call still gives the old list.
+
+## Item cooldowns
+
+A plugin stops a player from using an item for some ticks. To read needs `host:players/state`, to change needs `host:players/change`.
+
+```rust
+use orewyn::prelude::*;
+
+fn dash(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    if ctx.cooldown(player, "minecraft:feather")? == 0 {
+        ctx.set_velocity(player, [0.0, 1.0, 0.0])?;
+        ctx.set_cooldown(player, "minecraft:feather", 100)?;
+    }
+    Ok(())
+}
+```
+
+- `ctx.set_cooldown(player, group, ticks)` sets the cooldown of a group, and 0 ends it. `ctx.cooldown(player, group)` gives the ticks left, or 0. A read in the same call still gives the old value.
+- The group of an item is its ID, such as `minecraft:ender_pearl`. An item with a `use_cooldown` component that names a `cooldown_group` is in that group instead, so items of different kinds can share one. A group is a `namespace:path` of at most 256 bytes, and a player holds at most 1024.
+- The client draws the cooldown over the items of the group. While it runs, a use in the air or on a block does nothing and a shield does not go up. The clicked block still answers: a chest opens. Attacks and clicks on entities are not held back.
+- `orewyn:player/use-item` is still raised for such a use. A plugin that acts on it asks for the cooldown first.
+- The core's own cooldowns are in the same groups: ender pearls, wind charges, goat horns and a shield that an axe disabled. A plugin reads and ends them too.
+- A cooldown ends when the player respawns or quits.
 
 ## Serve HTTP
 

@@ -153,6 +153,8 @@ pub struct BatchDecisions {
     pub event: String,
     /// The decisions of each item.
     pub items: Vec<Vec<Decision>>,
+    /// The items of which a decision did not read and is left out, by index.
+    pub unread: Vec<usize>,
 }
 
 /// The resolved values of one field.

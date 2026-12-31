@@ -107,7 +107,7 @@ impl Thrown {
     }
 
     /// Ticks before the same player can throw one again: the item's `use_cooldown`.
-    pub(super) const fn cooldown(self) -> u64 {
+    pub(super) const fn cooldown(self) -> u32 {
         match self {
             Self::EnderPearl => 20,
             Self::WindCharge => 10,

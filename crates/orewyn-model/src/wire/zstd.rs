@@ -5,13 +5,25 @@ use std::io::{self, Read as _};
 /// The level that the formats write. It is zstd's own default.
 pub const LEVEL: i32 = 3;
 
+/// The level of what never leaves the process: the fastest of zstd's own.
+pub const FAST: i32 = 1;
+
 /// Compresses `data` at [`LEVEL`].
 ///
 /// # Errors
 ///
 /// Fails if zstd fails, for example when memory runs out.
 pub fn compress(data: &[u8]) -> io::Result<Vec<u8>> {
-    ::zstd::stream::encode_all(data, LEVEL)
+    compress_at(data, LEVEL)
+}
+
+/// Compresses `data` at `level`.
+///
+/// # Errors
+///
+/// As [`compress`].
+pub fn compress_at(data: &[u8], level: i32) -> io::Result<Vec<u8>> {
+    ::zstd::stream::encode_all(data, level)
 }
 
 /// The bytes of `data` as they are decompressed, for a reader that knows how many it needs

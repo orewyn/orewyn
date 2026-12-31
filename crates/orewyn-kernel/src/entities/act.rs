@@ -230,7 +230,9 @@ impl State {
                 self.remove_mob_modifier(id, name, &modifier);
             }
             // What only a player has.
-            BodyChange::Vitals { .. } | BodyChange::Experience { .. } => {}
+            BodyChange::Vitals { .. }
+            | BodyChange::Experience { .. }
+            | BodyChange::Cooldown(..) => {}
         }
     }
 }

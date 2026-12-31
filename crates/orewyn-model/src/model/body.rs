@@ -67,6 +67,8 @@ pub struct Vitals {
     pub bases: BTreeMap<&'static str, f64>,
     /// The attribute modifiers that plugins added.
     pub modifiers: Modifiers,
+    /// The item groups on cooldown, with the ticks that each has left.
+    pub cooldowns: Vec<(String, u32)>,
 }
 
 impl Default for Vitals {
@@ -83,6 +85,7 @@ impl Default for Vitals {
             effects: Vec::new(),
             bases: BTreeMap::new(),
             modifiers: Modifiers::default(),
+            cooldowns: Vec::new(),
         }
     }
 }
@@ -126,4 +129,6 @@ pub enum BodyChange {
     RemoveModifier(&'static str, String),
     /// Replaces the velocity.
     Velocity([f64; 3]),
+    /// Puts an item group on cooldown for some ticks; 0 ends it.
+    Cooldown(String, u32),
 }

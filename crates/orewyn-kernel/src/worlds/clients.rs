@@ -37,6 +37,8 @@ pub struct ClientRow {
     pub latency: Option<u32>,
     /// The operator level, 0 for none.
     pub operator: u8,
+    /// What plugins allow and deny to the player.
+    pub permissions: std::sync::Arc<super::PlayerPermissions>,
     /// What the body does, as of the start of this tick.
     pub stance: Stance,
     /// Where the feet are, as of the start of this tick.

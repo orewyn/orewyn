@@ -6,6 +6,7 @@
 
 mod execute;
 mod fits;
+mod free_text;
 mod kind;
 mod matching;
 mod parse;
@@ -17,6 +18,7 @@ pub use execute::{Chain, Op, Step, parse_chain};
 #[cfg(feature = "instance")]
 pub use fits::{bounds_of, end_at, snbt_tag, snbt_value};
 pub use fits::{selector_at, ticks};
+pub use free_text::has_free_text;
 pub use kind::{ArgKind, REGISTRIES};
 pub use matching::{Invocation, Mismatch, matches};
 pub use parse::{SyntaxError, parse_optional, parse_syntax, usage};

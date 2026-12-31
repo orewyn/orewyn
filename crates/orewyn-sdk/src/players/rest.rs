@@ -88,6 +88,18 @@ impl Ctx {
         Ok(change::clear_respawn_point(player.to_wit())?)
     }
 
+    /// Whether the player's hand can change the block at `at`, in its world. The core
+    /// decides it: false in adventure and spectator mode and out of reach. False outside
+    /// the world border and under spawn protection too. Ask it before you act on a dig
+    /// that you cancel.
+    ///
+    /// # Errors
+    ///
+    /// When the handle is stale or the permission is missing.
+    pub fn can_build(&self, player: PlayerHandle, at: BlockPos) -> Result<bool, Error> {
+        Ok(state::can_build(player.to_wit(), at.x, at.y, at.z)?)
+    }
+
     /// The head of the bed that a player lies in.
     ///
     /// # Errors

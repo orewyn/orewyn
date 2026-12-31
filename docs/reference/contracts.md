@@ -578,6 +578,12 @@ Version 0.1.0; implemented by the host.
 
 - `find(target: Handle, queries: Vec<u8>) -> u64`
 
+## `host:permissions/write`
+
+Version 0.1.0; implemented by the host.
+
+- `set(player: Handle, allow: String, deny: String) -> ()`
+
 ## `host:placeholders/read`
 
 Version 0.1.0; implemented by the host.
@@ -595,6 +601,7 @@ Version 0.1.0; implemented by the host.
 
 Version 0.3.0; implemented by the host.
 
+- `set-cooldown(player: Handle, group: String, ticks: u32) -> ()`
 - `set-health(player: Handle, health: f32) -> ()`
 - `set-food(player: Handle, food: u32) -> ()`
 - `set-saturation(player: Handle, saturation: f32) -> ()`
@@ -639,12 +646,14 @@ Version 0.3.0; implemented by the host.
 
 Version 0.3.0; implemented by the host.
 
+- `can-build(player: Handle, x: i32, y: i32, z: i32) -> bool`
 - `online() -> Vec<u8>`
 - `name(player: Handle) -> String`
 - `respawn-point(player: Handle) -> Option<respawn-point-row>`
 - `bed(player: Handle) -> Option<(i32, i32, i32)>`
 - `shoulder(player: Handle, left: bool) -> Option<Vec<u8>>`
 - `vitals(player: Handle) -> vitals-row`
+- `cooldown(player: Handle, group: String) -> u32`
 - `effects(player: Handle) -> String`
 - `attribute(player: Handle, name: String) -> f64`
 - `attribute-value(player: Handle, name: String) -> f64`

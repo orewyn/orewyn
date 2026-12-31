@@ -5,7 +5,7 @@ mod names;
 mod queries;
 
 use crate::plugin::error::ManifestError;
-use crate::plugin::events::{EventDef, host_events};
+use crate::plugin::events::{CANCEL, EventDef, MergeRule, host_events};
 use crate::plugin::files::{FILE_PATH_RULE, valid_file_path};
 use crate::plugin::manifest::EventSub;
 use crate::plugin::manifest::{DatabaseRequest, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB, Manifest};
@@ -113,6 +113,9 @@ fn components(
     Ok(())
 }
 
+/// The event that asks a plugin for the permissions of a player.
+const PERMISSIONS_WANTED: &str = "orewyn:world/permissions-wanted";
+
 fn events(m: &Manifest, invalid: &dyn Fn(String) -> ManifestError) -> Result<(), ManifestError> {
     let namespace = m.id.as_str().split(':').next().unwrap_or_default();
     for id in m.defines.keys() {
@@ -125,16 +128,19 @@ fn events(m: &Manifest, invalid: &dyn Fn(String) -> ManifestError) -> Result<(),
             return Err(invalid(format!("event {id} is an event of the host")));
         }
     }
+    if m.sets_permissions() && !m.events.contains_key(PERMISSIONS_WANTED) {
+        return Err(invalid(format!(
+            "`host:permissions/write` needs a subscription to {PERMISSIONS_WANTED}: \
+             a player runs no command until the plugin has set their permissions"
+        )));
+    }
     for (id, sub) in &m.events {
         let Some(def) = host_events()
             .iter()
             .find(|e| &e.id == id)
             .or_else(|| m.defines.get(id))
         else {
-            // An event of another plugin is checked when the plugins are planned.
-            if id.starts_with("orewyn:") {
-                return Err(invalid(format!("unknown event {id}")));
-            }
+            of_another(id, sub).map_err(invalid)?;
             continue;
         };
         // The role of a plugin's own event is its plugin's.
@@ -143,7 +149,7 @@ fn events(m: &Manifest, invalid: &dyn Fn(String) -> ManifestError) -> Result<(),
                 "event {id} is handled by other roles than this plugin's"
             )));
         }
-        hold(id, sub, def).map_err(invalid)?;
+        needs_answer(id, sub, def).map_err(invalid)?;
         for (field, kinds) in sub.declared(def) {
             let Some(f) = def.field(&field) else {
                 let known: Vec<&str> = def.fields.iter().map(|f| f.name.as_str()).collect();
@@ -167,16 +173,36 @@ fn events(m: &Manifest, invalid: &dyn Fn(String) -> ManifestError) -> Result<(),
     Ok(())
 }
 
-/// `hold` is for the chat event, and for a plugin that decides it.
-fn hold(id: &str, sub: &EventSub, def: &EventDef) -> Result<(), String> {
-    if !sub.hold {
+/// An event that neither the host nor this plugin defines. One of another plugin is checked
+/// when the plugins are planned.
+fn of_another(id: &str, sub: &EventSub) -> Result<(), String> {
+    if id.starts_with("orewyn:") {
+        return Err(format!("unknown event {id}"));
+    }
+    if sub.needs_answer() {
+        return Err(format!(
+            "{id}: an event of another plugin takes no `closed` and no `hold`"
+        ));
+    }
+    Ok(())
+}
+
+/// `closed` and `hold` are for a plugin that decides an event that can be cancelled, and
+/// `hold` for the chat event alone.
+fn needs_answer(id: &str, sub: &EventSub, def: &EventDef) -> Result<(), String> {
+    if !sub.needs_answer() {
         return Ok(());
     }
-    if id != "orewyn:player/chat" {
+    if sub.hold && id != "orewyn:player/chat" {
         return Err(format!("{id}: only orewyn:player/chat takes `hold`"));
     }
+    let key = if sub.closed { "closed" } else { "hold" };
     if sub.declared(def).is_empty() {
-        return Err(format!("{id}: `hold` needs a decision to wait for"));
+        return Err(format!("{id}: `{key}` needs a decision to wait for"));
+    }
+    let cancel = def.field(CANCEL);
+    if cancel.is_none_or(|f| f.rule != MergeRule::Veto) {
+        return Err(format!("{id}: `{key}` needs an event with `{CANCEL}`"));
     }
     Ok(())
 }

@@ -199,10 +199,11 @@ fn player(
     player: Handle,
     rest: &[Value],
 ) -> Result<Value, ContractError> {
-    use crate::plugin::host::{host_clients, host_progress};
+    use crate::plugin::host::{host_clients, host_permissions, host_progress};
     let call = match contract {
         "host:progress/read" | "host:progress/write" => host_progress::call,
         "host:clients/read" | "host:clients/manage" => host_clients::call,
+        "host:permissions/write" => host_permissions::call,
         _ => host_players::call,
     };
     call(worlds, by, contract, function, player, rest)

@@ -9,6 +9,12 @@ world = true
 [event."orewyn:world/player-left"]
 world = true
 
+# The instance needs the permissions of a player: at a join, and again until each plugin
+# with `host:permissions/write` has set them. A proxy asks too.
+[event."orewyn:world/permissions-wanted"]
+roles = ["game", "proxy"]
+world = true
+
 # A copy went back to its template. The `player` field holds the handle of the world.
 [event."orewyn:world/reset"]
 world = true

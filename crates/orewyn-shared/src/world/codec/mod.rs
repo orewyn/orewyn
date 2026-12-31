@@ -5,6 +5,7 @@
 //! reader checks its lengths: any input gives a value or an error, never a panic.
 
 mod biomes;
+mod bulk;
 mod chunk;
 mod context;
 mod light;
@@ -17,6 +18,7 @@ pub use biomes::{
     decode_biome_ids, decode_biomes_answer, decode_block_positions, encode_biome_ids,
     encode_biomes_answer, encode_block_positions,
 };
+pub use bulk::{decode_bulk, encode_bulk};
 pub use chunk::{decode_chunk, encode_chunk};
 pub use context::{
     decode_area, decode_chunks, decode_world, encode_area, encode_chunks, encode_world,

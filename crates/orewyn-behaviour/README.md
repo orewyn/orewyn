@@ -15,6 +15,7 @@ Purpose: the behaviours of the vanilla game that stay in the core ([what the cor
 | `loot` | The loot table engine |
 | `rules` | World rules: game rules, weather, sleeping, the world border |
 | `progress` | Advancements and statistics |
+| `reports` | The tables of `reports/behaviour.json` that the block rules and the items read, as plain data |
 
 Must not depend on: `orewyn`, or any crate of the workspace but `orewyn-shared` and `orewyn-model`. A module uses no other module, except that `loot` and `rules` use `worldgen`.
 
@@ -26,7 +27,7 @@ Purpose: what vanilla world data drives in a running world. The core generates n
 
 - `random`: the crate [`orewyn-random`](../orewyn-random/README.md), re-exported: the Java random sources, the position seed and the seed text rule.
 - `math`: `strict_sin` and `strict_cos` (fdlibm, for arguments below 12), `sin` and `cos` (the `Mth` tables, built with fdlibm's `sin`), `floor`, `lerp`, `lerp2`, `lerp3`, `smoothstep`, `pow2` and `log` (from `orewyn-random`). The crate-private `math::java` holds Java's number conversions (`l2i`, `d2i`, `i2f` and the rest, some from `orewyn-random`) and the conversions between `int` and `usize`; the generator has no cast lint exception, so it converts through these, `From` and `cast_signed`/`cast_unsigned`.
-- `features`: the features of the vanilla data for `/place feature` and tree growth, the behaviour of block states (`State`, flags, survival) and the placement of templates and jigsaw pieces.
+- `features`: the features of the vanilla data for `/place feature` and tree growth, the behaviour of block states (`State`, flags, survival) and the placement of templates and jigsaw pieces. `features::shared_registry` shares one `StateRegistry` of a data directory, so that an instance can take it from its prepared data file.
 - `structure`: jigsaw assembly over template pools, for `/place jigsaw` and jigsaw blocks.
 - `biome`: biome temperatures and the zoom from noise biomes to block biomes.
 - `noise`, `data`: the noises that state providers read, and the worldgen JSON of `data/vanilla/<version>`.

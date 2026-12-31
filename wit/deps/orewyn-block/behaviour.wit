@@ -102,8 +102,11 @@ interface behaviour {
 
   /// The other hooks take the same arguments. Each list holds the starts of one world in the
   /// order they happened: one word, the packed position, for `scheduled-ticks`,
-  /// `neighbour-changes`, `shapes`, `entity-contacts` and `moving-ticks`; two words for the others, the
-  /// position and then the state before (`placings`, `removings`) or the ID of the block
+  /// `entity-contacts` and `moving-ticks`; two words for the others, the position and then:
+  /// the default state of the block that caused the update (`neighbour-changes`; as in vanilla,
+  /// for a block that was set it is the one that was there before), the side
+  /// of the position on which the block changed, numbered down, up, north, south, west, east
+  /// from 0 (`shapes`), the state before (`placings`, `removings`) or the ID of the block
   /// event with its parameter shifted up by eight (`block-events`).
   scheduled-ticks: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
   neighbour-changes: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;

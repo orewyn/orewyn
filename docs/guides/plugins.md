@@ -256,6 +256,7 @@ A plugin is critical while a world uses it:
 
 - a world names it as its `generator`;
 - it claims blocks or stations (`[blocks]`);
+- it makes a required check: `closed = true` on an event, as a moderation plugin has;
 - a critical plugin requires it.
 
 The instance never pauses a critical plugin, and a plugin that becomes critical during a pause runs again at once.
@@ -264,10 +265,24 @@ The instance never pauses a critical plugin, and a plugin that becomes critical 
 |---|---|
 | The plugin traps | Starts a new copy. If the copy does not start, tries again after 1 second, then twice as long each time, up to 1 minute. |
 | It traps `traps-before-pause` times in 10 minutes | Logs an `orewyn::alert` error. The plugin stays on. |
+| A required check gives no valid answer | Cancels what it was asked about, tells the player, and logs one `orewyn::alert` error. Your console commands still run. |
 | A chunk step fails | Tries the chunk again at once, then with the same waits. Other chunks go on. The third failure in a row logs an alert with the plugin, the world and the chunk. |
 | A pregeneration reaches such a chunk | Goes on, and names at its end the chunks that it did not make. |
 | You turn it off or remove its package | Logs a warning. The change applies at the next start. |
 | You replace its package | Reloads it. The old code answers until the new code is ready. |
+
+## Permission plugins
+
+A plugin with `host:permissions/write` decides what players may do, so a failure of it never gives anyone more ([ADR-3531](../adr/ADR-3531-a-player-waits-for-the-permission-plugin.md)):
+
+| What happens | What the instance does |
+|---|---|
+| A player joins | The player runs no command, and `has-permission` says no, until each such plugin has set their permissions. |
+| The plugin traps, misses its deadline or says nothing | Players who are online keep what was last set. Those who wait are asked for again after 1 second, then twice as long each time, up to 1 minute. After 5 seconds the instance logs an `orewyn::alert` error that names the plugin. |
+| It keeps trapping | It is never paused. |
+| You turn it off or remove its package, with a reload | What it said goes, and the operator levels decide again. |
+
+The console and RCON work throughout.
 
 ## What startup refuses
 
@@ -279,7 +294,7 @@ The instance does not start, and names the plugins and the contract, when:
 - two plugins provide an exclusive contract;
 - two plugins set the same field of an event, or two define the same component;
 - two installed plugins define the same event, also when one is off (remove one of them);
-- a plugin that a world needs (its generator, or a claim on blocks) is turned on but does not load, or lacks an approval.
+- a plugin that a world needs (its generator, or a claim on blocks), or that makes a required check or sets permissions, is turned on but does not load, or lacks an approval.
 
 Any other plugin that only fails to load (it imports something its manifest does not declare, or its code reads more than the manifest declares) is left out, with its hard dependents, and the instance starts without it.
 
@@ -384,6 +399,7 @@ The instance refuses `worlds` and `scope` in a plugin's table (`the plugin now r
 | `host:placeholders/write` | `host:placeholders/write` | `set` and `clear`: the plugin's own values for a player, at the end of the tick; one line of at most 256 bytes, 64 names for each plugin and player ([ADR-0378](../adr/ADR-0378-placeholders.md)) |
 | `host:access/read` | `host:access/read` | `operators`, `bans`, `ip-bans`, `whitelist`, `whitelist-on`, and `find`, the UUID of a player on a list or, in offline mode, of any name; decide may call them ([guide](sdk/data.md#operators-bans-and-the-whitelist)) |
 | `host:access/write` | `host:access/write` | `op`, `deop`, `ban`, `pardon`, `ban-ip`, `pardon-ip`, `whitelist-add`, `whitelist-remove`, `set-whitelist` and `reload-whitelist`: the changes of the built-in commands, at the end of the tick. A plugin with it can make anyone an operator; decide cannot call it |
+| `host:permissions/write` | `host:permissions/write` | `set`: what the plugin allows and denies to a player until it leaves, up to 4096 names, with `*` for many; applies at the end of the tick. A plugin with it can let anyone run any plugin command that has a permission; decide cannot call it ([guide](sdk/data.md#permissions-of-players)) |
 | `host:profiles/lookup` | `host:profiles/read` | `by-name` and `by-uuid`: the UUID, name and signed skin of a player, online or not; the answer comes in a later tick ([guide](sdk/data.md#look-up-profiles)); at most 8 open for each plugin; decide cannot call it |
 | `host:database/query` | `host:database/use` | `submit` a request to the shared database; the reply comes in a later tick ([database guide](database.md)); decide cannot call it |
 | `host:settings/read` | `host:settings/read` | `get` a setting of the plugin's `config.toml`, `keys`, `files`, `file` and `tree`; decide may call them |

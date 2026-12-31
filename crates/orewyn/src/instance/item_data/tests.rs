@@ -10,6 +10,7 @@ use serde_json::Value;
 use super::{VERSION_NAME, build, files, json, load_vanilla, vanilla_content};
 use crate::instance::vanilla::items;
 use crate::model::item::{ItemData, ItemFiles, ItemStack, Merchant};
+use crate::vanilla::reports::PickTable;
 
 /// Where `cargo xtask extract-data` writes.
 pub(super) fn data() -> &'static Path {
@@ -112,8 +113,10 @@ fn the_tables_of_the_prepared_file_equal_those_of_the_json_files() {
     let kept: ItemFiles = postcard::from_bytes(&postcard::to_allocvec(&read).unwrap()).unwrap();
     assert_eq!(kept, read);
     let content = Arc::new(vanilla_content(data()).unwrap());
-    let made = build(read, &version, &content).unwrap();
-    let again = build(kept, &version, &content).unwrap();
+    let report = std::fs::read_to_string(version.join("reports/behaviour.json")).unwrap();
+    let picks = PickTable::from_report(&report).unwrap().rows;
+    let made = build(read, picks.clone(), &content).unwrap();
+    let again = build(kept, picks, &content).unwrap();
     for id in ids.values() {
         assert_eq!(made.table.by_id(*id), again.table.by_id(*id));
     }

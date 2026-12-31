@@ -23,9 +23,20 @@ pub struct EventSub {
     /// answer, and the plugin is not paused for its traps.
     #[serde(default)]
     pub hold: bool,
+    /// Whether the event needs the plugin's answer: what it gave no valid answer
+    /// about is cancelled, and nothing turns the plugin off while the instance
+    /// runs.
+    #[serde(default)]
+    pub closed: bool,
 }
 
 impl EventSub {
+    /// Whether nothing happens that the plugin gave no valid answer about.
+    #[must_use]
+    pub const fn needs_answer(&self) -> bool {
+        self.closed || self.hold
+    }
+
     /// Each field with the kinds that the plugin declared for it, sorted.
     /// `sets` stands for the one kind that the field's merge rule uses to
     /// supply a value: Set, Add, Transform or Cancel.

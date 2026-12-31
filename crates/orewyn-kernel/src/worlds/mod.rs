@@ -159,6 +159,7 @@ impl Worlds {
 
 mod advancements;
 pub(crate) mod blocks;
+mod can_build;
 mod chunk_tickets;
 pub use chunk_tickets::ChunkAsk;
 mod clients;
@@ -206,7 +207,7 @@ mod entity_reads;
 mod offers;
 mod owned;
 mod permissions;
-pub use permissions::Lists;
+pub use permissions::{Lists, PermissionEntries, PlayerPermissions};
 mod placed;
 mod placeholders;
 mod plugin_data;

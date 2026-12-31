@@ -3,69 +3,48 @@
 
 use super::{CompostHandlers, StationHandlers, StrikeHandlers};
 #[cfg(orewyn_blocks)]
-use crate::ctx::Ctx;
+use crate::{BlockPos, blocks::Level, ctx::Ctx};
 
 /// The block hooks of a plugin. Every method has a default that does nothing.
 pub trait BlockHandlers: CompostHandlers + StationHandlers + StrikeHandlers {
     /// A random tick of a claimed block (`#[orewyn::random_tick]`, `block-plugin` world).
     #[cfg(orewyn_blocks)]
-    fn random_tick(
-        &mut self,
-        _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
-    ) {
-    }
+    fn random_tick(&mut self, _ctx: &mut Ctx, _level: &mut Level<'_>, _at: BlockPos) {}
 
     /// A scheduled tick of a claimed block is due (`#[orewyn::scheduled_tick]`).
     #[cfg(orewyn_blocks)]
-    fn scheduled_tick(
-        &mut self,
-        _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
-    ) {
-    }
+    fn scheduled_tick(&mut self, _ctx: &mut Ctx, _level: &mut Level<'_>, _at: BlockPos) {}
 
-    /// A neighbour of a claimed block changed (`#[orewyn::neighbour_changed]`).
+    /// A neighbour of a claimed block changed (`#[orewyn::neighbour_changed]`). `source` is
+    /// the default state of the block that caused the update, or that was there before a set.
     #[cfg(orewyn_blocks)]
     fn neighbour_changed(
         &mut self,
         _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        _source: crate::blocks::BlockState,
     ) {
     }
 
-    /// A claimed block is told to take its shape from a neighbour (`#[orewyn::shape_changed]`).
+    /// A claimed block takes its shape from the neighbour on `side` (`#[orewyn::shape_changed]`).
     #[cfg(orewyn_blocks)]
     fn shape_changed(
         &mut self,
         _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        _side: crate::blocks::Side,
     ) {
     }
 
     /// The tick of a claimed block entity, in every game tick (`#[orewyn::block_entity_tick]`).
     #[cfg(orewyn_blocks)]
-    fn block_entity_tick(
-        &mut self,
-        _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
-    ) {
-    }
+    fn block_entity_tick(&mut self, _ctx: &mut Ctx, _level: &mut Level<'_>, _at: BlockPos) {}
 
     /// An entity is in a claimed block (`#[orewyn::entity_inside]`).
     #[cfg(orewyn_blocks)]
-    fn entity_inside(
-        &mut self,
-        _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
-    ) {
-    }
+    fn entity_inside(&mut self, _ctx: &mut Ctx, _level: &mut Level<'_>, _at: BlockPos) {}
 
     /// A player or a mob is on a claimed block, in each tick that it is
     /// (`#[orewyn::stepped_on]`). `sneaking` is for a player only.
@@ -73,8 +52,8 @@ pub trait BlockHandlers: CompostHandlers + StationHandlers + StrikeHandlers {
     fn stepped_on(
         &mut self,
         _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
         _who: &crate::events::HitTarget,
         _sneaking: bool,
     ) {
@@ -86,8 +65,8 @@ pub trait BlockHandlers: CompostHandlers + StationHandlers + StrikeHandlers {
     fn fallen_on(
         &mut self,
         _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
         _who: &crate::events::HitTarget,
         _fallen: f64,
     ) {
@@ -98,8 +77,8 @@ pub trait BlockHandlers: CompostHandlers + StationHandlers + StrikeHandlers {
     fn placed(
         &mut self,
         _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
         _old: crate::blocks::BlockState,
     ) {
     }
@@ -109,8 +88,8 @@ pub trait BlockHandlers: CompostHandlers + StationHandlers + StrikeHandlers {
     fn removed(
         &mut self,
         _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
         _old: crate::blocks::BlockState,
     ) {
     }
@@ -120,8 +99,8 @@ pub trait BlockHandlers: CompostHandlers + StationHandlers + StrikeHandlers {
     fn block_event(
         &mut self,
         _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
         _id: u8,
         _param: u8,
     ) {
@@ -129,34 +108,18 @@ pub trait BlockHandlers: CompostHandlers + StationHandlers + StrikeHandlers {
 
     /// A moving block at a claimed block goes on (`#[orewyn::moving_tick]`).
     #[cfg(orewyn_blocks)]
-    fn moving_tick(
-        &mut self,
-        _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
-    ) {
-    }
+    fn moving_tick(&mut self, _ctx: &mut Ctx, _level: &mut Level<'_>, _at: BlockPos) {}
 
     /// Bone meal reaches a claimed block (`#[orewyn::bone_meal]`). Return true to take it.
     #[cfg(orewyn_blocks)]
-    fn bone_meal(
-        &mut self,
-        _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
-    ) -> bool {
+    fn bone_meal(&mut self, _ctx: &mut Ctx, _level: &mut Level<'_>, _at: BlockPos) -> bool {
         false
     }
 
     /// A plugin asks for the tree of a claimed block with [`Ctx::grow_tree`]
     /// (`#[orewyn::grow_tree]`, claim `grow-tree`). Return true if something grew.
     #[cfg(orewyn_blocks)]
-    fn grow_tree(
-        &mut self,
-        _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
-    ) -> bool {
+    fn grow_tree(&mut self, _ctx: &mut Ctx, _level: &mut Level<'_>, _at: BlockPos) -> bool {
         false
     }
 
@@ -169,8 +132,8 @@ pub trait BlockHandlers: CompostHandlers + StationHandlers + StrikeHandlers {
     fn built(
         &mut self,
         _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
         _head: crate::blocks::BlockState,
         _player: Option<crate::handles::PlayerHandle>,
     ) -> bool {
@@ -182,8 +145,8 @@ pub trait BlockHandlers: CompostHandlers + StationHandlers + StrikeHandlers {
     fn use_block(
         &mut self,
         _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
         _used: crate::blocks::BlockUse,
         _item: &str,
     ) -> Option<crate::blocks::ItemCost> {
@@ -198,8 +161,8 @@ pub trait BlockHandlers: CompostHandlers + StationHandlers + StrikeHandlers {
     fn dispensed(
         &mut self,
         _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
         _facing: u8,
         _item: &str,
     ) -> Option<crate::blocks::Dispense> {
@@ -213,8 +176,8 @@ pub trait BlockHandlers: CompostHandlers + StationHandlers + StrikeHandlers {
     fn hold_use(
         &mut self,
         _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
         _used: crate::blocks::BlockUse,
         _item: &str,
     ) -> u32 {
@@ -227,8 +190,8 @@ pub trait BlockHandlers: CompostHandlers + StationHandlers + StrikeHandlers {
     fn held_use(
         &mut self,
         _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
         _held: crate::blocks::HeldUse,
         _item: &str,
     ) -> u32 {
@@ -241,8 +204,8 @@ pub trait BlockHandlers: CompostHandlers + StationHandlers + StrikeHandlers {
     fn held_use_ended(
         &mut self,
         _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
         _held: crate::blocks::HeldUse,
         _item: &str,
     ) {

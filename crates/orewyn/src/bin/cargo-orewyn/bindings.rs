@@ -57,6 +57,7 @@ const WORLD_AWARE: &[&str] = &[
     "host:templates/write",
     "host:access/read",
     "host:access/write",
+    "host:permissions/write",
     "host:saved-worlds/manage",
     "host:saved-worlds/delete",
     "host:storage/write",

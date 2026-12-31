@@ -15,6 +15,7 @@
 //! ```
 
 mod attributes;
+mod cooldowns;
 mod effects;
 mod fishing;
 mod online;

@@ -9,7 +9,7 @@ pub mod json;
 pub mod region;
 pub mod upgrade;
 mod whole;
-pub mod zstd;
+pub use orewyn_model::wire::zstd;
 
 pub use file::{read_within, write_atomic};
 pub use whole::{WholeWorld, WorldFile, WorldImage};

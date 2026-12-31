@@ -286,8 +286,35 @@ A plugin with the name of a built-in command, such as `give` or `stop`, replaces
 disabled = ["seed"]
 
 [commands.permissions]
-"acme:warp" = 0   # who may use a plugin's named permission
+"orewyn:command.seed" = 0   # everyone may use /seed
+"orewyn:command.me" = 2     # only operators may use /me
+"acme:warp" = 0             # a plugin's named permission
 ```
+
+`commands.permissions` sets the operator level, 0 to 4, that the permission of a command needs ([every command has one](#permissions-of-single-players)). A name that no permission has gives one warning at the start. Signs and data pack functions have level 2 (`function-permission-level`), so a command that you raise to 3 no longer runs from them.
+
+On a [proxy](clusters.md), the key sets the level of `orewyn:command.instance`, against the proxy's `ops.json`. No plugin can allow or deny `/instance` to a single player.
+
+## Permissions of single players
+
+Every command has a named permission, also one that everyone may run:
+
+| Command | Permission |
+|---|---|
+| A built-in command of Orewyn | `orewyn:command.<name>`, such as `orewyn:command.teleport` for `/teleport` and `/tp` |
+| A plugin command with `permission = "acme:warp"` | That name |
+| Any other plugin command | `vendor:command.<words>`, made from the words that you type, such as `fallow:command.weather.clear` for `/weather clear` |
+
+An alias has the permission of its command. A form that everyone may run and a form for operators can have the same words, and then the same permission. The first stays open to everyone, unless `commands.permissions` gives the name a level, which then applies to both.
+
+A permission plugin allows or denies each permission to single players or to groups that it keeps, as on Bukkit:
+
+- A player to whom a command is allowed sees and runs it without being an operator.
+- A player to whom it is denied neither sees nor runs it, operators included, also not through `/execute run`.
+- `fallow:command.*` covers every permission that starts so, and `*` covers all. The entry that holds the most of a name counts, and a denial before an allowance that holds as much.
+- Where the plugin says nothing, the operator level decides.
+
+Standard input and RCON are not players and run everything. Signs and functions run commands up to their own level for everyone. A selector such as `@a` still needs operator level 2.
 
 ## Operators, bans and the whitelist
 

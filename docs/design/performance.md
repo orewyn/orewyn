@@ -21,6 +21,7 @@ Unit costs. These are estimates for stressors that do not exist yet (chunks, mob
 |---|---|
 | Hot chunk (simulated), memory | 60–80 KB (a lit overworld chunk with no entities keeps 25 KB, [measured](#memory)) |
 | Warm chunk (beyond the simulation distance and unused), memory | about 3 KB packed, and its frame of about 3 KB for each variant ([ADR-0537](../adr/ADR-0537-a-chunk-nobody-uses-is-held-packed.md)) |
+| Decorated chunk held packed, memory | at most 9 KB more than the data that stays typed ([ADR-3367](../adr/ADR-3367-decorated-chunks-are-held-packed-when-they-leave.md)) |
 | Mob tick, CPU | about 5 µs |
 | New chunk generation, CPU | 2–10 ms |
 
@@ -270,6 +271,17 @@ The instance with 400 walking players, and a prototype in which each connection'
 
 The edge keeps its design ([ADR-2685](../adr/ADR-2685-the-edge-reads-each-connection-in-its-own-task.md)).
 
+## The link between instances
+
+`cargo bench -p orewyn-net --bench link`: two ends on loopback with mTLS, 100,000 messages sent in a burst, CPU time of both ends. Measured once on a cloud virtual machine, before and after queued messages were joined into writes of one TLS record.
+
+| Message | Messages/s | CPU for a message | TLS records for a message |
+|---|---|---|---|
+| 64 B, one write for each part | 167,000 | 13.0 µs | 2.00 |
+| 64 B, joined | 0.9 to 1.1 million | 1.8 to 2.3 µs | 0.025 |
+| 16 KiB, one write for each part | 52,000 | 39 µs | 2.00 |
+| 16 KiB, joined | 45,000 to 53,000 | 36 to 42 µs | 1.01 |
+
 ## Worlds
 
 `vanilla:overworld`, `vanilla:nether` and `vanilla:end` left the core ([ADR-0564](../adr/ADR-0564-the-core-does-not-generate-vanilla-terrain.md)). What this page says about them is what was measured before; terrain generation is now the plugin `fallow:world-gen`.
@@ -421,6 +433,26 @@ What items, paintings and villager trades take from the data is the third table 
 | Of that, the picks of `behaviour.json`, which stay | 47 M | 47 M |
 | Instructions up to the start of the plugin host | 3.16 G | 3.08 G |
 | Time until the instance listens (median of 15 starts, three sittings) | 329 to 341 ms | 316 to 320 ms |
+
+What the blocks and items take from `reports/behaviour.json`, `reports/light.json` and `reports/collision.json` is in the file too ([issue 2982](https://github.com/orewyn/orewyn/issues/2982)), each report in a section of its own and the picks in a fourth. Release builds of db31b6c without and with it, the same start on another 4-core x86-64 cloud machine, both with the earlier tables in the file. A second start opens none of the three reports.
+
+| | From the JSON files | From `prepared.bin` |
+|---|---|---|
+| Instructions of the block rules (`first_party::behaviour`) | 1.40 G | 1.19 G |
+| Of that, the three reports (`Data`, or reading them and `Data`) | 406 M | 191 M |
+| Instructions of the items and recipes (`item_data::load`) | 85 M | 44 M |
+| Instructions up to the start of the plugin host | 2.57 G | 2.23 G |
+| Time until the instance listens (median of nine starts, three sittings each) | 343 to 377 ms | 316 to 346 ms |
+
+`vanilla:physics` still derives what each state does to who moves through it, which costs as much as before.
+
+The block states of features (`StateRegistry`: properties, flags, class chains and new block entities) are in the file too ([issue 2981](https://github.com/orewyn/orewyn/issues/2981)). Release builds of b60269f without and with it, one persistent world, no plugin directory, on another 4-core x86-64 cloud machine, both with the earlier tables in the file. A second start opens none of the four reports for them.
+
+| | From the JSON files | From `prepared.bin` |
+|---|---|---|
+| Instructions of the block states (`StateRegistry`) | 750 M | 56 M |
+| Instructions up to the start of the plugin host | 2.46 G | 1.76 G |
+| Time until the instance listens (median of 15 starts, three sittings) | 390 to 405 ms | 315 to 318 ms |
 
 What a format can save, on the same files (median of seven, one thread; "tree" is a generic tree of values, so a typed table is cheaper):
 

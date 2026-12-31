@@ -40,6 +40,10 @@ pub const ALL: &[Attribute] = &[
         "A command with its arguments, as a data pack holds it.",
     ),
     text("minecraft.command.name", "A command without its arguments."),
+    text(
+        "minecraft.command.permission",
+        "The permission of a command.",
+    ),
     text("minecraft.config.key", "A key of a config file."),
     text(
         "minecraft.config.reason",

@@ -50,6 +50,8 @@ impl State {
             r.operator = connection.operator;
         });
         self.place_at_spawn(entity);
+        // Before the command tree is sent: it is empty while the player waits.
+        self.wait_for_permissions(entity);
         self.addresses.insert(entity, connection.remote_ip);
         if let Some(saved) = &saved {
             self.restore_player(entity, saved);

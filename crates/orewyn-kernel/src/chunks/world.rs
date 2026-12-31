@@ -113,6 +113,8 @@ pub struct WorldChunks {
     pub(super) states: super::states::States,
     /// The loaded chunks with circuit blocks.
     pub(super) circuits: super::circuits::Circuits,
+    /// The chunks that are held packed, and those on the way there.
+    pub(super) away: super::packed::Away,
     /// The writes that wait for the generator.
     pub(super) held: super::held::Held,
     /// What the steps run with.
@@ -183,6 +185,7 @@ impl WorldChunks {
             live: crate::kernel::blocks::live::LiveState::default(),
             states: super::states::States::default(),
             circuits: super::circuits::Circuits::default(),
+            away: super::packed::Away::default(),
             held: super::held::Held::default(),
             engines,
             loads: super::loads::Loads::default(),
@@ -236,6 +239,7 @@ impl WorldChunks {
         self.advance(pool);
         self.collect_writes();
         self.take_loads(pool);
+        self.take_packed(pool);
         let report = Report {
             ready: std::mem::take(&mut self.ready).into_iter().collect(),
             unloaded: Vec::new(),

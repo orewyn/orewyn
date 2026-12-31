@@ -4,6 +4,9 @@ use serde::Deserialize;
 
 use crate::plugin::manifest::Role;
 
+/// The Veto field that stops what an event is about, in each event that has one.
+pub const CANCEL: &str = "cancel";
+
 /// The kinds of decision. The precedence of the first five is fixed; the
 /// last three are the operations of the other merge rules.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize)]

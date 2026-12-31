@@ -171,7 +171,7 @@ impl WorldChunks {
             return;
         }
         self.save_leaving(pool, &gone);
-        for pos in gone {
+        for pos in self.pack_leaving(pool, gone) {
             // What only memory holds may have been written since the chunk was due.
             if self.entries.get(&pos).is_some_and(|e| self.keeps(e)) {
                 continue;

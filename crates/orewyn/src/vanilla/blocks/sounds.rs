@@ -7,7 +7,6 @@ use crate::vanilla::blocks::families::sulfur;
 use std::collections::BTreeMap;
 
 use orewyn_shared::world::behaviour::{Effect, FIZZ, Pistons, Sound, Vary};
-use serde_json::Value;
 
 pub(crate) use lid::lid;
 
@@ -40,27 +39,6 @@ pub(crate) struct Sounds {
     used: BTreeMap<String, u32>,
 }
 
-fn id(v: &Value) -> Option<u32> {
-    v.as_u64().and_then(|v| u32::try_from(v).ok())
-}
-
-#[allow(
-    clippy::cast_possible_truncation,
-    reason = "vanilla's volumes and pitches are floats"
-)]
-fn number(v: &Value) -> f32 {
-    v.as_f64().unwrap_or(1.0) as f32
-}
-
-/// A state's row: `[hardness, tool, lava, sound, volume, pitch]`.
-pub(super) fn place(row: &Value) -> Option<Sound> {
-    Some(sound(
-        id(&row[3])?,
-        f32::midpoint(number(&row[4]), 1.0),
-        exactly(number(&row[5]) * 0.8),
-    ))
-}
-
 impl Sounds {
     /// The sounds of a piston that extends and one that contracts, and the block IDs of the
     /// plain and the sticky piston.
@@ -78,19 +56,13 @@ impl Sounds {
     /// `toggles` and `use`.
     pub fn new(
         place: Vec<Option<Sound>>,
-        toggles: &BTreeMap<String, Value>,
-        used: &BTreeMap<String, Value>,
+        toggles: BTreeMap<String, [u32; 3]>,
+        used: BTreeMap<String, u32>,
     ) -> Self {
         Self {
             place,
-            toggles: toggles
-                .iter()
-                .filter_map(|(n, v)| Some((n.clone(), [id(&v[0])?, id(&v[1])?, id(&v[2])?])))
-                .collect(),
-            used: used
-                .iter()
-                .filter_map(|(n, v)| Some((n.clone(), id(v)?)))
-                .collect(),
+            toggles,
+            used,
         }
     }
 

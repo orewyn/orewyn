@@ -4,7 +4,7 @@ use crate::kernel::slot::port::PluginCall;
 use orewyn_contracts::logs::{self, Quote};
 use std::collections::BTreeMap;
 
-use orewyn_contracts::{DecisionKind, EventDef, PluginId};
+use orewyn_contracts::{DecisionKind, EventDef, EventSub, PluginId};
 
 use super::jobs::Job;
 use crate::kernel::events::Origin;
@@ -34,6 +34,7 @@ impl State {
         // What each calling slot gets: its batch, and what to do with its answer.
         let mut plans: BTreeMap<usize, Plan> = BTreeMap::new();
         let mut jobs = Vec::new();
+        let checked = self.needing_answer(def, items);
         for &i in self.routes.decides(number) {
             let Some(slot) = self.slots.get(i).filter(|s| !s.pause.is_paused()) else {
                 continue;
@@ -43,6 +44,7 @@ impl State {
                 continue;
             }
             let declared = slot.declared_kinds(def);
+            let sub = slot.manifest.events.get(&def.id);
             let batch = Batch {
                 event: def.id.clone(),
                 items: seen
@@ -59,6 +61,11 @@ impl State {
                     declared,
                     seen,
                     plugin: slot.manifest.id.clone(),
+                    needed: if sub.is_some_and(EventSub::needs_answer) {
+                        checked.clone()
+                    } else {
+                        Vec::new()
+                    },
                 },
             );
             jobs.push(Job {
@@ -72,19 +79,15 @@ impl State {
             let Some(plan) = plans.remove(&i) else {
                 continue;
             };
-            let fault = |kind| Fault {
-                origin: plan.origin.clone(),
-                kind,
-                fields: plan.fields.clone(),
-                items: plan.seen.clone(),
-            };
             match result {
                 Err(_) => {
-                    out.faults.push(fault(FaultKind::TimedOut));
+                    let all = plan.seen.clone();
+                    out.faults.push(plan.fault(FaultKind::TimedOut, all));
                 }
                 Ok(o) => {
                     if o.overran {
-                        out.faults.push(fault(FaultKind::Overran));
+                        let all = plan.seen.clone();
+                        out.faults.push(plan.fault(FaultKind::Overran, all));
                     }
                     let mut sink = Sink {
                         items: &item_data,
@@ -94,10 +97,16 @@ impl State {
                         seen: &plan.seen,
                         plugin: &plan.plugin,
                     };
-                    sink.take(o, &mut out);
+                    let unusable = sink.take(o, &mut out);
+                    // Only a needed answer is missed: for the others a decision that does
+                    // not count is no decision.
+                    if !plan.needed.is_empty() && !unusable.is_empty() {
+                        out.faults.push(plan.fault(FaultKind::Unusable, unusable));
+                    }
                 }
             }
         }
+        self.alert_unanswered(def, &out.faults);
         out
     }
 }
@@ -109,6 +118,25 @@ struct Plan {
     declared: BTreeMap<String, Vec<DecisionKind>>,
     seen: Vec<usize>,
     plugin: PluginId,
+    /// The items that need the answer of this plugin.
+    needed: Vec<usize>,
+}
+
+impl Plan {
+    fn fault(&self, kind: FaultKind, items: Vec<usize>) -> Fault {
+        Fault {
+            origin: self.origin.clone(),
+            kind,
+            fields: self.fields.clone(),
+            needed: self
+                .needed
+                .iter()
+                .copied()
+                .filter(|k| items.contains(k))
+                .collect(),
+            items,
+        }
+    }
 }
 
 /// Where the decisions of one plugin go: the event, the kinds it declared and the items it saw.
@@ -146,7 +174,9 @@ impl Sink<'_> {
         }
     }
 
-    fn take(&mut self, o: TickOutput, out: &mut Decide) {
+    /// Takes the decisions that count, and gives the items that have no answer or one of which
+    /// a decision was dropped.
+    fn take(&mut self, o: TickOutput, out: &mut Decide) -> Vec<usize> {
         let (def, plugin) = (self.def, self.plugin);
         let mut dropped = o.writes.len();
         for c in &o.commands {
@@ -157,7 +187,7 @@ impl Sink<'_> {
         }
         self.tell_dropped(dropped);
         let Some(batch) = o.decided.into_iter().find(|b| b.event == def.id) else {
-            return;
+            return self.seen.to_vec();
         };
         if batch.items.len() != self.seen.len() {
             if logs::admits(plugin, Quote::Refusal) {
@@ -168,8 +198,10 @@ impl Sink<'_> {
                     self.seen.len()
                 );
             }
-            return;
+            return self.seen.to_vec();
         }
+        let unread = batch.unread.iter().filter_map(|at| self.seen.get(*at));
+        let mut unusable: Vec<usize> = unread.copied().collect();
         for (k, list) in self.seen.iter().zip(batch.items) {
             for d in list {
                 match ingest::check(def, self.declared, d, &|id| {
@@ -183,9 +215,13 @@ impl Sink<'_> {
                             });
                         }
                     }
-                    Err(why) => self.tell_refused(&why),
+                    Err(why) => {
+                        self.tell_refused(&why);
+                        unusable.push(*k);
+                    }
                 }
             }
         }
+        unusable
     }
 }

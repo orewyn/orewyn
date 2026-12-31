@@ -31,6 +31,7 @@ mod load;
 mod loads;
 mod near;
 mod offtick;
+mod packed;
 mod placed;
 mod plan;
 mod points;

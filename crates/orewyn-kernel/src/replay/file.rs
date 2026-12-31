@@ -58,6 +58,9 @@ pub struct ChunkJobs {
     /// The stored chunks whose reads the tick applied, as ADR-3231 decides.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub loaded: Vec<(i32, i32)>,
+    /// The chunks whose packed form the tick took in, as ADR-3367 decides.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub packed: Vec<(i32, i32)>,
 }
 
 impl ChunkJobs {
@@ -65,7 +68,8 @@ impl ChunkJobs {
     #[must_use]
     pub fn is_empty(&self) -> bool {
         let steps = self.handed_out.is_empty() && self.taken_in.is_empty();
-        steps && self.written == 0 && self.loaded.is_empty()
+        let beside = self.loaded.is_empty() && self.packed.is_empty();
+        steps && self.written == 0 && beside
     }
 }
 

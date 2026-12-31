@@ -71,11 +71,13 @@ impl State {
             self.parked.insert(id, (from, state));
         }
         self.forget_edits(&changes);
+        let permitting = self.permission_plugins();
         for change in changes {
             match change {
                 Change::Replace { manifest, .. } => {
                     self.diagnostics.trap_totals.remove(&manifest.id);
                     self.diagnostics.recent_traps.remove(&manifest.id);
+                    self.diagnostics.unanswered.remove(&manifest.id);
                 }
                 Change::Remove(id) => {
                     self.remove_plugin(&id);
@@ -89,6 +91,7 @@ impl State {
                 Change::Add(slot) => self.add_plugin(slot),
             }
         }
+        self.settle_permission_plugins(&permitting);
     }
 
     fn remove_plugin(&mut self, id: &PluginId) {
@@ -112,6 +115,7 @@ impl State {
         self.drop_listeners_of(id.as_str());
         self.diagnostics.trap_totals.remove(id);
         self.diagnostics.recent_traps.remove(id);
+        self.diagnostics.unanswered.remove(id);
         tracing::info!(plugin.id = %id, "plugin removed by a reload");
     }
 

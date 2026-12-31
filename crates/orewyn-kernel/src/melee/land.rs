@@ -89,10 +89,13 @@ impl State {
     /// Knockback of both sides, a disabled shield and a stopped sprint.
     fn react_to(&mut self, blow: &Blow, hit: &PendingHit, outcome: &Outcome) {
         if let Some(disable) = hit.shield.map(|s| s.disable_ticks).filter(|t| *t > 0) {
-            let tick = self.tick;
-            let fighter = self.fighter(blow.target);
-            fighter.raised = None;
-            fighter.disabled = tick + u64::from(disable);
+            // As vanilla, a disabled shield is one on cooldown.
+            if let Some((_, hand)) = self.fighter(blow.target).raised.take()
+                && let Some(stack) = self.stack_in(blow.target, hand.slot())
+            {
+                let group = self.cooldown_group(&stack);
+                self.set_cooldown(blow.target, &group, disable);
+            }
         }
         // A spear knocks back through a raised shield too.
         let push = blow.push.filter(|p| outcome.success || p.thrust);

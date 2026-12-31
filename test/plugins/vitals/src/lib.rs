@@ -210,6 +210,13 @@ impl Body {
             "misprint" => return Ok(misprint(ctx, player)),
             "paint" => ctx.set_waypoint(player, Some(0x12_3456), "bowtie")?,
             "unpaint" => ctx.set_waypoint(player, None, "minecraft:default")?,
+            "rest" => ctx.set_cooldown(player, "minecraft:snowball", 200)?,
+            "brief" => ctx.set_cooldown(player, "snowball", 10)?,
+            "ready" => ctx.set_cooldown(player, "minecraft:snowball", 0)?,
+            "dash" => ctx.set_cooldown(player, "test:dash", 200)?,
+            "wall" => ctx.set_cooldown(player, "minecraft:stone", 200)?,
+            "resting" => return resting(ctx, player),
+            "nogroup" => return Ok(no_group(ctx, player)),
             "kill" => ctx.set_health(player, 0.0)?,
             _ => return Ok("unknown".to_string()),
         }
@@ -228,6 +235,22 @@ fn waypoints(ctx: &mut Ctx) -> Result<String, Error> {
     }
     lines.sort();
     Ok(format!("waypoints {}", lines.join(" ")))
+}
+
+/// The ticks left of the snowball, of `test:dash` and of the ender pearl.
+fn resting(ctx: &mut Ctx, player: PlayerHandle) -> Result<String, Error> {
+    let left = |group| ctx.cooldown(player, group);
+    Ok(format!(
+        "resting {} {} {}",
+        left("minecraft:snowball")?,
+        left("test:dash")?,
+        left("minecraft:ender_pearl")?
+    ))
+}
+
+fn no_group(ctx: &mut Ctx, player: PlayerHandle) -> String {
+    ctx.set_cooldown(player, "No Group", 1)
+        .map_or_else(|e| e.to_string(), |()| "ok".to_string())
 }
 
 fn unnamed(ctx: &mut Ctx, player: PlayerHandle) -> String {
