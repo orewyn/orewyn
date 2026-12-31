@@ -72,7 +72,7 @@ impl Part {
         1 << (self as u32)
     }
 
-    const ALL: [Self; 17] = [
+    const ALL: [Self; 16] = [
         Self::Mobs,
         Self::Redstone,
         Self::Growth,
