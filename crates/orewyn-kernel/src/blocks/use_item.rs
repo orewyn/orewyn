@@ -69,8 +69,7 @@ impl State {
         held: &ItemStack,
         creative: bool,
     ) -> Result<bool, String> {
-        Ok(self.click_with_debug_stick(player, used, hotbar, held)
-            || self.cart_from_hand(player, used, hotbar, held, creative)
+        Ok(self.cart_from_hand(player, used, hotbar, held, creative)
             || self.egg_on_block(player, used, hotbar, held, creative)?
             || self.light_on_block(player, used, hotbar, held, creative)
             || self.bind_compass(player, used.block, hotbar, held, creative))

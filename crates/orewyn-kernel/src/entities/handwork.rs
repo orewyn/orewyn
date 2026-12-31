@@ -1,8 +1,4 @@
-//! What a player takes from a mob with the item in hand: shears, a brush, a bucket or a bowl (as in
-//! vanilla 26.4.1).
-//!
-//! `ponytail:` a brown mooshroom eats no flower, so its stew is never suspicious. Upgrade path:
-//! the food of a mooshroom.
+//! What a player takes from a mob with shears or a brush, by the rules of the mob's provider.
 
 use super::sizes::living_size;
 use crate::kernel::entity_acts::SHEAR;
@@ -15,8 +11,6 @@ use orewyn_shared::world::physics::Aabb;
 
 pub(super) const SHEARS: &str = "minecraft:shears";
 const BRUSH: &str = "minecraft:brush";
-const BUCKET: &str = "minecraft:bucket";
-const BOWL: &str = "minecraft:bowl";
 
 impl State {
     /// The window slot and the name of the item that a player uses with `hand`.
@@ -70,19 +64,15 @@ impl State {
         let Some((slot, item)) = self.used_item(player, hand, queued) else {
             return false;
         };
+        if item != SHEARS && item != BRUSH {
+            return false;
+        }
         let Some(e) = self.entities.all.get(&target) else {
             return false;
         };
         let Some(kind) = e.kind.info().map(|k| k.name) else {
             return false;
         };
-        let milks = matches!(
-            (item.as_str(), kind),
-            (BUCKET, "cow" | "mooshroom" | "goat") | (BOWL, "mooshroom")
-        );
-        if !milks && item != SHEARS && item != BRUSH {
-            return false;
-        }
         let own = e.steered || e.owner.is_some() || e.wounds.is_dying();
         let (world, at, baby) = (e.world().clone(), e.position, e.life.is_baby());
         let scale = if baby { 0.5 } else { 1.0 };
@@ -90,56 +80,29 @@ impl State {
         let [width, height] = [width, height].map(|v| f64::from(v) * scale);
         let near = self.members.get(&player) == Some(&world)
             && self.use_reaches(player, Aabb::of_entity(at.into(), width, height));
-        if own || !near || (milks && baby) {
-            if milks {
-                // The client has filled its vessel already.
-                self.show_window(player);
-            }
+        if own || !near {
             return false;
         }
-        let took = match item.as_str() {
-            SHEARS => {
-                let Some(loot) = self.shear_yield(target) else {
-                    return false;
-                };
-                let asked = self.ask_plugins(SHEAR, |st| {
-                    st.asking_shear(player, target, slot, loot.clone())
-                });
-                let Some(decided) = asked else {
-                    return true;
-                };
-                let drops = decided.drops.unwrap_or(loot);
-                self.shear_with(&world, target, SoundCategory::Player, drops);
-                self.wear_used(player, slot, 1);
-                true
+        let took = if item == SHEARS {
+            let Some(loot) = self.shear_yield(target) else {
+                return false;
+            };
+            let asked = self.ask_plugins(SHEAR, |st| {
+                st.asking_shear(player, target, slot, loot.clone())
+            });
+            let Some(decided) = asked else {
+                return true;
+            };
+            let drops = decided.drops.unwrap_or(loot);
+            self.shear_with(&world, target, SoundCategory::Player, drops);
+            self.wear_used(player, slot, 1);
+            true
+        } else {
+            let wear = self.brush(&world, target);
+            if let Some(wear) = wear {
+                self.wear_used(player, slot, wear);
             }
-            BRUSH => {
-                let wear = self.brush(&world, target);
-                if let Some(wear) = wear {
-                    self.wear_used(player, slot, wear);
-                }
-                wear.is_some()
-            }
-            BUCKET => {
-                // The player's own sound, which their client played already.
-                let goat = (kind == "goat")
-                    .then(|| self.entities.all.get(&target))
-                    .flatten();
-                let name =
-                    goat.map_or_else(|| "entity.cow.milk".to_owned(), |g| g.goat_sound("milk").0);
-                let category = SoundCategory::Player;
-                self.sound_near_but(Some(player), &world, at, &name, category, (1.0, 1.0));
-                // Creative mode gets one bucket of milk, not one for every click.
-                self.fill(player, slot, "minecraft:milk_bucket", true);
-                true
-            }
-            _ => {
-                // The mooshroom's sound, which everyone hears from the server.
-                let neutral = SoundCategory::Neutral;
-                self.sound_near(&world, at, "entity.mooshroom.milk", neutral, (1.0, 1.0));
-                self.fill(player, slot, "minecraft:mushroom_stew", false);
-                true
-            }
+            wear.is_some()
         };
         if took {
             self.swing(player, hand);

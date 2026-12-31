@@ -416,7 +416,7 @@ The block classes of `reports/block_classes.json`. Rows: 54 done in Fallow, 31 o
 
 ## Items
 
-The registry `minecraft:item`. Rows: 110 done in Fallow, 100 open in Fallow, 136 done in Orewyn, 4 open in Orewyn.
+The registry `minecraft:item`. Rows: 111 done in Fallow, 99 open in Fallow, 136 done in Orewyn, 4 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -468,7 +468,7 @@ The registry `minecraft:item`. Rows: 110 done in Fallow, 100 open in Fallow, 136
 | `goat_horn`, `spyglass` | Orewyn | done | Held in use, heard or seen by others, cooldown and advancement: `crates/orewyn/tests/it/bows/held_uses.rs` and `crates/orewyn/tests/it/advancements/spyglass.rs` |
 | `compass`, `recovery_compass` | Orewyn | done | Binds to a lodestone; points to where the player died: `crates/orewyn/tests/it/compasses.rs` |
 | `clock` | Orewyn | done | The client draws it from the time that the instance sends: `crates/orewyn/tests/it/day_cycle.rs` |
-| `debug_stick` | Fallow | open: [fallow#625](https://github.com/orewyn/fallow/issues/625) | Orewyn still runs it. An operator in creative selects a property with a left click and cycles it with a right click, backwards while sneaking: `crates/orewyn-kernel/src/blocks/debug_stick.rs`, `crates/orewyn/tests/it/game_master_blocks/debug_stick.rs` |
+| `debug_stick` | Fallow | done | Fallow runs it: `plugins/fallow-operator-tools` (orewyn/fallow#633, orewyn/fallow#664). Orewyn keeps the events of the clicks |
 | `*_sword` | Orewyn | done | Melee, wear, enchantments, cobwebs: `crates/orewyn/tests/it/melee/gear.rs` and `crates/orewyn/tests/it/melee_enchanted.rs`. The sweep hurts players and mobs: `crates/orewyn/tests/it/melee/around.rs` |
 | `mace` | Orewyn | done | Smash, density and wind burst: `crates/orewyn/tests/it/melee_weapons.rs`. The shockwave of a smash throws players and mobs: `crates/orewyn/tests/it/melee/around.rs` |
 | `*_spear` | Orewyn | done | Jab and lunge: `crates/orewyn/tests/it/melee_weapons.rs`. The charge while held up, and the jab against mobs: `crates/orewyn/tests/it/melee_weapons/spear.rs`. Neither meets boats, minecarts, end crystals or placed entities (`crates/orewyn-kernel/src/melee/spear/mod.rs`) |

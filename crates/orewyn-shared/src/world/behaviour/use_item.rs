@@ -85,13 +85,6 @@ pub enum ItemEdit {
     WaterBottle,
     /// A compass points at the lodestone in this world, or at nothing any more.
     Lodestone(Option<(String, Pos)>),
-    /// A debug stick remembers which property of a block it changes.
-    DebugProperty {
-        /// The name of the block.
-        block: String,
-        /// The name of the property.
-        property: String,
-    },
 }
 
 /// What a use of an item, or a click on a block, does.

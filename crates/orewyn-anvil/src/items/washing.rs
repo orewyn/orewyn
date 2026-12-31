@@ -10,7 +10,6 @@ const DYED_COLOR: &str = "minecraft:dyed_color";
 const PATTERNS: &str = "minecraft:banner_patterns";
 const POTION: &str = "minecraft:potion_contents";
 const WATER: &str = "minecraft:water";
-const DEBUG_STATE: &str = "minecraft:debug_stick_state";
 const TRACKER: &str = "minecraft:lodestone_tracker";
 
 fn tracker(target: Option<&(String, Pos)>) -> NbtCompound {
@@ -61,13 +60,6 @@ pub(super) fn facts(components: &[u8]) -> ItemFacts {
     }
 }
 
-/// The property of `block` that a debug stick with these components changes, if it chose one.
-pub(super) fn debug_property(components: &[u8], block: &str) -> Option<String> {
-    let components = decode(components);
-    let chosen = components.get(DEBUG_STATE)?.as_compound()?;
-    Some(chosen.get(block)?.as_str()?.to_owned())
-}
-
 /// The components after `edit`.
 pub(super) fn edited(components: &[u8], edit: &ItemEdit) -> Vec<u8> {
     let mut all = decode(components);
@@ -85,12 +77,6 @@ pub(super) fn edited(components: &[u8], edit: &ItemEdit) -> Vec<u8> {
             }
         }
         ItemEdit::Transmute(_) => {}
-        ItemEdit::DebugProperty { block, property } => {
-            let chosen = all.get(DEBUG_STATE).and_then(Nbt::as_compound);
-            let mut chosen = chosen.cloned().unwrap_or_else(NbtCompound::new);
-            chosen.insert(block.as_str(), Nbt::String(property.clone()));
-            all.insert(DEBUG_STATE, Nbt::Compound(chosen));
-        }
         ItemEdit::Lodestone(target) => {
             all.insert(TRACKER, Nbt::Compound(tracker(target.as_ref())));
         }
