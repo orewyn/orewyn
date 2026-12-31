@@ -141,7 +141,7 @@ fn cleaned(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> boo
 
 The event `orewyn:world/lightning-strike` comes before the bolt, and a cancel of it leaves no bolt at all.
 
-A block that claims `grow-tree` answers `ctx.grow_tree` of any plugin in place of the core ([ADR-3159](../../adr/ADR-3159-grow-tree-is-a-hook-and-growth-answers.md)). Grow the tree yourself, and return `true` if something grew. The claim is apart from `bone-meal`, so claim both on a sapling that your plugin grows.
+A block that claims `grow-tree` answers `ctx.grow_tree` of any plugin, and Orewyn grows no tree itself ([ADR-3159](../../adr/ADR-3159-grow-tree-is-a-hook-and-growth-answers.md)). Grow the tree yourself, and return `true` if something grew. The claim is apart from `bone-meal`, so claim both on a sapling that your plugin grows.
 
 `used` is an `orewyn::blocks::BlockUse`: `player`, `face`, `cursor` (where on the block, from 0 to 1 on each axis) and `hand` (`Hand::Main` or `Hand::Off` of `orewyn::events`). `item` is what that hand holds. A use with the off hand reaches claimed blocks only, and only with an item in that hand: a client sends it after any main-hand use that it expects to do nothing.
 

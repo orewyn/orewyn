@@ -56,7 +56,6 @@ impl VanillaBlocks {
     pub(super) fn cx<'a>(&'a self, view: &'a dyn BlockView, pos: Pos, state: u32) -> Cx<'a> {
         Cx {
             w: self.world(view),
-            trees: &self.trees,
             pos,
             state,
         }

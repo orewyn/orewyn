@@ -6,7 +6,7 @@ AmethystBlock | Fallow | fallow#626 | Orewyn still runs it. `crates/orewyn/tests
 BuddingAmethystBlock AmethystClusterBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/minerals.rs` and `crates/orewyn/tests/vanilla/blocks/cases/facing.json`
 AnvilBlock | Orewyn | done | `crates/orewyn/tests/it/falling/mod.rs`, and the use in Fallow `plugins/fallow-crafting`
 AttachedStemBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/stem.rs`
-SaplingBlock MangrovePropaguleBlock AzaleaBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/tree.rs` and Fallow `plugins/fallow-growth/src/rules/bonemeal` and `crates/orewyn/tests/it/vanilla/blocks/growth/trees.rs`
+SaplingBlock MangrovePropaguleBlock AzaleaBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/tree.rs` and Fallow `plugins/fallow-growth/src/rules/bonemeal`
 SugarCaneBlock BambooStalkBlock BambooSaplingBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/column.rs` and Fallow `plugins/fallow-growth/src/rules/bamboo.rs` and `crates/orewyn/tests/it/vanilla/blocks/growth/columns.rs`
 BannerBlock WallBannerBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/torches_and_signs.json` and `crates/orewyn/tests/it/block_drops/kept.rs`; marking one on a map is item behaviour
 BarrelBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/chests.json` and `crates/orewyn/tests/it/commands_block_data.rs`
