@@ -91,6 +91,29 @@ fn a_player_starts_and_stops_to_sprint() {
         });
 }
 
+#[test]
+fn a_sneaking_player_passes_a_claimed_block_by() {
+    let click = Action::Use(2, 64, 0, Face::Up);
+    Scenario::new()
+        .arena()
+        .plugin(package("orewyn_test_portals"))
+        .player("alice")
+        .console(1, "setblock 2 64 0 minecraft:crafting_table")
+        .console(1, "give alice minecraft:stick")
+        .at(3, "alice", click.clone())
+        .at(4, "alice", Action::Sneak(true))
+        .at(5, "alice", click.clone())
+        .at(6, "alice", Action::Sneak(false))
+        .at(7, "alice", click)
+        .steps(10)
+        .assert(|view| {
+            let said = view.messages("alice");
+            let used = "used with the main hand";
+            let sneaked = "item on minecraft:crafting_table, sneaking true";
+            assert_eq!(said, [used, sneaked, used]);
+        });
+}
+
 /// Whether `alice` saw its open screen say this number.
 fn screen_said(view: &View, number: &str) -> bool {
     view.log()
