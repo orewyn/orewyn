@@ -12,6 +12,7 @@ pub use dialog::Showing;
 pub use extra::ExtraTag;
 pub use source::{Found, read_file};
 pub use tags::Tags;
+pub use vanilla::VanillaFiles;
 
 mod changes;
 mod classify;
@@ -23,6 +24,7 @@ mod meta;
 mod pack;
 mod source;
 mod tags;
+mod vanilla;
 mod walk;
 
 use pack::Pack;
