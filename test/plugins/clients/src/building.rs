@@ -162,3 +162,29 @@ impl TakeAxe {
         Decisions::new().take(ItemCost::Damage(1))
     }
 }
+
+/// Takes the iron axe on an oak log alone, as its `blocks` name it.
+#[orewyn::plugin(id = "test:strip-log")]
+#[derive(Default)]
+pub(crate) struct StripLog;
+
+#[orewyn::handlers(id = "test:strip-log")]
+impl StripLog {
+    #[orewyn::on("orewyn:player/use-item-on-block")]
+    fn decide(&mut self, _: &mut Ctx, _: &PlayerUseItemOnBlock) -> Decisions<PlayerUseItemOnBlock> {
+        Decisions::new().take(ItemCost::Damage(2))
+    }
+}
+
+/// Takes the iron axe on a copper block alone, as its `blocks` name it.
+#[orewyn::plugin(id = "test:scrape-copper")]
+#[derive(Default)]
+pub(crate) struct ScrapeCopper;
+
+#[orewyn::handlers(id = "test:scrape-copper")]
+impl ScrapeCopper {
+    #[orewyn::on("orewyn:player/use-item-on-block")]
+    fn decide(&mut self, _: &mut Ctx, _: &PlayerUseItemOnBlock) -> Decisions<PlayerUseItemOnBlock> {
+        Decisions::new().take(ItemCost::Damage(3))
+    }
+}

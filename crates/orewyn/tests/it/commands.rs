@@ -33,11 +33,15 @@ pub(super) async fn ann_and_bob(instance: &Instance) -> (TestClient, TestClient)
 /// the plugin folder are to be held: the instance reloads when its plugin
 /// directory goes away.
 pub(super) async fn with_commands(name: &str) -> (Lists, Dir, Instance) {
+    commands_in(name, only("test:commands")).await
+}
+
+/// [`with_commands`] on the packages of `dir`.
+pub(super) async fn commands_in(name: &str, dir: Dir) -> (Lists, Dir, Instance) {
     let lists = Lists::new(name);
     // Bob is no operator and sends more commands than one who types them would.
     let spam = "command-spam-threshold-seconds = 1000\n";
     let toml = format!("{}{spam}{TWO_WORLDS}", lists.toml());
-    let dir = only("test:commands");
     let instance = plugins::start(&dir, &toml).await;
     (lists, dir, instance)
 }

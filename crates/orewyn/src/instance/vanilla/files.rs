@@ -8,7 +8,8 @@ use orewyn_datapack::VanillaFiles;
 use orewyn_model::model::{NetworkData, RegistryReport};
 use serde_json::{Map, Value};
 
-use crate::instance::prepared::{self, CONTENT, NETWORK, REPORT};
+use crate::instance::prepared::{self, CONTENT, LOOT, NETWORK, REPORT};
+use crate::vanilla::loot::LootFiles;
 use crate::version::VERSION_NAME;
 
 /// The entries of `registry`.
@@ -132,5 +133,12 @@ pub(super) fn report(data_dir: &Path) -> anyhow::Result<RegistryReport> {
 pub(super) fn recipes_and_tags(data_dir: &Path) -> anyhow::Result<VanillaFiles> {
     prepared::keep(data_dir, &CONTENT, || {
         Ok(VanillaFiles::read(&data_dir.join(VERSION_NAME))?)
+    })
+}
+
+/// What the loot tables are made from.
+pub(super) fn loot(data_dir: &Path) -> anyhow::Result<LootFiles> {
+    prepared::keep(data_dir, &LOOT, || {
+        Ok(LootFiles::read(&data_dir.join(VERSION_NAME))?)
     })
 }

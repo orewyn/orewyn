@@ -45,7 +45,8 @@ mod travel;
 
 use board::{Board, Particles, Scores, TeamMove};
 use building::{
-    ChangeDrops, ItemsOnBlocks, KeepBlocks, NoDrops, SeeBlocks, TakeAxe, TakeHoneycomb,
+    ChangeDrops, ItemsOnBlocks, KeepBlocks, NoDrops, ScrapeCopper, SeeBlocks, StripLog, TakeAxe,
+    TakeHoneycomb,
 };
 use builds::Builds;
 use changes::{SeeChanges, StopChanges};
@@ -554,6 +555,8 @@ orewyn::export!(
     ItemsOnBlocks,
     TakeHoneycomb,
     TakeAxe,
+    StripLog,
+    ScrapeCopper,
     ChangeDrops,
     NoDrops,
     Screens,

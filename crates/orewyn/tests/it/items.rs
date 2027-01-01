@@ -2,6 +2,7 @@
 //! restart (milestone 0.2.2).
 
 use crate::common;
+use crate::common::scene;
 
 use common::building::{
     HOTBAR, assert_blocks, dig, item, joined, seen_until_ack, start, state, world,
@@ -149,12 +150,12 @@ async fn only_a_creative_client_makes_items() {
 
 #[tokio::test]
 async fn a_pickaxe_mines_stone_faster_than_a_hand_and_wears() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     let at = [2, 62, 0];
     for (sequence, broken) in [(1, false), (3, true)] {
         if broken {
-            instance.command("give Ann iron_pickaxe");
+            scene::give(&instance, "Ann", "iron_pickaxe", 1);
             let pickaxe = item("iron_pickaxe");
             ann.until(|p| p.own.total(pickaxe) == 1).await;
         }
@@ -189,10 +190,10 @@ async fn a_pickaxe_mines_stone_faster_than_a_hand_and_wears() {
 
 #[tokio::test]
 async fn a_right_click_wears_what_is_worn_and_swaps_it_with_what_was() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     for given in ["iron_helmet", "diamond_helmet", "carved_pumpkin", "elytra"] {
-        instance.command(&format!("give Ann {given}"));
+        scene::give(&instance, "Ann", given, 1);
     }
     owns(&mut ann, &[(39, some("elytra", 1))]).await;
 
@@ -216,9 +217,9 @@ async fn a_right_click_wears_what_is_worn_and_swaps_it_with_what_was() {
 
 #[tokio::test]
 async fn a_right_click_in_creative_keeps_the_hand_when_nothing_was_worn() {
-    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let instance = scene::start(&world("creative", 0.5, None), "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
-    instance.command("give Ann elytra");
+    scene::give(&instance, "Ann", "elytra", 1);
     let elytra = some("elytra", 1);
     owns(&mut ann, &[(36, elytra)]).await;
     right_click(&mut ann, 0, InteractionHand::MainHand).await;
