@@ -122,6 +122,21 @@ mod calls {
             Ok(write::give(player.to_wit(), &bytes)?)
         }
 
+        /// As [`Ctx::give_items`], but what does not fit belongs to the player. Nobody else
+        /// picks it up, and the player can at once, as with vanilla's `/give`.
+        ///
+        /// # Errors
+        ///
+        /// As for [`Ctx::set_slot`].
+        pub fn give_items_owned(
+            &mut self,
+            player: PlayerHandle,
+            items: &[Item],
+        ) -> Result<(), Error> {
+            let bytes = packed_from(items)?;
+            Ok(write::give_owned(player.to_wit(), &bytes)?)
+        }
+
         /// Takes up to `count` of the item `id` from anywhere in the inventory and the
         /// cursor.
         ///

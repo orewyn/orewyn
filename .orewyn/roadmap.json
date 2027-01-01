@@ -186,6 +186,7 @@
         { "title": "Plugins leave one player out of a sound or a level event", "status": "built" },
         { "title": "Plugins place falling blocks, TNT, items and orbs with their data", "status": "built" },
         { "title": "Only the owner of an item picks it up", "status": "built" },
+        { "title": "Plugins reserve what a full inventory drops for its player", "status": "built" },
         { "title": "Ages that never run out on items that plugins place", "status": "open" },
         { "title": "Every entity type with its body and mind as in vanilla", "status": "open" },
         { "title": "Boats that break lily pads", "status": "built" },
