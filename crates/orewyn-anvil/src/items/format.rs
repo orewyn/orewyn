@@ -58,6 +58,10 @@ impl ContainerFormat for VanillaContainers {
         components::check(bytes)
     }
 
+    fn fallen_data(&self, nbt: &[u8]) -> Option<Vec<u8>> {
+        block_data::fallen(nbt)
+    }
+
     fn data_from_text(&self, text: &str) -> Result<Vec<u8>, String> {
         block_data::from_text(text)
     }

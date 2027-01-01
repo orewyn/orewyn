@@ -12,6 +12,7 @@ request = [
     "host:permissions/read",
     "host:permissions/write",
     "host:players/read",
+    "host:schedule/timers",
 ]
 
 # A marker without a level, and one that only a command asks for.

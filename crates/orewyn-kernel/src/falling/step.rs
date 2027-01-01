@@ -179,6 +179,7 @@ impl Editor<'_> {
         if fall.on_ground {
             self.weigh(&fall, &faller);
         }
+        let nbt = faller.nbt.clone();
         self.chunks.falls.all.insert(id, faller.damped());
         if let Some(to) = self.chunks.falls.moved(id, chunk) {
             self.chunks.touch(to);
@@ -196,6 +197,10 @@ impl Editor<'_> {
                 for (pos, state) in blocks {
                     let state = self.arriving(pos, fall.state, state);
                     self.set(pos, state, true);
+                    if pos == fall.pos && !nbt.is_empty() {
+                        let landed = (pos, state, nbt.clone());
+                        self.chunks.falls.placed.push(landed);
+                    }
                 }
             }
         }

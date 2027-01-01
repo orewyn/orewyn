@@ -106,7 +106,7 @@ impl State {
             self.join_placed(world, &blocks);
         }
         if how.entities {
-            self.stamp_entities(world, origin, &structure.entities, how, false);
+            self.stamp_entities(world, origin, &structure.entities, how);
         }
     }
 
@@ -127,7 +127,7 @@ impl State {
             .collect();
         let block_entities = encoded(&built.block_entities);
         self.place_built(world, &built.blocks, block_entities, Flags::QUIET);
-        self.stamp_entities(world, [0; 3], &entities, &Stamp::default(), false);
+        self.stamp_entities(world, [0; 3], &entities, &Stamp::default());
     }
 
     /// Writes blocks that were made together, then their block entities.

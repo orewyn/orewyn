@@ -1,6 +1,7 @@
 //! `/permit` allows permissions to a player, `/forbid` denies them (a word that starts with `~`
 //! is a regular expression) and `/judge` does both, `/as-me` runs a line for its sender,
-//! `/as-me-apart` does so apart from the command, `/level` tells their operator level, `/may`
+//! `/as-me-apart` does so apart from the command,
+//! `/as-me-later` a tick after it, `/as-me-function` runs a function for its sender, `/level` tells their operator level, `/may`
 //! tells whether they have a permission,
 //! `/announce` is heard by operators and `/stash` is for everyone, with a way for operators.
 //! `/shout` needs a permission without a level, and `/listed` says what the list of permissions
@@ -13,7 +14,10 @@ use orewyn::prelude::*;
 
 #[orewyn::plugin]
 #[derive(Default)]
-struct Permits;
+struct Permits {
+    /// The lines that `/as-me-later` runs when its timer is due.
+    later: Vec<(orewyn::events::CommandSource, orewyn::prelude::String)>,
+}
 
 /// Sets the words of `names`, each with `add`, as all that the plugin says of the players.
 fn set(
@@ -115,6 +119,30 @@ impl Permits {
         let mut source = cmd.source().ok_or_else(|| Error::new("no source"))?.clone();
         source.level = 2;
         ctx.run_command(&source, line, 0)
+    }
+
+    /// Runs a function for its sender, as part of this command.
+    #[orewyn::command("as-me-function <name:word>")]
+    fn as_me_function(&mut self, ctx: &mut Ctx, cmd: &Command, name: &str) -> Result<(), Error> {
+        let source = cmd.source().ok_or_else(|| Error::new("no source"))?;
+        cmd.run_function(ctx, source, name, "", 0)
+    }
+
+    /// Runs `line` for its sender a tick after the command, and then says `ran`.
+    #[orewyn::command("as-me-later <line:text>")]
+    fn as_me_later(&mut self, ctx: &mut Ctx, cmd: &Command, line: &str) -> Result<(), Error> {
+        let source = cmd.source().ok_or_else(|| Error::new("no source"))?.clone();
+        self.later.push((source, line.into()));
+        ctx.after("later", 1)
+    }
+
+    #[orewyn::timer]
+    fn due(&mut self, ctx: &mut Ctx, _name: &str) -> Result<(), Error> {
+        for (source, line) in core::mem::take(&mut self.later) {
+            ctx.run_command(&source, &line, 0)?;
+            ctx.send_message_for_all("ran")?;
+        }
+        Ok(())
     }
 
     /// A way for everyone and a way for operators with the same words.

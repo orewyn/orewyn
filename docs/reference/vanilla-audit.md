@@ -126,7 +126,7 @@ The commands of `reports/commands.json`, aliases included. Rows: 22 done in Fall
 
 ## Entity types: bodies
 
-The registry `minecraft:entity_type`. Rows: 2 done in Fallow, 9 open in Fallow, 65 done in Orewyn, 1 open in Orewyn.
+The registry `minecraft:entity_type`. Rows: 2 done in Fallow, 9 open in Fallow, 66 done in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -197,7 +197,7 @@ The registry `minecraft:entity_type`. Rows: 2 done in Fallow, 9 open in Fallow, 
 | `rabbit` | Orewyn | done | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Hops and has its coats: `crates/orewyn/tests/it/mobs_vanilla/rabbit.rs` |
 | `sheep` | Orewyn | done | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Sheared and grazes: `crates/orewyn/tests/it/mobs_graze.rs`, `crates/orewyn/tests/it/mobs_provider_rules.rs` |
 | `shulker` | Orewyn | done | A mind sets its face and how far it peeks: `crates/orewyn/tests/it/mobs_provider_looks/shulker.rs` |
-| `shulker_bullet` | Orewyn | open: [orewyn#3631](https://github.com/orewyn/orewyn/issues/3631) | Arrows and blasts pass it by (`crates/orewyn-kernel/src/projectiles/bullet.rs`), and it is not saved (`crates/orewyn-kernel/src/projectiles/saving.rs`). Built: it follows, is hit away and gives Levitation: `crates/orewyn/tests/it/mobs_provider_fight/shulker.rs` |
+| `shulker_bullet` | Orewyn | done | Follows, gives Levitation, is hit away and is saved: `crates/orewyn/tests/it/mobs_provider_fight/shulker.rs`. Arrows and blasts take it down: `crates/orewyn/tests/it/projectiles/bullets.rs` |
 | `small_fireball` | Orewyn | done | `crates/orewyn-kernel/src/projectiles/fireball.rs`, `crates/orewyn/tests/it/dispensers.rs` |
 | `sniffer` | Orewyn | done | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Drops its egg: `crates/orewyn/tests/it/mobs_provider_breeding.rs` |
 | `snow_golem` | Orewyn | done | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Built from blocks, shorn of its pumpkin, hurt by water bottles: `crates/orewyn/tests/it/golems.rs`, `crates/orewyn-kernel/src/projectiles/potion.rs` |
