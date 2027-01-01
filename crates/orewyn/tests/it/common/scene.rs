@@ -12,9 +12,9 @@ use super::clock::count_ticks;
 use super::plugins::{Dir, config, manifest, stage, write_package};
 
 const PERMISSIONS: &str = "[permissions]\nrequest = [\"host:blocks/read\", \
-    \"host:blocks/write\", \"host:display/write\", \"host:entities/any\", \"host:entities/write\", \
+    \"host:blocks/write\", \"host:dialogs/write\", \"host:display/write\", \"host:entities/any\", \"host:entities/write\", \
     \"host:inventory/read\", \"host:inventory/write\", \"host:log/write\", \"host:players/change\", \
-    \"host:clients/manage\", \"host:players/message\", \"host:players/state\", \
+    \"host:clients/manage\", \"host:players/message\", \"host:players/state\", \"host:progress/write\", \
     \"host:registry/read\", \"host:worlds/manage\", \"host:worlds/read\"]";
 
 const ID: &str = "test:scene";
@@ -47,6 +47,8 @@ pub async fn start(extra: &str, ground: &str) -> Instance {
     let dir = cached(stage(&[("orewyn_test_scene", &[plugin()])]));
     let config = config(&dir, extra);
     // The task, and with it the directory, lasts as long as the test's runtime.
+    // As `building::start` does, for a test that reads the log.
+    super::logs::capture();
     tokio::spawn(async move {
         let _dir = dir;
         std::future::pending::<()>().await;
@@ -213,6 +215,16 @@ pub fn clear(instance: &Instance, who: &str) {
 /// Sets `survival`, `creative`, `adventure` or `spectator`.
 pub fn gamemode(instance: &Instance, who: &str, mode: &str) {
     instance.command(&format!("scene gamemode {who} {mode}"));
+}
+
+/// Unlocks a recipe for `who` with `give`, or locks it with `take`; `*` is every recipe.
+pub fn recipe(instance: &Instance, who: &str, change: &str, id: &str) {
+    instance.command(&format!("scene recipe {who} {change} {id}"));
+}
+
+/// Shows `who` a dialog of a data pack or of vanilla.
+pub fn dialog(instance: &Instance, who: &str, id: &str) {
+    instance.command(&format!("scene dialog {who} {id}"));
 }
 
 /// Adds experience points to `who`, or with `levels` whole levels.

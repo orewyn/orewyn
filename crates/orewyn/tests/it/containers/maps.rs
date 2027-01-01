@@ -1,6 +1,8 @@
 //! Filled maps: what a client sees of the maps that it and others hold and hang.
 
 use crate::common::clock::InGame;
+use crate::common::scene;
+use crate::common::scene::start;
 use std::path::Path;
 use std::time::Duration;
 
@@ -18,7 +20,7 @@ use crate::common;
 
 use super::enchanting::write_gzip_nbt;
 use common::building::{inventory, item, joined, registry_id, seen_until_ack};
-use common::building::{start, start_plugins, world};
+use common::building::{start_plugins, world};
 use common::inventory::some;
 use common::mobs::spawned;
 use common::plugins;
@@ -75,7 +77,7 @@ pub(super) async fn watch(client: &mut TestClient, picture: &mut MapPicture, ms:
 
 /// Gives Ann an empty map, which she uses.
 async fn use_map(instance: &Instance, ann: &mut TestClient) {
-    instance.command("give Ann map");
+    scene::give(instance, "Ann", "map", 1);
     let read = async |c: &mut TestClient, time| c.seen_for(time).await;
     let held = |got: &[Seen]| inventory(got).and_then(|s| s.at(36)) == some("map", 1);
     assert!(held(&gather(ann, read, held).await));
@@ -128,7 +130,7 @@ pub(super) fn saved_colors(save: &Path) -> Vec<u8> {
 #[tokio::test]
 async fn a_plugin_makes_the_new_map_of_a_used_empty_map() {
     let dir = tempfile::tempdir().unwrap();
-    let plugin = plugins::package_of("orewyn_test_maps");
+    let plugin = scene::add(plugins::package_of("orewyn_test_maps"));
     let config = world("survival", 0.5, Some(dir.path()));
     let instance = start_plugins(&plugin, &config).await;
     let mut ann = joined(&instance, "Ann").await;
@@ -212,7 +214,7 @@ async fn holders_of_one_map_see_each_other() {
     let mut by_bob = MapPicture::default();
     take_map(&mut ann, 0).await;
     take_map(&mut bob, 0).await;
-    instance.command("tp Bob 20.5 63 -10.5");
+    scene::teleport(&instance, "Bob", [20.5, 63.0, -10.5]);
     let both = |p: &MapPicture| {
         let mut at: Vec<(i8, i8)> = p.markers.iter().map(|m| (m.x, m.y)).collect();
         at.sort_unstable();

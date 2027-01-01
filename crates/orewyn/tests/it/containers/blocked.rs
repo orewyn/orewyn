@@ -2,9 +2,11 @@
 //! without room for its lid.
 
 use crate::common;
+use crate::common::scene;
+use crate::common::scene::start;
 
 use super::{PLACED, survivor};
-use common::building::{assert_blocks, passes, start, state_of, world};
+use common::building::{assert_blocks, passes, state_of, world};
 use common::inventory::Player;
 use common::worlds::entity_kind;
 use orewyn::instance::Instance;
@@ -28,9 +30,9 @@ async fn shut(ann: &mut Player) {
 
 /// Sets `block` at `at` and waits until the client sees it there.
 async fn set(instance: &Instance, ann: &mut Player, block: &str, at: &str) {
-    instance.command(&format!("setblock {at} {block} strict"));
     let pos: Vec<i32> = at.split(' ').map(|n| n.parse().unwrap()).collect();
     let [x, y, z] = <[i32; 3]>::try_from(pos).unwrap();
+    scene::block(instance, [x, y, z], &format!("{block} strict"));
     let want = state_of(block.split('{').next().unwrap_or(block));
     ann.until(|p| p.client.block_at(x, y, z) == want).await;
 }
@@ -79,7 +81,12 @@ async fn a_sitting_cat_holds_a_chest_shut_and_no_ender_chest() {
     let instance = start(&world("creative", 0.5, None), "stone").await;
     let mut ann = survivor(&instance, "Ann").await;
     set(&instance, &mut ann, "chest", "2 63 0").await;
-    instance.command("summon cat 2.5 63.875 0.5 {Owner:[I;1,2,3,4],Sitting:1b}");
+    scene::summon(
+        &instance,
+        "cat",
+        [2.5, 63.875, 0.5],
+        "{Owner:[I;1,2,3,4],Sitting:1b}",
+    );
     let cat = entity_kind("cat");
     ann.until(|p| p.client.entity_of_kind(cat).is_some()).await;
     shut(&mut ann).await;
@@ -115,7 +122,7 @@ async fn a_comparator_reads_nothing_from_a_chest_under_a_solid_block() {
     // The chest comes last, so that the comparator beside it hears of it.
     for (z, above) in [(0, "stone"), (2, "glass")] {
         set(&instance, &mut ann, above, &format!("2 64 {z}")).await;
-        instance.command(&format!("setblock 3 63 {z} comparator[facing=west]"));
+        scene::block(&instance, [3, 63, z], "comparator[facing=west]");
         set(&instance, &mut ann, full, &format!("2 63 {z}")).await;
     }
     let comparator = |powered| state_of(&format!("comparator[facing=west,powered={powered}]"));
@@ -134,11 +141,16 @@ async fn a_comparator_reads_nothing_from_a_chest_under_a_sitting_cat() {
     let mut ann = survivor(&instance, "Ann").await;
     let full = r#"chest{Items:[{Slot:0b,id:"minecraft:stone",count:64}]}"#;
     set(&instance, &mut ann, "chest", "2 63 0").await;
-    instance.command("summon cat 2.5 63.875 0.5 {Owner:[I;1,2,3,4],Sitting:1b}");
+    scene::summon(
+        &instance,
+        "cat",
+        [2.5, 63.875, 0.5],
+        "{Owner:[I;1,2,3,4],Sitting:1b}",
+    );
     set(&instance, &mut ann, "glass", "2 64 2").await;
     // The chest without a cat comes last: once its comparator is on, the other had its turn.
     for z in [0, 2] {
-        instance.command(&format!("setblock 3 63 {z} comparator[facing=west]"));
+        scene::block(&instance, [3, 63, z], "comparator[facing=west]");
         set(&instance, &mut ann, full, &format!("2 63 {z}")).await;
     }
     passes(
