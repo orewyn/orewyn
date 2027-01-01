@@ -91,8 +91,17 @@ interface write {
   /// earlier calls. They are placed as vanilla would load them: what Orewyn keeps
   /// beside vanilla's data, such as the plugin that spawned one, its components
   /// and stored values, is not restored, and they are not this plugin's to move
-  /// or remove by number; `restore-tagged` places ones it can take away. One in a chunk that is not loaded, one that cannot be
-  /// read, a falling block, primed TNT and a loose item or orb are left out.
+  /// or remove by number; `restore-tagged` places ones it can take away. One in a chunk
+  /// that is not loaded and one that cannot be read are left out.
+  ///
+  /// A falling block (`minecraft:falling_block`), primed TNT (`minecraft:tnt`), a loose
+  /// item (`minecraft:item`) and an experience orb (`minecraft:experience_orb`) are placed
+  /// too, with what vanilla saves for them: such as `Motion`, `fuse`, `NoGravity`,
+  /// `BlockState` and `TileEntityData`, `Item`, `Age`, `PickupDelay` and `Value`. A motion
+  /// above 10 blocks a tick on an axis counts as none, as in vanilla. A falling block and
+  /// primed TNT change blocks, so they need the permission `host:blocks/write` too. The
+  /// call fails where one of the four has no data to place it by, such as an item without
+  /// a readable `Item`.
   ///
   /// Each entry is the position from the origin as three little-endian `f64`,
   /// the length of the type ID as a little-endian `u16`, the ID, the length of

@@ -106,7 +106,7 @@ pub(crate) fn call(
                 Value::S32(z),
                 Value::Bytes(data),
             ],
-        ) => restore::restore(worlds, &by, world, [*x, *y, *z], data, None),
+        ) => restore::restore(worlds, caller, world, [*x, *y, *z], data, None),
         (
             "restore-tagged",
             [
@@ -116,7 +116,7 @@ pub(crate) fn call(
                 Value::Bytes(data),
                 Value::U32(tag),
             ],
-        ) => restore::restore(worlds, &by, world, [*x, *y, *z], data, Some(*tag)),
+        ) => restore::restore(worlds, caller, world, [*x, *y, *z], data, Some(*tag)),
         ("remove-restored", [Value::U32(tag)]) => done(worlds.remove_restored(&by, world, *tag)),
         ("entities", []) => worlds
             .read_entities(&by, world)

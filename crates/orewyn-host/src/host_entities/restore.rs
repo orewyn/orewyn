@@ -3,19 +3,35 @@
 use crate::kernel::{Sender, Worlds};
 use crate::model::SchematicEntity;
 use crate::plugin::contracts::{ContractError, Handle, Value};
+use crate::plugin::host::ctx::Caller;
 use crate::plugin::host::host_api::failed;
 use crate::plugin::host::host_worlds::done;
 
 pub(super) fn restore(
     worlds: &Worlds,
-    by: &Sender<'_>,
+    caller: &Caller,
     world: Handle,
     at: [i32; 3],
     data: &[u8],
     tag: Option<u32>,
 ) -> Result<Value, ContractError> {
     let entities = entries(data).ok_or_else(|| failed("the entities are not valid".to_owned()))?;
-    done(worlds.restore_entities(by, world, at, &entities, tag))
+    // A block in the air lands and primed TNT explodes, which changes blocks.
+    if !caller.changes_blocks && entities.iter().any(|e| changes_blocks(&e.id)) {
+        let why = "placing a falling block or primed TNT needs the permission `host:blocks/write`";
+        return Err(failed(why.to_owned()));
+    }
+    let by = Sender {
+        plugin: &caller.plugin,
+        call: caller.call,
+    };
+    done(worlds.restore_entities(&by, world, at, &entities, tag))
+}
+
+/// Whether an entity of this type changes blocks where it is placed.
+fn changes_blocks(id: &str) -> bool {
+    let name = id.strip_prefix("minecraft:").unwrap_or(id);
+    matches!(name, "falling_block" | "tnt")
 }
 
 /// The next `n` bytes.

@@ -93,8 +93,11 @@ impl Ctx {
     /// Places the entities of a [schematic](crate::schematic) as new ones, with `at` as the
     /// schematic's origin, behind the builds that wait, so build the blocks first. They are
     /// placed as vanilla would load them, without the plugin that spawned them, its components
-    /// and stored values. An entity in a chunk that is not loaded, a falling block, primed TNT
-    /// and a loose item or orb are left out. Needs `host:entities/write`.
+    /// and stored values. An entity in a chunk that is not loaded is left out.
+    ///
+    /// Falling blocks, primed TNT, loose items and experience orbs are placed too, with what
+    /// vanilla saves for them. The call fails where one of them cannot be read. Needs
+    /// `host:entities/write`, and `host:blocks/write` for falling blocks and TNT.
     ///
     /// ```
     /// use orewyn::prelude::*;
