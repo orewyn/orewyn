@@ -189,12 +189,14 @@ async fn its_arrows_give_the_effects_and_damage_of_the_shot() {
 async fn its_llama_spit_hurts_and_is_its_own() {
     let (instance, mut ann, skeleton) = hunted().await;
     instance.command("tp Ann 6.5 63 0.5");
+    // Bob watches for the spit: reading for it drops the hit, which can come right after.
+    // The plugin still shoots at Ann, whose ID is the lower one.
+    let (mut bob, _) = join(&instance, "Bob").await;
     instance.command("give Ann feather");
 
-    let seen = next(&mut ann, |s| !spawned(s, "llama_spit").is_empty()).await;
-    assert!(!spawned(&seen, "llama_spit").is_empty());
     let seen = fight(&mut ann, |s| s.contains(&Fought::Health(19.0))).await;
     assert!(hurt_by(&seen, skeleton).is_some(), "{seen:#?}");
+    next(&mut bob, |s| !spawned(s, "llama_spit").is_empty()).await;
     instance.shutdown().await;
 }
 

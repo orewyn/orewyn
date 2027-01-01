@@ -20,8 +20,12 @@ pub(crate) fn set(
             ctx.set_game_rule(world, rule, next::<&str>(&mut words)?)
         }
         "time" => ctx.set_world_time(world, number(&mut words)?),
-        // 0 lasts as long as vanilla draws.
-        "weather" => ctx.set_world_weather(world, weather(value)?, 0),
+        // The weather and the ticks it lasts. 0 lasts as long as vanilla draws.
+        "weather" => {
+            let name = next::<&str>(&mut words)?;
+            let ticks = words.clone().next().map(|_| number(&mut words));
+            ctx.set_world_weather(world, weather(name)?, ticks.transpose()?.unwrap_or(0))
+        }
         "difficulty" => {
             let difficulty = Difficulty::parse(value).ok_or_else(|| bad(value))?;
             ctx.set_difficulty(world, difficulty)

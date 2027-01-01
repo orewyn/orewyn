@@ -186,17 +186,20 @@ impl Copy {
     }
 }
 
-/// Why the entry point of a component is not the host's: a package built against another
-/// `orewyn:plugin` says which, and what to do. Wasmtime only names what is missing.
+/// Why the entry point of a component is not the host's. A package of another build of Orewyn
+/// says what to build it with: Wasmtime only names what is missing. Its contract version says
+/// nothing, as a contract keeps its version while it changes.
 fn no_entry(shared: &Shared, why: &wasmtime::Error) -> String {
     let ty = shared.component.component_type();
-    let built = ty
+    let entry = ty
         .exports(&shared.engine)
-        .find_map(|(name, _)| name.strip_prefix("orewyn:plugin/entry@").map(str::to_owned));
-    match built {
-        Some(version) => format!(
-            "it was built for orewyn:plugin@{version}, which this instance does not run; rebuild it with this version of Orewyn"
-        ),
-        None => format!("exports: {why}"),
+        .any(|(name, _)| name.starts_with("orewyn:plugin/entry@"));
+    if !entry {
+        return format!("exports: {why}");
     }
+    format!(
+        "it was built with another build of Orewyn than this one; build it with Orewyn {} (commit {}): set that commit as the `rev` of `orewyn-sdk` in its Cargo.toml and use the `cargo orewyn` of that build",
+        env!("CARGO_PKG_VERSION"),
+        shared.commit,
+    )
 }
