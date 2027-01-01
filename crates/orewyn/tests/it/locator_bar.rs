@@ -4,6 +4,7 @@
 use crate::common;
 use crate::common::clock;
 use crate::common::clock::InGame;
+use crate::common::scene;
 
 use std::time::Duration;
 
@@ -15,6 +16,12 @@ use orewyn::tools::testclient::protocol::generated::types::{
     WaypointOperation as Op, WaypointTarget as Target,
 };
 use orewyn::tools::testclient::{Seen, TestClient};
+
+/// Runs the waypoint command, which is what the last test is about.
+async fn run(instance: &Instance, client: &mut TestClient, line: &str, count: usize) -> Vec<Told> {
+    instance.command(line);
+    next(client, count).await
+}
 
 /// Everything the client sees for a while, waypoints too.
 async fn seen(client: &mut TestClient, ms: u64) -> Vec<Seen> {
@@ -73,32 +80,32 @@ fn gone() -> Told {
     plain(Op::Untrack, Target::Empty)
 }
 
-async fn run(instance: &Instance, client: &mut TestClient, line: &str, count: usize) -> Vec<Told> {
-    instance.command(line);
-    next(client, count).await
-}
-
 #[tokio::test]
 async fn a_client_follows_another_player_at_every_distance() {
-    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let instance = scene::start(&world("creative", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;
     // This is the first that Ann is told: there is no waypoint while nobody else is there.
     assert_eq!(next(&mut ann, 1).await, [plain(Op::Track, block(0))]);
 
-    let tp = |x: &str| format!("tp Bob {x} 63 0.5");
-    let one_step = run(&instance, &mut ann, &tp("1.5"), 1).await;
+    let tp = |x: f64| scene::teleport(&instance, "Bob", [x, 63.0, 0.5]);
+    tp(1.5);
+    let one_step = next(&mut ann, 1).await;
     assert_eq!(one_step, [plain(Op::Update, block(1))]);
     // Past the view of two chunks, only the chunk is told.
-    let far = run(&instance, &mut ann, &tp("100.5"), 1).await;
+    tp(100.5);
+    let far = next(&mut ann, 1).await;
     assert_eq!(far, [plain(Op::Track, chunk(6))]);
-    let next_chunk = run(&instance, &mut ann, &tp("116.5"), 1).await;
+    tp(116.5);
+    let next_chunk = next(&mut ann, 1).await;
     assert_eq!(next_chunk, [plain(Op::Update, chunk(7))]);
     // Past 332 blocks, only the direction: east of the receiver is a quarter turn back.
-    let very_far = run(&instance, &mut ann, &tp("1000.5"), 1).await;
+    tp(1000.5);
+    let very_far = next(&mut ann, 1).await;
     let angle = -std::f32::consts::FRAC_PI_2;
     assert_eq!(very_far, [plain(Op::Track, Target::Azimuth { angle })]);
-    let back = run(&instance, &mut ann, &tp("2.5"), 1).await;
+    tp(2.5);
+    let back = next(&mut ann, 1).await;
     assert_eq!(back, [plain(Op::Track, block(2))]);
 
     bob.sneak(true).await.unwrap();
@@ -115,11 +122,14 @@ async fn a_client_follows_another_player_at_every_distance() {
         .unwrap();
     assert_eq!(next(&mut ann, 1).await, [plain(Op::Track, block(2))]);
 
-    let off = run(&instance, &mut ann, "gamerule locator_bar false", 1).await;
+    scene::gamerule(&instance, "locator_bar", false);
+    let off = next(&mut ann, 1).await;
     assert_eq!(off, [gone()]);
-    let none = run(&instance, &mut ann, &tp("100.5"), 0).await;
+    tp(100.5);
+    let none = next(&mut ann, 0).await;
     assert!(none.is_empty(), "{none:?}");
-    let on = run(&instance, &mut ann, "gamerule locator_bar true", 1).await;
+    scene::gamerule(&instance, "locator_bar", true);
+    let on = next(&mut ann, 1).await;
     assert_eq!(on, [plain(Op::Track, chunk(6))]);
 
     drop(bob);
@@ -129,7 +139,7 @@ async fn a_client_follows_another_player_at_every_distance() {
 
 #[tokio::test]
 async fn a_player_who_stands_still_hears_of_every_change_that_concerns_it() {
-    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let instance = scene::start(&world("creative", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;
     assert_eq!(next(&mut ann, 1).await, [plain(Op::Track, block(0))]);
@@ -140,19 +150,23 @@ async fn a_player_who_stands_still_hears_of_every_change_that_concerns_it() {
     assert_eq!(next(&mut ann, 1).await, [gone()]);
 
     // Only the receiver moves: a block is kept, and a chunk that comes into view is not.
-    let away = run(&instance, &mut ann, "tp Ann 100.5 63 0.5", 0).await;
+    scene::teleport(&instance, "Ann", [100.5, 63.0, 0.5]);
+    let away = next(&mut ann, 0).await;
     assert!(away.is_empty(), "{away:?}");
     bob.sneak(true).await.unwrap();
     assert_eq!(next(&mut ann, 1).await, [gone()]);
     bob.sneak(false).await.unwrap();
     assert_eq!(next(&mut ann, 1).await, [plain(Op::Track, chunk(0))]);
-    let near = run(&instance, &mut ann, "tp Ann 1.5 63 0.5", 1).await;
+    scene::teleport(&instance, "Ann", [1.5, 63.0, 0.5]);
+    let near = next(&mut ann, 1).await;
     assert_eq!(near, [plain(Op::Track, block(0))]);
 
     // Only spectators see a spectator.
-    let hidden = run(&instance, &mut ann, "gamemode spectator Bob", 1).await;
+    scene::gamemode(&instance, "Bob", "spectator");
+    let hidden = next(&mut ann, 1).await;
     assert_eq!(hidden, [gone()]);
-    let seen_again = run(&instance, &mut ann, "gamemode spectator Ann", 1).await;
+    scene::gamemode(&instance, "Ann", "spectator");
+    let seen_again = next(&mut ann, 1).await;
     assert_eq!(seen_again, [plain(Op::Track, block(0))]);
     instance.shutdown().await;
 }

@@ -508,6 +508,15 @@ The registries, tags and recipes are in the file too ([issue 2983](https://githu
 | Instructions up to the end of `running::load::load` | 2.21 G | 2.10 G |
 | Time until the instance listens (median of 15 starts, three sittings) | 282 to 288 ms | 248 to 256 ms |
 
+What the loot tables are made from is in the file too ([issue 2986](https://github.com/orewyn/orewyn/issues/2986)): the item reports, and the files of loot tables, predicates, enchantments and number providers as compact JSON text. Tags and data packs are applied when the tables are built, as before. Release builds of ac6c032 without and with it, one void world, no plugin directory, on another 4-core x86-64 cloud machine, both with the earlier tables in the file and with `MALLOC_ARENA_MAX=2`, which keeps the binary from starting itself again under valgrind. For the instructions, both builds read the loot tables before the plugin host instead of inside it. For the loot tables, a second start opens no item report and no file under `loot_table/`, `predicate/` or `enchantment/`; the combat values of the kernel still read the enchantment files.
+
+| | From the JSON files | From `prepared.bin` |
+|---|---|---|
+| Instructions of the loot tables (`Book::load`) | 358 M | 199 M |
+| Of that, reading the files, or their section | 192 M | 59 M |
+| Instructions up to the start of the plugin host | 1.47 G | 1.31 G |
+| Time until the instance listens (median of 15 starts, three sittings, twice) | 171 to 182 ms | 144 to 148 ms |
+
 What a format can save, on the same files (median of seven, one thread; "tree" is a generic tree of values, so a typed table is cheaper):
 
 | Files | Open and read | JSON to a tree | MessagePack to a tree | `postcard` to a tree | `postcard`, JSON kept as text |

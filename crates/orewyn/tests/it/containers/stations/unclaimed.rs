@@ -1,11 +1,12 @@
 //! A station that no plugin claims takes what a client puts in and makes nothing; the tests of
 //! claimed blocks show the work.
 
+use crate::common::scene::start;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::RenameItem;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
 use super::{ann_with, place_and_open};
-use crate::common::building::{start, world};
+use crate::common::building::world;
 use crate::common::inventory::some;
 
 #[tokio::test]

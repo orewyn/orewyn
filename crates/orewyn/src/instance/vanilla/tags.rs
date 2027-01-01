@@ -224,7 +224,9 @@ fn content(
 /// `content`. The plugin host reads them at the start.
 pub(crate) fn loot(data_dir: &Path, content: &Arc<Content>) -> Arc<crate::vanilla::loot::Book> {
     let book = crate::vanilla::loot::Book::new(data_dir.join(VERSION_NAME));
-    Arc::new(book.with_content(Arc::clone(content)))
+    let data_dir = data_dir.to_owned();
+    let read = move || super::files::loot(&data_dir).map_err(|e| format!("{e:#}"));
+    Arc::new(book.with_content(Arc::clone(content)).with_files(read))
 }
 
 fn set(sync: &mut RegistrySync, registry: String, tags: Vec<Tag>) {

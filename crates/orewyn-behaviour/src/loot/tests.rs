@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 use crate::vanilla::loot::data::{Items, LootData, read_folder};
 use crate::vanilla::loot::item::{ItemStack, id};
 use crate::vanilla::loot::named::{Library, What};
-use crate::vanilla::loot::{LootContext, LootError, LootTables};
+use crate::vanilla::loot::{LootContext, LootError, LootFiles, LootTables};
 use crate::vanilla::worldgen::random::LegacyRandom;
 
 fn load(tables: &[(&str, Value)]) -> Option<Result<LootTables, LootError>> {
@@ -25,7 +25,10 @@ fn load_with(
         return None;
     }
     let content = orewyn_datapack::Content::vanilla(&dir).expect("the vanilla data reads");
-    let data = LootData::load(&dir, &content).expect("the vanilla loot data loads");
+    let read = LootFiles::read(&dir).expect("the vanilla loot files read");
+    let enchantments = read.enchantments.parse().expect("the enchantments parse");
+    let data = LootData::of(read.items, enchantments, &content);
+    let data = data.expect("the vanilla loot data loads");
     let files = tables.iter().map(|(n, v)| (id(n), v.clone()));
     let files: Vec<_> = files.collect();
     Some(LootTables::from_json(data, library, files, packs))
