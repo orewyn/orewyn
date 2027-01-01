@@ -1,6 +1,7 @@
 //! `orewyn:player/sleep`, `wake` and `respawn-point`: plugins hear them and refuse them
 //! (issue #737).
 
+use crate::common::scene;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 use orewyn::tools::testclient::{Seen, TestClient};
@@ -21,7 +22,7 @@ async fn at_night(dir: &Dir) -> (Instance, TestClient) {
     // A second player keeps the night from being skipped.
     let _bob = stand(&instance, "Bob", 1.5).await;
     bed(&instance, "red_bed");
-    instance.command("time set night");
+    scene::time(&instance, 13000);
     until_night(&mut ann).await;
     (instance, ann)
 }
@@ -32,7 +33,7 @@ async fn until_night(ann: &mut TestClient) {
 
 #[tokio::test]
 async fn a_refused_player_neither_lies_down_nor_gets_a_respawn_point() {
-    let dir = only("test:rest-stop");
+    let dir = scene::add(only("test:rest-stop"));
     let (instance, mut ann) = at_night(&dir).await;
     ann.use_item_on(HEAD, BlockFace::Up, 1).await.unwrap();
     let got = seen_until_ack(&mut ann, 1).await;
@@ -51,7 +52,7 @@ async fn a_refused_player_neither_lies_down_nor_gets_a_respawn_point() {
 
 #[tokio::test]
 async fn a_plugin_hears_of_rest_and_keeps_a_sleeper_who_asks_to_get_up() {
-    let dir = only("test:rest-keep");
+    let dir = scene::add(only("test:rest-keep"));
     let (instance, mut ann) = at_night(&dir).await;
     ann.use_item_on(HEAD, BlockFace::Up, 1).await.unwrap();
     let lines = ["block.minecraft.set_spawn", "point [2, 63, 0]", "lay down"];
@@ -68,7 +69,7 @@ async fn a_plugin_hears_of_rest_and_keeps_a_sleeper_who_asks_to_get_up() {
     nothing_for(&mut ann, 800, moved).await;
 
     // Day is not refused, and the plugin hears why Ann got up.
-    instance.command("time set day");
+    scene::time(&instance, 1000);
     let up = |why: &'static str| {
         move |_: &TestClient, got: &[Seen]| said(got, why) && teleported(got).is_some()
     };
@@ -77,11 +78,11 @@ async fn a_plugin_hears_of_rest_and_keeps_a_sleeper_who_asks_to_get_up() {
     assert!(teleported(&got).is_some(), "{got:?}");
 
     // A bed that is gone cannot be kept, whatever the plugin says.
-    instance.command("time set night");
+    scene::time(&instance, 13000);
     until_night(&mut ann).await;
     ann.use_item_on(HEAD, BlockFace::Up, 2).await.unwrap();
     seen_until(&mut ann, |_, got| said(got, "lay down")).await;
-    instance.command("setblock 2 63 0 air");
+    scene::block(&instance, [2, 63, 0], "air");
     let got = seen_until(&mut ann, up("wake BedGone")).await;
     assert!(said(&got, "wake BedGone"), "{got:?}");
     assert!(teleported(&got).is_some(), "{got:?}");

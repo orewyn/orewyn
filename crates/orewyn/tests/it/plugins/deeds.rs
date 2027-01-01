@@ -3,6 +3,7 @@
 
 use crate::common::clock;
 use crate::common::recipes;
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::tools::testclient::protocol::generated::types::{
@@ -30,7 +31,7 @@ async fn hear(ann: &mut Player, lines: &[&str]) {
 
 #[tokio::test]
 async fn a_plugin_hears_what_a_player_did_while_orewyn_counts_nothing() {
-    let dir = plugins::package_of("orewyn_test_deeds")
+    let dir = scene::add(plugins::package_of("orewyn_test_deeds"))
         .toggle("vanilla:statistics", false)
         .toggle("vanilla:recipe-book", false);
     common::logs::capture();
@@ -39,12 +40,12 @@ async fn a_plugin_hears_what_a_player_did_while_orewyn_counts_nothing() {
     let instance = start_plugins(&dir, &world("survival", 0.5, Some(&folder))).await;
     let mut ann = standing(&instance, "Ann", 300).await;
 
-    instance.command("give Ann dirt 3");
+    scene::give(&instance, "Ann", "dirt", 3);
     ann.until(|p| p.own.at(36) == some("dirt", 3)).await;
     dig(&mut ann.client, PlayerActionKind::DropItem, [0, 0, 0], 0).await;
     hear(&mut ann, &["dropped 1 minecraft:dirt"]).await;
 
-    instance.command("setblock 1 63 0 torch");
+    scene::block(&instance, [1, 63, 0], "torch");
     let torch = state_of("torch");
     ann.until(|p| p.client.block_at(1, 63, 0) == torch).await;
     let start = PlayerActionKind::StartDestroyBlock;
@@ -58,9 +59,10 @@ async fn a_plugin_hears_what_a_player_did_while_orewyn_counts_nothing() {
 
     // Onto the furnace: the screen that opens is what vanilla counts, and taking its
     // output tells the recipe that the furnace counted.
-    instance.command(
-        "setblock -1 63 0 furnace{Items:[{Slot:2b,id:\"minecraft:iron_ingot\",count:1}],\
-         RecipesUsed:{\"minecraft:iron_ingot_from_smelting_raw_iron\":1}}",
+    scene::block(
+        &instance,
+        [-1, 63, 0],
+        "furnace{Items:[{Slot:2b,id:\"minecraft:iron_ingot\",count:1}],RecipesUsed:{\"minecraft:iron_ingot_from_smelting_raw_iron\":1}}",
     );
     let furnace = state_of("furnace");
     ann.until(|p| {
@@ -78,8 +80,8 @@ async fn a_plugin_hears_what_a_player_did_while_orewyn_counts_nothing() {
     ann.client.close_window(window).await.unwrap();
 
     // A shift click on what the crafting grid of the inventory made.
-    instance.command("clear Ann");
-    instance.command("give Ann oak_log");
+    scene::clear(&instance, "Ann");
+    scene::give(&instance, "Ann", "oak_log", 1);
     ann.until(|p| p.own.at(36) == some("oak_log", 1)).await;
     ann.pick(36).await;
     ann.click(0, 1, 0, ContainerInput::Pickup).await;
@@ -91,17 +93,17 @@ async fn a_plugin_hears_what_a_player_did_while_orewyn_counts_nothing() {
     hear(&mut ann, &planks).await;
 
     // The last use of a tool: it is used and it breaks.
-    instance.command("clear Ann");
-    instance.command("give Ann flint_and_steel[damage=63]");
+    scene::clear(&instance, "Ann");
+    scene::give(&instance, "Ann", "flint_and_steel[damage=63]", 1);
     ann.until(|p| p.own.at(36).is_some()).await;
     ann.client.use_item_on([1, 62, 1], top, 3).await.unwrap();
     hear(&mut ann, &["broke minecraft:flint_and_steel"]).await;
 
-    instance.command("give Ann dirt 3");
+    scene::give(&instance, "Ann", "dirt", 3);
     ann.until(|p| p.own.total(item("dirt")) == 3).await;
 
     // A fall of five blocks: two of them hurt. `teleported` puts Ann at x 0.5.
-    instance.command("gamerule natural_health_regeneration false");
+    scene::gamerule(&instance, "natural_health_regeneration", false);
     teleported(&instance, &mut ann.client, 68.0).await;
     stand_at(&mut ann.client, 65.5, false).await;
     ann.wait(100).await;
@@ -124,7 +126,8 @@ async fn a_plugin_hears_what_a_player_did_while_orewyn_counts_nothing() {
 
 #[tokio::test]
 async fn a_stop_is_a_leave_that_a_plugin_counts() {
-    let dir = plugins::package_of("orewyn_test_deeds").toggle("vanilla:statistics", false);
+    let dir =
+        scene::add(plugins::package_of("orewyn_test_deeds")).toggle("vanilla:statistics", false);
     let saved = tempfile::tempdir().unwrap();
     let folder = saved.path().join("world");
     let instance = start_plugins(&dir, &world("survival", 0.5, Some(&folder))).await;
@@ -143,7 +146,7 @@ async fn a_stop_is_a_leave_that_a_plugin_counts() {
 
 #[tokio::test]
 async fn a_blow_tells_both_players_what_it_cost() {
-    let dir = plugins::package_of("orewyn_test_deeds");
+    let dir = scene::add(plugins::package_of("orewyn_test_deeds"));
     common::logs::capture();
     let instance = plugins::start(&dir, SURVIVAL).await;
     let mut d = duel_on(instance, 64.0).await;

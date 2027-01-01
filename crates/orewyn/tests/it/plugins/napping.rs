@@ -4,6 +4,7 @@
 use crate::common::clock::count_ticks;
 use crate::common::clock::hurry;
 use crate::common::lists::Lists;
+use crate::common::scene;
 use std::path::Path;
 
 use orewyn::instance::Instance;
@@ -24,7 +25,7 @@ async fn at_night(off: &[&str]) -> (Instance, Dir, TestClient, TestClient) {
 
 /// [`at_night`] with the world saved at `path`.
 async fn at_night_in(off: &[&str], path: Option<&Path>) -> (Instance, Dir, TestClient, TestClient) {
-    let mut dir = plugins::package_of("orewyn_test_napper");
+    let mut dir = scene::add(plugins::package_of("orewyn_test_napper"));
     for part in off {
         dir = dir.toggle(part, false);
     }
@@ -37,7 +38,7 @@ async fn at_night_in(off: &[&str], path: Option<&Path>) -> (Instance, Dir, TestC
     let mut ann = stand(&instance, "Ann", 0.5).await;
     let bob = stand(&instance, "Bob", 1.5).await;
     bed(&instance, "red_bed");
-    instance.command("time set night");
+    scene::time(&instance, 13000);
     until_night(&mut ann).await;
     (instance, dir, ann, bob)
 }
@@ -95,13 +96,13 @@ async fn a_plugin_puts_a_player_to_bed_and_gets_it_up_without_vanillas_sleep() {
 #[tokio::test]
 async fn a_plugin_refuses_a_bed_with_a_summoned_zombie_beside_it() {
     let (instance, _dir, mut ann, _bob) = at_night(&["vanilla:sleep"]).await;
-    instance.command("summon zombie 3.5 63 0.5 {NoAI:1b}");
+    scene::summon(&instance, "zombie", [3.5, 63.0, 0.5], "{NoAI:1b}");
     let zombie = entity_kind("zombie");
     until_holds(&mut ann, |c| c.entities().any(|e| e.kind == zombie)).await;
     assert_eq!(nap(&mut ann, "careful").await, "not safe");
     assert_eq!(nap(&mut ann, "bed").await, "bed none");
 
-    instance.command("tp @e[type=zombie] 30 63 0");
+    scene::teleport(&instance, "@e[type=zombie]", [30.0, 63.0, 0.0]);
     let far = |c: &TestClient| {
         c.entities()
             .any(|e| e.kind == zombie && e.position.0 > 29.0)
@@ -202,7 +203,7 @@ async fn a_plugin_reads_the_dimension_and_the_clock_of_a_world() {
 #[tokio::test]
 async fn a_plugin_asks_what_a_hand_may_change() {
     let lists = Lists::new("plugin-can-build");
-    let dir = plugins::package_of("orewyn_test_napper");
+    let dir = scene::add(plugins::package_of("orewyn_test_napper"));
     let keys = format!(
         "spawn-protection = 2\n{}{}",
         lists.toml(),

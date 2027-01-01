@@ -3,6 +3,7 @@
 
 use crate::common::clock;
 use crate::common::clock::InGame;
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -52,14 +53,14 @@ fn helmet(of: &[Other], entity: i32) -> bool {
 }
 
 async fn summon(instance: &Instance, ann: &mut TestClient) -> i32 {
-    instance.command("summon cow 3.5 63 0.5");
+    scene::summon(instance, "cow", [3.5, 63.0, 0.5], "");
     let seen = next(ann, |s| !spawned(s, "cow").is_empty()).await;
     spawned(&seen, "cow")[0]
 }
 
 #[tokio::test]
 async fn a_plugin_acts_on_a_mob_and_a_player_that_a_selector_names() {
-    let dir = plugins::package_of("orewyn_test_entities");
+    let dir = scene::add(plugins::package_of("orewyn_test_entities"));
     let instance = start_plugins(&dir, &config(None)).await;
     let mut ann = joined(&instance, "Ann").await;
     let cow = summon(&instance, &mut ann).await;
@@ -158,7 +159,7 @@ async fn told(
 
 #[tokio::test]
 async fn a_plugin_tags_a_player_and_a_mob_that_the_tag_selector_then_finds() {
-    let dir = plugins::package_of("orewyn_test_entities");
+    let dir = scene::add(plugins::package_of("orewyn_test_entities"));
     let instance = start_plugins(&dir, &config(None)).await;
     let mut ann = joined(&instance, "Ann").await;
     summon(&instance, &mut ann).await;
@@ -187,7 +188,7 @@ async fn a_plugin_tags_a_player_and_a_mob_that_the_tag_selector_then_finds() {
 
 #[tokio::test]
 async fn a_plugin_reads_the_eye_height_of_a_player_in_each_pose_and_of_a_mob() {
-    let dir = plugins::package_of("orewyn_test_entities");
+    let dir = scene::add(plugins::package_of("orewyn_test_entities"));
     let instance = start_plugins(&dir, &config(None)).await;
     let mut ann = joined(&instance, "Ann").await;
     summon(&instance, &mut ann).await;
@@ -206,7 +207,7 @@ async fn a_plugin_reads_the_eye_height_of_a_player_in_each_pose_and_of_a_mob() {
 
 #[tokio::test]
 async fn a_plugin_reads_the_attributes_of_a_mob_and_a_player() {
-    let dir = plugins::package_of("orewyn_test_entities");
+    let dir = scene::add(plugins::package_of("orewyn_test_entities"));
     let instance = start_plugins(&dir, &config(None)).await;
     let mut ann = joined(&instance, "Ann").await;
     summon(&instance, &mut ann).await;

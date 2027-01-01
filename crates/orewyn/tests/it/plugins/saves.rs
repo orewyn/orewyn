@@ -1,5 +1,6 @@
 //! A plugin saves a dying player or mob as a totem does (issue #3379).
 
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -21,7 +22,7 @@ const HEALTH: u8 = 9;
 
 /// Ann and Bob with the plugin, on a `world` config.
 async fn arena_in(world: &str) -> (Instance, TestClient, TestClient, plugins::Dir) {
-    let dir = only("test:death-save");
+    let dir = scene::add(only("test:death-save"));
     let instance = common::building::start_plugins(&dir, world).await;
     let ann = joined(&instance, "Ann").await;
     let bob = joined(&instance, "Bob").await;
@@ -44,10 +45,10 @@ fn died(got: &[Fought]) -> bool {
 #[tokio::test]
 async fn a_saved_player_keeps_the_health_and_sees_the_item_that_the_plugin_names() {
     let (instance, mut ann, mut bob, _dir) = arena().await;
-    instance.command("give Ann totem_of_undying");
+    scene::give(&instance, "Ann", "totem_of_undying", 1);
     let totem = item("totem_of_undying");
     told(&mut ann, |s| shows(s, totem)).await;
-    instance.command("effect give Ann instant_damage 1 10");
+    scene::effect(&instance, "Ann", "instant_damage", 1, 10);
     let apple = Fought::Slot {
         slot: 0,
         item: Some(item("golden_apple")),
@@ -75,7 +76,7 @@ async fn a_saved_player_keeps_the_health_and_sees_the_item_that_the_plugin_names
     );
 
     // Against what bypasses invulnerability the plugin lets the death be.
-    instance.command("tp Ann 0.5 -200 0.5");
+    scene::teleport(&instance, "Ann", [0.5, -200.0, 0.5]);
     let got = fought_until(&mut ann, died).await;
     assert!(died(&got), "{got:?}");
     instance.shutdown().await;
@@ -86,7 +87,7 @@ async fn a_player_saved_with_a_totem_earns_the_advancement_of_vanilla() {
     let world_dir = tempfile::tempdir().unwrap();
     let folder = world_dir.path().join("world");
     let (instance, mut ann, _bob, _dir) = arena_in(&world("survival", 0.5, Some(&folder))).await;
-    instance.command("give Ann totem_of_undying");
+    scene::give(&instance, "Ann", "totem_of_undying", 1);
     let totem = item("totem_of_undying");
     told(&mut ann, |s| shows(s, totem)).await;
     ann.swap_hands().await.unwrap();
@@ -95,7 +96,7 @@ async fn a_player_saved_with_a_totem_earns_the_advancement_of_vanilla() {
         |s| matches!(s, Seen::Screen(s) if s.at(45).is_some_and(|i| i.item == totem)),
     )
     .await;
-    instance.command("effect give Ann instant_damage 1 10");
+    scene::effect(&instance, "Ann", "instant_damage", 1, 10);
     let got = fought_until(&mut ann, |got| got.contains(&Fought::Health(7.0))).await;
     assert!(!died(&got), "{got:?}");
     instance.shutdown().await;
@@ -112,10 +113,10 @@ async fn a_player_saved_with_a_totem_earns_the_advancement_of_vanilla() {
 #[tokio::test]
 async fn the_plugin_learns_what_the_dying_hold() {
     let (instance, mut ann, _bob, _dir) = arena().await;
-    instance.command("give Ann totem_of_undying");
+    scene::give(&instance, "Ann", "totem_of_undying", 1);
     let totem = item("totem_of_undying");
     told(&mut ann, |s| shows(s, totem)).await;
-    instance.command("effect give Ann instant_damage 1 10");
+    scene::effect(&instance, "Ann", "instant_damage", 1, 10);
     let holds = Seen::Message("holds Some(\"minecraft:totem_of_undying\") None".into());
     let got = seen_until(&mut ann, |got| got.contains(&holds)).await;
     assert!(got.contains(&holds), "{got:?}");
@@ -125,11 +126,11 @@ async fn the_plugin_learns_what_the_dying_hold() {
 #[tokio::test]
 async fn a_saved_mob_keeps_the_health_and_shows_the_totem() {
     let (instance, mut ann, mut bob, _dir) = arena_in(&config(None)).await;
-    instance.command("give Ann iron_sword");
-    instance.command("summon cow 1.5 63 0.5 {NoAI:1b}");
+    scene::give(&instance, "Ann", "iron_sword", 1);
+    scene::summon(&instance, "cow", [1.5, 63.0, 0.5], "{NoAI:1b}");
     let seen = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
     let cow = spawned(&seen, "cow")[0];
-    instance.command("tp Ann @e[type=cow,limit=1]");
+    scene::meet(&instance, "Ann", "@e[type=cow,limit=1]");
     // Two swings of the sword, each at full strength: the second would kill.
     for _ in 0..2 {
         ann.others_in(Duration::from_millis(900)).await.unwrap();

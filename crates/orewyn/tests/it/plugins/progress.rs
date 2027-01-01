@@ -26,7 +26,7 @@ async fn pick(client: &mut TestClient, slot: i16) -> Told {
 #[tokio::test]
 async fn a_plugin_changes_advancements_and_statistics_and_shows_toasts() {
     hurry();
-    let dir = plugins::package_of("orewyn_test_progress");
+    let dir = scene::add(plugins::package_of("orewyn_test_progress"));
     let extra = format!("keep-alive-interval-ms = 100\n{}{WORLD}", reload::FAST);
     let running = reload::start_on(dir, &extra, "stone").await;
     let mut ann = joined(&running.instance, "Ann").await;
@@ -96,19 +96,19 @@ async fn trade(client: &mut TestClient, entity: i32, hand: InteractionHand) -> T
 
 #[tokio::test]
 async fn a_trade_that_a_plugin_tells_of_counts_for_villager_trade_criteria() {
-    let dir = plugins::package_of("orewyn_test_progress");
+    let dir = scene::add(plugins::package_of("orewyn_test_progress"));
     let extra = format!("keep-alive-interval-ms = 100\n{}{WORLD}", reload::FAST);
     let running = reload::start_on(dir, &with_mobs(&extra), "stone").await;
     let (mut ann, _) = join(&running.instance, "Ann").await;
     ann.seen_for(Duration::from_millis(1000)).await.unwrap();
 
-    let mut summoned = async |kind: &str, at: &str| {
-        running.instance.command(&format!("summon {kind} {at}"));
+    let mut summoned = async |kind: &str, at: [f64; 3]| {
+        scene::summon(&running.instance, kind, at, "");
         let seen = next(&mut ann, |s| !spawned(s, kind).is_empty()).await;
         spawned(&seen, kind)[0]
     };
-    let trader = summoned("wandering_trader", "0.5 63 1.5").await;
-    let villager = summoned("villager", "1.5 63 0.5").await;
+    let trader = summoned("wandering_trader", [0.5, 63.0, 1.5]).await;
+    let villager = summoned("villager", [1.5, 63.0, 0.5]).await;
 
     let done = "done: test:trade";
     let told = trade(&mut ann, trader, InteractionHand::OffHand).await;
@@ -122,7 +122,7 @@ async fn a_trade_that_a_plugin_tells_of_counts_for_villager_trade_criteria() {
 
 #[tokio::test]
 async fn a_plugin_gives_and_takes_the_recipes_of_the_recipe_book() {
-    let dir = plugins::package_of("orewyn_test_progress");
+    let dir = scene::add(plugins::package_of("orewyn_test_progress"));
     let (_world, world) = recipes::given(WORLD);
     let extra = format!("keep-alive-interval-ms = 100\n{}{world}", reload::FAST);
     let running = reload::start_on(dir, &extra, "stone").await;

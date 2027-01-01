@@ -1,6 +1,7 @@
 //! A plugin puts a parrot on a player's shoulder and takes it off again, and the shoulder is
 //! shown and saved (issue #2508).
 
+use crate::common::scene;
 use std::path::Path;
 
 use orewyn::instance::Instance;
@@ -36,12 +37,12 @@ async fn sees(bob: &mut TestClient, parrot: i32) {
 #[tokio::test]
 async fn a_parrot_on_a_shoulder_is_shown_kept_and_comes_back_as_it_was() {
     logs::capture();
-    let dir = plugins::package_of("orewyn_test_shoulders");
+    let dir = scene::add(plugins::package_of("orewyn_test_shoulders"));
     let folder = tempfile::tempdir().unwrap();
     let path = folder.path().join("world");
     let instance = started(&dir, &path).await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("summon parrot 2.5 63 2.5 {Variant:2,NoAI:1b}");
+    scene::summon(&instance, "parrot", [2.5, 63.0, 2.5], "{Variant:2,NoAI:1b}");
     let seen = next(&mut ann, |s| spawned(s, "parrot").len() == 1).await;
     let parrot = spawned(&seen, "parrot")[0];
     instance.command("perch @e[type=parrot]");

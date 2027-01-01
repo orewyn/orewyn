@@ -3,6 +3,7 @@
 
 use crate::common;
 use crate::common::clock::during;
+use crate::common::scene;
 
 use common::building::providers;
 use common::folders::pack_meta;
@@ -77,7 +78,7 @@ pub(super) async fn heard_until(client: &mut TestClient, done: impl Fn(&Told) ->
 #[tokio::test]
 async fn a_plugin_advancement_is_earned_and_rewarded_and_outlives_the_plugin() {
     common::logs::capture();
-    let dir = plugins::package_of("orewyn_test_advancements");
+    let dir = scene::add(plugins::package_of("orewyn_test_advancements"));
     let extra = format!("keep-alive-interval-ms = 100\n{}{WORLD}", reload::FAST);
     let mut running = reload::start_on(dir, &extra, "stone").await;
     let (mut ann, _) = join(&running.instance, "Ann").await;
@@ -97,7 +98,7 @@ async fn a_plugin_advancement_is_earned_and_rewarded_and_outlives_the_plugin() {
     let told = heard_until(&mut ann, |t| t.says("reward: test:press")).await;
     assert!(told.says("reward: test:press"), "{told:?}");
 
-    running.instance.command("give Ann stick");
+    scene::give(&running.instance, "Ann", "stick", 1);
     let rewarded = |t: &Told| {
         t.earned()
             && t.says("reward: test:cheer")
@@ -110,7 +111,7 @@ async fn a_plugin_advancement_is_earned_and_rewarded_and_outlives_the_plugin() {
     assert!(told.says("reward: test:cheer"), "{told:?}");
     // The experience and the loot of the reward.
     assert_eq!(told.experience, Some(7), "{told:?}");
-    running.instance.command("clear Ann diamond");
+    scene::take(&running.instance, "Ann", "diamond");
     running.wait_for_log(&["Removed 1 item(s)"]).await;
     assert!(common::logs::has_line(&["left out", "test:orphan"]));
 
@@ -140,7 +141,7 @@ async fn a_plugin_advancement_is_earned_and_rewarded_and_outlives_the_plugin() {
 /// With vanilla's advancements off, the plugin's `minecraft:mine` is taken and earned.
 #[tokio::test]
 async fn without_vanillas_advancements_a_plugin_adds_under_vanillas_names() {
-    let mut dir = plugins::package_of("orewyn_test_advancements");
+    let mut dir = scene::add(plugins::package_of("orewyn_test_advancements"));
     dir.toggles.push(("vanilla:advancements".to_owned(), false));
     let running = reload::start_on(dir, WORLD, "stone").await;
     let (mut ann, _) = join(&running.instance, "Ann").await;
@@ -149,7 +150,7 @@ async fn without_vanillas_advancements_a_plugin_adds_under_vanillas_names() {
     assert!(told.says("the icon is not an item"), "{told:?}");
     assert!(!told.says("vanilla's"), "{told:?}");
 
-    running.instance.command("give Ann stick");
+    scene::give(&running.instance, "Ann", "stick", 1);
     let told = heard_toast(&mut ann, "minecraft:mine").await;
     assert!(
         told.toasts.iter().any(|t| t == "minecraft:mine"),
@@ -167,7 +168,7 @@ async fn heard_toast(client: &mut TestClient, id: &str) -> Told {
 /// earns.
 #[tokio::test]
 async fn a_packs_advancement_wins_over_a_plugins_under_vanillas_names() {
-    let mut dir = plugins::package_of("orewyn_test_advancements");
+    let mut dir = scene::add(plugins::package_of("orewyn_test_advancements"));
     dir.toggles.push(("vanilla:advancements".to_owned(), false));
     let world = dir.path.join("world");
     pack_meta(&world, "p");
@@ -183,7 +184,7 @@ async fn a_packs_advancement_wins_over_a_plugins_under_vanillas_names() {
     let running = reload::start_on(dir, &extra, "stone").await;
     let (mut ann, _) = join(&running.instance, "Ann").await;
 
-    running.instance.command("give Ann stick");
+    scene::give(&running.instance, "Ann", "stick", 1);
     let told = heard_toast(&mut ann, "test:stick").await;
     assert!(told.earned(), "{told:?}");
     // One stick earns both at once, so the toast of `minecraft:mine` would be here.
@@ -191,7 +192,7 @@ async fn a_packs_advancement_wins_over_a_plugins_under_vanillas_names() {
         !told.toasts.iter().any(|t| t == "minecraft:mine"),
         "{told:?}"
     );
-    running.instance.command("give Ann apple");
+    scene::give(&running.instance, "Ann", "apple", 1);
     let told = heard_toast(&mut ann, "minecraft:mine").await;
     assert!(
         told.toasts.iter().any(|t| t == "minecraft:mine"),
@@ -202,7 +203,7 @@ async fn a_packs_advancement_wins_over_a_plugins_under_vanillas_names() {
 
 #[tokio::test]
 async fn a_plugin_lists_the_advancements_and_grants_from_one_on() {
-    let dir = plugins::package_of("orewyn_test_advancements");
+    let dir = scene::add(plugins::package_of("orewyn_test_advancements"));
     // The config of the tests has their deadline: an unoptimized host takes over the 20 ms of an
     // instance to copy the whole list.
     let config = plugins::config(&dir, WORLD);
