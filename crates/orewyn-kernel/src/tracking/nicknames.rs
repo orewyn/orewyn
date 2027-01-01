@@ -1,6 +1,7 @@
 //! The names that plugins give players in place of their account names, as others see
 //! them ([ADR-3541](../../../../docs/adr/ADR-3541-a-nickname-is-the-name-that-others-get.md)).
 
+mod split;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::kernel::store::EntityId;

@@ -61,6 +61,10 @@ interface write {
   /// not read. What does not fit drops at the player's feet.
   give: func(player: player-handle, items: list<u8>) -> result<_, string>;
 
+  /// As `give`, but what does not fit belongs to the player: nobody else picks it up, and
+  /// the player can at once.
+  give-owned: func(player: player-handle, items: list<u8>) -> result<_, string>;
+
   /// Takes up to `count` of an item from anywhere in the inventory and the cursor.
   take: func(player: player-handle, item: string, count: u32) -> result<_, string>;
 

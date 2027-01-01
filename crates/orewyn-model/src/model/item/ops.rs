@@ -32,8 +32,9 @@ pub struct Carried {
 pub enum InventoryOp {
     /// Sets slots of the player's window.
     Set(Vec<SlotWrite>),
-    /// Puts stacks where there is room.
-    Give(Vec<ItemStack>),
+    /// Puts stacks where there is room. With `true`, what is dropped for want of room
+    /// belongs to the player.
+    Give(Vec<ItemStack>, bool),
     /// Takes up to `count` of the item with the ID `item`.
     Take {
         /// The ID in the item registry.

@@ -455,6 +455,7 @@ Version 0.1.0; implemented by the host.
 
 - `set(player: Handle, items: Vec<u8>) -> ()`
 - `give(player: Handle, items: Vec<u8>) -> ()`
+- `give-owned(player: Handle, items: Vec<u8>) -> ()`
 - `take(player: Handle, item: String, count: u32) -> ()`
 - `clear(player: Handle) -> ()`
 - `select(player: Handle, slot: u8) -> ()`

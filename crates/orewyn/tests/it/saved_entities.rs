@@ -201,7 +201,7 @@ fn vanilla_pig(uuid: Uuid) -> NbtCompound {
         .with("Age", Nbt::Int(-20_000))
 }
 
-fn stored(world: &Path) -> Vec<Entity> {
+pub(super) fn stored(world: &Path) -> Vec<Entity> {
     let folder = WorldFolder::new(world);
     let mut regions = folder.entities(DIMENSION, false).unwrap();
     let version = version();

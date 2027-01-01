@@ -1,6 +1,7 @@
 //! The tags of players and entities, which `tag` writes and `tag=` reads. They are saved as
 //! vanilla's `Tags`.
 
+mod split;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::kernel::store::EntityId;

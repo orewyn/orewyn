@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use orewyn_shared::world::behaviour::Pos;
 
 use super::step::{ITEM, block_of};
-use super::{AGELESS, Content};
+use super::{AGELESS, Content, Loose};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -53,7 +53,8 @@ impl State {
     fn merge(&mut self, a: EntityId, b: EntityId) {
         let part = |id| {
             let e = self.entities.all.get(&id)?;
-            let loose = e.loose.as_ref().filter(|l| l.age != AGELESS)?;
+            let may_merge = |l: &&Loose| l.age != AGELESS && !l.never_picked_up();
+            let loose = e.loose.as_ref().filter(may_merge)?;
             let Content::Item(stack) = &loose.content else {
                 return None;
             };
