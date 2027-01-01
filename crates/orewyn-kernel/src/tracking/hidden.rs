@@ -1,6 +1,7 @@
 //! What plugins hide from whom: players, NPCs and plugin entities that some viewers do not
 //! see ([ADR-0363](../../../../docs/adr/ADR-0363-plugins-hide-entities-from-viewers.md)).
 
+mod split;
 use std::collections::BTreeMap;
 
 use uuid::Uuid;

@@ -12,6 +12,7 @@ mod thrown;
 pub(crate) use step::block_of;
 
 pub(crate) use harm::{Danger, HEALTH};
+mod split;
 use loose::AGELESS;
 pub(crate) use loose::{Content, Loose};
 pub(crate) use step::size_of;

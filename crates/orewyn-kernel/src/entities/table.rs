@@ -5,8 +5,15 @@
 //! caller keeps the index.
 
 use std::collections::{BTreeMap, BTreeSet, btree_map};
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
+use orewyn_shared::world::mobs::MobMind;
+use uuid::Uuid;
 
 use crate::kernel::store::EntityId;
+
+/// The minds of the vanilla mobs that act.
+pub(crate) type Minds = BTreeMap<EntityId, Box<dyn MobMind>>;
 
 /// The entities, in the order of their IDs.
 #[derive(Debug, Default)]
@@ -23,6 +30,10 @@ pub(crate) struct Table {
     changed: Vec<EntityId>,
     /// Where each is, for [`Table::near`].
     sections: near::Sections,
+    by_uuid: BTreeMap<Uuid, EntityId>,
+    minds: Mutex<Minds>,
+    /// Those that came or went while the table is away from [`Tables`].
+    moved: Option<Vec<EntityId>>,
 }
 
 #[expect(
@@ -31,13 +42,21 @@ pub(crate) struct Table {
 )]
 impl Table {
     pub(crate) fn insert(&mut self, id: EntityId, entity: Entity) {
+        self.by_uuid.insert(entity.uuid, id);
         self.rows.insert(id, entity);
+        self.note_moved(id);
         self.changed.push(id);
         self.reindex(id);
     }
 
     pub(crate) fn remove(&mut self, id: &EntityId) -> Option<Entity> {
         let gone = self.rows.remove(id);
+        if let Some(entity) = &gone
+            && self.by_uuid.get(&entity.uuid) == Some(id)
+        {
+            self.by_uuid.remove(&entity.uuid);
+        }
+        self.note_moved(*id);
         self.changed.push(*id);
         self.reindex(*id);
         gone
@@ -53,6 +72,26 @@ impl Table {
             self.dirty.push(*id);
         }
         Some(entity)
+    }
+
+    /// The entity with `uuid`.
+    pub(crate) fn id_of(&self, uuid: Uuid) -> Option<EntityId> {
+        self.by_uuid.get(&uuid).copied()
+    }
+
+    /// The minds. Only the tick thread reads them; the lock makes the state shareable.
+    pub(crate) fn minds(&self) -> MutexGuard<'_, Minds> {
+        self.minds.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub(crate) fn minds_mut(&mut self) -> &mut Minds {
+        self.minds.get_mut().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn note_moved(&mut self, id: EntityId) {
+        if let Some(moved) = &mut self.moved {
+            moved.push(id);
+        }
     }
 
     pub(crate) fn is_empty(&self) -> bool {
