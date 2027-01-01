@@ -2,6 +2,7 @@
 //! was stored with, then what the plugin has it carry and its open mouth, also after a
 //! restart, and sees it let go.
 
+use crate::common::scene;
 use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::Other;
 
@@ -34,7 +35,12 @@ async fn a_client_sees_what_an_enderman_carries_and_its_open_mouth() {
     let dir = tempfile::tempdir().unwrap();
     let world = dir.path().join("world");
     let (instance, mut ann) = started(&world).await;
-    instance.command("summon enderman 1.5 63 2.5 {carriedBlockState:\"minecraft:stone\"}");
+    scene::summon(
+        &instance,
+        "enderman",
+        [1.5, 63.0, 2.5],
+        "{carriedBlockState:\"minecraft:stone\"}",
+    );
     let seen = next(&mut ann, |s| {
         spawned(s, "enderman")
             .first()
@@ -42,7 +48,7 @@ async fn a_client_sees_what_an_enderman_carries_and_its_open_mouth() {
     })
     .await;
     let mob = spawned(&seen, "enderman")[0];
-    instance.command("give Ann feather");
+    scene::give(&instance, "Ann", "feather", 1);
     next(&mut ann, |s| carries(s, mob, GRASS) && angry(s, mob, true)).await;
 
     // With no feather held, the plugin says nothing, so the looks are what was saved.
@@ -57,7 +63,7 @@ async fn a_client_sees_what_an_enderman_carries_and_its_open_mouth() {
     })
     .await;
     let mob = spawned(&seen, "enderman")[0];
-    instance.command("give Ann bone");
+    scene::give(&instance, "Ann", "bone", 1);
     next(&mut ann, |s| carries(s, mob, 0) && angry(s, mob, false)).await;
     instance.shutdown().await;
 }
