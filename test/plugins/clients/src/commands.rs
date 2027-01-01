@@ -130,6 +130,13 @@ impl Commands {
         format!("who {kinds:?} {} {online}", one.name)
     }
 
+    #[orewyn::command("named <who:offline_player>")]
+    fn named(&mut self, _ctx: &mut Ctx, _cmd: &Command, who: &[Profile]) -> String {
+        let mut names: Vec<&str> = who.iter().map(|p| p.name.as_str()).collect();
+        names.sort_unstable();
+        format!("named {}", names.join(", "))
+    }
+
     #[orewyn::command("greet <one:player> <all:players>")]
     fn greet(
         &mut self,

@@ -604,7 +604,7 @@ fn planned(ctx: &mut Ctx, done: &Answer<Vec<u8>>) {
 
 A change does what the built-in command does: it writes the vanilla file, disconnects whom it must, reaches the other instances of a cluster and tells the clients of the management protocol. It applies after the calls of the tick. The log says which plugin changed which list.
 
-A player who is away is found as the commands find them: `ctx.find_listed_player(name)` reads the lists, or in offline mode makes the UUID from the name. When it gives `None`, ask [`ctx.look_up_profile`](#look-up-profiles), which reads the user cache and then the profile service.
+A player who is away is found as the commands find them: `ctx.find_listed_player(name)` reads the lists, or in offline mode makes the UUID from the name. When it gives `None`, ask [`ctx.look_up_profile`](#look-up-profiles), which reads the user cache and then the profile service. `ctx.player_address(name)` gives the address that a player who is online connected from.
 
 ## Permissions of players
 

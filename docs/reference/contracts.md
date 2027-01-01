@@ -14,6 +14,7 @@ Version 0.1.0; implemented by the host.
 - `whitelist() -> String`
 - `whitelist-on() -> bool`
 - `find(name: String) -> String`
+- `address(name: String) -> String`
 
 ## `host:access/write`
 
