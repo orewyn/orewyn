@@ -15,6 +15,7 @@ use crate::common::clock::count_ticks;
 use crate::common::folders::pack_meta;
 use crate::common::lists::Lists;
 use crate::common::plugins::{self, Dir};
+use crate::common::scene;
 use crate::common::worlds::message;
 
 const FUNCTIONS: [(&str, &str); 7] = [
@@ -22,7 +23,7 @@ const FUNCTIONS: [(&str, &str); 7] = [
     ("outer", "function t:both"),
     ("yes", "say denied\nreturn 1"),
     ("macro", "$$(line)\ntellraw @a \"ran\""),
-    ("select", "tellraw @a \"denied\"\nsay ran"),
+    ("select", "msg @a denied\nsay ran"),
     ("through", "as-me say denied\ntellraw @a \"ran\""),
     ("apart", "as-me-apart say denied\ntellraw @a \"ran\""),
 ];
@@ -61,7 +62,7 @@ async fn start(name: &str) -> (Lists, tempfile::TempDir, Dir, Instance, [TestCli
     let toml = format!("{}{spam}{place}", lists.toml());
     let packages =
         crate::common::packages::packages_of(&["orewyn_test_permits", "orewyn_test_clients"]);
-    let dir = crate::common::clients::only_in(packages, "test:commands");
+    let dir = scene::add(crate::common::clients::only_in(packages, "test:commands"));
     let config = plugins::config(&dir, &toml);
     let providers = crate::common::building::providers("stone");
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)
@@ -160,13 +161,13 @@ async fn a_reward_and_a_sign_run_their_function_whatever_is_denied() {
     let wanted = message("[Ann] denied");
     let ran = |seen: &[Seen]| seen.contains(&wanted);
 
-    instance.command("give Ann stick");
+    scene::give(&instance, "Ann", "stick", 1);
     seen_until(&mut ann, ran).await;
 
     let click = "{text:\"go\",click_event:{action:\"run_command\",command:\"function t:both\"}}";
     let front = format!("{{messages:[{click},\"\",\"\",\"\"]}}");
     let text = format!("{{allow_op_features:1b,front_text:{front}}}");
-    instance.command(&format!("setblock 1 63 0 oak_sign{text}"));
+    scene::block(&instance, [1, 63, 0], &format!("oak_sign{text}"));
     up_to_now(&instance, &mut ann).await;
     ann.use_item_on([1, 63, 0], BlockFace::Up, 1).await.unwrap();
     seen_until(&mut ann, ran).await;

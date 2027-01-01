@@ -2,6 +2,8 @@
 //! and the answer that it collects
 //! ([commands guide](../../../../docs/guides/commands.md#plugin-commands)).
 
+mod lines;
+
 use tokio::sync::oneshot;
 use uuid::Uuid;
 
@@ -92,28 +94,6 @@ impl Consoles {
         if let Some(waiting) = found {
             waiting.result.get_or_insert(value);
         }
-    }
-
-    /// The levels of the command that `ask` is part of, if it waits: only its plugin runs lines
-    /// at them, and only for its sender.
-    pub(super) fn level(&self, ask: &Asked) -> Option<(u8, Option<u8>)> {
-        let mut waiting = self.waiting.iter();
-        let found = waiting.find(|w| w.is(ask.console, &ask.plugin) && w.owner.1 == ask.sender);
-        found.map(|w| w.level)
-    }
-
-    /// Whether a function runs a command of the plugin of `ask` for its sender, whose own
-    /// level is `own`: the command has a higher one that nothing gave.
-    pub(super) fn in_function(&self, ask: &Asked, own: u8) -> bool {
-        self.waiting.iter().any(|w| {
-            let same = w.owner.0.as_deref() == Some(&ask.plugin) && w.owner.1 == ask.sender;
-            same && w.level.0 > own && w.level.1.is_none()
-        })
-    }
-
-    /// Whether the command `console` of `plugin` came over RCON.
-    pub(super) fn rcon(&self, console: u32, plugin: &str) -> bool {
-        self.waiting.iter().any(|w| w.is(console, plugin) && w.rcon)
     }
 
     /// Ends the command `console`: what its plugin said and the result it gave.
