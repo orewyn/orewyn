@@ -5,13 +5,14 @@ use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 
 use crate::common::building::{HOTBAR, item, start_plugins};
 use crate::common::plugins;
+use crate::common::scene;
 use crate::common::worlds::join;
 use crate::mobs_hurt::{config, next, spawned};
 use crate::plugins::any_mount::{carries, enter, hears, summon};
 
 #[tokio::test]
 async fn clients_see_what_a_plugin_seats_on_a_minecart_and_a_boat() {
-    let dir = plugins::package_of("orewyn_test_entities");
+    let dir = scene::add(plugins::package_of("orewyn_test_entities"));
     let instance = start_plugins(&dir, &config(None)).await;
     let (mut ann, ann_own) = enter(&instance, "Ann").await;
     // Ann places the boat from her creative inventory later.
