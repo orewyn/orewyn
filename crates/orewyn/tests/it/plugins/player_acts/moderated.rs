@@ -7,6 +7,7 @@ use orewyn::tools::testclient::Seen;
 
 use super::creative_text::{named, put};
 use super::items::write;
+use super::typed::custom;
 use super::{answered, first_line, start_plugins, told, type_on, world};
 use crate::common::building::{HOTBAR, joined};
 use crate::common::inventory::{Player, some};
@@ -172,5 +173,18 @@ async fn a_sign_editor_answer_is_moderated() {
         ann.client.type_sign(&lines).await.unwrap();
         hears(&mut ann, &[said, "refused Sign(3)"]).await;
     }
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn the_payload_of_a_custom_click_is_moderated() {
+    let dir = with_asker("orewyn_test_clients", "test:commands");
+    let (instance, mut ann, _dir) = ann_on(dir, "survival").await;
+    for (typed, said) in [("bad", "No CustomClick"), ("crash", UNCHECKED)] {
+        ann.client.send_packet(&custom(typed)).await.unwrap();
+        hears(&mut ann, &[said]).await;
+    }
+    ann.client.send_packet(&custom("good")).await.unwrap();
+    hears(&mut ann, &["custom acme:own Some(\"\\\"good\\\"\") None"]).await;
     instance.shutdown().await;
 }
