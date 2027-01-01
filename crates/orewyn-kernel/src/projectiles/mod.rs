@@ -22,6 +22,7 @@ mod bullet;
 mod channeling;
 mod climb;
 mod cloud;
+mod cloud_plugins;
 mod crossbow;
 mod deflect;
 mod dispensed;
@@ -71,6 +72,7 @@ pub(crate) use thrown::Thrown;
 use std::collections::BTreeMap;
 
 use crate::kernel::combat::Potion;
+use crate::kernel::numbered::Numbered;
 use crate::kernel::store::EntityId;
 use crate::model::item::ItemStack;
 
@@ -143,7 +145,7 @@ pub(crate) struct Enchanted {
 #[derive(Debug, Default)]
 pub(crate) struct Projectiles {
     /// How many were thrown, which numbers them.
-    made: u64,
+    made: Numbered,
     /// The last move of each player: the tick, the way and whether it ended on the ground.
     moves: BTreeMap<EntityId, (u64, [f64; 3], bool)>,
     /// The bows that are drawn.

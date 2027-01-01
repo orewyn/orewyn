@@ -8,6 +8,7 @@ mod kept;
 mod left_behind;
 
 use crate::common;
+use crate::common::scene;
 
 use common::building::{
     dig, inventory, item, joined, passes, seen_until_ack, start, state, state_of, world,
@@ -45,11 +46,11 @@ async fn drops(ann: &mut TestClient, mut got: Vec<Seen>, n: usize) -> Vec<i32> {
 }
 
 async fn with(mode: &str, held: Option<&str>) -> (Instance, TestClient) {
-    let instance = start(&world(mode, 0.5, None), "stone").await;
+    let instance = scene::start(&world(mode, 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     if let Some(held) = held {
-        instance.command(&format!("give Ann {held}"));
+        scene::give(&instance, "Ann", held, 1);
         let holds = |got: &[Seen]| inventory(got).is_some_and(|s| s.at(36).is_some());
         seen_until(&mut ann, |_, got| holds(got)).await;
     }
@@ -77,7 +78,7 @@ async fn stone_drops_cobblestone_only_for_a_pickaxe() {
         (None, Vec::new()),
     ] {
         let (instance, mut ann) = with("survival", held).await;
-        instance.command("setblock 2 63 0 stone");
+        scene::block(&instance, [2, 63, 0], "stone");
         passes(&mut ann, AT, "stone").await;
         let got = mine(&instance, &mut ann, want.len()).await;
         assert_eq!(got, want, "{held:?}");
@@ -89,8 +90,8 @@ async fn stone_drops_cobblestone_only_for_a_pickaxe() {
 async fn a_torch_drops_when_the_block_under_it_goes() {
     hurry();
     let (instance, mut ann) = with("survival", None).await;
-    instance.command("setblock 2 63 0 dirt");
-    instance.command("setblock 2 64 0 torch");
+    scene::block(&instance, [2, 63, 0], "dirt");
+    scene::block(&instance, [2, 64, 0], "torch");
     passes(&mut ann, [2, 64, 0], "torch").await;
     let mut got = mine(&instance, &mut ann, 2).await;
     got.sort_unstable();
@@ -110,12 +111,12 @@ async fn a_chain_of_neighbour_updates_is_cut_at_the_configured_limit() {
             &format!("[worlds]\nmax-chained-neighbor-updates = {limit}\n"),
             1,
         );
-        let instance = start(&config, "stone").await;
+        let instance = scene::start(&config, "stone").await;
         let mut ann = joined(&instance, "Ann").await;
-        instance.command("setblock 2 63 0 dirt");
-        instance.command("setblock 2 64 0 torch");
+        scene::block(&instance, [2, 63, 0], "dirt");
+        scene::block(&instance, [2, 64, 0], "torch");
         becomes(&mut ann, [2, 64, 0], state("torch")).await;
-        instance.command("setblock 2 63 0 air");
+        scene::block(&instance, [2, 63, 0], "air");
         becomes(&mut ann, AT, state("air")).await;
         if limit == 0 {
             becomes(&mut ann, [2, 64, 0], state("air")).await;
@@ -130,7 +131,7 @@ async fn a_chain_of_neighbour_updates_is_cut_at_the_configured_limit() {
 async fn nothing_drops_in_creative_or_with_the_rule_off() {
     hurry();
     let (instance, mut ann) = with("creative", None).await;
-    instance.command("setblock 2 63 0 dirt");
+    scene::block(&instance, [2, 63, 0], "dirt");
     passes(&mut ann, AT, "dirt").await;
     dig(&mut ann, PlayerActionKind::StartDestroyBlock, AT, 1).await;
     let mut got = seen_until_ack(&mut ann, 1).await;
@@ -140,8 +141,8 @@ async fn nothing_drops_in_creative_or_with_the_rule_off() {
     instance.shutdown().await;
 
     let (instance, mut ann) = with("survival", None).await;
-    instance.command("gamerule block_drops false");
-    instance.command("setblock 2 63 0 dirt");
+    scene::gamerule(&instance, "block_drops", false);
+    scene::block(&instance, [2, 63, 0], "dirt");
     passes(&mut ann, AT, "dirt").await;
     assert_eq!(mine(&instance, &mut ann, 0).await, Vec::<i32>::new());
     instance.shutdown().await;
@@ -162,9 +163,8 @@ async fn setblock_and_fill_destroy_spill_a_container() {
             // A floor of its own: a drop merges into an equal one that still lies there,
             // and the client sees that stack again.
             let (instance, mut ann) = with("survival", None).await;
-            instance.command(&format!(
-                r#"setblock 2 63 0 {block}{{Items:[{{Slot:0b,id:"minecraft:diamond",count:3}}]}}"#
-            ));
+            let items = r#"{Items:[{Slot:0b,id:"minecraft:diamond",count:3}]}"#;
+            scene::block(&instance, AT, &format!("{block}{items}"));
             passes(&mut ann, AT, block).await;
             instance.command(command);
             let mut got = drops(&mut ann, Vec::new(), names.len()).await;
@@ -182,9 +182,9 @@ async fn a_torch_drops_when_water_washes_it_away_but_not_for_lava() {
     hurry();
     for (fluid, want) in [("water", vec![item("torch")]), ("lava", Vec::new())] {
         let (instance, mut ann) = with("survival", None).await;
-        instance.command("setblock 3 63 0 torch");
+        scene::block(&instance, [3, 63, 0], "torch");
         passes(&mut ann, [3, 63, 0], "torch").await;
-        instance.command(&format!("setblock 4 63 0 {fluid}"));
+        scene::block(&instance, [4, 63, 0], fluid);
         // The fluid takes the torch's place: lava flows every 30 ticks.
         let torch = state_of("torch");
         let got = seen_until(&mut ann, |c, _| c.block_at(3, 63, 0) != torch).await;
@@ -197,8 +197,13 @@ async fn a_torch_drops_when_water_washes_it_away_but_not_for_lava() {
 #[tokio::test]
 async fn leaves_that_decay_drop_their_loot() {
     let (instance, mut ann) = with("survival", None).await;
-    instance.command("gamerule random_tick_speed 4096");
-    instance.command("fill 2 64 -3 8 68 3 oak_leaves[distance=7,persistent=false]");
+    scene::gamerule(&instance, "random_tick_speed", 4096);
+    scene::fill(
+        &instance,
+        [2, 64, -3],
+        [8, 68, 3],
+        "oak_leaves[distance=7,persistent=false]",
+    );
     let loot = [item("oak_sapling"), item("stick"), item("apple")];
     let air = state("air");
     let decayed = |c: &TestClient| {

@@ -1,5 +1,5 @@
 //! What plugins make and move of the things that the core runs: loose items, primed TNT,
-//! experience orbs, projectiles, falling blocks, minecarts and the bees of hives.
+//! experience orbs, projectiles, falling blocks, minecarts, area effect clouds and the bees of hives.
 
 use orewyn_shared::world::CartKind;
 use orewyn_shared::world::behaviour::Pos;
@@ -104,6 +104,13 @@ pub enum EntityDeed {
         /// In blocks per tick.
         velocity: [f64; 3],
     },
+    /// A new radius for an area effect cloud.
+    CloudRadius {
+        /// The cloud.
+        uuid: Uuid,
+        /// In blocks. One that is too small takes the cloud away.
+        radius: f32,
+    },
     /// A living entity into a beehive.
     EnterHive {
         /// The block of the hive.
@@ -203,6 +210,9 @@ impl State {
             EntityDeed::Take { uuid, count } => self.take_loose(world, uuid, count),
             EntityDeed::MoveInto { uuid, into } => self.move_loose_into(world, uuid, into),
             EntityDeed::Push { uuid, velocity } => self.push_cart(world, uuid, velocity),
+            EntityDeed::CloudRadius { uuid, radius } => {
+                self.set_cloud_radius(world, uuid, radius);
+            }
         }
     }
 

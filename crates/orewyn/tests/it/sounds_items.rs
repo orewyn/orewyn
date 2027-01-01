@@ -4,6 +4,7 @@ use crate::common;
 use crate::sounds::{heard, sound, start_three, varied};
 
 use common::building::{HOTBAR, item, joined, place, registry_id, start, state_of, world};
+use common::scene;
 use common::worlds::seen;
 use orewyn::tools::testclient::protocol::generated::types::{InteractionHand, SoundSource};
 use orewyn::tools::testclient::{Seen, TestClient};
@@ -55,7 +56,7 @@ async fn others_hear_a_bucket_empty_and_fill() {
     }
     assert_eq!(heard(&mut ann).await, []);
 
-    instance.command("setblock 0 63 0 powder_snow");
+    scene::block(&instance, [0, 63, 0], "powder_snow");
     let _ = heard(&mut bob).await;
     pour(&mut ann, "bucket", DOWN, 3).await;
     let snow = broke((0, 63, 0), "powder_snow");
@@ -82,11 +83,11 @@ async fn others_hear_powder_snow_poured_from_a_bucket() {
 #[tokio::test]
 async fn others_hear_powder_snow_poured_from_a_dispenser() {
     let (instance, [_ann, mut bob, _carl]) = start_three().await;
-    instance.command(
-        "setblock 2 63 1 dispenser[facing=north]{Items:[{Slot:0b,id:\"minecraft:powder_snow_bucket\",count:1}]}",
-    );
+    let items = "{Items:[{Slot:0b,id:\"minecraft:powder_snow_bucket\",count:1}]}";
+    let dispenser = format!("dispenser[facing=north]{items}");
+    scene::block(&instance, [2, 63, 1], &dispenser);
     let _ = heard(&mut bob).await;
-    instance.command("setblock 2 63 2 redstone_block");
+    scene::block(&instance, [2, 63, 2], "redstone_block");
     let poured = sound("item.bucket.empty_powder_snow", (2.5, 63.5, 0.5), 1.0, 1.0);
     let got = heard(&mut bob).await;
     assert!(got.contains(&poured), "{got:?}");
@@ -96,7 +97,7 @@ async fn others_hear_powder_snow_poured_from_a_dispenser() {
 #[tokio::test]
 async fn others_see_what_lava_washes_away() {
     let (instance, [mut ann, mut bob, _carl]) = start_three().await;
-    instance.command("setblock 0 63 2 candle");
+    scene::block(&instance, [0, 63, 2], "candle");
     let _ = heard(&mut bob).await;
     // Past the candle at the floor behind it, so the lava goes where the candle stands.
     pour(&mut ann, "lava_bucket", (14.04, 44.5), 1).await;
@@ -128,10 +129,10 @@ async fn water_boils_away_in_the_nether() {
 #[tokio::test]
 async fn everyone_hears_a_block_that_a_tick_removes() {
     let (instance, [_ann, mut bob, _carl]) = start_three().await;
-    instance.command("setblock 4 62 4 sand");
-    instance.command("setblock 4 63 4 cactus");
+    scene::block(&instance, [4, 62, 4], "sand");
+    scene::block(&instance, [4, 63, 4], "cactus");
     let _ = heard(&mut bob).await;
-    instance.command("setblock 4 62 4 stone");
+    scene::block(&instance, [4, 62, 4], "stone");
     assert_eq!(heard(&mut bob).await, [broke((4, 63, 4), "cactus")]);
     instance.shutdown().await;
 }

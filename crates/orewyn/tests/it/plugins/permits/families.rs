@@ -73,6 +73,31 @@ async fn a_plugin_reads_the_values_that_a_player_has() {
 }
 
 #[tokio::test]
+async fn a_plugin_allows_and_denies_by_expression() {
+    let (_lists, _dir, instance) = start("matching").await;
+    let (mut ann, mut bob) = ann_and_bob(&instance).await;
+    let (some, days) = (r"~test:ban\.\d+[smhd]", r"~test:ban\.\d+d");
+    let permit = format!("permit Bob {some} test:ban.2d");
+    said(&mut ann, &permit, &format!("set {some} test:ban.2d")).await;
+    until_client(&mut bob, |c| may(c, "day-ban")).await;
+    said(&mut bob, "knows test:ban.90m", "knows test:ban.90m: true").await;
+
+    // A new list replaces the old one: a name decides before a denying expression.
+    let forbid = format!("forbid Bob {days}");
+    said(&mut ann, &forbid, &format!("set {days}")).await;
+    said(&mut bob, "knows test:ban.1d", "knows test:ban.1d: false").await;
+    said(&mut bob, "knows test:ban.90m", "knows test:ban.90m: false").await;
+    let read = r"all false, allowed [], denied [], matching [] [test:ban\.\d+d]";
+    said(&mut bob, &format!("values {BANS}"), read).await;
+
+    // A wrong expression is refused, and what was set before stays.
+    let wrong = reply(&mut ann, "forbid Bob ~test:ban.(").await;
+    assert_ne!(wrong, [message("set ~test:ban.(")]);
+    said(&mut bob, "knows test:ban.1d", "knows test:ban.1d: false").await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
 async fn the_config_sets_the_level_of_a_family_and_of_one_name() {
     let levels = "[commands.permissions]\n'test:home\\.(1[dh]|12h)' = false\n\
          \"test:home.1d\" = 0\n";

@@ -6,6 +6,8 @@ mod shown;
 use crate::common::clock;
 use crate::common::clock::InGame;
 use crate::common::clock::count_ticks;
+use crate::common::scene;
+use orewyn::tools::testclient::auth::offline_uuid;
 use std::path::Path;
 use std::time::Duration;
 
@@ -20,7 +22,11 @@ use crate::common::rcon::Rcon;
 fn config(dir: &plugins::Dir, world: &Path, more: &str) -> orewyn::config::Config {
     let path = world.display().to_string();
     // The test makes an operator, and the default file would land in the checkout.
-    let ops = world.with_file_name("ops.json").display().to_string();
+    let ops = world.with_file_name("ops.json");
+    let ann = offline_uuid("Ann");
+    let list = format!(r#"[{{"uuid":"{ann}","name":"Ann","level":4}}]"#);
+    std::fs::write(&ops, list).unwrap();
+    let ops = ops.display().to_string();
     let extra = format!(
         "ops-file = {ops:?}\ngamemode = \"creative\"\n[worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\n\
          storage = \"vanilla:anvil\"\npath = {path:?}\nspawn = [0.5, 63.0, 0.5]\n{more}"
@@ -57,15 +63,13 @@ async fn read(ann: &mut TestClient, line: &str, wanted: &str) {
 
 #[tokio::test]
 async fn a_plugin_reads_merges_and_removes_the_data_of_an_entity_a_player_and_a_storage() {
-    let dir = plugins::package_of("orewyn_test_nbt_data");
+    let dir = scene::add(plugins::package_of("orewyn_test_nbt_data"));
     let world = dir.path.join("world");
     let instance = start(&dir, &world).await;
     let mut ann = joined(&instance, "Ann").await;
 
-    instance.command("op Ann");
-
     // An entity.
-    instance.command("summon cow 3.5 63 0.5");
+    scene::summon(&instance, "cow", [3.5, 63.0, 0.5], "");
     read(
         &mut ann,
         "nbt-get @e[type=cow] Pos[0]",
@@ -134,7 +138,7 @@ async fn a_plugin_reads_merges_and_removes_the_data_of_an_entity_a_player_and_a_
 
 #[tokio::test]
 async fn a_plugin_uses_paths_on_a_compound_that_it_holds() {
-    let dir = plugins::package_of("orewyn_test_nbt_data");
+    let dir = scene::add(plugins::package_of("orewyn_test_nbt_data"));
     let world = dir.path.join("world");
     let rcon = "[rcon]\nenabled = true\nport = 0\npassword = \"eight888\"\n";
     let config = config(&dir, &world, rcon);
@@ -177,9 +181,8 @@ async fn lectern_book(instance: &Instance, ann: &mut Player, x: i32) -> String {
     let content = format!(r#"{{title:"a",author:"b",pages:[{pages}]}}"#);
     let components = format!(r#"{{"minecraft:written_book_content":{content}}}"#);
     let book = format!(r#"{{id:"minecraft:written_book",count:1,components:{components}}}"#);
-    instance.command(&format!(
-        "setblock {x} 63 2 lectern[has_book=true]{{Book:{book}}}"
-    ));
+    let lectern = format!("lectern[has_book=true]{{Book:{book}}}");
+    scene::block(instance, [x, 63, 2], &lectern);
     ann.wait(600).await;
     ann.use_on([x, 63, 2]).await;
     ann.until(|a| a.open.is_some()).await;
@@ -190,11 +193,10 @@ async fn lectern_book(instance: &Instance, ann: &mut Player, x: i32) -> String {
 
 #[tokio::test]
 async fn a_written_book_shows_what_a_command_storage_holds() {
-    let dir = plugins::package_of("orewyn_test_nbt_data");
+    let dir = scene::add(plugins::package_of("orewyn_test_nbt_data"));
     let world = dir.path.join("world");
     let instance = start(&dir, &world).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
-    instance.command("op Ann");
     ann.client
         .command("nbt-box-merge {a:'stored-value'}")
         .await
@@ -221,7 +223,7 @@ async fn a_written_book_shows_what_a_command_storage_holds() {
 
 #[tokio::test]
 async fn rcon_gets_the_answer_of_a_command_that_reads_data() {
-    let dir = plugins::package_of("orewyn_test_nbt_data");
+    let dir = scene::add(plugins::package_of("orewyn_test_nbt_data"));
     let world = dir.path.join("world");
     let rcon = "[rcon]\nenabled = true\nport = 0\npassword = \"eight888\"\n";
     let config = config(&dir, &world, rcon);

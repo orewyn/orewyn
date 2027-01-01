@@ -3,9 +3,10 @@
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{ContainerInput, InteractionHand};
 
-use crate::common::building::{joined, start, state_of, world};
+use crate::common::building::{joined, state_of, world};
 use crate::common::inventory::{Player, some};
 use crate::common::lists::Lists;
+use crate::common::scene;
 use crate::give_components::components;
 
 const LECTERN: [i32; 3] = [1, 63, 1];
@@ -19,7 +20,7 @@ async fn setup(name: &str, op: bool) -> (Instance, Player, Lists) {
     }
     let world = world("survival", 0.5, None);
     let config = format!("{}{world}mobs = \"vanilla:mobs\"\n", lists.toml());
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let ann = Player::new(joined(&instance, "Ann").await);
     (instance, ann, lists)
 }
@@ -31,7 +32,7 @@ async fn give(instance: &Instance, player: &mut Player, pages: &str) {
     let content = format!(r#"{{title:"a",author:"b",pages:[{pages}]}}"#);
     let components = format!(r#"{{"minecraft:written_book_content":{content}}}"#);
     let book = format!(r#"Slot:0b,id:"minecraft:written_book",count:1,components:{components}"#);
-    instance.command(&format!("setblock -1 63 1 chest{{Items:[{{{book}}}]}}"));
+    scene::block(instance, CHEST, &format!("chest{{Items:[{{{book}}}]}}"));
     let [x, y, z] = CHEST;
     player
         .until(|p| p.client.block_at(x, y, z) != state_of("air"))
@@ -137,7 +138,7 @@ async fn a_lectern_fills_in_the_book_for_whoever_puts_it_there() {
     let (instance, mut ann, _lists) = setup("book-lectern", false).await;
     let mut bob = Player::new(joined(&instance, "Bob").await);
     give(&instance, &mut ann, r#"{selector:"@s"}"#).await;
-    instance.command("setblock 1 63 1 lectern");
+    scene::block(&instance, LECTERN, "lectern");
     ann.until(|a| a.client.block_at(1, 63, 1) != state_of("air"))
         .await;
     ann.use_on(LECTERN).await;
@@ -163,12 +164,11 @@ const NBT_PAGES: &str = r#"
 async fn the_first_read_fills_in_nbt_parts() {
     let (instance, mut ann, _lists) = setup("book-nbt", true).await;
     give(&instance, &mut ann, NBT_PAGES).await;
-    instance.command("summon cow 3 63 3 {NoAI:1b}");
+    scene::summon(&instance, "cow", [3.5, 63.0, 3.5], "{NoAI:1b}");
     let items =
         r#"[{Slot:0b,id:"minecraft:stone",count:2},{Slot:1b,id:"minecraft:stone",count:3}]"#;
-    instance.command(&format!(
-        r#"setblock 2 63 2 chest{{CustomName:{{text:"Loot",color:"red"}},Items:{items}}}"#
-    ));
+    let chest = format!(r#"chest{{CustomName:{{text:"Loot",color:"red"}},Items:{items}}}"#);
+    scene::block(&instance, [2, 63, 2], &chest);
     ann.until(|a| a.client.block_at(2, 63, 2) != state_of("air"))
         .await;
 
@@ -195,9 +195,8 @@ async fn a_lectern_that_gets_its_book_from_block_data_fills_it_in() {
     let content = r#"{title:"a",author:"b",pages:[{selector:"@a",extra:[{selector:"@s"},"!"]}]}"#;
     let components = format!(r#"{{"minecraft:written_book_content":{content}}}"#);
     let book = format!(r#"{{id:"minecraft:written_book",count:1,components:{components}}}"#);
-    instance.command(&format!(
-        "setblock 1 63 1 lectern[has_book=true]{{Book:{book}}}"
-    ));
+    let filled = format!("lectern[has_book=true]{{Book:{book}}}");
+    scene::block(&instance, LECTERN, &filled);
     ann.until(|a| a.client.block_at(1, 63, 1) != state_of("air"))
         .await;
     ann.use_on(LECTERN).await;

@@ -64,7 +64,8 @@ pub(super) fn craft<S: Store>(store: &mut S, pos: Pos) {
         return;
     };
     let items = store.items();
-    let Some(made) = crafter::result(&items, &own.slots) else {
+    let made = crafter::result(&items, &own.slots).or_else(|| store.plugin_craft(&own.slots));
+    let Some(made) = made else {
         store.effect(pos, level(FAILED, 0));
         return;
     };

@@ -6,7 +6,8 @@ use orewyn::tools::testclient::TestClient;
 
 use crate::advancements::Told;
 use crate::bows::shoot;
-use crate::common::building::{joined, start, world};
+use crate::common::building::{joined, world};
+use crate::common::scene;
 use crate::common::sky::darkens;
 use crate::common::worlds::until;
 use crate::enchanted_tools::{ann, equip};
@@ -18,9 +19,9 @@ async fn flat(fire: i32) -> (tempfile::TempDir, Instance) {
     let dir = tempfile::tempdir().unwrap();
     let folder = dir.path().join("world");
     vanilla_advancements(&folder);
-    let instance = start(&world("survival", 0.5, Some(&folder)), "stone").await;
-    instance.command("gamerule spawn_monsters false");
-    instance.command(&format!("gamerule fire_spread_radius_around_player {fire}"));
+    let instance = scene::start(&world("survival", 0.5, Some(&folder)), "stone").await;
+    scene::gamerule(&instance, "spawn_monsters", false);
+    scene::gamerule(&instance, "fire_spread_radius_around_player", fire);
     (dir, instance)
 }
 
@@ -29,8 +30,8 @@ async fn a_villager_spared_by_a_bolt_without_fire_earns_surge_protector() {
     let (_dir, instance) = flat(0).await;
     let mut ann = joined(&instance, "Ann").await;
     ann.move_to(0.5, 63.0, 10.5).await.unwrap();
-    instance.command("summon villager 8.5 63 0.5");
-    instance.command("summon lightning_bolt 0.5 63 0.5");
+    scene::summon(&instance, "villager", [8.5, 63.0, 0.5], "");
+    scene::summon(&instance, "lightning_bolt", [0.5, 63.0, 0.5], "");
     let mut told = Told::default();
     told.hear(&mut ann, PROTECTED, PROTECTED_BY).await;
     instance.shutdown().await;
@@ -39,11 +40,11 @@ async fn a_villager_spared_by_a_bolt_without_fire_earns_surge_protector() {
 #[tokio::test]
 async fn a_bolt_that_lights_a_fire_earns_no_surge_protector() {
     let (_dir, instance) = flat(-1).await;
-    instance.command("difficulty hard");
+    scene::difficulty(&instance, "hard");
     let mut ann = joined(&instance, "Ann").await;
     ann.move_to(0.5, 63.0, 10.5).await.unwrap();
-    instance.command("summon villager 8.5 63 0.5");
-    instance.command("summon lightning_bolt 0.5 63 0.5");
+    scene::summon(&instance, "villager", [8.5, 63.0, 0.5], "");
+    scene::summon(&instance, "lightning_bolt", [0.5, 63.0, 0.5], "");
     let mut told = Told::default();
     // The bolt is over within these four seconds of ticks.
     let stats = instance.kernel_stats();
@@ -59,7 +60,7 @@ async fn a_channeled_bolt_on_a_villager_earns_very_very_frightening() {
     let (_dir, instance) = flat(0).await;
     let mut ann = ann(&instance).await;
     ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();
-    instance.command("summon villager 4.5 63 0.5");
+    scene::summon(&instance, "villager", [4.5, 63.0, 0.5], "");
     // Channeling is number 5 in the enchantment registry; 36 is the first hotbar slot.
     equip(&instance, &mut ann, 36, "trident", (5, 1), 0).await;
     darkens(&instance, &mut ann, true).await;

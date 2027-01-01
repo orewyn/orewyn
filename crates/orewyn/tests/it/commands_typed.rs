@@ -1,13 +1,14 @@
 //! Commands that a plugin declares in code: typed arguments, the answer and the
 //! completions that the plugin itself has.
 
+use crate::common::scene::{self, In, Stage as _};
 use orewyn::tools::testclient::protocol::Uuid;
 use orewyn::tools::testclient::{Seen, StubSessionService, TestClient};
 
 use crate::common;
 
 use super::commands::replies::{reply, reply_until};
-use super::commands::{ann_and_bob, with_commands};
+use super::commands::{ann_and_bob, commands_in, with_commands};
 use common::answers::{answered, seen_until};
 use common::clients::only;
 use common::lists::{Lists, may};
@@ -20,7 +21,8 @@ mod online;
 
 #[tokio::test]
 async fn a_command_method_gets_typed_arguments_and_its_return_is_the_answer() {
-    let (_lists, _dir, instance) = with_commands("typed").await;
+    let dir = scene::add(only("test:commands"));
+    let (_lists, _dir, instance) = commands_in("typed", dir).await;
     let (mut ann, mut bob) = ann_and_bob(&instance).await;
     // The literal wins over `<name:word>`, whatever order the code has them in.
     assert_eq!(reply(&mut bob, "kit list").await, [message("list of kits")]);
@@ -36,7 +38,7 @@ async fn a_command_method_gets_typed_arguments_and_its_return_is_the_answer() {
         reply(&mut ann, "kit give Zed 3 true").await,
         [message("No player was found")]
     );
-    answered(&mut ann, "tp Bob 10 70 10").await;
+    In(&instance, "orewyn:lobby").arrange("teleport", "Bob 10 70 10");
     let moved = |got: &[Seen]| got.iter().any(|s| matches!(s, Seen::Teleport { .. }));
     seen_until(&mut bob, moved).await;
     let at = format!("{:?}", reply(&mut bob, "kit at ~ ~1 5 over  there").await);

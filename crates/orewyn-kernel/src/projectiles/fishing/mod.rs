@@ -109,8 +109,7 @@ impl State {
         let Some(kind) = EntityKind::by_name("fishing_bobber") else {
             return;
         };
-        self.projectiles.made += 1;
-        let made = self.projectiles.made;
+        let made = self.projectiles.made.next(&world);
         let mut random = TickRandom::new(&[self.tick, SALT, made]);
         let (position, velocity) =
             flight::thrown_from(at, self.eyes_of(player), [yaw, pitch], &mut random);

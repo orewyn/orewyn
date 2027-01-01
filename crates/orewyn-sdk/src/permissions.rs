@@ -3,8 +3,12 @@
 //! (`host:permissions/read`).
 //!
 //! An entry is the name of a permission, such as `acme:command.warp`. One that ends in `*`
-//! after a `:` or a `.` covers every permission that starts so. The entry that holds the most of
-//! a name decides, and a denial goes before an allowance that holds as much, whichever plugin
+//! after a `:` or a `.` covers every permission that starts so.
+//!
+//! A regular expression, given to
+//! `allow_matching` or `deny_matching`, covers every permission whose whole name it matches. A
+//! name decides before an expression, and an expression before a `*`. Of two `*`, the one that
+//! holds the most of the name decides. A denial wins between two of a kind, whichever plugin
 //! set it. Where there is none, the operator level decides. `ctx.has_permission` gives the
 //! answer.
 //!
@@ -18,6 +22,7 @@
 //!     let mut permissions = Permissions::new();
 //!     permissions.allow("acme:command.warp");
 //!     permissions.deny("fallow:command.*");
+//!     permissions.allow_matching("acme:home\\.[1-5]");
 //!     ctx.set_permissions(player, &permissions)
 //! }
 //! # let _ = guest;
@@ -46,14 +51,21 @@ pub struct Declared {
 /// [`Ctx::permission_values`](crate::ctx::Ctx) reads it. Each value is a name without the
 /// fixed text that the expression starts with, up to its last `:` or `.`: `90m` for
 /// `acme:deathban.90m`. A value that ends in `*` covers those that start so.
+///
+/// The expressions are those of plugins that can match a name of the family. They match whole
+/// names. A value that `allowed` or `denied` names goes before them. One with `*` goes after.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PermissionValues {
-    /// Whether the player has every value that neither list names.
+    /// Whether the player has every value that no list and no expression here covers.
     pub all: bool,
     /// The values that the player has by name.
     pub allowed: Vec<String>,
     /// The values that the player is denied by name.
     pub denied: Vec<String>,
+    /// The expressions that allow.
+    pub allowed_matching: Vec<String>,
+    /// The expressions that deny.
+    pub denied_matching: Vec<String>,
 }
 
 /// The permissions that a plugin allows and denies to a player.
@@ -61,6 +73,8 @@ pub struct PermissionValues {
 pub struct Permissions {
     allow: String,
     deny: String,
+    allow_matching: String,
+    deny_matching: String,
 }
 
 /// Adds a line. A name with a line break stays one name, which the host refuses.
@@ -78,6 +92,8 @@ impl Permissions {
         Self {
             allow: String::new(),
             deny: String::new(),
+            allow_matching: String::new(),
+            deny_matching: String::new(),
         }
     }
 
@@ -93,10 +109,23 @@ impl Permissions {
         self
     }
 
+    /// Allows the permissions whose whole name the regular expression matches.
+    pub fn allow_matching(&mut self, expression: &str) -> &mut Self {
+        add(&mut self.allow_matching, expression);
+        self
+    }
+
+    /// Denies the permissions whose whole name the regular expression matches.
+    pub fn deny_matching(&mut self, expression: &str) -> &mut Self {
+        add(&mut self.deny_matching, expression);
+        self
+    }
+
     /// Whether it allows and denies nothing.
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.allow.is_empty() && self.deny.is_empty()
+        let names = self.allow.is_empty() && self.deny.is_empty();
+        names && self.allow_matching.is_empty() && self.deny_matching.is_empty()
     }
 }
 
@@ -148,11 +177,15 @@ mod calls {
                 all,
                 allowed,
                 denied,
+                allowed_matching,
+                denied_matching,
             } = read::values(player.to_wit(), expression)?;
             Ok(PermissionValues {
                 all,
                 allowed,
                 denied,
+                allowed_matching,
+                denied_matching,
             })
         }
 
@@ -162,14 +195,27 @@ mod calls {
         /// # Errors
         ///
         /// When the handle is stale, the permission is missing or there are more than 4096
-        /// names. Also when a name is not valid, or both allowed and denied.
+        /// names or 64 expressions. Also when a name or an expression is not valid, over a
+        /// limit, or both allowed and denied. What was set before then stays.
         pub fn set_permissions(
             &mut self,
             player: PlayerHandle,
             permissions: &Permissions,
         ) -> Result<(), Error> {
-            let Permissions { allow, deny } = permissions;
-            Ok(write::set(player.to_wit(), allow, deny)?)
+            let Permissions {
+                allow,
+                deny,
+                allow_matching,
+                deny_matching,
+            } = permissions;
+            let player = player.to_wit();
+            Ok(write::set(
+                player,
+                allow,
+                deny,
+                allow_matching,
+                deny_matching,
+            )?)
         }
     }
 }

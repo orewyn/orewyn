@@ -92,6 +92,22 @@ impl Scene {
             .try_for_each(|&p| ctx.give_items(p, core::slice::from_ref(&item)))
     }
 
+    /// Replaces what one slot of a player holds: 45 is the off hand.
+    #[orewyn::command("scene slot <who:players> <slot:int(0..45)> <item:text>")]
+    fn slot(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        who: &[PlayerHandle],
+        slot: i32,
+        item: &str,
+    ) -> Result<(), Error> {
+        let item = items::parse(ctx, item)?;
+        let slot = u8::try_from(slot).unwrap_or(0);
+        who.iter()
+            .try_for_each(|&p| ctx.set_slot(p, slot, Some(&item)))
+    }
+
     #[orewyn::command("scene take <who:players> <item:id>")]
     fn take(
         &mut self,
@@ -106,6 +122,33 @@ impl Scene {
     #[orewyn::command("scene clear <who:players>")]
     fn clear(&mut self, ctx: &mut Ctx, _: &Command, who: &[PlayerHandle]) -> Result<(), Error> {
         who.iter().try_for_each(|&p| ctx.clear_inventory(p))
+    }
+
+    #[orewyn::command("scene recipe <who:players> <change:give|take> <id:text>")]
+    fn recipe(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        who: &[PlayerHandle],
+        change: &str,
+        id: &str,
+    ) -> Result<(), Error> {
+        let unlock = change == "give";
+        who.iter().try_for_each(|&p| match unlock {
+            true => ctx.give_recipe(p, id),
+            false => ctx.take_recipe(p, id),
+        })
+    }
+
+    #[orewyn::command("scene dialog <who:players> <id:id>")]
+    fn dialog(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        who: &[PlayerHandle],
+        id: &str,
+    ) -> Result<(), Error> {
+        who.iter().try_for_each(|&p| ctx.show_named_dialog(p, id))
     }
 
     #[orewyn::command("scene gamemode <who:players> <mode:survival|creative|adventure|spectator>")]
@@ -235,7 +278,7 @@ impl Scene {
     }
 
     #[orewyn::command(
-        "scene set <in:world> <setting:gamerule|time|weather|difficulty|border|forceload> <value:text>"
+        "scene set <in:world> <setting:gamerule|time|weather|difficulty|border|forceload|freeze> <value:text>"
     )]
     fn set(
         &mut self,

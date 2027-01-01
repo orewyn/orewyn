@@ -194,6 +194,42 @@ A plugin that claims a furnace turns on the cooking kinds and answers `#[orewyn:
 
 The JSON is vanilla's data pack form. The types are `crafting_shaped`, `crafting_shapeless`, `smelting`, `blasting`, `smoking`, `campfire_cooking`, `stonecutting` and `smithing_transform` (vanilla's `smithing_trim` recipes can be removed, not added). A crafting, cooking or smithing recipe of a plugin wins over vanilla's for the same items. Adding a vanilla recipe's ID replaces it. The server keeps each plugin's edits apart and drops them when the plugin is reloaded or turned off. An edit applies after the plugin calls of its tick.
 
+### Results that depend on the items
+
+A recipe of `ctx.add_recipe` has a fixed result. Where the result depends on the items, name them in `crafting` and answer with `#[orewyn::craft]`. The crate needs the `block-plugin` feature, and the manifest the permissions `host:recipes/write` and `host:log/write`:
+
+```toml
+[[plugin]]
+id = "acme:copies"
+version = "1.0.0"
+crafting = ["minecraft:paper"]
+
+[plugin.permissions]
+request = ["host:log/write", "host:recipes/write"]
+```
+
+```rust
+use orewyn::prelude::*;
+use orewyn::recipe::Crafted;
+
+/// Paper and a named item make an emerald of that name. The named item stays.
+fn copy(grid: &[Option<Item>]) -> Option<Crafted> {
+    let (cell, item, name) = (0..).zip(grid).find_map(|(cell, item)| {
+        let item = item.as_ref()?;
+        Some((cell, item, item.get("minecraft:custom_name")?))
+    })?;
+    Some(Crafted {
+        becomes: Item::new("minecraft:emerald").component("minecraft:custom_name", name.clone()),
+        remainders: [(cell, item.clone())].into(),
+    })
+}
+# let _ = copy;
+```
+
+The method that `#[orewyn::craft]` marks returns this. It takes `&mut self`, `&mut Ctx`, `&mut Level<'_>` and the grid, `&[Option<Item>]`.
+
+`grid` has 4 cells or 9, row by row from the top left, with one of each item. The server asks when no recipe takes the items and one of them is named. It does so in the player's own grid, at a crafting table and in a crafter. A take uses up one item of each filled cell. Only what `remainders` names stays, so name the bucket of a milk bucket too. An answer that leaves an item in an empty cell makes nothing. The same items must give the same answer.
+
 A plugin with `host:recipes/read` asks what these recipes make of one item:
 
 ```rust
@@ -803,18 +839,20 @@ fn wax(e: &PlayerUseItemOnBlock) -> Decisions<PlayerUseItemOnBlock> {
 
 The manifest asks with `sets = ["cancel", "cost"]` under `[plugin.events."orewyn:player/use-item-on-block"]`. While a plugin watches it, the use happens one tick later than in vanilla.
 
-Name the items that your plugin is about with `items`:
+Name the items that your plugin is about with `items`, and the blocks with `blocks`:
 
 ```toml
 # orewyn.toml
 [plugin.events."orewyn:player/use-item-on-block"]
 sets = ["cost"]
 items = ["minecraft:honeycomb"]
+blocks = ["minecraft:copper_block"]
 ```
 
-- Your handlers, `decide` and `react`, then hear only of a use of one of these items. Other items are not held back for you.
-- Two plugins of one band can both set `cost`, or both set `cancel` with `closed = true`, without `events.rank`, if no item is in both lists. A plugin with no `items` hears of every item, so it meets every other plugin.
-- Each item is a full ID. A tag such as `#minecraft:axes` is refused.
+- Your handlers, `decide` and `react`, then hear only of a use of one of these items on one of these blocks. Other uses are not held back for you.
+- Leave `items` out to hear of every item, and `blocks` out to hear of every block.
+- Two plugins of one band can both set `cost`, or both set `cancel` with `closed = true`, without `events.rank`, if no item is in both `items` lists or no block is in both `blocks` lists. A list that you leave out holds everything.
+- Each entry is a full ID. A tag such as `#minecraft:axes` is refused. A block is named without its states.
 
 ### Entities and projectiles
 

@@ -2,8 +2,9 @@
 
 use crate::common;
 
-use common::building::{HOTBAR, dig, joined, place, registry_id, start_still, state, state_of};
+use common::building::{HOTBAR, dig, joined, passes, place, registry_id, state, state_of, world};
 use common::movement::PATIENCE;
+use common::scene;
 use common::worlds::{messages_until, nothing_for, seen, until};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{
@@ -77,7 +78,7 @@ async fn three(instance: &Instance) -> [TestClient; 3] {
     let ann = joined(instance, "Ann").await;
     let bob = joined(instance, "Bob").await;
     let carl = joined(instance, "Carl").await;
-    instance.command("tp Carl 32.5 63 0.5");
+    scene::teleport(instance, "Carl", [32.5, 63.0, 0.5]);
     [ann, bob, carl]
 }
 
@@ -91,10 +92,11 @@ async fn click(client: &mut TestClient, at: [i32; 3], sequence: i32) {
 
 pub async fn start_three() -> (Instance, [TestClient; 3]) {
     // No random tick: an aged cactus is another block state than the one a test names.
-    let instance = start_still("creative").await;
+    let instance = scene::start(&world("creative", 0.5, None), "stone").await;
+    scene::gamerule(&instance, "random_tick_speed", 0);
     let mut players = three(&instance).await;
     // Carl has moved away, and what each was told before is read.
-    instance.command("tellraw @a \"ready\"");
+    scene::tell(&instance, "@a", "ready");
     for p in &mut players {
         let said = messages_until(p, "ready", PATIENCE).await;
         assert_eq!(said.last().map(String::as_str), Some("ready"));
@@ -188,13 +190,14 @@ async fn fire_lava_and_unsupported_blocks_are_heard() {
         [sound("item.flintandsteel.use", MIDDLE, 1.0, 0.8)]
     );
 
-    instance.command("setblock 5 63 3 torch");
-    instance.command("setblock 5 62 3 air");
+    scene::block(&instance, [5, 63, 3], "torch");
+    passes(&mut bob, [5, 63, 3], "torch").await;
+    scene::block(&instance, [5, 62, 3], "air");
     let got = next_heard(&mut bob, 1).await;
     assert_eq!(got, [broke((5, 63, 3), state_of("torch"))]);
 
-    instance.command("setblock 4 63 5 lava");
-    instance.command("setblock 5 63 5 water");
+    scene::block(&instance, [4, 63, 5], "lava");
+    scene::block(&instance, [5, 63, 5], "water");
     let fizz = Seen::LevelEvent(1501, (4, 63, 5), 0, false);
     let got = hears(&mut bob, |got| got.contains(&fizz)).await;
     assert!(got.contains(&fizz), "{got:?}");

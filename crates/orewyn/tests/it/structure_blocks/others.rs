@@ -11,6 +11,7 @@ use orewyn::tools::testclient::{ShownEntity, TestClient};
 
 use super::{file, placed, press, screen};
 use crate::common::building::{item, place};
+use crate::common::scene;
 use crate::common::worlds::{entity_kind, seen};
 
 /// The shown entities of a type that `old` did not have.
@@ -26,10 +27,10 @@ async fn a_load_places_every_entity_that_the_box_met() {
     place(&mut ann, "rail", [3, 62, 2], 2).await;
     ann.set_creative_slot(36, item("minecart")).await.unwrap();
     ann.use_item_on([3, 63, 2], BlockFace::Up, 3).await.unwrap();
-    instance.command("summon cow 3.5 63 4.5");
+    scene::summon(&instance, "cow", [3.5, 63.0, 4.5], "");
     // A stand is half a block wide: the first meets the box from outside, not the second.
-    instance.command("summon armor_stand 6.2 63 1.5");
-    instance.command("summon armor_stand 6.5 63 4.5");
+    scene::summon(&instance, "armor_stand", [6.2, 63.0, 1.5], "");
+    scene::summon(&instance, "armor_stand", [6.5, 63.0, 4.5], "");
     place(&mut ann, "tnt", [4, 62, 4], 4).await;
     seen(&mut ann, 300).await;
     place(&mut ann, "redstone_block", [5, 62, 4], 5).await;

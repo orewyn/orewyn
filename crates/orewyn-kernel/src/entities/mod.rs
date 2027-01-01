@@ -85,7 +85,7 @@ use orewyn_shared::world::mobs::MobMind;
 pub(crate) use parts::{Kept, Natural};
 pub(crate) use plugins::{REMOVED, SPAWNED};
 pub use sizes::living_size;
-pub(crate) use sizes::{eye_height, kind_size, target_size};
+pub(crate) use sizes::{eye_height, kind_size, living_eyes, target_size};
 pub use table::MeasuredEntities;
 pub(crate) use table::{Entity, Role};
 use uuid::Uuid;
