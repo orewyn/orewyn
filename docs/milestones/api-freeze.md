@@ -22,7 +22,7 @@ Project context:
 
 In scope:
 
-- A review of every WIT contract and SDK API; rename and remove now or never. A first stable version of each contract, and a check that fails on an incompatible change.
+- A review of every WIT contract and SDK API; rename and remove now or never. A first stable version of each contract, and a check that fails on an incompatible change within a major version.
 - A short design for Polar, Slime and Linear against the internal trait `WorldStorage`, and a change to the trait if one does not fit. Check at least:
   - Whole-file formats: `save` gets a list of chunks and returns when they are on disk, but Polar and Slime write the whole world and Linear a whole region.
   - Entities, POI, scheduled ticks, world data and custom data, and a way for a provider to say what it cannot hold.
@@ -38,7 +38,7 @@ Out of scope:
 
 ## Design and rules
 
-- Until the freeze, a contract keeps its version when it changes. After the freeze, a contract change is a new minor version that keeps old plugins working ([ADR-3593](../adr/ADR-3593-a-contract-keeps-its-version-until-the-api-freeze.md)).
+- Until the freeze, a contract keeps its version when it changes. After the freeze, a contract change is a new minor version that keeps old plugins working. A contract can break only in a new major version of Orewyn, and then gets a new major version itself ([ADR-3593](../adr/ADR-3593-a-contract-keeps-its-version-until-the-api-freeze.md)).
 - A plugin built with the first release candidate must load on the stable release.
 
 ## Shared and reused code

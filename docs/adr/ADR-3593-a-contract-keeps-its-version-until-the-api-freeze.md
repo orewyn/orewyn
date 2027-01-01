@@ -9,6 +9,7 @@ A contract of Orewyn can change between two builds while its version stays the s
 - Until the API freeze, a change to a contract of Orewyn leaves the version of its WIT package as it is, also when a release shipped the contract.
 - Until then, a plugin package is supported only on the build of Orewyn that it was built with.
 - The API freeze gives each contract its first stable version. From then on, each change to a contract raises its version, and a check enforces it.
+- After the freeze, a contract can still break, but only in a new major version of Orewyn, and the contract then gets a new major version. Any other change is a new minor version of the contract that keeps old plugins working.
 - A contract that a plugin defines is not covered: its author chooses its version.
 
 ## Consequences
