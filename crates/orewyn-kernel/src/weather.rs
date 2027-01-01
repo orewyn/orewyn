@@ -12,6 +12,8 @@ use orewyn_shared::world::weather::{Weather, WeatherChange, WeatherLevels, has_w
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
+mod split;
+
 /// How often the weather is saved, vanilla's autosave interval.
 const SAVE_EVERY: u64 = 6000;
 

@@ -13,6 +13,7 @@ Purpose: developer tasks, run with `cargo xtask <task>`.
 - `extract-data`: download the vanilla server jar, run the data generator, and copy what Orewyn needs into `data/vanilla/<version>/`, with a `NOTICE` in `data/vanilla/`.
 - `reference-upgrades --accept-eula`: record worlds of old vanilla versions and vanilla's upgrade of them ([guide](../../../../../docs/guides/reference-chunks.md#reference-upgrades)).
 - `docs [--check]`: generate `docs/reference/`.
+- `audit-issues`: fail when a row of the vanilla audit names a closed issue. A scheduled workflow runs it.
 - A task that takes `--accept-eula` also takes `eula=true` in the `eula.txt` of the folder you run it from as the answer.
 
 Must not be a dependency of any other crate.

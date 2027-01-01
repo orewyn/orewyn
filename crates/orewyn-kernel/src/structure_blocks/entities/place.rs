@@ -85,8 +85,7 @@ impl State {
                 continue;
             }
             // Two loads in one tick, or after a restart, must not give one UUID twice.
-            self.blocks.copied_entities += 1;
-            let copy = self.blocks.copied_entities;
+            let copy = self.blocks.copied_entities.take();
             let mut random = TickRandom::new(&[seed, COPY, now, copy, index]);
             thing.moved(|p| {
                 let at = turned_point(p, how);

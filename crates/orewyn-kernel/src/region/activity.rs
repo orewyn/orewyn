@@ -13,6 +13,8 @@ use crate::kernel::store::EntityId;
 pub(crate) const CIRCUIT_REACH: u32 = 1;
 
 /// The positions and circuits that keep sections active, and the sections that follow.
+mod split;
+
 #[derive(Debug, Default)]
 pub(crate) struct Activity {
     /// Where each player is, as the client last said.
