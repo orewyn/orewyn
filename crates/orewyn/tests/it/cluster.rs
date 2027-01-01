@@ -14,6 +14,7 @@ mod failover;
 mod fences;
 mod identity;
 mod instance_command;
+mod instance_permits;
 mod lists;
 mod logins;
 mod messages;
