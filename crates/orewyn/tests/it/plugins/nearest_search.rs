@@ -1,6 +1,7 @@
 //! `locate-biome` and `locate-point` of `host:blocks/read`: a plugin finds what `/locate`
 //! finds, also a bell in a chunk that is not loaded.
 
+use crate::common::scene;
 use std::path::Path;
 
 use orewyn::tools::testclient::{Seen, TestClient};
@@ -43,11 +44,14 @@ async fn expect(client: &mut TestClient, line: &str, say: &str) {
 #[tokio::test]
 async fn a_plugin_finds_the_locate_biome_and_bell() {
     let save = tempfile::tempdir().unwrap();
-    let dir = plugins::packages_of(&["orewyn_test_portals", "orewyn_test_landmarks"]);
+    let dir = scene::add(plugins::packages_of(&[
+        "orewyn_test_portals",
+        "orewyn_test_landmarks",
+    ]));
     let config = plugins::config(&dir, &worlds(save.path(), "orewyn:world"));
     let instance = common::portals::start(&config).await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("setblock 4 64 3 bell");
+    scene::block(&instance, [4, 64, 3], "bell");
     seen(&mut ann, 1000).await;
 
     let bell = "minecraft:meeting at 4 64 3";

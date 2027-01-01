@@ -19,4 +19,9 @@ request = [
 "test:muted" = {}
 "test:shout" = { description = "Shout to everyone" }
 
+# Families: one without an end and without a level, and one of three with a level.
+[plugin.named-permission-patterns]
+'test:ban\.\d+[smhd]' = { description = "How long a ban lasts" }
+'test:home\.(1[dh]|12h)' = 2
+
 [plugin.events."orewyn:world/permissions-wanted"]

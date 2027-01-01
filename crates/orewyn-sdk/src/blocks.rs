@@ -56,6 +56,8 @@ pub mod level;
 mod moving;
 mod nearest;
 #[cfg(orewyn_blocks)]
+mod ordered;
+#[cfg(orewyn_blocks)]
 mod pressing;
 #[cfg(orewyn_blocks)]
 mod spawning;
@@ -81,6 +83,8 @@ pub use level::Level;
 pub use moving::{Moving, Side};
 pub use nearest::Nearest;
 pub(crate) use nearest::{NEAREST, nearest};
+#[cfg(orewyn_blocks)]
+pub use ordered::{React, Reaction};
 #[cfg(orewyn_blocks)]
 pub use pressing::Pressing;
 #[cfg(orewyn_worlds)]

@@ -223,6 +223,10 @@ name = "calls"
 harness = false
 
 [[bench]]
+name = "chunk"
+harness = false
+
+[[bench]]
 name = "codecs"
 harness = false
 
@@ -257,6 +261,11 @@ harness = false
 [[bench]]
 name = "kernel_worlds"
 harness = false
+
+[[bench]]
+name = "join_stall"
+harness = false
+required-features = ["testclient"]
 
 [[bench]]
 name = "load"

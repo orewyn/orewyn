@@ -1,6 +1,7 @@
 //! The acts of a player that plugins hear, refuse and change (issue #1600): what the client
 //! sees when each is allowed and when it is stopped.
 
+use crate::common::scene;
 mod checked;
 mod creative_text;
 mod interact;
@@ -34,7 +35,7 @@ const ALL: [&str; 6] = [SEE, STOP, CHANGE, FAIL, CHECKED, "test:interact"];
 
 /// The package with only `on` turned on.
 fn only(on: &str) -> plugins::Dir {
-    let packages = plugins::package_of("orewyn_test_acts");
+    let packages = scene::add(plugins::package_of("orewyn_test_acts"));
     ALL.iter().fold(packages, |d, id| d.toggle(id, *id == on))
 }
 
@@ -90,7 +91,7 @@ async fn a_plate_waits_for_the_answer() {
     const DOWN: &str = "stone_pressure_plate[powered=true]";
     for id in [SEE, STOP] {
         let (instance, mut ann, _dir) = ann_with(id).await;
-        instance.command("setblock 3 63 2 stone_pressure_plate");
+        scene::block(&instance, [3, 63, 2], "stone_pressure_plate");
         ann.until(|p| shows(p, PLATE, "stone_pressure_plate")).await;
         ann.client.move_to(3.5, 63.0, 2.5).await.unwrap();
         if id == SEE {
@@ -110,8 +111,8 @@ async fn a_plate_waits_for_the_answer() {
 /// Ann drops three blocks onto farmland.
 async fn trample(instance: &Instance, ann: &mut Player) {
     // No random tick dries the farmland to dirt before Ann lands on it.
-    instance.command("gamerule random_tick_speed 0");
-    instance.command("setblock 0 62 0 farmland");
+    scene::gamerule(instance, "random_tick_speed", 0);
+    scene::block(instance, [0, 62, 0], "farmland");
     ann.until(|p| shows(p, FARMLAND, "farmland")).await;
     teleported(instance, &mut ann.client, 66.0).await;
     ann.client.move_in_air(0.5, 65.0, 0.5).await.unwrap();
@@ -144,7 +145,7 @@ async fn a_sign_takes_the_text_that_the_answer_leaves() {
     for (id, want) in [(SEE, "typed"), (CHANGE, "ours"), (STOP, "")] {
         let (instance, mut ann, _dir) = ann_with(id).await;
         let mut bob = Player::new(joined(&instance, "Bob").await);
-        instance.command("give Ann oak_sign");
+        scene::give(&instance, "Ann", "oak_sign", 1);
         ann.until(|p| p.own.at(36) == some("oak_sign", 1)).await;
         ann.use_on(GROUND).await;
         ann.until(|p| !p.editors.is_empty()).await;

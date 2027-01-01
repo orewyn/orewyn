@@ -19,7 +19,7 @@ Unit costs. These are estimates for stressors that do not exist yet (chunks, mob
 
 | Unit | Estimated cost |
 |---|---|
-| Hot chunk (simulated), memory | 60–80 KB (a lit overworld chunk with no entities keeps 25 KB, [measured](#memory)) |
+| Hot chunk (simulated), memory | 60–80 KB (a lit overworld chunk with no entities keeps 24 KB, [measured](#memory)) |
 | Warm chunk (beyond the simulation distance and unused), memory | about 3 KB packed, and its frame of about 3 KB for each variant ([ADR-0537](../adr/ADR-0537-a-chunk-nobody-uses-is-held-packed.md)) |
 | Decorated chunk held packed, memory | at most 9 KB more than the data that stays typed ([ADR-3367](../adr/ADR-3367-decorated-chunks-are-held-packed-when-they-leave.md)) |
 | Mob tick, CPU | about 5 µs |
@@ -61,6 +61,17 @@ CPU rules:
 ## How long a change takes to show
 
 Two players join a running creative instance, one breaks blocks, and the time until the other sees them gone is measured. On an idle instance, release build, 4 cores: median 0.6 ms, 95th percentile 0.8 ms; before actions applied between ticks, 25.1 ms and 48.3 ms ([ADR-0582](../adr/ADR-0582-actions-apply-when-they-arrive.md)).
+
+## What a join costs the other clients of its thread
+
+`cargo bench -p orewyn --features testclient --bench join_stall`: the instance runs with one I/O thread, and one player pings it while another joins a flat world at view distance 16. On 4 cores, three runs of five joins each:
+
+| Round trip of a ping | Before | After |
+|---|---|---|
+| Median | 0.18 ms | 0.17 to 0.18 ms |
+| 99th percentile | 2.34 to 2.42 ms | 1.25 to 1.39 ms |
+
+After, the connection yields between the chunk frames that it builds ([ADR-3574](../adr/ADR-3574-a-batch-yields-between-the-frames-it-builds.md)).
 
 ## The view that plugins read
 
@@ -345,6 +356,20 @@ The epoch checks stay, and the time of the generator's own code belongs to the p
 | Inlining in Cranelift | 13.41 ms, 13.33 ms | A start takes about 3.9 s, not 2.0 s |
 | `wasm-opt -O3` on the core module | 13.39 ms, 13.13 ms | `cargo orewyn build` would need binaryen |
 
+### Decoration while players fly
+
+Measured on 2027-01-01 at `a219230` with the Fallow world generator (`f0d0460`) and [gauge](https://github.com/orewyn/gauge): 25 players of the `explore` scenario, without its search, 60 s of warm-up and 90 s measured. Release build, 4 shared cores, with the players on the same machine. The time of the 4 chunk threads is from `/proc/<pid>/task/<tid>/schedstat`. The second column is the same build with the throttle of [ADR-3309](../adr/ADR-3309-late-ticks-run-fewer-chunk-steps-at-once.md) switched off in the source for the measurement.
+
+| Chunk threads | As built | Without the throttle |
+|---|---|---|
+| Running | 60% | 74% |
+| Ready, waiting for a core | 11% | 23% |
+| Idle | 29% | 3% |
+| Chunks sent each second | 217 to 284, three runs | 317, one run |
+| Time between ticks, median | 52 ms | 76 ms |
+
+The idle time comes from the throttle, which leaves cores to late ticks. The order of the writing steps is not the cause: a temporary counter found no step ready for an idle thread in 1% of its samples during the backlog, and in 8% without the throttle. Steps of strips that a moving view adds wait only for the chunks whose writes overlap their own. On this machine the chunk threads have no core to spare, so more chunks each second take cheaper steps or a cheaper tick.
+
 ### Saving
 
 `world:save` keeps `size` chunks of an `test:flat` world changed and saves every 20 ticks as Anvil ([ADR-0202](../adr/ADR-0202-the-world-save-scenario.md)). Measured on the same machine, 64 to 1,024 changed chunks, three repeats:
@@ -529,7 +554,7 @@ What [ADR-0186](../adr/ADR-0186-tables-are-shared-and-chunks-are-packed.md) chan
 | What | Before | Now | Budget |
 |---|---|---|---|
 | Block registry and light table | 12.4 MB, and the instance held the registry three times | 2.5 MB, once | 2.7 MB |
-| A lit overworld chunk with ground in eight sections | | 25 KB | 28 KB |
+| A lit overworld chunk with ground in eight sections | 25 KB | 24 KB | 26 KB |
 | The block states of features, which block behaviour and the facts of `host:registry` read too, once for the instance ([ADR-2688](../adr/ADR-2688-one-block-state-table-for-a-data-directory.md)) | 3.3 MB for each copy, two copies | 3.3 MB, once | 3.35 MB |
 | Vanilla's recipe files, kept for the recipe edits of plugins ([ADR-2690](../adr/ADR-2690-recipe-files-are-kept-as-text.md)) | 4.5 MB, as trees of JSON values | 0.86 MB, the files as text | 1 MB |
 | Plugin packages after the start, for each byte of them | 1 byte | 0 bytes: a reload reads them again | 0.05 bytes |
@@ -541,7 +566,7 @@ The world generators left the core ([ADR-0564](../adr/ADR-0564-the-core-does-not
 What the measurements say:
 
 - Before, the chunks were 18 MB of 127 MB of heap. Fixed tables and what each worker copied were the rest, so memory grew with the core count and not with the world.
-- Of the 30 KB of a generated chunk, block states are about 16 KB (eight chunk sections that are not one state, 2 KiB each at vanilla's 4 bits), biomes about 3 KB, the six heightmaps 3 KB, light 2.6 KB and the fixed part of 24 chunk sections 4 KB.
+- Of the 24 KB of the lit chunk, block states are 17.7 KB (eight chunk sections of a dozen states, 2 KiB each at vanilla's 4 bits, with their palettes), light 3 KB, the six heightmaps 1.8 KB and the fixed part of 24 chunk sections 1.2 KB. A section of one biome or one state holds nothing more than the fixed part. A heightmap keeps 9 bits a column in 288 bytes, and 16 bits only where a value is 512 or more, as in a tall dimension of a data pack.
 - A player costs about 40 KB of resident memory, almost none of it heap that stays: it is what the join allocates (4.8 MB in 543 allocations) and the allocator keeps.
 - The resident size under load is three times the heap in use. The difference is memory that the terrain and light steps allocate and free for each chunk (17 MB a chunk for terrain) and glibc keeps for each thread. The two environment variables in the table give most of it back, for about a tenth more CPU while chunks generate ([run guide](../guides/run.md#memory)). The lasting fix is for those steps to reuse their buffers.
 - Not measured: the memory of the vanilla server under the same load after these changes, and the heap of a world with entities, which do not exist yet.

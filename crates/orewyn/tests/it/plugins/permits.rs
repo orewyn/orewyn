@@ -12,6 +12,7 @@ use common::lists::{Lists, may};
 use common::plugins::Dir;
 use common::worlds::{TWO_WORLDS, message};
 
+mod families;
 mod waiting;
 
 /// The plugin that sets permissions and the one whose permissions they are: `test:warp` of

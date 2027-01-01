@@ -3,6 +3,7 @@
 //! ADR-0447, ADR-0471).
 
 use crate::common;
+use crate::common::scene;
 
 mod any_entity;
 mod entities;
@@ -32,7 +33,7 @@ async fn start_as(world: &Path, name: &str) -> (Instance, Player, Dir) {
 
 async fn start_in(world: &Path, name: &str, mode: &str) -> (Instance, Player, Dir) {
     common::logs::capture();
-    let dir = plugins::package_of("orewyn_test_data")
+    let dir = scene::add(plugins::package_of("orewyn_test_data"))
         .toggle("test:data", true)
         .toggle("test:other", true);
     let text = format!(

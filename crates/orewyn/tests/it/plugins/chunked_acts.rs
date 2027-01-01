@@ -1,6 +1,7 @@
 //! `host:entities/any` and `/tag` act on minecarts, boats and placed entities (ADR-2769).
 
 use crate::common::clock;
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -78,7 +79,7 @@ async fn gone(ann: &mut TestClient, kind: &str) {
 
 /// Puts down a stand, a cart and a boat.
 async fn place(instance: &Instance, ann: &mut TestClient) {
-    instance.command("fill -4 62 -4 8 62 8 stone");
+    scene::fill(instance, [-4, 62, -4], [8, 62, 8], "stone");
     put(ann, "armor_stand", [-2, 62, 1], BlockFace::Up, 1).await;
     instance.command("cart");
     ann.set_creative_slot(HOTBAR, item("oak_boat"))
@@ -98,7 +99,7 @@ async fn tag(instance: &Instance, ann: &mut TestClient) {
         let tags = format!("any tags @e[type={kind}]");
         instance.command(&format!("any tag @e[type={kind}]"));
         told(instance, ann, &tags, &format!("minecraft:{kind} [marked]")).await;
-        instance.command(&format!("tag @e[type={kind}] add fleet"));
+        scene::tag(instance, &format!("@e[type={kind}]"), "fleet");
         told(
             instance,
             ann,
@@ -129,7 +130,7 @@ async fn move_all(instance: &Instance, ann: &mut TestClient) {
 async fn acts_and_tags_reach_carts_boats_and_stands() {
     let storage = tempfile::tempdir().unwrap();
     let extra = with_mobs(&world("creative", 0.5, Some(&storage.path().join("world"))));
-    let dir = plugins::package_of("orewyn_test_entities");
+    let dir = scene::add(plugins::package_of("orewyn_test_entities"));
 
     let instance = start_plugins(&dir, &extra).await;
     let (mut ann, _) = enter(&instance, "Ann").await;

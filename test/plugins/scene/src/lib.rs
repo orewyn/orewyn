@@ -92,6 +92,17 @@ impl Scene {
             .try_for_each(|&p| ctx.give_items(p, core::slice::from_ref(&item)))
     }
 
+    #[orewyn::command("scene take <who:players> <item:id>")]
+    fn take(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        who: &[PlayerHandle],
+        item: &str,
+    ) -> Result<(), Error> {
+        who.iter().try_for_each(|&p| items::take(ctx, p, item))
+    }
+
     #[orewyn::command("scene clear <who:players>")]
     fn clear(&mut self, ctx: &mut Ctx, _: &Command, who: &[PlayerHandle]) -> Result<(), Error> {
         who.iter().try_for_each(|&p| ctx.clear_inventory(p))

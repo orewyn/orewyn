@@ -30,6 +30,21 @@ pub(crate) fn call(
         let ticket = worlds.grow(by, world, [*x, *y, *z], how);
         return ticket.map(Value::U64).map_err(failed);
     }
+    if let (
+        "level-event-except",
+        [
+            Value::S32(x),
+            Value::S32(y),
+            Value::S32(z),
+            Value::S32(event),
+            Value::S32(data),
+            Value::Handle(except),
+        ],
+    ) = (function, args)
+    {
+        let what = ([*x, *y, *z], *event, *data);
+        return done(worlds.level_event_except(by, world, what, *except));
+    }
     let deed = match (function, args) {
         ("break-naturally", [Value::S32(x), Value::S32(y), Value::S32(z)]) => {
             Deed::Break([*x, *y, *z])
@@ -47,6 +62,7 @@ pub(crate) fn call(
             pos: [*x, *y, *z],
             event: *event,
             data: *data,
+            except: None,
         },
         _ => {
             return Err(failed(format!(
