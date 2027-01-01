@@ -2,67 +2,26 @@
 //! sees the line
 //! ([ADR-3424](../../../../docs/adr/ADR-3424-the-proxy-provides-the-instance-command.md)).
 
+use crate::model::Text;
 use crate::model::command::{ArgKind, CommandSpec, Node, Part, Suggestions, restrict};
 use crate::model::command::{suggest, tree};
-use crate::model::{ClientAction, Text};
-use crate::protocol::generated::play::clientbound::Commands;
-use crate::protocol::{Uuid, marker};
+use crate::protocol::Uuid;
 
 use crate::edge::context::EdgeContext;
-use crate::edge::error::EdgeError;
-use crate::edge::io::{Io, payload};
 use crate::edge::sessions::Listed;
-use crate::edge::states::{commands, world};
+use crate::edge::states::proxy_commands;
 
 /// The command, without its `/`.
 pub(crate) const NAME: &str = "instance";
 
+/// The operator level that the command needs.
+fn level(ctx: &EdgeContext) -> u8 {
+    ctx.shared.command_level(NAME, 2)
+}
+
 /// Whether the proxy takes the command from `player`.
 pub(crate) fn may(ctx: &EdgeContext, player: Uuid) -> bool {
-    // Only the edges of a proxy have the name of a game instance.
-    ctx.game.is_some()
-        && ctx.shared.has_command(NAME)
-        && ctx.settings.access.level(player) >= ctx.shared.instance_level()
-}
-
-/// Takes a line or a request for completions of a player on a game instance.
-/// Returns whether it was the proxy's, and so goes no further.
-pub(crate) async fn take(
-    io: &mut Io<marker::Play>,
-    ctx: &EdgeContext,
-    player: Uuid,
-    action: &ClientAction,
-) -> Result<bool, EdgeError> {
-    match action {
-        ClientAction::Command(typed) => {
-            let Some(answer) = run(ctx, player, &typed.line) else {
-                return Ok(false);
-            };
-            world::message(io, &answer).await?;
-        }
-        ClientAction::Suggest { id, line } => {
-            let Some(found) = complete(ctx, player, line) else {
-                return Ok(false);
-            };
-            commands::suggestions(io, *id, &found).await?;
-        }
-        _ => return Ok(false),
-    }
-    Ok(true)
-}
-
-/// The tree of an external instance with the command in it, or `None` when it
-/// stays as the instance sent it.
-pub(crate) fn in_tree(
-    ctx: &EdgeContext,
-    player: Uuid,
-    mut tree: Commands,
-) -> Result<Option<Vec<u8>>, EdgeError> {
-    if !may(ctx, player) {
-        return Ok(None);
-    }
-    commands::add(&mut tree, &node(ctx))?;
-    Ok(Some(payload(&tree)))
+    proxy_commands::may(ctx, player, NAME, level(ctx))
 }
 
 /// The command as [`suggest`] and [`tree`] read it.
@@ -85,23 +44,13 @@ fn spec(level: u8, name: ArgKind, asks: bool) -> CommandSpec {
 
 /// The node of the command tree. The client asks the proxy for the names.
 pub(crate) fn node(ctx: &EdgeContext) -> Vec<Node> {
-    let level = ctx.shared.instance_level();
+    let level = level(ctx);
     let mut nodes = tree(&[spec(level, ArgKind::Word, true)]);
     // While only operators may use it, a client asks before a click runs it.
     if level > 0 {
         restrict(&mut nodes, &[]);
     }
     nodes
-}
-
-/// Puts the command into the tree that an instance sent, over one of its own.
-pub(crate) fn with(ctx: &EdgeContext, player: Uuid, mut roots: Vec<Node>) -> Vec<Node> {
-    if may(ctx, player) {
-        let ours = node(ctx);
-        roots.retain(|root| ours.iter().all(|o| o.kind != root.kind));
-        roots.extend(ours);
-    }
-    roots
 }
 
 /// The words after the command, when `line` is it and `player` may use it.
@@ -168,9 +117,5 @@ pub(crate) fn complete(ctx: &EdgeContext, player: Uuid, line: &str) -> Option<Su
         .into_iter()
         .map(|p| p.name)
         .collect();
-    Some(suggest(
-        &[spec(ctx.shared.instance_level(), names, false)],
-        &players,
-        line,
-    ))
+    Some(suggest(&[spec(level(ctx), names, false)], &players, line))
 }
