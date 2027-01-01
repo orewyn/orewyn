@@ -203,11 +203,11 @@ async fn its_llama_spit_hurts_and_is_its_own() {
 #[tokio::test]
 async fn its_ice_ball_flies_and_hurts_and_is_its_own() {
     let (instance, mut ann, skeleton) = hunted().await;
-    instance.command("tp Ann 6.5 63 0.5");
+    common::scene::teleport(&instance, "Ann", [6.5, 63.0, 0.5]);
     // Bob watches for the ball: reading for it drops the hit, which can come right after.
     // The plugin still throws at Ann, whose ID is the lower one.
     let (mut bob, _) = join(&instance, "Bob").await;
-    instance.command("give Ann ice_ball");
+    common::scene::give(&instance, "Ann", "ice_ball", 1);
 
     // 2 blocks a tick, less what it loses on the way, times 1.3, rounded up: 3, which
     // easy makes 2.5.
