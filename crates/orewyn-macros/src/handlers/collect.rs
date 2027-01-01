@@ -6,7 +6,7 @@ use syn::{Attribute, Error, FnArg, ImplItem, ImplItemFn, ItemImpl, LitStr, Resul
 use super::command::{self, CommandMethod};
 use super::dispatch::{Marked, Role};
 use super::suggests::{self, Suggests};
-use super::{BLOCKS, PLAIN};
+use super::{BLOCKS, PLAIN, moderate};
 use crate::manifest::{self, Manifest};
 
 /// The events that `#[orewyn::interact]` is made of.
@@ -54,6 +54,7 @@ fn role(attr: &Attribute) -> Result<Option<Role>> {
         "react" => Some(Role::React(attr.parse_args()?)),
         "on_world" => Some(Role::World(attr.parse_args()?)),
         "interact" => Some(Role::Interact),
+        "moderate" => Some(Role::Moderate),
         other => {
             let mut plain = PLAIN.iter().chain(&BLOCKS);
             plain.find(|p| **p == other).map(|p| Role::Plain(p))
@@ -136,6 +137,7 @@ pub(super) fn methods(imp: &mut ItemImpl, manifest: &Manifest, id: Option<&str>)
                 }
                 None
             }
+            Role::Moderate => None,
         };
         found.marked.push(Marked {
             name: f.sig.ident.clone(),
@@ -144,6 +146,9 @@ pub(super) fn methods(imp: &mut ItemImpl, manifest: &Manifest, id: Option<&str>)
         });
     }
     if let Err(e) = one_handler_per_click(&found.marked) {
+        found.fail(e);
+    }
+    if let Err(e) = one_moderator(&found.marked) {
         found.fail(e);
     }
     if let Err(e) = suggests::attach(&mut found.commands, suggests) {
@@ -171,6 +176,24 @@ fn one_handler_per_click(marked: &[Marked]) -> Result<()> {
         )),
         None => Ok(()),
     }
+}
+
+/// `moderate` is the one handler of each event with typed text.
+fn one_moderator(marked: &[Marked]) -> Result<()> {
+    let mut moderators = marked.iter().filter(|m| matches!(m.role, Role::Moderate));
+    if moderators.next().is_none() {
+        return Ok(());
+    }
+    if let Some(second) = moderators.next() {
+        return Err(Error::new(
+            second.name.span(),
+            "a plugin has one `#[orewyn::moderate]` method",
+        ));
+    }
+    marked.iter().try_for_each(|m| match &m.role {
+        Role::Decide(e) => moderate::taken(e),
+        _ => Ok(()),
+    })
 }
 
 /// Reads the `#[orewyn::command]` and `#[orewyn::suggests]` attributes of a method.

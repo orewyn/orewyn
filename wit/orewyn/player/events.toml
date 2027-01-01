@@ -243,6 +243,13 @@ merge   = "veto"
 kinds   = ["allow", "cancel"]
 timeout = "open"
 
+# What the player is told when the event is cancelled.
+[event."orewyn:player/menu-text".field.reason]
+type    = "text"
+merge   = "value"
+kinds   = ["override", "set"]
+timeout = "open"
+
 [event."orewyn:player/dialog-answer"]
 world = true
 
@@ -252,6 +259,13 @@ merge   = "veto"
 kinds   = ["allow", "cancel"]
 timeout = "open"
 
+# What the player is told when the event is cancelled.
+[event."orewyn:player/dialog-answer".field.reason]
+type    = "text"
+merge   = "value"
+kinds   = ["override", "set"]
+timeout = "open"
+
 [event."orewyn:player/sign-answer"]
 world = true
 
@@ -259,6 +273,13 @@ world = true
 type    = "flag"
 merge   = "veto"
 kinds   = ["allow", "cancel"]
+timeout = "open"
+
+# What the player is told when the event is cancelled.
+[event."orewyn:player/sign-answer".field.reason]
+type    = "text"
+merge   = "value"
+kinds   = ["override", "set"]
 timeout = "open"
 
 [event."orewyn:player/set-command"]
@@ -281,6 +302,13 @@ world = true
 type    = "flag"
 merge   = "veto"
 kinds   = ["allow", "cancel"]
+timeout = "open"
+
+# What the player is told when the event is cancelled.
+[event."orewyn:player/chat".field.reason]
+type    = "text"
+merge   = "value"
+kinds   = ["override", "set"]
 timeout = "open"
 
 [event."orewyn:player/chat".field.message]
@@ -309,6 +337,13 @@ world = true
 type    = "flag"
 merge   = "veto"
 kinds   = ["allow", "cancel"]
+timeout = "open"
+
+# What the player is told when the event is cancelled.
+[event."orewyn:player/command".field.reason]
+type    = "text"
+merge   = "value"
+kinds   = ["override", "set"]
 timeout = "open"
 
 # A player is typing an argument that a command's plugin completes. Handlers react to it.
@@ -851,6 +886,13 @@ merge   = "veto"
 kinds   = ["allow", "cancel"]
 timeout = "open"
 
+# What the player is told when the event is cancelled.
+[event."orewyn:player/edit-sign".field.reason]
+type    = "text"
+merge   = "value"
+kinds   = ["override", "set"]
+timeout = "open"
+
 [event."orewyn:player/edit-sign".field.lines]
 type    = "strings"
 merge   = "value"
@@ -865,6 +907,13 @@ world = true
 type    = "flag"
 merge   = "veto"
 kinds   = ["allow", "cancel"]
+timeout = "open"
+
+# What the player is told when the event is cancelled.
+[event."orewyn:player/edit-book".field.reason]
+type    = "text"
+merge   = "value"
+kinds   = ["override", "set"]
 timeout = "open"
 
 [event."orewyn:player/edit-book".field.pages]
@@ -891,6 +940,13 @@ merge   = "veto"
 kinds   = ["allow", "cancel"]
 timeout = "closed"
 
+# What the player is told when the event is cancelled.
+[event."orewyn:player/creative-text".field.reason]
+type    = "text"
+merge   = "value"
+kinds   = ["override", "set"]
+timeout = "open"
+
 # A player typed a name at an anvil, which makes nothing with it until the answer. A cancel
 # keeps the name that it had; `name` starts as what was typed. A check that times out or traps
 # counts as a cancel.
@@ -902,6 +958,13 @@ type    = "flag"
 merge   = "veto"
 kinds   = ["allow", "cancel"]
 timeout = "closed"
+
+# What the player is told when the event is cancelled.
+[event."orewyn:player/rename-item".field.reason]
+type    = "text"
+merge   = "value"
+kinds   = ["override", "set"]
+timeout = "open"
 
 [event."orewyn:player/rename-item".field.name]
 type    = "string"

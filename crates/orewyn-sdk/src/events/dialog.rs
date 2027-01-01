@@ -1,6 +1,6 @@
 //! `orewyn:player/dialog-answer`.
 
-use super::decl::{CANCEL, event};
+use super::decl::{REFUSE_FIELDS, event};
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -72,5 +72,5 @@ impl PlayerDialogAnswer {
 }
 
 event! {
-    PlayerDialogAnswer => "orewyn:player/dialog-answer", &[CANCEL];
+    PlayerDialogAnswer => "orewyn:player/dialog-answer", REFUSE_FIELDS;
 }

@@ -67,6 +67,7 @@ mod ride;
 mod screen;
 mod set_command;
 mod status;
+mod typed_text;
 mod use_item;
 mod world_events;
 
@@ -102,6 +103,7 @@ pub use containers::{
     PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
 };
 pub use convert::{RawReaction, Reaction};
+pub use typed_text::{TextKind, TypedText, Verdict, moderate};
 mod effect;
 mod exertion;
 mod fact_payloads;

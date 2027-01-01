@@ -7,7 +7,7 @@ use crate::kernel::events::state::{Core, Reply, Work};
 use crate::kernel::events::wire::{Body, Datum};
 use crate::kernel::tick::State;
 
-fn text(res: &Resolution, field: &str) -> Option<Text> {
+pub(super) fn text(res: &Resolution, field: &str) -> Option<Text> {
     res.fields
         .iter()
         .find(|f| f.field == field)
@@ -111,7 +111,7 @@ impl State {
                 Body::MobDeath(call) if dropped => self.cancel_mob_death(call, &work.resolution),
                 Body::Life(call) if dropped => self.cancel_life(call, &work.resolution),
                 Body::Act(call) if dropped => {
-                    self.tell_unchecked_act(call, work);
+                    self.tell_refused_act(call, work);
                     self.cancel_act(call);
                 }
                 Body::Item(call) if dropped => self.cancel_item(call),
