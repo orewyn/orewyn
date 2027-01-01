@@ -11,9 +11,9 @@ use orewyn::tools::testclient::{Fought, Other, TestClient};
 
 use super::{appears, click, empty_hand, hold, refused, riders, seen_at, until_seen};
 use crate::common::building::registry_id;
+use crate::common::fights::fight;
 use crate::common::plugins::{self, Dir};
 use crate::common::worlds::{entity_kind, join, no_others_for, others_until};
-use crate::mobs_anger::fight;
 
 /// The entity events of a rider who is thrown off a wild mount, and of a mount that is tamed.
 const SMOKE: i8 = 6;

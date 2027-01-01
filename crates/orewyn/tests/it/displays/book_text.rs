@@ -3,7 +3,7 @@
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{ContainerInput, InteractionHand};
 
-use crate::common::building::{joined, state_of, world};
+use crate::common::building::{joined, state_of, stocked, world};
 use crate::common::inventory::{Player, some};
 use crate::common::lists::Lists;
 use crate::common::scene;
@@ -19,7 +19,7 @@ async fn setup(name: &str, op: bool) -> (Instance, Player, Lists) {
         lists.write("ops.json", "[]");
     }
     let world = world("survival", 0.5, None);
-    let config = format!("{}{world}mobs = \"vanilla:mobs\"\n", lists.toml());
+    let config = stocked(&format!("{}{world}mobs = \"test:stock\"\n", lists.toml()));
     let instance = scene::start(&config, "stone").await;
     let ann = Player::new(joined(&instance, "Ann").await);
     (instance, ann, lists)

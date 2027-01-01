@@ -46,7 +46,7 @@ impl WorldGenerator for Frontier {
 }
 
 const WORLD: &str = "[worlds]\ndefault = \"orewyn:frontier\"\nview-distance = 2\n\
-    [worlds.\"orewyn:frontier\"]\ngenerator = \"test:frontier\"\nphysics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\n\
+    [worlds.\"orewyn:frontier\"]\ngenerator = \"test:frontier\"\nphysics = \"vanilla:physics\"\n\
     spawn = [0.5, 130.0, 0.5]\ngame-mode = \"creative\"\n";
 
 #[tokio::test]

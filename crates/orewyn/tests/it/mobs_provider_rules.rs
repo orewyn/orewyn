@@ -61,7 +61,7 @@ async fn the_plugin_says_what_shears_take_and_how_often_a_bone_tames() {
 
 #[tokio::test]
 async fn without_a_plugin_a_white_sheep_gives_white_wool() {
-    let (instance, mut ann) = world("vanilla:mobs").await;
+    let (instance, mut ann) = world("").await;
     let wool = shorn(&instance, &mut ann).await;
     assert!(
         !wool.is_empty() && wool.iter().all(|&w| w == item("white_wool")),

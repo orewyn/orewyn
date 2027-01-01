@@ -138,7 +138,7 @@ async fn found_again(dir: &Path, extra: &str) {
 #[tokio::test]
 async fn a_world_that_checks_moves_keeps_the_border_too() {
     let extra = format!(
-        "{}physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\n",
+        "{}physics = \"vanilla:physics\"\n",
         world("survival", 0.5, None)
     );
     let instance = start(&extra, "stone").await;

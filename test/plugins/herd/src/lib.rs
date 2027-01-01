@@ -1,6 +1,6 @@
 //! `test:herd`: the mobs of a world as a WebAssembly plugin. A cow walks ahead for as long as
-//! the block below it is solid; a wolf walks so too, unless it sits. The mind of a sheep traps while a player holds a stick. Only
-//! husks spawn by themselves, at night in the plains. A horse, a strider and a happy ghast stay where they are and can be ridden; a horse or
+//! the block below it is solid; a wolf walks so too, unless it sits. The mind of a sheep traps while a player holds a stick. Husks spawn by
+//! themselves at night in the plains, and bats and glow squid in the dark there. A horse, a strider and a happy ghast stay where they are and can be ridden; a horse or
 //! another mount throws off a rider who holds a stick. A skeleton does what the item in the
 //! player's hand says: see [`Hunter`]. Bats, cats, creepers, pandas, pigs and pufferfish change
 //! their looks: see [`Dresser`]. A fox takes poses and uses up what it holds: see [`Fox`]. A horse, a donkey and a cow eat golden carrots; a horse in love has a mule
@@ -335,6 +335,7 @@ impl Herd {
             "strider",
             "happy_ghast",
             "bat",
+            "glow_squid",
             "panda",
             "sniffer",
             "enderman",
@@ -392,15 +393,17 @@ impl Herd {
             weight,
             group: (4, 4),
         };
-        let monsters = |biome: &str, mobs| SpawnList {
-            place: SpawnPlace::Biome(biome.to_string()),
-            category: Category::Monster,
-            mobs,
+        let plains = |category, kind: &str| SpawnList {
+            place: SpawnPlace::Biome("minecraft:plains".to_string()),
+            category,
+            mobs: Vec::from([listed(kind, 1)]),
         };
-        Ok(spawns(&[monsters(
-            "minecraft:plains",
-            Vec::from([listed("husk", 1)]),
-        )]))
+        Ok(spawns(&[
+            plains(Category::Monster, "husk"),
+            // These two appear in the dark alone: under the ground, or in water there.
+            plains(Category::Ambient, "bat"),
+            plains(Category::UndergroundWaterCreature, "glow_squid"),
+        ]))
     }
 
     fn think(

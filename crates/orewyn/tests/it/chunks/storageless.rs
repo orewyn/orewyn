@@ -62,10 +62,16 @@ const PASTURE: (f64, f64) = (4_160.0, 4_304.0);
 #[tokio::test]
 async fn a_chunk_that_came_with_animals_is_not_made_again_with_new_ones() {
     // The test generator gives a world of seed 1 grass, in the plains, and animals.
-    let dir = scene::add(plugins::package_of("orewyn_test_landmarks"));
+    let dir = scene::add(
+        plugins::packages_of(&["orewyn_test_landmarks", "orewyn_test_stock"]).file(
+            "test:stock",
+            "config.toml",
+            "animals = true\n",
+        ),
+    );
     let config = "[worlds]\nview-distance = 2\nunload-delay = 10\n[worlds.\"orewyn:world\"]\n\
          seed = \"1\"\ngame-mode = \"creative\"\nphysics = \"vanilla:physics\"\n\
-         mobs = \"vanilla:mobs\"\ngenerator = \"test:landmarks\"\nlighting = \"vanilla:lighting\"\n";
+         mobs = \"test:stock\"\ngenerator = \"test:landmarks\"\nlighting = \"vanilla:lighting\"\n";
     let instance = plugins::start(&dir, config).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     generated_chunks(&mut ann).await;

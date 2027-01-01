@@ -40,19 +40,3 @@ fn a_payment_covers_the_price_with_nothing_beside_it() {
     assert!(!offer.paid_by(Some(&wheat(21)), None));
     assert!(!offer.paid_by(Some(&wheat(22)), Some(&wheat(1))));
 }
-
-#[test]
-fn levels_need_10_70_150_and_250_experience() {
-    let merchant = |level, xp| Merchant {
-        profession: "minecraft:farmer".to_owned(),
-        villager_type: "minecraft:plains".to_owned(),
-        level,
-        xp,
-        offers: None,
-    };
-    for (level, need) in [(1, 10), (2, 70), (3, 150), (4, 250)] {
-        assert!(!merchant(level, need - 1).levels_up());
-        assert!(merchant(level, need).levels_up());
-    }
-    assert!(!merchant(5, 1000).levels_up());
-}

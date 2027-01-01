@@ -151,8 +151,8 @@ impl State {
         self.took(player, open, (taken.as_ref(), ground), layout, before);
         self.apply_slots(player, open, layout, before, &slots, (spill, thrown));
         self.anvil_used(player, open, paid);
-        if let (Some(Kind::Merchant(villager)), Some(trade)) = (open.map(|o| o.kind), trade) {
-            self.took_trade(player, villager, trade.offers, &trade.done);
+        if let (Some(Kind::Merchant(_)), Some(trade)) = (open.map(|o| o.kind), trade) {
+            self.took_trade(player, trade.offers, &trade.done);
             self.show_window(player);
         }
     }

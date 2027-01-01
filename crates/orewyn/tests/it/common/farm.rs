@@ -7,7 +7,7 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Other, Screen, Seen, TestClient};
 
-use super::building::{joined, start, world};
+use super::building::{joined, start, with_mobs, world};
 use super::worlds::{entity_kind, others_until, seen};
 
 pub struct Farm {
@@ -129,10 +129,7 @@ pub fn has(sounds: &[String], sound: &str) -> bool {
 
 /// [`farm_with`] in a world with physics, which mobs need to act.
 pub async fn acting_farm(kind: &str, data: &str, tool: &str) -> Farm {
-    let config = world("survival", 0.5, None).replace(
-        "generator",
-        "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
-    );
+    let config = with_mobs(&world("survival", 0.5, None));
     Box::pin(farm_in(kind, data, tool, &config)).await
 }
 

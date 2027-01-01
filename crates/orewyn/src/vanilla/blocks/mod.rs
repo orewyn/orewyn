@@ -185,7 +185,7 @@ impl BlockBehaviour for VanillaBlocks {
         dispensed: &Dispensed<'_>,
         _: &mut TickRandom,
     ) -> Used {
-        dispense::dispense(&self.world(view), dispensed, !self.left_out.hives)
+        dispense::dispense(&self.world(view), dispensed)
     }
 
     fn land(&self, view: &dyn BlockView, fall: &Fall, random: &mut TickRandom) -> Landing {

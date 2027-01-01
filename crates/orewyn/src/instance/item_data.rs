@@ -19,7 +19,6 @@ mod special;
 mod stations;
 #[cfg(test)]
 mod tests;
-mod trades;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -154,7 +153,6 @@ fn build(
         &edits::Changes::default(),
     )?;
     let edits = edits::Editor::new(stations, table.clone(), Arc::clone(content));
-    let trades = trades::load(&files.trades, &table, &content.tags, &*format)?;
     Ok(Arc::new(ItemData {
         edits: Some(edits),
         table,
@@ -162,7 +160,6 @@ fn build(
         paintings: paintings::load(files.paintings, &tags("painting_variant"), content)?,
         format: Some(format),
         picks: picks(rows)?,
-        trades,
         instruments: files.instruments,
     }))
 }

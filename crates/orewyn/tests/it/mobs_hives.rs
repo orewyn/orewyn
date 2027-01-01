@@ -1,25 +1,21 @@
-//! Bees and their hives: a bee gathers nectar and goes in, comes out later and leaves honey,
-//! waits out the night, is saved inside, and flies out of a broken hive.
+//! Hives with bees inside: they fly out of a broken hive, and stay in one that is mined with
+//! silk touch.
 
 use crate::common::clock;
-use crate::common::clock::{InGame, hurry};
+use crate::common::clock::InGame;
 use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
-use orewyn::protocol::generated::types::{BlockFace, EntityDataValue, PlayerActionKind};
+use orewyn::protocol::generated::types::{BlockFace, PlayerActionKind};
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
 use crate::enchanted_tools::{self, equip};
 use crate::mobs_hurt::{config, next, spawned};
-use common::building::{joined, passes, registry_id, state_of};
-use common::mobs::removed;
+use common::building::{joined, registry_id, state_of};
 use common::worlds::no_others_for;
 
-/// The index of a bee's flags, and the flag of its nectar.
-const FLAGS: u8 = 18;
-const NECTAR: i8 = 0x08;
 const SILK_TOUCH: i32 = 34;
 
 /// A hive that holds one bee that has been inside for `inside` of `min` ticks.
@@ -28,14 +24,6 @@ fn hive(nectar: u8, inside: u32, min: u32) -> String {
         "beehive[facing=north]{{bees:[{{entity_data:{{id:\"minecraft:bee\",HasNectar:{nectar}b}},\
          ticks_in_hive:{inside},min_ticks_in_hive:{min}}}]}}"
     )
-}
-
-fn has_nectar(seen: &[Other], of: i32) -> bool {
-    let flags = EntityDataValue::Byte { value: NECTAR };
-    seen.iter().any(|o| {
-        matches!(o, Other::Described { id, values }
-            if *id == of && values.contains(&(FLAGS, flags.clone())))
-    })
 }
 
 /// Waits for the block at `at` to be `wanted`; returns what was seen meanwhile.
@@ -61,76 +49,6 @@ async fn meadow(extra: &str) -> (Instance, TestClient) {
     let instance = scene::start(extra, "stone").await;
     let ann = joined(&instance, "Ann").await;
     (instance, ann)
-}
-
-#[tokio::test]
-async fn a_bee_gathers_nectar_at_a_flower_and_takes_it_into_a_hive() {
-    hurry();
-    let (instance, mut ann) = meadow(&config(None)).await;
-    instance.command("setblock 4 63 4 poppy");
-    instance.command("setblock 4 64 -2 beehive[facing=south]");
-    instance.command("summon bee 4.5 64 3.5");
-    let seen = next(&mut ann, |s| !spawned(s, "bee").is_empty()).await;
-    let bee = spawned(&seen, "bee")[0];
-
-    let deadline = clock::now() + Duration::from_secs(90);
-    let mut seen = Vec::new();
-    while !removed(&seen, bee) {
-        assert!(clock::now() < deadline, "{seen:#?}");
-        seen.extend(ann.others_in(Duration::from_millis(100)).await.unwrap());
-    }
-    assert!(has_nectar(&seen, bee), "{seen:#?}");
-    instance.shutdown().await;
-}
-
-/// A path to a flower may end a block short of it. A bee that waited there gave the flower
-/// up after 30 seconds, and often flew out of sight.
-#[tokio::test]
-async fn a_bee_just_above_a_flower_flies_down_to_it() {
-    let (instance, mut ann) = meadow(&config(None)).await;
-    instance.command("setblock 4 63 4 poppy");
-    instance.command("summon bee 4.18 64.58 4.63");
-    let seen = next(&mut ann, |s| !spawned(s, "bee").is_empty()).await;
-    let bee = spawned(&seen, "bee")[0];
-
-    let deadline = clock::now() + Duration::from_secs(50);
-    let mut seen = Vec::new();
-    while !has_nectar(&seen, bee) {
-        assert!(clock::now() < deadline, "{seen:#?}");
-        seen.extend(ann.others_in(Duration::from_millis(100)).await.unwrap());
-    }
-    instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn a_bee_that_comes_out_leaves_its_nectar_as_honey() {
-    let (instance, mut ann) = meadow(&config(None)).await;
-    instance.command(&format!("setblock 4 63 0 {}", hive(1, 2_370, 2_400)));
-
-    let seen = next(&mut ann, |s| !spawned(s, "bee").is_empty()).await;
-
-    let bee = spawned(&seen, "bee")[0];
-    assert!(!has_nectar(&seen, bee), "{seen:#?}");
-    let full = "beehive[facing=north,honey_level=1]";
-    at_block(&mut ann, [4, 63, 0], full).await;
-    instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn a_bee_stays_in_at_night_and_is_still_there_after_a_restart() {
-    let dir = tempfile::tempdir().unwrap();
-    let saved = config(Some(dir.path()));
-    let (instance, mut ann) = meadow(&saved).await;
-    instance.command("time set midnight");
-    instance.command(&format!("setblock 4 63 0 {}", hive(0, 600, 600)));
-    passes(&mut ann, [4, 63, 0], "beehive[facing=north]").await;
-    no_others_for(&mut ann, 3_000, a_bee()).await;
-    instance.shutdown().await;
-
-    let (instance, mut ann) = meadow(&saved).await;
-    instance.command("time set day");
-    next(&mut ann, |s| !spawned(s, "bee").is_empty()).await;
-    instance.shutdown().await;
 }
 
 #[tokio::test]

@@ -13,7 +13,7 @@ impl Ctx {
     ///
     /// `min_ticks` is written as vanilla's `min_ticks_in_hive`. Nothing happens to a player
     /// or to one that carries a rider, where there is no hive, or in a hive that holds 64.
-    /// Turn `vanilla:hives` off to run hives alone. Needs `host:entities/write`.
+    /// The instance runs no hive by itself. Needs `host:entities/write`.
     ///
     /// ```
     /// use orewyn::cmd::Entity;

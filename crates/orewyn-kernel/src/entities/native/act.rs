@@ -82,11 +82,6 @@ impl State {
         if action.gathered {
             self.set_nectar(id, true);
         }
-        if let Some(hive) = action.enter
-            && let Some(world) = self.entities.all.get(&id).map(|e| e.world().clone())
-        {
-            self.enter_hive(&world, hive.into(), id);
-        }
         if let Some(step) = action.graze {
             self.graze(id, step);
         }

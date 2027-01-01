@@ -71,9 +71,10 @@ pub fn config_text(dir: &Dir, extra: &str) -> String {
     } else {
         "online-mode = false\n"
     };
+    let (extra, stock) = super::setups::restocked(extra, dir);
     format!(
         "bind = \"127.0.0.1\"\nport = 0\ndata-dir = {data:?}\n{offline}\
-         {extra}\n[plugins]\napprove-all-permissions = false\ndir = {:?}\n{cache}{}{void}",
+         {extra}\n[plugins]\napprove-all-permissions = false\ndir = {:?}\n{cache}{}{stock}{void}",
         dir.path.display().to_string(),
         dir.plugin_tables()
     )

@@ -14,7 +14,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 use crate::bows::shoot;
 use crate::common::building::{HOTBAR, joined, registry_id};
 use crate::common::worlds::others_until;
-use crate::mobs_hurt::{config, next, ranch, spawned};
+use crate::mobs_hurt::{config, next, scene_ranch, spawned};
 use crate::potions::{hold, hold_with, potion_of, throw};
 
 /// The entity data indices of the shared flags, the health and the effect particles.
@@ -56,7 +56,7 @@ pub(crate) fn particles(seen: &[Other], cow: i32) -> Option<usize> {
 
 /// Ann with a `kind` of `potion` beside a cow.
 async fn beside(kind: &str, potion: &str) -> (Instance, TestClient, i32) {
-    let (instance, mut ann, cow) = ranch(&(scene::line() + &config(None))).await;
+    let (instance, mut ann, cow) = scene_ranch(&config(None)).await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     hold(&instance, &mut ann, HOTBAR, kind, potion).await;
     (instance, ann, cow)
@@ -187,7 +187,7 @@ async fn a_tipped_arrow_gives_its_effect_to_a_cow() {
 
 /// How far a cow walks towards Ann, who holds wheat, in two seconds.
 async fn walked(slowed: bool) -> f64 {
-    let (instance, mut ann, cow) = ranch(&(scene::line() + &config(None))).await;
+    let (instance, mut ann, cow) = scene_ranch(&config(None)).await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     if slowed {
         let slow = custom("slowness", 3, 1200);
@@ -219,7 +219,7 @@ async fn a_slowed_cow_walks_less_far() {
 async fn an_effect_on_a_cow_is_still_on_it_after_a_restart() {
     let dir = tempfile::tempdir().unwrap();
     let config = config(Some(&dir.path().join("world")));
-    let (instance, mut ann, cow) = ranch(&(scene::line() + &config)).await;
+    let (instance, mut ann, cow) = scene_ranch(&config).await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     hold(
         &instance,

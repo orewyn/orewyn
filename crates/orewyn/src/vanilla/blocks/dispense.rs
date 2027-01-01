@@ -22,8 +22,7 @@ fn click<'a>(dispensed: &Dispensed<'a>, pos: Pos, side: Side) -> ItemUse<'a> {
     }
 }
 
-/// `hives` says whether shears and bottles take the honey of a full hive.
-pub(super) fn dispense(w: &World<'_>, dispensed: &Dispensed<'_>, hives: bool) -> Used {
+pub(super) fn dispense(w: &World<'_>, dispensed: &Dispensed<'_>) -> Used {
     match dispensed.item {
         // Lights beside the clicked side: in front of the dispenser.
         "minecraft:flint_and_steel" => {
@@ -34,26 +33,11 @@ pub(super) fn dispense(w: &World<'_>, dispensed: &Dispensed<'_>, hives: bool) ->
         "minecraft:fire_charge" => {
             families::fire::ignite::burn(w, dispensed.from, dispensed.facing)
         }
-        item @ "minecraft:shears" if hives => {
-            let front = dispensed.facing.from(dispensed.from);
-            families::beehive::harvest(w, front, Some(item))
-        }
-        item @ "minecraft:glass_bottle" if hives => {
-            bottle(w, dispensed.facing.from(dispensed.from), item)
-        }
         "minecraft:glass_bottle" => fluid::bottle(w, dispensed.facing.from(dispensed.from)),
         "minecraft:shears" => Used::NotMine,
         "minecraft:potion" => mud(w, dispensed.facing.from(dispensed.from)),
         item if item.ends_with("shulker_box") => shulker(w, dispensed),
         item => fluid::dispense(w, item, dispensed.facing.from(dispensed.from)),
-    }
-}
-
-/// A bottle takes the honey of a full hive, else water, which stays.
-fn bottle(w: &World<'_>, front: Pos, item: &str) -> Used {
-    match families::beehive::harvest(w, front, Some(item)) {
-        Used::NotMine => fluid::bottle(w, front),
-        used => used,
     }
 }
 

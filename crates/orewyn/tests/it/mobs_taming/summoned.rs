@@ -1,10 +1,15 @@
-//! A mob summoned with an owner or in love has both at once, without a save between.
+//! A mob summoned with an owner or in love has both at once, without a save between. A tamed
+//! wolf has the health that its provider gives a tamed one.
+
+use std::time::Duration;
 
 use orewyn::tools::testclient::Other;
 use orewyn::tools::testclient::auth::offline_uuid;
 
-use super::{config, order, until, wolf_in};
+use super::{config, order, tamed, until, wolf_in};
 use crate::common::building::{joined, registry_id, start};
+use crate::common::clock::{InGame, hurry};
+use crate::common::worlds::no_others_for;
 
 #[tokio::test]
 async fn a_wolf_summoned_with_an_owner_takes_their_orders() {
@@ -42,5 +47,28 @@ async fn two_cows_summoned_in_love_have_a_calf() {
         cows.count() >= 3
     })
     .await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_tamed_wolf_has_more_health() {
+    hurry();
+    let (instance, mut ann, wolf) = tamed(&config(None)).await;
+    instance.command("give Ann iron_sword");
+    let mut seen = Vec::new();
+    // Two swings of 6 would kill a wild one, which has 8 health.
+    for _ in 0..2 {
+        // Longer than the cooldown of a sword and the invulnerability after a hit.
+        ann.others_in(Duration::from_millis(900)).await.unwrap();
+        instance.command("tp Ann @e[type=wolf,limit=1]");
+        ann.others_in(Duration::from_millis(200)).await.unwrap();
+        ann.attack(wolf).await.unwrap();
+        let mut after = Vec::new();
+        until(&mut ann, &mut after, |s| s.contains(&Other::Damaged(wolf))).await;
+        seen.extend(after);
+    }
+    let death = Other::Signalled(wolf, 3);
+    seen.extend(no_others_for(&mut ann, 3_000, |o| *o == death).await);
+    assert!(!seen.contains(&death), "{seen:#?}");
     instance.shutdown().await;
 }

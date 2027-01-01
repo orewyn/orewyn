@@ -19,7 +19,7 @@ const STILL: Duration = Duration::from_secs(30);
 /// phantoms.
 async fn start(dir: &Path, ticks: &plugins::Dir) -> Instance {
     let extra = format!(
-        "{}difficulty = \"hard\"\nmobs = \"vanilla:mobs\"\n",
+        "{}difficulty = \"hard\"\nmobs = \"test:stock\"\n",
         world("creative", 0.5, Some(dir))
     );
     let config = plugins::config(ticks, &extra);
@@ -64,7 +64,7 @@ async fn sprint(ann: &mut TestClient, ticks: i64) -> bool {
 async fn phantoms_come_to_the_tired_only_while_the_rule_holds() {
     let dir = tempfile::tempdir().unwrap();
     // Dropping it removes the plugin.
-    let ticks = plugins::package_of("orewyn_test_ticks");
+    let ticks = plugins::packages_of(&["orewyn_test_ticks", "orewyn_test_stock"]);
     let instance = start(dir.path(), &ticks).await;
     drop(joined(&instance, "Ann").await);
     instance.shutdown().await;

@@ -1,10 +1,8 @@
-//! Armadillos: a client sees one roll up near a sprinting player and unroll when it is
-//! calm, and hits it while it is rolled up.
+//! Armadillos: a client hits one, which rolls up and takes less damage.
 
 use crate::common::clock::InGame;
 use std::time::Duration;
 
-use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
@@ -13,42 +11,10 @@ use common::worlds::no_others_for;
 
 use crate::mobs_hurt::{config, next, spawned};
 
-/// The index of the state of an armadillo, and two of the states.
-const STATE: u8 = 18;
-const IDLE: i32 = 0;
-const SCARED: i32 = 2;
-
-/// Whether it is seen that `of` is in `state`.
-fn shows(seen: &[Other], of: i32, state: i32) -> bool {
-    let wanted = (
-        STATE,
-        EntityDataValue::ArmadilloState {
-            value: orewyn::protocol::VarInt(state),
-        },
-    );
-    seen.iter().any(
-        |o| matches!(o, Other::Described { id, values } if *id == of && values.contains(&wanted)),
-    )
-}
-
 async fn armadillo_and(ann: &mut TestClient, instance: &orewyn::instance::Instance) -> i32 {
     instance.command("summon armadillo 3.5 63 0.5");
     let seen = next(ann, |s| !spawned(s, "armadillo").is_empty()).await;
     spawned(&seen, "armadillo")[0]
-}
-
-#[tokio::test]
-async fn an_armadillo_rolls_up_near_a_sprinter_and_unrolls_when_it_is_calm() {
-    let instance = start(&config(None), "stone").await;
-    let mut ann = joined(&instance, "Ann").await;
-    let armadillo = armadillo_and(&mut ann, &instance).await;
-
-    ann.sprint(true).await.unwrap();
-    next(&mut ann, |s| shows(s, armadillo, SCARED)).await;
-    ann.sprint(false).await.unwrap();
-
-    next(&mut ann, |s| shows(s, armadillo, IDLE)).await;
-    instance.shutdown().await;
 }
 
 #[tokio::test]

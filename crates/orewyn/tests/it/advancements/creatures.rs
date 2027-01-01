@@ -8,12 +8,11 @@ use std::path::Path;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
-use orewyn::protocol::generated::types::BlockFace;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 use orewyn::tools::testclient::{Other, TestClient};
 
 use super::{GROUND, earned, saved};
-use crate::common::building::{give_ann, joined, place, start, world};
+use crate::common::building::{give_ann, joined, place, start, with_mobs, world};
 use crate::common::inventory::Player;
 
 /// On top of the ground.
@@ -49,10 +48,7 @@ async fn slay(instance: &Instance, client: &mut TestClient, target: i32, follow:
 /// A survival world in `folder`, where mobs walk.
 async fn arena(folder: &Path) -> (Instance, TestClient) {
     vanilla_advancements(folder);
-    let config = world("survival", 0.5, Some(folder)).replace(
-        "generator",
-        "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
-    );
+    let config = with_mobs(&world("survival", 0.5, Some(folder)));
     let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
@@ -132,7 +128,7 @@ async fn building_an_iron_golem_and_the_wither_earns_their_advancements() {
 }
 
 #[tokio::test]
-async fn trimming_armour_and_smoked_honey_earn_their_advancements() {
+async fn trimming_armour_earns_its_advancement() {
     let dir = tempfile::tempdir().unwrap();
     let folder = dir.path().join("world");
     vanilla_advancements(&folder);
@@ -159,15 +155,6 @@ async fn trimming_armour_and_smoked_honey_earn_their_advancements() {
     ann.wait(400).await;
     ann.close().await;
 
-    // A full hive two blocks above a lit campfire.
-    instance.command("setblock 2 63 0 campfire");
-    instance.command("setblock 2 65 0 beehive[honey_level=5]");
-    instance.command("clear Ann");
-    instance.command("give Ann glass_bottle");
-    ann.wait(400).await;
-    ann.client.select_slot(0).await.unwrap();
-    ann.use_side([2, 65, 0], BlockFace::West, 0.5).await;
-    ann.wait(400).await;
     instance.shutdown().await;
 
     let saved = saved(&folder);
@@ -175,10 +162,5 @@ async fn trimming_armour_and_smoked_honey_earn_their_advancements() {
         &saved,
         "adventure/trim_with_any_armor_pattern",
         "armor_trimmed_minecraft:bolt_armor_trim_smithing_template_smithing_trim",
-    );
-    earned(
-        &saved,
-        "husbandry/safely_harvest_honey",
-        "safely_harvest_honey",
     );
 }

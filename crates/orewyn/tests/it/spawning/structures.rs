@@ -14,8 +14,9 @@ use orewyn_shared::world::structures::{ChunkStructures, CodedPiece, SavedPiece, 
 use orewyn_shared::world::{BlockPos, Chunk, Status, StatusPlan};
 
 use crate::common;
-use common::building::{joined, mob_world, plain, registry_id};
+use common::building::{hostile, joined, mob_world, registry_id};
 use common::flat::{Flat, flat};
+use common::plugins;
 use common::worlds::others_until;
 
 /// The flat world, with one structure over every chunk around the player.
@@ -82,10 +83,15 @@ async fn spawned(structure: &'static str, start: i32, time: &str, some: bool) ->
         start,
     });
     let providers = WorldProviders::default().generator("test:flat", built);
-    let instance = Instance::start_full(&plain(&text), Vec::new(), None, &providers)
-        .await
-        .inspect(count_ticks)
-        .unwrap();
+    let instance = Instance::start_full(
+        &plugins::config(&hostile(), &text),
+        Vec::new(),
+        None,
+        &providers,
+    )
+    .await
+    .inspect(count_ticks)
+    .unwrap();
     instance.command("gamerule advance_time false");
     instance.command(&format!("time set {time}"));
     let mut ann: TestClient = joined(&instance, "Ann").await;

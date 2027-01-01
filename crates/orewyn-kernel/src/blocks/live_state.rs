@@ -31,8 +31,6 @@ pub(crate) struct LiveState {
     pub(crate) jukeboxes: BTreeMap<Pos, Playing>,
     /// The daylight detectors, which read the sky every 20 ticks.
     pub(crate) detectors: BTreeSet<Pos>,
-    /// The places of the beehives and bee nests.
-    pub(crate) hives: BTreeSet<Pos>,
     /// The end gateways, with their age and their cooldown.
     pub(crate) gateways: BTreeMap<Pos, crate::kernel::portals::Gate>,
     /// The end gateways that were placed since the last tick, which are taken up then.

@@ -13,7 +13,7 @@ use crate::config::Config;
 use crate::instance::{first_party, spawning};
 use crate::kernel::{Replaced, Reprovided};
 
-/// The spawn cycle of the worlds that have the mobs of `mobs`, or vanilla's lists.
+/// The spawn cycle of the worlds that have the mobs of `mobs`, or no lists.
 #[derive(Clone)]
 pub(crate) struct Cycle {
     pub mobs: Option<Arc<dyn NativeMobs>>,

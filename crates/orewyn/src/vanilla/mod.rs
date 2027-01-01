@@ -8,7 +8,6 @@
 #![deny(missing_docs)]
 
 pub mod blocks;
-pub mod mobs;
 pub mod redstone;
 pub mod spawning;
 

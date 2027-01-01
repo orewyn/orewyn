@@ -129,12 +129,12 @@ The kernel simulates the active sections of each world. A plugin does not see th
 - IDs namespace all plugin content: commands, registry entries, permissions, saved data, channels.
 - A package adds entries to the registries of the client, such as enchantments and damage types, as data that is read at the start; a change needs a restart ([Registry entries](#registry-entries), [ADR-2615](../adr/ADR-2615-plugins-add-registry-entries-as-data.md)).
 - A world takes its mobs from the engine contract `orewyn:mobs/api`, as it takes its generator ([ADR-0593](../adr/ADR-0593-a-plugin-runs-the-mobs-of-a-world.md)). The provider also gives the spawn lists ([ADR-0664](../adr/ADR-0664-the-provider-of-mobs-lists-what-spawns.md)).
-- One file can supply many plugins. Admins do not see files. The vanilla mobs are native and part of the `orewyn` binary, and each still has its ID ([ADR-0240](../adr/ADR-0240-the-vanilla-mobs-are-a-native-module.md)).
+- One file can supply many plugins. Admins do not see files.
 
 ```toml
 [plugins]
-"vanilla:mobs" = true
-"vanilla:mobs/phantom" = false
+"acme:arena" = true
+"acme:arena/lobby" = false
 "vanilla:redstone" = true
 ```
 

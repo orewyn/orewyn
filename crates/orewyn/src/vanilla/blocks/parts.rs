@@ -16,8 +16,6 @@ pub struct LeftOut {
     pub growth: bool,
     /// Copper ageing by itself.
     pub copper: bool,
-    /// Shears and bottles that take the honey of a full hive.
-    pub hives: bool,
 }
 
 /// The classes whose scheduled tick is growth or decay and not support.
