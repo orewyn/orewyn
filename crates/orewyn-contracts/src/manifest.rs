@@ -23,7 +23,6 @@ mod parts;
 mod role;
 mod spawns;
 mod subscription;
-mod typed_text;
 
 pub use crate::model::is_identifier;
 pub use blocks::BlockHook;
@@ -37,9 +36,8 @@ pub use parts::{
     Query, parse_version_loose,
 };
 pub use role::Role;
-pub use subscription::EventSub;
 use subscription::RawEvents;
-pub use typed_text::{CodeSubscription, subscribe};
+pub use subscription::{CodeSubscription, EventSub, subscribe};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

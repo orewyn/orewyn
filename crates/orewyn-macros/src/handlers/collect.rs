@@ -127,7 +127,7 @@ pub(super) fn methods(imp: &mut ItemImpl, manifest: &Manifest, id: Option<&str>)
                     }
                 }
             }
-            Role::Plain(_) => None,
+            Role::Plain(_) | Role::Moderate => None,
             Role::Interact => {
                 for name in INTERACT_EVENTS {
                     let event = LitStr::new(name, f.sig.ident.span());
@@ -137,7 +137,6 @@ pub(super) fn methods(imp: &mut ItemImpl, manifest: &Manifest, id: Option<&str>)
                 }
                 None
             }
-            Role::Moderate => None,
         };
         found.marked.push(Marked {
             name: f.sig.ident.clone(),

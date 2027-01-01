@@ -1,11 +1,13 @@
 //! `#[orewyn::moderate]`: the events that carry typed text and the lines of the
 //! `orewyn:subscriptions` section.
 
-use proc_macro2::{Literal, TokenStream};
+use proc_macro2::TokenStream;
 use quote::quote;
 use syn::{Error, LitStr, Result};
 
-/// Each event that carries typed text, with the fields that a moderator may set. A new one
+use super::command::section;
+
+/// Each event that carries typed text, with the fields that a moderator can set. A new one
 /// goes here and into `orewyn::events::TypedText`.
 pub(super) const EVENTS: [(&str, &[&str]); 9] = [
     ("orewyn:player/chat", &["cancel", "reason", "message"]),
@@ -33,6 +35,15 @@ pub(super) fn taken(event: &LitStr) -> Result<()> {
     ))
 }
 
+/// The part of `decide` that asks the method `name` about typed text.
+pub(super) fn arm(name: &syn::Ident) -> TokenStream {
+    quote! {
+        if let Some(d) = ::orewyn::events::moderate(ctx, event, |ctx, text| self.#name(ctx, text)) {
+            return Some(d);
+        }
+    }
+}
+
 /// The subscriptions of the plugin, one line of JSON for each event.
 pub(super) fn section_lines(plugin: &str) -> TokenStream {
     EVENTS
@@ -41,17 +52,7 @@ pub(super) fn section_lines(plugin: &str) -> TokenStream {
             let mut line =
                 serde_json::json!({ "plugin": plugin, "event": event, "sets": sets }).to_string();
             line.push('\n');
-            let len = line.len();
-            let bytes = Literal::byte_string(line.as_bytes());
-            quote! {
-                // Only a plugin component has the section; a native test build has not.
-                #[cfg(target_arch = "wasm32")]
-                const _: () = {
-                    #[used]
-                    #[unsafe(link_section = "orewyn:subscriptions")]
-                    static SUBSCRIPTION: [u8; #len] = *#bytes;
-                };
-            }
+            section("orewyn:subscriptions", &line)
         })
         .collect()
 }

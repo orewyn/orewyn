@@ -5,6 +5,7 @@ use quote::quote;
 use syn::{LitStr, Type};
 
 use super::command::{self, CommandMethod};
+use super::moderate;
 use super::stations::station;
 use super::suggests;
 
@@ -96,11 +97,7 @@ pub(super) fn impls(marked: &[Marked], commands: &[CommandMethod]) -> Traits {
                     }
                 });
             }
-            Role::Moderate => interact.push(quote! {
-                if let Some(d) = ::orewyn::events::moderate(ctx, event, |ctx, text| self.#name(ctx, text)) {
-                    return Some(d);
-                }
-            }),
+            Role::Moderate => interact.push(moderate::arm(name)),
             // After the handlers of single events, none of which may be one of its own.
             Role::Interact => interact.push(quote! {
                 if let Some(ev) = ::orewyn::events::PlayerInteract::of(event) {

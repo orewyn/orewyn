@@ -1,11 +1,11 @@
 //! The subscriptions that the code of a plugin declares: `#[orewyn::moderate]` leaves one
 //! line for each event that carries typed text
-//! ([ADR-3526](../../../../docs/adr/ADR-3526-one-handler-moderates-every-typed-text.md)).
+//! ([ADR-3526](../../../../../docs/adr/ADR-3526-one-handler-moderates-every-typed-text.md)).
 
 use serde::Deserialize;
 
-use super::{Manifest, check};
 use crate::plugin::error::ManifestError;
+use crate::plugin::manifest::{Manifest, check};
 
 /// One line of the `orewyn:subscriptions` section: an event whose answer the plugin's code
 /// gives, and the fields that it may set.

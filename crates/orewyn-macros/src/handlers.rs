@@ -123,12 +123,11 @@ pub fn expand(args: TokenStream, item: TokenStream) -> Result<TokenStream> {
     };
     let needs_commands = (!commands.is_empty()).then(|| quote!(::orewyn::__require_commands!();));
     let moderates = marked.iter().any(|m| matches!(m.role, Role::Moderate));
-    let moderation = match moderates {
-        true => {
-            let lines = moderate::section_lines(&manifest::id_of(manifest.plugin(id.as_deref())?));
-            Some(lines)
-        }
-        false => None,
+    let moderation = if moderates {
+        let plugin = manifest::id_of(manifest.plugin(id.as_deref())?);
+        Some(moderate::section_lines(&plugin))
+    } else {
+        None
     };
     let self_ty = &imp.self_ty;
     // After an error the plugin still gets its traits, so that the error is the only one.

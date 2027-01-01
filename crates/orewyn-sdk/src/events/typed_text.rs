@@ -1,7 +1,7 @@
 //! One handler for every text that a player types: `#[orewyn::moderate]`
 //! ([ADR-3526](../../../../docs/adr/ADR-3526-one-handler-moderates-every-typed-text.md)).
 
-use alloc::string::{String, ToString};
+use alloc::string::String;
 use alloc::vec::Vec;
 
 use super::decisions::decide_fn;
@@ -53,6 +53,7 @@ pub struct TypedText {
 }
 
 /// What a `#[orewyn::moderate]` handler answers.
+// closed: the three answers of a moderator
 #[derive(Debug, Clone, PartialEq)]
 pub enum Verdict {
     /// The text goes on.
@@ -90,7 +91,7 @@ impl TypedText {
             Raised::PlayerMenuText(e) => (e.player, TextKind::MenuField, one(&e.text)),
             Raised::PlayerDialogAnswer(e) => {
                 let texts = e.values.iter().filter_map(|(_, value)| match value {
-                    DialogValue::Text(t) => Some(t.to_string()),
+                    DialogValue::Text(t) => Some(t.clone()),
                     _ => None,
                 });
                 (e.player, TextKind::Dialog, texts.collect())
