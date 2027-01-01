@@ -45,6 +45,7 @@ mod loot;
 mod meal_by_hand;
 mod mine;
 pub mod neighbors;
+pub(crate) mod paused;
 pub(crate) mod pistons;
 pub(crate) mod place;
 mod place_cart;

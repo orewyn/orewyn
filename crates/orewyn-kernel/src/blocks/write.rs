@@ -4,6 +4,7 @@ use orewyn_shared::world::behaviour::{BlockLevel, BlockView, Flags, Pos, Side};
 
 use super::effects::Cue;
 use super::neighbors::{NeighbourQueue, Update, neighbours, shapes};
+use super::paused::{Frame, Spreading, Stage};
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::store::EntityId;
 use orewyn_contracts::BlockHook;
@@ -16,7 +17,9 @@ pub(crate) struct Editor<'a> {
     pub changed: &'a mut Changed,
     /// The player whose use changes blocks, who has heard of it already.
     pub actor: Option<EntityId>,
-    queue: NeighbourQueue,
+    pub(super) queue: NeighbourQueue,
+    /// What the change of a plugin that runs its own hooks still has to do.
+    pub(crate) paused: Option<Frame>,
 }
 
 impl<'a> Editor<'a> {
@@ -27,7 +30,13 @@ impl<'a> Editor<'a> {
             changed,
             actor: None,
             queue,
+            paused: None,
         }
+    }
+
+    /// Takes the updates that an earlier change left, and gives them back the same way.
+    pub(crate) fn swap_queue(&mut self, queue: &mut NeighbourQueue) {
+        std::mem::swap(&mut self.queue, queue);
     }
 
     /// Sets a block; with `updates` neighbours react. False where no chunk is loaded.
@@ -50,18 +59,8 @@ impl<'a> Editor<'a> {
     /// Queues updates and, unless a chain runs already, runs them.
     pub(crate) fn queue_all(&mut self, updates: impl IntoIterator<Item = Update>) {
         updates.into_iter().for_each(|u| self.queue.push(u));
-        if !self.queue.start() {
-            return;
-        }
-        while let Some(next) = self.queue.take() {
-            self.update(next);
-        }
-        let dropped = self.queue.finish();
-        if dropped > 0 {
-            tracing::error!(
-                minecraft.operation.dropped = dropped,
-                "a chain of neighbour updates was cut"
-            );
+        if self.queue.start() {
+            self.run_chain();
         }
     }
 
@@ -129,9 +128,7 @@ impl<'a> Editor<'a> {
             self.chunks.live.test_blocks.remove(&pos);
             self.chunks.forget_moving(pos);
             let moved = flags.has(Flags::MOVED);
-            let claimed = &mut self.chunks.ticks.claimed;
-            let was = Some(u64::from(old));
-            if !claimed.note(old, BlockHook::Removing, pos, was)
+            if !self.claim(old, BlockHook::Removing, pos, u64::from(old))
                 && (moved || flags.has(Flags::NEIGHBORS))
             {
                 self.live(old, |live, level| live.removed(level, pos, old, moved));
@@ -143,9 +140,16 @@ impl<'a> Editor<'a> {
         {
             return true;
         }
-        let claimed = &mut self.chunks.ticks.claimed;
-        if claimed.note(state, BlockHook::Placing, pos, Some(u64::from(old))) {
-            self.spread(pos, old, state, flags);
+        let spreading = Spreading {
+            pos,
+            old,
+            state,
+            flags,
+            from: Stage::Neighbours,
+            nested: self.queue.is_running(),
+        };
+        if self.claim(state, BlockHook::Placing, pos, u64::from(old)) {
+            self.spread(spreading);
             return true;
         }
         let placed = self.on_place(pos, state);
@@ -166,23 +170,44 @@ impl<'a> Editor<'a> {
             return true;
         }
         self.chunks.tick_after_update(pos);
-        self.spread(pos, old, state, flags);
+        self.spread(spreading);
         true
     }
 
     /// The updates that the change from `old` to `state` at `pos` sends.
-    fn spread(&mut self, pos: Pos, old: u32, state: u32, flags: Flags) {
-        if flags.has(Flags::NEIGHBORS) {
-            let block = self.chunks.block_of(old);
-            self.queue_all(neighbours(pos, block));
-            self.output_changed(pos, old, state);
-        }
-        if flags.has(Flags::KNOWN_SHAPE) {
+    pub(super) fn spread(&mut self, mut spread: Spreading) {
+        let Spreading {
+            pos,
+            old,
+            state,
+            flags,
+            from,
+            ..
+        } = spread;
+        if self.later(spread) {
             return;
         }
-        self.live(old, |live, level| live.indirect_shapes(level, pos, old));
-        self.queue_all(shapes(pos));
-        self.live(state, |live, level| live.indirect_shapes(level, pos, state));
+        match from {
+            Stage::Neighbours if flags.has(Flags::NEIGHBORS) => {
+                let block = self.chunks.block_of(old);
+                self.queue_all(neighbours(pos, block));
+                spread.from = Stage::Output;
+                self.spread(spread);
+            }
+            Stage::Neighbours | Stage::Output => {
+                if flags.has(Flags::NEIGHBORS) {
+                    self.output_changed(pos, old, state);
+                }
+                spread.from = Stage::Shapes;
+                self.spread(spread);
+            }
+            Stage::Shapes if flags.has(Flags::KNOWN_SHAPE) => {}
+            Stage::Shapes => {
+                self.live(old, |live, level| live.indirect_shapes(level, pos, old));
+                self.queue_all(shapes(pos));
+                self.live(state, |live, level| live.indirect_shapes(level, pos, state));
+            }
+        }
     }
 
     /// Tells comparators of a new state with a signal or of a container, and, as vanilla's
