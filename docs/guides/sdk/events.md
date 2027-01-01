@@ -209,19 +209,24 @@ request = ["host:log/write", "host:recipes/write"]
 ```
 
 ```rust
+use orewyn::prelude::*;
+use orewyn::recipe::Crafted;
+
 /// Paper and a named item make an emerald of that name. The named item stays.
-#[orewyn::craft]
-fn craft(&mut self, _: &mut Ctx, _: &mut Level<'_>, grid: &[Option<Item>]) -> Option<Crafted> {
+fn copy(grid: &[Option<Item>]) -> Option<Crafted> {
     let (cell, item, name) = (0..).zip(grid).find_map(|(cell, item)| {
         let item = item.as_ref()?;
         Some((cell, item, item.get("minecraft:custom_name")?))
     })?;
     Some(Crafted {
         becomes: Item::new("minecraft:emerald").component("minecraft:custom_name", name.clone()),
-        remainders: [(cell, item.clone())].to_vec(),
+        remainders: [(cell, item.clone())].into(),
     })
 }
+# let _ = copy;
 ```
+
+The method that `#[orewyn::craft]` marks returns this. It takes `&mut self`, `&mut Ctx`, `&mut Level<'_>` and the grid, `&[Option<Item>]`.
 
 `grid` has 4 cells or 9, row by row from the top left, with one of each item. The server asks when no recipe takes the items and one of them is named. It does so in the player's own grid, at a crafting table and in a crafter. A take uses up one item of each filled cell. Only what `remainders` names stays, so name the bucket of a milk bucket too. An answer that leaves an item in an empty cell makes nothing. The same items must give the same answer.
 
