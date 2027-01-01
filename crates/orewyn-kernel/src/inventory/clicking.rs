@@ -66,7 +66,7 @@ impl State {
         };
         let unlocked = self.unlocked_only(player);
         let anvil = self.anvil_forge(player, open.as_ref());
-        let claimed = self.claimed_answers(player, open.as_ref());
+        let claimed = self.claimed_answers(player, open.as_ref(), layout.grid.as_ref(), &before);
         let trade = self.trading(player, open.as_ref());
         let inventory = self.inventory(player);
         // A click resends the screen, which makes the client forget its pick.

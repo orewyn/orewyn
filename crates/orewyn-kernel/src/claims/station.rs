@@ -53,6 +53,13 @@ pub enum Question {
         /// What the player typed.
         name: String,
     },
+    /// What a crafting grid makes that no recipe takes.
+    Craft {
+        /// One item of each filled cell, by cell.
+        grid: Vec<u8>,
+        /// The cells of a side, 2 or 3.
+        width: u8,
+    },
     /// What a grindstone makes.
     Grind {
         /// The slots that hold something, each with its count.
@@ -136,6 +143,8 @@ pub enum Answer {
     Smithed(Option<Vec<u8>>),
     /// To [`Question::Forge`].
     Forged(Option<Reforged>),
+    /// To [`Question::Craft`].
+    Crafted(Option<CraftAnswer>),
     /// To [`Question::Grind`].
     Ground(Option<Reground>),
     /// To [`Question::Weave`]: the result.
@@ -166,6 +175,15 @@ pub struct Reforged {
     pub levels: u32,
     /// The items of the second slot that a take uses up.
     pub used: u8,
+}
+
+/// What a crafting grid makes.
+#[derive(Debug)]
+pub struct CraftAnswer {
+    /// The result.
+    pub becomes: Vec<u8>,
+    /// What stays in the grid, by cell.
+    pub remainders: Vec<u8>,
 }
 
 /// What a grindstone makes.
@@ -225,6 +243,17 @@ impl State {
         [Smelt, Brew, Enchant, Smith, Forge, Grind, Weave, Chart]
             .into_iter()
             .any(|hook| self.station(world, pos, hook).is_some())
+    }
+
+    /// Asks the plugin of the number `owner` about a crafting grid of `world`, which is at no
+    /// block. `None` when it failed.
+    pub(crate) fn ask_crafting(
+        &mut self,
+        world: &str,
+        owner: u16,
+        question: Question,
+    ) -> Option<Answer> {
+        self.ask_station(world, Pos::from([0, 0, 0]), owner, question)
     }
 
     /// Asks the plugin of the number `owner` about the block at `pos`. `None` when it failed.

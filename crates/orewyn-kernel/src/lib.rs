@@ -201,9 +201,9 @@ pub use chunks::{
     valid_saved_id,
 };
 pub use claims::{
-    Answer, Brewed, Charted, ClaimedBlocks, ClickAt, ContainerChoice, Footstep, Gift, HeldCall,
-    Lent, Level, NaturalSpawn, Nearby, Offered, Question, Reforged, Reground, Smelted, Strike,
-    StrikeOutcome, Travelling, side_of,
+    Answer, Brewed, Charted, ClaimedBlocks, ClickAt, ContainerChoice, CraftAnswer, Footstep, Gift,
+    HeldCall, Lent, Level, NaturalSpawn, Nearby, Offered, Question, Reforged, Reground, Smelted,
+    Strike, StrikeOutcome, Travelling, side_of,
 };
 pub use commands::{AskKind, Asked, CommandEnv, Connections, Success, game_commands};
 pub use config::KernelConfig;

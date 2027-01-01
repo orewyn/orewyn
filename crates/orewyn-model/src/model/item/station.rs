@@ -12,6 +12,9 @@ pub struct Made {
     pub stack: ItemStack,
     /// The places of the grid whose item stays, such as the banner that was copied.
     pub keep: Vec<usize>,
+    /// What stays in each filled place after a craft, where the answer says so; `None` keeps
+    /// the rule of the item, such as the bucket of milk.
+    pub left: Option<Vec<(usize, ItemStack)>>,
 }
 
 impl From<ItemStack> for Made {
@@ -19,6 +22,7 @@ impl From<ItemStack> for Made {
         Self {
             stack,
             keep: Vec::new(),
+            left: None,
         }
     }
 }

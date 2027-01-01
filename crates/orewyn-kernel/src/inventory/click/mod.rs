@@ -23,7 +23,7 @@ pub(crate) use anvil::Anvil;
 pub(crate) use bundle::Bundles;
 pub(crate) use slot::{Rule, Slot};
 
-pub(crate) use make::{AnyCount, Charting, Claimed, Ground, Make};
+pub(crate) use make::{AnyCount, Charting, Claimed, Crafting, Ground, Make};
 pub(crate) use trade::Trading;
 #[cfg(test)]
 mod tests;

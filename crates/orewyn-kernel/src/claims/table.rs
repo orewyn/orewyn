@@ -23,12 +23,7 @@ struct Claimant {
     id: PluginId,
     blocks: BTreeMap<String, BTreeSet<BlockHook>>,
     items: BTreeMap<String, ItemClaim>,
-}
-
-/// Whether the slot runs a plugin that claims blocks. A plugin that claims runs once for the
-/// instance.
-fn claims(slot: &PluginSlot) -> bool {
-    !slot.manifest.blocks.is_empty() || !slot.manifest.items.is_empty()
+    crafting: BTreeSet<String>,
 }
 
 impl Claimant {
@@ -37,6 +32,7 @@ impl Claimant {
             id: slot.manifest.id.clone(),
             blocks: slot.manifest.blocks.clone(),
             items: slot.manifest.items.clone(),
+            crafting: slot.manifest.crafting.clone(),
         }
     }
 
@@ -44,6 +40,7 @@ impl Claimant {
         self.id == slot.manifest.id
             && self.blocks == slot.manifest.blocks
             && self.items == slot.manifest.items
+            && self.crafting == slot.manifest.crafting
     }
 }
 
@@ -59,7 +56,7 @@ pub(crate) struct Claims {
 impl Claims {
     /// Takes the claimants from the running plugins.
     pub(crate) fn update<'a>(&mut self, slots: &(impl Iterator<Item = &'a PluginSlot> + Clone)) {
-        let now = || slots.clone().filter(|s| claims(s));
+        let now = || slots.clone().filter(|s| s.manifest.claims());
         // Asked in every tick, so without a copy of anything while nothing changed.
         let same = now().count() == self.claimants.len()
             && self.claimants.iter().zip(now()).all(|(c, s)| c.is(s));
@@ -97,6 +94,16 @@ impl Claims {
     pub(crate) fn item(&self, name: &str) -> Option<ItemClaim> {
         let mut claimants = self.claimants.iter().rev();
         claimants.find_map(|c| c.items.get(name).copied())
+    }
+
+    /// The numbers of the plugins that answer a crafting grid of the items `names`, the one
+    /// to ask first in front: the last one wins, as for blocks.
+    pub(crate) fn crafting(&self, names: &[&str]) -> Vec<u16> {
+        let wants = |c: &Claimant| names.iter().any(|n| c.crafting.contains(*n));
+        let owners = (1..).zip(&self.claimants).filter(|(_, c)| wants(c));
+        let mut owners: Vec<u16> = owners.map(|(at, _)| at).collect();
+        owners.reverse();
+        owners
     }
 
     /// The number of the plugin that claims the `loot` hook of a vehicle type, such as

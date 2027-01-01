@@ -17,6 +17,7 @@ mod blocks;
 mod check;
 mod commands;
 mod cookies;
+mod crafting;
 mod engine;
 mod items;
 mod parts;
@@ -86,6 +87,8 @@ struct Raw {
     blocks: BTreeMap<String, BTreeSet<BlockHook>>,
     #[serde(default)]
     items: BTreeMap<String, ItemClaim>,
+    #[serde(default)]
+    crafting: BTreeSet<String>,
 }
 
 fn default_roles() -> Vec<Role> {
@@ -142,12 +145,21 @@ pub struct Manifest {
     pub blocks: BTreeMap<String, BTreeSet<BlockHook>>,
     /// The items whose eating or drinking it decides (`[plugin.items]`).
     pub items: BTreeMap<String, ItemClaim>,
+    /// The items whose crafting grids it answers where no recipe takes them (`crafting`).
+    pub crafting: BTreeSet<String>,
     /// The files of its registry entries and tags, from the package and not from the
     /// manifest.
     pub data: DataFiles,
 }
 
 impl Manifest {
+    /// Whether it claims blocks, items or crafting grids, so that it runs once for the instance
+    /// and the instance does not start without it.
+    #[must_use]
+    pub fn claims(&self) -> bool {
+        !self.blocks.is_empty() || !self.items.is_empty() || !self.crafting.is_empty()
+    }
+
     /// Whether some event needs the answer of this plugin (`closed = true`).
     #[must_use]
     pub fn has_required_check(&self) -> bool {
@@ -242,6 +254,7 @@ impl Manifest {
             spawns,
             blocks: raw.blocks,
             items: raw.items,
+            crafting: raw.crafting,
             data: DataFiles::new(),
             components: raw.components,
             dropped: raw.dropped,

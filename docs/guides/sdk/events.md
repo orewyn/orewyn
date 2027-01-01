@@ -194,6 +194,37 @@ A plugin that claims a furnace turns on the cooking kinds and answers `#[orewyn:
 
 The JSON is vanilla's data pack form. The types are `crafting_shaped`, `crafting_shapeless`, `smelting`, `blasting`, `smoking`, `campfire_cooking`, `stonecutting` and `smithing_transform` (vanilla's `smithing_trim` recipes can be removed, not added). A crafting, cooking or smithing recipe of a plugin wins over vanilla's for the same items. Adding a vanilla recipe's ID replaces it. The server keeps each plugin's edits apart and drops them when the plugin is reloaded or turned off. An edit applies after the plugin calls of its tick.
 
+### Results that depend on the items
+
+A recipe of `ctx.add_recipe` has a fixed result. Where the result depends on the items, name them in `crafting` and answer with `#[orewyn::craft]`. The crate needs the `block-plugin` feature, and the manifest the permission `host:recipes/write`:
+
+```toml
+[[plugin]]
+id = "acme:copies"
+version = "1.0.0"
+crafting = ["minecraft:paper"]
+
+[plugin.permissions]
+request = ["host:recipes/write"]
+```
+
+```rust,ignore
+/// Paper and a named item make an emerald of that name. The named item stays.
+#[orewyn::craft]
+fn craft(&mut self, _: &mut Ctx, _: &mut Level<'_>, grid: &[Option<Item>]) -> Option<Crafted> {
+    let (cell, item, name) = (0..).zip(grid).find_map(|(cell, item)| {
+        let item = item.as_ref()?;
+        Some((cell, item, item.get("minecraft:custom_name")?))
+    })?;
+    Some(Crafted {
+        becomes: Item::new("minecraft:emerald").component("minecraft:custom_name", name.clone()),
+        remainders: [(cell, item.clone())].to_vec(),
+    })
+}
+```
+
+`grid` has 4 cells or 9, row by row from the top left, with one of each item. The server asks when no recipe takes the items and one of them is named. It does so in the player's own grid, at a crafting table and in a crafter. A take uses up one item of each filled cell. Only what `remainders` names stays, so name the bucket of a milk bucket too. An answer that leaves an item in an empty cell makes nothing. The same items must give the same answer.
+
 A plugin with `host:recipes/read` asks what these recipes make of one item:
 
 ```rust
