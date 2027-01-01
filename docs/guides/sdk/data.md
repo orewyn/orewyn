@@ -1324,6 +1324,21 @@ fn collect(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 `move_item_into` moves what fits into the container and leaves the rest, in one step. `take_item(world, &loose, count)` removes items and does not say how many were still there, so do not give a player something for them. `push_cart` sets the velocity of the cart, which goes on along its rail.
 
+`effect_clouds(world, center, radius)` finds the area effect clouds of lingering potions and dragon fireballs. Each has its `position`, `radius`, `ticks_left` (none for one that never ends) and `dragon_breath`. `set_cloud_radius(world, &cloud, radius)` takes 0 to 32 blocks; a radius below 0.5 takes the cloud away. To shrink a cloud by half a block, as a glass bottle does to dragon breath:
+
+```rust
+use orewyn::prelude::*;
+
+fn shrink_breath(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    for cloud in ctx.effect_clouds(world, [0.5, 64.0, 0.5], 8.0)? {
+        if cloud.dragon_breath {
+            ctx.set_cloud_radius(world, &cloud, (cloud.radius - 0.5).max(0.0))?;
+        }
+    }
+    Ok(())
+}
+```
+
 ## Mobs near a point
 
 `ctx.mobs_near(world, center, radius)` (permission `host:entities/read`) lists the living mobs within `radius` blocks of a point, nearest first, as the last tick left them. It does not matter who spawned them: the instance, `/summon` or any plugin. Players, armour stands and dying mobs are left out, and it reaches loaded chunks only. Each has its `uuid`, `kind` and `position`, and `worn` says what it holds and wears in a slot. The first read after the plugin loads is empty until the next tick.

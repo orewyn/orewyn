@@ -105,10 +105,7 @@ pub struct Worlds {
     ears: Arc<Mutex<vibrations::EarBooks>>,
     /// What rays can hit.
     targets: published::Wanted<BTreeMap<String, Crowd>>,
-    placed: published::Wanted<published::Lists<Seen>>,
-    mobs: published::Wanted<published::Lists<SeenMob>>,
-    loose: published::Wanted<published::Lists<SeenItem>>,
-    carts: published::Wanted<published::Lists<SeenCart>>,
+    reads: published::Reads,
     /// What plugins run later.
     timers: Arc<Mutex<timers::TimerBooks>>,
     /// The chunks that plugins keep loaded.
@@ -185,7 +182,7 @@ mod view;
 pub use copies::{Catalog, KeptSpawn, check_template_path};
 pub use dialogs::DialogIds;
 pub use op::*;
-pub use published::{Seen, SeenCart, SeenItem, SeenMob, Spot};
+pub use published::{Seen, SeenCart, SeenCloud, SeenItem, SeenMob, Spot};
 pub(crate) use rays::{Crowd, Target};
 pub use saved::{NewWorld, SavedOp};
 pub(crate) use sensors::SenseBatch;
@@ -220,7 +217,7 @@ pub(crate) use plugin_data::{NamedAttributes, NamedTags, NamedValues, Seating};
 pub(crate) use plugin_entities::EntityViews;
 pub use plugin_entities::{EntityChange, EntityKey, EntityView};
 pub use world_data::WorldWrite;
-mod reads;
+pub(crate) mod reads;
 mod settings;
 pub use settings::{Edited, FolderWrite, PluginFolder};
 mod scene;

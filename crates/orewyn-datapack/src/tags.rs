@@ -5,6 +5,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
+mod table;
+
+pub use table::{RegistryTags, Tag, Tags};
+
 /// The deepest nesting of tags that is followed.
 const MAX_DEPTH: usize = 64;
 /// The most members of all tags together, so that tags that name big tags cannot fill the
@@ -134,7 +138,7 @@ impl Builder {
             let registry = tags.entry(key.0.clone()).or_default();
             registry.insert(key.1.clone(), walk.members);
         }
-        Tags { tags, digest }
+        Tags::new(tags, digest)
     }
 
     /// Adds the members of `key`, nested tags in place and each once. A nested tag is
@@ -181,39 +185,4 @@ struct Walk {
     warned: BTreeSet<String>,
     seen: BTreeSet<String>,
     members: Vec<String>,
-}
-
-/// The tags of every registry. A registry is named by its folder, such as `block` or
-/// `worldgen/biome`, and a tag and its members by their full IDs.
-#[derive(Debug, Default)]
-pub struct Tags {
-    tags: BTreeMap<String, BTreeMap<String, Vec<String>>>,
-    digest: u64,
-}
-
-impl Tags {
-    /// The members of `tag`, with or without `#` and `minecraft:`, in the order of the
-    /// files and each once.
-    #[must_use]
-    pub fn members(&self, registry: &str, tag: &str) -> Option<&[String]> {
-        let tag = full(tag.strip_prefix('#').unwrap_or(tag));
-        self.tags.get(registry)?.get(&tag).map(Vec::as_slice)
-    }
-
-    /// Every tag of a registry with its members.
-    pub fn of(&self, registry: &str) -> impl Iterator<Item = (&str, &[String])> {
-        let tags = self.tags.get(registry).into_iter().flatten();
-        tags.map(|(tag, members)| (tag.as_str(), members.as_slice()))
-    }
-
-    /// The registries that have tags.
-    pub fn registries(&self) -> impl Iterator<Item = &str> {
-        self.tags.keys().map(String::as_str)
-    }
-
-    /// A number that differs when packs gave other files; 0 if they gave none.
-    #[must_use]
-    pub fn from_packs(&self) -> u64 {
-        self.digest
-    }
 }
