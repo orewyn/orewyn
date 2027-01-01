@@ -37,17 +37,16 @@ pub struct LootData {
 }
 
 impl LootData {
-    /// The data under `vanilla_dir`, which is `data/vanilla/<version>`, with the tags and
-    /// recipes of `content`.
-    ///
-    /// # Errors
-    /// When a folder or file is missing or has an unexpected shape.
-    pub fn load(vanilla_dir: &Path, content: &Content) -> Result<Self, LootError> {
-        crate::extraction::check(vanilla_dir)?;
+    /// What the files give with the tags and recipes of `content`.
+    pub(crate) fn of(
+        items: Items,
+        enchantments: Vec<(Id, Value)>,
+        content: &Content,
+    ) -> Result<Self, LootError> {
         let tags = Tags::of(&content.tags);
         Ok(Self {
-            items: Items::load(vanilla_dir)?,
-            enchantments: Enchantments::load(vanilla_dir, &tags)?,
+            items,
+            enchantments: Enchantments::of(enchantments, &tags)?,
             smelting: Smelting::of(content, &tags)?,
             tags,
         })

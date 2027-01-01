@@ -1,11 +1,13 @@
 //! Bundles: filling one by clicks, scrolling in it, emptying it by use and what a destroyed
 //! one leaves (#1335).
 
+use crate::common::scene;
+use crate::common::scene::start;
 use std::time::Duration;
 
 use crate::common;
 
-use common::building::{dig, item, joined, start, world};
+use common::building::{dig, item, joined, world};
 use common::inventory::{Player, some};
 use common::movement::PATIENCE;
 use common::worlds::nothing_for;
@@ -20,7 +22,7 @@ use orewyn_model::clock::{Clock, SystemClock};
 async fn with_items(instance: &Instance, items: &[&str]) -> Player {
     let mut ann = Player::new(joined(instance, "Ann").await);
     for give in items {
-        instance.command(&format!("give Ann {give}"));
+        scene::stack(instance, "Ann", give);
     }
     let hotbar = 36..36 + items.len();
     ann.until(|p| hotbar.clone().all(|slot| p.own.at(slot).is_some()))
@@ -110,7 +112,7 @@ async fn a_bundle_in_a_bundle_weighs_a_sixteenth_and_what_it_holds() {
     click(&mut ann, 38, 0).await;
     click(&mut ann, 37, 0).await;
     fill(&mut ann, &[37]).await;
-    instance.command("give Ann stone 64");
+    scene::give(&instance, "Ann", "stone", 64);
     ann.until(|p| p.own.at(37) == some("stone", 64)).await;
     fill(&mut ann, &[37]).await;
     // 64 - 4 - 32 stone still fit.
@@ -169,7 +171,7 @@ async fn a_struck_bundle_leaves_what_it_held() {
     // The bundle lies on the ground, within reach of the lightning.
     let bundle = item("bundle");
     dropped(&mut ann, |_, out| out.iter().any(|s| s.item == bundle)).await;
-    instance.command("summon lightning_bolt 0.5 63 2.5");
+    scene::summon(&instance, "lightning_bolt", [0.5, 63.0, 2.5], "");
     let stone = some("stone", 10).unwrap();
     let out = dropped(&mut ann, |_, out| out.contains(&stone)).await;
     assert!(out.contains(&stone), "{out:?}");

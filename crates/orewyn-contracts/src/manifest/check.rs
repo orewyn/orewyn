@@ -1,7 +1,7 @@
 //! Checks that need more than one field of a manifest.
 
 mod cluster;
-mod heard_items;
+mod heard_uses;
 mod names;
 mod queries;
 
@@ -154,7 +154,7 @@ pub(super) fn events(
             )));
         }
         needs_answer(id, sub, def).map_err(invalid)?;
-        heard_items::check(id, sub).map_err(invalid)?;
+        heard_uses::check(id, sub).map_err(invalid)?;
         for (field, kinds) in sub.declared(def) {
             let Some(f) = def.field(&field) else {
                 let known: Vec<&str> = def.fields.iter().map(|f| f.name.as_str()).collect();
@@ -181,7 +181,7 @@ pub(super) fn events(
 /// An event that neither the host nor this plugin defines. One of another plugin is checked
 /// when the plugins are planned.
 fn of_another(id: &str, sub: &EventSub) -> Result<(), String> {
-    heard_items::check(id, sub)?;
+    heard_uses::check(id, sub)?;
     if id.starts_with("orewyn:") {
         return Err(format!("unknown event {id}"));
     }

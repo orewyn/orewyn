@@ -7,9 +7,10 @@ use orewyn_datapack::{Changes, Content};
 use serde_json::Value;
 
 use crate::vanilla::loot::condition::Predicates;
-use crate::vanilla::loot::data::{LootData, read_folder};
+use crate::vanilla::loot::data::LootData;
 use crate::vanilla::loot::entry::{Entry, Kind, LootTable, Node};
 use crate::vanilla::loot::error::LootError;
+use crate::vanilla::loot::files::LootFiles;
 use crate::vanilla::loot::item::Id;
 use crate::vanilla::loot::named::{Library, What, left_out};
 use crate::vanilla::loot::parse::Parser;
@@ -47,24 +48,27 @@ impl LootTables {
     /// As [`load`](Self::load). A file of a pack that is wrong is named in the log and left
     /// out instead.
     pub fn load_with(vanilla_dir: &Path, content: &Content) -> Result<Self, LootError> {
-        let data = LootData::load(vanilla_dir, content)?;
-        let minecraft = vanilla_dir.join("data/minecraft");
+        crate::extraction::check(vanilla_dir)?;
+        Self::from_files(LootFiles::read(vanilla_dir)?, content)
+    }
+
+    /// The tables of `files`, with the tags, recipes and loot files of `content`. The caller
+    /// checks that the files fit this build.
+    ///
+    /// # Errors
+    /// As [`load_with`](Self::load_with).
+    pub fn from_files(files: LootFiles, content: &Content) -> Result<Self, LootError> {
+        let data = LootData::of(files.items, files.enchantments.parse()?, content)?;
         let mut library = Library::default();
-        library.vanilla(What::Predicate, read_folder(&minecraft.join("predicate"))?);
-        // Vanilla 26.4.1 has no item modifier of its own.
-        let modifiers = minecraft.join("item_modifier");
-        if modifiers.is_dir() {
-            library.vanilla(What::Modifier, read_folder(&modifiers)?);
-        }
+        library.vanilla(What::Predicate, files.predicates.parse()?);
+        library.vanilla(What::Modifier, files.modifiers.parse()?);
         library.packs(What::Predicate, &content.loot.predicates);
         library.packs(What::Modifier, &content.loot.modifiers);
-        for what in [What::IntProvider, What::FloatProvider] {
-            library.vanilla(what, read_folder(&minecraft.join(what.folder()))?);
-        }
+        library.vanilla(What::IntProvider, files.int_providers.parse()?);
+        library.vanilla(What::FloatProvider, files.float_providers.parse()?);
         library.packs(What::IntProvider, &content.loot.int_providers);
         library.packs(What::FloatProvider, &content.loot.float_providers);
-        let files = read_folder(&minecraft.join("loot_table"))?;
-        Self::from_json(data, library, files, &content.loot.tables)
+        Self::from_json(data, library, files.tables.parse()?, &content.loot.tables)
     }
 
     pub(crate) fn from_json(

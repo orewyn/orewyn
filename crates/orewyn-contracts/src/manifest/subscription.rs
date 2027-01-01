@@ -36,6 +36,10 @@ pub struct EventSub {
     /// `None` is every item.
     #[serde(default)]
     pub items: Option<BTreeSet<String>>,
+    /// For `orewyn:player/use-item-on-block` only: the blocks that the plugin hears of.
+    /// `None` is every block.
+    #[serde(default)]
+    pub blocks: Option<BTreeSet<String>>,
 }
 
 impl EventSub {
@@ -45,19 +49,25 @@ impl EventSub {
         self.closed || self.hold
     }
 
-    /// Whether the plugin hears of the event when it is about `item`.
+    /// Whether the plugin hears of the event when it is about `item` used on `block`.
     #[must_use]
-    pub fn hears_item(&self, item: &str) -> bool {
-        self.items.as_ref().is_none_or(|items| items.contains(item))
+    pub fn hears_use(&self, item: &str, block: &str) -> bool {
+        let names =
+            |set: &Option<BTreeSet<String>>, id| set.as_ref().is_none_or(|s| s.contains(id));
+        names(&self.items, item) && names(&self.blocks, block)
     }
 
-    /// Whether some event reaches both this plugin and `other`.
+    /// Whether some event reaches both this plugin and `other`: they share an item and
+    /// a block.
     #[must_use]
-    pub fn shares_items(&self, other: &Self) -> bool {
-        match (&self.items, &other.items) {
+    pub fn shares_uses(&self, other: &Self) -> bool {
+        let meet = |mine: &Option<BTreeSet<String>>, theirs: &Option<BTreeSet<String>>| match (
+            mine, theirs,
+        ) {
             (Some(mine), Some(theirs)) => !mine.is_disjoint(theirs),
             _ => true,
-        }
+        };
+        meet(&self.items, &other.items) && meet(&self.blocks, &other.blocks)
     }
 
     /// Each field with the kinds that the plugin declared for it, sorted.
