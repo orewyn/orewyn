@@ -12,7 +12,7 @@ use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 use crate::common::building::{HOTBAR, item, start_plugins};
 use crate::common::plugins;
-use crate::common::worlds::join;
+use crate::common::worlds::{join, seen_until};
 use crate::mobs_hurt::{config, next, spawned};
 
 /// Reads until `who` hears that `vehicle` carries exactly `riders`. A failure names `step`
@@ -80,6 +80,12 @@ pub(crate) async fn enter(instance: &Instance, name: &str) -> (TestClient, i32) 
     let wait = Duration::from_secs(30);
     assert!(client.wait_for_chunks(25, wait).await.unwrap());
     (client, info.entity_id)
+}
+
+/// Reads until `ann` is in creative mode: a scene takes effect after its tick.
+pub(crate) async fn creative(ann: &mut TestClient) {
+    let creative = |s: &Seen| *s == Seen::GameMode(1);
+    seen_until(ann, |_, got| got.iter().any(creative)).await;
 }
 
 pub(crate) async fn summon(instance: &Instance, ann: &mut TestClient, kind: &str, x: f64) -> i32 {
@@ -185,6 +191,7 @@ async fn a_plugin_reads_a_rider_of_what_no_selector_names() {
     // and gets in by hand.
     scene::gamemode(&instance, "Ann", "creative");
     scene::fill(&instance, [0, 63, -4], [8, 63, 4], "stone");
+    creative(&mut ann).await;
     ann.set_creative_slot(HOTBAR, item("oak_boat"))
         .await
         .unwrap();

@@ -13,7 +13,7 @@ use crate::common::plugins;
 use crate::common::worlds::{entity_kind, seen};
 use crate::mobs_hurt::config;
 use crate::placed_entities::put;
-use crate::plugins::any_mount::{carries, enter, reads, summon};
+use crate::plugins::any_mount::{carries, creative, enter, reads, summon};
 
 /// The entity ID of the only `kind` that `client` shows, once it shows one.
 pub(crate) async fn id_of(client: &mut TestClient, kind: &str) -> i32 {
@@ -49,6 +49,7 @@ async fn carts_boats_and_stands_ride_and_carry_as_entities_do() {
     let horse = summon(&instance, &mut ann, "horse", 6.5).await;
     scene::gamemode(&instance, "Ann", "creative");
     scene::fill(&instance, [-4, 62, -4], [8, 62, 4], "stone");
+    creative(&mut ann).await;
     put(&mut ann, "armor_stand", [-2, 62, 1], BlockFace::Up, 1).await;
     let stand = id_of(&mut ann, "armor_stand").await;
     instance.command("cart");
