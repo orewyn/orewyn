@@ -2,7 +2,7 @@
 
 use wasmtime::component::{ComponentType, Lift, Lower};
 
-use super::Import;
+use super::{Id, Import, handle};
 use crate::model::permission::NO_LEVEL;
 use crate::plugin::host::host_api::failed;
 
@@ -13,6 +13,15 @@ struct PermissionRow {
     level: Option<u8>,
     description: String,
     plugin: Option<String>,
+    pattern: bool,
+}
+
+#[derive(ComponentType, Lift, Lower)]
+#[component(record)]
+struct ValuesRow {
+    all: bool,
+    allowed: Vec<String>,
+    denied: Vec<String>,
 }
 
 /// `host:permissions/read`.
@@ -23,14 +32,26 @@ pub(super) fn link(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
             let declared = worlds.declared_permissions().map_err(failed)?;
             let rows: Vec<PermissionRow> = declared
                 .into_iter()
-                .map(|(name, p)| PermissionRow {
+                .map(|(name, pattern, p)| PermissionRow {
                     name,
                     level: (p.level != NO_LEVEL).then_some(p.level),
                     description: p.description,
                     plugin: p.plugin,
+                    pattern,
                 })
                 .collect();
             Ok(rows)
+        }),
+        "values" => import.answer(|call, (player, expression): (Id, String)| {
+            let (worlds, _) = call.by();
+            let values = worlds
+                .permission_values(handle(player), &expression)
+                .map_err(failed)?;
+            Ok(ValuesRow {
+                all: values.all,
+                allowed: values.allowed,
+                denied: values.denied,
+            })
         }),
         _ => return None,
     })
