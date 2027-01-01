@@ -1,5 +1,5 @@
 //! `/permit` allows permissions to a player, `/forbid` denies them, `/as-me` runs a line for
-//! its sender, `/may` tells whether they have a permission, `/announce` is heard by operators and `/stash`
+//! its sender, `/level` tells their operator level, `/may` tells whether they have a permission, `/announce` is heard by operators and `/stash`
 //! is for everyone, with a way for operators.
 #![no_std]
 
@@ -83,6 +83,13 @@ impl Permits {
     #[orewyn::command("stash <item:word> <count:int(1..64)>", level = 2)]
     fn stash_many(&mut self, _ctx: &mut Ctx, _cmd: &Command, item: &str, count: i32) -> String {
         format!("stashed {count} {item}")
+    }
+
+    /// The sender's operator level, as plugins read it.
+    #[orewyn::command("level", needs_player)]
+    fn level(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<String, Error> {
+        let level = ctx.operator_level(cmd.player()?)?;
+        Ok(format!("level {level}"))
     }
 
     #[orewyn::command("may <name:word>", needs_player)]
