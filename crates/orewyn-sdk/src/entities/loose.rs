@@ -36,6 +36,15 @@ pub struct Minecart {
     pub velocity: Vec3,
 }
 
+impl Minecart {
+    /// Its UUID, which names it where a call takes one, such as
+    /// [`DataTarget::Entity`](crate::nbt_data::DataTarget::Entity).
+    #[must_use]
+    pub const fn id(&self) -> Uuid {
+        self.id
+    }
+}
+
 fn rows<T: db::Wire>(bytes: &[u8]) -> Result<Vec<T>, Error> {
     db::decode(bytes).ok_or_else(|| Error::new("the instance sent a list that does not read"))
 }

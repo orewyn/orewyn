@@ -90,7 +90,7 @@ impl State {
                 self.stoke_cart(player, &world, number, slot);
             }
             // The client opens the screen of a command cart by itself.
-            CartKind::Plain | CartKind::Command | CartKind::Tnt { .. } => {}
+            CartKind::Plain | CartKind::Command | CartKind::Spawner | CartKind::Tnt { .. } => {}
         }
     }
 
