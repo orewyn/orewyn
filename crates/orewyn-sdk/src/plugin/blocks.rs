@@ -17,8 +17,8 @@ pub trait BlockHandlers: CompostHandlers + StationHandlers + StrikeHandlers {
 
     /// A neighbour of a claimed block changed (`#[orewyn::neighbour_changed]`). `source` is
     /// the default state of the block that caused the update. As in vanilla, a set with
-    /// updates names the block that was there before, while `setblock` and `fill` name the
-    /// block they put there, unless their `destroy` mode broke the old one.
+    /// updates names the old block. `setblock` and `fill` name the new one, but their
+    /// `destroy` mode also names the one that it broke.
     #[cfg(orewyn_blocks)]
     fn neighbour_changed(
         &mut self,
