@@ -2,7 +2,7 @@
 //! kernel switches to it between two of them
 //! ([ADR-2267](../../../docs/adr/ADR-2267-plugins-reload-the-data-packs.md)).
 
-use std::collections::{BTreeMap, BTreeSet};
+use orewyn_datapack::RegistryTags;
 use std::sync::Arc;
 
 use orewyn_shared::world::facts::Facts;
@@ -24,15 +24,15 @@ pub const PACKS_SENDER: &str = "host:data-packs/manage";
 #[derive(Debug, Default)]
 pub struct CommandTags {
     /// The block tags.
-    pub block: BTreeMap<String, BTreeSet<String>>,
+    pub block: RegistryTags,
     /// The entity type tags.
-    pub entity: BTreeMap<String, BTreeSet<String>>,
+    pub entity: RegistryTags,
     /// The biome tags.
-    pub biome: BTreeMap<String, BTreeSet<String>>,
+    pub biome: RegistryTags,
     /// The point of interest tags.
-    pub poi: BTreeMap<String, BTreeSet<String>>,
+    pub poi: RegistryTags,
     /// The dialog tags, in the order of their files.
-    pub dialog: BTreeMap<String, Vec<String>>,
+    pub dialog: RegistryTags,
 }
 
 /// What a reload read, for the kernel to take.
@@ -114,16 +114,16 @@ impl State {
             poi,
             dialog,
         } = data.command_tags;
-        self.commands.block_tags = Arc::new(block);
-        self.commands.entity_tags = Arc::new(entity);
-        self.commands.biome_tags = Arc::new(biome);
-        self.commands.poi_tags = Arc::new(poi);
+        self.commands.block_tags = block;
+        self.commands.entity_tags = entity;
+        self.commands.biome_tags = biome;
+        self.commands.poi_tags = poi;
         self.worlds
-            .set_poi_tags(Arc::clone(&self.commands.poi_tags));
-        self.commands.dialog_tags = Arc::new(dialog);
+            .set_poi_tags(self.commands.poi_tags.clone());
+        self.commands.dialog_tags = dialog;
         if let Some(dialogs) = self.worlds.dialogs() {
             self.worlds.set_dialogs(DialogIds {
-                tags: Arc::clone(&self.commands.dialog_tags),
+                tags: self.commands.dialog_tags.clone(),
                 ..dialogs
             });
         }

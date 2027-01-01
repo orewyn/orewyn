@@ -1,5 +1,6 @@
 //! What each block state does to who moves through it.
 
+use std::sync::Arc;
 use std::collections::{BTreeMap, BTreeSet};
 
 use orewyn_shared::world::{BlockRegistry, StateInfo};
@@ -196,8 +197,8 @@ impl VanillaPhysics {
     /// Climbs the blocks that `climbable` names by their full IDs, such as the members of
     /// the world's `#climbable`, and no other.
     #[must_use]
-    pub fn with_climbable(mut self, blocks: &BlockRegistry, climbable: &[String]) -> Self {
-        let climbable: BTreeSet<&str> = climbable.iter().map(String::as_str).collect();
+    pub fn with_climbable(mut self, blocks: &BlockRegistry, climbable: &[Arc<str>]) -> Self {
+        let climbable: BTreeSet<&str> = climbable.iter().map(AsRef::as_ref).collect();
         for (id, traits) in (0_u32..).zip(&mut self.traits) {
             let name = blocks.block_name(id);
             traits.climbable = name.is_some_and(|n| climbable.contains(n));

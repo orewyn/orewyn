@@ -221,6 +221,7 @@ pub(crate) use plugin_entities::EntityViews;
 pub use plugin_entities::{EntityChange, EntityKey, EntityView};
 pub use world_data::WorldWrite;
 mod reads;
+pub(crate) use reads::poi_wanted;
 mod settings;
 pub use settings::{Edited, FolderWrite, PluginFolder};
 mod scene;

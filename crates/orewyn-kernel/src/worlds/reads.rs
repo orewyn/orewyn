@@ -1,11 +1,12 @@
 //! What plugins read of the directory of worlds and players.
 
 use crate::kernel::handles::SharedHandles;
-use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use orewyn_contracts::contracts::Handle;
+use orewyn_datapack::RegistryTags;
 use orewyn_shared::world::ChunkPos;
+use orewyn_shared::world::poi::{PoiType, poi_types};
 use orewyn_shared::world::weather::effective_difficulty;
 
 use std::sync::{PoisonError, RwLock};
@@ -18,7 +19,7 @@ use crate::kernel::handles::Target;
 #[derive(Debug)]
 pub(super) struct Names {
     biomes: Arc<[String]>,
-    poi_tags: RwLock<Arc<BTreeMap<String, BTreeSet<String>>>>,
+    poi_tags: RwLock<RegistryTags>,
 }
 
 impl Worlds {
@@ -40,12 +41,12 @@ impl Worlds {
         // Given once.
         let _ = self.names.set(Names {
             biomes: Arc::clone(&commands.biomes),
-            poi_tags: RwLock::new(Arc::clone(&commands.poi_tags)),
+            poi_tags: RwLock::new(commands.poi_tags.clone()),
         });
     }
 
     /// Takes the point of interest tags of a reload.
-    pub(crate) fn set_poi_tags(&self, tags: Arc<BTreeMap<String, BTreeSet<String>>>) {
+    pub(crate) fn set_poi_tags(&self, tags: RegistryTags) {
         if let Some(names) = self.names.get() {
             *names
                 .poi_tags
@@ -55,14 +56,13 @@ impl Worlds {
     }
 
     /// The tags of the point of interest types; none before the kernel gives them.
-    pub(super) fn poi_tags(&self) -> Arc<BTreeMap<String, BTreeSet<String>>> {
-        self.names.get().map_or_else(Arc::default, |names| {
-            Arc::clone(
-                &names
-                    .poi_tags
-                    .read()
-                    .unwrap_or_else(PoisonError::into_inner),
-            )
+    pub(super) fn poi_tags(&self) -> RegistryTags {
+        self.names.get().map_or_else(RegistryTags::default, |names| {
+            names
+                .poi_tags
+                .read()
+                .unwrap_or_else(PoisonError::into_inner)
+                .clone()
         })
     }
 
@@ -145,4 +145,11 @@ impl Worlds {
             })
             .flatten()
     }
+}
+
+/// The types of point that `name` asks for: one, or those of a tag after `#`.
+pub(crate) fn poi_wanted(name: &str, tags: &RegistryTags) -> Option<Vec<&'static PoiType>> {
+    poi_types(name, |tag| {
+        tags.get(tag).map(|t| t.sorted().map(AsRef::as_ref))
+    })
 }

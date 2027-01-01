@@ -2,17 +2,17 @@
 //! [`LOCATE_REACH`] blocks away.
 
 use orewyn_shared::world::behaviour::Pos;
-use orewyn_shared::world::poi::poi_types;
 
 use super::super::Source;
 use super::Search;
 use crate::kernel::chunks::LOCATE_REACH;
 use crate::kernel::tick::State;
+use crate::kernel::worlds::poi_wanted;
 
 impl State {
     /// A search of the blocks of the sender's world.
     pub(super) fn poi_search(&self, by: &Source, name: &str, from: Pos) -> Result<Search, String> {
-        let wanted = poi_types(name, &self.commands.poi_tags).ok_or_else(|| {
+        let wanted = poi_wanted(name, &self.commands.poi_tags).ok_or_else(|| {
             let (kind, id) = name
                 .strip_prefix('#')
                 .map_or(("element", name), |tag| ("tag", tag));

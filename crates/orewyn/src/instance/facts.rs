@@ -80,7 +80,7 @@ impl VanillaFacts {
                 blocks: prepared::block_data(&self.data_dir, tags).map_err(|e| format!("{e:#}"))?,
                 tags: TAGGED
                     .iter()
-                    .map(|&(_, folder)| (folder, Tags::of(tags, folder)))
+                    .map(|&(_, folder)| (folder, tags.registry(folder)))
                     .collect(),
             })
         });

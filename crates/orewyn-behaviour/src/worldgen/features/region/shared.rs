@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use super::super::heightmap::HeightPredicates;
 use super::super::registry::StateRegistry;
-use super::super::tags::Tags;
+use super::super::Tags;
 use crate::vanilla::worldgen::data::DataError;
 
 /// The block states of each data directory. They depend only on the files, not on the tags, so
@@ -47,8 +47,8 @@ impl Shared {
     pub fn load(vanilla_dir: &Path, tags: &orewyn_datapack::Tags) -> Result<Self, DataError> {
         let load = || StateRegistry::load(vanilla_dir);
         let registry = shared_registry(vanilla_dir, load)?;
-        let blocks = Tags::of(tags, "block");
-        let fluids = Tags::of(tags, "fluid");
+        let blocks = tags.registry("block");
+        let fluids = tags.registry("fluid");
         let heights = HeightPredicates::new(&registry, &blocks);
         Ok(Self {
             registry,

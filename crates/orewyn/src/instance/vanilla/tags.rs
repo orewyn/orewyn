@@ -209,7 +209,7 @@ fn content(
             };
             let tags = content.tags.of(registry).map(|(tag, members)| {
                 let members: BTreeSet<i32> =
-                    members.iter().filter_map(|m| ids.get(m).copied()).collect();
+                    members.iter().filter_map(|m| ids.get(&**m).copied()).collect();
                 (tag.to_owned(), members.into_iter().collect())
             });
             set(sync, format!("minecraft:{registry}"), tags.collect());

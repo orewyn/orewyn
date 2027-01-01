@@ -165,7 +165,7 @@ pub(crate) fn replayed(
 
 /// The advancements of the packs of `content`.
 fn source(items: &Arc<ItemData>, content: &orewyn_datapack::Content) -> anyhow::Result<Source> {
-    let source = Source::new(&content.tags)?;
+    let source = Source::new(&content.tags);
     Ok(packs::over(source, items, &content.advancements))
 }
 

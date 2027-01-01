@@ -22,7 +22,10 @@ pub(super) fn command(worlds: &Worlds, name: &str) -> Result<PlayerCommand, Cont
     let showing = Showing {
         link: DIALOG_LINK,
         known: &|name| number(name).is_some(),
-        tag: &|tag| dialogs.tags.get(tag).cloned(),
+        tag: &|tag| {
+            let members = dialogs.tags.get(tag)?.members().iter();
+            Some(members.map(ToString::to_string).collect())
+        },
     };
     if is_written(name) {
         let json = written("the dialog", name).map_err(failed)?;

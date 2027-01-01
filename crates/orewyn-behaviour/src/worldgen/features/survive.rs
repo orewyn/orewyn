@@ -10,7 +10,7 @@ use super::pos::below;
 use super::predicate::Dir;
 use super::region::Region;
 use super::registry::{State, StateRegistry, flag};
-use super::tags::Tags;
+use super::Tags;
 use crate::vanilla::worldgen::math::java;
 
 /// What the survival rules read: a world during generation, or a running world.

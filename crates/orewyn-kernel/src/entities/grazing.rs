@@ -1,7 +1,7 @@
 //! What a mob that eats grass does to its world and itself, as vanilla does. With the game rule
 //! `mob_griefing` off the blocks stay.
 
-use std::collections::{BTreeMap, BTreeSet};
+use orewyn_datapack::RegistryTags;
 
 use orewyn_shared::world::behaviour::{BlockView, Effect, Pos};
 use orewyn_shared::world::game_rules::MOB_GRIEFING;
@@ -31,7 +31,7 @@ pub(super) enum Food {
 
 pub(super) fn food(
     chunks: &WorldChunks,
-    tags: &BTreeMap<String, BTreeSet<String>>,
+    tags: &RegistryTags,
     [x, y, z]: Pos,
 ) -> Option<Food> {
     let registry = chunks.registry()?;

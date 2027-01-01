@@ -1,6 +1,6 @@
 //! The memory budgets of `docs/design/performance.md`, counted by the allocator, so they do
 //! not depend on the machine or its load: what the vanilla tables, the block states of
-//! features, the recipe files and a lit chunk keep, and what a change
+//! features, the recipe files, the tags and a lit chunk keep, and what a change
 //! of one block allocates in a chunk that readers hold. When a change lowers a figure, lower
 //! its budget.
 //!
@@ -21,6 +21,8 @@ use stats_alloc::{INSTRUMENTED_SYSTEM, Region, StatsAlloc};
 
 #[path = "memory_cost/packages.rs"]
 mod packages;
+#[path = "memory_cost/tags.rs"]
+mod tags;
 
 #[global_allocator]
 static ALLOC: &StatsAlloc<System> = &INSTRUMENTED_SYSTEM;
@@ -204,4 +206,11 @@ fn memory_stays_within_the_documented_budgets() {
         "the recipe files keep {recipes} bytes"
     );
     assert!(chunk <= 28_000, "a lit chunk keeps {chunk} bytes");
+
+    let [tags, readers] = tags::kept_for_tags(&version).expect("the tags of the extraction");
+    println!("the tags keep {tags} bytes, and their readers {readers} more");
+    assert!(
+        tags + readers <= 700_000,
+        "{tags} bytes of tags and {readers} of their readers"
+    );
 }
