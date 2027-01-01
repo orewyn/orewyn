@@ -25,6 +25,11 @@ impl ChunkQueue {
         self.next += 1;
     }
 
+    /// The next `n` chunks to send, which stay queued.
+    pub(crate) fn first(&self, n: usize) -> impl Iterator<Item = &Arc<Chunk>> {
+        self.turns.values().take(n)
+    }
+
     /// Takes the next chunk to send.
     pub fn pop(&mut self) -> Option<Arc<Chunk>> {
         let (_, chunk) = self.turns.pop_first()?;
@@ -70,4 +75,4 @@ impl ChunkQueue {
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;
