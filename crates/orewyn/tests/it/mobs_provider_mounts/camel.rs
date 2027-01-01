@@ -1,12 +1,15 @@
-//! A camel that a client rides sits down, gets up and dashes.
+//! A camel that a client rides sits down, gets up and dashes, and is hit as high as it is.
 
-use orewyn::tools::testclient::protocol::generated::types::{EntityDataValue, Pose};
+use orewyn::tools::testclient::protocol::generated::types::{
+    EntityDataValue, InteractionHand, Pose,
+};
 use orewyn::tools::testclient::{Other, TestClient};
 
 use super::{
-    START, appears, empty_hand, hold, refused, saddle_and_mount, seen_at, summon, until_seen, world,
+    START, appears, click, empty_hand, hold, refused, riders, saddle_and_mount, seen_at, summon,
+    until_seen, world,
 };
-use crate::common::worlds::join;
+use crate::common::worlds::{join, no_others_for};
 
 /// The data of an entity that says its pose, and that of a camel that says it dashes.
 const POSE: u8 = 6;
@@ -57,5 +60,50 @@ async fn a_camel_sits_gets_up_when_pushed_and_dashes_with_the_jump_key() {
     .await;
     ann.move_vehicle(far, -90.0).await.unwrap();
     seen_at(&mut bob, camel, far).await;
+    instance.shutdown().await;
+}
+
+/// Gets off, and walks out of the way of what flies at the camel.
+async fn step_off(ann: &mut TestClient, camel: i32) {
+    ann.sneak(true).await.unwrap();
+    riders(ann, camel, 0).await;
+    ann.sneak(false).await.unwrap();
+    ann.move_to(0.5, 63.0, 5.5).await.unwrap();
+}
+
+/// Throws a snowball level to the east, which flies one and a half blocks above the floor.
+async fn throw_over(bob: &mut TestClient) {
+    hold(bob, "snowball").await;
+    bob.use_item(InteractionHand::MainHand, (-90.0, 0.0), 1)
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn a_snowball_passes_over_a_sitting_camel_and_hits_it_once_it_stands() {
+    let (instance, mut ann) = world().await;
+    let camel = summon(&instance, &mut ann, "camel").await;
+    saddle_and_mount(&mut ann, camel, "saddle").await;
+    let (mut bob, _) = join(&instance, "Bob").await;
+    appears(&mut bob, camel).await;
+    hold(&mut ann, "paper").await;
+    shows(&mut bob, camel, posed(Pose::Sitting)).await;
+    step_off(&mut ann, camel).await;
+
+    throw_over(&mut bob).await;
+    let hurt = |o: &Other| matches!(o, Other::Damaged(id) if *id == camel);
+    no_others_for(&mut bob, 1500, hurt).await;
+
+    empty_hand(&mut ann).await;
+    ann.move_to(START.0, START.1, START.2 + 1.5).await.unwrap();
+    click(&mut ann, camel).await;
+    riders(&mut ann, camel, 1).await;
+    ann.push_forward(true).await.unwrap();
+    shows(&mut bob, camel, posed(Pose::Standing)).await;
+    ann.push_forward(false).await.unwrap();
+    step_off(&mut ann, camel).await;
+
+    throw_over(&mut bob).await;
+    until_seen(&mut bob, |got| got.contains(&Other::Damaged(camel))).await;
     instance.shutdown().await;
 }

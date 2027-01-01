@@ -60,7 +60,7 @@ fn hurt_by(seen: &[Fought], who: i32) -> Option<i32> {
 #[tokio::test]
 async fn it_hits_whom_the_plugin_chose_with_its_damage_and_effect_and_leaves_them() {
     let (instance, mut ann, skeleton) = hunted().await;
-    instance.command("give Ann carrot");
+    common::scene::give(&instance, "Ann", "carrot", 1);
 
     // 3 damage, which the difficulty of these worlds, easy, makes 2.5. Then the poison.
     let deadline = clock::now() + Duration::from_secs(30);
@@ -81,7 +81,7 @@ async fn it_hits_whom_the_plugin_chose_with_its_damage_and_effect_and_leaves_the
     }
 
     instance.command("clear Ann");
-    instance.command("give Ann wheat");
+    common::scene::give(&instance, "Ann", "wheat", 1);
     next(&mut ann, |s| {
         byte(s, skeleton, MOB_FLAGS).is_some_and(|flags| flags & 4 == 0)
     })

@@ -7,10 +7,11 @@ use orewyn::protocol::{Nbt, TextComponent};
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, InteractionHand};
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
-use crate::common::building::{item, joined, start, world};
+use crate::common::building::{item, joined, world};
 use crate::common::clock::hurry;
 use crate::common::inventory::Player;
 use crate::common::mobs::{dropped, removed, spawned};
+use crate::common::scene;
 use crate::common::worlds::{others_until, until, watch};
 use crate::hanging_drops::hang;
 
@@ -27,13 +28,13 @@ struct Scene {
 }
 
 /// A frame with a diamond and a painting, each on its own stone block.
-async fn scene(drops: bool) -> Scene {
+async fn hung(drops: bool) -> Scene {
     hurry();
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     let mut bob = Player::new(joined(&instance, "Bob").await);
     let frame = hang(&instance, (&mut ann, &mut bob), ("item_frame", [0, 63, 2])).await;
-    instance.command("give Ann diamond");
+    scene::give(&instance, "Ann", "diamond", 1);
     ann.until(|a| a.own.total(item("diamond")) == 1).await;
     ann.client
         .use_entity(frame, InteractionHand::MainHand)
@@ -41,9 +42,9 @@ async fn scene(drops: bool) -> Scene {
         .unwrap();
     ann.until(|a| a.own.total(item("diamond")) == 0).await;
     let painting = hang(&instance, (&mut ann, &mut bob), ("painting", [1, 63, 2])).await;
-    instance.command(&format!("gamerule entity_drops {drops}"));
+    scene::gamerule(&instance, "entity_drops", drops);
     // Bob watches from where nothing is in the way of a shot.
-    instance.command("tp Bob 0.5 63 -5.5");
+    scene::teleport(&instance, "Bob", [0.5, 63.0, -5.5]);
     let read = async |c: &mut TestClient, time| c.seen_for(time).await;
     let there = |got: &[Seen]| got.iter().any(|s| matches!(s, Seen::Teleport { .. }));
     let got = until(&mut bob.client, read, there).await;
@@ -67,10 +68,10 @@ fn assert_dropped(got: &[Other], drops: bool, items: &[&str]) {
 }
 
 async fn support_goes(drops: bool) {
-    let mut s = scene(drops).await;
+    let mut s = hung(drops).await;
     // The block behind the frame goes, and a block takes the place of the painting.
-    s.instance.command("setblock 0 63 2 air");
-    s.instance.command("setblock 1 63 1 stone");
+    scene::block(&s.instance, [0, 63, 2], "air");
+    scene::block(&s.instance, [1, 63, 1], "stone");
     let gone = [s.frame, s.painting];
     let got = watch(&s.instance, &mut s.bob.client, |got| {
         gone.iter().all(|&id| removed(got, id))
@@ -81,8 +82,8 @@ async fn support_goes(drops: bool) {
 }
 
 async fn a_snowball_meets(drops: bool) {
-    let mut s = scene(drops).await;
-    s.instance.command("give Ann snowball 3");
+    let mut s = hung(drops).await;
+    scene::give(&s.instance, "Ann", "snowball", 3);
     s.ann.until(|a| a.own.total(item("snowball")) == 3).await;
     let (frame, painting) = (s.frame, s.painting);
     // The first knocks the diamond out of the frame, and the second breaks it.
@@ -111,10 +112,10 @@ fn described(got: &[Other], id: i32) -> bool {
 }
 
 async fn an_explosion_reaches(drops: bool) {
-    let mut s = scene(drops).await;
-    s.instance.command("tp Ann 0.5 63 -9.5");
-    s.instance.command("setblock 3 63 0 tnt");
-    s.instance.command("setblock 3 63 -1 redstone_block");
+    let mut s = hung(drops).await;
+    scene::teleport(&s.instance, "Ann", [0.5, 63.0, -9.5]);
+    scene::block(&s.instance, [3, 63, 0], "tnt");
+    scene::block(&s.instance, [3, 63, -1], "redstone_block");
     let gone = [s.frame, s.painting];
     let got = watch(&s.instance, &mut s.bob.client, |got| {
         gone.iter().all(|&id| removed(got, id))
@@ -161,17 +162,17 @@ async fn an_explosion_without_entity_drops_leaves_nothing() {
 #[tokio::test]
 async fn a_named_frame_drops_under_its_name() {
     hurry();
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
-    instance.command("setblock 0 63 2 stone");
-    instance.command("give Ann item_frame[custom_name=\"Post\"]");
+    scene::block(&instance, [0, 63, 2], "stone");
+    scene::give(&instance, "Ann", "item_frame[custom_name=\"Post\"]", 1);
     ann.until(|a| a.own.total(item("item_frame")) == 1).await;
     ann.client
         .use_item_on([0, 63, 2], BlockFace::North, 1)
         .await
         .unwrap();
     others_until(&mut ann.client, |got| spawned(got, "item_frame") > 0).await;
-    instance.command("setblock 0 63 2 air");
+    scene::block(&instance, [0, 63, 2], "air");
     let post = TextComponent::from_nbt(Nbt::String("Post".into())).unwrap();
     let name = DataComponent::CustomName { value: post };
     others_until(&mut ann.client, |got| {

@@ -6,7 +6,7 @@
 
 use orewyn_shared::world::ticks::TickRandom;
 
-use super::{Entity, walker};
+use super::{Entity, camel, walker};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::MetadataValue;
@@ -89,7 +89,7 @@ impl Entity {
     pub(super) fn sizes_body(&self, index: u8) -> bool {
         match self.kind.info().map(|k| k.name) {
             Some("pufferfish") => index == PUFF_STATE,
-            _ => index == SIZE && Cube::of(self).is_some(),
+            _ => index == SIZE && Cube::of(self).is_some() || camel::sizes_body(self, index),
         }
     }
 
@@ -106,8 +106,13 @@ impl Entity {
     pub(super) fn fit_body(&mut self) {
         let adult = self.kind.info().and_then(|k| walker(k.name, self.position));
         let (scale, cube) = (self.scale(), Cube::of(self));
+        let sitting = camel::sitting_size(self);
         if let (Some(body), Some(adult)) = (&mut self.living, adult) {
             body.build = adult.build;
+            if let Some((height, eyes)) = sitting {
+                body.build.heights = [height; 3];
+                body.build.eyes = [eyes; 3];
+            }
             body.build.width *= scale;
             body.build.heights = body.build.heights.map(|h| h * scale);
             body.build.eyes = body.build.eyes.map(|h| h * scale);

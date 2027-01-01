@@ -13,6 +13,7 @@ use orewyn::wire::{Encode as _, Nbt, NbtCompound, NbtList};
 
 use super::{AT, block, file, loaded, placed, pressed, said, screen};
 use crate::common::building::{dig, handled, item, passes, place, state_of};
+use crate::common::scene;
 use crate::common::worlds::{seen_for_ticks, seen_until, stays};
 
 /// Where a redstone block gives the structure block its signal.
@@ -193,7 +194,7 @@ fn painting() -> Structure {
 async fn an_entity_without_a_uuid_is_placed_anew_each_time_and_saved_across_chunks() {
     let (instance, mut ann, folder) = placed("structure-painting").await;
     // Both blocks of the painting need one behind them, or it drops at its turn.
-    instance.command("fill 15 65 1 16 65 1 stone");
+    scene::fill(&instance, [15, 65, 1], [16, 65, 1], "stone");
     passes(&mut ann, [16, 65, 1], "stone").await;
     write_structure(&file(&folder, "painting"), &painting(), 1).unwrap();
     // The last block of a chunk: the middle of the painting is in the next one.

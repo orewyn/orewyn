@@ -12,7 +12,8 @@ use orewyn::vanilla::worldgen::features::StateRegistry;
 use serde_json::Value;
 
 use super::{cases, list, position};
-use crate::common::building::{joined, start, world};
+use crate::common::building::{joined, world};
+use crate::common::scene;
 
 /// Where the strike of a case is moved to: on the ground of the test world.
 pub(super) const BOLT: [i32; 3] = [0, 63, 0];
@@ -24,12 +25,12 @@ pub(super) fn moved(case: &Value, at: &Value) -> [i32; 3] {
 
 /// An instance set up as the case wants, and one who watches from out of reach.
 pub(super) async fn stage(case: &Value) -> (Instance, TestClient) {
-    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let instance = scene::start(&world("creative", 0.5, None), "stone").await;
     let difficulty = case["difficulty"].as_str().unwrap();
-    instance.command(&format!("difficulty {difficulty}"));
-    instance.command("gamerule spawn_monsters false");
+    scene::difficulty(&instance, difficulty);
+    scene::gamerule(&instance, "spawn_monsters", false);
     let fire = if case["fire"] == true { -1 } else { 0 };
-    instance.command(&format!("gamerule fire_spread_radius_around_player {fire}"));
+    scene::gamerule(&instance, "fire_spread_radius_around_player", fire);
     let mut ann = joined(&instance, "Ann").await;
     ann.move_to(0.5, 63.0, 10.5).await.unwrap();
     (instance, ann)
@@ -37,7 +38,8 @@ pub(super) async fn stage(case: &Value) -> (Instance, TestClient) {
 
 pub(super) fn bolt(instance: &Instance) {
     let [x, y, z] = BOLT;
-    instance.command(&format!("summon lightning_bolt {x}.5 {y} {z}.5"));
+    let at = [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5];
+    scene::summon(instance, "lightning_bolt", at, "");
 }
 
 /// The watched blocks of a case, each with its recorded state.
@@ -85,7 +87,7 @@ async fn blocks_take_a_strike_as_in_vanilla() {
         for block in list(&case, "blocks") {
             let [x, y, z] = moved(&case, &block["at"]);
             let state = block["state"].as_str().unwrap();
-            instance.command(&format!("setblock {x} {y} {z} {state}"));
+            scene::block(&instance, [x, y, z], state);
         }
         ann.seen_in(Duration::from_millis(300)).await.unwrap();
         bolt(&instance);

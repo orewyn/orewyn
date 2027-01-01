@@ -11,6 +11,7 @@ request = [
     "host:display/write",
     "host:entities/any",
     "host:entities/write",
+    "host:instance/manage",
     "host:inventory/read", "host:inventory/write",
     "host:log/write",
     "host:clients/manage",

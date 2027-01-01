@@ -17,6 +17,7 @@ use common::building::{item, joined, state, state_of, world};
 use common::flat::{Flat, flat};
 use common::inventory::Player;
 use common::plugins::{Dir, config, stage};
+use common::scene;
 use common::worlds::seen;
 
 /// The chest above the claimed hopper, which stands on a furnace of the core.
@@ -174,7 +175,7 @@ async fn a_paused_plugin_leaves_the_world_of_its_blocks() {
 #[tokio::test]
 async fn a_claimed_hopper_feeds_blocks_without_a_screen() {
     hurry();
-    let dir = stage(&[("orewyn_test_movers", &[MOVERS.to_owned()])]);
+    let dir = scene::add(stage(&[("orewyn_test_movers", &[MOVERS.to_owned()])]));
     let instance = start(&dir, &[]).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     let columns = [
@@ -184,11 +185,10 @@ async fn a_claimed_hopper_feeds_blocks_without_a_screen() {
         (-8, "jukebox", "music_disc_13"),
     ];
     for (x, holder, item) in columns {
-        instance.command(&format!("setblock {x} 63 0 {holder}"));
-        instance.command(&format!("setblock {x} 64 0 hopper{{Items:[]}}"));
-        instance.command(&format!(
-            "setblock {x} 65 0 chest{{Items:[{{Slot:0b,id:\"minecraft:{item}\",count:1}}]}}"
-        ));
+        scene::block(&instance, [x, 63, 0], holder);
+        scene::block(&instance, [x, 64, 0], "hopper{Items:[]}");
+        let chest = format!("chest{{Items:[{{Slot:0b,id:\"minecraft:{item}\",count:1}}]}}");
+        scene::block(&instance, [x, 65, 0], &chest);
     }
     let composted = state_of("composter[level=1]");
     let playing = state_of("jukebox[has_record=true]");
@@ -202,7 +202,7 @@ async fn a_claimed_hopper_feeds_blocks_without_a_screen() {
     let gone = |p: &Player| p.client.block_at(-8, 63, 0) == state("air");
     ann.stays(500, gone).await;
     // The beef cooks and pops off the fire, to where Ann stands.
-    instance.command("tp Ann -5.5 63.5 0.5");
+    scene::teleport(&instance, "Ann", [-5.5, 63.5, 0.5]);
     ann.until(|ann| {
         let cooked = item("cooked_beef");
         ann.own.slots.iter().any(|s| s.1.item == cooked)

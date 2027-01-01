@@ -162,7 +162,7 @@ As in vanilla, once `as`, `at` or another step with targets has run, failures ar
 
 A function is a file of commands, `<world>/datapacks/<pack>/data/<namespace>/function/<path>.mcfunction`, in a [data pack](worlds.md#data-packs) of the default world. `function <namespace>:<path>` runs it, and `function #<namespace>:<name>` runs the functions of the tag `data/<namespace>/tags/function/<name>.json`. The functions of `#minecraft:load` run once when the instance starts, those of `#minecraft:tick` every tick. An advancement that [rewards a function](worlds.md#data-packs) runs it in the tick after, as the player who earned it, at [the level of functions](#the-operator-level-of-functions). Only the `function` folders are read for this: recipes, loot tables and the rest of a pack are not. Files are read at the start, so a change needs a restart.
 
-A file is written as in vanilla: one command a line without `/`, `#` starts a comment, a line that ends in `\` goes on with the next. A function runs as who called it, at least at [the level of functions](#the-operator-level-of-functions), and what its commands answer is told to nobody; `say` and `tellraw` still speak. A tick function and a load function run as the server at the world spawn.
+A file is written as in vanilla: one command a line without `/`, `#` starts a comment, a line that ends in `\` goes on with the next. A function runs as who called it, at least at [the level of functions](#the-operator-level-of-functions) and less what [plugins deny to that player](#permissions-of-single-players), and what its commands answer is told to nobody; `say` and `tellraw` still speak. A tick function and a load function run as the server at the world spawn.
 
 - A **macro** line starts with `$` and takes `$(name)` from the arguments: `function t:greet {who:"Ann",count:3}`. Without them the function does not run.
 - `return <value>` and `return fail` end the function; `function` then answers `Function t:x returned <value>`, `fail` being 0. `return run <command>` returns what the command answers.
@@ -311,11 +311,19 @@ An alias has the permission of its command. A form that everyone may run and a f
 A permission plugin allows or denies each permission to single players or to groups that it keeps, as on Bukkit:
 
 - A player to whom a command is allowed sees and runs it without being an operator.
-- A player to whom it is denied neither sees nor runs it, operators included, also not through `/execute run`.
+- A player to whom it is denied neither sees nor runs it, operators included, also not through `/execute run` or a function that they call.
 - `fallow:command.*` covers every permission that starts so, and `*` covers all. The entry that holds the most of a name counts, and a denial before an allowance that holds as much.
 - Where the plugin says nothing, the operator level decides.
 
-Standard input and RCON are not players and run everything. Signs and functions run commands up to their own level for everyone. 
+Standard input and RCON are not players and run everything. Signs, lecterns and what the instance starts run commands up to their own level whatever is denied: tick and load functions, the reward functions of advancements, and every function that these call.
+
+A function that a player calls keeps what is denied to that player, operators included ([ADR-3566](../adr/ADR-3566-a-function-keeps-the-denials-of-the-player-who-calls-it.md)):
+
+- This covers `function` and `execute if function`, also through `execute`, `return run`, a tag or another function.
+- A denied line fails, and the lines after it run. A denied [right of operators](#the-rights-of-operators), such as `orewyn:selector`, is denied there too.
+- A command that no plugin says anything about runs up to [the level of functions](#the-operator-level-of-functions), also for a player below it. So `orewyn:command.function` gives a player who is no operator the commands in functions that are not denied to them.
+- A plugin command in such a function passes the denials on to the lines that its plugin runs for the player during the command. A line that the plugin runs after the command has ended counts as the plugin's own.
+- A command that makes the instance start a function, such as one that grants an advancement, goes round a denial. Deny that command too.
 ### The rights of operators
 
 What an operator level gives besides commands is a permission too. A permission plugin allows or denies each, and [`commands.permissions`](#turn-commands-off-and-change-levels) changes its level:
