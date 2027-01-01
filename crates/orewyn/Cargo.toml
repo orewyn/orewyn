@@ -223,6 +223,10 @@ name = "calls"
 harness = false
 
 [[bench]]
+name = "chunk"
+harness = false
+
+[[bench]]
 name = "codecs"
 harness = false
 
