@@ -645,9 +645,17 @@ The manifest needs `[plugin.events."orewyn:world/permissions-wanted"]` with the 
 ### Allow and deny by expression
 
 ```rust
-permissions
-    .allow_matching(r"acme:home\.[1-5]")
-    .deny_matching(r".*:command\.(ban|kick)");
+use orewyn::permissions::Permissions;
+use orewyn::prelude::*;
+
+/// Five homes, and no command that removes a player.
+fn member(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    let mut permissions = Permissions::new();
+    permissions
+        .allow_matching(r"acme:home\.[1-5]")
+        .deny_matching(r".*:command\.(ban|kick)");
+    ctx.set_permissions(player, &permissions)
+}
 ```
 
 - An expression matches a whole name. `acme:home\.[1-5]` matches `acme:home.3`, not `acme:home.30`.
