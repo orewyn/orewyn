@@ -51,6 +51,28 @@ impl Sounds {
         }
     }
 
+    /// A level event and a sound at a place, as for a use that the caller's client has
+    /// predicted.
+    #[orewyn::command("predicted", needs_player)]
+    fn predicted(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        let me = cmd.player()?;
+        let world = ctx.world_of(me)?;
+        let wax = Sound::new("item.honeycomb.wax_on").category(SoundCategory::Block);
+        ctx.play_level_event_except(world, [2, 63, 2], 3003, 0, me)?;
+        ctx.play_sound_at_except(world, &wax, [2.5, 63.5, 2.5], me)?;
+        ctx.tell(me, "predicted")
+    }
+
+    /// The others no longer see the caller.
+    #[orewyn::command("unseen", needs_player)]
+    fn unseen(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        let me = cmd.player()?;
+        for other in ctx.online_players()?.into_iter().filter(|&p| p != me) {
+            ctx.hide_player(other, me, false)?;
+        }
+        ctx.tell(me, "unseen")
+    }
+
     #[orewyn::tick]
     fn run(&mut self, ctx: &mut Ctx) {
         let Some((p, at)) = self.waiting else {

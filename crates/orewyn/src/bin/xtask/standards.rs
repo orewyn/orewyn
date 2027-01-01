@@ -9,7 +9,6 @@ mod allows;
 mod clock;
 mod complexity;
 mod copies;
-mod counts;
 mod deps;
 mod file_length;
 mod idioms;
@@ -103,7 +102,7 @@ pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
     seeds::check(root, members, &mut problems)?;
     telemetry::check(root, members, &mut problems)?;
     typed_text::check(root, &mut problems)?;
-    waits::check(root, &sources, &mut problems)?;
+    waits::check(&sources, &mut problems)?;
     clock::check(root, &sources, &mut problems)?;
     naming::check(root, &mut problems)?;
     ratchets::check(root, &sources, &mut problems)?;
