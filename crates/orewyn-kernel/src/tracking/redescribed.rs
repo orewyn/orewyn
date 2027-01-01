@@ -1,5 +1,6 @@
 //! The entity data that placed entities get while they are shown.
 
+mod split;
 use std::sync::Arc;
 
 use super::outbox::Outbox;

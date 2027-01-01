@@ -57,7 +57,7 @@ pub(crate) struct Dying {
 /// A death that waits for the plugins.
 #[derive(Debug)]
 pub(crate) struct Fallen {
-    id: EntityId,
+    pub(crate) id: EntityId,
     killer: Option<EntityId>,
     last: Source,
     spoils: Spoils,

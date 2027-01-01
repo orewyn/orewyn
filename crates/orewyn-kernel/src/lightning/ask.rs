@@ -37,7 +37,7 @@ pub(crate) enum Cause {
 #[derive(Debug)]
 pub struct Asked {
     number: u64,
-    world: String,
+    pub(super) world: String,
     at: [f64; 3],
     cause: Cause,
 }
