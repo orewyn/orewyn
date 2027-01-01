@@ -40,8 +40,10 @@ impl WorldChunks {
     /// `MOTION_BLOCKING` height).
     pub(crate) fn height(&self, x: i32, z: i32) -> Option<i32> {
         let chunk = self.full(ChunkPos::of_block(x, z))?;
-        let map = chunk.heightmaps.map(HeightmapKind::MotionBlocking)?;
-        let column = usize::try_from((z & 15) * 16 + (x & 15)).ok()?;
-        Some(chunk.dimension.min_y + i32::from(*map.get(column)?))
+        let at = |v: i32| usize::try_from(v & 15).ok();
+        let height = chunk
+            .heightmaps
+            .get(HeightmapKind::MotionBlocking, at(x)?, at(z)?)?;
+        Some(chunk.dimension.min_y + i32::from(height))
     }
 }

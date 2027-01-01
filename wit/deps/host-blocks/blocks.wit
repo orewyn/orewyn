@@ -247,4 +247,8 @@ interface write {
   /// Plays a vanilla level event at the block at `x y z`: a sound or particles that the
   /// client knows by number, with what the event takes in `data`. Those near see and hear it.
   level-event: func(target: world-handle, x: s32, y: s32, z: s32, event: s32, data: s32) -> result<_, string>;
+
+  /// As `level-event`, for those near but the player `except`, whose client has shown it
+  /// itself. Nor do those who do not see that player get it.
+  level-event-except: func(target: world-handle, x: s32, y: s32, z: s32, event: s32, data: s32, except: player-handle) -> result<_, string>;
 }

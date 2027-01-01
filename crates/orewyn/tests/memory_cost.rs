@@ -205,7 +205,7 @@ fn memory_stays_within_the_documented_budgets() {
         recipes <= 1_000_000,
         "the recipe files keep {recipes} bytes"
     );
-    assert!(chunk <= 28_000, "a lit chunk keeps {chunk} bytes");
+    assert!(chunk <= 26_000, "a lit chunk keeps {chunk} bytes");
 
     let [tags, readers] = tags::kept_for_tags(&version).expect("the tags of the extraction");
     println!("the tags keep {tags} bytes, and their readers {readers} more");

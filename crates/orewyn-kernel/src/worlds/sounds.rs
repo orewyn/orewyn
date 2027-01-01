@@ -1,5 +1,6 @@
 //! What plugins ask about sounds, and how often.
 
+use crate::kernel::store::EntityId;
 use crate::model::{NamedSound, PlayerCommand, SoundCategory, SoundFrom};
 use orewyn_contracts::contracts::Handle;
 
@@ -11,6 +12,19 @@ pub const MAX_SOUNDS_PER_TICK: u32 = 32;
 
 /// The most sounds that one plugin plays at places of worlds in one tick.
 pub const MAX_WORLD_SOUNDS_PER_TICK: usize = 256;
+
+/// A sound that a plugin plays at a place of a world.
+#[derive(Debug)]
+pub struct WorldSound {
+    /// The world.
+    pub world: String,
+    /// The place.
+    pub at: [f64; 3],
+    /// What plays.
+    pub sound: NamedSound,
+    /// The player who does not hear it, as their client has played it.
+    pub except: Option<EntityId>,
+}
 
 /// Where a plugin says a sound comes from.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -51,7 +65,8 @@ impl Worlds {
         self.push_sound(by, listener, op)
     }
 
-    /// Asks to play a sound at a place of a world to every player near enough to hear it.
+    /// Asks to play a sound at a place of a world to every player near enough to hear it,
+    /// but `except`.
     ///
     /// # Errors
     ///
@@ -62,8 +77,10 @@ impl Worlds {
         world: Handle,
         at: [f64; 3],
         sound: NamedSound,
+        except: Option<Handle>,
     ) -> Result<(), String> {
         let world = self.known_world(world)?;
+        let except = except.map(|p| self.player(p)).transpose()?;
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
         if q.share.used(by.plugin, Limit::WorldSounds).0 >= MAX_WORLD_SOUNDS_PER_TICK {
             return Err(format!(
@@ -71,7 +88,13 @@ impl Worlds {
             ));
         }
         q.share.record(by.plugin, Limit::WorldSounds, 1, 0);
-        Self::push_locked(&mut q, by, Op::WorldSound { world, at, sound });
+        let op = Op::WorldSound(WorldSound {
+            world,
+            at,
+            sound,
+            except,
+        });
+        Self::push_locked(&mut q, by, op);
         Ok(())
     }
 
