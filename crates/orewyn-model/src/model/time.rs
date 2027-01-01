@@ -56,31 +56,6 @@ impl Default for WorldTime {
     }
 }
 
-impl WorldTime {
-    /// Advances the clocks by one tick of the world.
-    pub fn tick(&mut self) {
-        self.game += 1;
-        if !self.paused {
-            self.partial += self.rate;
-            let full = self.partial.floor();
-            self.partial -= full;
-            #[allow(
-                clippy::cast_possible_truncation,
-                clippy::cast_sign_loss,
-                reason = "a whole number that is not negative"
-            )]
-            let full = full as u64;
-            self.day = self.day.saturating_add(full);
-        }
-    }
-
-    /// The rate that a client is to count at.
-    #[must_use]
-    pub const fn shown_rate(&self) -> f32 {
-        if self.paused { 0.0 } else { self.rate }
-    }
-}
-
 /// The files that keep one clock of a save.
 pub trait SavedClock: Debug + Send + Sync {
     /// The saved time, or `None` for a save that has none.

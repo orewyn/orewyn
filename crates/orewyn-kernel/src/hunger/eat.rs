@@ -1,7 +1,8 @@
-//! Eating and drinking: a food is used for its ticks, then it feeds.
+//! Eating and drinking: a food is used for its ticks, then it does what it does to effects.
+//! A plugin feeds.
 
 use crate::model::{CombatCommand, GameMode, Hand, PlayerCommand};
-use orewyn_contracts::{ItemClaim, Part};
+use orewyn_contracts::ItemClaim;
 
 use crate::kernel::combat::{Food, Potion, food};
 use crate::kernel::item_events::CONSUME;
@@ -14,7 +15,7 @@ pub(crate) struct Eating {
     hand: Hand,
     pub(crate) slot: usize,
     item: String,
-    /// The vanilla food that the item is, which feeds.
+    /// The vanilla food that the item is.
     food: Option<&'static Food>,
     /// The plugin that claims the item decides the rest of what it does.
     claim: Option<ItemClaim>,
@@ -83,7 +84,7 @@ impl State {
         (held == eating.item).then_some(eating.hand)
     }
 
-    /// Counts down, and feeds when the time is up.
+    /// Counts down, and consumes when the time is up.
     pub(super) fn tick_eating(&mut self, player: EntityId) {
         let Some(mut eating) = self.fighter(player).hunger.eating.take() else {
             return;
@@ -109,7 +110,7 @@ impl State {
         }
     }
 
-    /// Feeds a player whose meal the plugins allowed, if it still has it.
+    /// Consumes the meal that the plugins allowed, if the player still has it.
     pub(crate) fn apply_consume(
         &mut self,
         player: EntityId,
@@ -128,18 +129,12 @@ impl State {
 
     fn consume(&mut self, player: EntityId, eating: &Eating) {
         let roll = chance(self.tick, player);
-        // What a claimed item does besides feeding is its plugin's.
+        // What a claimed item does is its plugin's.
         let own = eating.food.filter(|_| eating.claim.is_none());
         // Read before it is used up.
         let potion = own
             .filter(|f| f.name == "potion")
             .and_then(|_| self.held_potion(player, eating.slot));
-        if let Some(food) = eating.food
-            && self.cfg.parts.on(Part::Hunger)
-        {
-            let level = &mut self.fighter(player).hunger.food;
-            level.eat(food.nutrition, food.saturation_modifier);
-        }
         if let Some(food) = own {
             if food.clears_effects() {
                 self.take_effects(player, None);

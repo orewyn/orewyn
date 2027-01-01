@@ -11,13 +11,11 @@ pub(super) fn rest_to_wit(call: &RestCall) -> wit::Body {
     let player = handle_to_wit(call.player);
     let at = block(call.block);
     match call.act {
-        RestAct::Sleep => wit::Body::Sleep(pe::SleepRequest { player, bed: at }),
         RestAct::Wake(reason) => wit::Body::Wake(pe::WakeRequest {
             player,
             bed: at,
             reason: match reason {
                 WakeReason::Asked => pe::WakeReason::Asked,
-                WakeReason::Day => pe::WakeReason::Day,
                 WakeReason::Hurt => pe::WakeReason::Hurt,
                 WakeReason::Moved => pe::WakeReason::Moved,
                 WakeReason::BedGone => pe::WakeReason::BedGone,

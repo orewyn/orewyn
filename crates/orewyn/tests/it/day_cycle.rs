@@ -1,5 +1,5 @@
-//! The day cycle of each world: a client sees it pass, `time` changes it and
-//! a saved world keeps it (milestone 0.2.4).
+//! The time of each world: `time` changes it, a client sees it and a saved
+//! world keeps it (milestone 0.2.4).
 
 use crate::common;
 
@@ -20,21 +20,15 @@ async fn day_when(client: &mut TestClient, holds: impl Fn(i64) -> bool) -> i64 {
 }
 
 #[tokio::test]
-async fn the_day_passes_and_time_changes_it_for_one_world() {
+async fn time_changes_the_day_of_a_world() {
     let instance = common::start(&format!("online-mode = false\n{TWO_WORLDS}")).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    let first = day_when(&mut ann, |_| true).await;
-    let later = day_when(&mut ann, |day| day > first).await;
-    assert!(later > first, "{first} {later}");
-    // A clock that stands still moves only as the command says.
-    instance.command("gamerule advance_time false");
     instance.command("time set night");
-    // Far from where the day is, so the first time there is the one that was set.
-    let night = day_when(&mut ann, |day| day > later + 1000).await;
-    assert!((13_000..13_200).contains(&night), "{night}");
+    let night = day_when(&mut ann, |day| day >= 13_000).await;
+    assert_eq!(night, 13_000);
     instance.command("time add 100");
     let after = day_when(&mut ann, |day| day >= night + 100).await;
-    assert!(after >= night + 100, "{night} {after}");
+    assert_eq!(after, night + 100);
     instance.shutdown().await;
 }
 

@@ -132,7 +132,7 @@ impl State {
                 EffectAction::Heal(amount) => living.heal(amount),
                 EffectAction::Magic(amount) => harms.push(("magic", amount)),
                 EffectAction::Wither(amount) => harms.push(("wither", amount)),
-                EffectAction::Exhaust(_) | EffectAction::Feed(_) => {}
+                EffectAction::Exhaust(_) => {}
             });
         // Counting down changes nothing that a client sees.
         if let Some(e) = self.entities.all.get_mut(&id) {

@@ -18,7 +18,7 @@ use crate::kernel::plugin::PluginFault;
 use crate::kernel::slot::port::{Ask, Done};
 use crate::kernel::tick::State;
 use crate::model::command::Invocation;
-use orewyn_contracts::{BlockHook, Part, PluginId};
+use orewyn_contracts::{BlockHook, PluginId};
 
 /// Keeps the seeds of the calls apart from the draws of the ticks.
 const SALT: u64 = 0xC1A1;
@@ -162,13 +162,10 @@ impl State {
         let held = self.claims.held.remove(&key).unwrap_or_default();
         let mut chunks = chunks;
         chunks.live.items = Some(Arc::clone(&self.inventories.data));
-        let loot = self.worlds.loot_book();
         let stock = Stock {
             world: world.to_owned(),
             furnaces: std::mem::take(&mut self.inventories.furnaces),
             stands: std::mem::take(&mut self.inventories.stands),
-            loot: loot.filter(|_| self.cfg.parts.on(Part::Loot)),
-            maps: self.inventories.maps.clone(),
             writes: !matches!(ask, Ask::Station { .. }),
             written: BTreeSet::new(),
             wild,

@@ -1,4 +1,4 @@
-//! The events that tell what a player did, with `vanilla:statistics` off, so that a plugin
+//! The events that tell what a player did, so that a plugin
 //! can do the counting (issue #1619).
 
 use crate::common::clock;
@@ -30,9 +30,7 @@ async fn hear(ann: &mut Player, lines: &[&str]) {
 
 #[tokio::test]
 async fn a_plugin_hears_what_a_player_did_while_orewyn_counts_nothing() {
-    let dir = plugins::package_of("orewyn_test_deeds")
-        .toggle("vanilla:statistics", false)
-        .toggle("vanilla:recipe-book", false);
+    let dir = plugins::package_of("orewyn_test_deeds");
     common::logs::capture();
     let folder = dir.path.join("world");
     recipes::pack(&folder);
@@ -101,7 +99,6 @@ async fn a_plugin_hears_what_a_player_did_while_orewyn_counts_nothing() {
     ann.until(|p| p.own.total(item("dirt")) == 3).await;
 
     // A fall of five blocks: two of them hurt. `teleported` puts Ann at x 0.5.
-    instance.command("gamerule natural_health_regeneration false");
     teleported(&instance, &mut ann.client, 68.0).await;
     stand_at(&mut ann.client, 65.5, false).await;
     ann.wait(100).await;
@@ -113,7 +110,6 @@ async fn a_plugin_hears_what_a_player_did_while_orewyn_counts_nothing() {
     hear(&mut ann, &["died by nothing", "dropped 3 minecraft:dirt"]).await;
 
     drop(ann);
-    // vanilla:statistics is off, so nothing counted the leave.
     let deadline = clock::now() + Duration::from_secs(30);
     while !common::logs::has_line(&["quit with leave_game 0"]) {
         assert!(clock::now() < deadline, "{:#?}", common::logs::lines());
@@ -124,7 +120,7 @@ async fn a_plugin_hears_what_a_player_did_while_orewyn_counts_nothing() {
 
 #[tokio::test]
 async fn a_stop_is_a_leave_that_a_plugin_counts() {
-    let dir = plugins::package_of("orewyn_test_deeds").toggle("vanilla:statistics", false);
+    let dir = plugins::package_of("orewyn_test_deeds");
     let saved = tempfile::tempdir().unwrap();
     let folder = saved.path().join("world");
     let instance = start_plugins(&dir, &world("survival", 0.5, Some(&folder))).await;

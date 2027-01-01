@@ -173,7 +173,7 @@ impl State {
         let left = held.kind.max_damage.saturating_sub(damage);
         let item = crate::kernel::advancements::item(held);
         let broke = self.inventory(player).wear(at, cost);
-        self.count_broken(player, broke);
+        self.tell_broken(player, broke);
         let delta = i32::try_from(cost).map_or(i32::MIN, |c| -c);
         self.deed(player, || Deed::Durability { item, left, delta });
     }

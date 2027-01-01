@@ -21,7 +21,7 @@ impl State {
                 on_ground: b.on_ground,
                 lure: b.lure / LURE,
                 luck: b.luck,
-                biting: b.nibble > 0,
+                biting: b.baited.is_some(),
             })
         });
         self.worlds.set_client(player, |row| row.line = line);
@@ -34,7 +34,6 @@ impl State {
         };
         if let Some(baited) = baited {
             // It lasts until the plugin ends it.
-            bobber.nibble = i32::MAX;
             bobber.baited = Some(baited);
             self.show_biting(&bobber, true);
             let pull = dip(&mut bobber);

@@ -1,5 +1,5 @@
-//! Chunk tickets: a forced chunk ticks with nobody near it, also after a restart, and a portal
-//! keeps the chunks that a traveller came out in ([ADR-0321]).
+//! Chunk tickets: a forced chunk ticks with nobody near it, also after a restart
+//! ([ADR-0321]).
 
 use crate::common::clock;
 use std::time::Duration;
@@ -8,9 +8,8 @@ use orewyn::instance::Instance;
 use orewyn::storage::anvil::WorldFolder;
 
 use crate::common;
-use common::building::{joined, start, world};
+use common::building::{start, world};
 use common::logs;
-use common::portals::{arrives, build_frame, light, save, start as start_portals};
 
 /// Runs a console line until the answer has `answer` in it.
 pub(crate) async fn answers(instance: &Instance, line: &str, answer: &str) {
@@ -100,30 +99,4 @@ async fn a_forced_chunk_ticks_with_nobody_near_and_after_a_restart() {
         .read_tickets("minecraft:overworld")
         .unwrap();
     assert!(saved.is_empty(), "{saved:?}");
-}
-
-#[tokio::test]
-async fn a_portal_keeps_the_chunks_that_its_traveller_came_out_in() {
-    let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join("world");
-    let config = save(&path, "creative");
-    let instance = start_portals(&config).await;
-    let mut ann = joined(&instance, "Ann").await;
-    build_frame(&mut ann).await;
-    light(&mut ann).await;
-    ann.move_to(2.0, 64.0, 3.5).await.unwrap();
-    let nether = arrives(&mut ann).await;
-    instance.shutdown().await;
-
-    let saved = WorldFolder::new(&path)
-        .read_tickets("minecraft:the_nether")
-        .unwrap();
-    let [ticket] = saved.as_slice() else {
-        panic!("{saved:?}");
-    };
-    #[allow(clippy::cast_possible_truncation, reason = "a small position")]
-    let chunk = |v: f64| v.floor() as i32 >> 4;
-    let (x, _, z) = nether.position;
-    assert_eq!((ticket.chunk.x, ticket.chunk.z), (chunk(x), chunk(z)));
-    assert!((1..300).contains(&ticket.ticks_left), "{ticket:?}");
 }

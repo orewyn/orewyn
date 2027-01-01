@@ -19,6 +19,7 @@ use rayon::prelude::*;
 mod pace;
 mod plugins;
 mod throttle;
+mod wake;
 
 pub use pace::Pace;
 
@@ -64,6 +65,7 @@ pub struct Pool {
     beside: OnceLock<Option<Beside>>,
     /// How many steps run there at once, from the first step or tick on.
     throttle: OnceLock<Arc<throttle::Throttle>>,
+    wake: OnceLock<Arc<wake::Wake>>,
 }
 
 impl Pool {
@@ -96,6 +98,7 @@ impl Pool {
             plugins: OnceLock::new(),
             plugin_threads: None,
             throttle: OnceLock::new(),
+            wake: OnceLock::new(),
         })
     }
 
@@ -111,6 +114,7 @@ impl Pool {
             plugins: OnceLock::new(),
             plugin_threads: None,
             throttle: OnceLock::new(),
+            wake: OnceLock::new(),
         }
     }
 

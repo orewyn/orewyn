@@ -18,24 +18,6 @@ pub enum Part {
     Growth,
     /// Copper that ages.
     Copper,
-    /// Exhaustion, starving, healing by food and eating's food.
-    Hunger,
-    /// The day cycle and weather that changes by itself.
-    Daylight,
-    /// Beds: lying down, the respawn point that a bed sets and the night that sleepers skip.
-    Sleep,
-    /// Vanilla's advancements.
-    Advancements,
-    /// Vanilla's counting of statistics.
-    Statistics,
-    /// Recipes that unlock by themselves.
-    RecipeBook,
-    /// Lighting and linking portals.
-    Portals,
-    /// Loot in containers of structures.
-    Loot,
-    /// What fishing brings.
-    Fishing,
     /// Bees that go into hives and come out by themselves, and the harvest of a full hive.
     Hives,
     /// Vanilla commands that change a game, functions and command blocks.
@@ -53,15 +35,6 @@ impl Part {
             Self::Redstone => "vanilla:redstone",
             Self::Growth => "vanilla:growth",
             Self::Copper => "vanilla:copper",
-            Self::Hunger => "vanilla:hunger",
-            Self::Daylight => "vanilla:daylight",
-            Self::Sleep => "vanilla:sleep",
-            Self::Advancements => "vanilla:advancements",
-            Self::Statistics => "vanilla:statistics",
-            Self::RecipeBook => "vanilla:recipe-book",
-            Self::Portals => "vanilla:portals",
-            Self::Loot => "vanilla:loot",
-            Self::Fishing => "vanilla:fishing",
             Self::Hives => "vanilla:hives",
             Self::Commands => "vanilla:commands",
             Self::Trading => "vanilla:trading",
@@ -72,20 +45,11 @@ impl Part {
         1 << (self as u32)
     }
 
-    const ALL: [Self; 16] = [
+    const ALL: [Self; 7] = [
         Self::Mobs,
         Self::Redstone,
         Self::Growth,
         Self::Copper,
-        Self::Hunger,
-        Self::Daylight,
-        Self::Sleep,
-        Self::Advancements,
-        Self::Statistics,
-        Self::RecipeBook,
-        Self::Portals,
-        Self::Loot,
-        Self::Fishing,
         Self::Hives,
         Self::Commands,
         Self::Trading,

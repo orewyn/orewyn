@@ -12,7 +12,7 @@ BannerBlock WallBannerBlock | Orewyn | done | `crates/orewyn/tests/vanilla/block
 BarrelBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/chests.json` and `crates/orewyn/tests/it/commands_block_data.rs`
 CoralBlock CoralPlantBlock CoralFanBlock CoralWallFanBlock BaseCoralPlantBlock BaseCoralFanBlock BaseCoralWallFanBlock | Fallow | done | `crates/orewyn/tests/vanilla/blocks/cases/coral.json`; the core runs it
 BeaconBlock | Fallow | done | Fallow `plugins/fallow-crafting/src/beacons.rs` and `crates/orewyn/tests/it/beacons.rs`
-BedBlock StrawBedBlock | Fallow | done | Fallow `plugins/fallow-daylight/tests/it/beds.rs` and `crates/orewyn/tests/it/beds.rs`
+BedBlock StrawBedBlock | Fallow | done | Fallow `plugins/fallow-daylight/tests/it/beds.rs` and `crates/orewyn/tests/it/plugins/napping.rs`
 BeehiveBlock | Fallow | fallow#276 | Hives run; no smoke and no angry bees
 CropBlock CarrotBlock PotatoBlock BeetrootBlock TorchflowerCropBlock PitcherCropBlock CocoaBlock NetherWartBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/crop.rs` and Fallow `plugins/fallow-growth/tests/it`
 BellBlock | Fallow | fallow#626 | Orewyn still runs it. `crates/orewyn/tests/it/projectiles/block_hits.rs`. Raiders that glow come with raids (fallow#315)
@@ -60,8 +60,8 @@ TallGrassBlock FlowerBlock DoublePlantBlock | Orewyn | done | `crates/orewyn/tes
 DragonEggBlock | Fallow | done | Fallow `plugins/fallow-block-uses`; it falls in the core: `crates/orewyn/tests/vanilla/blocks/cases/falling.json`
 DriedGhastBlock | Fallow | done | `crates/orewyn/tests/vanilla/blocks/cases/hives_statues_ghasts.json`; the core runs it
 EnchantingTableBlock | Fallow | done | Fallow `plugins/fallow-crafting/tests/it/enchanting.rs`
-EndPortalBlock EndGatewayBlock | Orewyn | done | `crates/orewyn/tests/it/portals.rs` and `crates/orewyn/tests/it/end_world/gateways.rs`; the exit of a new gateway: Fallow `plugins/fallow-portals`
-EndPortalFrameBlock | Fallow | done | Fallow `plugins/fallow-portals/tests/it/throw.rs` and `crates/orewyn/tests/it/portals.rs`
+EndPortalBlock EndGatewayBlock | Orewyn | done | `crates/orewyn/tests/it/end_world/gateways.rs`; travel through an end portal and the exit of a new gateway: Fallow `plugins/fallow-portals`
+EndPortalFrameBlock | Fallow | done | Fallow `plugins/fallow-portals/tests/it/throw.rs`
 EyeblossomBlock | Fallow | done | `crates/orewyn/tests/it/eyeblossoms.rs` and `crates/orewyn/tests/it/vanilla/blocks/eyeblossoms.rs`
 FarmlandBlock | Fallow | fallow#548 | Grows moist and is trampled by players, not by mobs
 FenceBlock IronBarsBlock StainedGlassPaneBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/fences_and_panes.json`

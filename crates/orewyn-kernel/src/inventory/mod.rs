@@ -72,7 +72,6 @@ pub(crate) use furnace::{Active, Furnaces};
 pub(crate) use give::Wanted;
 pub(crate) use held::Emptied;
 pub(crate) use layout::Open;
-pub(crate) use loot::unpack_loot;
 mod fill_asked;
 pub(crate) use fill_asked::Fill;
 pub use fill_asked::FillTarget;

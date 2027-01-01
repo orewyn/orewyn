@@ -17,8 +17,8 @@ use crate::kernel::tick::State;
 use crate::kernel::vibrations::line::block_of;
 
 impl State {
-    /// Rolls the loot table of a vehicle, such as a cart of a mineshaft that a vanilla world
-    /// saved. A plugin that claims the vehicle's loot says what fills it.
+    /// Fills a vehicle that has a loot table, such as a cart of a mineshaft that a vanilla
+    /// world saved, with what the plugin that claims the vehicle's loot says.
     pub(crate) fn unpack_vehicle_loot(
         &mut self,
         world: &str,
@@ -33,21 +33,17 @@ impl State {
             Kind::Hopper => "minecraft:hopper_minecart",
             _ => return,
         };
-        let choice = match self.claims.vehicle_loot(entity) {
-            Some(owner) => {
-                let Some((pos, table, seed)) = self.vehicle_table(world, held) else {
-                    return;
-                };
-                let at = (Some(entity), owner);
-                let Some(choice) = self.ask_loot(world, pos, at, (table, seed), opener) else {
-                    return;
-                };
-                Some(choice)
-            }
-            None if !self.cfg.parts.on(orewyn_contracts::Part::Loot) => return,
-            None => None,
+        let Some(owner) = self.claims.vehicle_loot(entity) else {
+            return;
         };
-        self.fill_vehicle(world, held, choice.as_ref(), opener);
+        let Some((pos, table, seed)) = self.vehicle_table(world, held) else {
+            return;
+        };
+        let at = (Some(entity), owner);
+        let Some(choice) = self.ask_loot(world, pos, at, (table, seed), opener) else {
+            return;
+        };
+        self.fill_vehicle(world, held, Some(&choice), opener);
     }
 
     /// Where a vehicle is, with the table and seed that it still has.

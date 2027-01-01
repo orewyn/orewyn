@@ -1,22 +1,19 @@
-//! The weather: read from the save the first time a world needs it, ticked
-//! while `advance_weather` holds, shown to the players of each world with a sky
-//! and saved ([ADR-0288](../../../docs/adr/ADR-0288-the-kernel-ticks-the-weather.md)).
+//! The weather: read from the save the first time a world needs it, faded
+//! towards what a command or a plugin set, shown to the players of each world
+//! with a sky and saved
+//! ([ADR-0288](../../../docs/adr/ADR-0288-the-kernel-ticks-the-weather.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::model::{PlayerCommand, WeatherShown};
 use orewyn_shared::world::DimensionType;
-use orewyn_shared::world::ticks::TickRandom;
-use orewyn_shared::world::weather::{Weather, WeatherChange, WeatherLevels, has_weather, tick};
+use orewyn_shared::world::weather::{Weather, WeatherChange, WeatherLevels, has_weather};
 
-use crate::kernel::chunks::WorldChunks;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 /// How often the weather is saved, vanilla's autosave interval.
 const SAVE_EVERY: u64 = 6000;
-/// Keeps the draws of the weather apart from those of the block ticks.
-const SALT: u64 = 0x5EA7;
 
 /// The weather of the worlds.
 #[derive(Debug, Default)]
@@ -90,31 +87,20 @@ impl State {
         })
     }
 
-    /// Ticks the timers of each save once and fades the levels of each world.
+    /// Fades the levels of each world towards its weather.
     pub(crate) fn tick_weather(&mut self) {
-        let mut ticked = BTreeSet::new();
-        for (index, world) in (0_u64..).zip(self.worlds.list()) {
+        for world in self.worlds.list() {
             if !self.has_sky(&world) {
                 continue;
             }
-            let id = self.weather_id(&world);
-            let rules = self.rules_of(&world);
-            let mut weather = *self.weather_of(&world);
+            let weather = *self.weather_of(&world);
             let mut levels = *self
                 .weather
                 .levels
                 .entry(world.clone())
                 .or_insert_with(|| WeatherLevels::loaded(&weather));
-            let seed = self.chunks.get(&world).map_or(0, WorldChunks::seed);
-            // With `vanilla:daylight` off, weather only fades to what was set.
-            let natural = self.cfg.parts.on(orewyn_contracts::Part::Daylight);
             let change = if self.ticking.stands() {
                 WeatherChange::default()
-            } else if ticked.insert(id.clone()) && natural {
-                let mut random = TickRandom::new(&[seed.cast_unsigned(), SALT, index, self.tick]);
-                let change = tick(&mut weather, &mut levels, &rules, &mut random);
-                self.weather.saved.insert(id, weather);
-                change
             } else {
                 levels.fade(&weather)
             };

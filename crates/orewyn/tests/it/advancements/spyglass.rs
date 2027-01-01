@@ -1,6 +1,7 @@
 //! Looking at a parrot, a ghast and the ender dragon through a spyglass earns their
 //! advancements (issue #2153).
 
+use crate::common::folders::vanilla_advancements;
 use std::time::Duration;
 
 use orewyn::protocol::generated::types::InteractionHand;
@@ -26,7 +27,10 @@ async fn spy(ann: &mut TestClient, yaw: f32, pitch: f32, sequence: i32) {
 
 #[tokio::test]
 async fn looking_at_a_mob_through_a_spyglass_earns_its_advancement() {
-    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let dir = tempfile::tempdir().unwrap();
+    let folder = dir.path().join("world");
+    vanilla_advancements(&folder);
+    let instance = start(&world("creative", 0.5, Some(&folder)), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let mut told = Told::default();
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();

@@ -9,7 +9,6 @@ use orewyn_shared::world::game_rules::LIMITED_CRAFTING;
 
 use crate::model::item::{BookKind, BookSettings, BookUpdate, ItemData, RecipeBook};
 use crate::model::{ClientAction, Deed, PlayerCommand};
-use orewyn_contracts::Part;
 
 use super::container::Kind;
 use crate::kernel::statistics::facts::Fact;
@@ -178,8 +177,8 @@ impl State {
         }
     }
 
-    /// Unlocks the recipe that made `result` of the items of a crafting grid.
-    pub(super) fn award_crafted(&mut self, player: EntityId, result: i32, grid: &[i32]) {
+    /// Tells of the recipe that made `result` of the items of a crafting grid.
+    pub(super) fn tell_recipe_used(&mut self, player: EntityId, result: i32, grid: &[i32]) {
         let data = Arc::clone(&self.inventories.data);
         // ponytail: several dyes on one item unlock nothing, as the book's entry takes one.
         // Upgrade path: matching that names its recipe.
@@ -191,9 +190,6 @@ impl State {
             .find(|r| r.kind == BookKind::Crafting && r.result.0 == result && r.takes(grid));
         if let Some(recipe) = made {
             self.tell_fact(player, Fact::UsedRecipe(&recipe.name));
-            if self.cfg.parts.on(Part::RecipeBook) {
-                self.award_recipes(player, [&*recipe.name]);
-            }
             self.deed(player, || Deed::Crafted(recipe.name.to_string()));
         }
     }

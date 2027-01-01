@@ -1,6 +1,5 @@
 //! Single particles that the players near them see.
 
-use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::PlayerCommand;
 use crate::model::particles::ParticleStyle;
@@ -9,20 +8,6 @@ use crate::model::particles::ParticleStyle;
 const SEEN: f64 = 32.0;
 
 impl State {
-    /// Shows particles to the players of the world of `player` who are near.
-    pub(super) fn particles_by(
-        &mut self,
-        player: EntityId,
-        name: &str,
-        position: [f64; 3],
-        burst: ([f32; 3], f32),
-        count: u32,
-    ) {
-        if let Some(world) = self.members.get(&player).cloned() {
-            self.particles_near(&world, name, position, burst, count);
-        }
-    }
-
     /// Shows particles to the players of `world` who are near `position`.
     pub(crate) fn particles_near(
         &mut self,
