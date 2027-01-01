@@ -49,6 +49,11 @@ pub enum PlayerCommand {
     TickEnd(u64),
     /// The tree of the commands that the player may run.
     CommandTree(Vec<crate::model::command::Node>),
+    /// [`Self::CommandTree`] for a proxy, with what plugins say of its commands, by name.
+    ProxyTree(
+        Vec<crate::model::command::Node>,
+        std::collections::BTreeMap<String, bool>,
+    ),
     /// The operator level, 0 to 4, for the client's own shortcuts, such as F3+F4.
     OperatorLevel(u8),
     /// Whether the debug screen hides coordinates and the like (`reduced_debug_info`).
