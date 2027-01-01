@@ -388,6 +388,17 @@ One player joins a world that the vanilla server made and saved, read by `vanill
 
 At view distance 16 the 99th percentile of the ticks that apply chunks is still over 10 ms.
 
+Most of each of those ticks was not loading but random ticks, which read a block for every pick. Since [ADR-3284](../adr/ADR-3284-random-picks-test-a-bit-before-they-read-a-block.md) they test a bit first: about 9 ms of a tick became about 3.5 ms. The same join, on a 4-core x86-64 cloud machine, release builds without link-time optimisation, with the default simulation distance of 10. "No saved entities" is the world with its `entities/` folders removed; the world as saved holds about 280 mobs. The 120 ticks after the client connects:
+
+| World | View distance | Ticks over 10 ms, before | Ticks over 10 ms, after | 99th percentile, before | 99th percentile, after |
+|---|---|---|---|---|---|
+| No saved entities, 2 runs | 16 | 117 and 119 | 0 and 0 | 14 ms | 8 to 9 ms |
+| No saved entities, 2 runs | 8 | 116 and 120 | 0 and 0 | 14 to 15 ms | 8 ms |
+| About 280 mobs, 3 runs | 16 | 120 | 118 to 120 | 22 to 37 ms | 17 ms |
+| About 280 mobs, 3 runs | 8 | 120 | 115 to 120 | 18 to 22 ms | 15 to 17 ms |
+
+All chunks were sent 15 to 16 seconds after the join, before and after, at both view distances. With the mobs, the ticks are as long before as after the chunks have loaded: what is over 10 ms is the steady cost of the mobs and their drops, not the join.
+
 ### CPU and memory of the tick
 
 What [ADR-0118](../adr/ADR-0118-ticks-cost-what-changed.md) and typed contract calls changed. Release build with the system allocator, 4 cores, 20 TPS, view distance 10, `test:flat` where the row says world, one run of 200 to 240 ticks each. CPU is of the whole process for each 50 ms tick; memory is the peak.
