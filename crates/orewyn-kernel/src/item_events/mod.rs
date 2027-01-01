@@ -6,6 +6,7 @@
 
 mod apply;
 mod hold;
+mod split;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -13,6 +14,7 @@ use crate::model::item::{ItemStack, SlotClick};
 
 use crate::kernel::events::wire::{ItemActKind, ItemCall};
 use crate::kernel::hunger::Eating;
+use crate::kernel::split::Numbers;
 use crate::kernel::store::EntityId;
 
 pub(crate) const DROP: &str = "orewyn:player/drop-item";
@@ -72,7 +74,7 @@ pub(crate) struct ItemEvents {
     /// Held back and not yet raised, by ticket.
     new: Vec<u64>,
     held: BTreeMap<u64, Asked>,
-    next: u64,
+    next: Numbers,
     /// The item entities that a pickup event is about.
     picking: BTreeSet<EntityId>,
     /// The tick from which a refused pickup asks again, by item entity and player.

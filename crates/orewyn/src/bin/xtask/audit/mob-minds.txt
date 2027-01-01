@@ -1,66 +1,68 @@
 # The minds of the mobs: each entity type of the vanilla registry that lives and has AI.
 # The bodies are in `entity-bodies.txt`. The form is in `mod.rs`.
 # entries | owner | state | note
-allay | Fallow | fallow#264 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
+allay | Fallow | fallow#264 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
 armadillo | Fallow | done | Fallow `plugins/fallow-mobs/src/behaviour/curl.rs`, Fallow `plugins/fallow-mobs/src/behaviour/tests/curl.rs`
-axolotl | Fallow | done | Fallow `plugins/fallow-mobs/src/kinds.rs` and `crates/orewyn/tests/it/mobs_provider_looks/axolotl.rs`
-bat | Fallow | fallow#558 | Hangs and flies (Fallow `plugins/fallow-mobs/src/behaviour/flit.rs`), slower than in vanilla and with no sound as it takes off
-bee | Fallow | fallow#276 | Pollinates and uses hives; never stings and grows no crops; dispensers: fallow#410
-blaze | Fallow | fallow#254 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-skeleton stray bogged parched | Fallow | fallow#285 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-breeze | Fallow | fallow#256 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-camel | Fallow | fallow#274 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-zombie_horse camel_husk | Fallow | fallow#244 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-cat ocelot | Fallow | fallow#537 | Tamed or trusting; neither hunts, sneaks or leaps, a cat lies on no bed or chest, and an ocelot panics when hurt
-spider cave_spider | Fallow | fallow#284 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
+axolotl | Fallow | fallow#698 | Swims, walks, hunts and plays dead: Fallow `plugins/fallow-mobs/tests/it/axolotls.rs` and `crates/orewyn/tests/it/mobs_provider_looks/axolotl.rs`. Sees its targets through walls
+bat | Fallow | done | Fallow `plugins/fallow-mobs/src/behaviour/flit.rs`, Fallow `plugins/fallow-mobs/tests/it/bat.rs`
+bee | Fallow | fallow#276 | Pollinates and uses hives; never stings and grows no crops
+blaze | Fallow | fallow#254 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
+skeleton stray bogged parched | Fallow | fallow#285 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
+breeze | Fallow | fallow#256 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
+camel | Fallow | fallow#274 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
+zombie_horse camel_husk | Fallow | fallow#244 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
+cat ocelot | Fallow | fallow#537 | Tamed or trusting; neither hunts, sneaks or leaps, a cat lies on no bed or chest, and an ocelot panics when hurt. A cat's collar is not dyed and fish do not heal it: fallow#582
+spider cave_spider | Fallow | fallow#284 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
 chicken | Fallow | fallow#533 | Strolls, breeds and lays; no chicken jockey
-cod salmon tropical_fish pufferfish | Fallow | fallow#270 | Swim and flee; no schools and no puffing
-copper_golem | Fallow | fallow#263 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
+cod salmon tropical_fish | Fallow | done | Swim in schools and flee: Fallow `plugins/fallow-mobs/src/behaviour/school.rs`, Fallow `plugins/fallow-mobs/tests/it/fish.rs`
+pufferfish | Fallow | fallow#693 | Puffs up, stings and calms down: Fallow `plugins/fallow-mobs/src/behaviour/puff.rs`, Fallow `plugins/fallow-mobs/tests/it/fish.rs`. Takes every target for the size of a player, stings one at a time and does not scare at players in a peaceful world
+copper_golem | Fallow | fallow#694 | Sorts items, weathers, is waxed and scraped: Fallow `plugins/fallow-mobs/src/porters.rs`, Fallow `plugins/fallow-mobs/tests/it/golems.rs`. Opens no chest lid, golems do not wait for each other at a chest, lightning takes no weathering off, an empty hand takes nothing and a scraping axe takes no damage
 cow | Fallow | done | Fallow `plugins/fallow-mobs/src/animals.rs`, Fallow `plugins/fallow-mobs/tests/it/instance.rs`
-creaking | Fallow | fallow#257 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`. The heart is fallow#296
-creeper polar_bear | Fallow | fallow#539 | Creeper sees past no slab or fence, and a polar bear sees through walls
-dolphin | Fallow | fallow#266 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-horse donkey mule | Fallow | fallow#275 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-husk drowned zombie_villager | Fallow | fallow#286 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`. Curing is fallow#314
-guardian elder_guardian | Fallow | fallow#260 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-ender_dragon | Fallow | fallow#311 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`. The portals and respawn are fallow#312 and fallow#313
-enderman | Fallow | fallow#308 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-shulker endermite | Fallow | fallow#310 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-evoker vex ravager | Fallow | fallow#258 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-fox | Fallow | fallow#279 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-frog tadpole | Fallow | fallow#267 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-frostbite | Fallow | fallow#542 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-ghast | Fallow | fallow#255 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
+creaking | Fallow | fallow#257 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`. The heart is fallow#296
+creeper polar_bear | Fallow | done | See as in vanilla: Fallow `plugins/fallow-mobs/src/behaviour/sight.rs`, Fallow `plugins/fallow-mobs/tests/it/monsters.rs`
+dolphin | Fallow | fallow#266 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
+horse donkey mule | Fallow | fallow#695 | Tamed by riding, saddled, dressed and bred: Fallow `plugins/fallow-mobs/src/behaviour/steed.rs`, Fallow `plugins/fallow-mobs/tests/it/mounts.rs`. Food raises no temper, heals none and speeds no foal but golden apples and carrots, the temper is not saved and none rears
+husk drowned zombie_villager | Fallow | fallow#286 | The husk hunts and gives hunger (Fallow `plugins/fallow-mobs/src/monsters.rs`) but turns into no zombie in water. Drowned and zombie villagers are not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`. Curing is fallow#314
+guardian elder_guardian | Fallow | fallow#260 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
+ender_dragon | Fallow | fallow#311 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`. The portals and respawn are fallow#312 and fallow#313
+enderman | Fallow | fallow#308 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
+shulker endermite | Fallow | fallow#310 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
+evoker vex ravager | Fallow | fallow#258 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
+fox | Fallow | fallow#696 | Flees, pounces, carries items, eats berries, sleeps and trusts: Fallow `plugins/fallow-mobs/src/animals/fox.rs`, Fallow `plugins/fallow-mobs/tests/it/foxes.rs`. Shows no crouch, pounce or face in the snow, does not eat what it carries and sleeps only under a block
+frog tadpole | Fallow | fallow#267 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
+frostbite | Fallow | fallow#542 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
+ghast | Fallow | fallow#255 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
 giant | Fallow | none | Vanilla gives a giant no goals: it stands still
 squid glow_squid | Fallow | fallow#538 | Swim and ink; no baby squids and no lead
 goat | Fallow | fallow#534 | Animal goals only; no ram and no long jump
-happy_ghast | Fallow | fallow#271 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-hoglin zoglin | Fallow | fallow#253 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-illusioner | Fallow | fallow#541 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-iron_golem snow_golem | Fallow | fallow#280 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`. The golem's gestures are fallow#515
-llama | Fallow | fallow#273 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
+happy_ghast | Fallow | fallow#271 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
+hoglin zoglin | Fallow | fallow#253 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
+illusioner | Fallow | fallow#541 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
+iron_golem | Fallow | fallow#515 | Fights, angers and is repaired: Fallow `plugins/fallow-mobs/src/golems.rs`, Fallow `plugins/fallow-mobs/tests/it/iron_golems.rs`. Swings no arm and offers no poppy. Sight through slabs and fences: fallow#698
+snow_golem | Fallow | fallow#698 | Throws snowballs, leaves snow and melts: Fallow `plugins/fallow-mobs/src/plugin/golems/snow.rs`. Sees past no slab or fence
+llama | Fallow | fallow#273 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
 slime magma_cube | Fallow | fallow#394 | Jump and bite; large ones are no likelier where the local difficulty is high
 mooshroom | Fallow | done | Fallow `plugins/fallow-mobs/src/animals.rs` (the goals of a cow); shears and stew are the body
-nautilus zombie_nautilus | Fallow | fallow#265 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-panda | Fallow | fallow#291 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-parrot | Fallow | fallow#294 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-phantom | Fallow | fallow#282 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
+nautilus zombie_nautilus | Fallow | fallow#265 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
+panda | Fallow | fallow#291 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
+parrot | Fallow | fallow#294 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
+phantom | Fallow | fallow#282 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
 pig | Fallow | fallow#272 | Strolls, breeds and follows food; nobody steers it
-piglin piglin_brute | Fallow | fallow#252 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-pillager vindicator | Fallow | fallow#259 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
+piglin piglin_brute | Fallow | fallow#252 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
+pillager vindicator | Fallow | fallow#259 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
 rabbit | Fallow | fallow#536 | Hops and flees players; raids no carrots and flees no wolf or monster
 sheep | Fallow | fallow#535 | Grazes and breeds; no dyeing by hand and a lamb gets no mix of its parents' colours
-silverfish | Fallow | fallow#281 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-skeleton_horse | Fallow | fallow#540 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`. The core springs the trap, but the horse has no mind and nobody rides it
-sniffer | Fallow | fallow#292 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-strider | Fallow | fallow#290 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-sulfur_cube | Fallow | fallow#245 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-wandering_trader trader_llama | Fallow | fallow#246 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`. The llama's spit and caravan are fallow#273
-turtle | Fallow | fallow#268 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-villager | Fallow | fallow#249 | Trades only: Fallow `plugins/fallow-mobs/src/trade/merchant.rs`. Jobs and restock here; also fallow#247, fallow#248, fallow#287, fallow#448, fallow#449
-warden | Fallow | fallow#261 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-witch | Fallow | fallow#283 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-wither | Fallow | fallow#309 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-zombified_piglin wither_skeleton | Fallow | fallow#251 | Not run: Fallow `plugins/fallow-mobs/src/kinds.rs`
-wolf | Fallow | fallow#277 | Tamed, sits, follows and gets angry; does not fight for its owner, breed, heal or wear a collar; game rules of anger: fallow#487
-zombie | Fallow | fallow#243 | Goes for players only; villagers and golems, reinforcements and gear by difficulty are missing (also fallow#250, fallow#286)
+silverfish | Fallow | fallow#281 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
+skeleton_horse | Fallow | fallow#540 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`. The core springs the trap, but the horse has no mind and nobody rides it
+sniffer | Fallow | fallow#697 | Digs up seeds and lays an egg: Fallow `plugins/fallow-mobs/src/behaviour/dig.rs`, Fallow `plugins/fallow-mobs/src/animals/sniffer.rs`. Shows no sniffing or digging pose, forgets the places it dug at on a restart, and an egg counts no statistic and drops without its sound
+strider | Fallow | fallow#290 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
+sulfur_cube | Fallow | fallow#245 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
+wandering_trader trader_llama | Fallow | fallow#246 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`. The llama's spit and caravan are fallow#273
+turtle | Fallow | fallow#268 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
+villager | Fallow | fallow#249 | Lives by the time of day and trades: Fallow `plugins/fallow-mobs/src/behaviour/town.rs`, Fallow `plugins/fallow-mobs/tests/it/villagers.rs`, Fallow `plugins/fallow-mobs/tests/it/trading.rs`. No job or restock; also fallow#247, fallow#248, fallow#448, fallow#449
+warden | Fallow | fallow#261 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
+witch | Fallow | fallow#283 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
+wither | Fallow | fallow#309 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
+zombified_piglin wither_skeleton | Fallow | fallow#251 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
+wolf | Fallow | fallow#277 | Tamed, sits, follows, gets angry, attacks what its owner hits, breeds and wears a dyed collar: Fallow `plugins/fallow-mobs/tests/it/wolves.rs`. Meat heals none, it wears no wolf armour and does not fight what hurts its owner; game rules of anger: fallow#487
+zombie | Fallow | fallow#243 | Goes for players, calls others and breaks doors: Fallow `plugins/fallow-mobs/tests/it/monsters.rs`. Missing: hunting villagers and golems, and gear and reinforcements by difficulty (also fallow#250, fallow#286)

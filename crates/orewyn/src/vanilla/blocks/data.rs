@@ -111,7 +111,7 @@ impl Data {
         let (shapes, outlines) = collision
             .shapes()
             .map_err(|e| bad(COLLISION, &e.to_string()))?;
-        let blocks = Tags::of(tags, "block");
+        let blocks = tags.registry("block");
         Ok(Self {
             light,
             families: families::by_state(&states),
@@ -121,7 +121,7 @@ impl Data {
             outlines,
             states,
             blocks,
-            fluids: Tags::of(tags, "fluid"),
+            fluids: tags.registry("fluid"),
             rows: behaviour.rows,
             pushing: behaviour.pushing,
             flammable: behaviour.flammable,

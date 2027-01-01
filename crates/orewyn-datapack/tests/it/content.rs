@@ -12,7 +12,7 @@ fn tag(values: &str) -> String {
 
 fn items<'a>(content: &'a Content, name: &str) -> Vec<&'a str> {
     let members = content.tags.members("item", name).unwrap();
-    members.iter().map(String::as_str).collect()
+    members.iter().map(AsRef::as_ref).collect()
 }
 
 fn load(root: &Path) -> Content {

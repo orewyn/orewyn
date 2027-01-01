@@ -1,7 +1,8 @@
 //! The block arguments of `setblock` and `fill`: `name[property=value,...]`, and in a filter
 //! also a tag written with `#`. Both may end in the data of a block entity, `{...}`.
 
-use std::collections::{BTreeMap, BTreeSet};
+use orewyn_datapack::RegistryTags;
+use std::collections::BTreeSet;
 
 use orewyn_shared::world::BlockRegistry;
 
@@ -123,13 +124,13 @@ pub(super) fn state<'a>(
 /// What a filter argument means, and the data that it asks of the block entity.
 pub(super) fn predicate<'a>(
     registry: &BlockRegistry,
-    tags: &BTreeMap<String, BTreeSet<String>>,
+    tags: &RegistryTags,
     text: &'a str,
 ) -> Result<(Predicate, Option<&'a str>), String> {
     let (name, properties, data) = split(text)?;
     let blocks = if let Some(tag) = name.strip_prefix('#') {
         tags.get(tag)
-            .cloned()
+            .map(|t| t.members().iter().map(ToString::to_string).collect())
             .ok_or_else(|| format!("Unknown block tag '{tag}'"))?
     } else {
         check(registry, &name, &properties)?;

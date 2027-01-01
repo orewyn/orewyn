@@ -133,7 +133,7 @@ impl PredicateData for Components {
         let wanted = short(tag);
         let mut tags = self.content.tags.of(registry);
         let found = tags.find(|(name, _)| short(name) == wanted);
-        found.map(|(_, members)| members.to_vec())
+        found.map(|(_, members)| members.iter().map(ToString::to_string).collect())
     }
 
     fn defaults(&self, item: &str) -> Option<NbtCompound> {

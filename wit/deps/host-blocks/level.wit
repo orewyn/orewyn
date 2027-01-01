@@ -80,6 +80,41 @@ interface level {
   // down, up, north, south, west or east, as 0 to 5. The answer of a function that can
   // change blocks is as for `set`.
 
+  /// The hook of a block of the plugin's own that stops a change. `data` is what the hook's
+  /// function of `orewyn:block/behaviour` takes with the position: the state of the block that
+  /// changed, the side, or the old state.
+  enum reaction-kind {
+    neighbour-changed,
+    shape-changed,
+    placed,
+    removed,
+  }
+
+  /// One such hook.
+  record reaction {
+    kind: reaction-kind,
+    at: u64,
+    data: u32,
+  }
+
+  /// A step of a stopped change: the sections whose copies are stale, and the next hook. With
+  /// no hook the change is over.
+  record reaction-step {
+    outdated: list<u64>,
+    next: option<reaction>,
+  }
+
+  /// Makes the next function that changes blocks or queues updates stop at the hooks of the
+  /// plugin's own blocks, which the plugin then runs where vanilla's blocks would, inside the
+  /// change ([ADR-3572](../../../docs/adr/ADR-3572-a-plugin-runs-its-own-hooks-inside-a-set.md)).
+  /// Call it, then that function, then `next-reaction` until it gives no hook. A plugin's hook
+  /// can do the same inside, and that change is over before the one around it goes on. At most
+  /// 512 inside one another.
+  hold-reactions: func(target: world-handle) -> result<_, string>;
+
+  /// Goes on with the newest held change until its next hook of the plugin's own.
+  next-reaction: func(target: world-handle) -> result<reaction-step, string>;
+
   /// A block on its way, which is a `minecraft:moving_piston` block and its block entity.
   record moving {
     /// The block state that moves.

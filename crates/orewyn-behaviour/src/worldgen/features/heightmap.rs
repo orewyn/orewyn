@@ -1,7 +1,7 @@
 //! The six heightmap types and their predicates.
 
+use super::Tags;
 use super::registry::{State, StateRegistry, flag};
-use super::tags::Tags;
 use crate::vanilla::worldgen::math::java;
 
 /// The kinds of heightmap.
