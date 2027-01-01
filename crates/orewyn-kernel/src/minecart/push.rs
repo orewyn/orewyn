@@ -1,4 +1,4 @@
-//! Carts that are pushed: by other carts and by players.
+//! Carts that are pushed: by other carts, by players and by armour stands.
 
 use super::{Cart, Carts, HEIGHT, WIDTH, chunk_at};
 use orewyn_shared::world::CartKind;
@@ -160,6 +160,26 @@ impl Carts {
         let cart = self.all.get_mut(&id)?;
         cart.velocity = std::array::from_fn(|a| cart.velocity[a] + push[a]);
         Some(cart.position)
+    }
+
+    /// Parts the empty carts from the armour stand at `at` whose box is `stand`, and returns
+    /// what the stand gets of it along x and z.
+    pub(crate) fn push_stand(&mut self, at: [f64; 3], stand: Aabb) -> [f64; 2] {
+        /// The square of how near the feet of both are.
+        const NEAR: f64 = 0.2;
+        let mut got = [0.0; 2];
+        for cart in self.all.values_mut() {
+            let far: f64 = (0..3).map(|a| (cart.position[a] - at[a]).powi(2)).sum();
+            let empty = matches!(cart.kind, CartKind::Plain);
+            if !empty || far > NEAR || !cart.body().intersects(&stand) {
+                continue;
+            }
+            if let Some((x, z)) = cart.away(at) {
+                cart.add_motion(-x, -z);
+                got = [got[0] + x / 4.0, got[1] + z / 4.0];
+            }
+        }
+        got
     }
 
     /// Pushes the carts that the box of a player at `position` reaches.

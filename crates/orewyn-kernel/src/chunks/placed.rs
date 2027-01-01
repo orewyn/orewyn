@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::Pos;
-use orewyn_shared::world::{Chunk, ChunkPos, SavedPlaced, Shared, Status};
+use orewyn_shared::world::{Chunk, ChunkPos, SavedPlaced, Shared, Status, Vec3};
 
 use super::world::WorldChunks;
 use super::writes::square;
@@ -52,6 +52,18 @@ impl WorldChunks {
         if let Some(old) = placed.iter_mut().find(|p| p.uuid == entity.uuid) {
             *old = entity;
             self.touch(pos);
+        }
+    }
+
+    /// Keeps an entity that moved on from `from`, in the chunk that it is in now. It stays
+    /// where it was if that chunk is not loaded.
+    pub(crate) fn move_placed(&mut self, from: Vec3, entity: SavedPlaced) {
+        let old = chunk_at(from.into());
+        let uuid = entity.uuid;
+        if old == chunk_at(entity.position.into()) {
+            self.update_placed(entity);
+        } else if self.add_placed(entity) {
+            self.remove_placed(old, uuid);
         }
     }
 
