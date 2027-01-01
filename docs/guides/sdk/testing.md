@@ -144,7 +144,7 @@ Scenario::new()
 
 A mob walks the same way in every run, a vanilla mob too. A `console` command and a player's action take effect in the same tick in every run, and a chunk is ready in the same tick, however busy the machine is ([ADR-0723](../../adr/ADR-0723-the-harness-runs-in-lockstep.md)).
 
-Mobs also spawn by themselves, by vanilla's rules. A room that you hollow out of the stone is dark, so monsters and bats appear in it, and glow squid in dark water at `y = 30` or lower. They appear more than 24 blocks from every player and, on a floor, only on the exact height that the cycle draws, so give a room some space and hundreds of steps. One `fill` changes at most 32768 blocks (the game rule `max_block_modifications`); a larger one changes nothing.
+Mobs spawn by themselves only as the plugin of `.mobs("...")` lists them, by vanilla's rules. A room that you hollow out of the stone is dark, so the monsters and bats of its lists appear in it, and its glow squid in dark water at `y = 30` or lower. They appear more than 24 blocks from every player and, on a floor, only on the exact height that the cycle draws, so give a room some space and hundreds of steps. One `fill` changes at most 32768 blocks (the game rule `max_block_modifications`); a larger one changes nothing.
 
 ## Reload
 
