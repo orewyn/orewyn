@@ -1,14 +1,16 @@
 //! The rules that vanilla decides by a tag follow the tags of the world's packs: points of
 //! interest, the undead, what can be climbed, and what paths and spawns ask of a block.
 
+use crate::common::scene;
+use crate::common::scene::start;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Fought, TestClient};
 
 use crate::common;
 use crate::environment::{stand_at, teleported, watch};
-use common::building::{joined, providers, start, with_mobs, world};
+use common::building::{joined, providers, with_mobs, world};
 use common::folders::pack_meta;
-use common::lists::{Lists, answer, run};
+use common::lists::{Lists, answer};
 use common::plugins;
 use common::worlds::{messages_until, seen};
 
@@ -34,7 +36,8 @@ async fn tagged(mode: &str, tag: &str, values: &str) -> (Instance, TestClient, t
 async fn a_pack_adds_a_block_to_a_point_of_interest_tag() {
     let tag = "point_of_interest_type/bee_home.json";
     let (instance, mut ann, _folder) = tagged("creative", tag, r#""minecraft:lodestone""#).await;
-    run(&mut ann, "setblock 3 63 0 minecraft:lodestone").await;
+    scene::block(&instance, [3, 63, 0], "minecraft:lodestone");
+    seen(&mut ann, 800).await;
     let said = answer(&mut ann, "locate poi #minecraft:bee_home").await;
     assert!(said.contains("minecraft:lodestone"), "{said}");
     instance.shutdown().await;
@@ -44,13 +47,10 @@ async fn a_pack_adds_a_block_to_a_point_of_interest_tag() {
 async fn a_pack_makes_a_mob_undead() {
     let tag = "entity_type/inverted_healing_and_harm.json";
     let (instance, mut ann, _folder) = tagged("creative", tag, r#""minecraft:pig""#).await;
-    run(&mut ann, "summon minecraft:pig 3.5 63 0.5 {NoAI:1b}").await;
+    scene::summon(&instance, "minecraft:pig", [3.5, 63.0, 0.5], "{NoAI:1b}");
+    seen(&mut ann, 800).await;
     // Healing hurts the undead: a dose of the second level takes more than a pig has.
-    run(
-        &mut ann,
-        "effect give @e[type=pig] minecraft:instant_health 1 1",
-    )
-    .await;
+    scene::effect(&instance, "@e[type=pig]", "minecraft:instant_health", 1, 1);
     seen(&mut ann, 2_000).await;
     let said = answer(&mut ann, "execute if entity @e[type=pig]").await;
     assert_eq!(said, "Test failed");
@@ -62,7 +62,8 @@ async fn a_pack_block_that_can_be_climbed_breaks_a_fall() {
     let tag = "block/climbable.json";
     let (instance, mut ann, _folder) =
         tagged("survival", tag, r#""minecraft:structure_void""#).await;
-    run(&mut ann, "setblock 0 64 0 minecraft:structure_void strict").await;
+    scene::block(&instance, [0, 64, 0], "minecraft:structure_void strict");
+    seen(&mut ann, 800).await;
     teleported(&instance, &mut ann, 73.0).await;
     stand_at(&mut ann, 68.0, false).await;
     stand_at(&mut ann, 64.5, false).await;
@@ -77,7 +78,8 @@ async fn a_pack_block_that_can_be_climbed_breaks_a_fall() {
 async fn a_pack_makes_a_mob_immune_to_an_effect() {
     let tag = "entity_type/immune_to_poison.json";
     let (instance, mut ann, _folder) = tagged("creative", tag, r#""minecraft:pig""#).await;
-    run(&mut ann, "summon minecraft:pig 3.5 63 0.5 {NoAI:1b}").await;
+    scene::summon(&instance, "minecraft:pig", [3.5, 63.0, 0.5], "{NoAI:1b}");
+    seen(&mut ann, 800).await;
     let said = answer(&mut ann, "effect give @e[type=pig] minecraft:poison").await;
     assert!(said.starts_with("Unable to apply this effect"), "{said}");
     instance.shutdown().await;
@@ -87,7 +89,7 @@ async fn a_pack_makes_a_mob_immune_to_an_effect() {
 async fn a_pack_block_that_mobs_may_not_spawn_inside_stops_natural_spawns() {
     let tag = "block/prevent_mob_spawning_inside.json";
     let (instance, mut ann, _folder) = tagged("creative", tag, r#""minecraft:air""#).await;
-    instance.command("time set midnight");
+    scene::time(&instance, 18_000);
     seen(&mut ann, 4_000).await;
     let said = answer(&mut ann, "execute if entity @e[type=!player]").await;
     assert_eq!(said, "Test failed");
@@ -108,7 +110,6 @@ async fn a_path_follows_the_block_tags_of_a_pack() {
     )
     .unwrap();
     let lists = Lists::new("pack-rules-paths");
-    lists.write("ops.json", "[]");
     let world = format!(
         "[worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\nstorage = \"vanilla:anvil\"\n\
          path = {:?}\nspawn = [0.5, 63.0, 0.5]\n",
@@ -120,7 +121,6 @@ async fn a_path_follows_the_block_tags_of_a_pack() {
         .await
         .unwrap();
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("op Ann");
     seen(&mut ann, 600).await;
     ann.command("wall").await.unwrap();
     let wait = std::time::Duration::from_secs(20);

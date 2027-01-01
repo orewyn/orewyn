@@ -2,6 +2,7 @@
 //! `/function` and `/return`.
 
 use crate::common::recipes;
+use crate::common::scene;
 use std::path::Path;
 
 use orewyn::instance::Instance;
@@ -9,6 +10,7 @@ use orewyn::tools::testclient::{Seen, TestClient};
 
 use super::{put, started_with};
 use crate::block_based_tests::{pack, wired};
+use crate::common::answers::seen_until;
 use crate::common::folders::pack_meta;
 use crate::common::worlds::{message, until};
 
@@ -99,8 +101,9 @@ async fn a_plugin_sends_title_parts_counts_recipes_and_closes_dialogs() {
         says(&mut ann, &format!("port-recipe {line}"), &message(told)).await;
     }
 
-    let shown = message("Displayed dialog to Ann");
-    says(&mut ann, "dialog show Ann minecraft:server_links", &shown).await;
+    scene::dialog(&instance, "Ann", "minecraft:server_links");
+    let shown = |s: &Seen| matches!(s, Seen::RegistryDialog(_));
+    seen_until(&mut ann, |got| got.iter().any(shown)).await;
     says(&mut ann, "port-dialog", &Seen::DialogCleared).await;
     instance.shutdown().await;
 }

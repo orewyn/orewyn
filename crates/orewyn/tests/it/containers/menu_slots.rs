@@ -1,6 +1,7 @@
 //! A menu with slots that the player may fill and empty (`test:station`).
 
 use crate::common;
+use crate::common::scene;
 
 use common::building::{joined, start_plugins, world};
 use common::clients::only;
@@ -17,10 +18,10 @@ const HOTBAR: i16 = 36;
 /// An instance with `test:station`, and Ann with five stone and the menu open.
 async fn ann_at_the_menu(world: &str) -> (Instance, Player, plugins::Dir) {
     common::logs::capture();
-    let dir = only("test:station");
+    let dir = scene::add(only("test:station"));
     let instance = start_plugins(&dir, world).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
-    instance.command("give Ann stone 5");
+    scene::give(&instance, "Ann", "stone", 5);
     ann.until(|p| p.own.at(HOTBAR.unsigned_abs().into()) == some("stone", 5))
         .await;
     ann.client.select_slot(4).await.unwrap();

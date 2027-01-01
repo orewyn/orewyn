@@ -19,6 +19,7 @@ mod check;
 mod commands;
 mod cookies;
 mod engine;
+mod expression;
 mod items;
 mod parts;
 mod pattern;
@@ -31,6 +32,7 @@ pub use blocks::BlockHook;
 pub use commands::{CodeCommand, NamedPermission, declare};
 pub use commands::{CommandDecl, CommandSyntax};
 pub use engine::ENGINE_CONTRACTS;
+pub use expression::Expression;
 pub use items::ItemClaim;
 
 pub use parts::{

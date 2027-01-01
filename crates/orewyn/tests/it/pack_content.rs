@@ -8,16 +8,16 @@ mod plugins;
 mod registry;
 mod rules;
 
-use crate::common::clock;
+use crate::common::scene;
+use crate::common::scene::start;
 use std::path::Path;
 
 use crate::common;
 
-use common::building::{item, start, world};
+use common::building::{item, world};
 use common::folders::pack_meta;
 use common::inventory::{Player, some};
 use common::logs;
-use common::movement::PATIENCE;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 use orewyn::tools::testclient::{BookSeen, Configured, TestClient};
@@ -76,21 +76,17 @@ pub(crate) async fn join(instance: &Instance) -> (Player, Configured) {
     let configured = client.configure(None).await.unwrap();
     client.join().await.unwrap();
     let mut player = Player::new(client);
-    // What a join sends comes before anything that the console says after it.
-    instance.command("say joined");
-    let deadline = clock::now() + PATIENCE;
-    while !player.wait(100).await.iter().any(|m| m.ends_with("joined")) {
-        assert!(clock::now() < deadline, "{:#?}", logs::lines());
-    }
+    // What a join sends is read before what answers the client after it.
+    player.synced().await;
     (player, configured)
 }
 
 /// Puts one `from` into the grid, waits for what it makes, takes it, and waits until the
 /// book, which a command fills, has a recipe of it.
 async fn craft(instance: &Instance, ann: &mut Player, from: &str, made: (&str, i32)) {
-    instance.command("clear Ann");
-    instance.command(&format!("give Ann {from}"));
-    instance.command("recipe give Ann *");
+    scene::clear(instance, "Ann");
+    scene::stack(instance, "Ann", from);
+    scene::recipe(instance, "Ann", "give", "*");
     ann.until(|p| p.own.at(36) == some(from, 1)).await;
     ann.pick(36).await;
     ann.pick(1).await;

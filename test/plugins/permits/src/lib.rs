@@ -1,6 +1,7 @@
-//! `/permit` allows permissions to a player, `/forbid` denies them and `/judge` does both,
-//! `/as-me` runs a line for its sender, `/as-me-apart` does so apart from the command,
-//! `/level` tells their operator level, `/may` tells whether they have a permission,
+//! `/permit` allows permissions to a player, `/forbid` denies them (a word that starts with `~`
+//! is a regular expression) and `/judge` does both, `/as-me` runs a line for its sender,
+//! `/as-me-apart` does so apart from the command, `/level` tells their operator level, `/may`
+//! tells whether they have a permission,
 //! `/announce` is heard by operators and `/stash` is for everyone, with a way for operators.
 //! `/shout` needs a permission without a level, and `/listed` says what the list of permissions
 //! has for a name. `/values` tells what the sender has of a family, `/knows` also says why a
@@ -19,11 +20,14 @@ fn set(
     ctx: &mut Ctx,
     who: &[PlayerHandle],
     names: &str,
-    add: fn(&mut Permissions, &str),
+    add: fn(&mut Permissions, &str, bool),
 ) -> Result<String, Error> {
     let mut permissions = Permissions::new();
     for name in names.split(' ').filter(|n| *n != "nothing") {
-        add(&mut permissions, name);
+        match name.strip_prefix('~') {
+            Some(expression) => add(&mut permissions, expression, true),
+            None => add(&mut permissions, name, false),
+        }
     }
     for player in who {
         ctx.set_permissions(*player, &permissions)?;
@@ -47,8 +51,12 @@ impl Permits {
         who: &[PlayerHandle],
         names: &str,
     ) -> Result<String, Error> {
-        set(ctx, who, names, |p, name| {
-            p.allow(name);
+        set(ctx, who, names, |p, name, matching| {
+            if matching {
+                p.allow_matching(name);
+            } else {
+                p.allow(name);
+            }
         })
     }
 
@@ -60,8 +68,12 @@ impl Permits {
         who: &[PlayerHandle],
         names: &str,
     ) -> Result<String, Error> {
-        set(ctx, who, names, |p, name| {
-            p.deny(name);
+        set(ctx, who, names, |p, name, matching| {
+            if matching {
+                p.deny_matching(name);
+            } else {
+                p.deny(name);
+            }
         })
     }
 
@@ -144,10 +156,12 @@ impl Permits {
     fn values(&mut self, ctx: &mut Ctx, cmd: &Command, expression: &str) -> Result<String, Error> {
         let v = ctx.permission_values(cmd.player()?, expression)?;
         let (allowed, denied) = (v.allowed.join(" "), v.denied.join(" "));
-        Ok(format!(
-            "all {}, allowed [{allowed}], denied [{denied}]",
-            v.all
-        ))
+        let mut out = format!("all {}, allowed [{allowed}], denied [{denied}]", v.all);
+        let (yes, no) = (v.allowed_matching.join(" "), v.denied_matching.join(" "));
+        if !(yes.is_empty() && no.is_empty()) {
+            out = format!("{out}, matching [{yes}] [{no}]");
+        }
+        Ok(out)
     }
 
     #[orewyn::command("knows <name:word>", needs_player)]

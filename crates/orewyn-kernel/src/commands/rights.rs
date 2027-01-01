@@ -156,10 +156,13 @@ impl State {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::kernel::worlds::permissions::Expressions;
 
     fn rights(level: u8, given: Option<u8>, allow: &str, deny: &str) -> Rights {
         let mut entries = PlayerPermissions::default();
-        entries.set("test:p", PermissionEntries::read(allow, deny).unwrap());
+        let compiled = Expressions::default();
+        let said = PermissionEntries::read([allow, deny], ["", ""], &compiled);
+        entries.set("test:p", said.unwrap());
         Rights {
             level,
             given,

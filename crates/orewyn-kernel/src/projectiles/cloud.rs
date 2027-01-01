@@ -15,7 +15,7 @@ use crate::kernel::tick::State;
 use crate::model::{EffectInstance, Metadata, MetadataValue};
 
 /// The metadata indices of the radius, of whether it still waits, and of its particle.
-const RADIUS: u8 = 8;
+pub(super) const RADIUS: u8 = 8;
 const WAITING: u8 = 9;
 const PARTICLE: u8 = 10;
 /// The numbers of a cloud of a lingering potion.
@@ -24,7 +24,7 @@ const DURATION: i32 = 600;
 const WAIT: u32 = 10;
 const RADIUS_PER_TICK: f32 = -START_RADIUS / 600.0;
 const RADIUS_ON_USE: f32 = -0.5;
-const LEAST_RADIUS: f32 = 0.5;
+pub(super) const LEAST_RADIUS: f32 = 0.5;
 const HEIGHT: f64 = 0.5;
 /// Ticks between looks for players, and before one is affected again.
 const PERIOD: u32 = 5;
