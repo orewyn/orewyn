@@ -18,7 +18,7 @@ use super::{
     strider,
 };
 use crate::kernel::combat::{CombatData, Source, Surroundings};
-use crate::kernel::entities::sizes::living_size;
+use crate::kernel::entities::living_eyes;
 use crate::kernel::entities::walkers::breathes_anywhere;
 use crate::kernel::environment::surroundings::Cells;
 use crate::kernel::melee::Blow;
@@ -55,7 +55,7 @@ impl State {
     fn mob_box(&self, id: EntityId) -> Option<(Cells<'_>, [f64; 3], [f64; 3])> {
         let e = self.entities.all.get(&id)?;
         let (width, height) = mob_size(e)?;
-        let eyes = f64::from(living_size(e.kind.info()?.name)?.2 * e.scale());
+        let eyes = f64::from(living_eyes(e)?);
         let chunks = self.chunks.get(e.world())?;
         let registry = chunks.registry()?;
         let cells = Cells { chunks, registry };
