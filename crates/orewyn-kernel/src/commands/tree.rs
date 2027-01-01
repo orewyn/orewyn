@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use crate::model::PlayerCommand;
 use crate::model::command;
 
-use super::SpecTables;
+use super::{Connections, SpecTables};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::permissions::operator::GAME_MASTER_BLOCKS;
@@ -18,8 +18,19 @@ impl State {
     pub(crate) fn send_tree(&mut self, player: EntityId) {
         let level = self.told_level(player);
         self.send_command(player, PlayerCommand::OperatorLevel(level));
+        let tree = self.tree_command(player);
+        self.send_command(player, tree);
+    }
+
+    /// The command that gives a player's client its tree. Behind a proxy it carries what
+    /// plugins say of the proxy's commands, which the proxy runs
+    /// ([ADR-3548](../../../../docs/adr/ADR-3548-a-game-instance-tells-the-proxy-who-may-run-its-commands.md)).
+    pub(crate) fn tree_command(&self, player: EntityId) -> PlayerCommand {
         let tree = self.command_tree(player);
-        self.send_command(player, PlayerCommand::CommandTree(tree));
+        match self.commands.connections {
+            Connections::Here => PlayerCommand::CommandTree(tree),
+            Connections::Proxy => PlayerCommand::ProxyTree(tree, self.said_of_proxys(player)),
+        }
     }
 
     /// The operator level that a player's client is told. It gives the player no rights.

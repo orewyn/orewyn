@@ -120,6 +120,7 @@ pub(crate) fn services(
     saved_structures: Option<Arc<dyn crate::model::GameTests>>,
 ) -> anyhow::Result<Arc<HostServices>> {
     Ok(Arc::new(HostServices {
+        commit: env!("OREWYN_COMMIT"),
         offline_mode: config.offline_mode(),
         instance_name: config.instance_name.clone(),
         game_instance: matches!(config.cluster, crate::config::Cluster::Game { .. }),

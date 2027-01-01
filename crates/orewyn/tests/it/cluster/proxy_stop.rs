@@ -2,6 +2,7 @@
 //! ([ADR-0492](../../../../docs/adr/ADR-0492-a-stopping-proxy-transfers-its-players.md)).
 
 use crate::common::clock;
+use crate::common::scene;
 use orewyn::clock::SystemClock;
 use std::net::SocketAddr;
 use std::time::Duration;
@@ -40,7 +41,7 @@ async fn two_proxies(
     .unwrap();
     let service = service_at(dir, "127.0.0.1:0").await;
     let address = service.local_addr().to_string();
-    let game = start_linked(dir, "game-1", &offline(ops, ""), &address, "").await;
+    let game = start_linked(dir, "game-1", &offline(ops, &scene::line()), &address, "").await;
     let games = format!("game-1 = \"{}\"\n", game.local_addr());
     let accepting = "allow-transfers = true\n";
     let second = linked(proxy_in_cluster(dir, "proxy-2", &games, accepting, "").await).await;
@@ -81,7 +82,7 @@ async fn a_stopping_proxy_sends_its_players_to_another() {
     let (service, game, first, second) = two_proxies(dir.path(), &ops, to).await;
     let mut ann = join(first.local_addr(), "Ann").await;
     assert!(ann.wait_for_chunks(9, WAIT).await.unwrap(), "no chunks");
-    run(&mut ann, "give Ann diamond 5").await;
+    run(&mut ann, "scene give Ann 5 diamond").await;
 
     let stopping = tokio::spawn(first.shutdown());
     let there = sent_to(&mut ann).await;

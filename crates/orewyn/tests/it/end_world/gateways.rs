@@ -5,18 +5,18 @@ use orewyn::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Seen, TestClient};
 
 use crate::common;
-use common::building::{joined, passes, sees, start, state, world};
+use common::building::{joined, passes, sees, state, world};
 use common::holds::given;
 use common::movement::teleport;
+use common::scene;
 use common::worlds::{nothing_for, seen, seen_for_ticks, seen_until, until};
 
 /// An instance with Ann on the ground and a gateway at `at` with the block entity `data`.
 async fn gateway(at: [i32; 3], data: &str) -> (Instance, TestClient) {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
-    let [x, y, z] = at;
-    instance.command(&format!("setblock {x} {y} {z} end_gateway{data}"));
+    scene::block(&instance, at, &format!("end_gateway{data}"));
     passes(&mut ann, at, "end_gateway").await;
     (instance, ann)
 }
@@ -55,8 +55,8 @@ async fn a_gateway_takes_a_player_to_its_exact_exit_and_shows_its_beam() {
 async fn without_an_exact_exit_a_player_comes_out_on_the_highest_block_nearby() {
     let (instance, mut ann) = gateway([3, 63, 0], "{exit_portal:[20,64,20]}").await;
     // A block above the ground, two blocks from the exit, and bedrock that does not count.
-    instance.command("setblock 22 68 21 stone");
-    instance.command("setblock 18 75 20 bedrock");
+    scene::block(&instance, [22, 68, 21], "stone");
+    scene::block(&instance, [18, 75, 20], "bedrock");
     let set = [
         ([22, 68, 21], state("stone")),
         ([18, 75, 20], state("bedrock")),

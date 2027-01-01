@@ -197,13 +197,14 @@ async fn a_plugin_reads_and_sets_how_long_the_weather_lasts_over_a_restart() {
     let save = tempfile::tempdir().unwrap();
     // Nothing but a plugin counts the timers down.
     let dir = plugins::package_of("orewyn_test_world_settings").toggle("test:settings", false);
+    let dir = common::scene::add(dir);
     let config = plugins::config(&dir, &world("survival", 0.5, Some(save.path())));
     let stone = providers("stone");
     let start = || Instance::start_full(&config, Vec::new(), None, &stone);
 
     let instance = start().await.inspect(count_ticks).unwrap();
     let (mut ann, _) = join(&instance, "Ann").await;
-    instance.command("weather rain 100s");
+    common::scene::weather(&instance, "rain 2000");
     expect_messages(&mut ann, &["changed orewyn:world Weather"]).await;
     let read = read_timers(&mut ann).await;
     assert!(
@@ -232,7 +233,7 @@ async fn a_plugin_reads_and_sets_how_long_the_weather_lasts_over_a_restart() {
     assert!(read.contains("timers 0 500 700 true false"), "{read}");
 
     // The plugin's timers start the rain again after `/weather clear`, which is told.
-    instance.command("weather clear 100s");
+    common::scene::weather(&instance, "clear 2000");
     expect_messages(&mut ann, &["changed orewyn:world Weather"]).await;
     ann.command("timers write").await.unwrap();
     expect_messages(&mut ann, &["changed orewyn:world Weather"]).await;

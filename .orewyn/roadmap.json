@@ -229,6 +229,7 @@
         { "title": "No command but /version without a plugin", "status": "open" },
         { "title": "The tests arrange their scenes without built-in commands", "status": "open" },
         { "title": "/instance and /proxy-version from the proxy, on every instance behind it", "status": "built" },
+        { "title": "Permission plugins allow and deny /instance and /proxy-version to single players", "status": "built" },
         { "title": "Turning off any command, also a plugin's, so that it is never registered", "status": "built" },
         { "title": "A shared scoreboard and teams that plugins change", "status": "built" },
         { "title": "Nicknames that plugins give players", "status": "built" },
