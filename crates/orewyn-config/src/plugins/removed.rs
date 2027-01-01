@@ -18,6 +18,51 @@ const SWITCHES: &[(&str, &str, &str)] = &[
         "Orewyn neither spreads fire nor lets lava light it: install the plugin `fallow:fire` \
          for them, and delete this key",
     ),
+    (
+        "vanilla:hunger",
+        "plugins.\"vanilla:hunger\"",
+        "Orewyn runs no hunger: install the plugin `fallow:hunger` for it, and delete this key",
+    ),
+    (
+        "vanilla:daylight",
+        "plugins.\"vanilla:daylight\"",
+        "Orewyn runs no day cycle and changes no weather by itself: install the plugin `fallow:daylight` for them, with `run = true` in its config, and delete this key",
+    ),
+    (
+        "vanilla:sleep",
+        "plugins.\"vanilla:sleep\"",
+        "Orewyn lets nobody sleep in a bed by itself: install the plugin `fallow:daylight` for it, with `sleep = true` in its config, and delete this key",
+    ),
+    (
+        "vanilla:advancements",
+        "plugins.\"vanilla:advancements\"",
+        "Orewyn holds no vanilla advancements: install the plugin `fallow:advancements` for them, and delete this key",
+    ),
+    (
+        "vanilla:statistics",
+        "plugins.\"vanilla:statistics\"",
+        "Orewyn counts no vanilla statistics: install the plugin `fallow:statistics` for them, and delete this key",
+    ),
+    (
+        "vanilla:recipe-book",
+        "plugins.\"vanilla:recipe-book\"",
+        "Orewyn unlocks no vanilla recipes by itself: install the plugin `fallow:recipe-book` for that, and delete this key",
+    ),
+    (
+        "vanilla:portals",
+        "plugins.\"vanilla:portals\"",
+        "Orewyn neither lights nor links portals: install the plugin `fallow:portals` for them, and delete this key",
+    ),
+    (
+        "vanilla:loot",
+        "plugins.\"vanilla:loot\"",
+        "Orewyn does not fill the chests of structures: install the plugin `fallow:loot` for that, and delete this key",
+    ),
+    (
+        "vanilla:fishing",
+        "plugins.\"vanilla:fishing\"",
+        "Orewyn makes no fish bite: install the plugin `fallow:fishing` for that, and delete this key",
+    ),
 ];
 
 /// Refuses a config whose `[plugins]` names a switch that is gone.

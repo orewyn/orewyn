@@ -4,7 +4,7 @@
 
 mod precipitation;
 
-pub use orewyn_shared::world::weather::{Weather, WeatherChange, WeatherLevels, has_weather, tick};
+pub use orewyn_shared::world::weather::{Weather, WeatherChange, WeatherLevels, has_weather};
 pub use precipitation::{Precipitation, SnowSpot, Spot, freezes, precipitation, snow_layers};
 
 #[cfg(test)]

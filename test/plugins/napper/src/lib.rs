@@ -6,6 +6,8 @@ use orewyn::prelude::*;
 
 /// The foot of the bed that the tests lay, so that the head is found from it.
 const BED: BlockPos = BlockPos { x: 1, y: 63, z: 0 };
+/// The head of that bed, which `/nap mine` makes the respawn point.
+const HEAD: BlockPos = BlockPos { x: 2, y: 63, z: 0 };
 /// Where `/nap set` puts the respawn point.
 const HOME: BlockPos = BlockPos { x: 4, y: 63, z: 2 };
 
@@ -84,6 +86,11 @@ impl Napper {
                 let world = ctx.world("orewyn:world")?;
                 let rotation = ctx.rotation(player)?;
                 ctx.set_respawn_point(player, world, HOME, rotation, true)?;
+            }
+            "mine" => {
+                let world = ctx.world("orewyn:world")?;
+                let rotation = ctx.rotation(player)?;
+                ctx.set_respawn_point(player, world, HEAD, rotation, false)?;
             }
             "die" => ctx.set_health(player, 0.0)?,
             "clear" => ctx.clear_respawn_point(player)?,

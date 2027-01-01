@@ -233,7 +233,7 @@ What differs from vanilla ([ADR-0513](../adr/ADR-0513-the-place-command.md)):
 
 ## Time
 
-Each world has a day cycle, 24000 ticks long. A saved world keeps it as vanilla does: the time of day in `data/minecraft/world_clocks.dat` and the age of the world in `level.dat`, so a save carries its time between Orewyn and vanilla. The overworld and the Nether of one save share a clock; the End has its own. In the Nether, `time` answers that there is no clock, except for `time query gametime`. A paused clock or another rate in a save is kept and followed. The time that an older Orewyn kept in `orewyn-time.json` is moved to vanilla's files at the first save.
+Each world has a day cycle, 24000 ticks long. The time stands until `time` or a plugin sets it. A saved world keeps it as vanilla does: the time of day in `data/minecraft/world_clocks.dat` and the age of the world in `level.dat`, so a save carries its time between Orewyn and vanilla. The overworld and the Nether of one save share a clock; the End has its own. In the Nether, `time` answers that there is no clock, except for `time query gametime`. A paused clock or another rate in a save is kept and followed. The time that an older Orewyn kept in `orewyn-time.json` is moved to vanilla's files at the first save.
 
 ## Locator bar
 

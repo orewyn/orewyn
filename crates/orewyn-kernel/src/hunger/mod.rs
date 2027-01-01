@@ -1,14 +1,10 @@
-//! Hunger of the players: what costs food, natural healing, starvation and eating
-//! ([ADR-0268](../../../../docs/adr/ADR-0268-hunger-is-a-kernel-step.md)). The rules are
-//! [`crate::kernel::combat`]'s.
-
-use orewyn_shared::world::game_rules::NATURAL_HEALTH_REGENERATION;
-
-use orewyn_contracts::Part;
+//! The food of the players: what they did that costs food, what is saved and shown of it, and
+//! eating. A plugin heals, starves and feeds
+//! ([ADR-0568](../../../../docs/adr/ADR-0568-a-plugin-runs-hunger.md)).
 
 use crate::model::{CombatCommand, GameMode, PlayerCommand, SavedFood};
 
-use crate::kernel::combat::{Difficulty, FoodData, Travel, peaceful_regeneration};
+use crate::kernel::combat::{FoodData, Travel, jump_exhaustion, travel_exhaustion};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -25,8 +21,6 @@ pub(crate) struct Hunger {
     pub(crate) eating: Option<Eating>,
     /// The client let go before its use was applied.
     pub(crate) released: bool,
-    /// Ticks that the player has lived, which paces the peaceful recovery.
-    age: u64,
     /// What the plugins have not been told it spent.
     spent: Spent,
     /// The health, food and empty saturation that the client was told last.
@@ -59,38 +53,31 @@ impl State {
         self.fighter(player).hunger.released
     }
 
-    /// Whether the player's game mode costs it food and lets it heal.
+    /// Whether the player's game mode costs it food.
     fn gets_hungry(&self, player: EntityId) -> bool {
         let mode = self.worlds.with_row(player, |c| c.mode);
         !matches!(mode, Some(GameMode::Creative | GameMode::Spectator))
     }
 
-    /// Adds exhaustion for what a player did.
+    /// Tells the plugins the exhaustion of what a player did.
     pub(crate) fn exhaust(&mut self, player: EntityId, cause: Exertion, amount: f32) {
         if self.gets_hungry(player) {
             self.note_exertion(player, cause, amount);
-            if self.cfg.parts.on(Part::Hunger) {
-                self.fighter(player).hunger.food.exhaust(amount);
-            }
         }
     }
 
     /// Exhaustion for a jump.
     pub(crate) fn jumped(&mut self, player: EntityId, sprinting: bool) {
-        let mut cost = FoodData::empty();
-        cost.jump(sprinting);
-        self.exhaust(player, Exertion::Jump, cost.exhaustion);
+        self.exhaust(player, Exertion::Jump, jump_exhaustion(sprinting));
     }
 
     /// Exhaustion for one move.
     pub(crate) fn travelled(&mut self, player: EntityId, travel: Travel, by: [f64; 3]) {
-        let mut cost = FoodData::empty();
-        cost.travel(travel, by);
         let cause = match travel {
             Travel::Sprinting => Exertion::Sprint,
             _ => Exertion::Swim,
         };
-        self.exhaust(player, cause, cost.exhaustion);
+        self.exhaust(player, cause, travel_exhaustion(travel, by));
     }
 
     /// Tells the client its health and food.
@@ -114,7 +101,7 @@ impl State {
         self.send_command(player, PlayerCommand::Combat(vitals));
     }
 
-    /// One tick of hunger for every living player.
+    /// One tick of eating and of the vitals for every living player.
     pub(crate) fn tick_hunger(&mut self) {
         let players: Vec<EntityId> = self.players.values().copied().collect();
         for player in players {
@@ -124,38 +111,15 @@ impl State {
                 self.tick_emptying(player);
                 self.fighter(player).hunger.released = false;
                 self.tick_eating(player);
-                self.digest(player);
+                self.tell_changed_vitals(player);
             }
         }
     }
 
-    fn digest(&mut self, player: EntityId) {
-        let Some(world) = self.members.get(&player).cloned() else {
-            return;
-        };
-        if self.cfg.parts.on(Part::Hunger) {
-            self.nourish(player, &world);
-        }
-        self.tell_changed_vitals(player);
-    }
-
-    /// The healing, the starving and the peaceful recovery of one tick.
-    fn nourish(&mut self, player: EntityId, world: &str) {
-        let difficulty = self.difficulty_of(world);
-        let regenerates = self.rules_of(world).bool(NATURAL_HEALTH_REGENERATION);
-        let fighter = self.fighter(player);
-        fighter.hunger.age += 1;
-        let (hunger, living) = (&mut fighter.hunger, &mut fighter.living);
-        if difficulty == Difficulty::Peaceful {
-            peaceful_regeneration(&mut hunger.food, living, hunger.age, regenerates);
-        }
-        let starve = hunger.food.tick(living, difficulty, regenerates);
-        if let Some(starve) = starve.filter(|_| self.gets_hungry(player)) {
-            self.harm(player, "starve", starve.0);
-        }
-    }
-
     fn tell_changed_vitals(&mut self, player: EntityId) {
+        if !self.members.contains_key(&player) {
+            return;
+        }
         let fighter = self.fighter(player);
         let data = fighter.hunger.food;
         let now = (
@@ -168,7 +132,7 @@ impl State {
         }
     }
 
-    /// Gives a player who joins the hunger that it left with.
+    /// Gives a player who joins the food that it left with.
     pub(crate) fn join_hunger(&mut self, player: EntityId, saved: Option<SavedFood>) {
         if let Some(saved) = saved {
             self.fighter(player).hunger.restore(saved);

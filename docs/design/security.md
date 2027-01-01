@@ -457,7 +457,7 @@ A plugin with `host:players/change` puts a bite on a line, and one with `host:lo
 - **review**: only a plugin that the owner approved for the permission reaches a line. A bite on a player without one does nothing.
 - **review**: nothing waits on a peer.
 - **test**: the items are read by the same parser as `host:inventory`, which refuses what does not fit.
-- **review**: there is no config key; `vanilla:fishing` stays on by default.
+- **review**: there is no config key.
 - **review**: nothing about a player is logged.
 
 ### Hives run by a plugin

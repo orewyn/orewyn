@@ -33,7 +33,7 @@ impl Level {
         let mut slots = SlotStacks::new();
         let mut first = 0_u8;
         for pos in halves {
-            for (slot, stack) in self.contents(pos, kind, size)?.items {
+            for (slot, stack) in self.contents(pos, kind)?.items {
                 if slot < size {
                     slots.push((first + slot, Some(stack)));
                 }
@@ -78,7 +78,7 @@ impl Level {
             if changes.is_empty() {
                 continue;
             }
-            let mut data = self.contents(pos, kind, size)?;
+            let mut data = self.contents(pos, kind)?;
             let [input, ingredient] = [INPUT, INGREDIENT].map(|s| item_in(&data, s));
             let disc = (kind == Kind::Jukebox).then(|| data.items.clone());
             change_slots(&mut data, &changes);

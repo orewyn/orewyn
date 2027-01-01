@@ -12,7 +12,6 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 
 pub use display::{Display, Frame, Rewards};
-pub use files::Files;
 pub use source::Source;
 
 use crate::vanilla::progress::predicate::Pred;

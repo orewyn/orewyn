@@ -11,7 +11,8 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 use orewyn::tools::testclient::{Seen, TestClient};
 use orewyn_shared::world::behaviour::{
-    BlockBehaviour, BlockView, Held, ItemUse, Placed, Placement, Pos, Side, Stamps, Traits, Used,
+    BlockBehaviour, BlockView, END_PORTAL, Effect, Held, ItemUse, Placed, Placement, Pos, Side,
+    Stamps, Traits, Used,
 };
 use orewyn_shared::world::ticks::{Reaction, TickRandom};
 
@@ -19,10 +20,11 @@ use super::building::{HOTBAR, assert_blocks, item, providers, state, state_of};
 use super::logs;
 use super::worlds::seen;
 
-/// No flint and steel yet: a stick used on a block sets fire on the clicked side, and a blaze
-/// rod an end portal.
+/// The core lights no portal: a stick used on a block puts the portal of the tests into its
+/// frame, and a blaze rod an end portal, which is heard as one that opens, on the
+/// clicked side.
 struct Sticks {
-    fire: u32,
+    nether_portal: u32,
     end_portal: u32,
 }
 
@@ -46,17 +48,28 @@ impl BlockBehaviour for Sticks {
     }
 
     fn use_item(&self, _: &dyn BlockView, used: &ItemUse<'_>, _: &mut TickRandom) -> Used {
-        let state = match used.item {
-            "minecraft:stick" => self.fire,
-            "minecraft:blaze_rod" => self.end_portal,
-            _ => return Used::NotMine,
-        };
         let Some((block, side, _)) = used.clicked else {
             return Used::NotMine;
         };
+        let (blocks, effects) = match used.item {
+            "minecraft:stick" => (
+                INSIDE.map(|at| (at, self.nether_portal)).to_vec(),
+                Vec::new(),
+            ),
+            "minecraft:blaze_rod" => {
+                let at = side.from(block);
+                let heard = Effect::Level {
+                    event: END_PORTAL,
+                    data: 0,
+                };
+                (vec![(at, self.end_portal)], vec![(at, heard)])
+            }
+            _ => return Used::NotMine,
+        };
         Used::Done {
             reaction: Reaction {
-                blocks: vec![(side.from(block), state)],
+                blocks,
+                effects,
                 ..Reaction::default()
             },
             held: Held::Keep,
@@ -117,7 +130,7 @@ pub fn worlds(path: &Path, mode: &str) -> String {
 
 pub async fn start(config: &Config) -> Instance {
     let sticks = Sticks {
-        fire: state("fire").unwrap(),
+        nether_portal: state_of("nether_portal[axis=x]").unwrap(),
         end_portal: state("end_portal").unwrap(),
     };
     let providers = providers("stone").block_behaviour(Arc::new(sticks));

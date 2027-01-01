@@ -152,7 +152,7 @@ impl State {
             .get_mut(slot)
             .and_then(|s| super::click::split(s, count))
         {
-            self.count_drop(player, &stack);
+            self.tell_drop(player, &stack);
             self.throw_item(player, stack);
         }
         self.show_window(player);

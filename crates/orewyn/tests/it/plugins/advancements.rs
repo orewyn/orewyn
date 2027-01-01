@@ -5,7 +5,7 @@ use crate::common;
 use crate::common::clock::during;
 
 use common::building::providers;
-use common::folders::pack_meta;
+use common::folders::{pack_meta, vanilla_advancements};
 
 use common::holds::given;
 use common::movement::PATIENCE;
@@ -83,7 +83,6 @@ async fn a_plugin_advancement_is_earned_and_rewarded_and_outlives_the_plugin() {
     let (mut ann, _) = join(&running.instance, "Ann").await;
     // The plugin tells them in this order.
     let told = heard_until(&mut ann, |t| t.says("test:title")).await;
-    assert!(told.says("vanilla's"), "{told:?}");
     assert!(told.says("the icon is not an item"), "{told:?}");
     assert!(told.says("test:title: `title` is not"), "{told:?}");
     assert!(told.says("test:air: the icon"), "{told:?}");
@@ -137,17 +136,16 @@ async fn a_plugin_advancement_is_earned_and_rewarded_and_outlives_the_plugin() {
     running.shutdown().await;
 }
 
-/// With vanilla's advancements off, the plugin's `minecraft:mine` is taken and earned.
+/// Orewyn holds no advancement, so the plugin's `minecraft:mine` is taken and earned.
 #[tokio::test]
-async fn without_vanillas_advancements_a_plugin_adds_under_vanillas_names() {
-    let mut dir = plugins::package_of("orewyn_test_advancements");
-    dir.toggles.push(("vanilla:advancements".to_owned(), false));
+async fn a_plugin_adds_under_vanillas_names() {
+    let dir = plugins::package_of("orewyn_test_advancements");
     let running = reload::start_on(dir, WORLD, "stone").await;
     let (mut ann, _) = join(&running.instance, "Ann").await;
-    // The last of what the plugin tells: vanilla's refusal would be before it.
+    // The last of what the plugin tells: a refusal of `minecraft:mine` would be before it.
     let told = heard_until(&mut ann, |t| t.says("test:title")).await;
     assert!(told.says("the icon is not an item"), "{told:?}");
-    assert!(!told.says("vanilla's"), "{told:?}");
+    assert!(!told.says("minecraft:mine"), "{told:?}");
 
     running.instance.command("give Ann stick");
     let told = heard_toast(&mut ann, "minecraft:mine").await;
@@ -167,8 +165,7 @@ async fn heard_toast(client: &mut TestClient, id: &str) -> Told {
 /// earns.
 #[tokio::test]
 async fn a_packs_advancement_wins_over_a_plugins_under_vanillas_names() {
-    let mut dir = plugins::package_of("orewyn_test_advancements");
-    dir.toggles.push(("vanilla:advancements".to_owned(), false));
+    let dir = plugins::package_of("orewyn_test_advancements");
     let world = dir.path.join("world");
     pack_meta(&world, "p");
     let file = world.join("datapacks/p/data/minecraft/advancement/mine.json");
@@ -203,9 +200,13 @@ async fn a_packs_advancement_wins_over_a_plugins_under_vanillas_names() {
 #[tokio::test]
 async fn a_plugin_lists_the_advancements_and_grants_from_one_on() {
     let dir = plugins::package_of("orewyn_test_advancements");
+    let world = dir.path.join("world");
+    vanilla_advancements(&world);
+    let path = world.display().to_string();
     // The config of the tests has their deadline: an unoptimized host takes over the 20 ms of an
     // instance to copy the whole list.
-    let config = plugins::config(&dir, WORLD);
+    let extra = format!("{WORLD}storage = \"vanilla:anvil\"\npath = {path:?}\n");
+    let config = plugins::config(&dir, &extra);
     let providers = providers("stone");
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)
         .await

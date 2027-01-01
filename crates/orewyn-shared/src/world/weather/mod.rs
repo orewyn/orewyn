@@ -9,7 +9,7 @@ mod strike;
 
 pub use cycle::Weather;
 pub use difficulty::effective_difficulty;
-pub use levels::{WeatherChange, WeatherLevels, has_weather, tick};
+pub use levels::{WeatherChange, WeatherLevels, has_weather};
 pub use strike::{is_lightning_tick, lightning_target, skeleton_trap};
 
 #[cfg(test)]

@@ -49,3 +49,15 @@ fn the_fire_switch_is_refused_and_names_the_plugin_to_install() {
         );
     }
 }
+
+#[test]
+fn the_progress_switches_are_refused_and_name_the_plugin_to_install() {
+    for part in ["advancements", "statistics", "recipe-book"] {
+        let text = format!("[plugins]\n\"vanilla:{part}\" = false\n");
+        let why = Config::from_toml(&text).unwrap_err().to_string();
+        assert!(
+            why.contains(&format!("install the plugin `fallow:{part}`")),
+            "{text}: {why}"
+        );
+    }
+}

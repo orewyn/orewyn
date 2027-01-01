@@ -450,7 +450,7 @@ fn fill_loot(&mut self, _: &mut Ctx, _: &mut Level<'_>, _: BlockPos, fill: &Cont
 }
 ```
 
-The handler is asked before the container is first used: a player opens it, a hopper or dropper moves items, it breaks or a plugin writes to it. `fill.asked` holds the table and seed of the container and the luck of `fill.opener`. The instance fills the container with what you return, spread over the free slots as vanilla does, and gives the opener the advancement trigger for container loot. `None` leaves the table on the container. A claimed container is asked about also when `vanilla:loot` is off.
+The handler is asked before the container is first used: a player opens it, a hopper or dropper moves items, it breaks or a plugin writes to it. `fill.asked` holds the table and seed of the container and the luck of `fill.opener`. The instance fills the container with what you return, spread over the free slots as vanilla does, and gives the opener the advancement trigger for container loot. `None` leaves the table on the container. Without a claim the container keeps its table.
 
 `ctx.fill_loot(world, at, loot, opener)` and `ctx.fill_entity_loot(world, uuid, loot, opener)` fill a container yourself (`host:loot/write`). No claim is needed. `None` for `loot` takes the table of the container.
 

@@ -11,6 +11,7 @@ mod spyglass;
 
 use crate::common::clock;
 use crate::common::clock::InGame;
+use crate::common::folders::vanilla_advancements;
 use std::path::Path;
 use std::time::Duration;
 
@@ -107,6 +108,7 @@ async fn give_and_use(instance: &Instance, ann: &mut Player, block: &str, held: 
 async fn what_a_player_does_earns_advancements_that_are_kept() {
     let dir = tempfile::tempdir().unwrap();
     let folder = dir.path().join("world");
+    vanilla_advancements(&folder);
     let config = world("survival", 0.5, Some(&folder));
     let instance = start(&config, "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
@@ -190,7 +192,10 @@ pub(crate) fn earned(saved: &serde_json::Value, advancement: &str, criterion: &s
 
 #[tokio::test]
 async fn an_advancement_is_announced_only_while_the_rule_holds() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let dir = tempfile::tempdir().unwrap();
+    let folder = dir.path().join("world");
+    vanilla_advancements(&folder);
+    let instance = start(&world("survival", 0.5, Some(&folder)), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let mut told = Told::default();
     // The table opens the tab, so that the client is shown what follows.

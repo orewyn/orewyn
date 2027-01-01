@@ -217,7 +217,7 @@ impl State {
             self.scratched(player, old.block(), new.block());
             self.projectiles
                 .moved(player, self.tick, old.block(), new.block(), m.on_ground);
-            self.count_move(
+            self.tell_move(
                 player,
                 &Step {
                     from: old,

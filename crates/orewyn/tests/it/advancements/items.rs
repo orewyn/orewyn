@@ -1,5 +1,6 @@
 //! Advancements whose conditions read the components of an item (issue #1342).
 
+use crate::common::folders::vanilla_advancements;
 use std::sync::Arc;
 
 use orewyn::instance::{Instance, WorldProviders};
@@ -56,6 +57,7 @@ impl WorldGenerator for Meadow {
 async fn a_disc_in_a_jukebox_in_a_meadow_earns_sound_of_music() {
     let dir = tempfile::tempdir().unwrap();
     let folder = dir.path().join("world");
+    vanilla_advancements(&folder);
     let meadow = Arc::new(Meadow {
         flat: flat(),
         biomes: biomes(),

@@ -316,8 +316,8 @@ timeout = "open"
 world = true
 
 # A player is about to travel through a Nether or end portal. A cancel keeps them where they
-# are; `to` starts as the linked world, and is empty when there is none. With `vanilla:portals`
-# off the travel is not done, and plugins run it.
+# are; `to` starts as the linked world, and is empty when there is none. Plugins run the
+# travel.
 [event."orewyn:player/portal"]
 world = true
 
@@ -711,7 +711,7 @@ merge   = "set-ops"
 kinds   = ["add", "remove"]
 timeout = "open"
 
-# A line is about to be cast, to get a bite, to be reeled in or to lose its bite. `catch` and
+# A line is about to be cast or reeled in. The core raises no `bite` or `miss`. `catch` and
 # `experience` start as what a reel brings up.
 [event."orewyn:player/fish"]
 world = true

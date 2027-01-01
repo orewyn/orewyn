@@ -1,4 +1,5 @@
-//! What players do, counted as vanilla counts it
+//! The statistics of the players: what plugins count, kept, saved and shown, and what players
+//! did, told to the plugins that count it
 //! ([ADR-0286](../../../docs/adr/ADR-0286-statistics-travel-with-the-player-data.md)).
 
 use uuid::Uuid;
@@ -8,7 +9,6 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::statistics::{StatType, Statistics};
 use crate::model::{PlayerCommand, SavedPlayer};
-use orewyn_contracts::Part;
 
 mod damage;
 pub(crate) mod facts;
@@ -17,14 +17,7 @@ pub(crate) mod movement;
 mod screens;
 
 impl State {
-    /// Counts what a player did, unless `vanilla:statistics` is off.
-    pub(crate) fn count(&mut self, player: EntityId, kind: StatType, key: &str, amount: i32) {
-        if self.cfg.parts.on(Part::Statistics) {
-            self.add_statistic(player, kind, key, amount);
-        }
-    }
-
-    /// Adds to a counter and tells the plugins, for a change that a plugin makes too.
+    /// Adds to a counter and tells the plugins.
     pub(crate) fn add_statistic(
         &mut self,
         player: EntityId,
@@ -41,11 +34,6 @@ impl State {
             statistics.get(kind, key)
         };
         self.tell_statistic(player, kind, key, value, amount);
-    }
-
-    /// Adds to one of vanilla's named counters.
-    pub(crate) fn custom(&mut self, player: EntityId, key: &str, amount: i32) {
-        self.count(player, StatType::Custom, key, amount);
     }
 
     /// Takes over what the store had, all of it new to the client that joined.
@@ -74,33 +62,6 @@ impl State {
         if let Some(statistics) = self.statistics.get(&player) {
             let changed = statistics.lock().take_changes();
             self.send_command(player, PlayerCommand::Statistics(changed));
-        }
-    }
-
-    pub(crate) fn count_leave(&mut self, uuid: Uuid) {
-        if let Some(&player) = self.players.get(&uuid) {
-            self.custom(player, "minecraft:leave_game", 1);
-        }
-    }
-
-    /// One tick of each player who is online.
-    pub(crate) fn count_time(&mut self) {
-        if !self.cfg.parts.on(Part::Statistics) {
-            return;
-        }
-        for (player, statistics) in &self.statistics {
-            let mut statistics = statistics.lock();
-            let mut tick = |key| statistics.add(StatType::Custom, key, 1);
-            tick("minecraft:play_time");
-            tick("minecraft:total_world_time");
-            tick("minecraft:time_since_death");
-            // As vanilla: not while in bed.
-            if !self.rest.is_asleep(*player) {
-                tick("minecraft:time_since_rest");
-            }
-            if self.bodies.get(player).is_some_and(|b| b.stance.sneaking) {
-                tick("minecraft:sneak_time");
-            }
         }
     }
 }
