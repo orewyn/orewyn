@@ -176,10 +176,12 @@ impl State {
             keep_out: ask.keep_out(),
         };
         let mut level = Box::new(Level::new(handle, chunks, changed, held, stock));
+        level.owner = owner;
         let in_tick = std::mem::replace(&mut level.chunks.live.pistons.in_tick, true);
         let (level, result) = slot.claimed(level, seed, ask, self.cfg.call_deadline);
         // The call gives back what it was lent.
         let mut level = level?;
+        level.release();
         level.chunks.live.pistons.in_tick = in_tick;
         let Level {
             chunks,
