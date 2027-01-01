@@ -8,7 +8,9 @@ use crate::plugin::error::ManifestError;
 use crate::plugin::events::{CANCEL, EventDef, MergeRule, host_events};
 use crate::plugin::files::{FILE_PATH_RULE, valid_file_path};
 use crate::plugin::manifest::EventSub;
-use crate::plugin::manifest::{DatabaseRequest, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB, Manifest};
+use crate::plugin::manifest::{
+    DatabaseRequest, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB, Manifest, is_identifier,
+};
 
 /// The largest row of a component, in bytes.
 const MAX_COMPONENT_SIZE: u32 = 1024;
@@ -153,6 +155,7 @@ pub(super) fn events(
             )));
         }
         needs_answer(id, sub, def).map_err(invalid)?;
+        items_of(id, sub).map_err(invalid)?;
         for (field, kinds) in sub.declared(def) {
             let Some(f) = def.field(&field) else {
                 let known: Vec<&str> = def.fields.iter().map(|f| f.name.as_str()).collect();
@@ -179,6 +182,7 @@ pub(super) fn events(
 /// An event that neither the host nor this plugin defines. One of another plugin is checked
 /// when the plugins are planned.
 fn of_another(id: &str, sub: &EventSub) -> Result<(), String> {
+    items_of(id, sub)?;
     if id.starts_with("orewyn:") {
         return Err(format!("unknown event {id}"));
     }
@@ -188,6 +192,30 @@ fn of_another(id: &str, sub: &EventSub) -> Result<(), String> {
         ));
     }
     Ok(())
+}
+
+/// The only event that is about one item which a subscription can choose.
+const ITEM_ON_BLOCK: &str = "orewyn:player/use-item-on-block";
+
+/// `items` names items, on the event of an item used on a block alone.
+fn items_of(id: &str, sub: &EventSub) -> Result<(), String> {
+    let Some(items) = &sub.items else {
+        return Ok(());
+    };
+    if id != ITEM_ON_BLOCK {
+        return Err(format!("{id}: only {ITEM_ON_BLOCK} takes `items`"));
+    }
+    if items.is_empty() {
+        return Err(format!(
+            "{id}: `items` is empty; leave it out to hear of every item"
+        ));
+    }
+    match items.iter().find(|item| !is_identifier(item)) {
+        Some(item) => Err(format!(
+            "{id}: `{item}` is not an item, such as `minecraft:honeycomb`"
+        )),
+        None => Ok(()),
+    }
 }
 
 /// `closed` and `hold` are for a plugin that decides an event that can be cancelled, and

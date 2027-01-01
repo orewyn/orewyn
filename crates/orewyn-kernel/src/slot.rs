@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use orewyn_contracts::{DecisionKind, EventDef, Manifest, PluginId};
 
+use crate::kernel::events::wire::Body;
 use crate::kernel::plugin::PluginInstance;
 use crate::kernel::tick::beside::Beside;
 use crate::kernel::trap_pause::Pause;
@@ -87,6 +88,18 @@ impl PluginSlot {
             .get(&def.id)
             .map(|e| e.declared(def))
             .unwrap_or_default()
+    }
+
+    /// Whether the `items` of the plugin's subscription let it hear an event about this
+    /// body. An event that is about no item passes.
+    pub(crate) fn hears(&self, event: &str, body: &Body) -> bool {
+        body.item_used()
+            .is_none_or(|item| self.hears_item(event, item))
+    }
+
+    pub(crate) fn hears_item(&self, event: &str, item: &str) -> bool {
+        let sub = self.manifest.events.get(event);
+        sub.is_none_or(|sub| sub.hears_item(item))
     }
 
     /// Whether the plugin gets this event to decide: the event has fields and

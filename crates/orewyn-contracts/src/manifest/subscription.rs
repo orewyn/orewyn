@@ -1,6 +1,6 @@
 //! The `[events]` table of a manifest.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Deserialize;
 
@@ -32,6 +32,10 @@ pub struct EventSub {
     /// runs.
     #[serde(default)]
     pub closed: bool,
+    /// For `orewyn:player/use-item-on-block` only: the items that the plugin hears of.
+    /// `None` is every item.
+    #[serde(default)]
+    pub items: Option<BTreeSet<String>>,
 }
 
 impl EventSub {
@@ -39,6 +43,21 @@ impl EventSub {
     #[must_use]
     pub const fn needs_answer(&self) -> bool {
         self.closed || self.hold
+    }
+
+    /// Whether the plugin hears of the event when it is about `item`.
+    #[must_use]
+    pub fn hears_item(&self, item: &str) -> bool {
+        self.items.as_ref().is_none_or(|items| items.contains(item))
+    }
+
+    /// Whether some event reaches both this plugin and `other`.
+    #[must_use]
+    pub fn shares_items(&self, other: &Self) -> bool {
+        match (&self.items, &other.items) {
+            (Some(mine), Some(theirs)) => !mine.is_disjoint(theirs),
+            _ => true,
+        }
     }
 
     /// Each field with the kinds that the plugin declared for it, sorted.

@@ -114,6 +114,14 @@ impl State {
         self.routes.heard(&self.catalog, event)
     }
 
+    /// Whether a plugin subscribes to an event when it is about `item`.
+    pub(crate) fn watched_for(&self, event: &str, item: &str) -> bool {
+        let number = self.catalog.number(event);
+        let subscribers = number.map_or(&[][..], |n| self.routes.subscribers(n));
+        let mut slots = subscribers.iter().filter_map(|&i| self.slots.get(i));
+        slots.any(|slot| slot.hears_item(event, item))
+    }
+
     /// Takes actions in. Moves that nobody watches apply at once, the last position of a
     /// player among them wins, and what a packet leaves out stays. Watched actions raise
     /// events.

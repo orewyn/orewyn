@@ -148,6 +148,22 @@ fn a_required_answer_is_for_a_decision_on_an_event_that_can_be_cancelled() {
 }
 
 #[test]
+fn items_name_items_on_the_event_of_an_item_used_on_a_block() {
+    let with = |event: &str, items: &str| {
+        format!("[events.\"{event}\"]\nsets = [\"cancel\"]\nitems = {items}")
+    };
+    let on_block = "orewyn:player/use-item-on-block";
+    let why = refused(&with(on_block, "[]"));
+    assert!(why.contains("is empty"), "{why}");
+    let why = refused(&with(on_block, "[\"honeycomb\"]"));
+    assert!(why.contains("is not an item"), "{why}");
+    for event in ["orewyn:player/use-item", "other:plugin/event"] {
+        let why = refused(&with(event, "[\"minecraft:stick\"]"));
+        assert!(why.contains("takes `items`"), "{event}: {why}");
+    }
+}
+
+#[test]
 fn a_component_belongs_to_its_plugins_namespace() {
     assert!(refused("[components.\"other:x\"]\nsize = 4").contains("namespace"));
 }
