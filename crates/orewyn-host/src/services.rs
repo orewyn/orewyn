@@ -19,6 +19,8 @@ use crate::plugin::host::telemetry::PluginTelemetry;
 /// The database, the structure search, the renderer and the other services of an instance.
 #[derive(Default)]
 pub struct HostServices {
+    /// The commit that the instance was built from, for a package of another build.
+    pub commit: &'static str,
     /// `host:instance`: players join without an account.
     pub offline_mode: bool,
     /// `host:instance`: `cluster.name`, empty when unset.
@@ -66,8 +68,10 @@ impl HostServices {
         config: &crate::config::Config,
         packs: std::sync::Arc<orewyn_datapack::Packs>,
         saved_structures: Option<std::sync::Arc<dyn crate::model::GameTests>>,
+        commit: &'static str,
     ) -> std::sync::Arc<Self> {
         std::sync::Arc::new(Self {
+            commit,
             offline_mode: config.offline_mode(),
             instance_name: config.instance_name.clone(),
             game_instance: matches!(config.cluster, crate::config::Cluster::Game { .. }),

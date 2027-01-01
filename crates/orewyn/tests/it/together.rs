@@ -1,10 +1,11 @@
 //! Chat, building, game modes and player visibility in one session.
 
 use crate::common;
+use crate::common::scene;
 
 use std::time::Duration;
 
-use common::building::{assert_blocks, dig, joined, passes, seen_until_ack, start, state, world};
+use common::building::{assert_blocks, dig, joined, passes, seen_until_ack, state, world};
 use common::worlds::{join, others_until, seen_until, stays};
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
 use orewyn::tools::testclient::{Other, Seen};
@@ -18,7 +19,7 @@ fn said(got: &[Seen], word: &str) -> bool {
 async fn a_creative_player_breaks_a_block_while_another_watches_and_gets_chat() {
     let config =
         world("creative", 0.5, None) + "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\n";
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let (mut bob, _) = join(&instance, "Bob").await;
     let listed =
@@ -42,8 +43,8 @@ async fn a_creative_player_breaks_a_block_while_another_watches_and_gets_chat() 
     passes(&mut bob, [2, 62, 0], "air").await;
     assert_blocks(&bob, &[([2, 62, 0], state("air"))]);
 
-    // The command changes the one game mode that building and the tab list read.
-    instance.command("gamemode adventure Ann");
+    // The scene changes the one game mode that building and the tab list read.
+    scene::gamemode(&instance, "Ann", "adventure");
     let adventure = |o: &Other| matches!(o, Other::Listed { mode: Some(2), .. });
     let got = others_until(&mut bob, |got| got.iter().any(adventure)).await;
     assert!(got.iter().any(adventure), "{got:?}");

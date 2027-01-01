@@ -11,12 +11,16 @@ fn a_look_at_a_moving_block_gives_what_the_client_is_told() {
         .arena()
         .package_under_test(package("orewyn_test_causes"))
         .player("alice")
-        .console(1, "setblock 2 64 2 minecraft:moving_piston[facing=east]")
+        .plugin(package("orewyn_test_scene"))
+        .console(
+            1,
+            "scene fill orewyn:world 2 64 2 2 64 2 minecraft:moving_piston[facing=east]",
+        )
         .observe_block_entity(2, "alice", 2, 64, 2)
         .console(2, "carry")
         .observe_block_entity(3, "alice", 2, 64, 2)
         .observe_block(3, "alice", 2, 64, 2)
-        .console(3, "setblock 2 64 2 minecraft:stone")
+        .console(3, "scene fill orewyn:world 2 64 2 2 64 2 minecraft:stone")
         .observe_block_entity(4, "alice", 2, 64, 2)
         .steps(5)
         .assert(|view| {

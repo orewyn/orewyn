@@ -49,6 +49,10 @@ pub enum Action {
     /// otherwise, and swims when it sprints in water. It does not move by itself: see
     /// [`Action::MoveTo`].
     Sprint(bool),
+    /// The player holds the sneak key (`true`) or lets go of it (`false`). It sneaks until it
+    /// says otherwise. A sneaking player who uses an item on a block passes the block's own
+    /// use by, as with a vanilla client.
+    Sneak(bool),
     /// The player uses the item in its main hand towards `(yaw, pitch)`, such as casting
     /// a rod.
     UseItem(f32, f32),

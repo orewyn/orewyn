@@ -266,7 +266,10 @@ Raised with a world: yes.
 
 Raised with a world: yes.
 
-No field: handlers react to it.
+| Field | Type | Merge rule | Kinds | On timeout |
+|---|---|---|---|---|
+| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+| `reason` | text | value | override, set | open: the field keeps its default |
 
 ## `orewyn:player/damage`
 

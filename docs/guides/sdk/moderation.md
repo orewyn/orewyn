@@ -34,6 +34,7 @@ The manifest needs no `[plugin.events]` for these texts. The [wordfilter example
 | `MenuField` | the text field of a plugin's menu, once for each key | no |
 | `Dialog` | the text inputs and chosen options of a plugin's dialog | no |
 | `SignEditor` | the lines of a plugin's sign editor | no |
+| `CustomClick` | the payload, as SNBT, of a `custom` click that the client makes, as of a dialog of a data pack. A click on a sign carries no typed text | no |
 
 `TextKind` gets new kinds in later versions. Handle them in a `_` arm, and build your plugin again to get them.
 
