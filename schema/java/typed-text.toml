@@ -1,7 +1,7 @@
 # Every serverbound packet of the configuration and play states that carries a string, a text,
-# bytes, NBT or an item: the event that lets a plugin check what a player typed, or why it needs
+# bytes, NBT or an item: the events that let a plugin check what a player typed, or why it needs
 # none. `cargo xtask check` fails on a packet that is missing here
-# (docs/design/security.md). Give each entry either `event` or `why`.
+# (docs/design/security.md). Give each entry either `events` or `why`.
 
 [[packet]]
 state = "configuration"
@@ -31,17 +31,17 @@ why = "names of the data packs that the client has, only compared with those of 
 [[packet]]
 state = "play"
 name = "minecraft:chat"
-event = "orewyn:player/chat"
+events = ["orewyn:player/chat"]
 
 [[packet]]
 state = "play"
 name = "minecraft:chat_command"
-event = "orewyn:player/command"
+events = ["orewyn:player/command"]
 
 [[packet]]
 state = "play"
 name = "minecraft:chat_command_signed"
-event = "orewyn:player/command"
+events = ["orewyn:player/command"]
 
 [[packet]]
 state = "play"
@@ -71,7 +71,7 @@ why = "a cookie that the instance or a plugin stored, not typed by the player"
 [[packet]]
 state = "play"
 name = "minecraft:custom_click_action"
-event = "orewyn:player/dialog-answer"
+events = ["orewyn:player/dialog-answer", "orewyn:player/custom-click"]
 
 [[packet]]
 state = "play"
@@ -81,27 +81,27 @@ why = "bytes of a mod's channel, shown to no player; plugins read them as orewyn
 [[packet]]
 state = "play"
 name = "minecraft:edit_book"
-event = "orewyn:player/edit-book"
+events = ["orewyn:player/edit-book"]
 
 [[packet]]
 state = "play"
 name = "minecraft:rename_item"
-event = "orewyn:player/rename-item"
+events = ["orewyn:player/rename-item"]
 
 [[packet]]
 state = "play"
 name = "minecraft:set_command_block"
-event = "orewyn:player/set-command"
+events = ["orewyn:player/set-command"]
 
 [[packet]]
 state = "play"
 name = "minecraft:set_command_minecart"
-event = "orewyn:player/set-command"
+events = ["orewyn:player/set-command"]
 
 [[packet]]
 state = "play"
 name = "minecraft:set_creative_mode_slot"
-event = "orewyn:player/creative-text"
+events = ["orewyn:player/creative-text"]
 
 [[packet]]
 state = "play"
@@ -126,7 +126,7 @@ why = "only a game master in creative mode sets a test block, a trusted builder"
 [[packet]]
 state = "play"
 name = "minecraft:sign_update"
-event = "orewyn:player/edit-sign"
+events = ["orewyn:player/edit-sign"]
 
 [[packet]]
 state = "play"

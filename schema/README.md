@@ -21,7 +21,7 @@
 | `version.toml` | The target release name, protocol version and `DataVersion` |
 | `types.toml` | Shared types: enums, structs, tagged unions, registry IDs |
 | `registries.toml` | The registries sent in the configuration state, in order |
-| `typed-text.toml` | For each serverbound packet that can carry text, the event that checks it or why it needs none ([ADR-3527](../docs/adr/ADR-3527-every-packet-with-text-names-its-check.md)) |
+| `typed-text.toml` | For each serverbound packet that can carry text, the events that check it or why it needs none ([ADR-3527](../docs/adr/ADR-3527-every-packet-with-text-names-its-check.md)) |
 | `types/*.toml` | More shared types, one file per topic, read in name order after `types.toml` |
 | `<state>.toml` | The packets of one state: handshake, status, login, configuration |
 | `<state>/*.toml` | More packets of a state, one file per topic, read in name order after `<state>.toml`; play has only this directory |

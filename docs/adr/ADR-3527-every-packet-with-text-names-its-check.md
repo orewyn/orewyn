@@ -7,7 +7,7 @@ The events that let a plugin check typed text were added one by one, and the nam
 ## Decision
 
 - `schema/java/typed-text.toml` lists every serverbound packet of the configuration and play states that can carry a string, a text, bytes, NBT or an item.
-- Each entry names an event of `orewyn:player`, or says why the packet needs none.
+- Each entry names every event of `orewyn:player` that the packet raises with its text, or says why the packet needs none. An answer to a click is `dialog-answer` or, for a click that the instance did not ask for, `custom-click`, which cannot refuse it yet ([#3559](https://github.com/orewyn/orewyn/issues/3559)).
 - `cargo xtask check` fails on a packet that the list lacks, on an entry that fits no such packet, and on a name that is no event. It reads the types of the schema, so a text inside a shared type counts.
 - A type with `Item` in its name counts, also where the schema keeps only hashes of the item's texts.
 

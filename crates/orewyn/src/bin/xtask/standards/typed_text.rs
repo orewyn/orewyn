@@ -1,4 +1,4 @@
-//! Every packet that can carry text from a player names the event that lets a plugin check it,
+//! Every packet that can carry text from a player names the events that let a plugin check it,
 //! or says why it needs none, in [`LIST`]
 //! ([security](../../../../../../docs/design/security.md)).
 
@@ -26,7 +26,8 @@ struct List {
 struct Entry {
     state: String,
     name: String,
-    event: Option<String>,
+    #[serde(default)]
+    events: Vec<String>,
     why: Option<String>,
 }
 
@@ -43,19 +44,20 @@ pub fn check(root: &Path, problems: &mut Vec<String>) -> Result<()> {
                 "{LIST}: {state} {name} is listed twice, or is no serverbound packet with text"
             ));
         }
-        match (&entry.event, &entry.why) {
-            (Some(event), None) if events.is_none_or(|all| !all.contains_key(event)) => {
+        let why = entry.why.as_ref().is_some_and(|w| !w.trim().is_empty());
+        if entry.events.is_empty() != why {
+            problems.push(format!("{LIST}: {name} needs either `events` or `why`"));
+        }
+        for event in &entry.events {
+            if events.is_none_or(|all| !all.contains_key(event)) {
                 problems.push(format!("{LIST}: {name} names {event}, which is no event"));
             }
-            (Some(_), None) => {}
-            (None, Some(why)) if !why.trim().is_empty() => {}
-            _ => problems.push(format!("{LIST}: {name} needs either `event` or `why`")),
         }
     }
     problems.extend(missing.into_iter().map(|(state, name)| {
         format!(
-            "{LIST}: the {state} packet {name} can carry text and is not listed: name the event \
-             that lets a plugin check it, or say why it needs none"
+            "{LIST}: the {state} packet {name} can carry text and is not listed: name the events \
+             that let a plugin check it, or say why it needs none"
         )
     }));
     Ok(())
