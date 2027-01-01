@@ -2,6 +2,7 @@
 //! comes out there (issue #2115).
 
 use crate::common::clock::hurry;
+use crate::common::scene;
 
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::InteractionHand;
@@ -18,13 +19,13 @@ use common::worlds::{message, nothing_for, others_until, seen_for_ticks, seen_un
 /// An instance with Ann, who hears of gateways, and a gateway without an exit at `at`. The
 /// directory of the plugins must live as long as the instance.
 async fn gateway(at: [i32; 3]) -> (plugins::Dir, Instance, TestClient) {
-    let dir = plugins::package_of("orewyn_test_portals");
+    let dir = scene::add(plugins::package_of("orewyn_test_portals"));
     let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
     let mut ann = joined(&instance, "Ann").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     run(&mut ann, "watch").await;
     let [x, y, z] = at;
-    instance.command(&format!("setblock {x} {y} {z} end_gateway"));
+    scene::block(&instance, [x, y, z], "end_gateway");
     passes(&mut ann, at, "end_gateway").await;
     (dir, instance, ann)
 }
@@ -74,7 +75,7 @@ async fn a_player_who_walked_far_away_still_goes_through() {
     ann.move_to(3.5, 63.0, 0.5).await.unwrap();
     told(&mut ann, "a player in a gateway").await;
     // Beyond the view distance, so only the wait keeps the gateway loaded.
-    instance.command("tp Ann 500.5 63 500.5");
+    scene::teleport(&instance, "Ann", [500.5, 63.0, 500.5]);
     seen_until(&mut ann, |_, got| !teleports(got).is_empty()).await;
     // Time in which the gateway would leave memory, were it not waited for.
     seen_for_ticks(&instance, &mut ann, 40).await;
@@ -88,7 +89,7 @@ async fn a_player_who_walked_far_away_still_goes_through() {
 #[tokio::test]
 async fn an_entity_waits_for_the_exit_that_a_plugin_sets() {
     let (_dir, instance, mut ann) = gateway([3, 63, 0]).await;
-    instance.command("summon armor_stand 3.5 63 0.5");
+    scene::summon(&instance, "armor_stand", [3.5, 63.0, 0.5], "");
     told(&mut ann, "armor_stand in a gateway").await;
     // From the console, so that nothing reads the move before the test does.
     instance.command("open");

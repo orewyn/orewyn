@@ -2,6 +2,7 @@
 //! through `host:entities/any` (ADR-2734).
 
 use crate::common::clock;
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::tools::testclient::TestClient;
@@ -12,7 +13,7 @@ use crate::common::plugins;
 use crate::common::worlds::{entity_kind, seen};
 use crate::mobs_hurt::config;
 use crate::placed_entities::put;
-use crate::plugins::any_mount::{carries, enter, reads, summon};
+use crate::plugins::any_mount::{carries, creative, enter, reads, summon};
 
 /// The entity ID of the only `kind` that `client` shows, once it shows one.
 pub(crate) async fn id_of(client: &mut TestClient, kind: &str) -> i32 {
@@ -42,12 +43,13 @@ async fn moved(client: &mut TestClient, kind: &str, to: (f64, f64, f64)) {
 
 #[tokio::test]
 async fn carts_boats_and_stands_ride_and_carry_as_entities_do() {
-    let dir = plugins::package_of("orewyn_test_entities");
+    let dir = scene::add(plugins::package_of("orewyn_test_entities"));
     let instance = start_plugins(&dir, &config(None)).await;
     let (mut ann, ann_own) = enter(&instance, "Ann").await;
     let horse = summon(&instance, &mut ann, "horse", 6.5).await;
-    instance.command("gamemode creative Ann");
-    instance.command("fill -4 62 -4 8 62 4 stone");
+    scene::gamemode(&instance, "Ann", "creative");
+    scene::fill(&instance, [-4, 62, -4], [8, 62, 4], "stone");
+    creative(&mut ann).await;
     put(&mut ann, "armor_stand", [-2, 62, 1], BlockFace::Up, 1).await;
     let stand = id_of(&mut ann, "armor_stand").await;
     instance.command("cart");
@@ -100,7 +102,7 @@ async fn carts_boats_and_stands_ride_and_carry_as_entities_do() {
     // A teleport takes a cart and its riders along.
     instance.command("any dismount @e[type=armor_stand]");
     instance.command("any dismount Ann");
-    instance.command("tp @e[type=minecart] 5.5 63 -2.5");
+    scene::teleport(&instance, "@e[type=minecart]", [5.5, 63.0, -2.5]);
     moved(&mut ann, "minecart", (5.5, 63.0, -2.5)).await;
 
     // The saved name and tags of a placed stand, which a command can not change.

@@ -2,6 +2,7 @@
 //! (`orewyn:player/set-command`).
 
 use crate::common::clock;
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -84,7 +85,7 @@ async fn started(lists: &Lists, dir: &plugins::Dir) -> (Instance, Player, Player
 
 /// Ann places a command block, with a comparator that reads it.
 async fn place_block(instance: &Instance, ann: &mut Player) {
-    instance.command("setblock 2 63 2 comparator[facing=west]");
+    scene::block(instance, [2, 63, 2], "comparator[facing=west]");
     let held = item("command_block");
     ann.client.set_creative_slot(36, held).await.unwrap();
     let ground = [AT[0], AT[1] - 1, AT[2]];
@@ -100,7 +101,7 @@ async fn place_block(instance: &Instance, ann: &mut Player) {
 #[tokio::test]
 async fn a_plugin_runs_the_command_that_an_operator_sets_on_a_command_block() {
     let lists = Lists::new("command-block");
-    let dir = plugins::package_of("orewyn_test_command_blocks");
+    let dir = scene::add(plugins::package_of("orewyn_test_command_blocks"));
     let (instance, mut ann, mut bob) = started(&lists, &dir).await;
     place_block(&instance, &mut ann).await;
     let mut heard = Vec::new();
@@ -148,9 +149,13 @@ async fn a_plugin_runs_the_command_that_an_operator_sets_on_a_command_block() {
 async fn a_command_block_does_nothing_without_a_plugin() {
     let lists = Lists::new("command-block-bare");
     let extra = lists.toml() + &world("creative", 0.5, None);
-    let instance = common::building::start(&extra, "stone").await;
+    let instance = scene::start(&extra, "stone").await;
     let mut ann = standing(&instance, "Ann", 300).await;
-    instance.command("setblock 1 63 2 command_block{Command:\"setblock 1 65 2 gold_block\"}");
+    scene::block(
+        &instance,
+        [1, 63, 2],
+        "command_block{Command:\"setblock 1 65 2 gold_block\"}",
+    );
     let [x, y, z] = AT;
     ann.until(|p| p.client.block_at(x, y, z) == state_of("command_block"))
         .await;
@@ -159,7 +164,7 @@ async fn a_command_block_does_nothing_without_a_plugin() {
     let top = BlockFace::Up;
     ann.client.use_item_on(AT, top, 1).await.unwrap();
     set(&mut ann, "setblock 1 65 2 gold_block").await;
-    instance.command("setblock 0 63 2 redstone_block");
+    scene::block(&instance, [0, 63, 2], "redstone_block");
     let gold = state_of("gold_block");
     ann.stays(1000, |p| {
         data(p).is_none() && p.client.block_at(1, 65, 2) != gold
@@ -174,9 +179,9 @@ const RAIL: [i32; 3] = [3, 63, 2];
 #[tokio::test]
 async fn a_plugin_runs_the_command_that_an_operator_sets_on_a_command_block_minecart() {
     let lists = Lists::new("command-cart");
-    let dir = plugins::package_of("orewyn_test_command_blocks");
+    let dir = scene::add(plugins::package_of("orewyn_test_command_blocks"));
     let (instance, mut ann, _bob) = started(&lists, &dir).await;
-    instance.command("setblock 3 63 2 detector_rail");
+    scene::block(&instance, [3, 63, 2], "detector_rail");
     let rail = state_of("detector_rail");
     let [x, y, z] = RAIL;
     ann.until(|p| p.client.block_at(x, y, z) == rail).await;

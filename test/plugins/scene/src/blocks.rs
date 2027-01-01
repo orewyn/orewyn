@@ -1,5 +1,6 @@
 //! Blocks as `/setblock` and `/fill` write them: `name[properties]{nbt}`, and after it
-//! `replace <name>` to change only the blocks of one kind.
+//! `replace <name>` to change only the blocks of one kind, and `strict` to leave the
+//! neighbours as they are.
 
 use alloc::format;
 use alloc::string::String;
@@ -16,6 +17,10 @@ pub(crate) fn set(
     to: BlockPos,
     text: &str,
 ) -> Result<(), Error> {
+    let (text, updates) = match text.strip_suffix(" strict") {
+        Some(text) => (text, false),
+        None => (text, true),
+    };
     let (text, only) = match text.split_once(" replace ") {
         Some((text, only)) => (text, Some(only)),
         None => (text, None),
@@ -27,7 +32,7 @@ pub(crate) fn set(
         positions = of_kind(ctx, world, positions, only)?;
     }
     let blocks: Vec<_> = positions.iter().map(|&at| (at, state)).collect();
-    ctx.set_blocks(world, &blocks, true)?;
+    ctx.set_blocks(world, &blocks, updates)?;
     let Some(kind) = ctx.block_entity_type(state)? else {
         return Ok(());
     };

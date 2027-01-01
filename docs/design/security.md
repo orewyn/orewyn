@@ -347,6 +347,11 @@ A plugin with `host:permissions/write` allows and denies named permissions to si
 - **test** (`plugins/permits.rs`): a permission without a level is no operator's.
 - **review**: the list holds no player data, and the admin approves the permission that reads it. It is built from manifests, so its size is bounded by theirs. No listener, file reader, queue or config key is added.
 
+A manifest registers [permissions by regular expression](../adr/ADR-3536-permissions-by-regular-expression.md). The [six questions](#before-you-merge-a-change):
+
+- **test** (`orewyn-contracts/tests/it/manifest.rs`): an expression and the names that it matches are bounded, it matches whole names with no backtracking, and it takes no name of another plugin, so no plugin sets the level of another's permission.
+- **review**: no memory grows with the names that are asked for, as no result is kept. `values` reads only the entries of the player, at most 4096 for a plugin, and what the manifests and the config name. It needs `host:permissions/read`, and tells any plugin with it what permission plugins set for a family. No listener, file reader, queue or config key is added.
+
 ### Profiles for plugins
 
 A plugin with `host:profiles/read` asks for the profile of a name or a UUID ([ADR-0375](../adr/ADR-0375-plugins-look-up-profiles.md)). The [six questions](#before-you-merge-a-change):

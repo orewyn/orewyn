@@ -126,6 +126,19 @@ pub enum Body {
     World(crate::kernel::plugin::WorldEvent),
 }
 
+impl Body {
+    /// The item that a subscription can choose the event by.
+    pub(crate) fn item_used(&self) -> Option<&str> {
+        match self {
+            Self::Build(BuildCall {
+                act: BuildAct::ItemOnBlock { item, .. },
+                ..
+            }) => Some(item),
+            _ => None,
+        }
+    }
+}
+
 /// One event in a batch.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Item {

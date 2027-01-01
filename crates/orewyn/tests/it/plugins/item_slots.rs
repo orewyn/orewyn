@@ -4,6 +4,7 @@
 use crate::common::clock;
 use crate::common::clock::InGame;
 use crate::common::clock::count_ticks;
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -12,6 +13,7 @@ use orewyn::tools::testclient::{Seen, TestClient};
 use crate::common::building::{joined, providers};
 use crate::common::inventory::Player;
 use crate::common::plugins;
+use crate::mobs_hurt::{next, spawned};
 
 /// Runs `line` until `ann` is told `wanted`: a change shows from the tick after it.
 async fn read(ann: &mut TestClient, line: &str, wanted: &str) {
@@ -41,7 +43,7 @@ async fn run(ann: &mut TestClient, lines: &[&str]) {
 
 #[tokio::test]
 async fn a_plugin_reads_and_sets_every_item_slot() {
-    let dir = plugins::package_of("orewyn_test_slots");
+    let dir = scene::add(plugins::package_of("orewyn_test_slots"));
     // The test makes an operator, and the default file would land in the checkout.
     let ops = dir.path.join("ops.json").display().to_string();
     let extra = format!(
@@ -83,7 +85,8 @@ async fn of_a_player(ann: &mut TestClient) {
 /// A mob has its gear with the body and the saddle, and what a villager carries. A stand of
 /// `/summon` has six slots, and an item entity one.
 async fn of_mobs_and_items(instance: &Instance, ann: &mut TestClient) {
-    instance.command("summon villager 3.5 63 0.5 {NoAI:1b}");
+    scene::summon(instance, "villager", [3.5, 63.0, 0.5], "{NoAI:1b}");
+    next(ann, |s| !spawned(s, "villager").is_empty()).await;
     let villager = "@e[type=villager]";
     run(
         ann,
@@ -98,7 +101,8 @@ async fn of_mobs_and_items(instance: &Instance, ann: &mut TestClient) {
                 villager.3=minecraft:bread";
     read(ann, &format!("slots {villager}"), held).await;
 
-    instance.command("summon armor_stand -3.5 63 0.5");
+    scene::summon(instance, "armor_stand", [-3.5, 63.0, 0.5], "");
+    next(ann, |s| !spawned(s, "armor_stand").is_empty()).await;
     let stand = "@e[type=armor_stand]";
     run(ann, &[&format!("slot {stand} armor.head carved_pumpkin")]).await;
     let held = "6 slots: armor.head=minecraft:carved_pumpkin";

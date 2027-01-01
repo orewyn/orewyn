@@ -6,13 +6,14 @@ use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 use super::{Dir, open, place, put, start_in, stations};
 use crate::common::building::joined;
 use crate::common::inventory::{Player, some};
+use crate::common::scene;
 use orewyn::instance::Instance;
 
 const ROD: &str = "stick[custom_name='Rod']";
 const CHEAT: &str = "stick[custom_name='Cheat']";
 
 async fn ann() -> (Dir, tempfile::TempDir, Instance, Player) {
-    let dir = stations();
+    let dir = scene::add(stations());
     let save = tempfile::tempdir().unwrap();
     let instance = start_in(&dir, &save.path().join("world")).await;
     let ann = Player::new(joined(&instance, "Ann").await);
@@ -76,18 +77,17 @@ async fn a_crafting_table_shows_and_gives_what_a_plugin_says() {
 async fn a_crafter_shows_and_throws_what_a_plugin_says() {
     let (_dir, _save, instance, mut ann) = ann().await;
     // A crafter faces north as it is set, into the chest.
-    instance.command("setblock 2 63 -1 chest");
-    instance.command(
-        "setblock 2 63 0 crafter{Items:[{Slot:0b,id:\"minecraft:paper\",count:1},\
+    scene::block(&instance, [2, 63, -1], "chest");
+    let slots = "crafter{Items:[{Slot:0b,id:\"minecraft:paper\",count:1},\
          {Slot:1b,id:\"minecraft:stick\",count:1,\
-         components:{\"minecraft:custom_name\":\"Rod\"}}]}",
-    );
+         components:{\"minecraft:custom_name\":\"Rod\"}}]}";
+    scene::block(&instance, [2, 63, 0], slots);
     let crafter = crate::common::building::state_of("crafter");
     ann.until(|p| p.client.block_at(2, 63, 0) == crafter).await;
     ann.use_on([2, 63, 0]).await;
     ann.until(|p| p.open.is_some() && p.screen().at(45) == some("emerald", 1))
         .await;
-    instance.command("setblock 3 63 0 redstone_block");
+    scene::block(&instance, [3, 63, 0], "redstone_block");
     ann.until_shows(&[(0, None), (1, None), (45, None)]).await;
     // The result and what stays both leave the crafter.
     ann.close().await;

@@ -5,6 +5,7 @@
 
 use crate::common::clock;
 use crate::common::movement::PATIENCE;
+use crate::common::scene;
 use std::io::{BufRead, BufReader, Write};
 use std::path::Path;
 use std::process::{Child, ChildStdin, Command, Stdio};
@@ -128,7 +129,7 @@ async fn vanilla_opens_a_world_with_values_and_keeps_its_own_data() {
     let ann_id = offline_uuid("Ann");
     let held = format!("4x[{ALL}]");
     let (instance, mut ann, _dir) = start(&world).await;
-    instance.command("setblock 4 63 4 gold_block");
+    scene::block(&instance, [4, 63, 4], "gold_block");
     ann.wait(500).await;
     for word in ["set", "stash", "espawn", "world", "gmark", "full"] {
         order(&mut ann, word).await;

@@ -6,7 +6,7 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use super::blocks::{pos, with_level};
-pub use work::{chart, forge, grind, smith, weave};
+pub use work::{chart, craft, forge, grind, smith, weave};
 
 use crate::blocks::{Beacon, ContainerFill, Gift, Nearby};
 use crate::handles::PlayerHandle;
@@ -65,40 +65,6 @@ pub fn smelt(
                 becomes: packed(0, &s.becomes)?,
                 time: s.time,
                 experience: s.experience,
-            })
-        })
-        .transpose()
-}
-
-/// `craft` of the station export.
-///
-/// # Errors
-///
-/// As for [`smelt`].
-pub fn craft(
-    world: WitWorld,
-    seed: u64,
-    grid: &[u8],
-    width: u8,
-) -> Result<Option<t::Crafted>, String> {
-    let mut cells = alloc::vec![None; usize::from(width) * usize::from(width)];
-    for (cell, item) in items(grid)? {
-        if let Some(to) = cells.get_mut(usize::from(cell)) {
-            *to = Some(item);
-        }
-    }
-    let answer = with_level(world, seed, |inst, ctx, level| {
-        inst.craft(ctx, level, &cells)
-    })?;
-    answer
-        .map(|made| {
-            let mut remainders = Vec::new();
-            for (cell, item) in &made.remainders {
-                remainders.extend(packed(*cell, item)?);
-            }
-            Ok(t::Crafted {
-                becomes: packed(0, &made.becomes)?,
-                remainders,
             })
         })
         .transpose()
