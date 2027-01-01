@@ -155,6 +155,25 @@ async fn a_permission_without_a_level_is_for_nobody_until_allowed() {
 }
 
 #[tokio::test]
+async fn the_console_has_a_permission_that_no_level_has() {
+    let taken = "[commands.permissions]\n\"test:command.permit\" = false\n";
+    let (_lists, _dir, instance) = start_with("console", taken).await;
+    let (mut ann, mut bob) = ann_and_bob(&instance).await;
+    // Ann is an operator.
+    said(
+        &mut ann,
+        "permit Bob test:shout",
+        "Unknown or incomplete command: permit",
+    )
+    .await;
+
+    instance.command("permit Bob test:shout");
+    until_client(&mut bob, |c| may(c, "shout")).await;
+    said(&mut bob, "shout", "shouted").await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
 async fn a_plugin_lists_the_permissions_that_there_are() {
     let levels = "[commands.permissions]\n\"test:muted\" = 3\n\"test:command.kit.give\" = false\n";
     let (_lists, _dir, instance) = start_with("listed", levels).await;

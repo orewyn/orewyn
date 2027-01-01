@@ -8,6 +8,7 @@ use super::{CONSOLE_LEVEL, Source, builtin};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::command::CommandSpec;
+use crate::model::permission::NO_LEVEL;
 use orewyn_contracts::Manifest;
 
 /// The commands that a player with these rights may run.
@@ -17,15 +18,15 @@ type PlayerTable = (Rights, Arc<[CommandSpec]>);
 /// every syntax, and a client asks for it with every packet that completes a line.
 #[derive(Debug, Default)]
 pub(crate) struct SpecTables {
-    levels: [OnceLock<Arc<[CommandSpec]>>; CONSOLE_LEVEL as usize + 1],
+    levels: [OnceLock<Arc<[CommandSpec]>>; NO_LEVEL as usize + 1],
     /// The last table of each player to whom plugins allow or deny something.
     players: Mutex<BTreeMap<EntityId, PlayerTable>>,
 }
 
 impl SpecTables {
-    /// The table of a level; a level over the console's is the console's.
+    /// The table of a level. The one of [`NO_LEVEL`] is that of the console.
     fn get(&self, level: u8, build: impl FnOnce(u8) -> Vec<CommandSpec>) -> Arc<[CommandSpec]> {
-        let level = level.min(CONSOLE_LEVEL);
+        let level = level.min(NO_LEVEL);
         let table = &self.levels[usize::from(level)];
         Arc::clone(table.get_or_init(|| build(level).into()))
     }
@@ -214,12 +215,12 @@ mod tests {
     fn the_table_of_a_level_is_built_once() {
         let tables = SpecTables::default();
         let mut built = Vec::new();
-        for level in [0, 0, 2, 0, 2, CONSOLE_LEVEL, u8::MAX] {
+        for level in [0, 0, 2, 0, 2, NO_LEVEL, u8::MAX] {
             tables.get(level, |level| {
                 built.push(level);
                 Vec::new()
             });
         }
-        assert_eq!(built, [0, 2, CONSOLE_LEVEL]);
+        assert_eq!(built, [0, 2, NO_LEVEL]);
     }
 }
