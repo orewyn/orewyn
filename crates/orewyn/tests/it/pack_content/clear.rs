@@ -1,8 +1,10 @@
 //! `/clear` with an item predicate, over the item tags of a data pack.
 
 use crate::common;
+use crate::common::scene;
+use crate::common::scene::start;
 
-use common::building::{start, world};
+use common::building::world;
 use common::folders::pack_meta;
 use common::inventory::some;
 
@@ -18,7 +20,7 @@ async fn clear_takes_the_items_of_a_tag_and_no_other() {
     let instance = start(&config, "stone").await;
     let (mut ann, _) = join(&instance).await;
     for given in ["dirt 3", "stone 2", "gravel 4"] {
-        instance.command(&format!("give Ann {given}"));
+        scene::stack(&instance, "Ann", given);
     }
     ann.until(|a| a.own.at(38) == some("gravel", 4)).await;
 

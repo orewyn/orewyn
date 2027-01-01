@@ -71,7 +71,7 @@ pub(super) fn clash(
 ) -> Option<Problem> {
     let meets = |(id, sub): &(PluginId, &EventSub)| {
         claims.iter().any(|(other, theirs)| {
-            other != id && sub.shares_items(theirs) && !(rank.contains(id) && rank.contains(other))
+            other != id && sub.shares_uses(theirs) && !(rank.contains(id) && rank.contains(other))
         })
     };
     let mut ids: Vec<PluginId> = claims

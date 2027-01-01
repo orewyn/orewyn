@@ -7,6 +7,7 @@ use super::sections::{BEHAVIOUR, COLLISION, LIGHT, PICKS, STATES};
 use super::*;
 use crate::instance::vanilla::files::{read_network, read_report};
 use crate::vanilla::blocks::BlockTables;
+use crate::vanilla::loot::{LootFiles, LootTables};
 use crate::vanilla::reports::PickTable;
 use crate::vanilla::worldgen::features::StateRegistry;
 
@@ -189,6 +190,18 @@ fn the_registries_tags_and_recipes_of_the_file_equal_those_of_the_json_files() {
         format!("{:?}", made.recipes),
         format!("{:?}", vanilla.recipes)
     );
+}
+
+#[test]
+fn the_loot_tables_of_the_file_equal_those_of_the_json_files() {
+    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla");
+    let version = data.join(VERSION_NAME);
+    let read = || LootFiles::read(&version).unwrap();
+    let files = kept(&LOOT, read());
+    assert!(files == read(), "the loot files differ");
+    let content = Content::vanilla(&version).unwrap();
+    let built = |files| format!("{:?}", LootTables::from_files(files, &content).unwrap());
+    assert!(built(files) == built(read()), "the loot tables differ");
 }
 
 #[test]

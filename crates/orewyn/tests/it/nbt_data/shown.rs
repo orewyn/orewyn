@@ -1,7 +1,9 @@
 //! A change that a plugin makes to the data of an entity reaches the players who see it.
 
+use crate::common::scene;
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::EntityDataValue;
+use orewyn::tools::testclient::auth::offline_uuid;
 use orewyn::tools::testclient::{Other, TestClient};
 use orewyn::wire::VarInt;
 
@@ -40,8 +42,12 @@ async fn told(
 
 #[tokio::test]
 async fn a_player_who_sees_an_entity_sees_its_data_change() {
-    let dir = plugins::package_of("orewyn_test_nbt_data");
-    let ops = dir.path.join("ops.json").display().to_string();
+    let dir = scene::add(plugins::package_of("orewyn_test_nbt_data"));
+    let ops = dir.path.join("ops.json");
+    let ann = offline_uuid("Ann");
+    let list = format!(r#"[{{"uuid":"{ann}","name":"Ann","level":4}}]"#);
+    std::fs::write(&ops, list).unwrap();
+    let ops = ops.display().to_string();
     let extra = format!(
         "ops-file = {ops:?}\ngamemode = \"creative\"\n\
          [worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\nspawn = [0.5, 63.0, 0.5]\n"
@@ -52,8 +58,7 @@ async fn a_player_who_sees_an_entity_sees_its_data_change() {
         .await
         .unwrap();
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("op Ann");
-    instance.command("summon cow 3.5 63 0.5 {NoAI:1b}");
+    scene::summon(&instance, "cow", [3.5, 63.0, 0.5], "{NoAI:1b}");
     let seen = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
     let cow = spawned(&seen, "cow")[0];
 
@@ -80,8 +85,13 @@ async fn a_player_who_sees_an_entity_sees_its_data_change() {
     assert_eq!(name, Some(none));
 
     // A value whose default depends on the type: a slime of size 1, a goat with horns.
-    instance.command("summon slime 5.5 63 0.5 {NoAI:1b,Size:3}");
-    instance.command("summon goat 7.5 63 0.5 {NoAI:1b,HasLeftHorn:0b}");
+    scene::summon(&instance, "slime", [5.5, 63.0, 0.5], "{NoAI:1b,Size:3}");
+    scene::summon(
+        &instance,
+        "goat",
+        [7.5, 63.0, 0.5],
+        "{NoAI:1b,HasLeftHorn:0b}",
+    );
     let seen = next(&mut ann, |s| !spawned(s, "goat").is_empty()).await;
     let slime = spawned(&seen, "slime")[0];
     let goat = spawned(&seen, "goat")[0];

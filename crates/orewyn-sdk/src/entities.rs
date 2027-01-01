@@ -26,7 +26,11 @@ mod any;
 #[cfg(orewyn_worlds)]
 mod choices;
 #[cfg(orewyn_worlds)]
+mod clouds;
+#[cfg(orewyn_worlds)]
 mod data;
+#[cfg(orewyn_worlds)]
+pub use clouds::EffectCloud;
 #[cfg(orewyn_worlds)]
 mod eyes;
 #[cfg(orewyn_worlds)]

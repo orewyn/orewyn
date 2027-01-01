@@ -1,5 +1,6 @@
 //! The entities of a test's structure, and its **Export** button.
 
+use crate::common::scene;
 use std::collections::BTreeSet;
 
 use orewyn::instance::Instance;
@@ -24,8 +25,8 @@ const KINDS: [&str; 3] = ["cow", "armor_stand", "minecart"];
 /// A mob, an armour stand and a minecart on a floor under the box, which starts at
 /// [1, 64, 3]. Ann places them with a sequence from `sequence` on.
 async fn summon(instance: &Instance, ann: &mut TestClient, sequence: i32) {
-    instance.command("fill 1 63 3 5 63 7 stone");
-    instance.command("summon cow 2.5 64 4.5");
+    scene::fill(instance, [1, 63, 3], [5, 63, 7], "stone");
+    scene::summon(instance, "cow", [2.5, 64.0, 4.5], "");
     passes(ann, [3, 63, 5], "stone").await;
     place(ann, "rail", [3, 63, 5], sequence).await;
     ann.set_creative_slot(36, item("minecart")).await.unwrap();
@@ -92,7 +93,7 @@ async fn a_structure_keeps_its_entities_and_a_reset_clears_the_box() {
     assert_eq!(saved.entities.len(), 3, "{:?}", saved.entities);
 
     // What a run left in the box goes, and the entities of the structure are new ones.
-    instance.command("summon cow 4.5 64 6.5");
+    scene::summon(&instance, "cow", [4.5, 64.0, 6.5], "");
     prime(&mut ann, 10).await;
     until_client(&mut ann, |c| {
         uuids(c).len() == 4 && shown(c, "tnt").len() == 1

@@ -10,15 +10,23 @@ interface write {
   use host:types/handles@0.2.0.{player-handle};
 
   /// Sets what this plugin allows and denies to the player, in place of what it said before;
-  /// two empty lists take all of it back. It lasts until the player leaves, so a plugin sets
+  /// empty lists take all of it back. It lasts until the player leaves, so a plugin sets
   /// it at each join.
   ///
-  /// Each list holds one name a line, up to 4096 in both: a permission, declared or not, such
-  /// as `acme:command.warp`, or a name that ends in `*` after a `:` or a `.` and covers every
-  /// permission that starts so. `*` alone covers all. The entry that holds the most of a
-  /// permission's name decides, a denial before an allowance that holds as much, whichever
-  /// plugin set it. Where no entry covers a permission, the operator level decides.
-  set: func(player: player-handle, allow: string, deny: string) -> result<_, string>;
+  /// `allow` and `deny` hold one name a line, up to 4096 in both: a permission, declared or
+  /// not, such as `acme:command.warp`, or a name that ends in `*` after a `:` or a `.` and
+  /// covers every permission that starts so. `*` alone covers all.
+  ///
+  /// `allow-matching` and `deny-matching` hold one regular expression a line, up to 64 in
+  /// both, each of at most 256 bytes of visible ASCII and 64 KiB compiled. An expression
+  /// matches a whole name and does not backtrack.
+  ///
+  /// A name decides before an expression, and an expression before a `*`. Of two `*`, the one
+  /// that holds the most of the name decides. A denial wins between two of a kind, whichever
+  /// plugin set it. Where no entry covers a permission, the operator level decides. When a
+  /// list is refused, what the plugin said before stays.
+  set: func(player: player-handle, allow: string, deny: string, allow-matching: string,
+    deny-matching: string) -> result<_, string>;
 }
 
 /// Lists the named permissions. Needs the permission `host:permissions/read`. It may be
@@ -48,10 +56,15 @@ interface read {
   /// expression starts with, up to its last `:` or `.`, such as `90m` for
   /// `acme:deathban.90m`. A value that ends in `*` covers those that start so.
   record permission-values {
-    /// Whether the player has every value that neither list names.
+    /// Whether the player has every value that no list and no expression here covers.
     all: bool,
     allowed: list<string>,
     denied: list<string>,
+    /// The expressions of `write.set` that can match a name of the family, as they were
+    /// set, on whole names. A value that `allowed` or `denied` names goes before them, and a
+    /// value with `*` after them.
+    allowed-matching: list<string>,
+    denied-matching: list<string>,
   }
 
   /// Every permission that a plugin declares, those of its commands included, and those of

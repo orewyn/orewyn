@@ -22,6 +22,10 @@ struct ValuesRow {
     all: bool,
     allowed: Vec<String>,
     denied: Vec<String>,
+    #[component(name = "allowed-matching")]
+    allowed_matching: Vec<String>,
+    #[component(name = "denied-matching")]
+    denied_matching: Vec<String>,
 }
 
 /// `host:permissions/read`.
@@ -51,6 +55,8 @@ pub(super) fn link(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 all: values.all,
                 allowed: values.allowed,
                 denied: values.denied,
+                allowed_matching: values.allowed_matching,
+                denied_matching: values.denied_matching,
             })
         }),
         _ => return None,
