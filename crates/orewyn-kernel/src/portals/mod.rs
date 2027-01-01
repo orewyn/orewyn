@@ -19,6 +19,7 @@ use crate::kernel::tick::State;
 
 mod ask;
 mod gateway;
+mod split;
 mod travel;
 
 pub(crate) use gateway::{Gate, Opened, Traveller, exit_position};

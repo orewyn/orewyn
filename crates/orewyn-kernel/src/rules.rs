@@ -15,6 +15,8 @@ use crate::kernel::config::KernelConfig;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
+mod split;
+
 /// The rules that were read, by the ID of what keeps them: a world's own, or its save's.
 #[derive(Debug, Default)]
 pub(crate) struct WorldRules(

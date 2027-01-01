@@ -8,6 +8,7 @@
 mod census;
 mod crafted;
 mod diff;
+mod split;
 mod tally;
 
 use std::collections::BTreeMap;
