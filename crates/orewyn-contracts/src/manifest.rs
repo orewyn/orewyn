@@ -36,8 +36,8 @@ pub use parts::{
     Query, parse_version_loose,
 };
 pub use role::Role;
-pub use subscription::EventSub;
 use subscription::RawEvents;
+pub use subscription::{CodeSubscription, EventSub, subscribe};
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

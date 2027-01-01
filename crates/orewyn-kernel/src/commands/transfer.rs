@@ -1,8 +1,8 @@
-//! `transfer`: sends players to another address. The `instance` command is the
-//! proxy's, and a game instance only says so to its console
+//! `transfer`: sends players to another address. The `instance` and `proxy-version`
+//! commands are the proxy's, and a game instance only says so to its console
 //! ([ADR-3424](../../../../docs/adr/ADR-3424-the-proxy-provides-the-instance-command.md)).
 
-use crate::model::command::Invocation;
+use crate::model::command::{Invocation, PROXY_COMMANDS};
 use crate::model::{PlayerCommand, Travel};
 
 use super::{Connections, Source};
@@ -44,12 +44,17 @@ impl State {
     /// name says who has the proxy's.
     pub(super) fn run_unless_proxys(&mut self, console: &Source, line: &str) {
         let name = line.strip_prefix('/').unwrap_or(line).split(' ').next();
-        let proxys = self.commands.connections == Connections::Proxy && name == Some("instance");
-        if proxys && self.parse_command(console, line).is_err() {
-            self.reply(console, "The proxy has /instance");
-        } else {
+        let proxys = PROXY_COMMANDS.into_iter().find(|proxys| {
+            self.commands.connections == Connections::Proxy && name == Some(*proxys)
+        });
+        match proxys {
+            Some(name) if self.parse_command(console, line).is_err() => {
+                self.reply(console, &format!("The proxy has /{name}"));
+            }
             // Why it did not run is part of what it said.
-            let _ = self.run_from(console, line);
+            _ => {
+                let _ = self.run_from(console, line);
+            }
         }
     }
 }

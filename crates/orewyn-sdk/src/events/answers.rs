@@ -1,6 +1,6 @@
 //! `orewyn:player/sign-answer` and `answer-refused`.
 
-use super::decl::{CANCEL, event};
+use super::decl::{REFUSE_FIELDS, event};
 use alloc::string::String;
 
 use super::Raised;
@@ -53,7 +53,7 @@ pub enum AnswerScreen {
 
 event! {
     PlayerAnswerRefused => "orewyn:player/answer-refused";
-    PlayerSignAnswer => "orewyn:player/sign-answer", &[CANCEL];
+    PlayerSignAnswer => "orewyn:player/sign-answer", REFUSE_FIELDS;
 }
 
 pub(super) fn refused(player: PlayerHandle, seq: u64, a: pe::AnswerRefused) -> Raised {

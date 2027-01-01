@@ -6,7 +6,7 @@ use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 use orewyn::tools::testclient::{Seen, TestClient};
 
 use crate::commands::replies::reply;
-use crate::common::answers::{answered, up_to_now};
+use crate::common::answers::{answered, until_client, up_to_now};
 use crate::common::beds::stand;
 use crate::common::building::{HOTBAR, item, providers, state_of, world};
 use crate::common::clock::count_ticks;
@@ -85,6 +85,30 @@ async fn game_master_blocks_need_their_permission() {
     swap(&mut ann, "orewyn:game-master-blocks").await;
     assert!(places(&instance, &mut bob, "command_block", 2, 2).await);
     assert!(!places(&instance, &mut ann, "jigsaw", 3, 1).await);
+    instance.shutdown().await;
+}
+
+/// A client opens the screens of the game master blocks from level 2, so a holder of their
+/// permission is told that level. Nobody else is.
+#[tokio::test]
+async fn a_holder_of_game_master_blocks_is_told_level_2() {
+    let (_lists, _dir, instance, mut ann, mut bob) = start("right-level", "").await;
+    let blocks = "orewyn:game-master-blocks";
+    let allowed = format!("set {blocks}");
+    until_client(&mut bob, |c| c.operator_level() == Some(0)).await;
+    said(&mut ann, &format!("permit Bob {blocks}"), &allowed).await;
+    until_client(&mut bob, |c| c.operator_level() == Some(2)).await;
+
+    said(&mut bob, "level", "level 0").await;
+    let stashed = [message("stashed 3 coal")];
+    assert_ne!(reply(&mut bob, "stash coal 3").await, stashed);
+    said(&mut ann, &format!("forbid Bob {blocks}"), &allowed).await;
+    until_client(&mut bob, |c| c.operator_level() == Some(0)).await;
+
+    for word in ["permit", "forbid"] {
+        said(&mut ann, &format!("{word} Ann {blocks}"), &allowed).await;
+        assert_eq!(ann.operator_level(), Some(4), "{word}");
+    }
     instance.shutdown().await;
 }
 

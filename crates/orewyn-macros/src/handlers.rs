@@ -11,6 +11,7 @@ mod arguments;
 mod collect;
 mod command;
 mod dispatch;
+mod moderate;
 mod stations;
 mod suggests;
 use dispatch::{Role, Traits, impls};
@@ -121,6 +122,13 @@ pub fn expand(args: TokenStream, item: TokenStream) -> Result<TokenStream> {
             .collect()
     };
     let needs_commands = (!commands.is_empty()).then(|| quote!(::orewyn::__require_commands!();));
+    let moderates = marked.iter().any(|m| matches!(m.role, Role::Moderate));
+    let moderation = if moderates {
+        let plugin = manifest::id_of(manifest.plugin(id.as_deref())?);
+        Some(moderate::section_lines(&plugin))
+    } else {
+        None
+    };
     let self_ty = &imp.self_ty;
     // After an error the plugin still gets its traits, so that the error is the only one.
     let errors = errors.map(Error::into_compile_error);
@@ -152,6 +160,7 @@ pub fn expand(args: TokenStream, item: TokenStream) -> Result<TokenStream> {
         #needs_blocks
         #needs_hooks
         #needs_commands
+        #moderation
         #(#lines)*
         #imp
 
@@ -176,6 +185,7 @@ mod tests {
             "react(",
             "on_world(",
             "interact",
+            "moderate",
             "command(",
             "suggests(",
         ];

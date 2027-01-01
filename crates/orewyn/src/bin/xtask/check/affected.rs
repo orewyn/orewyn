@@ -26,11 +26,12 @@ const SDK: [&str; 4] = [
 ];
 
 /// The changed paths that the examples step covers.
-const EXAMPLES: [&str; 7] = [
+const EXAMPLES: [&str; 8] = [
     "test/plugins/motd/",
     "test/plugins/greeting/",
     "test/plugins/engines/",
     "test/plugins/worm/",
+    "test/plugins/wordfilter/",
     "crates/orewyn-witgen/",
     "crates/orewyn/src/bin/cargo-orewyn/",
     "crates/orewyn/src/bin/xtask/examples.rs",

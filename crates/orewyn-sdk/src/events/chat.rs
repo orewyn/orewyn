@@ -1,6 +1,6 @@
 //! `orewyn:player/chat`: a player's chat message, before anyone sees it.
 
-use super::decl::{CANCEL, TEXT, event, set_ops, value};
+use super::decl::{CANCEL, REASON, TEXT, event, set_ops, value};
 use alloc::string::String;
 
 use super::decisions::{FieldDef, decide_fn};
@@ -28,6 +28,7 @@ pub struct PlayerChat {
 /// The fields of `orewyn:player/chat`.
 pub const CHAT_FIELDS: &[FieldDef] = &[
     CANCEL,
+    REASON,
     value("message", TEXT),
     value("format", TEXT),
     set_ops("recipients"),
