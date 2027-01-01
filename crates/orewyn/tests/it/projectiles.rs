@@ -8,6 +8,7 @@ use orewyn::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Fought, Other, Seen, TestClient};
 
 mod block_hits;
+mod bullets;
 mod thrown_damage;
 mod wind_charge_hits;
 

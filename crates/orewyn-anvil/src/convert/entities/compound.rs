@@ -202,3 +202,26 @@ fn hold(entity: &mut Entity, loose: &SavedLoose, new: bool, what: &str) -> Resul
     }
     Ok(())
 }
+
+pub(super) fn owner(c: &NbtCompound) -> Option<[u8; 16]> {
+    uuid_of(c, "Owner")
+}
+
+/// A UUID that vanilla wrote as an int array under `key`.
+pub(super) fn uuid_of(c: &NbtCompound, key: &str) -> Option<[u8; 16]> {
+    let Some(Nbt::IntArray(ints)) = c.get(key) else {
+        return None;
+    };
+    let ints: [i32; 4] = ints.as_slice().try_into().ok()?;
+    let mut uuid = [0; 16];
+    for (out, part) in uuid.as_chunks_mut::<4>().0.iter_mut().zip(ints) {
+        *out = part.to_be_bytes();
+    }
+    Some(uuid)
+}
+
+/// A UUID as vanilla's int array.
+pub(super) fn uuid_ints(uuid: [u8; 16]) -> Nbt {
+    let ints = uuid.as_chunks::<4>().0.iter();
+    Nbt::IntArray(ints.map(|p| i32::from_be_bytes(*p)).collect())
+}

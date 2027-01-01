@@ -5,7 +5,7 @@
 //! of [`crate::kernel::entities`] with a [`Shot`] part, so clients see it through entity
 //! tracking. [`Flight`] is the one engine that every kind flies by.
 //!
-//! All but shulker bullets and the bobbers are saved with their chunk (module `saving`).
+//! All but the bobbers are saved with their chunk (module `saving`).
 //!
 //! `ponytail:` water currents do not push them and portals do not take them. Only players are
 //! hurt; a mob only stops what hits it, until mobs have health (issue 207).

@@ -87,7 +87,7 @@ pub use dimension::{Dimension, DimensionType};
 pub use entity::{SavedEntity, SavedLeash, SavedLoose, SavedNatural, SavedState};
 pub use error::WorldError;
 pub use falling::SavedFall;
-pub use flying::{SavedArrow, SavedCloud, SavedRocket, SavedShot};
+pub use flying::{SavedArrow, SavedBullet, SavedCloud, SavedRocket, SavedShot};
 pub use food::Food;
 pub use heightmap::{HeightmapKind, Heightmaps};
 pub use light::{ChunkLight, LIGHT_BYTES, LightSection, SectionLight};

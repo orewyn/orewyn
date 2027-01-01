@@ -7,8 +7,8 @@
 use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 use orewyn_shared::world::{SavedArrow, SavedRocket, SavedShot};
 
-use super::MARK;
-use super::compound::stored;
+use super::compound::{owner, stored, uuid_ints};
+use super::{MARK, bullet};
 use crate::error::AnvilError;
 
 /// The key in the mark of what is saved of a shot.
@@ -21,7 +21,7 @@ const CREATIVE_ONLY: i8 = 2;
 
 const ROCKET: &str = "firework_rocket";
 const ARROWS: [&str; 3] = ["arrow", "spectral_arrow", "trident"];
-const THROWN: [&str; 13] = [
+const THROWN: [&str; 14] = [
     "snowball",
     "ice_ball",
     "egg",
@@ -35,6 +35,7 @@ const THROWN: [&str; 13] = [
     "fireball",
     "wither_skull",
     "dragon_fireball",
+    "shulker_bullet",
 ];
 
 fn flag(c: &NbtCompound, key: &str) -> bool {
@@ -76,24 +77,6 @@ fn item_key(arrow: bool, rocket: bool) -> &'static str {
     }
 }
 
-pub(super) fn owner(c: &NbtCompound) -> Option<[u8; 16]> {
-    let Some(Nbt::IntArray(ints)) = c.get("Owner") else {
-        return None;
-    };
-    let ints: [i32; 4] = ints.as_slice().try_into().ok()?;
-    let mut uuid = [0; 16];
-    for (out, part) in uuid.as_chunks_mut::<4>().0.iter_mut().zip(ints) {
-        *out = part.to_be_bytes();
-    }
-    Some(uuid)
-}
-
-/// A UUID as vanilla's int array.
-pub(super) fn uuid_ints(uuid: [u8; 16]) -> Nbt {
-    let ints = uuid.as_chunks::<4>().0.iter();
-    Nbt::IntArray(ints.map(|p| i32::from_be_bytes(*p)).collect())
-}
-
 /// What an entity of `id` keeps as a projectile. One that Orewyn wrote is one only if it
 /// said so: a command may have made an arrow that stands still.
 pub(super) fn read(id: &str, nbt: &NbtCompound) -> Option<SavedShot> {
@@ -113,6 +96,7 @@ pub(super) fn read(id: &str, nbt: &NbtCompound) -> Option<SavedShot> {
         left_owner: flag(nbt, "LeftOwner"),
         item: stack(nbt, item_key(arrow, rocket)),
         dangerous: flag(nbt, "dangerous"),
+        bullet: (name == "shulker_bullet").then(|| bullet::read(nbt)),
         arrow: arrow.then(|| read_arrow(nbt, ours)),
         rocket: rocket.then(|| SavedRocket {
             life: int(nbt, "Life"),
@@ -204,6 +188,9 @@ pub(super) fn write(
         out.insert("Life", int(rocket.life));
         out.insert("LifeTime", int(rocket.lifetime));
         out.insert("ShotAtAngle", bit(rocket.angled));
+    }
+    if let Some(way) = &shot.bullet {
+        bullet::write(way, out);
     }
     mark.insert(SHOT, Nbt::Compound(ours));
     Ok(())

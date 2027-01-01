@@ -29,7 +29,6 @@ impl State {
         // As vanilla, a knot is never saved: its mobs keep the fence.
         !self.entities.knots.contains(&id)
             && !e.wounds.is_dying()
-            && e.shot.as_ref().is_none_or(|s| s.is_saved())
             && (e.owner.is_some()
                 || e.kind
                     .info()
