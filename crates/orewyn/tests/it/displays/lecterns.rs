@@ -6,6 +6,7 @@ use orewyn::tools::testclient::protocol::generated::types::{ContainerInput, Play
 use super::books::setup;
 use crate::common::building::{dig, item, state_of};
 use crate::common::inventory::Player;
+use crate::common::scene;
 
 const LECTERN: [i32; 3] = [1, 63, 1];
 const NEXT: i32 = 2;
@@ -14,7 +15,7 @@ const TAKE: i32 = 3;
 const TO_PAGE: i32 = 100;
 /// A lectern with a book and quill of three pages.
 const FILLED: &str = concat!(
-    "setblock 1 63 1 lectern[has_book=true]{Book:{id:\"minecraft:writable_book\",count:1,",
+    "lectern[has_book=true]{Book:{id:\"minecraft:writable_book\",count:1,",
     "components:{\"minecraft:writable_book_content\":{pages:[\"a\",\"b\",\"c\"]}}}}"
 );
 
@@ -38,8 +39,8 @@ async fn press(ann: &mut Player, button: i32) {
 #[tokio::test]
 async fn a_book_goes_onto_a_lectern_by_hand_and_comes_back() {
     let (instance, mut ann) = setup(None).await;
-    instance.command("setblock 1 63 1 lectern");
-    instance.command("give Ann writable_book");
+    scene::block(&instance, LECTERN, "lectern");
+    scene::give(&instance, "Ann", "writable_book", 1);
     ann.until(|ann| shows(ann, "lectern") && books(ann) == 1)
         .await;
 
@@ -67,11 +68,11 @@ async fn a_book_goes_onto_a_lectern_by_hand_and_comes_back() {
 #[tokio::test]
 async fn a_spectator_takes_no_book_from_a_lectern() {
     let (instance, mut ann) = setup(None).await;
-    instance.command(FILLED);
+    scene::block(&instance, LECTERN, FILLED);
     ann.until(|ann| shows(ann, "lectern[has_book=true]")).await;
     ann.use_on(LECTERN).await;
     ann.until(|ann| ann.open.is_some()).await;
-    instance.command("gamemode spectator Ann");
+    scene::gamemode(&instance, "Ann", "spectator");
     ann.until(|ann| ann.heard.mode == Some(3)).await;
 
     press(&mut ann, TAKE).await;
@@ -86,7 +87,7 @@ async fn a_lectern_keeps_its_page_over_a_restart_and_drops_its_book_when_broken(
     let folder = tempfile::tempdir().unwrap();
     let world = folder.path().join("world");
     let (instance, mut ann) = setup(Some(&world)).await;
-    instance.command(FILLED);
+    scene::block(&instance, LECTERN, FILLED);
     ann.until(|ann| shows(ann, "lectern[has_book=true]")).await;
     ann.use_on(LECTERN).await;
     ann.until(|ann| ann.data.get(&0) == Some(&0)).await;
@@ -104,14 +105,14 @@ async fn a_lectern_keeps_its_page_over_a_restart_and_drops_its_book_when_broken(
     ann.use_on(LECTERN).await;
     ann.until(|ann| ann.data.get(&0) == Some(&1)).await;
     ann.close().await;
-    instance.command("gamemode creative Ann");
+    scene::gamemode(&instance, "Ann", "creative");
     ann.until(|ann| ann.heard.mode == Some(1)).await;
     let started = PlayerActionKind::StartDestroyBlock;
     dig(&mut ann.client, started, LECTERN, 90).await;
     // The dig is handled before the game mode changes again.
     ann.until(|ann| shows(ann, "air")).await;
-    instance.command("gamemode survival Ann");
-    instance.command("tp Ann 1.5 63.4 1.5");
+    scene::gamemode(&instance, "Ann", "survival");
+    scene::teleport(&instance, "Ann", [1.5, 63.4, 1.5]);
     ann.until(|ann| books(ann) == 1).await;
     instance.shutdown().await;
 }

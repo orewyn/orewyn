@@ -37,8 +37,8 @@ fn bolt(o: &Other) -> bool {
 async fn a_cancelled_strike_leaves_no_bolt() {
     let (_dir, instance) = flat("creative").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("summon lightning_bolt 0.5 63 0.5");
-    instance.command("summon lightning_bolt 5.5 63 0.5");
+    scene::summon(&instance, "lightning_bolt", [0.5, 63.0, 0.5], "");
+    scene::summon(&instance, "lightning_bolt", [5.5, 63.0, 0.5], "");
     // The second is let through, and comes after the first would have.
     let got = others_until(&mut ann, |got| got.iter().any(bolt)).await;
     let came: Vec<f64> = got
@@ -64,7 +64,7 @@ async fn a_cancelled_strike_leaves_no_bolt() {
 #[tokio::test]
 async fn a_cancelled_channeled_strike_has_no_bolt_and_no_thunder() {
     let (_dir, instance) = flat("").await;
-    instance.command("gamerule spawn_monsters false");
+    scene::gamerule(&instance, "spawn_monsters", false);
     let mut ann = ann(&instance).await;
     let mut bob = joined(&instance, "Bob").await;
     ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();

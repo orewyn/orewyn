@@ -180,7 +180,7 @@ impl State {
         };
         let start = [at[0], at[1] + eyes - below, at[2]];
         let entity_kind = EntityKind::by_name(launch.entity)?;
-        let (made, mut random) = self.next_shot(SALT);
+        let (made, mut random) = self.next_shot(&world, SALT);
         let [yaw, pitch] = launch.look;
         let aim = aim(yaw, pitch, launch.lift, launch.speed, &mut random);
         let aim = super::enchanted::turned(aim, [yaw, pitch], launch.turn);

@@ -22,11 +22,11 @@ const SILK_TOUCH: i32 = 34;
 const AT: [i32; 3] = [2, 63, 0];
 
 pub(super) async fn ann_in(instance: &Instance, held: &str) -> Player {
-    // With its chunks, or a `setblock` right after finds the position not loaded.
+    // With its chunks, or a block set right after finds the position not loaded.
     let mut client = joined(instance, "Ann").await;
     client.move_to(0.5, 63.0, 0.5).await.unwrap();
     let mut ann = Player::new(client);
-    instance.command(&format!("give Ann {held}"));
+    scene::give(instance, "Ann", held, 1);
     ann.until(|p| p.own.at(36).is_some()).await;
     ann
 }
@@ -39,7 +39,7 @@ async fn sees(ann: &mut Player, [x, y, z]: [i32; 3], block: &str) {
 
 /// Mines a fresh `block` at [`AT`] in survival mode. Returns what Ann was told.
 async fn mine(instance: &Instance, ann: &mut Player, sequence: i32, block: &str) -> Vec<String> {
-    instance.command(&format!("setblock 2 63 0 {block}"));
+    scene::block(instance, AT, block);
     sees(ann, AT, block).await;
     let start = PlayerActionKind::StartDestroyBlock;
     dig(&mut ann.client, start, AT, sequence).await;
@@ -83,7 +83,7 @@ async fn no_orbs_with_silk_touch_in_creative_with_the_rule_off_or_from_iron() {
         ("survival", false, true, "iron_ore"),
     ] {
         let instance = scene::start(&world(mode, 0.5, None), "stone").await;
-        instance.command(&format!("gamerule block_drops {rule}"));
+        scene::gamerule(&instance, "block_drops", rule);
         let mut ann = if silk {
             let mut ann = enchanted_tools::ann(&instance).await;
             ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();
@@ -103,8 +103,8 @@ async fn no_orbs_with_silk_touch_in_creative_with_the_rule_off_or_from_iron() {
 #[tokio::test]
 async fn the_break_event_starts_at_what_coal_ore_gives() {
     hurry();
-    let dir = only("test:build-see");
-    let instance = start_plugins(&scene::add(dir.clone()), &world("survival", 0.5, None)).await;
+    let dir = scene::add(only("test:build-see"));
+    let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
     let mut ann = ann_in(&instance, "netherite_pickaxe").await;
     let mut said = 0;
     // Coal gives 0 to 2 points, so a few of them.
@@ -131,7 +131,7 @@ async fn the_break_event_starts_at_what_coal_ore_gives() {
 async fn an_ore_that_a_command_or_a_players_tnt_destroys_drops_orbs() {
     let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = ann_in(&instance, "stick").await;
-    instance.command("setblock 2 63 0 diamond_ore");
+    scene::block(&instance, [2, 63, 0], "diamond_ore");
     sees(&mut ann, AT, "diamond_ore").await;
     instance.command("setblock 2 63 0 air destroy");
     ann.until(|p| total(p) > 0).await;
@@ -140,8 +140,8 @@ async fn an_ore_that_a_command_or_a_players_tnt_destroys_drops_orbs() {
     // Creative, so that the explosion does not hurt her.
     let instance = scene::start(&world("creative", 0.5, None), "stone").await;
     let mut ann = ann_in(&instance, "flint_and_steel").await;
-    instance.command("setblock 2 63 0 diamond_ore");
-    instance.command("setblock 3 63 0 tnt");
+    scene::block(&instance, [2, 63, 0], "diamond_ore");
+    scene::block(&instance, [3, 63, 0], "tnt");
     sees(&mut ann, [3, 63, 0], "tnt").await;
     ann.use_on([3, 63, 0]).await;
     ann.until(|p| total(p) > 0).await;

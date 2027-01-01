@@ -10,6 +10,22 @@ pub(crate) struct Claimed {
     pub ground: Option<Ground>,
     pub woven: Option<AnyCount>,
     pub charting: Option<Charting>,
+    pub crafted: Option<Crafting>,
+}
+
+/// What plugins say a crafting grid makes that no recipe takes.
+pub(crate) struct Crafting {
+    /// The grid that they were asked about.
+    pub inputs: Vec<Option<ItemStack>>,
+    pub made: Made,
+}
+
+impl Crafting {
+    /// The answer, if `grid` holds the items that were asked about, however many of each.
+    pub(super) fn made(&self, grid: &[Option<&ItemStack>]) -> Option<Made> {
+        let asked = self.inputs.len() == grid.len() && same_kinds(&self.inputs, grid);
+        asked.then(|| self.made.clone())
+    }
 }
 
 /// A result that holds for its inputs in any number: of a claimed smithing table or loom.

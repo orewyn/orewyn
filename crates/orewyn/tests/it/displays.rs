@@ -7,8 +7,9 @@ use orewyn::tools::testclient::protocol::generated::types::{
 };
 use orewyn::tools::testclient::{Seen, TestClient};
 
-use crate::common::building::{HOTBAR, dig, item, joined, registry_id, start, state_of, world};
+use crate::common::building::{HOTBAR, dig, item, joined, registry_id, state_of, world};
 use crate::common::inventory::Player;
+use crate::common::scene;
 use crate::common::worlds::until;
 
 mod book_text;
@@ -22,13 +23,13 @@ const POT: [i32; 3] = [1, 63, -1];
 
 async fn ann(instance: &Instance) -> Player {
     let ann = Player::new(joined(instance, "Ann").await);
-    instance.command("gamemode survival Ann");
+    scene::gamemode(instance, "Ann", "survival");
     ann
 }
 
 /// Puts `count` of `name` into a hotbar slot and holds that slot.
 async fn hold(instance: &Instance, ann: &mut Player, slot: i16, name: &str, count: i32) {
-    instance.command("gamemode creative Ann");
+    scene::gamemode(instance, "Ann", "creative");
     ann.until(|a| a.heard.mode == Some(1)).await;
     ann.client
         .set_creative_stack(HOTBAR + slot, item(name), count, Vec::new())
@@ -36,7 +37,7 @@ async fn hold(instance: &Instance, ann: &mut Player, slot: i16, name: &str, coun
         .unwrap();
     // The stack is in the slot before the game mode changes back.
     ann.synced().await;
-    instance.command("gamemode survival Ann");
+    scene::gamemode(instance, "Ann", "survival");
     ann.until(|a| a.heard.mode == Some(0)).await;
     ann.client.select_slot(slot).await.unwrap();
 }
@@ -61,11 +62,11 @@ async fn front(ann: &mut Player, at: [i32; 3], height: f32) {
 async fn what_shelves_bookshelves_and_pots_hold_stays_over_a_restart_and_comes_out() {
     let dir = tempfile::tempdir().unwrap();
     let config = world("survival", 0.5, Some(&dir.path().join("world")));
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut first = ann(&instance).await;
-    instance.command("setblock 1 63 1 oak_shelf");
-    instance.command("setblock -1 63 1 chiseled_bookshelf");
-    instance.command("setblock 1 63 -1 decorated_pot");
+    scene::block(&instance, SHELF, "oak_shelf");
+    scene::block(&instance, BOOKS, "chiseled_bookshelf");
+    scene::block(&instance, POT, "decorated_pot");
     hold(&instance, &mut first, 0, "emerald", 3).await;
     front(&mut first, SHELF, 0.5).await;
     hold(&instance, &mut first, 1, "book", 2).await;
@@ -81,7 +82,7 @@ async fn what_shelves_bookshelves_and_pots_hold_stays_over_a_restart_and_comes_o
     assert_eq!(block(&first, BOOKS), filled);
     instance.shutdown().await;
 
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut ann = ann(&instance).await;
     assert_eq!(block(&ann, BOOKS), filled);
     ann.client.select_slot(0).await.unwrap();
@@ -95,7 +96,7 @@ async fn what_shelves_bookshelves_and_pots_hold_stays_over_a_restart_and_comes_o
     let start_digging = PlayerActionKind::StartDestroyBlock;
     dig(&mut ann.client, start_digging, POT, 90).await;
     ann.synced().await;
-    instance.command("tp Ann 1.5 63.0 -0.5");
+    scene::teleport(&instance, "Ann", [1.5, 63.0, -0.5]);
     ann.until(|a| carries(a, "diamond") == 2 && carries(a, "decorated_pot") == 1)
         .await;
     assert_eq!(carries(&ann, "diamond"), 2, "{:?}", ann.own);
@@ -105,10 +106,10 @@ async fn what_shelves_bookshelves_and_pots_hold_stays_over_a_restart_and_comes_o
 
 #[tokio::test]
 async fn a_powered_shelf_swaps_the_right_of_the_hotbar() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = ann(&instance).await;
-    instance.command("setblock 1 63 1 oak_shelf");
-    instance.command("setblock 1 63 2 redstone_block");
+    scene::block(&instance, SHELF, "oak_shelf");
+    scene::block(&instance, [1, 63, 2], "redstone_block");
     ann.until(|a| block(a, SHELF) == state_of("oak_shelf[powered=true]"))
         .await;
     hold(&instance, &mut ann, 6, "emerald", 3).await;
@@ -137,30 +138,30 @@ async fn stow(ann: &mut Player, at: [i32; 3], first_hotbar_slot: i16) {
 
 #[tokio::test]
 async fn a_hopper_shelves_books_and_an_arrow_shatters_a_pot() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = ann(&instance).await;
-    instance.command("setblock -1 63 1 chiseled_bookshelf");
-    instance.command("setblock -1 64 1 hopper");
+    scene::block(&instance, BOOKS, "chiseled_bookshelf");
+    scene::block(&instance, [-1, 64, 1], "hopper");
     hold(&instance, &mut ann, 0, "book", 2).await;
     // The hotbar of a hopper's screen comes after its 5 slots and the 27 above.
     stow(&mut ann, [-1, 64, 1], 32).await;
     let shelved = state_of("chiseled_bookshelf[slot_0_occupied=true,slot_1_occupied=true]");
     ann.until(|a| block(a, BOOKS) == shelved).await;
 
-    instance.command("setblock 2 63 -1 dispenser[facing=west]");
-    instance.command("setblock 1 63 -1 decorated_pot");
+    scene::block(&instance, [2, 63, -1], "dispenser[facing=west]");
+    scene::block(&instance, POT, "decorated_pot");
     hold(&instance, &mut ann, 0, "arrow", 1).await;
     stow(&mut ann, [2, 63, -1], 36).await;
-    instance.command("setblock 3 63 -1 redstone_block");
+    scene::block(&instance, [3, 63, -1], "redstone_block");
     ann.until(|a| block(a, POT) == state_of("air")).await;
     instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_pot_wobbles_when_it_takes_an_item_and_when_it_does_not() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = ann(&instance).await;
-    instance.command("setblock 1 63 -1 decorated_pot");
+    scene::block(&instance, POT, "decorated_pot");
     hold(&instance, &mut ann, 0, "emerald", 3).await;
     let pot = registry_id("block", "decorated_pot");
     let wobble = |style| Seen::BlockEvent((POT[0], POT[1], POT[2]), 1, style, pot);

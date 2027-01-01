@@ -16,6 +16,8 @@ use orewyn_shared::world::behaviour::BlockView;
 use super::case::{Pos, Use};
 use super::setup::{ORIGIN, world_pos};
 use crate::common::building::{HOTBAR, dig, item, registry_id};
+use crate::common::scene;
+use crate::common::setups::told;
 
 /// The hotbar slot that stays empty.
 const EMPTY_HAND: i16 = 8;
@@ -121,28 +123,34 @@ impl Player {
     /// Catches fire in lava outside the case, in survival, and goes into the block at `at`.
     /// Returns once the client sees that block change, or after its patience.
     pub async fn burn(&mut self, instance: &Instance, at: Pos) {
-        let [x, y, z] = world_pos(LAVA);
-        instance.command(&format!("setblock {x} {y} {z} lava"));
-        instance.command("gamemode survival Ann");
-        instance.command(&format!("tp Ann {x}.5 {y} {z}.5"));
+        scene::block(instance, world_pos(LAVA), "lava");
+        scene::gamemode(instance, "Ann", "survival");
+        scene::teleport(instance, "Ann", stand_in(LAVA));
         let deadline = clock::now() + PATIENCE;
         let hurt = |f: &Fought| matches!(f, Fought::Health(h) if *h < 20.0);
         while !self.client.fought_in(POLL).await.unwrap().iter().any(hurt) {
             assert!(clock::now() < deadline, "the lava did not burn");
         }
         let before = self.sees(at);
-        let [x, y, z] = world_pos(at);
-        instance.command(&format!("tp Ann {x}.5 {y} {z}.5"));
+        scene::teleport(instance, "Ann", stand_in(at));
         while self.sees(at) == before && clock::now() < deadline {
             self.client.fought_in(POLL).await.unwrap();
         }
-        instance.command("gamemode creative Ann");
+        scene::gamemode(instance, "Ann", "creative");
+        // The next step needs the mode, which a scene sets after its tick.
+        told(&mut self.client, |s| *s == Heard::GameMode(1)).await;
     }
 
     pub fn sees(&self, at: Pos) -> Option<u32> {
         let [x, y, z] = world_pos(at);
         self.client.block_at(x, y, z)
     }
+}
+
+/// The middle of the floor of the block at a position of a case.
+fn stand_in(at: Pos) -> [f64; 3] {
+    let [x, y, z] = world_pos(at).map(f64::from);
+    [x + 0.5, y, z + 0.5]
 }
 
 /// The component of a bottle of water.

@@ -30,7 +30,7 @@ impl State {
     pub(super) fn seek(&self, world: &str, start: [f64; 3], target: EntityId) -> Option<Box<Seek>> {
         let body = self.body_box(world, target)?;
         let chunks = self.chunks.get(world)?;
-        let mut random = TickRandom::new(&[self.tick, SALT, self.projectiles.made]);
+        let mut random = TickRandom::new(&[self.tick, SALT, self.projectiles.made.last(world)]);
         let mut seek = Box::new(Seek::new(target));
         seek.turn(chunks, start, &body, &mut || unit(&mut random));
         Some(seek)

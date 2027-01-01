@@ -26,6 +26,11 @@ pub fn difficulty(stage: &impl Stage, difficulty: &str) {
     set(stage, "difficulty", difficulty);
 }
 
+/// Freezes or unfreezes the game: blocks and entities stand still, while plugins act.
+pub fn freeze(stage: &impl Stage, frozen: bool) {
+    set(stage, "freeze", &frozen.to_string());
+}
+
 /// Puts the world border around `x`, `z`, at this width.
 pub fn border(stage: &impl Stage, [x, z]: [f64; 2], width: f64) {
     set(stage, "border", &format!("{x} {z} {width}"));

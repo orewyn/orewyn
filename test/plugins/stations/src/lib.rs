@@ -3,7 +3,8 @@
 //! enchanted sword, a smithing table makes a blaze rod of a stick and a diamond, an anvil of a
 //! stick and a diamond or an emerald, a grindstone an emerald of an iron sword, a loom names a
 //! banner after the pattern, a cartography table scales, copies or locks, a beacon gives
-//! luck by its layers and a conduit slow falling.
+//! luck by its layers and a conduit slow falling. A grid of paper and a named item makes an
+//! emerald of that name and keeps the item, as no recipe does.
 #![no_std]
 
 use orewyn::blocks::{
@@ -11,7 +12,7 @@ use orewyn::blocks::{
 };
 use orewyn::chunks::tag::{Compound, Tag};
 use orewyn::prelude::*;
-use orewyn::recipe::Cooker;
+use orewyn::recipe::{Cooker, Crafted};
 
 #[orewyn::plugin(id = "test:stations")]
 #[derive(Default)]
@@ -72,6 +73,29 @@ impl Stations {
         };
         let changes = brewed.bottles.iter().any(Option::is_some);
         (ingredient.id() == "minecraft:diamond" && changes).then_some(brewed)
+    }
+
+    #[orewyn::craft]
+    fn craft(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut Level<'_>,
+        grid: &[Option<Item>],
+    ) -> Option<Crafted> {
+        let (cell, item, name) = (0..).zip(grid).find_map(|(cell, item)| {
+            let item = item.as_ref()?;
+            Some((cell, item, item.get("minecraft:custom_name")?))
+        })?;
+        let mut remainders = [(cell, item.clone())].to_vec();
+        // An answer that would leave an item where none was is refused.
+        if name == &Tag::String("Cheat".into()) {
+            let empty = (0..).zip(grid).find(|(_, item)| item.is_none())?.0;
+            remainders.push((empty, item.clone()));
+        }
+        Some(Crafted {
+            becomes: Item::new("minecraft:emerald").component("minecraft:custom_name", name.clone()),
+            remainders,
+        })
     }
 
     #[orewyn::smith]

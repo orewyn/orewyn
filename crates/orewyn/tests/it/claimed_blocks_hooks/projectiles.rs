@@ -2,6 +2,7 @@
 //! the block does not run.
 
 use crate::common::building::{passes, state_of};
+use crate::common::scene;
 use crate::common::worlds::stays;
 
 use orewyn::instance::Instance;
@@ -15,15 +16,13 @@ async fn hit(block: &str) -> (Dir, Instance, TestClient) {
     let (dir, instance, mut ann) = start(block, "\"projectile-hit\"").await;
     let [x, y, z] = AT;
     // A random tick would grow a chorus flower into a plant.
-    instance.command("gamerule random_tick_speed 0");
+    scene::gamerule(&instance, "random_tick_speed", 0);
     // A chorus flower stands on end stone alone.
     set(&instance, [x, y - 1, z], "end_stone");
     set(&instance, AT, block);
     passes(&mut ann, AT, block).await;
-    instance.command(&format!(
-        "setblock {} {y} {z} dispenser[facing=east]{{Items:[{{Slot:0b,id:\"minecraft:snowball\",count:1}}]}}",
-        x - 1
-    ));
+    let dispenser = "dispenser[facing=east]{Items:[{Slot:0b,id:\"minecraft:snowball\",count:1}]}";
+    set(&instance, [x - 1, y, z], dispenser);
     set(&instance, [x - 2, y, z], "redstone_block");
     passes(&mut ann, ABOVE, "lapis_block").await;
     logged(&mut ann, "struck by snowball on 4").await;

@@ -2,6 +2,7 @@
 //! each change on public calls. A test uses these and no built-in command.
 //! `who` is a player's name or a selector. A scene is in the default world, or [`In`] another.
 
+mod players;
 mod settings;
 
 use std::path::PathBuf;
@@ -13,10 +14,12 @@ use super::building::providers;
 use super::clock::count_ticks;
 use super::plugins::{Dir, config, manifest, stage, write_package};
 
-pub use settings::{border, difficulty, forceload, gamerule, time, weather};
+pub use players::*;
+pub use settings::{border, difficulty, forceload, freeze, gamerule, time, weather};
 
 const PERMISSIONS: &str = "[permissions]\nrequest = [\"host:blocks/read\", \
     \"host:blocks/write\", \"host:dialogs/write\", \"host:display/write\", \"host:entities/any\", \"host:entities/write\", \
+    \"host:instance/manage\", \
     \"host:inventory/read\", \"host:inventory/write\", \"host:log/write\", \"host:players/change\", \
     \"host:clients/manage\", \"host:players/message\", \"host:players/state\", \"host:progress/write\", \
     \"host:registry/read\", \"host:access/read\", \"host:access/write\", \
@@ -157,76 +160,4 @@ pub fn teleport(stage: &impl Stage, who: &str, [x, y, z]: [f64; 3]) {
 /// Moves `who` to where the entity `whom` is.
 pub fn meet(stage: &impl Stage, who: &str, whom: &str) {
     stage.arrange("meet", &format!("{who} {whom}"));
-}
-
-/// Gives `who` `count` of an item, such as `stick[damage=1]`: as `/give` writes it.
-pub fn give(instance: &Instance, who: &str, item: &str, count: u8) {
-    instance.command(&format!("scene give {who} {count} {item}"));
-}
-
-/// Gives `who` an item, with its count after a space if over one, such as `arrow 3`.
-pub fn stack(instance: &Instance, who: &str, text: &str) {
-    let counted = text
-        .rsplit_once(' ')
-        .and_then(|(item, count)| Some((item, count.parse().ok()?)));
-    let (item, count) = counted.unwrap_or((text, 1));
-    give(instance, who, item, count);
-}
-
-/// Takes every item of one kind from `who`, and logs `Removed <count> item(s)`.
-pub fn take(instance: &Instance, who: &str, item: &str) {
-    instance.command(&format!("scene take {who} {item}"));
-}
-
-/// Empties the inventory of `who`.
-pub fn clear(instance: &Instance, who: &str) {
-    instance.command(&format!("scene clear {who}"));
-}
-
-/// Sets `survival`, `creative`, `adventure` or `spectator`.
-pub fn gamemode(instance: &Instance, who: &str, mode: &str) {
-    instance.command(&format!("scene gamemode {who} {mode}"));
-}
-
-/// Unlocks a recipe for `who` with `give`, or locks it with `take`; `*` is every recipe.
-pub fn recipe(instance: &Instance, who: &str, change: &str, id: &str) {
-    instance.command(&format!("scene recipe {who} {change} {id}"));
-}
-
-/// Shows `who` a dialog of a data pack or of vanilla.
-pub fn dialog(instance: &Instance, who: &str, id: &str) {
-    instance.command(&format!("scene dialog {who} {id}"));
-}
-
-/// Adds experience points to `who`, or with `levels` whole levels.
-pub fn experience(instance: &Instance, who: &str, amount: i32, levels: bool) {
-    let unit = if levels { "levels" } else { "points" };
-    instance.command(&format!("scene experience {who} {amount} {unit}"));
-}
-
-/// Sends `who` a chat message, or after `translate:` a text that its client translates.
-pub fn tell(instance: &Instance, who: &str, message: &str) {
-    instance.command(&format!("scene tell {who} {message}"));
-}
-
-/// Gives `who` an effect for `seconds`, or for ever with -1.
-pub fn effect(instance: &Instance, who: &str, effect: &str, seconds: i32, amplifier: u8) {
-    instance.command(&format!(
-        "scene effect {who} {effect} {seconds} {amplifier}"
-    ));
-}
-
-/// Takes one effect from `who`, or with an empty name every one.
-pub fn cure(instance: &Instance, who: &str, effect: &str) {
-    instance.command(&format!("scene cure {who} {effect}"));
-}
-
-/// Gives `who` a tag.
-pub fn tag(instance: &Instance, who: &str, tag: &str) {
-    instance.command(&format!("scene tag {who} {tag}"));
-}
-
-/// Kills `who`.
-pub fn kill(instance: &Instance, who: &str) {
-    instance.command(&format!("scene kill {who}"));
 }

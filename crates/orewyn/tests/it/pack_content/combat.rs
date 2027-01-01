@@ -120,7 +120,7 @@ async fn a_plugin_deals_damage_with_an_added_types_data() {
         "orewyn_test_hunger",
     ]));
     let config = world("survival", 0.5, Some(folder.path()));
-    let instance = start_plugins(&scene::add(dir.clone()), &config).await;
+    let instance = start_plugins(&dir, &config).await;
     let mut d = duel_on(instance, 63.0).await;
     scene::difficulty(&d.instance, "hard");
     equip(&mut d, "Bob", CHEST, "diamond_chestplate", WARD, 0).await;

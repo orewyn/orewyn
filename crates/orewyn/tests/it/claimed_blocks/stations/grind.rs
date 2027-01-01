@@ -2,13 +2,13 @@
 //! answer
 //! ([ADR-0717](../../../../../../docs/adr/ADR-0717-plugins-run-grindstones-and-the-core-runs-looms.md)).
 
-use crate::common::scene;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
 use super::{BLOCK, Dir, place, start_plugins, stations};
 use crate::common::building::{joined, world};
 use crate::common::inventory::{Player, some};
+use crate::common::scene;
 use crate::enchanted_tools::equip;
 
 /// Sharpness III.
@@ -20,14 +20,13 @@ const GROUND: i32 = 1042;
 /// her hotbar, which are the slots 31 and 32 of the screen. `extra` goes after the config of
 /// the world.
 async fn at_a_grindstone(swords: &[&str], extra: &str) -> (Dir, Instance, Player) {
-    let dir = scene::add(stations());
+    let dir = stations();
     let instance = start_plugins(&dir, &(world("survival", 0.5, None) + extra)).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     place(&instance, &mut ann, "grindstone", &[]).await;
     for (slot, sword) in (37..).zip(swords) {
         equip(&instance, &mut ann, slot, sword, SHARPNESS, 0).await;
     }
-    instance.command("gamemode survival Ann");
     ann.client.select_slot(8).await.unwrap();
     ann.use_on(BLOCK).await;
     ann.until(|p| p.open.is_some()).await;
@@ -36,7 +35,7 @@ async fn at_a_grindstone(swords: &[&str], extra: &str) -> (Dir, Instance, Player
 
 /// Waits until Ann, moved to the block, has collected the orbs of one take: seven points.
 async fn paid(instance: &Instance, ann: &mut Player) {
-    instance.command("tp Ann 2.5 63.5 0.5");
+    scene::teleport(instance, "Ann", [2.5, 63.5, 0.5]);
     ann.until(|p| p.experience.is_some_and(|e| e.1 == 7)).await;
 }
 

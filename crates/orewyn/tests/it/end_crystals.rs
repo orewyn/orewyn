@@ -7,8 +7,9 @@ use orewyn::tools::testclient::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::{Fought, Other, ShownEntity, TestClient};
 
 use crate::common;
-use common::building::{HOTBAR, item, joined, passes, seen_until_ack, start, world};
+use common::building::{HOTBAR, item, joined, passes, seen_until_ack, world};
 use common::movement::PATIENCE;
+use common::scene;
 use common::worlds::{entity_kind, join, messages_until, others_until, seen, stays, until, watch};
 
 use crate::mobs_hurt::spawned;
@@ -53,7 +54,7 @@ async fn shown(client: &mut TestClient, count: usize) {
 
 /// Waits until the console has run what it was told before.
 async fn ran(instance: &Instance, client: &mut TestClient) {
-    instance.command("tellraw Ann \"caught up\"");
+    scene::tell(instance, "Ann", "caught up");
     let said = messages_until(client, "caught up", PATIENCE).await;
     assert_eq!(said.last().map(String::as_str), Some("caught up"));
 }
@@ -62,10 +63,10 @@ async fn ran(instance: &Instance, client: &mut TestClient) {
 async fn a_hit_crystal_explodes_and_takes_the_next_one_with_it() {
     let dir = tempfile::tempdir().unwrap();
     let config = world("creative", 0.5, Some(&dir.path().join("world")));
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("setblock 0 63 2 obsidian");
-    instance.command("setblock 3 63 2 bedrock");
+    scene::block(&instance, [0, 63, 2], "obsidian");
+    scene::block(&instance, [3, 63, 2], "bedrock");
     passes(&mut ann, [0, 63, 2], "obsidian").await;
     passes(&mut ann, [3, 63, 2], "bedrock").await;
     // Stone holds none.
@@ -85,7 +86,7 @@ async fn a_hit_crystal_explodes_and_takes_the_next_one_with_it() {
     drop(ann);
     instance.shutdown().await;
 
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let (mut ann, _) = join(&instance, "Ann").await;
     // The entities arrive with their chunks, so nothing may wait for the chunks and skip them.
     let both = |got: &[Other]| spawned(got, "end_crystal").len() >= 2;
@@ -122,11 +123,11 @@ async fn a_hit_crystal_explodes_and_takes_the_next_one_with_it() {
 
 #[tokio::test]
 async fn an_arrow_sets_off_a_crystal_that_hurts_the_shooter() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
-    instance.command("setblock 0 63 10 obsidian");
-    instance.command("give Ann end_crystal 1");
+    scene::block(&instance, [0, 63, 10], "obsidian");
+    scene::give(&instance, "Ann", "end_crystal", 1);
     ran(&instance, &mut ann).await;
     passes(&mut ann, [0, 63, 10], "obsidian").await;
     // Out of reach of the hand of a player, so it is put there from near.
@@ -137,8 +138,8 @@ async fn an_arrow_sets_off_a_crystal_that_hurts_the_shooter() {
     let got = others_until(&mut ann, |got| !spawned(got, "end_crystal").is_empty()).await;
     assert_eq!(spawned(&got, "end_crystal").len(), 1, "{got:?}");
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
-    instance.command("give Ann bow 1");
-    instance.command("give Ann arrow 1");
+    scene::give(&instance, "Ann", "bow", 1);
+    scene::give(&instance, "Ann", "arrow", 1);
     ran(&instance, &mut ann).await;
     // South and a little up, as the arrow falls on the way.
     ann.use_item(InteractionHand::MainHand, (0.0, -3.0), 2)

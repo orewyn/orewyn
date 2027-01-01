@@ -13,6 +13,7 @@ use crate::common::clients::only;
 use crate::common::lists::answer;
 use crate::common::movement::PATIENCE;
 use crate::common::plugins;
+use crate::common::scene;
 use crate::common::worlds::{message, messages_until, nothing_for, until};
 
 const SIGN: [i32; 3] = [1, 63, 1];
@@ -27,16 +28,15 @@ fn sign(instance: &Instance, allowed: bool) {
     ]
     .map(|e| format!(r#"{{text:"x",click_event:{{{e}}}}}"#))
     .join(",");
-    let [x, y, z] = SIGN;
     let allowed = u8::from(allowed);
-    instance.command(&format!(
-        "setblock {x} {y} {z} oak_sign{{allow_op_features:{allowed}b,front_text:{{messages:[{lines}]}}}}"
-    ));
+    let sign =
+        format!("oak_sign{{allow_op_features:{allowed}b,front_text:{{messages:[{lines}]}}}}");
+    scene::block(instance, SIGN, &sign);
 }
 
 /// Waits until the console has run what it was told before, and reads what Bob was told.
 async fn ran(instance: &Instance, bob: &mut TestClient) {
-    instance.command("tellraw Bob \"caught up\"");
+    scene::tell(instance, "Bob", "caught up");
     let said = messages_until(bob, "caught up", PATIENCE).await;
     assert_eq!(said.last().map(String::as_str), Some("caught up"));
 }
@@ -83,7 +83,7 @@ async fn click(
 
 #[tokio::test]
 async fn a_click_on_a_sign_reaches_plugins_and_shows_its_dialogs() {
-    let dir = only("test:commands");
+    let dir = scene::add(only("test:commands"));
     let config = plugins::config(&dir, &world("creative", 0.5, None));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
