@@ -52,7 +52,11 @@ fn a_player_joins_late_and_one_who_is_there_joins_again() {
 fn a_restart_keeps_the_worlds_and_the_players_and_they_join_again() {
     keeper()
         .arena()
-        .console(2, "setblock 2 64 2 minecraft:gold_block")
+        .plugin(package("orewyn_test_scene"))
+        .console(
+            2,
+            "scene fill orewyn:world 2 64 2 2 64 2 minecraft:gold_block",
+        )
         .restart_at(5)
         .observe_block(8, "alice", 2, 64, 2)
         .at(8, "alice", keep("read"))

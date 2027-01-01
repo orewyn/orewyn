@@ -88,15 +88,11 @@ async fn a_kept_chunk_ticks_until_its_plugin_is_turned_off() {
     logs::capture();
     let saved = tempfile::tempdir().unwrap();
     let dir = package_of("orewyn_test_chunks");
+    let dir = common::scene::add(dir);
     let mut running = reload::start_on(dir, &extra(saved.path()), "stone").await;
     let client = joined(&running.instance, "alice").await;
     heard(&format!("chunk-loaded {KEPT}")).await;
-    answers(
-        &running.instance,
-        "gamerule random_tick_speed 4096",
-        "is now set",
-    )
-    .await;
+    common::scene::gamerule(&running.instance, "random_tick_speed", 4096);
     ticks_at(&running.instance, 1000).await;
     assert_eq!(times(&format!("chunk-unloaded {KEPT}")), 0);
 

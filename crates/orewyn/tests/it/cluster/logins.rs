@@ -2,6 +2,7 @@
 //! ([ADR-0302](../../../../docs/adr/ADR-0302-the-newest-login-wins-across-proxies.md)).
 
 use crate::common::clock;
+use crate::common::scene;
 use orewyn::clock::SystemClock;
 use std::path::Path;
 use std::time::Duration;
@@ -43,7 +44,7 @@ impl Cluster {
         let ops = Lists::new(name);
         let service = service_at(dir, "127.0.0.1:0").await;
         let address = service.local_addr().to_string();
-        let extra = offline(&ops, "");
+        let extra = offline(&ops, &scene::line());
         let game = async |name| start_linked(dir, name, &extra, &address, "").await;
         let games = [game("game-1").await, game("game-2").await];
         Self {
@@ -84,7 +85,7 @@ async fn logs_in_twice(name: &str, first_game: usize, second_game: usize) {
     let second = cluster.proxy(dir.path(), "proxy-2", second_game).await;
     let mut old = join(first.local_addr(), "Ann").await;
     assert!(old.wait_for_chunks(9, WAIT).await.unwrap(), "no chunks");
-    run(&mut old, "give Ann diamond 5").await;
+    run(&mut old, "scene give Ann 5 diamond").await;
 
     let started = clock::now();
     let mut new = join(second.local_addr(), "Ann").await;
@@ -128,7 +129,7 @@ async fn the_players_of_a_killed_proxy_reconnect_through_the_other_at_once() {
     let other = cluster.proxy(dir.path(), "proxy-2", 1).await;
     let mut ann = join(killed.local_addr(), "Ann").await;
     assert!(ann.wait_for_chunks(9, WAIT).await.unwrap(), "no chunks");
-    run(&mut ann, "give Ann diamond 7").await;
+    run(&mut ann, "scene give Ann 7 diamond").await;
     carries(&mut ann, 7).await;
 
     runtime.shutdown_background();

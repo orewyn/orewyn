@@ -26,6 +26,8 @@ mod reload;
 mod rolls;
 mod source;
 mod table;
+#[cfg(test)]
+mod tests;
 
 use parse::parse;
 use rebuild::rebuild;
@@ -43,12 +45,14 @@ struct Edit {
     pools: BTreeMap<String, Value>,
 }
 
-/// A [`LootBook`] over vanilla's tables. It reads them on the first use or at `load`.
+/// A [`LootBook`] over vanilla's tables. It reads them once, on the first
+/// use or at `load`.
 #[derive(Debug)]
 pub struct Book {
     dir: PathBuf,
     content: Option<Arc<Content>>,
-    state: Mutex<Option<State>>,
+    /// A failed read stays, so that no tick reads the files again. A reload replaces it.
+    state: Mutex<Option<Result<State, Refused>>>,
 }
 
 #[derive(Debug)]
@@ -88,15 +92,10 @@ impl Book {
 
     fn with<T>(&self, call: impl FnOnce(&mut State) -> Result<T, Refused>) -> Result<T, Refused> {
         let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
-        if state.is_none() {
-            *state = Some(match &self.content {
-                Some(content) => self.open(content)?,
-                None => self.open(&Content::vanilla(&self.dir).map_err(|e| e.to_string())?)?,
-            });
+        match state.get_or_insert_with(|| self.read()) {
+            Ok(state) => call(state),
+            Err(why) => Err(why.clone()),
         }
-        state
-            .as_mut()
-            .map_or_else(|| Err("the loot tables are not loaded".to_owned()), call)
     }
 
     /// The state of a book that has read nothing yet.
@@ -230,7 +229,7 @@ impl LootBook for Book {
 
     fn forget(&self, plugin: &str) {
         let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
-        let Some(state) = state.as_mut() else {
+        let Some(Ok(state)) = state.as_mut() else {
             return;
         };
         let mut touched = BTreeSet::new();

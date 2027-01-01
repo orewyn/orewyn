@@ -49,6 +49,8 @@ strip = true
 unsafe_code = "forbid"
 ```
 
+Until the [API freeze](../../milestones/api-freeze.md), name the commit of the Orewyn build that runs the plugin, and build the plugin again for each new build. A contract keeps its version when it changes, so the version does not show a difference ([ADR-3593](../../adr/ADR-3593-a-contract-keeps-its-version-until-the-api-freeze.md)).
+
 `orewyn.toml`, the manifest:
 
 ```toml
