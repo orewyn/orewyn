@@ -329,7 +329,7 @@ What an operator level gives besides commands is a permission too. A permission 
 
 - `*` and `orewyn:*` cover these too.
 - `orewyn:game-master-blocks` lets a player put commands on signs and command blocks, which run at level 2. Give it as you would give operator level 2.
-- The vanilla client opens the screens of command, structure, jigsaw and test blocks only for operators of level 2. A player with the permission and a lower level places and breaks the blocks, and a changed client or a mod can change them.
+- The vanilla client opens the screens of command, structure, jigsaw and test blocks only from operator level 2. So the client of a player with the permission and a lower level is told level 2. This gives the player no command and no other right, and plugins read the player's own level.
 
 ## Operators, bans and the whitelist
 

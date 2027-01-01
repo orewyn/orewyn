@@ -209,6 +209,7 @@
         { "title": "Permission plugins allow and deny commands to single players", "status": "built" },
         { "title": "A permission for every command", "status": "built" },
         { "title": "Selectors and the other rights of operators as permissions", "status": "built" },
+        { "title": "Command block screens for players with the permission", "status": "built" },
         { "title": "Permissions without an operator level, and a list of all", "status": "open" },
         { "title": "Many permissions registered once with a regular expression", "status": "open" },
         { "title": "Players keep their limits when a permission plugin fails", "status": "built" },
