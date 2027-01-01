@@ -173,6 +173,10 @@ impl MobMind for FishMind {
             self.plan(&senses, world);
         }
         let step = self.steer(&senses);
+        // As vanilla's move control: with no way to swim, the next one starts from rest.
+        if step.is_none() {
+            self.speed = 0.0;
+        }
         let walks = step.is_some();
         let (yaw, mut drive, lift) = step.unwrap_or_else(|| (senses.yaw, Drive::default(), 0.0));
         // Its eyes under water, it holds itself up against its own sinking.
