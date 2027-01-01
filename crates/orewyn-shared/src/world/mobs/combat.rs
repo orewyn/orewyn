@@ -94,6 +94,8 @@ pub enum MobProjectile {
     /// mob that goes for nobody shoots none. It takes no account of where the shot aims,
     /// nor of its speed and spread.
     ShulkerBullet,
+    /// An ice ball, which hurts by how fast it flies: its speed times 1.3, rounded up.
+    IceBall,
 }
 
 /// One shot from the eyes of a mob. A mob shoots at most once in 5 ticks. A shot before that

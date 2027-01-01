@@ -27,16 +27,15 @@ mod region;
 mod registry;
 mod state_provider;
 mod survive;
-mod tags;
 mod template;
 mod turn;
 mod world;
 
 pub use library::Library;
+pub use orewyn_datapack::RegistryTags as Tags;
 pub use placed::place_placed;
 pub use predicate::Dir;
 pub use region::{ChunkData, Region, StructureEntity, shared_registry};
 pub use registry::{State, StateRegistry, flag};
 pub use survive::{Level, can_survive};
-pub use tags::Tags;
 pub use world::library_of;

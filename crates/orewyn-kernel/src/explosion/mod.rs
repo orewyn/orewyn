@@ -14,8 +14,6 @@ mod rays;
 mod resistance;
 mod wind;
 
-use std::sync::Arc;
-
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::block_of;
@@ -81,7 +79,7 @@ impl State {
             return;
         };
         debug_assert!(reach(blast.radius).is_finite());
-        let tags = Arc::clone(&self.commands.block_tags);
+        let tags = self.commands.block_tags.clone();
         let immune = tags.get("minecraft:wither_immune");
         let softens = immune.filter(|_| blast.to_blocks.withers);
         let exploded = taken(

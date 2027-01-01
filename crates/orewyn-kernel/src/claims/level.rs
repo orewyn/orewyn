@@ -9,7 +9,9 @@ use orewyn_shared::world::palette::PalettedContainer;
 
 use super::build::KeepOut;
 use super::spawns::Wild;
-use crate::kernel::blocks::write::{Changed, Editor};
+use crate::kernel::blocks::neighbors::NeighbourQueue;
+use crate::kernel::blocks::paused::Frame;
+use crate::kernel::blocks::write::Changed;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::inventory::{Furnaces, Stands};
 use crate::model::item::{ContainerData, ItemStack};
@@ -28,7 +30,7 @@ type Copy = (u64, PalettedContainer);
 #[derive(Debug, Default)]
 pub(crate) struct Held {
     version: u64,
-    sections: BTreeMap<u64, Copy>,
+    pub(super) sections: BTreeMap<u64, Copy>,
 }
 
 /// The campfires with food on them.
@@ -72,6 +74,14 @@ pub struct Level {
     /// The bytes of carried block entities that left moving blocks in the call, which the
     /// plugin writes back for free.
     pub(super) freed_bytes: usize,
+    /// The number of the plugin that is called.
+    pub(super) owner: u16,
+    /// The neighbour updates, which a stopped change leaves for later.
+    pub(super) queue: NeighbourQueue,
+    /// The changes that stop at the hooks of the plugin, the newest last.
+    pub(super) frames: Vec<Frame>,
+    /// Whether the next change is the one of the newest frame.
+    pub(super) hold: bool,
 }
 
 /// The blocks of a section of a loaded chunk.
@@ -93,7 +103,12 @@ impl Level {
         if held.sections.len() > PRUNE_AT {
             held.sections.retain(|&s, _| blocks(&chunks, s).is_some());
         }
+        let limit = chunks.settings.max_chained_neighbor_updates;
         Self {
+            owner: 0,
+            queue: NeighbourQueue::new(limit),
+            frames: Vec::new(),
+            hold: false,
             world,
             stock,
             chunks,
@@ -152,26 +167,6 @@ impl Level {
             return Err(format!("at most {MAX_SETS} blocks in one call"));
         }
         Ok(())
-    }
-
-    /// Runs what can change blocks, and gives the sections whose copies are stale because of it.
-    /// The plugin applies `own` to its copy itself.
-    pub(super) fn journaled(
-        &mut self,
-        mut own: Option<(Pos, u32)>,
-        run: impl FnOnce(&mut Editor<'_>) -> Result<(), String>,
-    ) -> Result<Vec<u64>, String> {
-        self.chunks.journal = Some(Vec::new());
-        let done = run(&mut Editor::new(&mut self.chunks, &mut self.changed));
-        let journal = self.chunks.journal.take().unwrap_or_default();
-        done?;
-        let outdated: BTreeSet<u64> = journal
-            .into_iter()
-            .filter(|&change| own.take_if(|o| *o == change).is_none())
-            .map(|(p, _)| packed::section_of(p.into()))
-            .filter(|s| self.held.sections.contains_key(s))
-            .collect();
-        Ok(outdated.into_iter().collect())
     }
 
     /// An error for a state that does not exist.

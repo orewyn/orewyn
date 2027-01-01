@@ -13,7 +13,7 @@ use orewyn::config::Config;
 use orewyn::instance::Instance;
 
 /// Steps that every tick of an instance with a player in a world runs.
-const STEPS: [&str; 13] = [
+const STEPS: [&str; 14] = [
     "prepare",
     "events",
     "chunks",
@@ -23,6 +23,7 @@ const STEPS: [&str; 13] = [
     "blocks.random",
     "blocks.falling",
     "block_entities",
+    "game_tests",
     "systems",
     "publish",
     "block_flush",
