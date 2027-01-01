@@ -88,15 +88,15 @@ impl Low {
 }
 
 impl Map {
-    fn new(values: [u16; 256]) -> Self {
+    fn new(values: &[u16; 256]) -> Self {
         if values.iter().any(|v| *v >= TALL) {
-            return Self::Tall(Arc::new(values));
+            return Self::Tall(Arc::new(*values));
         }
         let mut low = Low {
             low: [0; 256],
             ninth: [0; 4],
         };
-        for (at, value) in values.into_iter().enumerate() {
+        for (at, &value) in values.iter().enumerate() {
             low.set(at, value);
         }
         Self::Low(Arc::new(low))
@@ -124,7 +124,7 @@ impl Map {
                 if let Some(old) = values.get_mut(at) {
                     *old = value;
                 }
-                *self = Self::new(values);
+                *self = Self::new(&values);
             }
         }
     }
@@ -148,7 +148,7 @@ impl Heightmaps {
     /// Sets the whole map of a kind. A map that stays the same stays shared with the clones.
     pub fn set_map(&mut self, kind: HeightmapKind, values: [u16; 256]) {
         if self.map(kind) != Some(values) {
-            self.maps[kind as usize] = Some(Map::new(values));
+            self.maps[kind as usize] = Some(Map::new(&values));
         }
     }
 

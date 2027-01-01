@@ -1,11 +1,9 @@
 //! Benchmark of the chunk model: a read and a write of one block, and the chunk packet, on a
 //! chunk with ground in eight sections. Run with `cargo bench -p orewyn --bench chunk`.
 
-#![allow(missing_docs, clippy::unwrap_used, reason = "benchmark harness")]
-
 use std::hint::black_box;
 
-use criterion::{Criterion, criterion_group, criterion_main};
+use criterion::Criterion;
 use orewyn_shared::world::{
     Chunk, ChunkPos, Dimension, Formats, HeightmapKind, SectionLight, Status, Strategy,
 };
@@ -43,9 +41,12 @@ fn benches(c: &mut Criterion) {
         });
     });
     c.bench_function("chunk/packet", |b| {
-        b.iter(|| orewyn::edge::chunk_payload(black_box(&chunk), None).unwrap());
+        b.iter(|| orewyn::edge::chunk_payload(black_box(&chunk), None));
     });
 }
 
-criterion_group!(chunk, benches);
-criterion_main!(chunk);
+fn main() {
+    let mut criterion = Criterion::default().configure_from_args();
+    benches(&mut criterion);
+    criterion.final_summary();
+}
