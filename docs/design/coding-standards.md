@@ -64,7 +64,7 @@ The project is **Orewyn**. A product name starts with a capital wherever a perso
 
 ## Ratchets
 
-A ratchet is a rule that the code breaks already, and the number of breaches only falls. No count is stored: `cargo xtask check` counts each ratchet in the working tree and in the code where the branch left `origin/main` ([ADR-3458](../adr/ADR-3458-ratchets-compare-counts-with-main.md)). Only hand-written Rust counts, and no comment does. A string counts only in `builtin-commands`.
+A ratchet is a rule that the code breaks already, and the number of breaches only falls. It is the one way `cargo xtask check` holds such a count: no check keeps a list of old breaches ([ADR-3289](../adr/ADR-3289-falling-counts-are-ratchets.md)). No count is stored: `cargo xtask check` counts each ratchet in the working tree and in the code where the branch left `origin/main` ([ADR-3458](../adr/ADR-3458-ratchets-compare-counts-with-main.md)). Only hand-written Rust counts, and no comment does. A string counts only in `builtin-commands`.
 
 | Ratchet | What it counts |
 |---|---|
@@ -218,7 +218,7 @@ Which signal to use, names, levels, cost and privacy are in [telemetry.md](telem
 - **check** (`seeded tests`): a module of `tests/it` with property tests is in the filter of the nextest profile `seeds`, so that the full sweep runs it on every seed ([ADR-3262](../adr/ADR-3262-tests-run-on-a-fixed-seed-and-print-how-to-run-again.md)).
 - **check** (`fuzz targets`): every target of `test/fuzz` builds. They are outside the workspace, so clippy does not see a signature that no longer matches ([ADR-0647](../adr/ADR-0647-the-check-builds-every-fuzz-target.md)).
 - A behaviour change has an integration test that asserts what a client observes. A `fix:` commit changes a test (`cargo xtask commit-msg`).
-- **check** (`fixed waits in tests`): a test waits for what must happen, never for a fixed time: a busy machine answers later than any window ([ADR-3032](../adr/ADR-3032-the-check-refuses-fixed-waits-in-tests.md)). It refuses a fixed wait (`seen`, `Player::wait`, `others_in`, `sleep` and the like) that an assertion relies on. [What to write instead](testing.md#waiting) is in the testing guide. The old ones are in the lists of `crates/orewyn/src/bin/xtask/standards/waits/old/`, which only get shorter. Only a wait that main already has may be added to them ([ADR-3110](../adr/ADR-3110-a-list-of-fixed-waits-takes-what-main-has.md)).
+- **check** (`fixed waits in tests`): a test waits for what must happen, never for a fixed time: a busy machine answers later than any window ([ADR-3032](../adr/ADR-3032-the-check-refuses-fixed-waits-in-tests.md)). It refuses a fixed wait (`seen`, `Player::wait`, `others_in`, `sleep` and the like) that an assertion relies on. [What to write instead](testing.md#waiting) is in the testing guide.
 - **check** (`direct clock reads`): code takes the time from a `Clock` (`orewyn::clock`) that the instance passes to it, so that a test controls it ([ADR-3265](../adr/ADR-3265-time-comes-from-a-clock-that-tests-control.md)). It refuses `Instant::now`, `SystemTime::now`, `thread::sleep`, `tokio::time::sleep`, `sleep_until` and `.elapsed()`. What needs them for good is in `crates/orewyn/src/bin/xtask/standards/clock/allowed`, with a reason.
 - **review**: a plugin test instance gives each call 250 ms (`plugins::HARD_DEADLINE`), so that load does not turn a long call into a trap.
 - **review**: a test checks behaviour, not a constant or a copy of the implementation.
