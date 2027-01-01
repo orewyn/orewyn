@@ -40,6 +40,14 @@ impl State {
 }
 
 impl Book {
+    /// The first read, with the content that the book was made with.
+    pub(super) fn read(&self) -> Result<State, Refused> {
+        match &self.content {
+            Some(content) => self.open(content),
+            None => self.open(&Content::vanilla(&self.dir).map_err(|e| e.to_string())?),
+        }
+    }
+
     /// Reads the tables of `content` again, and gives what switches the book to them. The
     /// edits of the plugins stay on top.
     ///
@@ -54,8 +62,8 @@ impl Book {
 
     fn replace(&self, fresh: State) {
         let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
-        let Some(state) = state.as_mut() else {
-            *state = Some(fresh);
+        let Some(Ok(state)) = state.as_mut() else {
+            *state = Some(Ok(fresh));
             return;
         };
         state.tables = fresh.tables;

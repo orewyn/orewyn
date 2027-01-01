@@ -2354,6 +2354,7 @@ dependencies = [
  "serde_json",
  "sha2 0.11.3",
  "stats_alloc",
+ "tempfile",
  "thiserror",
  "tracing",
 ]
@@ -2435,6 +2436,7 @@ name = "orewyn-datapack"
 version = "0.0.1"
 dependencies = [
  "regex",
+ "serde",
  "serde_json",
  "tempfile",
  "tracing",

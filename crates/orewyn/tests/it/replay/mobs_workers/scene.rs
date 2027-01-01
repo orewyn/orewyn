@@ -9,7 +9,7 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Other, TestClient};
 
-use super::{DIMENSIONS, Dimension, PLAYERS};
+use super::{DIMENSIONS, PLAYERS, WORLDS};
 
 /// One player and what it saw.
 pub struct Viewer {
@@ -68,9 +68,9 @@ pub async fn idle(viewers: &mut [Viewer; 2], time: Duration) {
 
 /// A wall to walk around, two cows to breed, one to lead, others that wander and fall, and
 /// squids.
-pub fn set_the_scene(instance: &Instance, (dimension, y): Dimension, player: &str) {
-    let run = |line: &str| instance.command(&format!("execute in {dimension} run {line}"));
-    run(&format!("fill 4 {y} -3 4 {} 2 stone", y + 1));
+pub fn set_the_scene(instance: &Instance, (world, y): (&str, i32), player: &str) {
+    let run = |line: &str| instance.command(line);
+    run(&format!("scene fill {world} 4 {y} -3 4 {} 2 stone", y + 1));
     let high = y + 12;
     for (x, y, z) in [
         (2.5, y, 1.5),
@@ -78,25 +78,34 @@ pub fn set_the_scene(instance: &Instance, (dimension, y): Dimension, player: &st
         (-1.5, y, 1.5),
         (-2.5, high, -2.5),
     ] {
-        run(&format!("summon cow {x} {y} {z}"));
+        run(&format!("scene summon {world} cow {x} {y} {z}"));
     }
     for n in 0..6 {
-        run(&format!("summon pig {}.5 {y} -5.5", n * 2 - 6));
-        run(&format!("summon sheep {}.5 {y} 6.5", n * 2 - 6));
+        run(&format!(
+            "scene summon {world} pig {}.5 {y} -5.5",
+            n * 2 - 6
+        ));
+        run(&format!(
+            "scene summon {world} sheep {}.5 {y} 6.5",
+            n * 2 - 6
+        ));
     }
     // A pool of squids: each stroke is told as it is chosen, so many in one tick show their order.
-    run(&format!("fill -7 {y} 8 0 {} 14 stone", y + 3));
-    run(&format!("fill -6 {y} 9 -1 {} 13 water", y + 3));
+    run(&format!("scene fill {world} -7 {y} 8 0 {} 14 stone", y + 3));
+    run(&format!(
+        "scene fill {world} -6 {y} 9 -1 {} 13 water",
+        y + 3
+    ));
     for n in 0..16 {
         run(&format!(
-            "summon squid {}.5 {} {}.5",
+            "scene summon {world} squid {}.5 {} {}.5",
             n % 4 - 5,
             y + 1,
             n / 4 + 9
         ));
     }
-    run(&format!("give {player} wheat 16"));
-    run(&format!("give {player} lead 1"));
+    run(&format!("scene give {player} 16 wheat"));
+    run(&format!("scene give {player} 1 lead"));
 }
 
 /// Feeds two cows of each player until both have a calf. A cow that walked out of reach takes
@@ -145,9 +154,7 @@ pub async fn play(instance: &Instance, viewers: &mut [Viewer; 2]) {
     })
     .await;
     // Behind the wall: the led cow and those that want wheat find their way around it.
-    for ((dimension, y), player) in DIMENSIONS.into_iter().zip(PLAYERS) {
-        instance.command(&format!(
-            "execute in {dimension} run tp {player} 7.5 {y} 0.5"
-        ));
+    for ((world, (_, y)), player) in WORLDS.into_iter().zip(DIMENSIONS).zip(PLAYERS) {
+        instance.command(&format!("scene teleport {world} {player} 7.5 {y} 0.5"));
     }
 }

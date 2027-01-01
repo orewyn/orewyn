@@ -2,6 +2,7 @@
 //! same connection ([ADR-0301](../../../../docs/adr/ADR-0301-players-of-a-lost-instance-move.md)).
 
 use crate::common::clock;
+use crate::common::scene;
 use std::fmt::Write as _;
 use std::time::Duration;
 
@@ -43,7 +44,7 @@ async fn a_player_of_a_killed_instance_moves_to_another_with_what_was_saved() {
     certificates(dir.path());
     let service = service_at(dir.path(), "127.0.0.1:0").await;
     let address = service.local_addr().to_string();
-    let extra = offline(&ops, "");
+    let extra = offline(&ops, &scene::line());
     let (killed, first) = killable(dir.path(), "game-1", &extra, &address).await;
     let second = start_linked(dir.path(), "game-2", &extra, &address, "").await;
     let proxy = proxy_with(
@@ -55,7 +56,7 @@ async fn a_player_of_a_killed_instance_moves_to_another_with_what_was_saved() {
 
     let mut ann = join(proxy.local_addr(), "Ann").await;
     assert!(ann.wait_for_chunks(9, WAIT).await.unwrap(), "no chunks");
-    run(&mut ann, "give Ann diamond 5").await;
+    run(&mut ann, "scene give Ann 5 diamond").await;
     // A switch saves the player.
     super::switch::switch(&mut ann, "instance game-2").await;
     super::switch::switch(&mut ann, "instance game-1").await;
