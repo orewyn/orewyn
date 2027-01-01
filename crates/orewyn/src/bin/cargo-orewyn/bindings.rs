@@ -93,7 +93,7 @@ const WORLD_AWARE: &[&str] = &[
 /// The platform world whose imports and exports the crate needs.
 pub fn base_world(manifests: &[Manifest], stateful: bool) -> &'static str {
     let wants = |p: &str| manifests.iter().any(|m| m.permissions.request.contains(p));
-    if wants("host:blocks/behaviour") {
+    if wants("host:blocks/behaviour") || manifests.iter().any(|m| !m.crafting.is_empty()) {
         "block-plugin"
     } else if stateful {
         "stateful-world-plugin"

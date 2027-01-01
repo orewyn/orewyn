@@ -49,9 +49,9 @@ impl State {
             return self.bring_down(world, at, cause);
         }
         let lightning = &mut self.weather.lightning;
-        lightning.made += 1;
+        let number = lightning.made.next(world);
         lightning.asked.push(Asked {
-            number: lightning.made,
+            number,
             world: world.to_owned(),
             at,
             cause,
@@ -108,9 +108,12 @@ impl State {
     }
 
     /// Brings down a strike that nothing cancelled.
-    pub(crate) fn apply_lightning(&mut self, call: &LightningCall) -> Applied {
+    pub(crate) fn apply_lightning(&mut self, world: &str, call: &LightningCall) -> Applied {
         let offered = &mut self.weather.lightning.offered;
-        let Some(index) = offered.iter().position(|a| a.number == call.number) else {
+        let Some(index) = offered
+            .iter()
+            .position(|a| a.world == world && a.number == call.number)
+        else {
             return Applied::Refused("the strike is gone".to_owned());
         };
         let a = offered.remove(index);

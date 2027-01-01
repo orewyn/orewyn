@@ -109,6 +109,7 @@
         { "title": "The crafting grid", "status": "built" },
         { "title": "Crafting stations are run by plugins alone", "status": "built" },
         { "title": "A take from a plugin's furnace unlocks its recipe", "status": "built" },
+        { "title": "Plugins answer crafting grids that no recipe takes", "status": "built" },
         { "title": "Tool speed and wear", "status": "built" },
         { "title": "Bundles", "status": "built" },
         { "title": "Item entities and experience orbs", "status": "built" },

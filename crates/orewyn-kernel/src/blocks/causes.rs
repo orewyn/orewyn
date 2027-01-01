@@ -132,7 +132,7 @@ impl State {
                         withers: false,
                     },
                 };
-                self.blocks.blasts.push_back((world.to_owned(), blast));
+                self.blocks.queue_blast(world, blast);
             }
             Deed::Lightning { at, harmless } if self.has_block(world, at) => {
                 self.lightning_strikes(world, at, Cause::Plugin { harmless });

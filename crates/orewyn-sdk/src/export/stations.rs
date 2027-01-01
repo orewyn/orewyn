@@ -45,6 +45,17 @@ macro_rules! __export_stations {
             > {
                 $crate::rt::station::offers(target, seed, at, player, &item, enchanting)
             }
+            fn craft(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                grid: $crate::__private::Vec<u8>,
+                width: u8,
+            ) -> Result<
+                Option<$crate::world::exports::orewyn::block::station::Crafted>,
+                $crate::__private::String,
+            > {
+                $crate::rt::station::craft(target, seed, &grid, width)
+            }
             fn smith(
                 target: $crate::world::host::types::handles::WorldHandle,
                 seed: u64,
