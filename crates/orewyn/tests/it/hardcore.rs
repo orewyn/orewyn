@@ -1,10 +1,11 @@
 //! Hardcore worlds, as a client sees them (issue #418).
 
+use crate::common::scene;
 use std::path::Path;
 
 use crate::common;
 use common::beds::{die_and_respawn, died, kill, killer, stand, target, walk_to_ann};
-use common::building::{start, world};
+use common::building::world;
 use common::status::online;
 use common::worlds::{fought_until, join, nothing_for, others_until, round_trip, seen_until};
 use orewyn::instance::Instance;
@@ -43,7 +44,7 @@ async fn stays_spectator(bob: &mut TestClient) {
 async fn a_hardcore_death_leaves_a_spectator_also_after_a_restart() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("world");
-    let instance = start(&config(&path, true), "stone").await;
+    let instance = scene::start(&config(&path, true), "stone").await;
     let mut ann = killer(&instance).await;
     let (mut bob, hardcore) = back(&instance).await;
     assert!(hardcore);
@@ -54,9 +55,9 @@ async fn a_hardcore_death_leaves_a_spectator_also_after_a_restart() {
     let gone = |got: &[Other]| got.iter().any(|o| matches!(o, Other::Removed(_)));
     assert!(gone(&others_until(&mut ann, gone).await));
     let mut bob = stand(&instance, "Bob", 0.5).await;
-    instance.command("difficulty easy");
+    scene::difficulty(&instance, "easy");
     // What this says comes after a change of the difficulty would.
-    instance.command("tellraw Bob {translate:\"test.done\"}");
+    scene::tell(&instance, "Bob", "translate:test.done");
     let done = Fought::Translated("test.done()".to_owned());
     let told = fought_until(&mut bob, |got| got.contains(&done)).await;
     assert!(told.contains(&done), "{told:?}");
@@ -73,7 +74,7 @@ async fn a_hardcore_death_leaves_a_spectator_also_after_a_restart() {
     instance.shutdown().await;
 
     // The save says hardcore now, so the config does not have to.
-    let instance = start(&config(&path, false), "stone").await;
+    let instance = scene::start(&config(&path, false), "stone").await;
     let (mut bob, hardcore) = back(&instance).await;
     assert!(hardcore);
     stays_spectator(&mut bob).await;
@@ -84,7 +85,7 @@ async fn a_hardcore_death_leaves_a_spectator_also_after_a_restart() {
 async fn who_leaves_dead_comes_back_as_a_spectator() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("world");
-    let instance = start(&config(&path, true), "stone").await;
+    let instance = scene::start(&config(&path, true), "stone").await;
     let mut ann = killer(&instance).await;
     let mut bob = stand(&instance, "Bob", 0.5).await;
     let id = target(&mut ann).await.unwrap();

@@ -1,6 +1,7 @@
 //! Respawning at beds and respawn anchors, as a client sees it (issue #257).
 
 use crate::common;
+use crate::common::scene;
 use crate::death::respawned;
 
 mod blast;
@@ -8,7 +9,7 @@ use common::beds::{
     HEAD, bed, die_and_respawn, died, kill, killer, said, sets_spawn, stand, target, teleported,
     walk_to_ann,
 };
-use common::building::{item, passes, start, start_plugins, state_of, world};
+use common::building::{item, passes, start_plugins, state_of, world};
 use common::plugins;
 use common::status::online;
 use common::worlds::{join, nothing_for, seen, seen_until};
@@ -31,7 +32,7 @@ async fn start_napper(extra: &str) -> (Instance, plugins::Dir) {
     common::logs::capture();
     let dir = plugins::package_of("orewyn_test_napper");
     // The folder lasts as long as the instance: without its package the plugin goes.
-    (start_plugins(&dir, extra).await, dir)
+    (start_plugins(&scene::add(dir.clone()), extra).await, dir)
 }
 
 /// A plugin makes the bed at [`HEAD`] Bob's respawn point.
@@ -56,7 +57,7 @@ async fn a_player_respawns_at_its_bed_and_at_the_world_spawn_once_the_bed_is_gon
     let at = teleported(&got).unwrap_or_else(|| panic!("no bed respawn: {got:?}"));
     assert!((at.0 - 2.0).abs() <= 2.0 && at.2.abs() <= 2.0, "{at:?}");
 
-    instance.command("setblock 2 63 0 air");
+    scene::block(&instance, [2, 63, 0], "air");
     walk_to_ann(&mut bob).await;
     ann.move_to(7.0, 63.0, 0.5).await.unwrap();
     let id = target(&mut ann).await.unwrap_or(id);
@@ -70,12 +71,12 @@ async fn a_player_respawns_at_its_bed_and_at_the_world_spawn_once_the_bed_is_gon
 
 #[tokio::test]
 async fn a_charged_anchor_sets_the_spawn_point_in_the_nether_and_spends_a_charge() {
-    let instance = start(NETHER, "stone").await;
+    let instance = scene::start(NETHER, "stone").await;
     let mut ann = killer(&instance).await;
     let mut bob = stand(&instance, "Bob", 0.5).await;
     let id = target(&mut ann).await.unwrap();
-    instance.command("setblock 2 63 0 respawn_anchor[charges=2]");
-    instance.command("give Bob glowstone");
+    scene::block(&instance, [2, 63, 0], "respawn_anchor[charges=2]");
+    scene::stack(&instance, "Bob", "glowstone");
     let glowstone = item("glowstone");
     let given = |got: &[Seen]| {
         got.iter()
@@ -119,7 +120,7 @@ async fn dies_and_leaves(instance: &Instance, block: &str) -> TestClient {
         bed(instance, block);
         format!("{block}[facing=east,part=head]")
     } else {
-        instance.command(&format!("setblock 2 63 0 {block}"));
+        scene::block(instance, [2, 63, 0], block);
         block.to_owned()
     };
     passes(&mut bob, HEAD, &placed).await;
@@ -142,7 +143,7 @@ async fn a_player_who_left_dead_is_told_at_its_join_that_its_bed_is_gone() {
     let config = world("survival", 8.5, Some(&dir.path().join("world")));
     let (instance, _napper) = start_napper(&config).await;
     let _ann = dies_and_leaves(&instance, "red_bed").await;
-    instance.command("setblock 2 63 0 air");
+    scene::block(&instance, [2, 63, 0], "air");
 
     let (mut bob, _) = join(&instance, "Bob").await;
     let told =
@@ -163,7 +164,7 @@ async fn a_player_who_left_dead_spends_a_charge_of_its_anchor_at_its_join() {
          storage = \"vanilla:anvil\"\npath = {:?}\n",
         dir.path().join("world").display()
     );
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let _ann = dies_and_leaves(&instance, "respawn_anchor[charges=2]").await;
 
     let (mut bob, _) = join(&instance, "Bob").await;

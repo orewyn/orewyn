@@ -3,6 +3,7 @@
 
 use crate::common::clock;
 use crate::common::clock::{InGame, hurry};
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -12,7 +13,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 use crate::common;
 use crate::enchanted_tools::{self, equip};
 use crate::mobs_hurt::{config, next, spawned};
-use common::building::{joined, passes, registry_id, start, state_of};
+use common::building::{joined, passes, registry_id, state_of};
 use common::mobs::removed;
 use common::worlds::no_others_for;
 
@@ -57,7 +58,7 @@ fn a_bee() -> impl Fn(&Other) -> bool {
 }
 
 async fn meadow(extra: &str) -> (Instance, TestClient) {
-    let instance = start(extra, "stone").await;
+    let instance = scene::start(extra, "stone").await;
     let ann = joined(&instance, "Ann").await;
     (instance, ann)
 }
@@ -147,7 +148,7 @@ async fn a_broken_hive_lets_its_bees_out() {
 
 #[tokio::test]
 async fn a_hive_mined_with_silk_touch_keeps_its_bees() {
-    let instance = start(&config(None), "stone").await;
+    let instance = scene::start(&config(None), "stone").await;
     let mut ann = enchanted_tools::ann(&instance).await;
     ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();
     equip(&instance, &mut ann, 36, "netherite_axe", (SILK_TOUCH, 1), 0).await;

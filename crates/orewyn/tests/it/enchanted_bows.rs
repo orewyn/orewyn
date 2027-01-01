@@ -1,5 +1,6 @@
 //! What the enchantments on a bow and a crossbow do (issue #666).
 
+use crate::common::scene;
 use crate::common::worlds::{fought_until, no_others_for};
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{BlockFace, InteractionHand, PlayerActionKind};
@@ -8,7 +9,7 @@ use orewyn::tools::testclient::{Fought, Other, TestClient};
 use crate::bows::shoot;
 use crate::common;
 use crate::enchanted_tools::{ann, equip};
-use common::building::{handled, joined, passes, start, world};
+use common::building::{handled, joined, passes, world};
 use common::inventory::Player;
 use common::worlds::others_until;
 
@@ -28,14 +29,14 @@ const HAND: i16 = 36;
 
 /// Ann with an enchanted `weapon` and one arrow, and Bob six blocks to the east.
 async fn pair(weapon: &str, enchantment: (i32, i32)) -> (Instance, Player, TestClient) {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = ann(&instance).await;
     let mut bob = joined(&instance, "Bob").await;
     ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();
     bob.move_to(6.5, 63.0, 0.5).await.unwrap();
     handled(&mut bob).await;
     equip(&instance, &mut ann, HAND, weapon, enchantment, 0).await;
-    instance.command("give Ann arrow 1");
+    scene::stack(&instance, "Ann", "arrow 1");
     ann.until(|a| a.own.at(37).is_some()).await;
     (instance, ann, bob)
 }
@@ -132,7 +133,7 @@ async fn a_flame_arrow_sets_alight_and_infinity_keeps_the_arrow() {
 #[tokio::test]
 async fn a_flame_arrow_melts_powder_snow() {
     let (instance, mut ann, _bob) = pair("bow", (FLAME, 1)).await;
-    instance.command("fill 2 63 0 4 65 0 powder_snow");
+    scene::fill(&instance, [2, 63, 0], [4, 65, 0], "powder_snow");
     passes(&mut ann.client, [2, 63, 0], "powder_snow").await;
     passes(&mut ann.client, [4, 65, 0], "powder_snow").await;
     shoot(&mut ann.client, EAST, 1300).await;

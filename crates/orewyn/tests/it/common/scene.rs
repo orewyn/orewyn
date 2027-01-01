@@ -22,7 +22,8 @@ const PERMISSIONS: &str = "[permissions]\nrequest = [\"host:blocks/read\", \
     \"host:instance/manage\", \
     \"host:inventory/read\", \"host:inventory/write\", \"host:log/write\", \"host:players/change\", \
     \"host:clients/manage\", \"host:players/message\", \"host:players/state\", \"host:progress/write\", \
-    \"host:registry/read\", \"host:worlds/manage\", \"host:worlds/read\"]";
+    \"host:registry/read\", \"host:access/read\", \"host:access/write\", \
+    \"host:worlds/manage\", \"host:worlds/read\"]";
 
 const ID: &str = "test:scene";
 
