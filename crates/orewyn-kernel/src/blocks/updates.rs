@@ -44,8 +44,7 @@ impl Editor<'_> {
         let registry = self.chunks.registry();
         let source = registry.and_then(|r| r.default_of(block));
         let source = u64::from(source.unwrap_or_else(|| self.chunks.air()));
-        let claimed = &mut self.chunks.ticks.claimed;
-        claimed.note(state, BlockHook::NeighbourChange, pos, Some(source))
+        self.claim(state, BlockHook::NeighbourChange, pos, source)
     }
 
     fn shape(&mut self, pos: Pos, side: Side) {
@@ -54,8 +53,7 @@ impl Editor<'_> {
         else {
             return;
         };
-        let claimed = &mut self.chunks.ticks.claimed;
-        if claimed.note(state, BlockHook::Shape, pos, Some(side as u64)) {
+        if self.claim(state, BlockHook::Shape, pos, side as u64) {
             return;
         }
         let Some(provider) = self.chunks.behaviour(state).cloned() else {

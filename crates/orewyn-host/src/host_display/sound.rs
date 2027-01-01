@@ -105,17 +105,19 @@ pub(super) fn call(
     })
 }
 
-/// `world-sound`: a sound for every player near the place.
+/// `world-sound` and `world-sound-except`: a sound for every player near the place, but
+/// `except`.
 pub(crate) fn at_world(
     worlds: &Worlds,
     by: &Sender<'_>,
     world: Handle,
     at: [f64; 3],
     sound: NamedSound,
+    except: Option<Handle>,
 ) -> Result<(), ContractError> {
     finite(at)?;
     worlds
-        .play_world_sound(by, world, at, sound)
+        .play_world_sound(by, world, at, sound, except)
         .map_err(failed)
 }
 

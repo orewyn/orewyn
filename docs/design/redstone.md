@@ -207,7 +207,8 @@ It calls the hooks:
 And it implements `Host`, whose method docs name the vanilla contract of each. The rules that the
 engine relies on:
 
-- `set_state` runs the hooks, then the updates, before it returns.
+- `set_state` runs the hooks, then the updates, before it returns. A plugin gets this with
+  `Level::in_order` ([ADR-3572](../adr/ADR-3572-a-plugin-runs-its-own-hooks-inside-a-set.md)).
 - Neighbour updates run depth first, in the order they were made, as vanilla's
   `CollectingNeighborUpdater` does. A chain stops after `max-chained-neighbor-updates`
   (1,000,000 by default, `worlds.max-chained-neighbor-updates`). The queue and the limit are the host's, shared with every other block

@@ -4,7 +4,7 @@
 use orewyn_shared::world::game_rules::GLOBAL_SOUND_EVENTS;
 use std::collections::BTreeMap;
 
-use crate::model::{NamedSound, PlayerCommand, SoundFrom, WorldEffect};
+use crate::model::{PlayerCommand, WorldEffect};
 use orewyn_shared::world::behaviour::{
     BlockView, END_PORTAL, Effect, JUKEBOX_PLAY, JUKEBOX_STOP, Pos,
 };
@@ -16,7 +16,7 @@ use crate::kernel::tick::State;
 /// How far a level event or a block event carries.
 const EVENT_RANGE: f64 = 64.0;
 /// How far a sound of volume 1 or less carries; a louder one carries this many times its volume.
-const SOUND_RANGE: f64 = 16.0;
+pub(super) const SOUND_RANGE: f64 = 16.0;
 /// How far a particle is shown, as in vanilla.
 const PARTICLE_RANGE: f64 = 32.0;
 
@@ -91,26 +91,6 @@ impl Cue {
 }
 
 impl State {
-    /// Sends a sound that goes by its name to the players who are near enough to hear it.
-    pub(crate) fn play_named(&mut self, world: &str, at: [f64; 3], sound: &NamedSound) {
-        let range = SOUND_RANGE * f64::from(sound.volume.max(1.0));
-        let near: Vec<EntityId> = self
-            .activity
-            .positions
-            .iter()
-            .filter(|(e, p)| {
-                let (dx, dy, dz) = (p.x - at[0], p.y - at[1], p.z - at[2]);
-                self.members.get(e).is_some_and(|w| w == world)
-                    && dx * dx + dy * dy + dz * dz < range * range
-            })
-            .map(|(&e, _)| e)
-            .collect();
-        for listener in near {
-            let command = PlayerCommand::Sound(SoundFrom::Place(at), sound.clone());
-            self.send_command(listener, command);
-        }
-    }
-
     /// Sends the effects of one world to the players who see or hear them.
     pub(crate) fn play(&mut self, world: &str, cues: Vec<Cue>) {
         if cues.is_empty() {
@@ -145,11 +125,7 @@ impl State {
                 near.map(|(e, _)| *e).collect()
             };
             for player in listeners {
-                // Nobody hears, or sees break, what a player that they do not see does.
-                let unseen = cue
-                    .except
-                    .is_some_and(|actor| !self.sees_entity(player, actor));
-                if cue.except != Some(player) && !unseen {
+                if !self.left_out(player, cue.except) {
                     let effect = WorldEffect {
                         pos: cue.pos,
                         at: cue.at,
