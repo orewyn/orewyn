@@ -2,6 +2,7 @@
 //! the player reels it in (issue #1605).
 
 use crate::common::clock;
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -27,7 +28,7 @@ async fn pool() -> (
     plugins::Dir,
     common::lists::Lists,
 ) {
-    let dir = plugins::package_of("orewyn_test_fishing");
+    let dir = scene::add(plugins::package_of("orewyn_test_fishing"));
     let extra = with_mobs(&world("survival", 0.5, None));
     let lists = common::lists::Lists::new("run-fishing");
     common::logs::capture();
@@ -64,7 +65,7 @@ async fn a_plugin_runs_fishing() {
     told(&mut ann, "line", &[settled, "cast 1 removed 0"]).await;
 
     told(&mut ann, "probe", &["boxes true false", "rain false false"]).await;
-    instance.command("weather rain");
+    scene::weather(&instance, "rain");
     told(&mut ann, "probe", &["rain true false"]).await;
 
     ann.client.command("bait").await.unwrap();

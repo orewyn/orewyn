@@ -102,6 +102,38 @@ pub enum GraphError {
         /// The other.
         second: PluginId,
     },
+    /// The permission expressions of two plugins start with the same fixed text.
+    #[error(
+        "the permission expression `{}` of {first} and `{}` of {second} start with the same fixed text; disable one of them",
+        visible(.first_pattern),
+        visible(.second_pattern)
+    )]
+    PatternConflict {
+        /// The first plugin in ID order.
+        first: PluginId,
+        /// Its expression.
+        first_pattern: String,
+        /// The other.
+        second: PluginId,
+        /// Its expression.
+        second_pattern: String,
+    },
+    /// A permission expression of one plugin matches a name of another.
+    #[error(
+        "the permission expression `{}` of {plugin} matches `{}` of {holder}; disable one of them",
+        visible(.pattern),
+        visible(.permission)
+    )]
+    PatternTakesName {
+        /// The plugin with the expression.
+        plugin: PluginId,
+        /// The expression.
+        pattern: String,
+        /// The name.
+        permission: String,
+        /// The plugin that declares the name.
+        holder: PluginId,
+    },
     /// Two plugins define the same event.
     #[error("{first} and {second} both define the event {}; remove one of them", visible(.event))]
     EventConflict {

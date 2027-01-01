@@ -72,3 +72,25 @@ fn a_chunk_whose_step_fails_does_not_undo_the_rest_of_its_tile() {
     assert_eq!(w.held_up(bad).then_some(bad), Some(bad));
     assert_eq!(w.failing().map(|(_, chunks)| chunks), None, "no plugin");
 }
+
+/// A view that moves adds a strip whose writes overlap those of the strip before. The new strip
+/// waits only where they overlap: a chunk that holds back one end of the strip before leaves the
+/// other end of the new one free.
+#[test]
+fn a_strip_waits_for_the_strip_before_only_where_their_writes_overlap() {
+    let bad = ChunkPos { x: 1, z: 30 };
+    let generator = Arc::new(Spill {
+        bad: Some(bad),
+        ..Spill::default()
+    });
+    let mut w = spilling(&generator, &Arc::default(), 0, true);
+    let strip = |x| (0..32).map(move |z| ChunkPos { x, z }).collect::<Vec<_>>();
+    w.request(&strip(0));
+    w.request(&strip(1));
+    run(&mut w, &Pool::single(), &[], 60);
+    // Only the new strip needs the column two to the east of the first.
+    let writers = generator.writers.lock().unwrap();
+    let decorated = |z| writers.contains(&ChunkPos { x: 2, z });
+    assert!((0..20).all(decorated), "the far end waited");
+    assert!(!decorated(30), "the overlapping end did not wait");
+}

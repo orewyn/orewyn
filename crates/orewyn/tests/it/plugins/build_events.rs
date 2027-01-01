@@ -1,6 +1,7 @@
 //! `orewyn:player/break-block` and `place-block`: plugins hear them, refuse them and change
 //! what a block drops (issue #511).
 
+use crate::common::scene;
 mod items;
 mod uses;
 
@@ -21,7 +22,7 @@ const ABOVE: [i32; 3] = [2, 64, 0];
 
 /// Ann in a world of `mode`, with only the plugin `id`.
 async fn ann_with(id: &str, mode: &str) -> (Instance, Player, plugins::Dir) {
-    let dir = only(id);
+    let dir = scene::add(only(id));
     common::logs::capture();
     let instance = start_plugins(&dir, &world(mode, 0.5, None)).await;
     let ann = on_the_floor(&instance, "Ann").await;
@@ -62,7 +63,7 @@ async fn said(ann: &mut Player, told: Vec<String>) -> Vec<String> {
 }
 
 async fn give(instance: &Instance, ann: &mut Player, name: &str) {
-    instance.command(&format!("give Ann {name}"));
+    scene::stack(instance, "Ann", name);
     ann.until(|p| p.own.at(36) == some(name, 1)).await;
 }
 
@@ -70,7 +71,7 @@ async fn give(instance: &Instance, ann: &mut Player, name: &str) {
 async fn a_cancelled_break_and_place_keep_the_block_for_both_clients() {
     let (instance, mut ann, _dir) = ann_with("test:build-stop", "survival").await;
     let mut bob = on_the_floor(&instance, "Bob").await;
-    instance.command("setblock 2 63 0 torch");
+    scene::block(&instance, [2, 63, 0], "torch");
     let torch = |p: &Player| at(&p.client, ON_FLOOR) == state("torch");
     ann.until(torch).await;
     bob.until(torch).await;
@@ -80,7 +81,7 @@ async fn a_cancelled_break_and_place_keep_the_block_for_both_clients() {
     assert_eq!(at(&bob.client, ON_FLOOR), state("torch"));
     assert_eq!(ann.own.total(item("torch")), 0);
 
-    instance.command("setblock 2 63 0 air");
+    scene::block(&instance, [2, 63, 0], "air");
     let air = |p: &Player| at(&p.client, ON_FLOOR) == state("air");
     ann.until(air).await;
     bob.until(air).await;
@@ -138,7 +139,7 @@ async fn a_plugin_changes_the_drops_and_the_experience() {
         ("test:build-none", "torch", 0, 0),
     ] {
         let (instance, mut ann, _dir) = ann_with(id, "survival").await;
-        instance.command("setblock 2 63 0 torch");
+        scene::block(&instance, [2, 63, 0], "torch");
         ann.until(|p| at(&p.client, ON_FLOOR) == state("torch"))
             .await;
         let told = break_at(&mut ann, ON_FLOOR, 1).await;

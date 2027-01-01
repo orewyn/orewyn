@@ -3,6 +3,7 @@
 
 use crate::common;
 use crate::common::recipes;
+use crate::common::scene;
 
 use common::building::{start_plugins, state_of};
 use common::clock::hurry;
@@ -45,7 +46,7 @@ async fn shows(ann: &mut Player, z: i32, state: &str) {
 async fn a_plugin_moves_items_into_blocks_without_a_screen() {
     hurry();
     common::logs::capture();
-    let dir = plugins::package_of("orewyn_test_inventory")
+    let dir = scene::add(plugins::package_of("orewyn_test_inventory"))
         .toggle("test:kit", true)
         .toggle("test:editor", false);
     let folder = dir.path.join("world");
@@ -59,7 +60,7 @@ async fn a_plugin_moves_items_into_blocks_without_a_screen() {
     let mut ann = Player::new(client);
     ann.until(|p| (-3..=4).all(|z| block(p, z).is_some())).await;
     for (z, name) in BLOCKS {
-        instance.command(&format!("setblock 2 63 {z} {name}"));
+        scene::block(&instance, [2, 63, z], name);
     }
     for (z, name) in BLOCKS {
         shows(&mut ann, z, name).await;
@@ -111,7 +112,7 @@ async fn a_plugin_moves_items_into_blocks_without_a_screen() {
     assert_eq!(told, ["0 minecraft:beef 1 "]);
 
     // The bone meal of a ready composter comes out.
-    instance.command("setblock 2 63 -2 composter[level=8]");
+    scene::block(&instance, [2, 63, -2], "composter[level=8]");
     shows(&mut ann, -2, "composter[level=8]").await;
     let ready = say(&mut ann, "peek").await;
     assert!(ready.starts_with("1: 0 minecraft:bone_meal 1 "), "{ready}");

@@ -2,6 +2,7 @@
 //! dies or loses the block, also after a restart, which the save tells in vanilla's form.
 
 use crate::common::clock::hurry;
+use crate::common::scene;
 use std::path::Path;
 
 use orewyn::storage::anvil::WorldFolder;
@@ -16,6 +17,7 @@ use common::portals::start;
 use common::worlds::{message, seen};
 
 const BED: &str = "3 63 5";
+const BED_AT: [i32; 3] = [3, 63, 5];
 const PIG: &str = "@e[type=pig,limit=1]";
 const VILLAGER: &str = "@e[type=villager,limit=1]";
 
@@ -48,18 +50,17 @@ async fn claim(ann: &mut TestClient, mob: &str, answer: &str) {
 async fn a_bed_is_held_by_one_mob_until_it_lets_go() {
     hurry();
     let save = tempfile::tempdir().unwrap();
-    let dir = plugins::package_of("orewyn_test_claims");
+    let dir = scene::add(plugins::package_of("orewyn_test_claims"));
     let ops = dir.path.join("ops.json");
     let worlds = world("creative", 0.5, Some(save.path()));
     let config = plugins::config(&dir, &format!("ops-file = {ops:?}\n{worlds}"));
-    let bed = format!("setblock {BED} red_bed[part=head] strict");
 
     let instance = start(&config).await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command("op Ann");
-    instance.command(&bed);
-    instance.command("summon pig 1 63 3 {NoAI:1b}");
-    instance.command("summon villager 2 63 3 {NoAI:1b}");
+    scene::block(&instance, BED_AT, "red_bed[part=head] strict");
+    scene::summon(&instance, "pig", [1.0, 63.0, 3.0], "{NoAI:1b}");
+    scene::summon(&instance, "villager", [2.0, 63.0, 3.0], "{NoAI:1b}");
     seen(&mut ann, 500).await;
     claim(&mut ann, PIG, "claimed").await;
     claim(&mut ann, VILLAGER, "refused").await;
@@ -76,7 +77,7 @@ async fn a_bed_is_held_by_one_mob_until_it_lets_go() {
     let instance = start(&config).await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command("op Ann");
-    instance.command("summon villager 2 63 3 {NoAI:1b}");
+    scene::summon(&instance, "villager", [2.0, 63.0, 3.0], "{NoAI:1b}");
     seen(&mut ann, 500).await;
     claim(&mut ann, VILLAGER, "refused").await;
     // The pig remembered its bed over the restart, so its death frees it.
@@ -84,9 +85,9 @@ async fn a_bed_is_held_by_one_mob_until_it_lets_go() {
     seen(&mut ann, 500).await;
     claim(&mut ann, VILLAGER, "claimed").await;
     // A broken bed is free, and the mob that held it forgets it.
-    instance.command(&format!("setblock {BED} air strict"));
-    instance.command(&bed);
-    instance.command("summon pig 1 63 3 {NoAI:1b}");
+    scene::block(&instance, BED_AT, "air strict");
+    scene::block(&instance, BED_AT, "red_bed[part=head] strict");
+    scene::summon(&instance, "pig", [1.0, 63.0, 3.0], "{NoAI:1b}");
     seen(&mut ann, 500).await;
     claim(&mut ann, PIG, "claimed").await;
     run(&mut ann, &format!("slay {VILLAGER}")).await;

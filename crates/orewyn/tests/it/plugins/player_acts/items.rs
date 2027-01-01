@@ -1,6 +1,7 @@
 //! Books, lecterns and enchanting tables.
 
 use crate::common::clock::hurry;
+use crate::common::scene;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::EditBook;
@@ -40,7 +41,7 @@ async fn a_book_is_written_and_signed_as_the_answer_says() {
     ];
     for (id, kind, text, message) in cases {
         let (instance, mut ann, _dir) = ann_with(id).await;
-        instance.command("give Ann writable_book");
+        scene::give(&instance, "Ann", "writable_book", 1);
         ann.until(|p| p.own.at(36) == some("writable_book", 1))
             .await;
         write(&mut ann, Some("Mine")).await;
@@ -122,7 +123,10 @@ async fn enchant(
     instance.shutdown().await;
     set_experience(&save, 30, 42);
 
-    let dir = plugins::packages_of(&["orewyn_test_acts", "orewyn_test_stations"]);
+    let dir = scene::add(plugins::packages_of(&[
+        "orewyn_test_acts",
+        "orewyn_test_stations",
+    ]));
     let dir = ALL
         .iter()
         .fold(dir, |d, other| d.toggle(other, *other == id));
@@ -135,7 +139,7 @@ async fn enchant(
         .iter()
         .enumerate()
     {
-        instance.command(&format!("give Ann {item}"));
+        scene::stack(&instance, "Ann", item);
         ann.until(|p| p.own.at(36 + slot).is_some()).await;
     }
     ann.use_on(FLOOR).await;
@@ -143,7 +147,7 @@ async fn enchant(
     for x in 0_i32..=4 {
         for z in -2_i32..=2 {
             if x == 0 || x == 4 || z.abs() == 2 {
-                instance.command(&format!("setblock {x} 63 {z} bookshelf"));
+                scene::block(&instance, [x, 63, z], "bookshelf");
             }
         }
     }

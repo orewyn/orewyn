@@ -26,8 +26,11 @@ interface write {
 ///
 /// orewyn:contract host
 interface read {
-  /// One named permission.
+  use host:types/handles@0.2.0.{player-handle};
+
+  /// One named permission, or a family of them.
   record permission-row {
+    /// The name, or the expression of a family.
     name: string,
     /// The operator level that has it by default, after `[commands.permissions]`; none
     /// means that no operator level has it.
@@ -36,9 +39,27 @@ interface read {
     description: string,
     /// The plugin that declares it; none for one of Orewyn.
     plugin: option<string>,
+    /// Whether `name` is a regular expression that a manifest lists in
+    /// `named-permission-patterns`.
+    pattern: bool,
+  }
+
+  /// What a player has of a family. Each value is a name without the fixed text that the
+  /// expression starts with, up to its last `:` or `.`, such as `90m` for
+  /// `acme:deathban.90m`. A value that ends in `*` covers those that start so.
+  record permission-values {
+    /// Whether the player has every value that neither list names.
+    all: bool,
+    allowed: list<string>,
+    denied: list<string>,
   }
 
   /// Every permission that a plugin declares, those of its commands included, and those of
   /// Orewyn's commands and rights of operators, sorted by name.
   declared: func() -> result<list<permission-row>, string>;
+
+  /// What the player has of the family that `expression` declares, exactly as a manifest
+  /// lists it: what plugins and `[commands.permissions]` say about single values, and
+  /// `all` for the rest. No value is tried.
+  values: func(player: player-handle, expression: string) -> result<permission-values, string>;
 }

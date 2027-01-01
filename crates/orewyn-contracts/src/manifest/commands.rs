@@ -9,9 +9,8 @@ mod named;
 mod permissions;
 
 pub use named::NamedPermission;
-
-pub(super) use permissions::check_permissions;
 use permissions::permission;
+pub(super) use permissions::{check_permissions, vendor};
 
 use crate::plugin::error::ManifestError;
 use crate::plugin::id::PluginId;
@@ -76,7 +75,7 @@ pub struct CodeCommand {
     alias_of: Option<String>,
 }
 
-fn invalid(id: &PluginId, reason: String) -> ManifestError {
+pub(super) fn invalid(id: &PluginId, reason: String) -> ManifestError {
     ManifestError::Invalid {
         plugin: id.to_string(),
         reason,

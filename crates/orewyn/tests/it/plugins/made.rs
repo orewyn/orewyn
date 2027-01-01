@@ -3,6 +3,7 @@
 //! also summons a mob with NBT.
 
 use crate::common::clock;
+use crate::common::scene;
 use std::time::Duration;
 
 use crate::common;
@@ -46,7 +47,7 @@ fn shows(client: &TestClient, name: &str) -> bool {
 
 #[tokio::test]
 async fn a_plugin_makes_finds_takes_and_pushes_what_the_core_runs() {
-    let dir = plugins::package_of("orewyn_test_entities");
+    let dir = scene::add(plugins::package_of("orewyn_test_entities"));
     let instance = start(&dir).await;
     let mut ann = joined(&instance, "Ann").await;
     // The reads are published from the tick after the plugin's import.
@@ -97,11 +98,11 @@ async fn a_plugin_makes_finds_takes_and_pushes_what_the_core_runs() {
 
 #[tokio::test]
 async fn a_player_picks_up_the_experience_that_a_plugin_drops() {
-    let dir = plugins::package_of("orewyn_test_entities");
+    let dir = scene::add(plugins::package_of("orewyn_test_entities"));
     let instance = start(&dir).await;
     let mut ann = joined(&instance, "Ann").await;
     // A player in creative takes no orbs.
-    instance.command("gamemode survival Ann");
+    scene::gamemode(&instance, "Ann", "survival");
     let survival = Seen::GameMode(0);
     answers::seen_until(&mut ann, |got| got.contains(&survival)).await;
 
@@ -155,14 +156,12 @@ async fn guard_in(client: &mut TestClient) {
 async fn a_summoned_mob_has_its_name_and_gear_also_after_a_restart() {
     let dir = tempfile::tempdir().unwrap();
     let extra = world("creative", 0.5, Some(&dir.path().join("world")));
-    let plugins_dir = plugins::package_of("orewyn_test_entities");
-
+    let plugins_dir = scene::add(plugins::package_of("orewyn_test_entities"));
     let instance = start_plugins(&plugins_dir, &extra).await;
     let mut ann = joined(&instance, "Ann").await;
     ann.command("made guard").await.unwrap();
     guard_in(&mut ann).await;
     instance.shutdown().await;
-
     let instance = start_plugins(&plugins_dir, &extra).await;
     // Waiting for the chunks would drop the zombie, which comes with them.
     let (mut ann, _) = join(&instance, "Ann").await;
@@ -205,7 +204,7 @@ async fn named_cart_in(client: &mut TestClient) -> i32 {
 async fn a_minecart_from_an_item_has_its_name_also_after_a_restart() {
     let dir = tempfile::tempdir().unwrap();
     let extra = world("creative", 0.5, Some(&dir.path().join("world")));
-    let plugins_dir = plugins::package_of("orewyn_test_entities");
+    let plugins_dir = scene::add(plugins::package_of("orewyn_test_entities"));
 
     common::logs::capture();
     let instance = start_plugins(&plugins_dir, &extra).await;
@@ -223,7 +222,8 @@ async fn a_minecart_from_an_item_has_its_name_also_after_a_restart() {
 
 #[tokio::test]
 async fn a_named_minecart_has_its_name_on_its_screen_and_on_its_item() {
-    let instance = start(&plugins::package_of("orewyn_test_entities")).await;
+    let dir = scene::add(plugins::package_of("orewyn_test_entities"));
+    let instance = start(&dir).await;
     let mut ann = joined(&instance, "Ann").await;
     ann.command("made named").await.unwrap();
     let cart = named_cart_in(&mut ann).await;
@@ -233,8 +233,8 @@ async fn a_named_minecart_has_its_name_on_its_screen_and_on_its_item() {
     ann.close().await;
 
     // In creative a broken cart leaves no item.
-    instance.command("gamemode survival Ann");
-    instance.command("setblock 0 63 2 fire");
+    scene::gamemode(&instance, "Ann", "survival");
+    scene::block(&instance, [0, 63, 2], "fire");
     let value = TextComponent::from_nbt(Nbt::String("Post".into())).unwrap();
     let name = DataComponent::CustomName { value };
     let named = |got: &[Other]| {
