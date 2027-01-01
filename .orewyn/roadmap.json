@@ -236,6 +236,7 @@
         { "title": "Plugins check the texts on items from a creative client", "status": "open" },
         { "title": "Plugins check what players type in menus, dialogs and sign editors", "status": "built" },
         { "title": "One handler that checks every text a player types", "status": "open" },
+        { "title": "No new packet with text is added without the event that checks it", "status": "built" },
         { "title": "Signatures of /msg and its kin", "status": "built" },
         { "title": "Chat and command spam limits that the admin sets", "status": "built" },
         { "title": "Spam limits that plugins change for a player", "status": "open" }
