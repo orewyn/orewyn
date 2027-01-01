@@ -7,7 +7,7 @@ use std::path::Path;
 use serde_json::Value;
 
 use crate::content::{MAX_DOCUMENT, Reading};
-use crate::{Content, Packs};
+use crate::{Content, Packs, VanillaFiles};
 
 /// A tag file that is not in a pack.
 #[derive(Debug, Clone, Copy)]
@@ -21,20 +21,21 @@ pub struct ExtraTag<'a> {
 }
 
 impl Content {
-    /// As [`Content::load`], with the tags of `extra` above the vanilla data and below the
-    /// packs. Also gives the place in `extra` of each tag that is left out, and why.
+    /// As [`Content::load`], with the vanilla files already read into `files`, and with the
+    /// tags of `extra` above the vanilla data and below the packs. Also gives the place in `extra` of each tag that is left out, and why.
     ///
     /// # Errors
     ///
     /// As [`Content::load`].
     pub fn load_with(
         version: &Path,
+        files: &VanillaFiles,
         packs: &Packs,
         known: &dyn Fn(&str, &str) -> bool,
         extra: &[ExtraTag<'_>],
     ) -> io::Result<(Self, Vec<(usize, String)>)> {
         let mut reading = Reading::default();
-        reading.vanilla(version, packs)?;
+        reading.vanilla(version, files, packs)?;
         let mut refused = Vec::new();
         for (at, tag) in extra.iter().enumerate() {
             if let Err(why) = reading.extra(tag, known) {

@@ -37,6 +37,9 @@ pub enum TextKind {
     Dialog,
     /// The lines of a plugin's sign editor (`orewyn:player/sign-answer`).
     SignEditor,
+    /// The payload, as SNBT, of a `custom` click that the client makes, as of a dialog of a
+    /// data pack (`orewyn:player/custom-click`).
+    CustomClick,
 }
 
 /// What a player typed.
@@ -97,6 +100,11 @@ impl TypedText {
                 (e.player, TextKind::Dialog, texts.collect())
             }
             Raised::PlayerSignAnswer(e) => (e.player, TextKind::SignEditor, e.lines.to_vec()),
+            // A sign holds what a click on it carries: the player did not type it.
+            Raised::PlayerCustomClick(e) if e.sign.is_none() => {
+                let texts = e.payload.iter().cloned().collect();
+                (e.player, TextKind::CustomClick, texts)
+            }
             _ => return None,
         };
         (!texts.is_empty()).then_some(Self {
@@ -152,10 +160,14 @@ pub fn moderate(
     check: impl FnOnce(&mut crate::Ctx, &TypedText) -> Verdict,
 ) -> Option<Vec<Decision>> {
     let Some(text) = TypedText::of(raised) else {
-        // A line of the console, or a dialog or book with no text: nothing to check.
+        // A line of the console, a click on a sign, or a dialog, book or click with no text:
+        // nothing to check.
         return matches!(
             raised,
-            Raised::PlayerCommand(_) | Raised::PlayerDialogAnswer(_) | Raised::PlayerEditBook(_)
+            Raised::PlayerCommand(_)
+                | Raised::PlayerCustomClick(_)
+                | Raised::PlayerDialogAnswer(_)
+                | Raised::PlayerEditBook(_)
         )
         .then(Vec::new);
     };
@@ -190,4 +202,5 @@ reason! {
     PlayerMenuText REFUSE_FIELDS;
     PlayerDialogAnswer REFUSE_FIELDS;
     PlayerSignAnswer REFUSE_FIELDS;
+    PlayerCustomClick REFUSE_FIELDS;
 }
