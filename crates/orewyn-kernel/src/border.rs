@@ -11,6 +11,8 @@ use orewyn_shared::world::border::{Border, Bounds, Status};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
+mod split;
+
 /// How often a border that moves is saved, vanilla's autosave interval.
 const SAVE_EVERY: u64 = 6000;
 

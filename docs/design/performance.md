@@ -557,6 +557,7 @@ What [ADR-0186](../adr/ADR-0186-tables-are-shared-and-chunks-are-packed.md) chan
 | A lit overworld chunk with ground in eight sections | 25 KB | 24 KB | 26 KB |
 | The block states of features, which block behaviour and the facts of `host:registry` read too, once for the instance ([ADR-2688](../adr/ADR-2688-one-block-state-table-for-a-data-directory.md)) | 3.3 MB for each copy, two copies | 3.3 MB, once | 3.35 MB |
 | Vanilla's recipe files, kept for the recipe edits of plugins ([ADR-2690](../adr/ADR-2690-recipe-files-are-kept-as-text.md)) | 4.5 MB, as trees of JSON values | 0.86 MB, the files as text | 1 MB |
+| The tags of the vanilla data and of the packs, with what their readers keep of them ([ADR-2689](../adr/ADR-2689-readers-share-the-resolved-tags.md)) | 8.1 MB: 1.3 MB of tags and a copy for each reader, measured with `heaptrack` at 6c01f32 | 0.6 MB, once | 0.7 MB |
 | Plugin packages after the start, for each byte of them | 1 byte | 0 bytes: a reload reads them again | 0.05 bytes |
 
 The instance holds each manifest once for the plugin, its copies, its jobs and the reload watcher. Before, each of them had a manifest of its own. A start with `test:status` (233 KB of package, three small manifests) kept 3.93 MB, and keeps 3.67 MB.

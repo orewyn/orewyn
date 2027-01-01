@@ -39,8 +39,7 @@ pub(super) fn tags_of<'a>(
         let names = TAGGED.map(|(name, _)| name).join("`, `");
         return Err(format!("no tags of `{registry}`: ask for one of `{names}`"));
     };
-    let short = tag.strip_prefix("minecraft:").unwrap_or(tag);
-    if tags.all().any(|(name, _)| name == short) {
+    if tags.get(tag).is_some() {
         Ok((folder, tags))
     } else {
         Err(format!("no {registry} tag `{tag}`"))
