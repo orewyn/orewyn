@@ -11,6 +11,7 @@ fn a_ray_meets_the_glass_or_what_is_behind_it() {
     Scenario::new()
         .plugin(package("orewyn_test_flat"))
         .plugin(package("orewyn_test_rays"))
+        .plugin(package("orewyn_test_scene"))
         .generator("test:flat")
         .physics()
         .player("alice")
@@ -19,7 +20,7 @@ fn a_ray_meets_the_glass_or_what_is_behind_it() {
         .steps(40)
         .at(5, "alice", Action::Command("build".into()))
         // Players join as spectators, which no ray hits.
-        .at(6, "alice", Action::Command("gamemode survival bob".into()))
+        .console(6, "scene gamemode bob survival")
         .at(8, "bob", Action::MoveTo(8.5, 63.0, 4.5))
         .at(15, "alice", Action::Command("shoot".into()))
         .at(20, "alice", Action::Command("far 100000".into()))
@@ -27,7 +28,6 @@ fn a_ray_meets_the_glass_or_what_is_behind_it() {
             assert_eq!(
                 view.messages("alice"),
                 [
-                    "Set bob's game mode to survival",
                     "0: minecraft:glass [4, 63, 4] West 4.00",
                     "1: player West 8.20",
                     "2: zombie #1 West 11.20",

@@ -2,6 +2,7 @@
 
 use crate::common;
 use crate::common::clock;
+use common::answers::heard;
 
 use std::path::Path;
 use std::time::Duration;
@@ -14,7 +15,7 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Seen, TestClient};
 
 async fn start(folder: &Path) -> (Instance, TestClient) {
-    let dir = plugins::package_of("orewyn_test_saved_worlds");
+    let dir = common::scene::add(plugins::package_of("orewyn_test_saved_worlds"));
     // An operator, so that many commands are not chat spam.
     let lists = Lists::new("saved-worlds");
     let worlds = format!(
@@ -64,7 +65,15 @@ async fn a_saved_world_is_there_after_a_restart() {
     run(&mut ann, "sw create test:a", "done").await;
     write_gold(&mut ann, "test:a", 1).await;
     // A mob that stays on the gold, which is saved with its chunk when the world unloads.
-    run(&mut ann, "summon villager 1.5 71 1.5", "Summoned").await;
+    common::scene::summon(
+        &common::scene::In(&instance, "test:a"),
+        "villager",
+        [1.5, 71.0, 1.5],
+        "",
+    );
+    // The console runs in order, so this comes after the villager.
+    common::scene::tell(&instance, "Ann", "summoned");
+    heard(&mut ann, "summoned").await;
     run(&mut ann, VILLAGERS, "moo").await;
     run(&mut ann, "sw note test:a 7", "done").await;
     // The values of a world are written when it unloads, and go with a copy.

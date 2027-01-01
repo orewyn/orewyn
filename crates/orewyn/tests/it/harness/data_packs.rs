@@ -2,6 +2,8 @@
 
 use orewyn::tools::harness::prelude::*;
 
+use super::common::package;
+
 /// An advancement that a player gets for an item of the tag `test:junk`.
 const ADVANCEMENT: &str = r##"{
     "criteria": {"has": {"trigger": "minecraft:inventory_changed",
@@ -17,7 +19,8 @@ fn a_tag_of_the_data_pack_holds_for_the_player() {
         .data_pack("data/test/advancement/junk.json", ADVANCEMENT)
         .arena()
         .player("alice")
-        .console(1, "give alice minecraft:dirt")
+        .plugin(package("orewyn_test_scene"))
+        .console(1, "scene give alice 1 minecraft:dirt")
         .steps(6)
         .assert(|view| {
             let got = view.log().of_kind("advancements");

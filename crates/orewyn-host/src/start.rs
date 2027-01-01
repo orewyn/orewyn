@@ -104,6 +104,7 @@ pub(crate) fn code(
     }
     Ok(Arc::new(Shared {
         engine: env.engine.engine().clone(),
+        commit: env.services.commit,
         component: component.clone(),
         linker,
         manifest: Arc::clone(manifest),

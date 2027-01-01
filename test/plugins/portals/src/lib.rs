@@ -1,7 +1,8 @@
 //! `/find <world>` counts the Nether portal blocks near the test frame, also in chunks that
 //! are not loaded. `/point <world> <kind>` and `/biome <world> <biome>` tell the nearest of
 //! each to that frame. `/into` puts the caller into that frame. A portal that leads nowhere is
-//! told to its player, and a use of a crafting table says which hand did it. `/watch` tells the
+//! told to its player, and a use of a crafting table says which hand did it. An item used on a
+//! block says whether its player sneaks. `/watch` tells the
 //! caller of each gateway without an exit that something is in, and `/open` gives those
 //! gateways their exit.
 #![no_std]
@@ -123,6 +124,16 @@ impl Portals {
         if r.event.to.is_empty()
             && let Err(e) = ctx.tell(r.event.player, "this portal leads nowhere")
         {
+            ctx.warn(e.message());
+        }
+    }
+
+    #[orewyn::react("orewyn:player/use-item-on-block")]
+    fn item_used(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerUseItemOnBlock>) {
+        let player = r.event.player;
+        let sneaking = ctx.stance(player).unwrap_or_default().sneaking;
+        let said = format!("item on {}, sneaking {sneaking}", r.event.block_id);
+        if let Err(e) = ctx.tell(player, &said) {
             ctx.warn(e.message());
         }
     }
