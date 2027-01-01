@@ -4,6 +4,7 @@
 //! the fireball of the ender dragon (issue #2877).
 
 use crate::common::clock;
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::tools::testclient::{Effected, Fought, TestClient};
@@ -33,8 +34,8 @@ async fn until(ann: &mut TestClient, done: impl Fn(&[Effected]) -> bool) -> Vec<
 #[tokio::test]
 async fn its_large_fireball_explodes_on_whom_it_hits() {
     let (instance, mut ann, _) = hunted().await;
-    instance.command("tp Ann 6.5 63 0.5");
-    instance.command("give Ann fire_charge");
+    scene::teleport(&instance, "Ann", [6.5, 63.0, 0.5]);
+    scene::give(&instance, "Ann", "fire_charge", 1);
 
     let seen = next(&mut ann, |s| !spawned(s, "fireball").is_empty()).await;
     assert!(!spawned(&seen, "fireball").is_empty());
@@ -52,9 +53,9 @@ async fn its_large_fireball_explodes_on_whom_it_hits() {
 async fn its_wither_skull_gives_the_wither_effect() {
     let (instance, mut ann, _) = hunted().await;
     // A skull gives nothing on easy.
-    instance.command("difficulty normal");
-    instance.command("tp Ann 6.5 63 0.5");
-    instance.command("give Ann wither_skeleton_skull");
+    scene::difficulty(&instance, "normal");
+    scene::teleport(&instance, "Ann", [6.5, 63.0, 0.5]);
+    scene::give(&instance, "Ann", "wither_skeleton_skull", 1);
 
     let withered = |e: &Effected| {
         matches!(
@@ -74,15 +75,15 @@ async fn its_wither_skull_gives_the_wither_effect() {
 async fn only_the_blue_skull_breaks_obsidian() {
     let (instance, mut ann, _) = hunted().await;
     let [x, y, z] = WALL;
-    instance.command("tp Ann 6.5 63 0.5");
-    instance.command(&format!("setblock {x} {y} {z} obsidian"));
+    scene::teleport(&instance, "Ann", [6.5, 63.0, 0.5]);
+    scene::block(&instance, [x, y, z], "obsidian");
     let obsidian = state_of("obsidian");
     let deadline = clock::now() + Duration::from_secs(30);
     while ann.block_at(x, y, z) != obsidian {
         assert!(clock::now() < deadline, "no obsidian");
         seen(&mut ann, 100).await;
     }
-    instance.command("give Ann wither_skeleton_skull");
+    scene::give(&instance, "Ann", "wither_skeleton_skull", 1);
 
     let mut fought = Vec::new();
     let deadline = clock::now() + Duration::from_secs(30);
@@ -92,8 +93,8 @@ async fn only_the_blue_skull_breaks_obsidian() {
     }
     stays(&mut ann, 300, |ann| ann.block_at(x, y, z) == obsidian).await;
 
-    instance.command("clear Ann");
-    instance.command("give Ann nether_star");
+    scene::clear(&instance, "Ann");
+    scene::give(&instance, "Ann", "nether_star", 1);
     let deadline = clock::now() + Duration::from_secs(30);
     while ann.block_at(x, y, z) == obsidian {
         assert!(clock::now() < deadline, "the obsidian stands");
@@ -105,14 +106,14 @@ async fn only_the_blue_skull_breaks_obsidian() {
 #[tokio::test]
 async fn its_dragon_fireball_leaves_a_cloud_that_harms() {
     let (instance, mut ann, _) = hunted().await;
-    instance.command("tp Ann 6.5 63 0.5");
-    instance.command("give Ann dragon_breath");
+    scene::teleport(&instance, "Ann", [6.5, 63.0, 0.5]);
+    scene::give(&instance, "Ann", "dragon_breath", 1);
 
     let seen = next(&mut ann, |s| !spawned(s, "dragon_fireball").is_empty()).await;
     assert!(!spawned(&seen, "dragon_fireball").is_empty());
     next(&mut ann, |s| !spawned(s, "area_effect_cloud").is_empty()).await;
     // The skeleton shoots no more, so what hurts her is the cloud.
-    instance.command("clear Ann");
+    scene::clear(&instance, "Ann");
     let hurt = |f: &Fought| matches!(f, Fought::Health(h) if *h < 20.0);
     let mut fought = Vec::new();
     let deadline = clock::now() + Duration::from_secs(30);
@@ -131,11 +132,11 @@ async fn a_players_hit_turns_its_fireball_back() {
     ann.look(WEST, 0.0).await.unwrap();
     // A command could overtake the move, and the skeleton would aim where she stood before.
     ann.fought_in(Duration::from_millis(500)).await.unwrap();
-    instance.command("give Ann fire_charge");
+    scene::give(&instance, "Ann", "fire_charge", 1);
 
     let shown = next(&mut ann, |s| !spawned(s, "fireball").is_empty()).await;
     let fireball = spawned(&shown, "fireball")[0];
-    instance.command("clear Ann");
+    scene::clear(&instance, "Ann");
 
     // The fireball is Ann's once turned, so the skeleton that shot it is hurt by someone else.
     let hers = |f: &Fought| matches!(f, Fought::Damaged { id, cause: Some(c), .. } if *id == skeleton && *c != skeleton);

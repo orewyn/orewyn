@@ -7,6 +7,7 @@ mod falls;
 mod outfit;
 mod taming;
 
+use crate::common::scene;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::SetCreativeModeSlot;
 use orewyn::tools::testclient::protocol::generated::types::{InteractionHand, UntrustedItemStack};
@@ -20,7 +21,10 @@ use crate::common::worlds::{entity_kind, join, no_others_for, others_until};
 const START: (f64, f64, f64) = (3.5, 63.0, 0.5);
 
 async fn world() -> (Instance, TestClient) {
-    let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_herd"]);
+    let dir = scene::add(plugins::packages_of(&[
+        "orewyn_test_flat",
+        "orewyn_test_herd",
+    ]));
     let config = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\ngame-mode = \"creative\"\n\
          generator = \"test:flat\"\nphysics = \"vanilla:physics\"\nmobs = \"test:herd\"\n\
          spawn = [0.5, 63.0, 0.5]\n";
@@ -33,7 +37,7 @@ async fn world() -> (Instance, TestClient) {
 /// Spawns a mob of `kind` beside the players, and gives its entity ID.
 async fn summon(instance: &Instance, ann: &mut TestClient, kind: &str) -> i32 {
     let (x, y, z) = START;
-    instance.command(&format!("summon {kind} {x} {y} {z} {{}}"));
+    scene::summon(instance, kind, [x, y, z], "{}");
     let kind = entity_kind(kind);
     let spawned = |got: &[Other]| {
         got.iter().find_map(|o| match o {
@@ -166,7 +170,7 @@ async fn a_saddled_horse_carries_two_keeps_its_speed_and_bucks() {
 #[tokio::test]
 async fn a_strider_goes_where_its_rider_holds_the_fungus_also_over_lava() {
     let (instance, mut ann) = world().await;
-    instance.command("fill 4 62 -1 8 62 1 lava");
+    scene::fill(&instance, [4, 62, -1], [8, 62, 1], "lava");
     let strider = summon(&instance, &mut ann, "strider").await;
     saddle_and_mount(&mut ann, strider, "saddle").await;
     let (mut bob, _) = join(&instance, "Bob").await;
