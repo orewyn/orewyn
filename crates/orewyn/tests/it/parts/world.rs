@@ -1,6 +1,5 @@
 //! What the world no longer does by itself: the day and commands.
 
-use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Seen, TestClient};
 
 use super::off;

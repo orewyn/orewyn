@@ -1315,7 +1315,7 @@ fn lie_down(ctx: &mut Ctx, world: WorldHandle, player: PlayerHandle, bed: BlockP
 
 ## Beehives
 
-A plugin that runs hives turns `vanilla:hives` off, so that bees go in and come out only when it says ([ADR-0743](../../adr/ADR-0743-a-plugin-moves-the-bees-of-a-hive.md)). Both calls need `host:entities/write` and apply at the end of the tick, in loaded chunks. They count with the 256 causes of a tick.
+The instance runs no hives: bees go in and come out only when a plugin says ([ADR-0743](../../adr/ADR-0743-a-plugin-moves-the-bees-of-a-hive.md)). Both calls need `host:entities/write` and apply at the end of the tick, in loaded chunks. They count with the 256 causes of a tick.
 
 ```rust
 # use orewyn::Uuid;

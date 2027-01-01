@@ -1519,7 +1519,7 @@ ctx.raise_villager_trade(player, villager, &Item::new("bread").count(6))?;
 # let _ = bought;
 ```
 
-To run the trade of the villagers of a world, set `"vanilla:trading" = false` in `[plugins]`. Then:
+To run the trade of the villagers of a world, whose instance has none of its own:
 
 1. React to `orewyn:player/interact-entity` with a villager, and read its data with `ctx.fetch_data` (permission `host:nbt/read`).
 2. At `#[orewyn::data_read]`, build the offers from `Offers`, `VillagerData` and `Xp`, and open the screen with `EntityName::Uuid`. A villager with no offers yet draws them from the files `trade_set` and `villager_trade` of `host:vanilla-data`.

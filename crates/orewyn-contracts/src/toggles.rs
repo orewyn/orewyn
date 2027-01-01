@@ -1,4 +1,4 @@
-//! Toggles from the config: `"vanilla:mobs" = true`.
+//! Toggles from the config: `"acme:arena" = true`.
 
 use std::collections::BTreeMap;
 
