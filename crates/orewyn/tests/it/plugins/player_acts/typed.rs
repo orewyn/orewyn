@@ -2,7 +2,9 @@
 //! a moderator checks it (issue #3524): the plugin that asked hears only what passed.
 
 use orewyn::instance::Instance;
+use orewyn::protocol::{Identifier, LengthPrefixed, Nbt, OptionalNbt};
 use orewyn::tools::testclient::Seen;
+use orewyn::tools::testclient::protocol::generated::play::serverbound::CustomClickAction;
 
 use super::{CHECKED, start_plugins, told, world};
 use crate::common::inventory::Player;
@@ -80,5 +82,30 @@ async fn a_sign_editor_answer_that_is_refused_never_reaches_its_plugin() {
         ann.client.type_sign(&lines).await.unwrap();
         assert_eq!(next(&mut ann, said.len()).await, said);
     }
+    instance.shutdown().await;
+}
+
+/// A `custom` click of a data pack's dialog with `word` in it, as any client can send.
+pub(super) fn custom(word: &str) -> CustomClickAction {
+    CustomClickAction {
+        id: Identifier::new("acme:own").unwrap(),
+        payload: LengthPrefixed(OptionalNbt(Some(Nbt::String(word.into())))),
+    }
+}
+
+#[tokio::test]
+async fn a_custom_click_that_is_refused_never_reaches_its_plugin() {
+    let (instance, mut ann, _dir) = ann_on("orewyn_test_clients", "test:commands").await;
+    let heard = |word: &str| format!("custom acme:own Some(\"\\\"{word}\\\"\") None");
+    // The refused one is first, so that the next line shows that nothing came of it.
+    ann.client.send_packet(&custom("bad")).await.unwrap();
+    ann.client.send_packet(&custom("good")).await.unwrap();
+    assert_eq!(next(&mut ann, 1).await, [heard("good")]);
+    // A moderator that fails refuses the click as well, and Ann hears why.
+    ann.client.send_packet(&custom("crash")).await.unwrap();
+    assert_eq!(next(&mut ann, 1).await, [UNCHECKED]);
+    // The next click is a call of its own.
+    ann.client.send_packet(&custom("fine")).await.unwrap();
+    assert_eq!(next(&mut ann, 1).await, [heard("fine")]);
     instance.shutdown().await;
 }
