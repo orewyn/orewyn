@@ -5,11 +5,13 @@
 
 use std::time::Duration;
 
+use orewyn::instance::Instance;
 use orewyn::model::marked_tick;
 use orewyn::tools::testclient::{Seen, TestClient};
 
 use crate::common::building::{passes, state_of};
 use crate::common::clock;
+use crate::common::movement::PATIENCE;
 use crate::common::scene;
 
 use super::cut::{crops, start};
@@ -28,10 +30,25 @@ async fn ticks_until_powered(claimed: bool) -> u32 {
     clock::sleep(clock::game(500)).await;
     passes(&mut ann, OBSERVER, "observer[facing=south]").await;
     instance.kernel_stats().pace().mark_ticks();
-    instance.command(&format!("setblock {x} {y} {} stone", z + 1));
+    send_while_held(&instance, &format!("setblock {x} {y} {} stone", z + 1)).await;
     let ticks = marks_between(&mut ann, [x, y, z + 1], OBSERVER).await;
     instance.shutdown().await;
     ticks
+}
+
+/// Sends `command` while no tick runs, so that the next tick takes it in before its clock of
+/// blocks moves on. A command that arrives on its own can also land after that, in a tick,
+/// and then one tick more ends before the pulse.
+async fn send_while_held(instance: &Instance, command: &str) {
+    let stats = instance.kernel_stats();
+    stats.pace().hold_at_multiple(1);
+    let deadline = clock::now() + PATIENCE;
+    while !stats.pace().is_held() {
+        assert!(clock::now() < deadline, "the ticks did not stop");
+        clock::sleep(Duration::from_millis(1)).await;
+    }
+    instance.command(command);
+    stats.pace().release();
 }
 
 async fn marks_between(
