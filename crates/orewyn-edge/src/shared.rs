@@ -42,8 +42,10 @@ pub struct Shared {
     fallback: OnceLock<Vec<String>>,
     /// On a proxy, the commands of its own that the admin turned off.
     commands_off: OnceLock<BTreeSet<String>>,
-    /// On a proxy, the operator level that the config gives `/instance`.
-    instance_level: OnceLock<u8>,
+    /// On a proxy, the operator levels that the config gives its commands, by name.
+    command_levels: OnceLock<BTreeMap<String, u8>>,
+    /// On a proxy, the commit that it is built from.
+    commit: OnceLock<&'static str>,
     /// On a proxy, the host and port that its players are sent to when it stops.
     successor: OnceLock<(String, u16)>,
 }
@@ -65,7 +67,8 @@ impl Shared {
             external: OnceLock::new(),
             fallback: OnceLock::new(),
             commands_off: OnceLock::new(),
-            instance_level: OnceLock::new(),
+            command_levels: OnceLock::new(),
+            commit: OnceLock::new(),
             successor: OnceLock::new(),
         }
     }
@@ -91,14 +94,26 @@ impl Shared {
         let _ = self.commands_off.set(names.iter().cloned().collect());
     }
 
-    /// Sets the operator level of `/instance`, once, before the first connection.
-    pub fn set_instance_level(&self, level: u8) {
-        let _ = self.instance_level.set(level);
+    /// Sets the operator levels of the proxy's own commands, once, before the first
+    /// connection.
+    pub fn set_command_levels(&self, levels: BTreeMap<String, u8>) {
+        let _ = self.command_levels.set(levels);
     }
 
-    /// The operator level that `/instance` needs: the config's, or else 2.
-    pub(crate) fn instance_level(&self) -> u8 {
-        self.instance_level.get().copied().unwrap_or(2)
+    /// The operator level that the proxy's own command `name` needs: the config's,
+    /// or else `default`.
+    pub(crate) fn command_level(&self, name: &str, default: u8) -> u8 {
+        let set = self.command_levels.get().and_then(|l| l.get(name));
+        set.copied().unwrap_or(default)
+    }
+
+    /// Sets the commit that a proxy is built from, once, before the first connection.
+    pub fn set_commit(&self, commit: &'static str) {
+        let _ = self.commit.set(commit);
+    }
+
+    pub(crate) fn commit(&self) -> &'static str {
+        self.commit.get().copied().unwrap_or("unknown")
     }
 
     /// Whether the proxy's own command `name` is on.

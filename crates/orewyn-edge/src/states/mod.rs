@@ -53,6 +53,8 @@ mod pause_links;
 pub(crate) mod play;
 mod plugin_packs;
 mod position;
+pub(crate) mod proxy_commands;
+mod proxy_version;
 mod recipe_book;
 mod relay;
 pub(crate) mod resource_pack;

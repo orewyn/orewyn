@@ -12,7 +12,7 @@ use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 use crate::edge::states::control::Control;
-use crate::edge::states::instance;
+use crate::edge::states::proxy_commands;
 
 /// A packet of chat or of a command, with what its client saw before it.
 pub(super) struct Said<'a> {
@@ -31,7 +31,7 @@ impl Said<'_> {
         control: &mut Control,
         action: ClientAction,
     ) -> Result<(), EdgeError> {
-        if instance::take(io, ctx, profile.id, &action).await? {
+        if proxy_commands::take(io, ctx, profile.id, &action).await? {
             return Ok(());
         }
         let checked = match (self.packet, action) {

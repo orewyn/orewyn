@@ -22,11 +22,11 @@ use crate::edge::states::chunks::ChunkOut;
 use crate::edge::states::commands;
 use crate::edge::states::dialog::DialogView;
 use crate::edge::states::environment::Environment;
-use crate::edge::states::instance;
 use crate::edge::states::menu::MenuView;
 use crate::edge::states::message_clicks::MessageClicks;
 use crate::edge::states::others::Others;
 use crate::edge::states::plugin_packs::PluginPacks;
+use crate::edge::states::proxy_commands;
 use crate::edge::states::relay::{self, Relay};
 use crate::edge::states::window::Screens;
 use crate::edge::states::{
@@ -130,7 +130,7 @@ impl Control {
             | PlayerCommand::Weather(_)
             | PlayerCommand::Environment(_)) => self.environment.run(io, c).await,
             PlayerCommand::CommandTree(roots) => {
-                let roots = instance::with(ctx, player, roots);
+                let roots = proxy_commands::with(ctx, player, roots);
                 self.relay.tree(io, roots).await
             }
             PlayerCommand::OperatorLevel(level) => self.set_operator_level(io, level).await,

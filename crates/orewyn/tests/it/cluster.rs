@@ -28,6 +28,7 @@ mod plugins;
 mod progress;
 mod proxies;
 mod proxy_stop;
+mod proxy_version;
 mod revocation;
 mod rolling;
 mod seamless;

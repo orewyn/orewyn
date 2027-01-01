@@ -2,29 +2,39 @@
 
 use std::sync::Arc;
 
-use orewyn_kernel::PlayerSettings;
-use orewyn_model::model::{CombatCommand, Difficulty, GameMode, PlayerCommand, WeatherShown};
+use orewyn_kernel::replay::Stepper;
+use orewyn_kernel::{CommandEnv, PlayerSettings};
+use orewyn_model::model::{
+    CombatCommand, Difficulty, EdgeLink, GameMode, PlayerCommand, Setting, WeatherShown,
+};
 
-use super::{assert_replays_in, change_until_told, kernel_with, sends_the_origin, sent_again};
+use super::{
+    assert_replays_on, change_until_told, kernel_of, kernel_with, sends_the_origin, sent_again,
+};
 use crate::kernel::combat_data::combat_data as data;
 use crate::kernel::common::join_rx;
 
 /// Runs `line` while the queue of the player `slow` is full: what `told` matches comes once
 /// the queue has room, and the recording replays.
 pub(super) fn held(line: &str, told: fn(&PlayerCommand) -> bool) {
-    held_in(PlayerSettings::default(), line, told);
+    held_in(&PlayerSettings::default(), line, told);
 }
 
 /// [`held`] with these settings of players.
-fn held_in(players: PlayerSettings, line: &str, told: fn(&PlayerCommand) -> bool) {
-    let (mut stepper, edge) = kernel_with(players.clone());
+fn held_in(players: &PlayerSettings, line: &str, told: fn(&PlayerCommand) -> bool) {
+    held_on(|| kernel_with(players.clone()), line, told);
+}
+
+/// [`held`] on the kernels that `build` makes.
+fn held_on(build: impl Fn() -> (Stepper, EdgeLink), line: &str, told: fn(&PlayerCommand) -> bool) {
+    let (mut stepper, edge) = build();
     let (_, mut queue) = join_rx(&edge, "slow");
     let mut ticks = Vec::new();
     change_until_told(&mut stepper, &edge, &mut ticks);
     assert!(sends_the_origin(&mut queue), "the chunk was never sent");
     let change = || edge.console(line.to_owned());
     ticks.extend(sent_again(&mut stepper, &edge, &mut queue, change, told));
-    assert_replays_in(players, &ticks);
+    assert_replays_on(build(), &ticks);
 }
 
 #[test]
@@ -41,9 +51,21 @@ fn a_game_mode_that_did_not_fit_is_sent_again() {
     });
 }
 
+/// An operator of level 1 who holds the game master blocks is told level 2, and so again
+/// when that did not fit.
 #[test]
 fn an_operator_level_that_did_not_fit_is_sent_again() {
-    held("op slow", |c| matches!(c, PlayerCommand::OperatorLevel(4)));
+    let admin = |env: &mut CommandEnv| {
+        let blocks = "orewyn:game-master-blocks".to_owned();
+        env.permissions.insert(blocks, 1);
+        env.access
+            .live()
+            .set(Setting::OperatorUserPermissionLevel(1));
+    };
+    let build = || kernel_of(PlayerSettings::default(), admin);
+    held_on(build, "op slow", |c| {
+        matches!(c, PlayerCommand::OperatorLevel(2))
+    });
 }
 
 #[test]
@@ -86,7 +108,7 @@ fn health_that_did_not_fit_is_sent_again() {
         combat: Some(Arc::new(data().clone())),
         ..PlayerSettings::default()
     };
-    held_in(players, "effect give slow instant_damage 1 1", |c| {
+    held_in(&players, "effect give slow instant_damage 1 1", |c| {
         matches!(
             c,
             PlayerCommand::Combat(CombatCommand::Health { health, .. }) if *health < 20.0

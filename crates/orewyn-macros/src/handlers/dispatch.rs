@@ -5,6 +5,7 @@ use quote::quote;
 use syn::{LitStr, Type};
 
 use super::command::{self, CommandMethod};
+use super::moderate;
 use super::stations::station;
 use super::suggests;
 
@@ -14,6 +15,7 @@ pub(super) enum Role {
     React(LitStr),
     World(LitStr),
     Interact,
+    Moderate,
     Plain(&'static str),
 }
 
@@ -95,6 +97,7 @@ pub(super) fn impls(marked: &[Marked], commands: &[CommandMethod]) -> Traits {
                     }
                 });
             }
+            Role::Moderate => interact.push(moderate::arm(name)),
             // After the handlers of single events, none of which may be one of its own.
             Role::Interact => interact.push(quote! {
                 if let Some(ev) = ::orewyn::events::PlayerInteract::of(event) {

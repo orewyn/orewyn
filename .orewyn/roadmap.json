@@ -209,6 +209,7 @@
         { "title": "Permission plugins allow and deny commands to single players", "status": "built" },
         { "title": "A permission for every command", "status": "built" },
         { "title": "Selectors and the other rights of operators as permissions", "status": "built" },
+        { "title": "Command block screens for players with the permission", "status": "built" },
         { "title": "Permissions without an operator level, and a list of all", "status": "open" },
         { "title": "Many permissions registered once with a regular expression", "status": "open" },
         { "title": "Players keep their limits when a permission plugin fails", "status": "built" },
@@ -224,7 +225,7 @@
         { "title": "Plugins provide the commands that operate an instance, such as /stop, /op and /ban", "status": "open" },
         { "title": "No command but /version without a plugin", "status": "open" },
         { "title": "The tests arrange their scenes without built-in commands", "status": "open" },
-        { "title": "/instance and /proxy-version from the proxy, on every instance behind it", "status": "open" },
+        { "title": "/instance and /proxy-version from the proxy, on every instance behind it", "status": "built" },
         { "title": "Turning off any command, also a plugin's, so that it is never registered", "status": "built" },
         { "title": "A shared scoreboard and teams that plugins change", "status": "built" },
         { "title": "Nicknames that plugins give players", "status": "built" },
@@ -237,7 +238,7 @@
         { "title": "Commands without free text still run while a moderation plugin fails", "status": "built" },
         { "title": "Plugins check the texts on items from a creative client", "status": "open" },
         { "title": "Plugins check what players type in menus, dialogs and sign editors", "status": "built" },
-        { "title": "One handler that checks every text a player types", "status": "open" },
+        { "title": "One handler that checks every text a player types", "status": "built" },
         { "title": "Signatures of /msg and its kin", "status": "built" },
         { "title": "Chat and command spam limits that the admin sets", "status": "built" },
         { "title": "Spam limits that plugins change for a player", "status": "open" }
@@ -249,6 +250,7 @@
       "items": [
         { "title": "Joining through the proxy", "status": "built" },
         { "title": "/instance provided by the proxy alone", "status": "built" },
+        { "title": "/proxy-version shows what the proxy runs", "status": "built" },
         { "title": "Switching instances without a reconnect", "status": "built" },
         {
           "title": "Switching instances with no loading screen",

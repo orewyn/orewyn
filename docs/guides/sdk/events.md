@@ -1528,6 +1528,8 @@ The test plugin [`trades`](../../../test/plugins/trades/src/lib.rs) does this.
 
 ## A check that must answer
 
+A moderator of what players type uses [`#[orewyn::moderate]`](moderation.md), which does all of this for every kind of text.
+
 An event goes on as if your plugin were not there when your handler traps or is late. A plugin that moderates what players write must not let that happen. Set `closed = true` on each event that it checks:
 
 ```toml
@@ -1562,6 +1564,8 @@ decide = { cancel = ["cancel"], name = ["set"] }
 - Commands from the console, RCON and functions run without the answer.
 - A command of a player runs without the answer when it has no free text: its arguments are only choices, numbers, times, places, flags, UUIDs and players, such as `/gamemode creative` or `/tp Ann 0 64 0`. A selector with options, such as `@e[type=cow]`, a word such as an item ID, and a line that matches no command count as free text ([ADR-3525](../../adr/ADR-3525-commands-without-free-text-need-no-answer.md)).
 - The event must have a `cancel` field, and the plugin must decide it.
+
+To tell the player why you cancel, add `reason` to `sets` and answer `Decisions::new().cancel().set_refusal("...")`. Every event with typed text has the field.
 
 To make chat wait instead of refusing it, add `hold = true`, as the next section says ([ADR-3521](../../adr/ADR-3521-a-required-check-refuses-what-it-did-not-answer-about.md)).
 
