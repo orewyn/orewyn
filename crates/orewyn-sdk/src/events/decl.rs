@@ -45,6 +45,12 @@ pub(super) const fn value(field: &'static str, kinds: &'static [Kind]) -> FieldD
     }
 }
 
+/// What a player is told when their text is refused.
+pub(super) const REASON: FieldDef = value("reason", TEXT);
+
+/// The fields of an event with typed text that cannot be replaced.
+pub(super) const REFUSE_FIELDS: &[FieldDef] = &[CANCEL, REASON];
+
 /// A collection that plugins add to and remove from.
 pub(super) const fn set_ops(field: &'static str) -> FieldDef {
     FieldDef {

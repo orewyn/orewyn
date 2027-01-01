@@ -1,6 +1,6 @@
 //! The events of what a player does on a plugin's menu.
 
-use super::decl::{CANCEL, event};
+use super::decl::{REFUSE_FIELDS, event};
 use alloc::string::String;
 
 use super::{PlayerSwing, Raised};
@@ -80,7 +80,7 @@ event! {
     PlayerMenuTrade => "orewyn:player/menu-trade";
     PlayerMenuClick => "orewyn:player/menu-click";
     PlayerMenuClosed => "orewyn:player/menu-closed";
-    PlayerMenuText => "orewyn:player/menu-text", &[CANCEL];
+    PlayerMenuText => "orewyn:player/menu-text", REFUSE_FIELDS;
 }
 
 /// The event of one menu action.
