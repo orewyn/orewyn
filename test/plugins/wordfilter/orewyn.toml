@@ -1,0 +1,18 @@
+# A moderator: it censors the words of its settings, and refuses what it cannot censor.
+
+[[plugin]]
+id = "example:wordfilter"
+version = "0.1.0"
+
+# `host:settings/read` reads the word list.
+[plugin.permissions]
+request = ["host:settings/read"]
+
+# No [plugin.events]: `#[orewyn::moderate]` subscribes to every event with typed text.
+
+# Written to plugins/example.wordfilter/config.toml when it is not there.
+[plugin.files]
+"config.toml" = """
+# The words that players cannot write, in any mix of ASCII capitals.
+words = ["badword"]
+"""

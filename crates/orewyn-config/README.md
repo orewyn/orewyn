@@ -36,4 +36,4 @@ The `[metrics]`, `[otlp]` and `[rcon]` tables (`RconSettings`, never printed wit
 
 Also: the `[log]` table (`LogSettings`, `LogLevel`) and `log-level` in a plugin's table, see [the operations guide](../../docs/guides/operations.md#logs).
 
-`config-version` and the upgrade of an older file (`CONFIG_VERSION`; [ADR-0308](../../docs/adr/ADR-0308-version-the-config-schema.md)).
+`config-version` and the files of earlier builds (`CONFIG_VERSION`; [ADR-3561](../../docs/adr/ADR-3561-the-config-version-stays-0-before-release.md)).

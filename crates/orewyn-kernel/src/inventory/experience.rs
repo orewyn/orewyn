@@ -59,7 +59,7 @@ impl State {
             let left = changes.iter().find(|c| c.0 == OUTPUT);
             let left = left.and_then(|c| c.1.as_ref()).map_or(0, |s| s.count);
             let amount = u32::from(stack.count.saturating_sub(left));
-            self.count_crafted(player, Some(stack), amount);
+            self.tell_crafted(player, Some(stack), amount);
         }
         let used = std::mem::take(&mut data.recipes_used);
         let items = std::sync::Arc::clone(&self.inventories.data);

@@ -7,7 +7,7 @@ use anyhow::{Result, ensure};
 use crate::{cargo_orewyn, workspace_root};
 
 /// The folders of the examples, under `test/plugins/`.
-pub const EXAMPLES: [&str; 4] = ["motd", "greeting", "engines", "worm"];
+pub const EXAMPLES: [&str; 5] = ["motd", "greeting", "engines", "worm", "wordfilter"];
 
 pub fn run() -> Result<()> {
     let root = workspace_root();

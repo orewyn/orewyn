@@ -3,7 +3,7 @@
 use crate::progress::common;
 
 use common::{at, id};
-use orewyn_behaviour::progress::{DATA_VERSION, Progress, Timestamp};
+use orewyn_behaviour::progress::{Catalogue, DATA_VERSION, Progress, Tags, Timestamp};
 use orewyn_model::model::statistics::{StatType, Statistics};
 use serde_json::{Value, json};
 
@@ -13,9 +13,7 @@ fn json(text: &str) -> Value {
 
 #[test]
 fn advancements_keep_their_meaning() {
-    let Some(c) = common::vanilla() else {
-        return;
-    };
+    let c = common::tree();
     let file = json!({
         "minecraft:story/root": {
             "criteria": {"crafting_table": "2026-12-01 10:30:00 +0100"},
@@ -39,9 +37,7 @@ fn advancements_keep_their_meaning() {
 
 #[test]
 fn stale_criteria_are_dropped_and_done_is_recomputed() {
-    let Some(c) = common::vanilla() else {
-        return;
-    };
+    let c = common::tree();
     let file = json!({"minecraft:story/root": {
         "criteria": {"removed": "2026-12-01 10:30:00 +0100"}, "done": true,
     }});
@@ -55,9 +51,7 @@ fn stale_criteria_are_dropped_and_done_is_recomputed() {
 
 #[test]
 fn a_granted_time_is_written_as_vanilla_writes_it() {
-    let Some(c) = common::vanilla() else {
-        return;
-    };
+    let c = common::tree();
     let mut p = Progress::new(&c);
     let root = c.find(&id("story/root")).unwrap();
     assert!(p.grant_all(&c, root, Timestamp::utc(at(0).epoch_seconds)));
@@ -130,11 +124,26 @@ fn the_files_that_vanilla_wrote_are_saved_as_they_were() {
     let version = i32::try_from(DATA_VERSION).unwrap();
     assert_eq!(recorded(&s.to_json(version)), recorded(statistics));
 
-    let Some(c) = common::vanilla() else {
-        return;
-    };
+    let c = as_the_file_names_them(advancements);
     let p = Progress::from_json(&c, advancements).unwrap();
     // Read as advancements, not only carried along as unknown entries.
     assert!(p.is_done(c.find(&id("recipes/decorations/torch")).unwrap()));
     assert_eq!(recorded(&p.to_json(&c)), recorded(advancements));
+}
+
+/// A catalogue with each advancement and criterion that a player file names.
+fn as_the_file_names_them(file: &str) -> Catalogue {
+    let Value::Object(entries) = json(file) else {
+        panic!("not a player file");
+    };
+    let files = entries.into_iter().filter_map(|(name, entry)| {
+        let earned = entry.get("criteria")?.as_object()?;
+        // One that is not done waits for a criterion that the file does not name.
+        let missing = (entry["done"] == false).then(|| "not_yet".to_owned());
+        let criteria: serde_json::Map<_, _> = (earned.keys().cloned().chain(missing))
+            .map(|c| (c, serde_json::json!({"trigger": "minecraft:impossible"})))
+            .collect();
+        Some((id(&name), serde_json::json!({ "criteria": criteria })))
+    });
+    Catalogue::from_json(files, &Tags::default()).unwrap()
 }

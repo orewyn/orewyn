@@ -10,7 +10,7 @@ use orewyn_shared::world::{BlockPos, Chunk, Status, StatusPlan};
 
 use crate::common;
 use crate::common::clock::count_ticks;
-use common::building::{item, joined, plain, registry_id, world};
+use common::building::{item, joined, registry_id, world};
 use common::flat::{Flat, flat};
 use common::inventory::Player;
 use common::plugins;
@@ -55,15 +55,9 @@ impl WorldGenerator for WithTreasure {
 
 /// Opens a shipwreck's map chest, takes what is in it and waits for the map to show the
 /// treasure.
-async fn takes_the_treasure_map(config: &str, plugin: bool) {
-    let dir = plugin.then(|| {
-        let mut dir = plugins::package_of("orewyn_test_loot_fill");
-        dir.toggles.push(("vanilla:loot".to_owned(), false));
-        dir
-    });
-    let config = dir
-        .as_ref()
-        .map_or_else(|| plain(config), |d| plugins::config(d, config));
+async fn takes_the_treasure_map(config: &str) {
+    let dir = plugins::package_of("orewyn_test_loot_fill");
+    let config = plugins::config(&dir, config);
     let generator = Arc::new(WithTreasure(flat()));
     let providers = WorldProviders::default().generator("test:flat", generator);
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)
@@ -101,11 +95,6 @@ async fn takes_the_treasure_map(config: &str, plugin: bool) {
 }
 
 #[tokio::test]
-async fn a_treasure_map_of_a_chest_points_to_the_treasure() {
-    takes_the_treasure_map(&world("survival", 0.5, None), false).await;
-}
-
-#[tokio::test]
 async fn a_treasure_map_of_a_claimed_chest_points_to_the_treasure() {
-    takes_the_treasure_map(&world("survival", 0.5, None), true).await;
+    takes_the_treasure_map(&world("survival", 0.5, None)).await;
 }

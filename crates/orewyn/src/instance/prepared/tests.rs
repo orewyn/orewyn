@@ -7,7 +7,6 @@ use super::sections::{BEHAVIOUR, COLLISION, LIGHT, PICKS, STATES};
 use super::*;
 use crate::instance::vanilla::files::{read_network, read_report};
 use crate::vanilla::blocks::BlockTables;
-use crate::vanilla::progress::catalogue::{Files, Source};
 use crate::vanilla::reports::PickTable;
 use crate::vanilla::worldgen::features::StateRegistry;
 
@@ -123,26 +122,6 @@ fn the_table_of_the_file_equals_the_table_of_the_report() {
     let bytes = postcard::to_allocvec(&made).unwrap();
     let kept: BlockRegistry = postcard::from_bytes(&bytes).unwrap();
     assert_eq!(kept, made);
-}
-
-#[test]
-fn the_advancements_of_the_file_equal_those_of_the_json_files() {
-    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla");
-    let vanilla = data.join(VERSION_NAME);
-    let content = Content::vanilla(&vanilla).unwrap();
-    let dir = folder();
-    keep(dir.path(), &ADVANCEMENTS, || Ok(Files::read(&vanilla)?)).unwrap();
-    let kept = keep(dir.path(), &ADVANCEMENTS, || {
-        anyhow::bail!("the file has no advancements")
-    })
-    .unwrap();
-    let made = Files::read(&vanilla).unwrap();
-    assert_eq!(kept, made);
-    let catalogue = |files| {
-        let source = Source::new(files, &content.tags).unwrap();
-        format!("{:?}", source.catalogue([]).unwrap())
-    };
-    assert_eq!(catalogue(kept), catalogue(made));
 }
 
 #[test]

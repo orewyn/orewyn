@@ -8,6 +8,7 @@ use orewyn_shared::world::ticks::TickRandom;
 
 use super::super::launch::{RADIANS, unit};
 use super::super::step::{Blocks, facing};
+use super::bite::float;
 use super::plugins::Pending;
 use super::{Bobber, Phase, border, water};
 use crate::kernel::chunks::WorldChunks;
@@ -110,7 +111,7 @@ impl State {
                 }
                 return true;
             }
-            Phase::Bobbing => self.float(player, world, bobber, depth, position, &mut velocity),
+            Phase::Bobbing => float(bobber, depth, position, &mut velocity),
         }
         if let Phase::Hooked(_) = bobber.phase {
             bobber.on_ground = false;

@@ -116,7 +116,10 @@ fn components(
 /// The event that asks a plugin for the permissions of a player.
 const PERMISSIONS_WANTED: &str = "orewyn:world/permissions-wanted";
 
-fn events(m: &Manifest, invalid: &dyn Fn(String) -> ManifestError) -> Result<(), ManifestError> {
+pub(super) fn events(
+    m: &Manifest,
+    invalid: &dyn Fn(String) -> ManifestError,
+) -> Result<(), ManifestError> {
     let namespace = m.id.as_str().split(':').next().unwrap_or_default();
     for id in m.defines.keys() {
         if !id.starts_with(&format!("{namespace}:")) {

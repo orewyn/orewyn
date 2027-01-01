@@ -8,8 +8,6 @@ use orewyn_contracts::contracts::Handle;
 pub enum WakeReason {
     /// The player asked to. Only this can be refused.
     Asked,
-    /// The night is over.
-    Day,
     /// It was hurt or died.
     Hurt,
     /// It left the bed's place or world.
@@ -21,8 +19,6 @@ pub enum WakeReason {
 /// What a player is about to do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RestAct {
-    /// Lie down (`orewyn:player/sleep`).
-    Sleep,
     /// Get up (`orewyn:player/wake`).
     Wake(WakeReason),
     /// Keep a respawn point (`orewyn:player/respawn-point`).

@@ -177,6 +177,7 @@ Raised with a world: yes.
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 | `format` | text | value | override, set | open: the field keeps its default |
 | `message` | string | value | override, set | open: the field keeps its default |
+| `reason` | text | value | override, set | open: the field keeps its default |
 | `recipients` | player | set-ops | add, remove | open: the field keeps its default |
 
 ## `orewyn:player/command`
@@ -186,6 +187,7 @@ Raised with a world: yes.
 | Field | Type | Merge rule | Kinds | On timeout |
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+| `reason` | text | value | override, set | open: the field keeps its default |
 
 ## `orewyn:player/command-suggest`
 
@@ -258,6 +260,7 @@ Raised with a world: yes.
 | Field | Type | Merge rule | Kinds | On timeout |
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | closed: counts as a Cancel |
+| `reason` | text | value | override, set | open: the field keeps its default |
 
 ## `orewyn:player/custom-click`
 
@@ -306,6 +309,7 @@ Raised with a world: yes.
 | Field | Type | Merge rule | Kinds | On timeout |
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+| `reason` | text | value | override, set | open: the field keeps its default |
 
 ## `orewyn:player/died`
 
@@ -349,6 +353,7 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 | `pages` | strings | value | override, set | open: the field keeps its default |
+| `reason` | text | value | override, set | open: the field keeps its default |
 | `title` | string | value | override, set | open: the field keeps its default |
 
 ## `orewyn:player/edit-sign`
@@ -359,6 +364,7 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 | `lines` | strings | value | override, set | open: the field keeps its default |
+| `reason` | text | value | override, set | open: the field keeps its default |
 
 ## `orewyn:player/edit-stand`
 
@@ -520,6 +526,7 @@ Raised with a world: yes.
 | Field | Type | Merge rule | Kinds | On timeout |
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+| `reason` | text | value | override, set | open: the field keeps its default |
 
 ## `orewyn:player/menu-trade`
 
@@ -624,6 +631,7 @@ Raised with a world: yes.
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | closed: counts as a Cancel |
 | `name` | string | value | override, set | open: the field keeps its default |
+| `reason` | text | value | override, set | open: the field keeps its default |
 
 ## `orewyn:player/resource-pack`
 
@@ -685,6 +693,7 @@ Raised with a world: yes.
 | Field | Type | Merge rule | Kinds | On timeout |
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+| `reason` | text | value | override, set | open: the field keeps its default |
 
 ## `orewyn:player/sleep`
 

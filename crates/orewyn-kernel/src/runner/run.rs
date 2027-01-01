@@ -8,6 +8,9 @@ use std::time::{Duration, Instant};
 
 use crate::kernel::tick::State;
 
+mod rounds;
+use rounds::Rounds;
+
 /// Ticks until `stop`, then saves. A panic ends the loop and saves too, as
 /// vanilla does, so that a restart loses seconds and not minutes. Each chunk
 /// and file is written whole or not at all; the tick that panicked may be
@@ -43,6 +46,8 @@ fn ticks(state: &mut State, stop: &AtomicBool) {
     let mut next = SystemClock.now() + state.tick_interval();
     state.events.wake_this_thread();
     state.worlds.wake_this_thread();
+    state.pool.wake().listen_here();
+    let mut rounds = Rounds::new();
     while !stop.load(Ordering::Relaxed) {
         state.stats.liveness.beat();
         if state.held() {
@@ -72,7 +77,7 @@ fn ticks(state: &mut State, stop: &AtomicBool) {
         }
         let now = SystemClock.now();
         if next > now {
-            take_in_until(state, stop, next);
+            take_in_until(state, stop, &mut rounds, next);
             next += interval;
         } else {
             state.actions.opens = Some(now);
@@ -86,21 +91,32 @@ fn ticks(state: &mut State, stop: &AtomicBool) {
 /// No batch is taken in this close to the next tick, so that the tick starts in time.
 const MARGIN: Duration = Duration::from_millis(5);
 
-/// Waits for the next tick, taking in what arrives meanwhile. With nothing to do this is
-/// one sleep.
-fn take_in_until(state: &mut State, stop: &AtomicBool, next: Instant) {
+/// Waits for the next tick, taking in what arrives and the chunk steps that finish
+/// meanwhile. With nothing to do this is one sleep.
+fn take_in_until(state: &mut State, stop: &AtomicBool, rounds: &mut Rounds, next: Instant) {
     state.intake.point = 0;
     while !stop.load(Ordering::Relaxed) {
-        let left = next.saturating_duration_since(SystemClock.now());
+        let now = SystemClock.now();
+        let left = next.saturating_duration_since(now);
         if left.is_zero() {
             break;
         }
-        if left > MARGIN && state.can_take_now() {
-            let started = SystemClock.now();
+        let spare = left.saturating_sub(MARGIN);
+        let finished = state.pool.wake().is_raised();
+        let round = finished && rounds.due(now, spare);
+        if !spare.is_zero() && (round || state.can_take_now()) {
+            if round {
+                state.pool.wake().lower();
+                state.intake.chunks_due = true;
+            }
             state.intake();
-            state.stats.add_busy(SystemClock.since(started));
+            let took = SystemClock.since(now);
+            state.stats.add_busy(took);
+            if round {
+                rounds.ran(now, took);
+            }
         } else {
-            std::thread::park_timeout(left);
+            std::thread::park_timeout(rounds.nap(finished, now, left));
         }
     }
     state.actions.opens = next.checked_sub(MARGIN);

@@ -46,7 +46,7 @@ pub use enchant::{Enchant, Enchantment, EnchantmentValues, Shooting, works_in};
 pub use experience::{death_experience, orb_values};
 pub(crate) use exposure::DROWNS_AT;
 pub use exposure::{Burst, Exposure, Harm, MAX_AIR, MAX_FROZEN, Surroundings};
-pub use food::{FoodData, Starve, Travel, peaceful_regeneration};
+pub use food::{FoodData, Travel, jump_exhaustion, travel_exhaustion};
 pub use foods::{Food, FoodEffect, food};
 pub use items::{ArmorStats, WeaponStats, armed_damage, armor, weapon};
 pub use knockback::{ATTACK_DEFAULT, cos, knockback, sin};

@@ -127,7 +127,7 @@ impl State {
         hotbar: u8,
         held: Option<&ItemStack>,
     ) -> Result<bool, String> {
-        if self.use_bed(player, used.block) || self.use_anchor(player, used.block) {
+        if self.use_anchor(player, used.block) {
             self.block_deed(player, BlockDeed::UsedWithoutItem, used.block, held);
         } else if self.use_display(player, used, side(used.face), hotbar)
             || self.use_campfire(player, used.block, hotbar)

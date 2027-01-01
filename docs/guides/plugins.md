@@ -26,8 +26,7 @@ Orewyn still holds most of vanilla survival itself. Each part has an ID under `[
 
 ```toml
 [plugins]
-"vanilla:hunger" = false
-"vanilla:daylight" = false
+"vanilla:growth" = false
 ```
 
 | ID | What `false` stops |
@@ -36,15 +35,6 @@ Orewyn still holds most of vanilla survival itself. Each part has an ID under `[
 | `vanilla:redstone` | Circuits, pistons, hoppers and dispensers. |
 | `vanilla:growth` | Plants and grass growing and spreading, leaf decay, farmland drying, ice and snow forming and melting, dripstone, coral dying, eggs hatching. A plant still breaks when its support goes. |
 | `vanilla:copper` | Copper ageing. An axe and wax still work. |
-| `vanilla:hunger` | Exhaustion, starving, the healing from food and on peaceful, and the food and saturation of eating and of the saturation effect. A food that can be eaten is still used up with its effects, and plugins still hear [`orewyn:player/exertion`](sdk/events.md) and set the food. |
-| `vanilla:daylight` | The day cycle and weather that changes by itself. `/time`, `/weather`, plugins and the game rules still set the values. |
-| `vanilla:sleep` | Beds, which then do nothing and set no respawn point, and the night that sleepers skip. A plugin still [puts players to bed and sets respawn points](sdk/events.md#sleep-and-respawn-points). |
-| `vanilla:advancements` | Vanilla's advancements. Those of plugins stay, and plugins may then [add under `minecraft:`](sdk/events.md#advancements). |
-| `vanilla:statistics` | Counting vanilla's statistics. Plugins still change statistics. |
-| `vanilla:recipe-book` | Recipes that unlock by crafting or by a vanilla advancement. `/recipe` and plugins still unlock them. |
-| `vanilla:portals` | Lighting a Nether portal, filling an end portal frame, and portal travel. Death and `/execute in` also stop following the links between worlds. Plugins still hear [`orewyn:player/portal`](sdk/events.md#portal-travel) with the linked world, and can run the travel. |
-| `vanilla:loot` | The loot of containers of structures. The chest keeps its table, and fills once the part is on again. A plugin that [claims the loot](sdk/blocks.md#containers-with-a-loot-table) of a container still fills it. What a broken block or a killed mob drops stays. |
-| `vanilla:fishing` | Fish that bite. A rod still casts and pulls entities. A plugin can [run fishing](sdk/events.md#run-fishing). |
 | `vanilla:hives` | Bees going into hives and coming out by themselves, and shears and bottles taking the honey of a full hive. A broken hive still lets its bees out. A plugin can [run hives](sdk/data.md#beehives). |
 | `vanilla:commands` | Every built-in command but `help`, `list`, `stop`, `op`, `deop`, `kick`, the bans, the whitelist, `save-*`, `backup`, `pregenerate`, `profiler`, `instance`, `transfer` and `setidletimeout`; also functions. Commands of plugins stay. |
 | `vanilla:trading` | The trade of villagers: a use of one neither draws offers nor opens a screen. A plugin can [trade with them](sdk/events.md#trade-screen). |

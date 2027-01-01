@@ -9,7 +9,6 @@ use orewyn_shared::world::BlockRegistry;
 use crate::model::item::ItemFiles;
 use crate::vanilla::light::LightProps;
 use crate::vanilla::physics::CollisionReport;
-use crate::vanilla::progress::catalogue::Files;
 use crate::vanilla::reports::{BehaviourTable, PickTable};
 use crate::vanilla::worldgen::features::StateRegistry;
 
@@ -39,8 +38,6 @@ sections! {
     BLOCKS: BlockRegistry = "blocks";
     /// The block states of features, with their flags, classes and block entities.
     STATES: StateRegistry = "states";
-    /// The files under `advancement/`, as compact JSON text.
-    ADVANCEMENTS: Files = "advancements";
     /// What items, paintings and trades take from the vanilla files.
     ITEMS: ItemFiles = "items";
     /// What the blocks take from `reports/behaviour.json`.

@@ -109,7 +109,7 @@ Not built yet; each waits for a milestone that is not finished:
 
 ## `rules`
 
-Purpose: the vanilla rules that hold for a whole world: game rules, the weather cycle, sleeping and the world border ([design](../../docs/design/world-rules.md), [ADR-0137](../../docs/adr/ADR-0137-the-world-rules-crate.md)). Plain state and pure decisions: no I/O, no threads, no packets, no plugin host, and no allocation.
+Purpose: the vanilla rules that hold for a whole world: game rules, weather, sleeping and the world border ([design](../../docs/design/world-rules.md), [ADR-0137](../../docs/adr/ADR-0137-the-world-rules-crate.md)). Plain state and pure decisions: no I/O, no threads, no packets, no plugin host, and no allocation.
 
 Public API:
 
@@ -130,18 +130,18 @@ Depends on `worldgen` only. Must not depend on the protocol, the kernel or the h
 
 ## `progress`
 
-Purpose: advancements. The catalogue of advancements, one player's progress, the triggers that grant criteria, and vanilla's advancement file of a player. It has no threads and no clock, and it knows no Java packet types.
+Purpose: advancements. The catalogue of advancements, one player's progress, the triggers that grant criteria, and the advancement file of a player, as vanilla writes it. It holds no vanilla advancements: data packs and plugins give them. It has no threads and no clock, and it knows no Java packet types.
 
 Public API:
 
-- `Catalogue` (`load` an extraction, or `from_json`), `Advancement`, `AdvIdx`, and `catalogue::{Criterion, CritIdx, Display, Frame, Rewards}`.
+- `Catalogue` (`from_json`), `Advancement`, `AdvIdx`, and `catalogue::{Criterion, CritIdx, Display, Frame, Rewards}`.
 - `Progress`: `handle` a `TriggerEvent`, `grant`, `revoke`, `grant_all`, `revoke_all`, `take_update`, `from_json`, `to_json`.
 - `Trigger` (one for each vanilla trigger type), `TriggerEvent`, `Fact`.
 - `predicate`: the compiled conditions, `Verdict` and the `External` seam for loot conditions.
 - `Id`, `Tags`, `Timestamp`, `DATA_VERSION`, `Error`.
 
 ```rust,ignore
-let catalogue = Catalogue::load(Path::new("data/vanilla/26.4.1"))?;
+let catalogue = Catalogue::from_json(files, &tags)?;
 let mut player = Progress::new(&catalogue);
 let event = TriggerEvent::new(Trigger::ChangedDimension)
     .with("to", Fact::Id(Id::parse("the_nether")?));
@@ -154,7 +154,7 @@ let changes = player.take_update(&catalogue);
 
 A new trigger is a line in the table of `src/progress/trigger/mod.rs`.
 
-Tests need the vanilla data (`cargo xtask extract-data`) and skip without it. `cargo bench -p orewyn --bench dispatch` measures trigger dispatch.
+The tests against vanilla's registries and version need the vanilla data (`cargo xtask extract-data`) and skip without it.
 
 Must not depend on: `orewyn::protocol`, `orewyn::edge`, `orewyn::kernel`, `orewyn::plugin::host`, Wasmtime, or any other Orewyn crate.
 

@@ -8,6 +8,7 @@ use crate::common::recipes;
 use crate::mobs_hurt::{next, spawned};
 
 use common::building::{item, joined, with_mobs};
+use common::folders::vanilla_advancements;
 use common::inventory::Player;
 use common::plugins;
 use common::reload;
@@ -16,6 +17,14 @@ use common::worlds::join;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{BookSeen, TestClient};
 use std::time::Duration;
+
+/// [`WORLD`] stored in the folder of `dir`, with a data pack of vanilla's advancements.
+fn with_vanillas_advancements(dir: &plugins::Dir) -> String {
+    let folder = dir.path.join("world");
+    vanilla_advancements(&folder);
+    let path = folder.display().to_string();
+    format!("{WORLD}storage = \"vanilla:anvil\"\npath = {path:?}\n")
+}
 
 /// Picks the slot that the plugin acts on, and gives what the client hears then.
 async fn pick(client: &mut TestClient, slot: i16) -> Told {
@@ -27,7 +36,8 @@ async fn pick(client: &mut TestClient, slot: i16) -> Told {
 async fn a_plugin_changes_advancements_and_statistics_and_shows_toasts() {
     hurry();
     let dir = plugins::package_of("orewyn_test_progress");
-    let extra = format!("keep-alive-interval-ms = 100\n{}{WORLD}", reload::FAST);
+    let world = with_vanillas_advancements(&dir);
+    let extra = format!("keep-alive-interval-ms = 100\n{}{world}", reload::FAST);
     let running = reload::start_on(dir, &extra, "stone").await;
     let mut ann = joined(&running.instance, "Ann").await;
     ann.seen_in(Duration::from_millis(1000)).await.unwrap();
@@ -158,7 +168,8 @@ async fn a_plugin_gives_and_takes_the_recipes_of_the_recipe_book() {
 #[tokio::test]
 async fn a_plugin_shears_a_saddle_off_and_leaves_the_click_on_a_bare_mob_alone() {
     let dir = scene::add(plugins::package_of("orewyn_test_progress"));
-    let extra = format!("keep-alive-interval-ms = 100\n{}{WORLD}", reload::FAST);
+    let world = with_vanillas_advancements(&dir);
+    let extra = format!("keep-alive-interval-ms = 100\n{}{world}", reload::FAST);
     let running = reload::start_on(dir, &with_mobs(&extra), "stone").await;
     let (mut ann, _) = join(&running.instance, "Ann").await;
     scene::give(&running.instance, "Ann", "shears", 1);

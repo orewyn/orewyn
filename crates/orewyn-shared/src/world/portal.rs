@@ -1,5 +1,4 @@
-//! The Nether portal frame rule (vanilla's `PortalShape`). The blocks that keep a portal standing
-//! share it with the kernel that lights one and travels through it.
+//! The Nether portal frame rule (vanilla's `PortalShape`), by which a portal block stands.
 
 use crate::world::behaviour::Pos;
 
@@ -53,14 +52,6 @@ impl Shape {
     #[must_use]
     pub fn is_complete(&self) -> bool {
         self.is_valid() && self.portals == self.width.saturating_mul(self.height)
-    }
-
-    /// The blocks inside.
-    pub fn blocks(&self) -> impl Iterator<Item = Pos> + '_ {
-        let step = right(self.axis_x);
-        (0..self.height).flat_map(move |up| {
-            (0..self.width).map(move |across| offset(self.bottom_left, step, across, up))
-        })
     }
 }
 
@@ -149,14 +140,6 @@ fn rise(cell: &impl Fn(Pos) -> Cell, from: Pos, step: [i32; 2], width: i32) -> (
     (*HEIGHT.end(), portals)
 }
 
-/// The empty frame that fire at `pos` lights: the x axis first.
-pub fn find_empty(cell: impl Fn(Pos) -> Cell, pos: Pos, min_y: i32) -> Option<Shape> {
-    [true, false]
-        .into_iter()
-        .map(|axis_x| find(&cell, pos, axis_x, min_y))
-        .find(|s| s.is_valid() && s.portals == 0)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -176,17 +159,16 @@ mod tests {
 
     #[test]
     fn a_frame_of_an_allowed_size_is_found_from_any_block_inside() {
-        let shape = find_empty(framed(2, 3), [1, 3, 0], -64).expect("a frame");
-        assert_eq!((shape.width, shape.height, shape.axis_x), (2, 3, true));
-        assert_eq!(shape.blocks().count(), 6);
-        assert!(shape.blocks().all(|p| framed(2, 3)(p) == Cell::Open));
-        assert!(find_empty(framed(21, 21), [0, 1, 0], -64).is_some());
+        let shape = find(framed(2, 3), [1, 3, 0], true, -64);
+        assert!(shape.is_valid());
+        assert_eq!((shape.width, shape.height, shape.portals), (2, 3, 0));
+        assert!(find(framed(21, 21), [0, 1, 0], true, -64).is_valid());
     }
 
     #[test]
     fn a_frame_that_is_too_small_or_too_large_is_none() {
         for (width, height) in [(1, 3), (2, 2), (22, 3), (2, 22)] {
-            assert_eq!(find_empty(framed(width, height), [0, 1, 0], -64), None);
+            assert!(!find(framed(width, height), [0, 1, 0], true, -64).is_valid());
         }
     }
 }

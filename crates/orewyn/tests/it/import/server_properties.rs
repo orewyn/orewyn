@@ -163,7 +163,6 @@ fn the_start_and_the_import_give_the_same_config_but_for_the_worlds() {
     imported.worlds.view_distance = view_distance;
     imported.holds_secrets = false;
     imported.source.clone_from(&started.source);
-    imported.upgraded_from = started.upgraded_from;
     imported
         .server_properties
         .clone_from(&started.server_properties);

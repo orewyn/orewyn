@@ -1,5 +1,6 @@
 //! The advancements that a strike earns (issue #926).
 
+use crate::common::folders::vanilla_advancements;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::TestClient;
 
@@ -13,16 +14,19 @@ use crate::enchanted_tools::{ann, equip};
 const PROTECTED: &str = "adventure/lightning_rod_with_villager_no_fire";
 const PROTECTED_BY: &str = "lightning_rod_with_villager_no_fire";
 
-async fn flat(fire: i32) -> Instance {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+async fn flat(fire: i32) -> (tempfile::TempDir, Instance) {
+    let dir = tempfile::tempdir().unwrap();
+    let folder = dir.path().join("world");
+    vanilla_advancements(&folder);
+    let instance = start(&world("survival", 0.5, Some(&folder)), "stone").await;
     instance.command("gamerule spawn_monsters false");
     instance.command(&format!("gamerule fire_spread_radius_around_player {fire}"));
-    instance
+    (dir, instance)
 }
 
 #[tokio::test]
 async fn a_villager_spared_by_a_bolt_without_fire_earns_surge_protector() {
-    let instance = flat(0).await;
+    let (_dir, instance) = flat(0).await;
     let mut ann = joined(&instance, "Ann").await;
     ann.move_to(0.5, 63.0, 10.5).await.unwrap();
     instance.command("summon villager 8.5 63 0.5");
@@ -34,7 +38,7 @@ async fn a_villager_spared_by_a_bolt_without_fire_earns_surge_protector() {
 
 #[tokio::test]
 async fn a_bolt_that_lights_a_fire_earns_no_surge_protector() {
-    let instance = flat(-1).await;
+    let (_dir, instance) = flat(-1).await;
     instance.command("difficulty hard");
     let mut ann = joined(&instance, "Ann").await;
     ann.move_to(0.5, 63.0, 10.5).await.unwrap();
@@ -52,7 +56,7 @@ async fn a_bolt_that_lights_a_fire_earns_no_surge_protector() {
 
 #[tokio::test]
 async fn a_channeled_bolt_on_a_villager_earns_very_very_frightening() {
-    let instance = flat(0).await;
+    let (_dir, instance) = flat(0).await;
     let mut ann = ann(&instance).await;
     ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();
     instance.command("summon villager 4.5 63 0.5");

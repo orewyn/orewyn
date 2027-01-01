@@ -124,6 +124,11 @@ impl<S> Io<S> {
         }
     }
 
+    /// Makes room for `bytes` more of queued packets in one allocation.
+    pub(crate) fn reserve(&mut self, bytes: usize) {
+        self.conn.reserve(bytes);
+    }
+
     /// Queues a frame that was built for many clients, with this connection's compression.
     pub(crate) fn queue_frame(&mut self, frame: &[u8]) {
         self.conn.queue_encoded(frame);

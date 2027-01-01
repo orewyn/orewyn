@@ -97,6 +97,8 @@ impl State {
         if self.chunks.is_empty() {
             return reports;
         }
+        // The tick takes in what is finished.
+        self.pool.wake().lower();
         let mut viewers = self.viewer_chunks();
         let mut jobs = Vec::new();
         let ids: Vec<String> = self.chunks.keys().cloned().collect();

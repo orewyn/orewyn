@@ -45,6 +45,9 @@ pub use error::EdgeError;
 pub use join::{CodeOfConduct, ResourcePack};
 pub use shared::Shared;
 pub use states::external::Target;
+// For the benchmark of a join.
+#[doc(hidden)]
+pub use states::chunks::queue::ChunkQueue;
 
 /// The release this edge speaks, such as `26.4.1`; the vanilla data must match it.
 pub use crate::protocol::{PROTOCOL_VERSION, VERSION_NAME};

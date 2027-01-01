@@ -55,8 +55,7 @@ impl State {
         match asking.intent {
             Intent::Impact(impacted) => self.refuse_impact(*impacted),
             Intent::Reel { .. } => self.free_line(asking.player),
-            Intent::Bite | Intent::Hook => self.refuse_bite(asking.player),
-            Intent::Miss => self.refuse_miss(asking.player),
+            Intent::Hook => self.refuse_hook(asking.player),
             _ => {}
         }
     }
@@ -102,8 +101,7 @@ impl State {
         match asking.intent {
             Intent::Leash(leashing) => self.apply_leash(player, &leashing),
             Intent::Placed(change) => self.apply_placed(player, &change),
-            Intent::Bite | Intent::Hook => self.apply_bite(player),
-            Intent::Miss => self.apply_miss(player),
+            Intent::Hook => self.hook_line(player),
             intent => {
                 self.entity_acts.passing = Some((event, decided));
                 let done = self.act_again(player, intent);
@@ -175,9 +173,7 @@ impl State {
             | Intent::Break(_)
             | Intent::Blast(_)
             | Intent::Impact(_)
-            | Intent::Bite
-            | Intent::Hook
-            | Intent::Miss => return Err(GONE),
+            | Intent::Hook => return Err(GONE),
         }
         Ok(())
     }

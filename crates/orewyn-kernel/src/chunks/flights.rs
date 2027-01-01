@@ -1,6 +1,7 @@
 //! The steps that run beside the ticks. A tick takes in what has finished and hands out what
 //! has become ready; it waits for neither
-//! ([ADR-0550](../../../../docs/adr/ADR-0550-chunks-are-made-beside-the-ticks.md)).
+//! ([ADR-0550](../../../../docs/adr/ADR-0550-chunks-are-made-beside-the-ticks.md)). Between two
+//! ticks [`between`] does the same.
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -12,6 +13,7 @@ use super::world::WorldChunks;
 use crate::kernel::replay::ChunkJobs;
 use crate::kernel::tick::pool::Pool;
 
+mod between;
 mod queue;
 use queue::Queue;
 
@@ -41,6 +43,8 @@ pub(super) struct Flights {
     finished: Arc<Mutex<Vec<Job>>>,
     /// How many steps may be out at a time.
     window: usize,
+    /// The steps that finished between the last tick and this one.
+    finished_between: usize,
     /// In a replay: what the next tick hands out and takes in.
     script: Option<ChunkJobs>,
     /// What the last tick handed out and took in, for the recording.
@@ -88,7 +92,9 @@ impl WorldChunks {
             self.follow(pool, script);
         } else if self.settings.beside_ticks {
             let finished = self.flights.take_finished();
-            self.flights.resize(finished.len(), pool.beside_threads());
+            let between = std::mem::take(&mut self.flights.finished_between);
+            let done = between + finished.len();
+            self.flights.resize(done, pool.beside_threads());
             self.take_in(finished);
             self.hand_out(pool);
         } else {
@@ -114,6 +120,7 @@ impl WorldChunks {
             let queue = Arc::clone(&self.flights.queue);
             let engines = Arc::clone(&self.engines);
             let finished = Arc::downgrade(&self.flights.finished);
+            let wake = Arc::clone(pool.wake());
             // One run for each step handed out, so that every step is taken.
             pool.step(move || {
                 if finished.strong_count() == 0 {
@@ -127,6 +134,8 @@ impl WorldChunks {
                 if let Some(finished) = finished.upgrade() {
                     let mut finished = finished.lock().unwrap_or_else(PoisonError::into_inner);
                     finished.push(job);
+                    drop(finished);
+                    wake.raise();
                 }
             });
         }

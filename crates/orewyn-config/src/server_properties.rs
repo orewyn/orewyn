@@ -58,7 +58,7 @@ impl Config {
             })
         };
         let text = read(path)?;
-        let (file, upgraded_from) = upgrade::read(&text)?;
+        let file = upgrade::read(&text)?;
         let found = match read(properties) {
             Err(ConfigError::Read { source, .. }) if source.kind() == io::ErrorKind::NotFound => {
                 None
@@ -71,7 +71,6 @@ impl Config {
             Some(found) => join(&text, &file, properties, found)?,
             None => Self::from_file(file)?,
         };
-        config.upgraded_from = upgraded_from;
         config.source = Some(path.to_owned());
         Ok(config)
     }
@@ -86,7 +85,7 @@ impl Config {
         text: &str,
         start: Option<&ServerProperties>,
     ) -> Result<Self, ConfigError> {
-        let (file, _) = upgrade::read(text)?;
+        let file = upgrade::read(text)?;
         match start {
             Some(start) if file.mode == InstanceMode::Standalone => {
                 join(text, &file, &start.path, start.text.clone())
@@ -98,7 +97,7 @@ impl Config {
 
 /// The config of the file `toml`, parsed as `own`, over the properties `text`.
 fn join(toml: &str, own: &ConfigFile, path: &Path, text: String) -> Result<Config, ConfigError> {
-    let (held, ..) = upgrade::upgraded(toml)?;
+    let (held, _) = upgrade::upgraded(toml)?;
     let dir = path.parent().unwrap_or(path);
     let Overlay {
         held,

@@ -65,14 +65,6 @@ async fn main() -> anyhow::Result<()> {
     let addresses = config.log.player_addresses;
     let export = Export::prepare(&config.otlp, &config.instance_name, addresses)?;
     start_log(&config.log, &config.plugins.log_levels, &export);
-    if let Some(from) = config.upgraded_from {
-        tracing::warn!(
-            file.path = %path.display(),
-            minecraft.config.version = from,
-            "the config file is of an older version and was upgraded in memory; add `config-version = {}`",
-            orewyn::config::CONFIG_VERSION
-        );
-    }
     if created {
         tracing::info!(file.path = %path.display(), "created a config file with the defaults");
     }
