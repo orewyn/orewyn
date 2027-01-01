@@ -2,6 +2,8 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
+mod events;
+
 use orewyn_contracts::{Manifest, ManifestError, manifests_from_section, manifests_from_wasm};
 use orewyn_model::model::permission::NO_LEVEL;
 
@@ -126,12 +128,6 @@ fn queries_need_the_permissions_they_use() {
 }
 
 #[test]
-fn events_and_fields_must_exist() {
-    assert!(refused("[events.\"orewyn:nope/x\"]").contains("unknown event"));
-    assert!(refused("[events.\"orewyn:status/ping\"]\nsets = [\"colour\"]").contains("no field"));
-}
-
-#[test]
 fn a_required_answer_is_for_a_decision_on_an_event_that_can_be_cancelled() {
     let with = |event: &str, rest: &str| format!("[events.\"{event}\"]\n{rest}");
     let chat = "orewyn:player/chat";
@@ -145,22 +141,6 @@ fn a_required_answer_is_for_a_decision_on_an_event_that_can_be_cancelled() {
     assert!(why.contains("with `cancel`"), "{why}");
     let why = refused(&with("other:plugin/event", "closed = true"));
     assert!(why.contains("another plugin"), "{why}");
-}
-
-#[test]
-fn items_name_items_on_the_event_of_an_item_used_on_a_block() {
-    let with = |event: &str, items: &str| {
-        format!("[events.\"{event}\"]\nsets = [\"cancel\"]\nitems = {items}")
-    };
-    let on_block = "orewyn:player/use-item-on-block";
-    let why = refused(&with(on_block, "[]"));
-    assert!(why.contains("is empty"), "{why}");
-    let why = refused(&with(on_block, "[\"honeycomb\"]"));
-    assert!(why.contains("is not an item"), "{why}");
-    for event in ["orewyn:player/use-item", "other:plugin/event"] {
-        let why = refused(&with(event, "[\"minecraft:stick\"]"));
-        assert!(why.contains("takes `items`"), "{event}: {why}");
-    }
 }
 
 #[test]
