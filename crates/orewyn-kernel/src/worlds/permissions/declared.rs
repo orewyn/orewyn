@@ -1,6 +1,6 @@
 //! The named permissions that there are, as `host:permissions/read` lists them.
 
-use super::{Worlds, lock_err};
+use super::Worlds;
 
 /// One named permission.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -21,10 +21,11 @@ impl Worlds {
     ///
     /// When the table cannot be reached.
     pub fn declared_permissions(&self) -> Result<Vec<(String, Declared)>, String> {
-        let declared = self.permissions.read().map_err(|_| lock_err())?;
-        Ok(declared
-            .iter()
-            .map(|(name, p)| (name.clone(), p.clone()))
-            .collect())
+        self.published(|declared| {
+            declared
+                .iter()
+                .map(|(name, p)| (name.clone(), p.clone()))
+                .collect()
+        })
     }
 }

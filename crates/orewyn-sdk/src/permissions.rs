@@ -31,11 +31,11 @@ pub struct Declared {
     /// Its name, such as `acme:command.warp`.
     pub name: String,
     /// The operator level that has it by default, after `[commands.permissions]` of the
-    /// config; `None` when no level has it.
+    /// config, or `None` when no level has it.
     pub level: Option<u8>,
-    /// One line about it; empty if there is none.
+    /// One line about it, or an empty string.
     pub description: String,
-    /// The plugin that declares it; `None` for one of Orewyn.
+    /// The plugin that declares it, or `None` for one of Orewyn.
     pub plugin: Option<String>,
 }
 

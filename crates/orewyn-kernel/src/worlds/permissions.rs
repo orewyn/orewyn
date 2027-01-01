@@ -75,8 +75,16 @@ impl Worlds {
     }
 
     fn published_level(&self, name: &str) -> Result<Option<u8>, String> {
+        self.published(|declared| declared.get(name).map(|p| p.level))
+    }
+
+    /// Reads the published named permissions.
+    fn published<T>(
+        &self,
+        read: impl FnOnce(&BTreeMap<String, Declared>) -> T,
+    ) -> Result<T, String> {
         let declared = self.permissions.read().map_err(|_| lock_err())?;
-        Ok(declared.get(name).map(|p| p.level))
+        Ok(read(&declared))
     }
 
     fn reaches(&self, player: Handle, name: &str, needed: u8) -> Result<bool, String> {
