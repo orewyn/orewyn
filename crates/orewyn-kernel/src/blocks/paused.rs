@@ -4,9 +4,10 @@
 
 use std::collections::VecDeque;
 
-use orewyn_shared::world::behaviour::{Flags, Pos};
+use orewyn_shared::world::behaviour::{BlockView, Flags, Pos};
 use orewyn_shared::world::packed;
 
+use super::neighbors::Update;
 use super::write::Editor;
 use crate::kernel::claims::Start;
 use orewyn_contracts::BlockHook;
@@ -92,7 +93,7 @@ impl Editor<'_> {
             if self.waits() {
                 return;
             }
-            let Some(next) = self.queue.take() else {
+            let Some(next) = self.next_update() else {
                 break;
             };
             self.update(next);
@@ -106,6 +107,27 @@ impl Editor<'_> {
                 minecraft.operation.dropped = dropped,
                 "a chain of neighbour updates was cut"
             );
+        }
+    }
+
+    /// The next update of the chain that can do something. Those of inert blocks that no
+    /// plugin claims are passed over here and read through one view, so that a run of them
+    /// around a change searches the chunk map once.
+    fn next_update(&mut self) -> Option<Update> {
+        let claimed = &self.chunks.ticks.claimed;
+        let near = self.chunks.near();
+        loop {
+            let next = self.queue.take()?;
+            let (pos, hook) = match next {
+                Update::Neighbour { pos, .. } => (pos, BlockHook::NeighbourChange),
+                Update::Shape { pos, .. } => (pos, BlockHook::Shape),
+            };
+            let passed = near.state(pos).is_some_and(|state| {
+                self.chunks.is_inert(state) && claimed.owner(state, hook).is_none()
+            });
+            if !passed {
+                return Some(next);
+            }
         }
     }
 

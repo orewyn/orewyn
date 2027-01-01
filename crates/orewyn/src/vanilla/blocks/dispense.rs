@@ -6,7 +6,7 @@ use orewyn_shared::world::ticks::Reaction;
 use super::families;
 use super::families::fluid;
 use super::level::World;
-use super::{look, transform};
+use super::look;
 use crate::vanilla::worldgen::features::flag;
 
 /// What a player would click for the same effect.
@@ -33,7 +33,6 @@ pub(super) fn dispense(w: &World<'_>, dispensed: &Dispensed<'_>) -> Used {
         "minecraft:fire_charge" => {
             families::fire::ignite::burn(w, dispensed.from, dispensed.facing)
         }
-        "minecraft:honeycomb" => transform::dispense(w, dispensed.facing.from(dispensed.from)),
         "minecraft:glass_bottle" => fluid::bottle(w, dispensed.facing.from(dispensed.from)),
         "minecraft:shears" => Used::NotMine,
         "minecraft:potion" => mud(w, dispensed.facing.from(dispensed.from)),

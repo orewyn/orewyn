@@ -122,13 +122,18 @@ impl State {
         let level = ask.level.min(most);
         let player = ask.sender.and_then(|p| self.players.get(&p).copied());
         // A plugin that asks for more than the player has answers for the line itself. The
-        // level of a function whose command it runs is not one that it asks for.
+        // level that the instance issued its source with is not one that it asks for, nor is
+        // that of a function whose command it runs
+        // ([ADR-3597](../../../../docs/adr/ADR-3597-a-plugin-s-source-keeps-its-origin.md)).
+        let [issued, carried, ..] = ask.origin.to_le_bytes();
         let raised = waits.is_none()
             && player.is_some_and(|p| {
                 let own = self.level_of(p);
-                level > own && !self.consoles.in_function(ask, own)
+                level > own.max(issued) && !self.consoles.in_function(ask, own)
             });
-        let given = waits.and_then(|(_, given)| given);
+        // What a sign or a reward gave goes with the source, up to the level of the line.
+        let carried = (carried > 0).then(|| carried.min(level));
+        let given = waits.and_then(|(_, given)| given).max(carried);
         let world = if self.worlds.list().contains(&ask.world) {
             ask.world.clone()
         } else {

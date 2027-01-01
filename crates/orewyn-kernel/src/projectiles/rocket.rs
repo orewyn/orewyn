@@ -175,7 +175,7 @@ impl State {
             let Some(physics) = chunks.providers.physics.as_ref().map(Arc::clone) else {
                 return;
             };
-            let in_the_way = self.in_the_way(world, &shot);
+            let in_the_way = self.in_the_way(id, world, &shot);
             let (targets, boxes): (Vec<EntityId>, Vec<Aabb>) = in_the_way.into_iter().unzip();
             let Some(chunks) = self.chunks.get(world) else {
                 return;

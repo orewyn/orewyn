@@ -147,7 +147,7 @@ Set blocks and play effects with `level`. Return what only the core can do:
 
 ### Lightning
 
-A block that claims `lightning-strike` hears that a bolt came down on it. The plugin can change the block and the blocks around it with `level`. Return `true` to take the strike: the core then cleans no copper for it. Return `false` to keep the cleaning of the core. The core still lights fire and powers and sparks a lightning rod ([ADR-3411](../../adr/ADR-3411-plugins-claim-lightning-strikes.md)).
+A block that claims `lightning-strike` hears that a bolt came down on it. The plugin can change the block and the blocks around it with `level`. Orewyn does not read what the hook returns. It lights fire and powers and sparks a lightning rod either way, and it cleans no copper ([ADR-3411](../../adr/ADR-3411-plugins-claim-lightning-strikes.md)).
 
 ```rust,ignore
 #[orewyn::lightning_struck]

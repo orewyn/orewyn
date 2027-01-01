@@ -49,7 +49,7 @@ fn asked(
     by: &Sender<'_>,
     [line, sender, executor, world]: [&String; 4],
     at: &[u8],
-    [console, tag]: [u32; 2],
+    [origin, console, tag]: [u32; 3],
     level: u8,
 ) -> Result<Asked, ContractError> {
     if line.len() > MAX_LINE {
@@ -65,6 +65,7 @@ fn asked(
         position,
         rotation,
         level,
+        origin,
         heard: Heard::All,
         console,
         tag,
@@ -89,6 +90,7 @@ fn function_or_return(
                 Value::Str(world),
                 Value::Bytes(at),
                 Value::U8(level),
+                Value::U32(origin),
                 Value::U8(heard),
                 Value::U32(console),
                 Value::U32(tag),
@@ -105,7 +107,7 @@ fn function_or_return(
                     by,
                     [&line, sender, executor, world],
                     at,
-                    [*console, *tag],
+                    [*origin, *console, *tag],
                     *level,
                 )?
             }
@@ -119,6 +121,7 @@ fn function_or_return(
                 Value::Str(world),
                 Value::Bytes(at),
                 Value::U8(level),
+                Value::U32(origin),
                 Value::U8(heard),
                 Value::U32(console),
             ],
@@ -129,7 +132,7 @@ fn function_or_return(
                 by,
                 [line, sender, executor, world],
                 at,
-                [*console, 0],
+                [*origin, *console, 0],
                 *level,
             )?
         },
@@ -137,7 +140,7 @@ fn function_or_return(
             let none = String::new();
             Asked {
                 kind: AskKind::Return(*value),
-                ..asked(by, [&none, &none, &none, &none], &[0; 40], [0, 0], 0)?
+                ..asked(by, [&none, &none, &none, &none], &[0; 40], [0, 0, 0], 0)?
             }
         }
         _ => return Err(bad(function)),
@@ -161,6 +164,7 @@ pub(crate) fn call(
                 Value::Str(world),
                 Value::Bytes(at),
                 Value::U8(level),
+                Value::U32(origin),
                 Value::U8(heard),
                 Value::U32(console),
                 Value::U32(tag),
@@ -171,7 +175,7 @@ pub(crate) fn call(
                 by,
                 [line, sender, executor, world],
                 at,
-                [*console, *tag],
+                [*origin, *console, *tag],
                 *level,
             )?
         },
@@ -184,6 +188,7 @@ pub(crate) fn call(
                 Value::Str(world),
                 Value::Bytes(at),
                 Value::U8(level),
+                Value::U32(origin),
                 Value::U32(console),
                 Value::U32(tag),
             ],
@@ -193,7 +198,7 @@ pub(crate) fn call(
                 by,
                 [text, sender, executor, world],
                 at,
-                [*console, *tag],
+                [*origin, *console, *tag],
                 *level,
             )?
         },
@@ -202,6 +207,7 @@ pub(crate) fn call(
             [
                 Value::Str(sender),
                 Value::U8(level),
+                Value::U32(origin),
                 Value::U32(console),
                 Value::U32(tag),
             ],
@@ -213,7 +219,7 @@ pub(crate) fn call(
                     by,
                     [&none, sender, &none, &none],
                     &[0; 40],
-                    [*console, *tag],
+                    [*origin, *console, *tag],
                     *level,
                 )?
             }

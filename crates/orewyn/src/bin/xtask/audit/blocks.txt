@@ -47,7 +47,7 @@ ComparatorBlock | Fallow | fallow#552 | Reads containers in the core, not item f
 ComposterBlock | Fallow | fallow#624 | Orewyn still runs it. `crates/orewyn/tests/it/composters.rs`
 ConduitBlock | Fallow | fallow#297 | Gives its effect; does not attack hostile mobs
 CopperBulbBlock WeatheringCopperBulbBlock | Fallow | done | `crates/orewyn/tests/vanilla/redstone/cases/copper_bulbs.json`; ageing: Fallow `plugins/fallow-copper`
-CopperGolemStatueBlock | Fallow | done | Fallow `plugins/fallow-copper/tests/it/statues.rs`; placing: `crates/orewyn/tests/vanilla/blocks/cases/hives_statues_ghasts.json`, waxing and scraping: `crates/orewyn/tests/it/tools_by_hand.rs`
+CopperGolemStatueBlock | Fallow | done | Fallow `plugins/fallow-copper/tests/it/statues.rs`; placing: `crates/orewyn/tests/vanilla/blocks/cases/hives_statues_ghasts.json`, waxing and scraping: Fallow `plugins/fallow-copper`
 CrafterBlock | Fallow | done | `crates/orewyn/tests/it/crafter.rs` and `crates/orewyn/tests/vanilla/transfer/cases/crafter.json`
 CraftingTableBlock StonecutterBlock | Fallow | done | Fallow `plugins/fallow-crafting/src/plugin.rs` and Fallow `plugins/fallow-crafting/tests/it/grid.rs`
 CreakingHeartBlock | Fallow | fallow#296 |
@@ -131,7 +131,7 @@ VaultBlock | Fallow | fallow#289 |
 VineBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/vine.rs` and `crates/orewyn/tests/it/vanilla/blocks/growth/columns.rs`
 WallBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/walls.json`
 WaterloggedTransparentBlock | Orewyn | done | `crates/orewyn/tests/it/tools_by_hand.rs` and `crates/orewyn/tests/vanilla/blocks/cases/plain.json`
-WeatheringCopperFullBlock WeatheringCopperSlabBlock WeatheringCopperStairBlock WeatheringCopperGrateBlock WeatheringCopperBarsBlock WeatheringCopperChainBlock WeatheringLanternBlock WeatheringCopperDoorBlock WeatheringCopperTrapDoorBlock WeatheringCopperGolemStatueBlock | Fallow | done | Fallow `plugins/fallow-copper/tests/it/instance.rs`; by hand: `crates/orewyn/tests/it/tools_by_hand.rs`
+WeatheringCopperFullBlock WeatheringCopperSlabBlock WeatheringCopperStairBlock WeatheringCopperGrateBlock WeatheringCopperBarsBlock WeatheringCopperChainBlock WeatheringLanternBlock WeatheringCopperDoorBlock WeatheringCopperTrapDoorBlock WeatheringCopperGolemStatueBlock | Fallow | done | Fallow `plugins/fallow-copper/tests/it/instance.rs`
 WebBlock | Orewyn | done | `crates/orewyn-behaviour/src/physics/block.rs` slows who is in it
 WitherRoseBlock | Orewyn | done | Gives Wither: `crates/orewyn/tests/it/environment/inside.rs`
 WitherSkullBlock WitherWallSkullBlock | Orewyn | done | `crates/orewyn/tests/it/golems.rs`; the fight of the wither is an entity

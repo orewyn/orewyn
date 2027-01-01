@@ -1,7 +1,7 @@
 //! What a chunk holds of the entities that are in the air or hang there: projectiles and the
 //! clouds of lingering potions.
 
-use super::SavedEffect;
+use super::{SavedEffect, Vec3};
 use crate::world::prelude::{String, Vec};
 
 /// What a projectile keeps, as vanilla's `Projectile` and its kin.
@@ -20,7 +20,33 @@ pub struct SavedShot {
     pub arrow: Option<SavedArrow>,
     /// What only firework rockets keep.
     pub rocket: Option<SavedRocket>,
+    /// What only shulker bullets keep.
+    pub bullet: Option<SavedBullet>,
 }
+
+/// The way of a shulker bullet, as vanilla's `ShulkerBullet`.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct SavedBullet {
+    /// Whom it is after, as `Target`. It falls without one.
+    pub target: Option<[u8; 16]>,
+    /// The velocity that it works towards, as `TXD`, `TYD` and `TZD`.
+    pub heading: Vec3,
+    /// The side that it goes to, as `Dir`: 0 (down) to 5 (east).
+    pub side: Option<u8>,
+    /// The ticks until it picks a way anew, as `Steps`.
+    pub steps: u32,
+}
+
+/// By the bits of the numbers.
+impl PartialEq for SavedBullet {
+    fn eq(&self, other: &Self) -> bool {
+        (self.target, self.side, self.steps) == (other.target, other.side, other.steps)
+            && <[f64; 3]>::from(self.heading).map(f64::to_bits)
+                == <[f64; 3]>::from(other.heading).map(f64::to_bits)
+    }
+}
+
+impl Eq for SavedBullet {}
 
 /// What an arrow or a trident keeps, as vanilla's `AbstractArrow` and `ThrownTrident`.
 #[derive(Debug, Clone, Default)]

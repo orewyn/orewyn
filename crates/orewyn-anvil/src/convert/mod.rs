@@ -34,10 +34,13 @@ use orewyn_shared::world::ticks::ChunkTicks;
 use orewyn_shared::world::{Chunk, ChunkPos, Dimension};
 use retrogen::Retrogen;
 
+pub(crate) use boat::{boat as boat_of, compound as boat_compound};
 pub(super) use extras::write_opaque;
 pub use generated::take_entities;
 pub(crate) use minecart::{cart as cart_of, cart_with, compound as cart_compound};
-pub(crate) use placed::stand_with;
+pub(crate) use placed::{
+    PLUGIN_VALUES, one as placed_of, saved_entity as placed_compound, stand_with,
+};
 pub use registries::Registries;
 pub(super) use registries::{block_palette, block_state};
 pub(crate) use retrogen::needs_biomes;

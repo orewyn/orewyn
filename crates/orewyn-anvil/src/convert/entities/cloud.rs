@@ -6,7 +6,7 @@
 use crate::wire::{Nbt, NbtCompound};
 use orewyn_shared::world::{SavedCloud, SavedEffect};
 
-use super::shot::{owner, uuid_ints};
+use super::compound::{owner, uuid_ints};
 use crate::effects::write_effects;
 use crate::items::potion::contents as potion_contents;
 use crate::model::EffectInstance;

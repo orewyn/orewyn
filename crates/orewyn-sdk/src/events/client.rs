@@ -9,7 +9,7 @@ use super::change::PlayerSwapHands;
 use super::chat::PlayerChat;
 use super::click;
 use super::command::{
-    CommandCall, CommandHeard, CommandSource, PlayerCommand, PlayerCommandSuggest,
+    CommandCall, CommandHeard, CommandSource, Origin, PlayerCommand, PlayerCommandSuggest,
 };
 use super::custom_click;
 use super::dialog::{DialogValue, PlayerDialogAnswer};
@@ -219,6 +219,7 @@ fn command_call(call: pe::CommandCall) -> CommandCall {
         position: [x, y, z].into(),
         rotation: [source.rotation.0, source.rotation.1].into(),
         level: source.level,
+        origin: Origin(source.origin),
         heard: match source.heard {
             pe::CommandHeard::All => CommandHeard::All,
             pe::CommandHeard::NoFailures => CommandHeard::NoFailures,

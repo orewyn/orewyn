@@ -82,6 +82,9 @@ pub struct CommandSource {
     pub rotation: Rotation,
     /// The operator level, 0 to 4.
     pub level: u8,
+    /// What the instance issued this source with. Keep it when you change other fields or
+    /// run a line later. The line then gets the rights of what started it.
+    pub origin: Origin,
     /// Who hears what the command says.
     pub heard: CommandHeard,
 }
@@ -98,10 +101,16 @@ impl CommandSource {
             position: [0.0; 3].into(),
             rotation: [0.0; 2].into(),
             level: 2,
+            origin: Origin::default(),
             heard: CommandHeard::Nothing,
         }
     }
 }
+
+/// What the instance issued a [`CommandSource`] with. A source that a plugin makes has
+/// none: the default.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Origin(pub(crate) u32);
 
 /// Who hears what a command says.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

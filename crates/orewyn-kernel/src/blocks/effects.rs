@@ -61,10 +61,7 @@ impl Cue {
     /// The player who makes or causes it, left out where their client has played it: a
     /// sound of theirs and the particles of their tool, but no level event or block event.
     pub(crate) fn by(self, actor: Option<EntityId>) -> Self {
-        let heard = matches!(
-            self.effect,
-            Effect::Sound(_) | Effect::PlayerSound(_) | Effect::Particles { .. }
-        );
+        let heard = matches!(self.effect, Effect::Sound(_) | Effect::PlayerSound(_));
         self.except(actor.filter(|_| heard))
     }
 
@@ -80,9 +77,7 @@ impl Cue {
             Effect::Sound(s) | Effect::Record(s) | Effect::PlayerSound(s) => {
                 (self.at, SOUND_RANGE * f64::from(s.volume.max(1.0)))
             }
-            Effect::Level { .. } | Effect::Particles { .. } | Effect::Block { .. } => {
-                (self.pos.map(f64::from), EVENT_RANGE)
-            }
+            Effect::Level { .. } | Effect::Block { .. } => (self.pos.map(f64::from), EVENT_RANGE),
             Effect::Trail { .. } => (self.at, PARTICLE_RANGE),
         };
         let (dx, dy, dz) = (x - from[0], y - from[1], z - from[2]);
@@ -152,10 +147,7 @@ impl State {
                     cue.at = at;
                 }
             }
-            Effect::Level { .. }
-            | Effect::Particles { .. }
-            | Effect::Block { .. }
-            | Effect::Trail { .. } => {}
+            Effect::Level { .. } | Effect::Block { .. } | Effect::Trail { .. } => {}
         }
     }
 
