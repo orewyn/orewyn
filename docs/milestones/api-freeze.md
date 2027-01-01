@@ -38,7 +38,7 @@ Out of scope:
 
 ## Design and rules
 
-- After the freeze, a contract change is a new minor version that keeps old plugins working.
+- Until the freeze, a contract keeps its version when it changes. After the freeze, a contract change is a new minor version that keeps old plugins working ([ADR-3593](../adr/ADR-3593-a-contract-keeps-its-version-until-the-api-freeze.md)).
 - A plugin built with the first release candidate must load on the stable release.
 
 ## Shared and reused code
