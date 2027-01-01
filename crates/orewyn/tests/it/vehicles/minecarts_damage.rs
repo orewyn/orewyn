@@ -1,12 +1,13 @@
 //! What breaks, pushes and lights minecarts, as a client sees it (issues #786 and #819).
 
 use crate::common::clock::hurry;
+use crate::common::scene;
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Dropped, Other, Seen, TestClient};
 
 use crate::bows::shoot;
-use crate::common::building::{HOTBAR, item, joined, start, world};
+use crate::common::building::{HOTBAR, item, joined, world};
 use crate::common::mobs::dropped;
 use crate::common::worlds::{no_others_for, nothing_for, others_until};
 use crate::enchanted_tools::{ann, equip};
@@ -17,7 +18,7 @@ const LIT: i8 = 70;
 
 /// Ann in creative with a cart of `kind` on a rail at 2 63 2.
 pub(super) async fn cart(kind: &str) -> (Instance, TestClient, i32) {
-    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let instance = scene::start(&world("creative", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let id = set_down(&mut ann, kind).await;
     (instance, ann, id)
@@ -134,7 +135,7 @@ pub(super) async fn shot_cart(
     enchantment: (i32, i32),
     done: impl Fn(&[Other], i32) -> bool,
 ) -> (Instance, i32, Vec<Other>) {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut bob = joined(&instance, "Bob").await;
     instance.command("gamemode creative Bob");
     bob.move_to(2.5, 63.0, 0.5).await.unwrap();

@@ -3,25 +3,18 @@
 use crate::common::clock::{self, InGame};
 use std::time::Duration;
 
-use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{DataComponent, DyeColor, InteractionHand};
 use orewyn::protocol::{Nbt, TextComponent, VarInt};
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 use crate::common;
 use crate::common::scene;
-use common::building::{HOTBAR, inventory, item, joined, passes, world};
+use crate::environment::standing as ann;
+use common::building::{HOTBAR, inventory, item, passes};
 use common::worlds::{entity_kind, seen_until};
 
 /// The inventory slot of the first hotbar slot.
 const HELD: usize = 36;
-
-/// Ann on a stone floor whose top is at y = 63.
-async fn ann(mode: &str) -> (Instance, TestClient) {
-    let instance = scene::start(&world(mode, 0.5, None), "stone").await;
-    let ann = joined(&instance, "Ann").await;
-    (instance, ann)
-}
 
 /// Everything seen of entities until `done` finds what it looks for.
 async fn others<T>(client: &mut TestClient, done: impl Fn(&[Other]) -> Option<T>) -> T {

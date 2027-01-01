@@ -1,6 +1,7 @@
 //! Splash and lingering potions and tipped arrows on farm animals (issue #1272).
 
 use crate::common::clock::InGame;
+use crate::common::{scene, scene_fight};
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -11,12 +12,10 @@ use orewyn::protocol::{PrefixedVec, VarInt};
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::bows::shoot;
+use crate::common::building::{HOTBAR, joined, registry_id};
+use crate::common::worlds::others_until;
 use crate::mobs_hurt::{config, next, ranch, spawned};
 use crate::potions::{hold, hold_with, potion_of, throw};
-use common::building::{HOTBAR, joined, registry_id, start};
-
-use crate::common;
-use common::worlds::others_until;
 
 /// The entity data indices of the shared flags, the health and the effect particles.
 const FLAGS: u8 = 0;
@@ -57,7 +56,7 @@ pub(crate) fn particles(seen: &[Other], cow: i32) -> Option<usize> {
 
 /// Ann with a `kind` of `potion` beside a cow.
 async fn beside(kind: &str, potion: &str) -> (Instance, TestClient, i32) {
-    let (instance, mut ann, cow) = ranch(&config(None)).await;
+    let (instance, mut ann, cow) = ranch(&(scene::line() + &config(None))).await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     hold(&instance, &mut ann, HOTBAR, kind, potion).await;
     (instance, ann, cow)
@@ -94,7 +93,7 @@ async fn splash(
     ann: &mut TestClient,
     done: impl Fn(&[Other]) -> bool,
 ) -> Vec<Other> {
-    instance.command("tp @e[type=cow,limit=1] 1.5 63 0.5");
+    scene::teleport(instance, "@e[type=cow,limit=1]", [1.5, 63.0, 0.5]);
     throw(ann, DOWN).await;
     others_until(ann, done).await
 }
@@ -164,18 +163,18 @@ async fn a_lingering_potion_gives_its_effect_to_a_cow() {
 
 #[tokio::test]
 async fn a_tipped_arrow_gives_its_effect_to_a_cow() {
-    let instance = start(&config(None), "stone").await;
+    let instance = scene::start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("give Ann bow");
+    scene::stack(&instance, "Ann", "bow");
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     // `NoAI` holds the cow in the line of fire. One that wanders up to Ann lets the arrow
     // pass over its back.
-    instance.command("summon cow 3.5 63 0.5 {NoAI:1b}");
+    scene::summon(&instance, "cow", [3.5, 63.0, 0.5], "{NoAI:1b}");
     let seen = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
     let cow = spawned(&seen, "cow")[0];
     // The draw is timed here but counted in ticks there, so a release that arrives late is a
     // full draw, whose critical hit can kill a cow. A dead cow shows no effect.
-    instance.command("effect give @e[type=cow] resistance infinite 3 true");
+    scene_fight::hidden_effect(&instance, "@e[type=cow]", "resistance", -1, 3);
     let arrow = potion_of("slowness");
     hold_with(&instance, &mut ann, HOTBAR + 1, "tipped_arrow", arrow).await;
     shoot(&mut ann, (-90.0, 12.0), 600).await;
@@ -188,16 +187,16 @@ async fn a_tipped_arrow_gives_its_effect_to_a_cow() {
 
 /// How far a cow walks towards Ann, who holds wheat, in two seconds.
 async fn walked(slowed: bool) -> f64 {
-    let (instance, mut ann, cow) = ranch(&config(None)).await;
+    let (instance, mut ann, cow) = ranch(&(scene::line() + &config(None))).await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     if slowed {
         let slow = custom("slowness", 3, 1200);
         hold_with(&instance, &mut ann, HOTBAR, "splash_potion", slow).await;
         splash(&instance, &mut ann, |s| particles(s, cow) == Some(1)).await;
     }
-    instance.command("clear Ann");
-    instance.command("tp @e[type=cow,limit=1] 9.5 63 0.5");
-    instance.command("give Ann wheat");
+    scene::clear(&instance, "Ann");
+    scene::teleport(&instance, "@e[type=cow,limit=1]", [9.5, 63.0, 0.5]);
+    scene::stack(&instance, "Ann", "wheat");
     let seen = ann.others_in(Duration::from_secs(3)).await.unwrap();
     let nearest = seen
         .iter()
@@ -220,7 +219,7 @@ async fn a_slowed_cow_walks_less_far() {
 async fn an_effect_on_a_cow_is_still_on_it_after_a_restart() {
     let dir = tempfile::tempdir().unwrap();
     let config = config(Some(&dir.path().join("world")));
-    let (instance, mut ann, cow) = ranch(&config).await;
+    let (instance, mut ann, cow) = ranch(&(scene::line() + &config)).await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     hold(
         &instance,
@@ -233,12 +232,12 @@ async fn an_effect_on_a_cow_is_still_on_it_after_a_restart() {
     splash(&instance, &mut ann, |s| particles(s, cow) == Some(1)).await;
     instance.shutdown().await;
 
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     // What came with the join is gone, so she leaves and comes back to see the cow.
-    instance.command("tp Ann 1000.5 63 0.5");
+    scene::teleport(&instance, "Ann", [1000.5, 63.0, 0.5]);
     ann.others_in(Duration::from_secs(2)).await.unwrap();
-    instance.command("tp Ann 0.5 63 0.5");
+    scene::teleport(&instance, "Ann", [0.5, 63.0, 0.5]);
     let shows = |s: &[Other]| {
         let cows = spawned(s, "cow");
         cows.first().is_some_and(|&c| particles(s, c) == Some(1))

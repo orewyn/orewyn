@@ -1,8 +1,9 @@
 //! What the enchantments on tools and armour do outside a fight (issue #664).
 
-use crate::common::answers::command_seen;
 use crate::common::building::handled;
 use crate::common::recipes;
+use crate::common::scene;
+use crate::common::scene_fight;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::SetCreativeModeSlot;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
@@ -13,7 +14,7 @@ use orewyn::tools::testclient::protocol::generated::types::{
 use orewyn::tools::testclient::protocol::{Delimited, Patch, VarInt};
 
 use crate::common;
-use common::building::{item, joined, start, state_of, world};
+use common::building::{item, joined, state_of, world};
 use common::inventory::Player;
 
 /// Numbers in the enchantment and attribute registries.
@@ -33,8 +34,8 @@ pub(crate) async fn equip(
     (enchantment, level): (i32, i32),
     damage: i32,
 ) {
-    let creative = "gamemode creative Ann";
-    let got = command_seen(instance, &mut ann.client, creative).await;
+    scene::gamemode(instance, "Ann", "creative");
+    let got = scene_fight::done(instance, &mut ann.client).await;
     ann.take(got);
     let levels = vec![EnchantmentLevel {
         enchantment: VarInt(enchantment),
@@ -63,8 +64,8 @@ pub(crate) async fn equip(
     ann.client.send_packet(&packet).await.unwrap();
     let got = handled(&mut ann.client).await;
     ann.take(got);
-    let survival = "gamemode survival Ann";
-    let got = command_seen(instance, &mut ann.client, survival).await;
+    scene::gamemode(instance, "Ann", "survival");
+    let got = scene_fight::done(instance, &mut ann.client).await;
     ann.take(got);
     // The item's cooldown starts over when it comes into the hand.
     let stats = instance.kernel_stats();
@@ -78,9 +79,9 @@ pub(crate) async fn ann(instance: &Instance) -> Player {
 
 #[tokio::test]
 async fn efficiency_is_told_to_the_client_and_shortens_the_dig() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = ann(&instance).await;
-    instance.command("setblock 2 63 0 obsidian");
+    scene::block(&instance, [2, 63, 0], "obsidian");
     equip(
         &instance,
         &mut ann,
@@ -115,7 +116,7 @@ async fn efficiency_is_told_to_the_client_and_shortens_the_dig() {
 
 #[tokio::test]
 async fn a_bound_item_stays_on_and_a_vanishing_one_is_gone_at_death() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = ann(&instance).await;
     equip(&instance, &mut ann, 5, "carved_pumpkin", (BINDING, 1), 0).await;
     equip(&instance, &mut ann, 36, "stick", (VANISHING, 1), 0).await;
@@ -128,7 +129,7 @@ async fn a_bound_item_stays_on_and_a_vanishing_one_is_gone_at_death() {
     assert!(ann.own.at(5).is_some(), "{:?}", ann.own);
     assert!(ann.own.cursor.is_none(), "{:?}", ann.own);
     // Far below the world, where the void kills.
-    instance.command("tp Ann 0.5 -200 0.5");
+    scene::teleport(&instance, "Ann", [0.5, -200.0, 0.5]);
     ann.until(|a| a.own.at(5).is_none() && a.own.at(36).is_none())
         .await;
     // Both slots are empty: the pumpkin fell and the stick is nowhere.
@@ -140,11 +141,11 @@ async fn a_bound_item_stays_on_and_a_vanishing_one_is_gone_at_death() {
 #[tokio::test]
 async fn mending_repairs_with_the_experience_of_a_furnace() {
     let (_world, config) = recipes::given(&world("survival", 0.5, None));
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut ann = ann(&instance).await;
     for item in ["furnace", "ancient_debris", "coal"] {
-        let give = format!("give Ann {item}");
-        let got = command_seen(&instance, &mut ann.client, &give).await;
+        scene::give(&instance, "Ann", item, 1);
+        let got = scene_fight::done(&instance, &mut ann.client).await;
         ann.take(got);
     }
     // In the off hand, where it stays while the furnace is used.

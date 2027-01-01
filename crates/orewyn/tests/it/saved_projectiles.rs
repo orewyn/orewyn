@@ -6,6 +6,7 @@ mod airborne;
 use crate::common::answers::seen_until;
 use crate::common::answers::until_client;
 use crate::common::clock::InGame;
+use crate::common::scene;
 use std::path::Path;
 use std::time::Duration;
 
@@ -18,7 +19,7 @@ use orewyn::wire::{Nbt, NbtCompound};
 use uuid::Uuid;
 
 use crate::bows::shoot;
-use crate::common::building::{item, joined, start, world};
+use crate::common::building::{item, joined, world};
 use crate::common::inventory::Player;
 use crate::common::worlds::{entity_kind, others_until};
 use crate::saved_entities::{DIMENSION, doubles, uuid_tag, version, write};
@@ -32,14 +33,14 @@ fn config(dir: &Path) -> String {
 
 /// Sends `name` far away and waits until the client has forgotten where the things are.
 async fn leaves(instance: &Instance, client: &mut TestClient, name: &str) {
-    instance.command(&format!("tp {name} 1000 63 0"));
+    scene::teleport(instance, name, [1000.0, 63.0, 0.0]);
     until_client(client, |c| c.block_at(0, 62, 8).is_none()).await;
 }
 
 /// What a client sees of the things around the spawn, told of anew by a return.
 async fn comes_back(instance: &Instance, client: &mut TestClient, name: &str) -> Vec<Other> {
     leaves(instance, client, name).await;
-    instance.command(&format!("tp {name} 0.5 63 30.5"));
+    scene::teleport(instance, name, [0.5, 63.0, 30.5]);
     let player = entity_kind("player");
     let thing = |o: &Other| matches!(o, Other::Spawned { kind, .. } if *kind != player);
     others_until(client, |got| got.iter().any(thing)).await
@@ -81,9 +82,9 @@ fn has_all(seen: &Seen, ids: &[i32]) -> bool {
 /// on what she shot.
 async fn ann(instance: &Instance, items: &[&str]) -> TestClient {
     let mut ann = joined(instance, "Ann").await;
-    instance.command("tp Ann 0.5 63 8.5");
+    scene::teleport(instance, "Ann", [0.5, 63.0, 8.5]);
     for item in items {
-        instance.command(&format!("give Ann {item} 1"));
+        scene::stack(instance, "Ann", &format!("{item} 1"));
     }
     let ids: Vec<i32> = items.iter().map(|name| item(name)).collect();
     let holds = |s: &Seen| has_all(s, &ids);
@@ -101,7 +102,7 @@ async fn shown(client: &mut TestClient) -> Vec<Other> {
 async fn an_arrow_in_the_ground_is_there_after_a_restart_and_is_picked_up() {
     let dir = tempfile::tempdir().unwrap();
     let config = config(&dir.path().join("world"));
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut shooter = ann(&instance, &["bow", "arrow"]).await;
     shoot(&mut shooter, DOWN, 600).await;
     // She leaves before the arrow stops shaking, when it could be picked up.
@@ -110,11 +111,11 @@ async fn an_arrow_in_the_ground_is_there_after_a_restart_and_is_picked_up() {
     leaves(&instance, &mut shooter, "Ann").await;
     instance.shutdown().await;
 
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut bob = Player::new(joined(&instance, "Bob").await);
     let got = comes_back(&instance, &mut bob.client, "Bob").await;
     let at = position_of(&got, uuid).expect("the arrow is saved");
-    instance.command(&format!("tp Bob {} {} {}", at.0, at.1, at.2));
+    scene::teleport(&instance, "Bob", at.into());
     bob.until(|b| held(b, "arrow") == 1).await;
     instance.shutdown().await;
 }
@@ -123,7 +124,7 @@ async fn an_arrow_in_the_ground_is_there_after_a_restart_and_is_picked_up() {
 async fn a_snowball_in_flight_is_there_after_a_restart_and_falls_on() {
     let dir = tempfile::tempdir().unwrap();
     let config = config(&dir.path().join("world"));
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut thrower = ann(&instance, &["snowball"]).await;
     thrower
         .use_item(InteractionHand::MainHand, (0.0, -90.0), 1)
@@ -133,7 +134,7 @@ async fn a_snowball_in_flight_is_there_after_a_restart_and_falls_on() {
     let (uuid, _) = thing(&got).expect("the snowball is shown");
     instance.shutdown().await;
 
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut bob = joined(&instance, "Bob").await;
     // It flies only while a player is near, so it has not moved while Bob was away.
     let got = comes_back(&instance, &mut bob, "Bob").await;
@@ -146,7 +147,7 @@ async fn a_snowball_in_flight_is_there_after_a_restart_and_falls_on() {
 async fn a_saved_trident_is_still_its_owner_s() {
     let dir = tempfile::tempdir().unwrap();
     let config = config(&dir.path().join("world"));
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut thrower = ann(&instance, &["trident"]).await;
     shoot(&mut thrower, DOWN, 700).await;
     let got = shown(&mut thrower).await;
@@ -154,20 +155,20 @@ async fn a_saved_trident_is_still_its_owner_s() {
     leaves(&instance, &mut thrower, "Ann").await;
     instance.shutdown().await;
 
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     let mut bob = Player::new(joined(&instance, "Bob").await);
     let got = comes_back(&instance, &mut bob.client, "Bob").await;
     let at = position_of(&got, uuid).expect("the trident is saved");
-    instance.command(&format!("tp Bob {} {} {}", at.0, at.1, at.2));
+    scene::teleport(&instance, "Bob", at.into());
     let there = |s: &Seen| matches!(s, Seen::Teleport { .. });
     let got = seen_until(&mut bob.client, |got| got.iter().any(there)).await;
     assert!(got.iter().any(there), "{got:?}");
     bob.take(got);
     // It is Ann's.
     bob.stays(1_000, |b| held(b, "trident") == 0).await;
-    instance.command("tp Bob 1000 63 0");
-    instance.command(&format!("tp Ann {} {} {}", at.0, at.1, at.2));
+    scene::teleport(&instance, "Bob", [1000.0, 63.0, 0.0]);
+    scene::teleport(&instance, "Ann", at.into());
     ann.until(|a| held(a, "trident") == 1).await;
     instance.shutdown().await;
 }
@@ -176,16 +177,16 @@ async fn a_saved_trident_is_still_its_owner_s() {
 async fn a_tipped_arrow_in_the_ground_is_picked_up_as_one_after_a_restart() {
     let dir = tempfile::tempdir().unwrap();
     let config = config(&dir.path().join("world"));
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut shooter = ann(&instance, &["bow", "tipped_arrow"]).await;
     shoot(&mut shooter, DOWN, 600).await;
     shown(&mut shooter).await;
     leaves(&instance, &mut shooter, "Ann").await;
     instance.shutdown().await;
 
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut bob = Player::new(joined(&instance, "Bob").await);
-    instance.command("tp Bob 0.5 63 8.5");
+    scene::teleport(&instance, "Bob", [0.5, 63.0, 8.5]);
     bob.until(|b| held(b, "tipped_arrow") == 1).await;
     instance.shutdown().await;
 }
@@ -210,7 +211,7 @@ async fn an_arrow_of_an_anvil_world_is_picked_up_and_one_that_stays_is_written_a
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("world");
     let config = config(&path);
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut first = joined(&instance, "Ann").await;
     first.others_in(Duration::from_secs(1)).await.unwrap();
     instance.shutdown().await;
@@ -220,9 +221,9 @@ async fn an_arrow_of_an_anvil_world_is_picked_up_and_one_that_stays_is_written_a
     let arrows = [vanilla_arrow(taken, 8.5), vanilla_arrow(kept, 12.5)];
     write(&path, &arrows);
 
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
-    instance.command("tp Ann 0.5 63 8.5");
+    scene::teleport(&instance, "Ann", [0.5, 63.0, 8.5]);
     ann.until(|a| held(a, "arrow") == 1).await;
     instance.shutdown().await;
 

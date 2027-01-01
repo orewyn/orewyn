@@ -54,7 +54,7 @@ impl State {
             self.enter_world(player, &to);
         }
         // The new client and the new body start over; what plugins set stays.
-        self.inventory(player).attributes.clear();
+        self.inventory(player).forget_told_attributes();
         self.keep_max_health(player);
         let living = self.living(player);
         living.health = living.max_health();

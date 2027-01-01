@@ -1,6 +1,8 @@
 //! What the block that a projectile hits does (issue #2895).
 
-use crate::common::answers::{seen_until, up_to_now};
+use crate::common::answers::seen_until;
+use crate::common::scene;
+use crate::common::scene_fight;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
@@ -10,7 +12,7 @@ use crate::common::{self, inventory::Player};
 use crate::enchanted_tools::{ann, equip};
 use crate::mobs_hurt::spawned;
 use crate::sounds::{sound, varied};
-use common::building::{passes, registry_id, start_still, state, state_of};
+use common::building::{passes, registry_id, state, state_of, world};
 use common::worlds::{entity_kind, others_until};
 
 /// The block due south of Ann, level with their eyes.
@@ -24,12 +26,13 @@ const FLAME: i32 = 12;
 /// Ann looking at `block`, in creative.
 async fn before(block: &str) -> (Instance, Player) {
     // No random tick: it would grow a chorus flower into a plant.
-    let instance = start_still("creative").await;
+    let instance = scene::start(&world("creative", 0.5, None), "stone").await;
+    scene::gamerule(&instance, "random_tick_speed", 0);
     let mut ann = ann(&instance).await;
     ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();
     // Pointed dripstone falls without a block to stand on.
-    instance.command("setblock 0 63 3 stone");
-    instance.command(&format!("setblock 0 64 3 {block}"));
+    scene::block(&instance, [0, 63, 3], "stone");
+    scene::block(&instance, [0, 64, 3], block);
     ann.until(|a| there(&a.client) != state("air")).await;
     (instance, ann)
 }
@@ -40,8 +43,8 @@ fn there(client: &TestClient) -> Option<u32> {
 
 /// Throws a snowball due south, level, after what the instance was told before.
 async fn snowball(instance: &Instance, ann: &mut Player, sequence: i32) {
-    instance.command("give Ann snowball");
-    up_to_now(instance, &mut ann.client).await;
+    scene::stack(instance, "Ann", "snowball");
+    scene_fight::done(instance, &mut ann.client).await;
     throw(&mut ann.client, (0.0, 0.0), sequence).await;
 }
 
@@ -55,8 +58,8 @@ async fn gone(ann: &mut Player) {
 async fn arrow(instance: &Instance, ann: &mut Player, flame: bool, pitch: f32) {
     let level = i32::from(flame);
     equip(instance, ann, HAND, "bow", (FLAME, level), 0).await;
-    instance.command("give Ann arrow");
-    up_to_now(instance, &mut ann.client).await;
+    scene::stack(instance, "Ann", "arrow");
+    scene_fight::done(instance, &mut ann.client).await;
     shoot(&mut ann.client, (0.0, pitch), 1100).await;
 }
 
@@ -69,7 +72,7 @@ async fn only_a_burning_arrow_primes_tnt() {
     ann.until(|a| a.client.entities().any(|e| e.kind == kind))
         .await;
     ann.stays(800, |a| there(&a.client) == tnt).await;
-    instance.command("kill @e[type=arrow]");
+    scene::kill(&instance, "@e[type=arrow]");
     arrow(&instance, &mut ann, true, 0.0).await;
     ann.until(|a| there(&a.client) == state("air")).await;
     assert_eq!(there(&ann.client), state("air"));
@@ -118,15 +121,15 @@ async fn an_amethyst_block_chimes_when_hit() {
 #[tokio::test]
 async fn a_snowball_breaks_a_chorus_flower_while_the_rule_holds() {
     let (instance, mut ann) = before("stone").await;
-    instance.command("gamerule projectiles_can_break_blocks false");
-    instance.command("setblock 0 63 3 end_stone");
-    instance.command("setblock 0 64 3 chorus_flower");
+    scene::gamerule(&instance, "projectiles_can_break_blocks", false);
+    scene::block(&instance, [0, 63, 3], "end_stone");
+    scene::block(&instance, [0, 64, 3], "chorus_flower");
     passes(&mut ann.client, AT, "chorus_flower").await;
     let flower = there(&ann.client);
     snowball(&instance, &mut ann, 1).await;
     gone(&mut ann).await;
     ann.stays(1200, |a| there(&a.client) == flower).await;
-    instance.command("gamerule projectiles_can_break_blocks true");
+    scene::gamerule(&instance, "projectiles_can_break_blocks", true);
     snowball(&instance, &mut ann, 2).await;
     let dropped = |got: &[Other]| !spawned(got, "item").is_empty();
     let got = others_until(&mut ann.client, dropped).await;
@@ -143,9 +146,9 @@ async fn a_trident_breaks_pointed_dripstone_and_a_snowball_does_not() {
     snowball(&instance, &mut ann, 1).await;
     gone(&mut ann).await;
     ann.stays(1200, |a| there(&a.client) == dripstone).await;
-    instance.command("clear Ann");
-    instance.command("give Ann trident");
-    up_to_now(&instance, &mut ann.client).await;
+    scene::clear(&instance, "Ann");
+    scene::stack(&instance, "Ann", "trident");
+    scene_fight::done(&instance, &mut ann.client).await;
     shoot(&mut ann.client, (0.0, 0.0), 700).await;
     ann.until(|a| there(&a.client) == state("air")).await;
     assert_eq!(there(&ann.client), state("air"));

@@ -2,6 +2,7 @@
 
 use crate::common::building::handled;
 use crate::common::fights::no_fight_for;
+use crate::common::scene;
 use orewyn::tools::testclient::protocol::generated::types::{
     AttackRange, AttributeDisplay, AttributeModifierEntry, AttributeOperation, DataComponent,
     EquipmentSlotGroup,
@@ -10,7 +11,7 @@ use orewyn::tools::testclient::protocol::{Identifier, VarInt};
 use orewyn::tools::testclient::{Fought, Other};
 
 use super::{Duel, duel, health, hurt, is_at, is_health, still_cow};
-use crate::common::building::{joined, registry_id, start};
+use crate::common::building::{joined, registry_id};
 use crate::common::worlds::others_until;
 use crate::melee_enchanted::give;
 use crate::mobs_hurt::config;
@@ -96,7 +97,7 @@ async fn the_attack_range_of_the_held_item_counts() {
 
 #[tokio::test]
 async fn a_hit_on_a_mob_has_the_same_margin() {
-    let instance = start(&config(None), "stone").await;
+    let instance = scene::start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let cow = still_cow(&instance, &mut ann).await;
     ann.attack(cow).await.unwrap();
