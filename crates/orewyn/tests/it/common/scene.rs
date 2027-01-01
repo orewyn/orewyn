@@ -1,8 +1,6 @@
 //! What a test arranges before it looks: the commands of `test/plugins/scene`, which makes
 //! each change on public calls. A test uses these and no built-in command.
-//!
-//! `who` is a player's name or a selector. A scene is in the default world; [`In`] sets it in
-//! another one.
+//! `who` is a player's name or a selector. A scene is in the default world, or [`In`] another.
 
 use std::path::PathBuf;
 use std::sync::LazyLock;
@@ -14,14 +12,14 @@ use super::clock::count_ticks;
 use super::plugins::{Dir, config, manifest, stage, write_package};
 
 const PERMISSIONS: &str = "[permissions]\nrequest = [\"host:blocks/read\", \
-    \"host:blocks/write\", \"host:display/write\", \"host:entities/any\", \
-    \"host:entities/write\", \"host:inventory/read\", \"host:inventory/write\", \"host:log/write\", \
-    \"host:players/change\", \"host:clients/manage\", \"host:players/message\", \"host:players/state\", \
+    \"host:blocks/write\", \"host:display/write\", \"host:entities/any\", \"host:entities/write\", \
+    \"host:inventory/read\", \"host:inventory/write\", \"host:log/write\", \"host:players/change\", \
+    \"host:clients/manage\", \"host:players/message\", \"host:players/state\", \
     \"host:registry/read\", \"host:worlds/manage\", \"host:worlds/read\"]";
 
 const ID: &str = "test:scene";
 
-/// Where a scene is set: an [`Instance`], for its default world, or [`In`].
+/// An [`Instance`], for its default world, or [`In`].
 pub trait Stage {
     /// Runs `/scene <verb> <world> <rest>`.
     fn arrange(&self, verb: &str, rest: &str);
@@ -113,8 +111,7 @@ pub fn block(stage: &impl Stage, position: [i32; 3], text: &str) {
     fill(stage, position, position, text);
 }
 
-/// Sets two blocks in one command, the first before the second, as [`block`] writes them
-/// but without spaces.
+/// Sets two blocks in one command, in order, as [`block`] writes them but without spaces.
 pub fn blocks(stage: &impl Stage, [first, second]: [([i32; 3], &str); 2]) {
     let (at, next) = (words(first.0), words(second.0));
     stage.arrange("blocks", &format!("{at} {next} {} {}", first.1, second.1));
@@ -169,8 +166,7 @@ pub fn time(stage: &impl Stage, ticks: u64) {
     set(stage, "time", &ticks.to_string());
 }
 
-/// Sets `clear`, `rain` or `thunder`, and after a space for how many ticks, if not as long
-/// as vanilla draws.
+/// Sets `clear`, `rain` or `thunder`, and after a space optionally its length in ticks.
 pub fn weather(stage: &impl Stage, weather: &str) {
     set(stage, "weather", weather);
 }
@@ -195,8 +191,7 @@ pub fn give(instance: &Instance, who: &str, item: &str, count: u8) {
     instance.command(&format!("scene give {who} {count} {item}"));
 }
 
-/// Gives `who` an item, with its count after a space when it is more than one, such as
-/// `arrow 3`.
+/// Gives `who` an item, with its count after a space if over one, such as `arrow 3`.
 pub fn stack(instance: &Instance, who: &str, text: &str) {
     let counted = text
         .rsplit_once(' ')
