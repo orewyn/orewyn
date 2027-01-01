@@ -15,7 +15,7 @@ use orewyn_shared::world::sensors::{SenseAnswer, SenseQuery};
 use self::look::{Asker, Ground};
 use self::rules::Looks;
 use self::world::{Crowd, Living};
-use crate::kernel::entities::{Entity, living_size};
+use crate::kernel::entities::{Entity, living_eyes, living_size};
 use crate::kernel::movement::Loaded;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::{EntityKey, SenseBatch};
@@ -130,8 +130,7 @@ impl State {
             .and_then(|k| Some((k.name, living_size(k.name)?)));
         let other = || {
             let target = self.entities.all.get(&player)?;
-            let (.., eyes) = living_size(target.kind.info()?.name)?;
-            Some((target.position, f64::from(eyes * target.scale())))
+            Some((target.position, f64::from(living_eyes(target)?)))
         };
         let of_player = self.box_of(player).map(|(at, _, eye)| (at.block(), eye));
         let (Some((kind, (.., eyes))), Some((at, eye))) = (size, of_player.or_else(other)) else {
