@@ -3,6 +3,7 @@
 
 use crate::common;
 use crate::common::clock::hurry;
+use crate::common::scene;
 
 use common::inventory::{Player, some};
 use common::plugins;
@@ -73,9 +74,9 @@ async fn unclaimed(
     if player.open.is_some() {
         player.close().await;
     }
-    running.instance.command("clear Cid");
+    scene::clear(&running.instance, "Cid");
     for item in items {
-        running.instance.command(&format!("give Cid {item}"));
+        scene::stack(&running.instance, "Cid", item);
     }
     player.console_ran(&running.instance).await;
     let from: Vec<i16> = (0..).take(items.len()).collect();
@@ -92,11 +93,11 @@ async fn unclaimed(
 async fn a_plugin_turns_on_vanilla_crafting_and_stonecutting() {
     hurry();
     common::logs::capture();
-    let dir = plugins::packages_of(&[
+    let dir = scene::add(plugins::packages_of(&[
         "orewyn_test_flat",
         "orewyn_test_recipes",
         "orewyn_test_vanilla_recipes",
-    ]);
+    ]));
     let extra = format!("keep-alive-interval-ms = 100\n{}{WORLD}", reload::FAST);
     let mut running = reload::start(dir, &extra).await;
     let mut ann = player(&running, "Ann", 0, &ITEMS).await;

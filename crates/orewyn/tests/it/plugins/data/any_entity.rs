@@ -1,6 +1,7 @@
 //! The values on entities that no plugin spawned, named by their UUIDs (ADR-0471).
 
 use crate::common::clock::hurry;
+use crate::common::scene;
 use std::collections::BTreeSet;
 
 use orewyn::tools::testclient::protocol::generated::types::{
@@ -56,7 +57,7 @@ async fn a_placed_stand_and_frame_and_a_mob_keep_their_values_over_a_restart() {
         let entity = appeared(&mut ann).await;
         uuids.push(mark(&mut ann, entity).await);
     }
-    instance.command("summon cow -1.5 63 0.5");
+    scene::summon(&instance, "cow", [-1.5, 63.0, 0.5], "");
     let cow = appeared(&mut ann).await;
     uuids.push(mark(&mut ann, cow).await);
     assert_eq!(uuids.iter().collect::<BTreeSet<_>>().len(), 3, "{uuids:?}");
@@ -86,7 +87,7 @@ async fn items_with_different_values_do_not_merge() {
     hurry();
     let save = tempfile::tempdir().unwrap();
     let (instance, mut ann, _dir) = start_in(&save.path().join("world"), "Ann", "survival").await;
-    instance.command("give Ann paper 2");
+    scene::give(&instance, "Ann", "paper", 2);
     ann.until(|ann| ann.own.at(36) == some("paper", 2)).await;
     order(&mut ann, "tag").await;
     dig(&mut ann.client, PlayerActionKind::DropItem, [0, 0, 0], 0).await;

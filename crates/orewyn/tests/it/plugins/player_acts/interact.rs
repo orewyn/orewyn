@@ -1,6 +1,7 @@
 //! `interact`: one call for each hand of a click, with what was hit; a cancel stops it.
 
 use crate::common::clock::hurry;
+use crate::common::scene;
 use orewyn::tools::testclient::protocol::generated::types::{
     BlockFace, InteractionHand, PlayerActionKind,
 };
@@ -24,7 +25,7 @@ async fn each_click_is_told_once_for_each_hand() {
     let (instance, _dir) = start("test:interact", "survival", None).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();
-    instance.command("give Ann stick");
+    scene::give(&instance, "Ann", "stick", 1);
     ann.until(|p| p.own.at(36) == some("stick", 1)).await;
 
     ann.client.swing().await.unwrap();
@@ -60,7 +61,7 @@ async fn each_click_is_told_once_for_each_hand() {
     client.use_item(hand, (0.0, -30.0), 5).await.unwrap();
     assert_eq!(clicks(&mut ann, 1).await, ["RightClickAir main stick - -"]);
 
-    instance.command("setblock 3 63 2 stone_pressure_plate");
+    scene::block(&instance, [3, 63, 2], "stone_pressure_plate");
     ann.until(|p| shows(p, PLATE, "stone_pressure_plate")).await;
     ann.client.move_to(3.5, 63.0, 2.5).await.unwrap();
     let got = clicks(&mut ann, 1).await;
@@ -74,7 +75,7 @@ async fn a_cancelled_interaction_leaves_the_block() {
         let (instance, _dir) = start("test:interact", "creative", None).await;
         let mut ann = Player::new(joined(&instance, "Ann").await);
         ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();
-        instance.command(&format!("give Ann {item}"));
+        scene::stack(&instance, "Ann", item);
         ann.until(|p| p.own.at(36) == some(item, 1)).await;
         dig(
             &mut ann.client,
@@ -94,7 +95,7 @@ async fn a_cancelled_click_on_a_block_also_stops_the_use_that_follows_it() {
     let (instance, _dir) = start("test:interact", "survival", None).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();
-    instance.command("give Ann ender_pearl 4");
+    scene::give(&instance, "Ann", "ender_pearl", 4);
     ann.until(|p| p.own.at(36) == some("ender_pearl", 4)).await;
 
     let hand = InteractionHand::MainHand;

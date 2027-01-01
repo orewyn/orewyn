@@ -26,7 +26,7 @@ async fn ann() -> (Instance, Player, plugins::Dir) {
 }
 
 async fn give(instance: &Instance, ann: &mut Player, name: &str) {
-    scene::give(instance, "Ann", name, 1);
+    scene::stack(instance, "Ann", name);
     ann.until(|p| p.own.at(36) == some(name, 1)).await;
 }
 

@@ -102,9 +102,11 @@ impl State {
                 "commands.disabled names no command"
             );
         }
-        let known = self.declared_permissions();
-        let set = self.commands.permissions.keys();
-        for name in set.filter(|n| !known.contains_key(*n)) {
+        let mut known = self.declared_permissions();
+        for (name, level) in &self.commands.permissions {
+            if known.set_level(name, *level) {
+                continue;
+            }
             tracing::warn!(
                 minecraft.command.permission = name.as_str(),
                 "commands.permissions names no permission"
@@ -128,7 +130,7 @@ impl State {
                     let needed = if s.open {
                         self.commands.permissions.get(&s.permission).copied()
                     } else {
-                        declared.get(&s.permission).map(|p| p.level)
+                        declared.level(&s.permission)
                     };
                     let needed = needed.unwrap_or(if s.open { 0 } else { CONSOLE_LEVEL });
                     out.push(PluginCommand {
