@@ -155,7 +155,6 @@
         { "title": "Plugin mobs that throw projectiles back", "status": "open" },
         { "title": "Velocity and level events for the minds of plugin mobs", "status": "built" },
         { "title": "Flying mobs for plugins: ghasts, phantoms, vexes, blazes, breezes and the Wither", "status": "built" },
-        { "title": "Owners taking the armour of a tamed plugin mob off with shears", "status": "built" },
         { "title": "Plugin mob rules that say what shears take off a mob and what a brush takes", "status": "built" },
         { "title": "Plugins shearing gear off a mob, with what it wears and its advancement", "status": "built" },
         { "title": "Gestures of the mobs that plugins run", "status": "built" },
