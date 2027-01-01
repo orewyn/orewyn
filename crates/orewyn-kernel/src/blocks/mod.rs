@@ -99,12 +99,6 @@ pub(crate) struct Blocks {
 }
 
 impl Blocks {
-    /// Puts an explosion at the end of the queue of `world`.
-    pub(crate) fn queue_blast(&mut self, world: &str, blast: Blast) {
-        let queue = self.blasts.entry(world.to_owned()).or_default();
-        queue.push_back(blast);
-    }
-
     pub(crate) fn forget(&mut self, player: EntityId) {
         self.digging.remove(&player);
         self.acks.remove(&player);

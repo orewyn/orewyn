@@ -16,6 +16,7 @@ mod wind;
 
 use std::sync::Arc;
 
+use crate::kernel::blocks::Blocks;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::block_of;
@@ -59,6 +60,14 @@ pub(crate) struct ToBlocks {
     pub keeps_blocks: bool,
     /// Holds no block up to more than a blue wither skull does, but the wither immune ones.
     pub withers: bool,
+}
+
+impl Blocks {
+    /// Queues an explosion of `world`.
+    pub(crate) fn queue_blast(&mut self, world: &str, blast: Blast) {
+        let queue = self.blasts.entry(world.to_owned());
+        queue.or_default().push_back(blast);
+    }
 }
 
 impl State {

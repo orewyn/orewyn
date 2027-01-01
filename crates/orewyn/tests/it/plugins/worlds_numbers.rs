@@ -14,7 +14,6 @@ async fn spawned(client: &mut TestClient) -> Vec<(i32, Uuid)> {
     let kinds = ["item", "snowball", "lightning_bolt"].map(|k| registry_id("entity_type", k));
     let read = async |c: &mut TestClient, wait| {
         let others = c.others_for(wait).await?;
-        others.iter().for_each(|o| eprintln!("OTHER {o:?}"));
         Ok(others
             .into_iter()
             .filter_map(|o| match o {
@@ -31,13 +30,13 @@ async fn spawned(client: &mut TestClient) -> Vec<(i32, Uuid)> {
 #[tokio::test]
 async fn two_worlds_that_spawn_in_one_tick_count_alone_and_share_no_uuid() {
     // The entity plugin spawns; the other one moves Bob, the second to join, to the arena.
-    let mover = stage(&[(
+    let arena_plugin = stage(&[(
         "orewyn_test_worlds",
         &[world("test:world-mover2-arena", "")],
     )]);
     let dir = plugins::package_of("orewyn_test_entities")
         .approve("test:world-mover2-arena", plugins::WORLD_PERMS);
-    for file in std::fs::read_dir(&mover.path).unwrap() {
+    for file in std::fs::read_dir(&arena_plugin.path).unwrap() {
         let file = file.unwrap();
         std::fs::copy(file.path(), dir.path.join(file.file_name())).unwrap();
     }
