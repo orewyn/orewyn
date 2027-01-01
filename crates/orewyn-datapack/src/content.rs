@@ -10,11 +10,11 @@ use std::path::Path;
 
 use serde_json::Value;
 
-use crate::Packs;
 use crate::changes::{Changes, Kind, Loot};
 use crate::classify::{File, classify};
 use crate::tags::{Builder, Tags, valid};
 use crate::walk::walk;
+use crate::{Packs, VanillaFiles};
 
 /// The longest tag, recipe, loot or advancement file of a pack that is read.
 pub(crate) const MAX_DOCUMENT: u64 = 1 << 20;
@@ -89,13 +89,13 @@ pub(crate) struct Reading {
 }
 
 impl Reading {
-    pub(crate) fn vanilla(&mut self, version: &Path, packs: &Packs) -> io::Result<()> {
-        let mut files = Vec::new();
-        for folder in ["tags", "recipe"] {
-            let name = format!("data/minecraft/{folder}");
-            walk(&version.join(&name), &name, &mut files)?;
-        }
-        for (name, path) in &files {
+    pub(crate) fn vanilla(
+        &mut self,
+        version: &Path,
+        files: &VanillaFiles,
+        packs: &Packs,
+    ) -> io::Result<()> {
+        for (name, text) in &files.0 {
             let Some(file) = classify(name) else {
                 continue;
             };
@@ -103,13 +103,14 @@ impl Reading {
                 self.hide(name, file);
                 continue;
             }
-            let bad = |why: String| io::Error::other(format!("{}: {why}", path.display()));
-            let (json, text) = read(std::fs::read(path)?).map_err(bad)?;
+            let bad = |why: String| io::Error::other(format!("{name}: {why}"));
+            let json = || serde_json::from_str(text).map_err(|e| bad(e.to_string()));
             match file {
                 File::Tag { registry, id } => {
-                    self.tags.vanilla(registry, id, &json).map_err(bad)?;
+                    self.tags.vanilla(registry, id, &json()?).map_err(bad)?;
                 }
                 File::Recipe { id } => {
+                    let text = text.clone();
                     self.recipes.insert(id, Document { text, pack: false });
                 }
                 File::Changed { .. } => {}
@@ -233,7 +234,8 @@ impl Content {
         packs: &Packs,
         known: &dyn Fn(&str, &str) -> bool,
     ) -> io::Result<Self> {
-        Ok(Self::load_with(version, packs, known, &[])?.0)
+        let files = VanillaFiles::read(version)?;
+        Ok(Self::load_with(version, &files, packs, known, &[])?.0)
     }
 
     /// The tags and recipes of the vanilla data alone.

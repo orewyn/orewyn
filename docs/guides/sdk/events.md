@@ -1032,7 +1032,7 @@ A `world-plugin` or `stateful-world-plugin` crate subscribes to what a player's 
 | `orewyn:player/sign-answer` | `PlayerSignAnswer` | `plugin`, `editor`, `lines`: what a player left in a [sign editor](#books-and-sign-editors) of `ctx.open_sign_editor` | yes: see [refused text](#refused-text) |
 | `orewyn:player/answer-refused` | `PlayerAnswerRefused` | `plugin`, `screen` (`AnswerScreen`): a text that you asked for was [refused](#refused-text) | no |
 | `orewyn:player/message-click` | `PlayerMessageClick` | `plugin`, `id`, `data`: a [click in a message](#clicks-in-messages) | no |
-| `orewyn:player/custom-click` | `PlayerCustomClick` | `id`, `payload` (SNBT), `sign`: a `custom` click event of a sign, or one that the client made and that is none of the instance's own. Check the ID; the client can send any | no |
+| `orewyn:player/custom-click` | `PlayerCustomClick` | `id`, `payload` (SNBT), `sign`: a `custom` click event of a sign, or one that the client made and that is none of the instance's own. Check the ID; the client can send any | yes: see [refused text](#refused-text) |
 | `orewyn:player/resource-pack` | `PlayerResourcePack` | `plugin`, `pack`, `state`: what the client says happened to a pack of `ctx.send_resource_pack` (accepted, downloaded, loaded, declined, a failure or discarded) | no |
 
 ```toml
@@ -1072,7 +1072,9 @@ fn refused(ctx: &mut Ctx, ev: &PlayerAnswerRefused) {
 
 In the `#[orewyn::handlers]` block, mark `fn refused(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerAnswerRefused>)` with `#[orewyn::react("orewyn:player/answer-refused")]` and call `refused(ctx, &r.event)`.
 
-`menu-text`, `dialog-answer` and `sign-answer` can be cancelled, so a `react` handler of one needs `react = true` in the manifest. An empty table asks to decide, not to react.
+A moderator can cancel `orewyn:player/custom-click` in the same way, because its payload can hold any text. No plugin asked for the click, so no `answer-refused` follows.
+
+`menu-text`, `dialog-answer`, `sign-answer` and `custom-click` can be cancelled, so a `react` handler of one needs `react = true` in the manifest. An empty table asks to decide, not to react.
 
 ### Every click in one handler
 
