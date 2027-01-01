@@ -7,7 +7,7 @@ use super::super::Source;
 use super::Search;
 use crate::kernel::chunks::LOCATE_REACH;
 use crate::kernel::tick::State;
-use crate::kernel::worlds::poi_wanted;
+use crate::kernel::worlds::reads::poi_wanted;
 
 impl State {
     /// A search of the blocks of the sender's world.
