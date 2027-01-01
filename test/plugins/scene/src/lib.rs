@@ -92,6 +92,22 @@ impl Scene {
             .try_for_each(|&p| ctx.give_items(p, core::slice::from_ref(&item)))
     }
 
+    /// Replaces what one slot of a player holds: 45 is the off hand.
+    #[orewyn::command("scene slot <who:players> <slot:int(0..45)> <item:text>")]
+    fn slot(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        who: &[PlayerHandle],
+        slot: i32,
+        item: &str,
+    ) -> Result<(), Error> {
+        let item = items::parse(ctx, item)?;
+        let slot = u8::try_from(slot).unwrap_or(0);
+        who.iter()
+            .try_for_each(|&p| ctx.set_slot(p, slot, Some(&item)))
+    }
+
     #[orewyn::command("scene take <who:players> <item:id>")]
     fn take(
         &mut self,
@@ -235,7 +251,7 @@ impl Scene {
     }
 
     #[orewyn::command(
-        "scene set <in:world> <setting:gamerule|time|weather|difficulty|border|forceload> <value:text>"
+        "scene set <in:world> <setting:gamerule|time|weather|difficulty|border|forceload|freeze> <value:text>"
     )]
     fn set(
         &mut self,

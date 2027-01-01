@@ -10,6 +10,7 @@ use orewyn::tools::testclient::{Seen, TestClient};
 
 use crate::common::building::{passes, state_of};
 use crate::common::clock;
+use crate::common::scene;
 
 use super::cut::{crops, start};
 
@@ -21,7 +22,7 @@ const OBSERVER: [i32; 3] = [3, 64, 3];
 async fn ticks_until_powered(claimed: bool) -> u32 {
     let (instance, mut ann) = start(&crops(claimed), Vec::new()).await;
     let [x, y, z] = OBSERVER;
-    instance.command(&format!("setblock {x} {y} {z} observer[facing=south]"));
+    scene::block(&instance, OBSERVER, "observer[facing=south]");
     passes(&mut ann, OBSERVER, "observer[facing=south]").await;
     // The pulse of its placing is over.
     clock::sleep(clock::game(500)).await;

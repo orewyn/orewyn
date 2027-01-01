@@ -14,6 +14,7 @@ use crate::common::building::state;
 use crate::common::flat::Flat;
 use crate::common::lists::Lists;
 use crate::common::logs;
+use crate::common::{plugins, scene};
 
 /// Numbers the instances, so that each has its own access lists.
 static STARTED: AtomicUsize = AtomicUsize::new(0);
@@ -79,14 +80,16 @@ pub async fn start(case: &Case) -> Instance {
     // The player is an operator, as the recorder's is, so that it may place jigsaw blocks.
     let lists = Lists::new(&format!("case-{}", STARTED.fetch_add(1, Ordering::Relaxed)));
     let ops = lists.toml();
+    let line = scene::line();
     let text = format!(
-        "{ops}bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n\
+        "{ops}{line}bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n\
          [tick]\nrandom-tick-speed = 0\n[worlds]\nview-distance = 2\n\
          [worlds.\"orewyn:world\"]\ngame-mode = \"creative\"\nseed = \"1\"\ngenerator = \"test:case\"\n\
          spawn = [{:?}, {:?}, {:?}]\n",
         spawn[0], spawn[1], spawn[2]
     );
-    let config = Config::from_toml(&text).unwrap();
+    let mut config = Config::from_toml(&text).unwrap();
+    plugins::patient(&mut config);
     let providers = WorldProviders::default().generator("test:case", Arc::new(setup));
     Instance::start_full(&config, Vec::new(), None, &providers)
         .await

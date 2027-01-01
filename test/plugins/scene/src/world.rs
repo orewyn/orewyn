@@ -1,5 +1,5 @@
 //! The settings of a world, each with its value as `/gamerule`, `/time set`, `/weather`,
-//! `/difficulty`, `/worldborder` and `/forceload add` write them.
+//! `/tick freeze`, `/difficulty`, `/worldborder` and `/forceload add` write them.
 
 use core::str::FromStr;
 
@@ -26,6 +26,7 @@ pub(crate) fn set(
             let ticks = words.clone().next().map(|_| number(&mut words));
             ctx.set_world_weather(world, weather(name)?, ticks.transpose()?.unwrap_or(0))
         }
+        "freeze" => ctx.set_frozen(value == "true"),
         "difficulty" => {
             let difficulty = Difficulty::parse(value).ok_or_else(|| bad(value))?;
             ctx.set_difficulty(world, difficulty)

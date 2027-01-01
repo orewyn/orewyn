@@ -2,6 +2,7 @@
 //! cleaning the copper.
 
 use crate::common::building::{passes, state_of};
+use crate::common::scene;
 use crate::common::worlds::stays;
 
 use super::{ABOVE, AT, set, start};
@@ -15,10 +16,10 @@ async fn a_plugin_takes_the_strike_on_its_copper_or_leaves_it_to_the_core() {
     ] {
         let (_dir, instance, mut ann) = start(block, "\"lightning-strike\"").await;
         // A random tick would age the copper.
-        instance.command("gamerule random_tick_speed 0");
+        scene::gamerule(&instance, "random_tick_speed", 0);
         set(&instance, AT, block);
         passes(&mut ann, AT, block).await;
-        instance.command("summon lightning_bolt 2.5 64 3.5");
+        scene::summon(&instance, "lightning_bolt", [2.5, 64.0, 3.5], "");
         passes(&mut ann, ABOVE, "lapis_block").await;
         let [x, y, z] = AT;
         let expected = state_of(after);

@@ -8,6 +8,7 @@ use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 use super::{BLOCK, Dir, place, start_plugins, stations};
 use crate::common::building::{joined, world};
 use crate::common::inventory::{Player, some};
+use crate::common::scene;
 use crate::enchanted_tools::equip;
 
 /// Sharpness III.
@@ -26,7 +27,6 @@ async fn at_a_grindstone(swords: &[&str], extra: &str) -> (Dir, Instance, Player
     for (slot, sword) in (37..).zip(swords) {
         equip(&instance, &mut ann, slot, sword, SHARPNESS, 0).await;
     }
-    instance.command("gamemode survival Ann");
     ann.client.select_slot(8).await.unwrap();
     ann.use_on(BLOCK).await;
     ann.until(|p| p.open.is_some()).await;
@@ -35,7 +35,7 @@ async fn at_a_grindstone(swords: &[&str], extra: &str) -> (Dir, Instance, Player
 
 /// Waits until Ann, moved to the block, has collected the orbs of one take: seven points.
 async fn paid(instance: &Instance, ann: &mut Player) {
-    instance.command("tp Ann 2.5 63.5 0.5");
+    scene::teleport(instance, "Ann", [2.5, 63.5, 0.5]);
     ann.until(|p| p.experience.is_some_and(|e| e.1 == 7)).await;
 }
 

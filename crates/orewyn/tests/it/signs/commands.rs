@@ -6,6 +6,7 @@ use orewyn::instance::Instance;
 use super::{GROUND, SIGN, give, type_on};
 use crate::common::building::{item, state_of};
 use crate::common::movement::PATIENCE;
+use crate::common::scene;
 use crate::common::setups::caught_up;
 use crate::displays::books::setup;
 
@@ -15,10 +16,10 @@ fn command_sign(instance: &Instance, extra: &str, [first, second]: [&str; 2]) {
         format!(r#"{{text:"{text}",click_event:{{action:"run_command",command:"{command}"}}}}"#)
     };
     let (first, second) = (line("go", first), line("on", second));
-    let [x, y, z] = SIGN;
-    instance.command(&format!(
-        r#"setblock {x} {y} {z} oak_sign[rotation=8]{{{extra}front_text:{{messages:[{first},{second},{{text:""}},{{text:""}}]}}}}"#
-    ));
+    let sign = format!(
+        r#"oak_sign[rotation=8]{{{extra}front_text:{{messages:[{first},{second},{{text:""}},{{text:""}}]}}}}"#
+    );
+    scene::block(instance, SIGN, &sign);
 }
 
 #[tokio::test]
@@ -74,7 +75,7 @@ async fn a_sign_that_may_not_run_commands_says_so_and_typed_text_runs_nothing() 
     .await;
 
     // What a player types is only text, so a click opens the editor again.
-    instance.command(&format!("setblock {x} {y} {z} air"));
+    scene::block(&instance, SIGN, "air");
     give(&instance, &mut ann, "oak_sign").await;
     ann.use_on(GROUND).await;
     ann.until(|ann| ann.editors.len() == 1).await;

@@ -12,8 +12,9 @@ use serde_json::Value;
 
 use super::struck::{BOLT, bolt, moved, stage};
 use super::{cases, list};
-use crate::common::building::{HOTBAR, item, joined, registry_id};
+use crate::common::building::{HOTBAR, item, joined, passes, registry_id};
 use crate::common::movement::PATIENCE;
+use crate::common::scene;
 use crate::common::worlds::{fought_until, round_trip};
 
 /// The kinds that a case may end with, or start from.
@@ -111,18 +112,18 @@ impl Seen {
 /// Puts an entity of a case in its place.
 async fn put(instance: &Instance, ann: &mut TestClient, kind: &str, [x, y, z]: [i32; 3]) {
     match kind {
-        // Broken dirt drops itself.
-        "item" => {
-            instance.command(&format!("setblock {x} {y} {z} dirt"));
-            instance.command(&format!("setblock {x} {y} {z} air destroy"));
-        }
+        "item" => scene::item(instance, [x, y, z], "dirt"),
         "minecart" => {
-            instance.command(&format!("setblock {x} {y} {z} rail"));
+            scene::block(instance, [x, y, z], "rail");
+            passes(ann, [x, y, z], "rail").await;
             ann.move_to(f64::from(x) + 0.5, 63.0, 2.5).await.unwrap();
             ann.set_creative_slot(HOTBAR, item(kind)).await.unwrap();
             ann.use_item_on([x, y, z], BlockFace::Up, 2).await.unwrap();
         }
-        _ => instance.command(&format!("summon {kind} {x}.5 {y} {z}.5")),
+        _ => {
+            let at = [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5];
+            scene::summon(instance, kind, at, "");
+        }
     }
 }
 
@@ -175,7 +176,7 @@ async fn a_player_loses_what_a_vanilla_mob_loses() {
         let lost: f32 = lost.strip_prefix("cow lost ").unwrap().parse().unwrap();
         let (instance, _ann) = stage(&case).await;
         let mut bob = joined(&instance, "Bob").await;
-        instance.command("gamemode survival Bob");
+        scene::gamemode(&instance, "Bob", "survival");
         let [x, _, z] = moved(&case, &entity["at"]);
         bob.move_to(f64::from(x) + 0.5, 63.0, f64::from(z) + 0.5)
             .await
@@ -209,7 +210,8 @@ async fn a_skeleton_trap_springs_as_in_vanilla() {
     let mut seen = Seen::default();
     let [x, y, z] = BOLT;
     let trap = "{SkeletonTrap:1b}";
-    instance.command(&format!("summon skeleton_horse {x}.5 {y} {z}.5 {trap}"));
+    let at = [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5];
+    scene::summon(&instance, "skeleton_horse", at, trap);
     // Twelve blocks off, the horse waits.
     ann.move_to(0.5, 63.0, 13.5).await.unwrap();
     let stats = instance.kernel_stats();

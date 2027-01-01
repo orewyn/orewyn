@@ -4,6 +4,7 @@ mod placed;
 
 use crate::common;
 use crate::common::recipes;
+use crate::common::scene;
 
 use common::building::{HOTBAR, dig, item, joined, passes, seen_until_ack, world};
 use common::inventory::{Player, some};
@@ -16,12 +17,11 @@ use orewyn::tools::testclient::{Screen, Seen, TestClient};
 const AT: [i32; 3] = [2, 63, 0];
 
 async fn start(mode: &str) -> Instance {
-    common::building::start(&world(mode, 0.5, None), "stone").await
+    scene::start(&world(mode, 0.5, None), "stone").await
 }
 
 async fn set_block(instance: &Instance, client: &mut TestClient, block: &str) {
-    let [x, y, z] = AT;
-    instance.command(&format!("setblock {x} {y} {z} {block}"));
+    scene::block(instance, AT, block);
     let state = block.split('{').next().unwrap_or(block);
     passes(client, AT, state).await;
 }
@@ -139,10 +139,10 @@ async fn survival_fetches_what_the_player_has_and_adds_nothing() {
     let mut ann = joined(&instance, "Ann").await;
     ann.set_creative_slot(HOTBAR, item("dirt")).await.unwrap();
     ann.set_creative_slot(12, item("stone")).await.unwrap();
-    // The console command must not overtake the slots: the acknowledgement follows them.
+    // The change of mode must not overtake the slots: the acknowledgement follows them.
     dig(&mut ann, PlayerActionKind::AbortDestroyBlock, AT, 1).await;
     seen_until_ack(&mut ann, 1).await;
-    instance.command("gamemode survival Ann");
+    scene::gamemode(&instance, "Ann", "survival");
 
     set_block(&instance, &mut ann, "stone").await;
     let (held, screen) = pick(&mut ann, true).await;
@@ -161,7 +161,7 @@ async fn survival_fetches_what_the_player_has_and_adds_nothing() {
 #[tokio::test]
 async fn block_data_comes_when_a_creative_client_asks() {
     let (_world, config) = recipes::given(&world("creative", 0.5, None));
-    let instance = common::building::start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
 
     // A furnace with something in it has a block entity.

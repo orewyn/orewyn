@@ -11,8 +11,13 @@ use super::building::providers;
 use super::clock::count_ticks;
 use super::plugins::{Dir, config, manifest, stage, write_package};
 
+mod players;
+
+pub use players::*;
+
 const PERMISSIONS: &str = "[permissions]\nrequest = [\"host:blocks/read\", \
     \"host:blocks/write\", \"host:display/write\", \"host:entities/any\", \"host:entities/write\", \
+    \"host:instance/manage\", \
     \"host:inventory/read\", \"host:inventory/write\", \"host:log/write\", \"host:players/change\", \
     \"host:clients/manage\", \"host:players/message\", \"host:players/state\", \
     \"host:registry/read\", \"host:worlds/manage\", \"host:worlds/read\"]";
@@ -176,6 +181,11 @@ pub fn difficulty(stage: &impl Stage, difficulty: &str) {
     set(stage, "difficulty", difficulty);
 }
 
+/// Freezes or unfreezes the game: blocks and entities stand still, while plugins act.
+pub fn freeze(stage: &impl Stage, frozen: bool) {
+    set(stage, "freeze", &frozen.to_string());
+}
+
 /// Puts the world border around `x`, `z`, at this width.
 pub fn border(stage: &impl Stage, [x, z]: [f64; 2], width: f64) {
     set(stage, "border", &format!("{x} {z} {width}"));
@@ -184,66 +194,4 @@ pub fn border(stage: &impl Stage, [x, z]: [f64; 2], width: f64) {
 /// Forces the chunk of the block at `x`, `z` to stay loaded.
 pub fn forceload(stage: &impl Stage, [x, z]: [i32; 2]) {
     set(stage, "forceload", &format!("{x} {z}"));
-}
-
-/// Gives `who` `count` of an item, such as `stick[damage=1]`: as `/give` writes it.
-pub fn give(instance: &Instance, who: &str, item: &str, count: u8) {
-    instance.command(&format!("scene give {who} {count} {item}"));
-}
-
-/// Gives `who` an item, with its count after a space if over one, such as `arrow 3`.
-pub fn stack(instance: &Instance, who: &str, text: &str) {
-    let counted = text
-        .rsplit_once(' ')
-        .and_then(|(item, count)| Some((item, count.parse().ok()?)));
-    let (item, count) = counted.unwrap_or((text, 1));
-    give(instance, who, item, count);
-}
-
-/// Takes every item of one kind from `who`, and logs `Removed <count> item(s)`.
-pub fn take(instance: &Instance, who: &str, item: &str) {
-    instance.command(&format!("scene take {who} {item}"));
-}
-
-/// Empties the inventory of `who`.
-pub fn clear(instance: &Instance, who: &str) {
-    instance.command(&format!("scene clear {who}"));
-}
-
-/// Sets `survival`, `creative`, `adventure` or `spectator`.
-pub fn gamemode(instance: &Instance, who: &str, mode: &str) {
-    instance.command(&format!("scene gamemode {who} {mode}"));
-}
-
-/// Adds experience points to `who`, or with `levels` whole levels.
-pub fn experience(instance: &Instance, who: &str, amount: i32, levels: bool) {
-    let unit = if levels { "levels" } else { "points" };
-    instance.command(&format!("scene experience {who} {amount} {unit}"));
-}
-
-/// Sends `who` a chat message.
-pub fn tell(instance: &Instance, who: &str, message: &str) {
-    instance.command(&format!("scene tell {who} {message}"));
-}
-
-/// Gives `who` an effect for `seconds`, or for ever with -1.
-pub fn effect(instance: &Instance, who: &str, effect: &str, seconds: i32, amplifier: u8) {
-    instance.command(&format!(
-        "scene effect {who} {effect} {seconds} {amplifier}"
-    ));
-}
-
-/// Takes one effect from `who`, or with an empty name every one.
-pub fn cure(instance: &Instance, who: &str, effect: &str) {
-    instance.command(&format!("scene cure {who} {effect}"));
-}
-
-/// Gives `who` a tag.
-pub fn tag(instance: &Instance, who: &str, tag: &str) {
-    instance.command(&format!("scene tag {who} {tag}"));
-}
-
-/// Kills `who`.
-pub fn kill(instance: &Instance, who: &str) {
-    instance.command(&format!("scene kill {who}"));
 }

@@ -11,13 +11,14 @@ use orewyn::tools::testclient::{Effected, TestClient};
 
 use crate::common::building::{joined, registry_id, start_plugins, world};
 use crate::common::plugins::stage;
+use crate::common::scene;
 
 /// An instance in which the plugin claims both blocks.
 async fn start() -> (Instance, TestClient) {
     let manifest = "id = \"test:stations\"\nversion = \"1.0.0\"\n\
          [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:log/write\", \"host:recipes/read\"]\n\
          [blocks]\n\"minecraft:beacon\" = [\"beacon\"]\n\"minecraft:conduit\" = [\"conduit\"]\n";
-    let dir = stage(&[("orewyn_test_stations", &[manifest.to_owned()])]);
+    let dir = scene::add(stage(&[("orewyn_test_stations", &[manifest.to_owned()])]));
     let extra = world("survival", 0.5, None) + "lighting = \"vanilla:lighting\"\n";
     let instance = start_plugins(&dir, &extra).await;
     let ann = joined(&instance, "Ann").await;
@@ -53,8 +54,8 @@ async fn given(ann: &mut TestClient, name: &str, never: &[&str]) -> (i32, i32) {
 async fn a_claimed_beacon_gives_what_its_plugin_says() {
     let (instance, mut ann) = start().await;
     // One layer of iron under the beacon.
-    instance.command("fill 1 62 -1 3 62 1 iron_block");
-    instance.command("setblock 2 63 0 beacon");
+    scene::fill(&instance, [1, 62, -1], [3, 62, 1], "iron_block");
+    scene::block(&instance, [2, 63, 0], "beacon");
     // Vanilla gives nothing before a power is paid for; the plugin does.
     let (amplifier, duration) = given(&mut ann, "luck", &["speed"]).await;
     assert_eq!(amplifier, 1);
@@ -66,16 +67,16 @@ async fn a_claimed_beacon_gives_what_its_plugin_says() {
 async fn a_claimed_conduit_gives_what_its_plugin_says() {
     let (instance, mut ann) = start().await;
     // Far enough that the water that runs down does not reach Ann.
-    instance.command("fill 29 66 -1 31 68 1 water");
-    instance.command("setblock 30 67 0 conduit");
+    scene::fill(&instance, [29, 66, -1], [31, 68, 1], "water");
+    scene::block(&instance, [30, 67, 0], "conduit");
     // The three rings of the frame, five blocks wide.
     for a in -2_i32..=2 {
         for b in -2_i32..=2 {
             if a.abs() == 2 || b.abs() == 2 {
                 let (x, y) = (30 + a, 67 + b);
-                instance.command(&format!("setblock {x} {y} 0 prismarine"));
-                instance.command(&format!("setblock {x} 67 {b} prismarine"));
-                instance.command(&format!("setblock 30 {} {b} prismarine", 67 + a));
+                scene::block(&instance, [x, y, 0], "prismarine");
+                scene::block(&instance, [x, 67, b], "prismarine");
+                scene::block(&instance, [30, 67 + a, b], "prismarine");
             }
         }
     }
@@ -84,7 +85,7 @@ async fn a_claimed_conduit_gives_what_its_plugin_says() {
     assert_eq!(wet, 0);
     assert!(duration > 0, "{duration}");
     // Rain makes Ann wet too.
-    instance.command("weather rain 1000s");
+    scene::weather(&instance, "rain 20000");
     let deadline = clock::now() + Duration::from_secs(30);
     while given(&mut ann, "slow_falling", &["conduit_power"]).await.0 != 1 {
         assert!(clock::now() < deadline, "rain does not reach the plugin");
