@@ -84,6 +84,37 @@ pub struct SeenCloud {
     pub dragon_breath: bool,
 }
 
+/// What plugins read by point and radius, of every kind.
+#[derive(Debug, Default)]
+pub(super) struct Reads {
+    placed: Wanted<Lists<Seen>>,
+    mobs: Wanted<Lists<SeenMob>>,
+    loose: Wanted<Lists<SeenItem>>,
+    carts: Wanted<Lists<SeenCart>>,
+    clouds: Wanted<Lists<SeenCloud>>,
+}
+
+impl Reads {
+    /// A copy for a view.
+    pub(super) fn freeze(&self) -> Self {
+        Self {
+            placed: self.placed.freeze(),
+            mobs: self.mobs.freeze(),
+            loose: self.loose.freeze(),
+            carts: self.carts.freeze(),
+            clouds: self.clouds.freeze(),
+        }
+    }
+
+    pub(super) fn same(&self, frozen: &Self) -> bool {
+        self.placed.same(&frozen.placed)
+            && self.mobs.same(&frozen.mobs)
+            && self.loose.same(&frozen.loose)
+            && self.carts.same(&frozen.carts)
+            && self.clouds.same(&frozen.clouds)
+    }
+}
+
 /// A thing that stands somewhere and has a UUID.
 pub trait Spot: Clone + PartialEq {
     /// Where the views of this kind are kept.
@@ -98,7 +129,7 @@ macro_rules! spots {
     ($($kind:ident in $field:ident: $uuid:expr;)+) => {$(
         impl Spot for $kind {
             fn published(worlds: &Worlds) -> &Wanted<Lists<Self>> {
-                &worlds.$field
+                &worlds.reads.$field
             }
             fn position(&self) -> [f64; 3] {
                 self.position
@@ -155,11 +186,11 @@ impl Worlds {
     /// what it answers from now on.
     pub fn want(&self, read: &str) {
         match read {
-            "placed" => self.placed.want(),
-            "mobs" => self.mobs.want(),
-            "items" => self.loose.want(),
-            "carts" => self.carts.want(),
-            "clouds" => self.clouds.want(),
+            "placed" => self.reads.placed.want(),
+            "mobs" => self.reads.mobs.want(),
+            "items" => self.reads.loose.want(),
+            "carts" => self.reads.carts.want(),
+            "clouds" => self.reads.clouds.want(),
             _ => {}
         }
     }

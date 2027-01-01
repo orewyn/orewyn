@@ -87,11 +87,7 @@ macro_rules! tables {
 
 impl Worlds {
     tables!(
-        placed,
-        mobs,
-        loose,
-        carts,
-        clouds,
+        reads,
         dir,
         forced,
         chunks,

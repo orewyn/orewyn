@@ -38,7 +38,7 @@ pub struct CloudRow {
     pub position: Vec3,
     /// In blocks.
     pub radius: f32,
-    /// The ticks until it ends by age; none for one that never does.
+    /// The ticks until it ends by age, and none for one that never does.
     pub ticks_left: Option<u32>,
     /// Whether it is the breath of a dragon and not a potion.
     pub dragon_breath: bool,

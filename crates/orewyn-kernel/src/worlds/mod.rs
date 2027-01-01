@@ -105,11 +105,7 @@ pub struct Worlds {
     ears: Arc<Mutex<vibrations::EarBooks>>,
     /// What rays can hit.
     targets: published::Wanted<BTreeMap<String, Crowd>>,
-    placed: published::Wanted<published::Lists<Seen>>,
-    mobs: published::Wanted<published::Lists<SeenMob>>,
-    loose: published::Wanted<published::Lists<SeenItem>>,
-    carts: published::Wanted<published::Lists<SeenCart>>,
-    clouds: published::Wanted<published::Lists<SeenCloud>>,
+    reads: published::Reads,
     /// What plugins run later.
     timers: Arc<Mutex<timers::TimerBooks>>,
     /// The chunks that plugins keep loaded.

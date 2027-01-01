@@ -1326,9 +1326,16 @@ fn collect(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 `effect_clouds(world, center, radius)` finds the area effect clouds of lingering potions and dragon fireballs. Each has its `position`, `radius`, `ticks_left` (none for one that never ends) and `dragon_breath`. `set_cloud_radius(world, &cloud, radius)` takes 0 to 32 blocks; a radius below 0.5 takes the cloud away. To shrink a cloud by half a block, as a glass bottle does to dragon breath:
 
-```rust,ignore
-if cloud.dragon_breath {
-    ctx.set_cloud_radius(world, &cloud, (cloud.radius - 0.5).max(0.0))?;
+```rust
+use orewyn::prelude::*;
+
+fn shrink_breath(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    for cloud in ctx.effect_clouds(world, [0.5, 64.0, 0.5], 8.0)? {
+        if cloud.dragon_breath {
+            ctx.set_cloud_radius(world, &cloud, (cloud.radius - 0.5).max(0.0))?;
+        }
+    }
+    Ok(())
 }
 ```
 

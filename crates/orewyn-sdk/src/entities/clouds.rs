@@ -23,8 +23,8 @@ pub struct EffectCloud {
     pub position: Vec3,
     /// In blocks.
     pub radius: f32,
-    /// The ticks until it ends by age; none for one that never does. A cloud that shrinks
-    /// may end sooner.
+    /// The ticks until it ends by age, and none for one that never does. A cloud that
+    /// shrinks can end sooner.
     pub ticks_left: Option<u32>,
     /// Whether it is the breath of a dragon and not a potion.
     pub dragon_breath: bool,
@@ -71,7 +71,7 @@ impl Ctx {
     }
 
     /// Sets the radius of a cloud at the end of the tick, from 0 to 32 blocks. A radius
-    /// below 0.5 takes the cloud away; 0 always does. Needs `host:entities/write`.
+    /// below 0.5 takes the cloud away, so 0 always does. Needs `host:entities/write`.
     ///
     /// # Errors
     ///
