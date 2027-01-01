@@ -37,17 +37,27 @@ fn update<'a>(
 
 impl Worlds {
     /// Brings what plugins read of inventories up to date, and forgets players who left.
-    pub(crate) fn publish_carried<'a, I>(&self, players: impl Iterator<Item = (EntityId, u8, I)>)
-    where
+    pub(crate) fn publish_carried<'a, I>(
+        &self,
+        players: impl Iterator<Item = (EntityId, u8, I)> + Clone,
+    ) where
         I: Iterator<Item = (u8, &'a ItemStack)> + Clone,
     {
         let Ok(mut carried) = self.carried.write() else {
             return;
         };
-        let mut left: std::collections::BTreeSet<EntityId> = carried.keys().copied().collect();
-        for (entity, selected, held) in players {
-            left.remove(&entity);
+        let mut here = 0;
+        for (entity, selected, held) in players.clone() {
+            here += 1;
             update(&mut carried, entity, selected, held);
+        }
+        // Every player above has a row now, so a longer table holds some who left.
+        if carried.len() == here {
+            return;
+        }
+        let mut left: std::collections::BTreeSet<EntityId> = carried.keys().copied().collect();
+        for (entity, ..) in players {
+            left.remove(&entity);
         }
         for gone in left {
             carried.remove(&gone);

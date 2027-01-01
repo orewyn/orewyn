@@ -33,12 +33,6 @@ pub(crate) fn fill_signal<'a>(stacks: impl Iterator<Item = &'a ItemStack>, size:
 }
 
 impl WorldChunks {
-    /// Whether a block of the state holds items that comparators count.
-    pub(crate) fn holds_items(&self, state: u32) -> bool {
-        let name = self.registry().and_then(|r| r.block_name(state));
-        name.and_then(Kind::of).and_then(Kind::entity).is_some()
-    }
-
     /// The signal of the container at `pos`: 0 when empty, else 1 to 15 by how full its slots are.
     /// `None` for a block that holds no items.
     ///

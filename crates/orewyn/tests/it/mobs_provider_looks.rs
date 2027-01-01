@@ -20,6 +20,7 @@ mod shulker;
 mod sniffer;
 mod strider;
 
+use crate::common::scene;
 use std::path::Path;
 
 use orewyn::instance::Instance;
@@ -57,7 +58,10 @@ pub(crate) async fn started(world: &Path) -> (Instance, TestClient) {
 
 /// [`started`], and the network ID of the player.
 async fn started_known(world: &Path) -> (Instance, TestClient, i32) {
-    let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_herd"]);
+    let dir = scene::add(plugins::packages_of(&[
+        "orewyn_test_flat",
+        "orewyn_test_herd",
+    ]));
     let config = format!("{WORLD}path = {:?}\n", world.display());
     let instance = plugins::start(&dir, &config).await;
     logs::capture();

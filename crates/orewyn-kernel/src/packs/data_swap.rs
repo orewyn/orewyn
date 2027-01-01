@@ -142,6 +142,7 @@ impl State {
             self.send_command(player, PlayerCommand::Tags(Box::new((*tags).clone())));
         }
         self.inventories.data = data.items;
+        self.inventories.check_attributes_again();
         self.share_item_data();
         // Builds the recipes with the edits of the plugins, and tells the recipe books.
         self.apply_recipe_edits();

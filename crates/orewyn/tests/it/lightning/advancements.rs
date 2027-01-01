@@ -1,13 +1,13 @@
 //! The advancements that a strike earns (issue #926).
 
 use crate::common::folders::vanilla_advancements;
+use crate::common::scene;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::TestClient;
 
 use crate::advancements::Told;
 use crate::bows::shoot;
 use crate::common::building::{joined, world};
-use crate::common::scene;
 use crate::common::sky::darkens;
 use crate::common::worlds::until;
 use crate::enchanted_tools::{ann, equip};

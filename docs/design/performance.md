@@ -633,6 +633,14 @@ Since [ADR-0551](../adr/ADR-0551-entities-indexed-by-role.md) the steps of the t
 | Allocations | 6.5 | 1.2 |
 | Bytes | 2,536 | 524 |
 
+Later, with air passed over ([issue 382](https://github.com/orewyn/orewyn/issues/382)). Median of five runs of each build, the two taking turns, on 4 shared cores of another machine, so compare the columns and not the two tables:
+
+| For each changed block | Before | After |
+|---|---|---|
+| Time | 2.55 µs | 1.64 µs |
+| Allocations and bytes | 1.24, 471 | 1.24, 471 |
+
+- A neighbour or shape update of air does nothing. A provider says which states are inert (`BlockBehaviour::is_inert`), and the kernel passes a run of their updates over with one search of the chunk map.
 - A heightmap changes in place, and a column is scanned only when the changed block was its top for that map.
 - The vanilla provider finds the growth rules of a block once, when it reads its data, and not by class name on every update.
 - The hooks around a change read its neighbours [without a search for each read](#block-reads). Their provider is [found by the state number](#finding-who-answers-for-a-block).

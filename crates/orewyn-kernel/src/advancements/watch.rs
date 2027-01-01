@@ -132,6 +132,19 @@ impl State {
         let Some(at) = self.activity.positions.get(&player).map(Position::block) else {
             return;
         };
+        // In the same dimension, what was kept is brought up to date without a copy of its
+        // name.
+        let chunks = self.members.get(&player).and_then(|w| self.chunks.get(w));
+        let watched = self.advancements.get_mut(&player);
+        if let (Some(chunks), Some(watched)) = (chunks, watched)
+            && let Some(last) = &mut watched.last
+            && last.dimension == chunks.dimension_type()
+        {
+            let block = block_of(at);
+            (last.position, last.biome) = (at, chunks.biome(block));
+            last.structures = chunks.structures_holding(block);
+            return;
+        }
         let Some(here) = self.whereabouts(player, at) else {
             return;
         };
@@ -143,9 +156,6 @@ impl State {
             return;
         };
         let from = last.dimension.clone();
-        if from == to {
-            return;
-        }
         if from == OVERWORLD && to == NETHER {
             // Where the player last stood in the overworld.
             watched.left_overworld = Some(last);

@@ -169,9 +169,13 @@ impl WorldChunks {
     /// Asks the provider of the block at `pos` whether it and its fluid want a tick, after the
     /// block was set or told of a neighbour change.
     pub(crate) fn tick_after_update(&mut self, pos: Pos) {
-        let Some(state) = self.state(pos) else {
-            return;
-        };
+        if let Some(state) = self.state(pos) {
+            self.tick_after_update_of(pos, state);
+        }
+    }
+
+    /// [`Self::tick_after_update`] for a caller that has read the state at `pos`.
+    pub(crate) fn tick_after_update_of(&mut self, pos: Pos, state: u32) {
         let Some(provider) = self.behaviour(state) else {
             return;
         };

@@ -39,6 +39,8 @@
         { "title": "Taking in new chunks costs the tick less", "status": "built" },
         { "title": "Simulated chunks are marked once a tick", "status": "built" },
         { "title": "Worlds tick side by side", "status": "open" },
+        { "title": "A player who stands still costs the tick less", "status": "built" },
+        { "title": "The steps of an idle tick take a few microseconds", "status": "open" },
         { "title": "Full speed while land is generated for flying players", "status": "built" },
         { "title": "Whole-file worlds hold each chunk once and are written off the tick", "status": "built" },
         { "title": "Heightmaps of new chunks are made a section at a time", "status": "built" },
@@ -52,6 +54,7 @@
         { "title": "A lit overworld chunk keeps 24 KB of memory", "status": "built" },
         { "title": "A mob that a plugin runs allocates about as much as a built-in one", "status": "built" },
         { "title": "A block change costs under 1 µs in the kernel", "status": "open" },
+        { "title": "A block change passes over the updates of air", "status": "built" },
         { "title": "Worlds from before 1.18", "status": "open" }
       ]
     },

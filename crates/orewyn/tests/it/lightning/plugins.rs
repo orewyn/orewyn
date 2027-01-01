@@ -2,13 +2,13 @@
 //! (issue #926).
 
 use crate::common::clock::count_ticks;
+use crate::common::scene;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, Seen};
 
 use crate::bows::shoot;
 use crate::common;
 use crate::common::answers::up_to_now;
-use crate::common::scene;
 use crate::enchanted_tools::{ann, equip};
 use common::building::{joined, providers, world};
 use common::clients::only;

@@ -1,11 +1,12 @@
 //! The collision work that one player's moves cause in a tick has a budget, whatever the
 //! number of move packets.
 
+use crate::common::scene;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::MovePlayerPos;
 use orewyn::tools::testclient::protocol::generated::types::MoveFlags;
 
 use crate::common;
-use common::building::{joined, start, world};
+use common::building::{joined, world};
 use common::movement::{setbacks, teleport, walk_until};
 use common::worlds::{nothing_for, round_trip};
 
@@ -13,10 +14,10 @@ use common::worlds::{nothing_for, round_trip};
 async fn a_burst_of_far_moves_is_held() {
     let physics = "physics = \"vanilla:physics\"\n";
     let config = world("creative", 0.5, None) + physics;
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     // Without the rule no distance is too far, so only the budget can refuse.
-    instance.command("gamerule player_movement_check false");
+    scene::gamerule(&instance, "player_movement_check", false);
 
     // Small moves stay within the budget.
     for x in [1.5, 2.5] {
