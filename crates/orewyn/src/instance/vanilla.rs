@@ -1,4 +1,4 @@
-//! Reads the vanilla data that `cargo xtask extract-data` writes.
+//! Reads the vanilla data that `orewyn extract-data` writes.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -107,13 +107,13 @@ fn player_type(data_dir: &Path) -> anyhow::Result<i32> {
         .context("the registry report has no `minecraft:player` entity type")
 }
 
-/// Reads a file that `cargo xtask extract-data` wrote.
+/// Reads a file that `orewyn extract-data` wrote.
 pub(crate) fn extracted(path: &Path) -> anyhow::Result<String> {
     std::fs::read_to_string(path)
-        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))
+        .with_context(|| format!("reading {}: run `orewyn extract-data`", path.display()))
 }
 
-/// Reads a JSON file that `cargo xtask extract-data` wrote.
+/// Reads a JSON file that `orewyn extract-data` wrote.
 pub(crate) fn json(path: &Path) -> anyhow::Result<Value> {
     serde_json::from_str(&extracted(path)?).with_context(|| path.display().to_string())
 }

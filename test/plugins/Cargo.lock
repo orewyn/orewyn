@@ -279,6 +279,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-cooking-recipes"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-crops"
 version = "0.0.2"
 dependencies = [

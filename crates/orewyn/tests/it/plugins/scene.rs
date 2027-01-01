@@ -200,3 +200,24 @@ async fn a_scene_joins_the_plugins_of_a_test_and_other_worlds() {
     running.instance.command("forced");
     running.wait_for_log(&["heard 1 forced"]).await;
 }
+
+#[tokio::test]
+async fn a_summon_into_a_chunk_that_is_not_loaded_makes_the_mob() {
+    let (instance, mut ann) = started().await;
+    // Far past what Ann loads.
+    let at = [1000.5, 63.0, 0.5];
+    scene::summon(&instance, "pig", at, "{NoAI:1b}");
+    // The summon has run before Ann goes there.
+    scene::tell(&instance, "Ann", "summoned");
+    let told = |got: &[Seen]| {
+        got.iter()
+            .any(|s| matches!(s, Seen::Message(m) if m.contains("summoned")))
+    };
+    let got = seen_until(&mut ann, told).await;
+    assert!(told(&got), "{got:?}");
+    scene::teleport(&instance, "Ann", at);
+    shows(&mut ann, "the pig", |c| {
+        mob(c, "pig") == Some((1000.5, 63.0, 0.5))
+    })
+    .await;
+}

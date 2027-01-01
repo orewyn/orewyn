@@ -105,6 +105,7 @@
         { "title": "Blocked chests and shulker boxes stay shut", "status": "built" },
         { "title": "The crafting grid", "status": "built" },
         { "title": "Crafting stations are run by plugins alone", "status": "built" },
+        { "title": "A take from a plugin's furnace unlocks its recipe", "status": "built" },
         { "title": "Tool speed and wear", "status": "built" },
         { "title": "Bundles", "status": "built" },
         { "title": "Item entities and experience orbs", "status": "built" },
@@ -313,7 +314,7 @@
         { "title": "Plugins write JSON and YAML settings", "status": "built" },
         { "title": "The time of each tick step", "status": "built" },
         { "title": "A release each week for Linux, Windows and macOS", "status": "built" },
-        { "title": "A release that fetches the vanilla data itself", "status": "open" },
+        { "title": "A release that fetches the vanilla data itself", "status": "built" },
         { "title": "A container image", "status": "open" },
         { "title": "Signed releases", "status": "open" }
       ]

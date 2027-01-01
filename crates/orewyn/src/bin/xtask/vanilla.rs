@@ -31,10 +31,7 @@ fn accept_eula_in(dir: &Path, args: &[String], what: &str) -> Result<()> {
 
 /// `--java`, `$JAVA` or `java`.
 pub(crate) fn java(args: &[String]) -> String {
-    flag_value(args, "--java")
-        .map(String::from)
-        .or_else(|| std::env::var("JAVA").ok())
-        .unwrap_or_else(|| "java".to_owned())
+    orewyn::extract::java_command(flag_value(args, "--java"))
 }
 
 /// `--version`, or the release that the schema targets.
