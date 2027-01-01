@@ -104,6 +104,7 @@ mod jigsaw_blocks;
 mod jobs;
 mod jukeboxes;
 mod kernel;
+mod light_cost;
 mod lightning;
 mod living;
 mod loaded_displays;
