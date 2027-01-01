@@ -9,14 +9,13 @@ impl State {
     /// ready. A replay passes the world and what the recording did in it. Nothing that
     /// changed is published here: the next tick reports it.
     pub(crate) fn take_in_chunks(&mut self, recorded: Option<(String, ChunkJobs)>) {
-        match recorded {
-            Some((world, jobs)) => self.take_in_world(world, Some(jobs)),
-            None => {
-                let worlds: Vec<String> = self.chunks.keys().cloned().collect();
-                for world in worlds {
-                    self.take_in_world(world, None);
-                }
-            }
+        if let Some((world, jobs)) = recorded {
+            self.take_in_world(world, Some(jobs));
+            return;
+        }
+        let worlds: Vec<String> = self.chunks.keys().cloned().collect();
+        for world in worlds {
+            self.take_in_world(world, None);
         }
     }
 

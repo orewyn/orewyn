@@ -1,7 +1,6 @@
 //! The kernel thread: a 20 TPS loop.
 
 mod declared;
-mod rounds;
 mod run;
 
 use std::collections::BTreeMap;

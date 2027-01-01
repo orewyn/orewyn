@@ -9,7 +9,11 @@ use crate::kernel::tick::pool::Pool;
 impl WorldChunks {
     /// Applies the reads that have come back and the finished steps, then hands out the ready
     /// ones, and returns what it did. A replay passes what the recording did here.
-    pub(crate) fn advance_between(&mut self, pool: &Pool, recorded: Option<ChunkJobs>) -> ChunkJobs {
+    pub(crate) fn advance_between(
+        &mut self,
+        pool: &Pool,
+        recorded: Option<ChunkJobs>,
+    ) -> ChunkJobs {
         if !self.settings.beside_ticks {
             return ChunkJobs::default();
         }

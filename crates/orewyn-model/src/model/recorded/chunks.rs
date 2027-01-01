@@ -25,12 +25,9 @@ pub struct ChunkJobs {
     pub packed: Vec<(i32, i32)>,
 }
 
-#[allow(
-    clippy::trivially_copy_pass_by_ref,
-    reason = "serde passes a reference"
-)]
-const fn is_zero(n: &u32) -> bool {
-    *n == 0
+/// Generic, so that serde may pass a reference to a number.
+fn is_zero<T: Default + PartialEq>(n: &T) -> bool {
+    *n == T::default()
 }
 
 impl ChunkJobs {

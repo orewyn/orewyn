@@ -8,7 +8,8 @@ use std::time::{Duration, Instant};
 
 use crate::kernel::tick::State;
 
-use super::rounds::Rounds;
+mod rounds;
+use rounds::Rounds;
 
 /// Ticks until `stop`, then saves. A panic ends the loop and saves too, as
 /// vanilla does, so that a restart loses seconds and not minutes. Each chunk
