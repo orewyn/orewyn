@@ -5,7 +5,7 @@ use crate::common;
 use crate::common::fights::{effects_until, no_effect_for};
 use crate::common::scene;
 use crate::common::scene_fight;
-use crate::mobs_hurt::{config, next, ranch};
+use crate::mobs_hurt::{config, next, scene_ranch};
 use common::building::{item, joined, world};
 use common::setups::told;
 use common::worlds::{join, others_until};
@@ -218,7 +218,7 @@ fn described(seen: &[Other], id: i32, index: u8) -> Option<&EntityDataValue> {
 
 #[tokio::test]
 async fn effect_gives_a_mob_effects_takes_them_away_and_kills_it() {
-    let (instance, mut ann, cow) = ranch(&(scene::line() + &config(None))).await;
+    let (instance, mut ann, cow) = scene_ranch(&config(None)).await;
     let flags = |seen: &[Other], wanted: i8| {
         let value = described(seen, cow, FLAGS);
         matches!(value, Some(EntityDataValue::Byte { value }) if *value & INVISIBLE == wanted)
