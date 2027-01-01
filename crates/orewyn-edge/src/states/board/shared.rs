@@ -47,8 +47,11 @@ impl Board {
                 value: Some(value),
                 looks,
             } => {
+                let Some(holder) = self.wire(&holder) else {
+                    return Ok(());
+                };
                 io.send(&SetScore {
-                    owner: name(&holder),
+                    owner: name(holder),
                     objective: name(&objective),
                     score: VarInt(value),
                     display: looks.name.as_ref().map(component).transpose()?,
@@ -62,8 +65,11 @@ impl Board {
                 value: None,
                 ..
             } => {
+                let Some(holder) = self.wire(&holder) else {
+                    return Ok(());
+                };
                 io.send(&ResetScore {
-                    owner: name(&holder),
+                    owner: name(holder),
                     objective_name: Some(name(&objective)),
                 })
                 .await

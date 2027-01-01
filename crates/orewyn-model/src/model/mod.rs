@@ -224,7 +224,7 @@ pub use structure_block::{
     StructureSettings, StructureSubmit, StructureThing, each_rider, plain_id_part, structure_id,
 };
 pub use switching::{SwitchRequest, Transition};
-pub use tab::{ListedPlayer, SkinProperty, TabEntry, TabListing};
+pub use tab::{ListedPlayer, SkinProperty, TabEntry, TabListing, is_player_name};
 pub use team::{Outline, TEAM_COLORS, team_color_index};
 pub use testing::{
     GameTests, MAX_STRUCTURE_SIDE, Structure, StructureBlock, StructureEntity, TestAction,

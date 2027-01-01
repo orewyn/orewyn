@@ -21,7 +21,10 @@ impl State {
         let mob = living.and_then(|id| self.entities.all.get(&id)?.kind.info());
         Some(Slayer {
             id,
-            name: there.then(|| self.entity_name(id)),
+            name: there.then(|| {
+                let nick = self.tracking.nicknames.get(id).map(str::to_owned);
+                nick.unwrap_or_else(|| self.entity_name(id))
+            }),
             mob: mob.map(|mob| mob.name),
         })
     }

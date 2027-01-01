@@ -7,9 +7,9 @@ use crate::model::{TEAM_COLORS, Text};
 use crate::protocol::generated::types::{
     CollisionRule, NameTagVisibility, TeamChange, TeamColor, TeamParameters,
 };
-use crate::protocol::{BoundedString, PrefixedVec, marker};
+use crate::protocol::marker;
 
-use super::{Board, name, send};
+use super::{Board, send};
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 use crate::edge::states::world::component;
@@ -19,13 +19,6 @@ use crate::edge::states::world::component;
 pub(super) struct Team {
     pub(super) parameters: TeamParameters,
     pub(super) members: Vec<String>,
-}
-
-pub(super) fn players(
-    members: &[String],
-) -> Result<PrefixedVec<BoundedString<32_767>, 1_048_576>, EdgeError> {
-    PrefixedVec::new(members.iter().map(|m| name(m)).collect())
-        .map_err(|_| EdgeError::Setup("too many team members".into()))
 }
 
 /// The settings of a team as the client takes them.
@@ -87,7 +80,7 @@ impl Board {
         let changes = match old {
             None => vec![TeamChange::Add {
                 parameters,
-                players: players(&members)?,
+                players: self.players(&members)?,
             }],
             Some(old) => {
                 let left: Vec<_> = old
@@ -105,12 +98,12 @@ impl Board {
                 released.clone_from(&left);
                 if !left.is_empty() {
                     changes.push(TeamChange::Leave {
-                        players: players(&left)?,
+                        players: self.players(&left)?,
                     });
                 }
                 if !joined.is_empty() {
                     changes.push(TeamChange::Join {
-                        players: players(&joined)?,
+                        players: self.players(&joined)?,
                     });
                 }
                 changes

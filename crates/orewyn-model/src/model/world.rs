@@ -239,6 +239,8 @@ pub enum PlayerCommand {
     },
     /// Whether a plugin unlisted this player from everyone: ping and Query leave them out.
     Vanished(bool),
+    /// The nickname of the player, which the server list and Query name them by.
+    Nickname(Option<String>),
     /// Opens a book that a plugin wrote.
     OpenBook(Box<crate::model::BookView>),
     /// Opens the written book that the player holds in this hand.

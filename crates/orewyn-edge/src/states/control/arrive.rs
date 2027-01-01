@@ -62,7 +62,9 @@ impl Handover {
             unchecked: self.unchecked,
             ..Arriving::default()
         }));
-        next.others.listed_self(player);
+        if let Some(member) = ctx.roster.get(player) {
+            next.others.listed_self(player, member.profile.name);
+        }
         next.set_operator_level(io, operator).await?;
         Ok(next)
     }

@@ -259,4 +259,11 @@ impl Interact {
     }
 }
 
-orewyn::export!(SeeActs, StopActs, FailActs, ChangeActs, CheckedActs, Interact);
+orewyn::export!(
+    SeeActs,
+    StopActs,
+    FailActs,
+    ChangeActs,
+    CheckedActs,
+    Interact
+);

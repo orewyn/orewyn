@@ -17,6 +17,13 @@ pub struct ListedPlayer {
     pub properties: Vec<SkinProperty>,
 }
 
+/// Whether a client can take `name` as the name of a player: 1 to 16 visible ASCII
+/// characters, as vanilla checks a login.
+#[must_use]
+pub fn is_player_name(name: &str) -> bool {
+    !name.is_empty() && name.len() <= 16 && name.chars().all(|c| c.is_ascii_graphic())
+}
+
 /// A profile property: its name, value and signature.
 pub type SkinProperty = (String, String, Option<String>);
 
@@ -29,6 +36,9 @@ pub struct TabListing {
     pub mode: GameMode,
     /// The name shown in place of the player's own.
     pub name: Option<Text>,
+    /// The name that the client takes as the player's, in place of the account name
+    /// ([ADR-3541](../../../../docs/adr/ADR-3541-a-nickname-is-the-name-that-others-get.md)).
+    pub nick: Option<String>,
     /// The place in the list: higher comes first.
     pub order: i32,
     /// Whether the entry shows.

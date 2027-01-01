@@ -77,6 +77,7 @@ mod management;
 mod maps;
 mod melee;
 mod nbt_data;
+mod nicknames;
 pub use nbt_data::NbtTarget;
 mod minecart;
 mod movement;

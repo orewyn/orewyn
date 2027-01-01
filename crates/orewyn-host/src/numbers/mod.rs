@@ -13,6 +13,7 @@ mod entities_any;
 mod ground;
 mod instance;
 mod loot;
+mod nickname;
 mod online;
 mod operate;
 mod operations;
@@ -120,6 +121,7 @@ pub(crate) fn link(
     };
     match contract {
         "host:players/read" => online::players(import),
+        "host:players/nickname" => nickname::link(import),
         "host:players/state" | "host:players/change" => players::body(import),
         "host:clients/read" | "host:clients/manage" => clients::client(import),
         "host:worlds/read" | "host:worlds/manage" | "host:saved-worlds/manage" => {

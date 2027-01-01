@@ -1,0 +1,21 @@
+package host:players@0.3.0;
+
+/// Gives players nicknames. Needs the permission `host:players/nickname`: a nickname can
+/// be used to pose as someone.
+///
+/// orewyn:contract host
+interface nickname {
+  use host:types/handles@0.2.0.{player-handle};
+
+  /// The nickname that a plugin gave `player`, if any.
+  get: func(player: player-handle) -> result<option<string>, string>;
+
+  /// Gives `player` the nickname `name`, which others see wherever Orewyn would show the
+  /// account name: above the head, in the tab list, in death messages, in advancement
+  /// announcements, in the server list and to Query. `none`, or the account name itself,
+  /// takes it away. It ends when the player quits and when the plugin stops. The player
+  /// sees their own account name, and logs, commands, access lists and the player data
+  /// keep it. It fails for a name that is not 1 to 16 visible ASCII characters, and for
+  /// the account name or nickname of another player who is online.
+  set: func(player: player-handle, name: option<string>) -> result<_, string>;
+}

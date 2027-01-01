@@ -136,6 +136,14 @@ ctx.send_message_for_all("A new match is open")?;
 
 The three `send` calls also need `host:display/write`. The list holds the players of this instance only ([ADR-2898](../../adr/ADR-2898-plugins-list-the-players-who-are-online.md)).
 
+## Nicknames
+
+`ctx.set_nickname(player, Some("Robert"))` has others see `Robert` in place of the account name: above the head, in the tab list, in death messages and advancement announcements, in the server list and to Query. `None` takes it away, and so do a quit and a stop of the plugin, so keep a nickname that should last in a [database](../database.md) and set it again at the join. It needs `host:players/nickname`.
+
+The player keeps their skin, UUID, team, scores and outlines, and sees their own account name. `ctx.nickname(player)` reads the nickname and `ctx.player_name(player)` the account name. Commands, access lists and logs take the account name. Write the nickname into chat with `format` of `orewyn:player/chat`.
+
+A nickname is 1 to 16 visible ASCII characters and not the name of another player who is online. The call fails otherwise. A nickname that a player types is command text, which [moderation plugins](../events.md) check. [`test/plugins/nick`](../../../test/plugins/nick/src/lib.rs) is a plugin with `/nick`.
+
 ## Blocks, items and biomes
 
 With the permission `host:registry/read` (a `world-plugin` or `stateful-world-plugin` crate), a plugin asks what the running version knows, instead of copying lists ([ADR-0371](../../adr/ADR-0371-plugins-read-block-and-item-facts.md)):
