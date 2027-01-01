@@ -1,13 +1,13 @@
 //! One entry of the `[named-permission-patterns]` table: a family of permissions, said by a
 //! regular expression
-//! ([ADR-3536](../../../../../../docs/adr/ADR-3536-permissions-by-regular-expression.md)).
+//! ([ADR-3536](../../../../../docs/adr/ADR-3536-permissions-by-regular-expression.md)).
 
 use std::collections::BTreeMap;
 
 use regex::bytes::{Regex, RegexBuilder};
 use regex_syntax::hir::{Hir, HirKind};
 
-use super::{NamedPermission, invalid, permissions::vendor};
+use super::commands::{NamedPermission, invalid, vendor};
 use crate::plugin::error::ManifestError;
 use crate::plugin::id::PluginId;
 
@@ -104,7 +104,7 @@ fn fixed(hir: &Hir) -> String {
 }
 
 /// Reads the `[named-permission-patterns]` table of one plugin.
-pub(in crate::manifest) fn patterns(
+pub(super) fn patterns(
     id: &PluginId,
     table: BTreeMap<String, NamedPermission>,
 ) -> Result<BTreeMap<String, PermissionPattern>, ManifestError> {

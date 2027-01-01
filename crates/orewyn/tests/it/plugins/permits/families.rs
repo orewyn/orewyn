@@ -11,9 +11,19 @@ async fn an_expression_registers_every_name_that_it_matches() {
     let (mut ann, mut bob) = ann_and_bob(&instance).await;
     // Ann is an operator, and the family of bans has no level.
     said(&mut ann, "knows test:ban.90m", "knows test:ban.90m: false").await;
-    said(&mut ann, "knows test:ban.90x", "test:ban.90x is not registered").await;
+    said(
+        &mut ann,
+        "knows test:ban.90x",
+        "test:ban.90x is not registered",
+    )
+    .await;
     said(&mut ann, "knows test:home.1d", "knows test:home.1d: true").await;
-    said(&mut ann, "knows test:home.2d", "test:home.2d is not registered").await;
+    said(
+        &mut ann,
+        "knows test:home.2d",
+        "test:home.2d is not registered",
+    )
+    .await;
     said(&mut bob, "knows test:home.1d", "knows test:home.1d: false").await;
 
     said(&mut ann, "permit Bob test:ban.1d", "set test:ban.1d").await;
@@ -42,7 +52,12 @@ async fn a_plugin_reads_the_values_that_a_player_has() {
 
     // A name that the expression does not match is no value.
     let set = "test:ban.90m test:ban.1d test:ban.90x";
-    said(&mut ann, &format!("permit Bob {set}"), &format!("set {set}")).await;
+    said(
+        &mut ann,
+        &format!("permit Bob {set}"),
+        &format!("set {set}"),
+    )
+    .await;
     said(&mut bob, &bans, "all false, allowed [1d 90m], denied []").await;
 
     said(&mut ann, "forbid Bob test:ban.5s", "set test:ban.5s").await;

@@ -6,15 +6,11 @@ use crate::model::command::{Part, Syntax, parse_optional, parse_syntax};
 use serde::Deserialize;
 
 mod named;
-mod pattern;
 mod permissions;
 
 pub use named::NamedPermission;
-pub use pattern::PermissionPattern;
-pub(super) use pattern::patterns;
-
-pub(super) use permissions::check_permissions;
 use permissions::permission;
+pub(super) use permissions::{check_permissions, vendor};
 
 use crate::plugin::error::ManifestError;
 use crate::plugin::id::PluginId;
@@ -79,7 +75,7 @@ pub struct CodeCommand {
     alias_of: Option<String>,
 }
 
-fn invalid(id: &PluginId, reason: String) -> ManifestError {
+pub(super) fn invalid(id: &PluginId, reason: String) -> ManifestError {
     ManifestError::Invalid {
         plugin: id.to_string(),
         reason,

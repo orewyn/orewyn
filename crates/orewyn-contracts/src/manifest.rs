@@ -13,6 +13,7 @@ use crate::plugin::events::{EventDef, build_event};
 use crate::plugin::id::PluginId;
 use crate::toml_error::told_de;
 
+mod asks;
 mod blocks;
 mod check;
 mod commands;
@@ -20,13 +21,14 @@ mod cookies;
 mod engine;
 mod items;
 mod parts;
+mod pattern;
 mod role;
 mod spawns;
 mod subscription;
 
 pub use crate::model::is_identifier;
 pub use blocks::BlockHook;
-pub use commands::{CodeCommand, NamedPermission, PermissionPattern, declare};
+pub use commands::{CodeCommand, NamedPermission, declare};
 pub use commands::{CommandDecl, CommandSyntax};
 pub use engine::ENGINE_CONTRACTS;
 pub use items::ItemClaim;
@@ -35,6 +37,7 @@ pub use parts::{
     CallLimits, ComponentDef, DatabaseRequest, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB, Permissions,
     Query, parse_version_loose,
 };
+pub use pattern::PermissionPattern;
 pub use role::Role;
 use subscription::RawEvents;
 pub use subscription::{CodeSubscription, EventSub, subscribe};
@@ -152,26 +155,6 @@ pub struct Manifest {
 }
 
 impl Manifest {
-    /// Whether some event needs the answer of this plugin (`closed = true`).
-    #[must_use]
-    pub fn has_required_check(&self) -> bool {
-        self.events.values().any(|sub| sub.closed)
-    }
-
-    /// Whether it declares the permission `name`, also by a regular expression.
-    #[must_use]
-    pub fn declares_permission(&self, name: &str) -> bool {
-        self.named_permissions.contains_key(name)
-            || self.permission_patterns.values().any(|p| p.matches(name))
-    }
-
-    /// Whether it sets the permissions of players. A player who joins then runs no command
-    /// until it has set theirs.
-    #[must_use]
-    pub fn sets_permissions(&self) -> bool {
-        self.permissions.request.contains("host:permissions/write")
-    }
-
     /// Parses and checks one manifest in TOML.
     ///
     /// # Errors
@@ -230,7 +213,7 @@ impl Manifest {
             .collect::<Result<BTreeMap<_, _>, _>>()?;
         check::visible_names(&id, &raw.permissions, &raw.named_permissions)?;
         commands::check_permissions(&id, &raw.named_permissions)?;
-        let permission_patterns = commands::patterns(&id, raw.patterns)?;
+        let permission_patterns = pattern::patterns(&id, raw.patterns)?;
         let spawns = spawns::rules(&plugin, raw.spawns)?;
         Ok(Self {
             commands: BTreeMap::new(),

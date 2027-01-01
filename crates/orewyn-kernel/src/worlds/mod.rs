@@ -207,9 +207,7 @@ mod entity_reads;
 mod offers;
 mod owned;
 pub(crate) mod permissions;
-pub use permissions::{
-    Declared, Family, Lists, PermissionEntries, PlayerPermissions, Registry,
-};
+pub use permissions::{Declared, Family, Lists, PermissionEntries, PlayerPermissions, Registry};
 mod placed;
 mod placeholders;
 mod plugin_data;

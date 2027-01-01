@@ -78,10 +78,7 @@ impl Worlds {
     }
 
     /// Reads the published named permissions.
-    fn published<T>(
-        &self,
-        read: impl FnOnce(&Registry) -> T,
-    ) -> Result<T, String> {
+    fn published<T>(&self, read: impl FnOnce(&Registry) -> T) -> Result<T, String> {
         let declared = self.permissions.read().map_err(|_| lock_err())?;
         Ok(read(&declared))
     }

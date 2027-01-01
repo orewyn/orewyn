@@ -114,7 +114,9 @@ impl PlayerPermissions {
     /// The names of the entries of every plugin that start with `prefix`.
     pub(crate) fn names_under<'a>(&'a self, prefix: &'a str) -> impl Iterator<Item = &'a str> {
         self.said.values().flat_map(move |e| {
-            let from = e.0.range(prefix.to_owned()..).map(|(name, _)| name.as_str());
+            let from =
+                e.0.range(prefix.to_owned()..)
+                    .map(|(name, _)| name.as_str());
             from.take_while(move |name| name.starts_with(prefix))
         })
     }

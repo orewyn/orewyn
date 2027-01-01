@@ -8,7 +8,7 @@ use crate::plugin::error::ManifestError;
 use crate::plugin::id::PluginId;
 use crate::plugin::manifest::Manifest;
 
-pub(super) fn vendor(id: &PluginId) -> String {
+pub(in crate::manifest) fn vendor(id: &PluginId) -> String {
     let id = id.to_string();
     id.split(':').next().unwrap_or_default().to_owned()
 }

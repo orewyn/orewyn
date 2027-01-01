@@ -116,7 +116,10 @@ impl Permits {
     fn values(&mut self, ctx: &mut Ctx, cmd: &Command, expression: &str) -> Result<String, Error> {
         let v = ctx.permission_values(cmd.player()?, expression)?;
         let (allowed, denied) = (v.allowed.join(" "), v.denied.join(" "));
-        Ok(format!("all {}, allowed [{allowed}], denied [{denied}]", v.all))
+        Ok(format!(
+            "all {}, allowed [{allowed}], denied [{denied}]",
+            v.all
+        ))
     }
 
     #[orewyn::command("knows <name:word>", needs_player)]
