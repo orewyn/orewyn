@@ -31,7 +31,7 @@ fn component_bytes(op: &Op) -> usize {
     };
     match op {
         Op::Inventory(_, InventoryOp::Set(w)) | Op::Container { slots: Some(w), .. } => writes(w),
-        Op::Inventory(_, InventoryOp::Give(stacks)) => {
+        Op::Inventory(_, InventoryOp::Give(stacks, _)) => {
             stacks.iter().map(|s| s.components.len()).sum()
         }
         Op::ItemSlots(call) => call.component_bytes(),

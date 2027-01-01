@@ -2,6 +2,7 @@
 
 use std::collections::BTreeSet;
 
+use super::entities::EntityTables;
 use super::players::PlayerTables;
 use super::worlds::WorldTables;
 use super::{Part, Saves, Split};
@@ -18,6 +19,7 @@ impl State {
             borders: Saves::of(&part, &env.borders, |s| &s.id),
             weather: Saves::of(&part, &env.weather, |s| &s.id),
         };
+        part.shown = self.tracking.shown_in(&part);
         part
     }
 
@@ -27,7 +29,10 @@ impl State {
         clippy::unneeded_field_pattern,
         reason = "one line for each field of State: a new field must say how it splits"
     )]
-    pub(crate) fn split_tables(&mut self, part: &Part) -> (PlayerTables, WorldTables) {
+    pub(crate) fn split_tables(
+        &mut self,
+        part: &mut Part,
+    ) -> (PlayerTables, WorldTables, EntityTables) {
         let Self {
             players,
             // copy: split and join each name every field, so that a new one needs both
@@ -58,11 +63,11 @@ impl State {
             rules,
             borders,
             weather,
-            // Keyed by entity: they split with the entities.
-            tracking: _,
-            entities: _,
-            npcs: _,
-            projectiles: _,
+            // Keyed by entity.
+            tracking,
+            entities,
+            npcs,
+            projectiles,
             // Of the worlds, and of no step that runs for one: they split with the whole.
             worlds: _,
             staged: _,
@@ -122,6 +127,14 @@ impl State {
             intake: _,
             backlog: _,
         } = self;
+        // The tables of the entities first: what else is keyed by entity asks them.
+        part.entities = entities.all.split(part);
+        let mut entity_tables = EntityTables {
+            entities: entities.split(part),
+            npcs: npcs.split(part),
+            projectiles: projectiles.split(part),
+            tracking: tracking.split(part),
+        };
         let players = PlayerTables {
             players: players
                 .extract_if(.., |_, player| part.has(*player))
@@ -156,7 +169,8 @@ impl State {
             borders: borders.split(part),
             weather: weather.split(part),
         };
-        (players, worlds)
+        entity_tables.entities.all = std::mem::take(&mut part.entities);
+        (players, worlds, entity_tables)
     }
 
     /// Splits every table off and puts it back, so that every test of a debug build runs
@@ -165,8 +179,10 @@ impl State {
     pub(crate) fn round_trip_split(&mut self) {
         let mut worlds: BTreeSet<String> = self.worlds.list().into_iter().collect();
         worlds.extend(self.members.values().chain(self.chunks.keys()).cloned());
-        let (players, worlds) = self.split_tables(&self.part(worlds, 0, 1));
+        let mut part = self.part(worlds, 0, 1);
+        let (players, worlds, entities) = self.split_tables(&mut part);
         self.join_players(players);
         self.join_worlds(worlds);
+        self.join_entities(entities);
     }
 }

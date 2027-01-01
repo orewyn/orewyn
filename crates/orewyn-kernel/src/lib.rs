@@ -123,6 +123,7 @@ mod slot;
 mod spawners;
 mod spectate;
 mod split;
+pub use split::bench::MobWorlds;
 mod spread;
 mod statistics;
 mod stats;

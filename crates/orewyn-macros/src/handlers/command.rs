@@ -218,9 +218,20 @@ pub(super) fn dispatch(commands: &[CommandMethod]) -> TokenStream {
         if vars.is_empty() {
             quote!(#(#patterns)|* => { #call })
         } else {
+            let refused = c.args.iter().any(|a| a.kind == "Profile").then(|| {
+                quote! {
+                    else {
+                        cmd.__answer(ctx, ::core::result::Result::<(), &str>::Err(
+                            "Only one player is allowed",
+                        ));
+                    }
+                }
+            });
             quote! {
                 #(#patterns)|* => {
-                    if let (#(::core::option::Option::Some(#vars),)*) = (#(#values,)*) { #call }
+                    if let (#(::core::option::Option::Some(#vars),)*) = (#(#values,)*) {
+                        #call
+                    } #refused
                 }
             }
         }

@@ -20,6 +20,14 @@ impl Access {
         Ok(())
     }
 
+    #[orewyn::command("address <name:word>")]
+    fn address(&mut self, ctx: &mut Ctx, cmd: &Command, name: &str) -> Result<(), Error> {
+        let player = cmd.player()?;
+        let address = ctx.player_address(name)?.unwrap_or_default();
+        ctx.tell(player, &format!("address: {address}"))?;
+        Ok(())
+    }
+
     #[orewyn::command("lists")]
     fn lists(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
         let player = cmd.player()?;

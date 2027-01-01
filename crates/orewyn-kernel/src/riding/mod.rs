@@ -14,6 +14,7 @@ mod seats;
 #[cfg(test)]
 mod tests;
 
+mod split;
 use std::collections::{BTreeMap, BTreeSet};
 
 use uuid::Uuid;

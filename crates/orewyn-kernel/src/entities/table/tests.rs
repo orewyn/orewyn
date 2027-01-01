@@ -1,8 +1,11 @@
+use std::collections::BTreeMap;
+
 use orewyn_shared::world::physics::Aabb;
 use uuid::Uuid;
 
 use super::{Entity, Role, Table, Tables};
 use crate::kernel::entity_tracking::EntityKind;
+use crate::kernel::split::{Part, Split};
 use crate::kernel::store::EntityId;
 
 fn entity(name: &str) -> Entity {
@@ -77,9 +80,10 @@ fn taking_a_table_out_and_putting_it_back_moves_no_row() {
         let addresses =
             |tables: &Tables| tables.values().map(std::ptr::from_ref).collect::<Vec<_>>();
         let before = addresses(&tables);
-        let table = tables.take("a");
+        let part = Part::new(["a".to_owned()].into(), &BTreeMap::new(), 0, 1);
+        let away = tables.split(&part);
         assert!(tables.get(&EntityId(0)).is_none());
-        tables.put("a", table);
+        tables.join(away);
         assert_eq!(addresses(&tables), before);
         assert!(tables.get(&EntityId(0)).is_some());
     }

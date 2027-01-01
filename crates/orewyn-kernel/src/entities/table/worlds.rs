@@ -1,12 +1,17 @@
 //! One [`Table`] for each world, so that a step reads only its world's entities and a world's
 //! can be handed away as one value.
 
+mod split;
+
 use crate::kernel::grid::Columns;
+use orewyn_shared::world::mobs::MobMind;
 use std::collections::BTreeMap;
 
 use orewyn_shared::world::physics::Aabb;
 
-use super::{Entity, Role, Table};
+use uuid::Uuid;
+
+use super::{Entity, Minds, Role, Table};
 use crate::kernel::store::EntityId;
 
 /// The entities of all worlds. What visits all of them goes by the name of the world, then by
@@ -24,6 +29,8 @@ pub(crate) struct Tables {
     at: BTreeMap<EntityId, usize>,
     /// What [`Table::take_changed`] still had of the tables of worlds that are gone.
     left: Vec<EntityId>,
+    /// These are the tables of a part, whose `at` has only what came since the split.
+    away: bool,
 }
 
 #[expect(
@@ -37,13 +44,19 @@ impl Tables {
         if let Some(before) = self.at.insert(id, slot)
             && before != slot
         {
+            let mind = self.slotted[before].minds_mut().remove(&id);
             self.slotted[before].remove(&id);
+            if let Some(mind) = mind {
+                self.slotted[slot].minds_mut().insert(id, mind);
+            }
         }
         self.slotted[slot].insert(id, entity);
     }
 
     pub(crate) fn remove(&mut self, id: &EntityId) -> Option<Entity> {
-        let slot = self.at.remove(id)?;
+        let slot = self.holding(id)?;
+        self.slotted.get(slot)?.get(id)?;
+        self.at.remove(id);
         self.slotted[slot].remove(id)
     }
 
@@ -52,9 +65,15 @@ impl Tables {
         if self.get(&id).is_none_or(|e| e.world() == world) {
             return;
         }
+        let mind = self.take_mind(id);
         if let Some(mut entity) = self.remove(&id) {
             entity.set_world(world);
             self.insert(id, entity);
+        }
+        if let Some(mind) = mind
+            && let Some(slot) = self.holding(&id)
+        {
+            self.slotted[slot].minds_mut().insert(id, mind);
         }
     }
 
@@ -65,6 +84,30 @@ impl Tables {
     pub(crate) fn get_mut(&mut self, id: &EntityId) -> Option<&mut Entity> {
         let slot = self.holding(id)?;
         self.slotted.get_mut(slot)?.get_mut(id)
+    }
+
+    /// The entity with `uuid`, in any world.
+    pub(crate) fn id_of(&self, uuid: Uuid) -> Option<EntityId> {
+        let slots = self.slots.values();
+        slots
+            .into_iter()
+            .find_map(|&slot| self.slotted[slot].id_of(uuid))
+    }
+
+    /// The minds of the mobs of `world`.
+    pub(crate) fn minds_of(&self, world: &str) -> Option<std::sync::MutexGuard<'_, Minds>> {
+        let &slot = self.slots.get(world)?;
+        Some(self.slotted[slot].minds())
+    }
+
+    /// The minds of each world.
+    pub(crate) fn minds_mut(&mut self) -> impl Iterator<Item = &mut Minds> {
+        self.slotted.iter_mut().map(Table::minds_mut)
+    }
+
+    pub(crate) fn take_mind(&mut self, id: EntityId) -> Option<Box<dyn MobMind>> {
+        let slot = self.holding(&id)?;
+        self.slotted.get_mut(slot)?.minds_mut().remove(&id)
     }
 
     pub(crate) fn contains_key(&self, id: &EntityId) -> bool {
@@ -149,29 +192,6 @@ impl Tables {
         changed
     }
 
-    /// Hands out the table of `world`. Until [`Tables::put`], its entities are not found.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "the split of the kernel by world, issue 1651")
-    )]
-    pub(crate) fn take(&mut self, world: &str) -> Table {
-        let slot = self.slot_of(world);
-        std::mem::take(&mut self.slotted[slot])
-    }
-
-    /// Takes back what [`Tables::take`] handed out.
-    ///
-    /// `ponytail:` it must hold the same entities, because nothing tells `at` of others.
-    /// Upgrade path: the table lists what came and went while it was away (issue 1651).
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "the split of the kernel by world, issue 1651")
-    )]
-    pub(crate) fn put(&mut self, world: &str, table: Table) {
-        let slot = self.slot_of(world);
-        self.slotted[slot] = table;
-    }
-
     /// Frees the slot of a world that is gone and holds nothing.
     pub(crate) fn forget(&mut self, world: &str) {
         let empty = |slot: &usize| self.slotted[*slot].is_empty();
@@ -190,7 +210,12 @@ impl Tables {
         if self.slotted.len() == 1 {
             return Some(0);
         }
-        self.at.get(id).copied()
+        let scan = || {
+            self.away
+                .then(|| self.slotted.iter().position(|t| t.get(id).is_some()))
+                .flatten()
+        };
+        self.at.get(id).copied().or_else(scan)
     }
 
     fn slot_of(&mut self, world: &str) -> usize {
@@ -201,6 +226,9 @@ impl Tables {
             self.slotted.push(Table::default());
             self.slotted.len() - 1
         });
+        if self.away {
+            self.slotted[slot].moved = Some(Vec::new());
+        }
         self.slots.insert(world.to_owned(), slot);
         slot
     }
