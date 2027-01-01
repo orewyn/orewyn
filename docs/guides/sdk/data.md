@@ -941,10 +941,10 @@ Falling blocks, primed TNT, loose items and experience orbs are placed too, each
 |---|---|
 | `minecraft:falling_block` | `BlockState`, `TileEntityData`, `Time`, `Motion`, `NoGravity` |
 | `minecraft:tnt` | `block_state`, `fuse` (80 without one), `Motion`, `NoGravity` |
-| `minecraft:item` | `Item` (needed), `Age`, `PickupDelay`, `Motion` |
+| `minecraft:item` | `Item` (needed), `Age`, `PickupDelay`, `Motion`, `Owner` |
 | `minecraft:experience_orb` | `Value` (needed), `Age` |
 
-Other data, such as the `Owner` of an item, is saved with the entity and has no effect in Orewyn.
+An item with an `Owner`, a player's UUID as four ints, can be picked up by that player alone, also after a restart. Hoppers and mobs take it as they take any other, and it despawns as any other. It merges only with a stack of the same owner. Use it for a prize or a drop that is meant for one player ([ADR-3651](../../adr/ADR-3651-the-owner-of-an-item-limits-who-picks-it-up.md)). Other data is saved with the entity and has no effect in Orewyn.
 
 To take them away again, as an undo does, place them with `ctx.restore_entities_tagged(world, at, &schematic.entities, tag)` and remove them with `ctx.remove_restored_entities(world, tag)`. The tag is a number that you choose, such as one for each paste; another plugin's same number names other entities. It is saved with each entity, so it works after a restart. A removal takes no drops and reaches the chunks that are loaded; call it once `ctx.building()` shows that the paste is done ([ADR-0520](../../adr/ADR-0520-a-plugin-removes-what-it-restored-by-tag.md)).
 

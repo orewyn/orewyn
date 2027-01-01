@@ -143,6 +143,7 @@ impl State {
             content,
             age: loose.age,
             delay: loose.delay,
+            owner: loose.owner.map(uuid::Uuid::from_bytes),
             health: crate::kernel::drops::HEALTH,
         })
     }
@@ -158,5 +159,6 @@ fn record_loose(loose: &Loose) -> SavedLoose {
         value,
         age: loose.age,
         delay: loose.delay,
+        owner: loose.owner.map(uuid::Uuid::into_bytes),
     }
 }

@@ -57,16 +57,17 @@ impl State {
             let Content::Item(stack) = &loose.content else {
                 return None;
             };
-            Some((e.position, stack, loose.age, loose.delay, &e.values))
+            Some((e.position, stack, loose, &e.values))
         };
         let (Some(one), Some(two)) = (part(a), part(b)) else {
             return;
         };
         let [dx, dy, dz] = [0, 1, 2].map(|i| (one.0[i] - two.0[i]).abs());
         let room = one.1.kind.max_stack;
-        // Stacks on which plugins store different values stay apart.
+        // Stacks with different owners, or on which plugins store different values, stay apart.
         let fits = one.1.same_as(two.1)
-            && one.4 == two.4
+            && one.2.owner == two.2.owner
+            && one.3 == two.3
             && u16::from(one.1.count) + u16::from(two.1.count) <= u16::from(room);
         if a == b || !fits || dx >= ITEM + 0.5 || dz >= ITEM + 0.5 || dy >= ITEM {
             return;
@@ -77,7 +78,7 @@ impl State {
             (b, a)
         };
         let count = one.1.count + two.1.count;
-        let (age, delay) = (one.2.min(two.2), one.3.max(two.3));
+        let (age, delay) = (one.2.age.min(two.2.age), one.2.delay.max(two.2.delay));
         self.remove_entity(from);
         self.set_count(into, count);
         if let Some(loose) = self

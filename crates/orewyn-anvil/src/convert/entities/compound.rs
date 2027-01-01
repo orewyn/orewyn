@@ -35,12 +35,14 @@ pub(crate) fn read(nbt: &NbtCompound) -> Option<SavedEntity> {
             value: 0,
             age: item.age.unwrap_or_default().into(),
             delay: u32::try_from(item.pickup_delay.unwrap_or_default()).unwrap_or_default(),
+            owner: owner(nbt),
         }),
         Family::ExperienceOrb(orb) => Some(SavedLoose {
             item: Vec::new(),
             value: u32::try_from(orb.value?).ok()?,
             age: orb.age.unwrap_or_default().into(),
             delay: 0,
+            owner: None,
         }),
         _ => None,
     };
@@ -197,6 +199,10 @@ fn hold(entity: &mut Entity, loose: &SavedLoose, new: bool, what: &str) -> Resul
         item.stack = Some(stored(&loose.item, what)?);
         keep(&mut item.age, age, new);
         keep(&mut item.pickup_delay, ticks(loose.delay), new);
+        if let Some(owner) = loose.owner {
+            let (parts, _) = owner.as_chunks::<4>();
+            item.owner = Some(std::array::from_fn(|i| i32::from_be_bytes(parts[i])));
+        }
         if new {
             item.health = Some(HEALTH);
         }

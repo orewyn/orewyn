@@ -75,6 +75,8 @@ pub struct SavedLoose {
     pub age: i32,
     /// Ticks until a player can pick it up.
     pub delay: u32,
+    /// The only player who may pick up an item, as vanilla's `Owner`.
+    pub owner: Option<[u8; 16]>,
 }
 
 /// The part of an entity that vanilla has no field for.

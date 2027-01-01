@@ -154,6 +154,7 @@ mod nbt_data;
 mod nether_vanilla_save;
 mod nether_world;
 mod operations;
+mod owned_items;
 mod pack_content;
 mod pack_loot;
 mod pack_plugin;

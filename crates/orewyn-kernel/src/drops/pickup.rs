@@ -36,12 +36,16 @@ impl State {
     /// The players who can take `e` this tick.
     fn takers(&self, e: &Entity) -> Vec<(uuid::Uuid, EntityId)> {
         let orb = matches!(e.loose.as_ref().map(|l| &l.content), Some(Content::Orb(_)));
+        let owner = e.loose.as_ref().and_then(|l| l.owner);
         let ready = |player| {
             let after = self.entities.drops.orb_after.get(&player);
             !orb || after.is_none_or(|&t| self.tick >= t)
         };
         self.collectors(e.world())
-            .filter(|&(_, player, [x, y, z])| {
+            .filter(|&(uuid, player, [x, y, z])| {
+                if owner.is_some_and(|owner| owner != uuid) {
+                    return false;
+                }
                 let [dx, dy, dz] = [e.position[0] - x, e.position[1] - y, e.position[2] - z];
                 ready(player) && dx.abs() < SIDE && dz.abs() < SIDE && dy > -BELOW && dy < ABOVE
             })

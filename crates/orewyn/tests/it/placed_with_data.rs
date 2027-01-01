@@ -1,8 +1,6 @@
 //! A plugin places a falling block, primed TNT, a loose item and an experience orb with the
 //! data that vanilla saves for them (issue 3619).
 
-use std::path::Path;
-
 use crate::common;
 use crate::common::clock;
 use crate::common::clock::count_ticks;
@@ -12,38 +10,38 @@ use common::answers::heard;
 use common::building::{joined, providers, world};
 use common::plugins;
 use common::worlds::{entity_kind, seen};
+use orewyn::config::Config;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::ShownEntity;
 use orewyn_shared::nbt::{Compound, Tag, write_unnamed};
 use orewyn_shared::schematic::{Entity, Schematic};
 use std::time::Duration;
 
-fn compound<const N: usize>(fields: [(&str, Tag); N]) -> Compound {
+pub(crate) fn compound<const N: usize>(fields: [(&str, Tag); N]) -> Compound {
     fields.into_iter().map(|(k, v)| (k.to_owned(), v)).collect()
 }
 
-fn entity<const N: usize>(id: &str, pos: [f64; 3], data: [(&str, Tag); N]) -> Entity {
+pub(crate) fn entity(id: &str, pos: [f64; 3], data: Compound) -> Entity {
     Entity {
         pos: pos.into(),
         id: id.to_owned(),
-        data: write_unnamed(&compound(data)),
+        data: write_unnamed(&data),
     }
 }
 
-fn text(value: &str) -> Tag {
+pub(crate) fn text(value: &str) -> Tag {
     Tag::String(value.to_owned())
 }
 
 /// The bytes of a schematic that holds `entities` and no blocks of note.
-fn schematic(entities: Vec<Entity>) -> Vec<u8> {
+pub(crate) fn schematic(entities: Vec<Entity>) -> Vec<u8> {
     let mut schematic = Schematic::from_fn([1, 1, 1], 0, |_, _, _| "minecraft:air").unwrap();
     schematic.entities = entities;
     schematic.write().unwrap()
 }
 
-async fn start(dir: &plugins::Dir, storage: Option<&Path>) -> Instance {
-    let config = plugins::config(dir, &world("creative", 0.5, storage));
-    Instance::start_full(&config, Vec::new(), None, &providers("stone"))
+pub(crate) async fn start(config: &Config) -> Instance {
+    Instance::start_full(config, Vec::new(), None, &providers("stone"))
         .await
         .inspect(count_ticks)
         .unwrap()
@@ -58,30 +56,30 @@ fn four() -> Vec<Entity> {
         entity(
             "minecraft:falling_block",
             [0.25, 3.0, 0.5],
-            [
+            compound([
                 ("BlockState", text("minecraft:sand")),
                 ("NoGravity", still()),
-            ],
+            ]),
         ),
         entity(
             "minecraft:tnt",
             [2.5, 3.5, 0.5],
-            [("fuse", Tag::Short(30_000)), ("NoGravity", still())],
+            compound([("fuse", Tag::Short(30_000)), ("NoGravity", still())]),
         ),
         entity(
             "minecraft:item",
             [4.5, 0.0, 0.75],
-            [
+            compound([
                 ("Item", Tag::Compound(emeralds)),
                 ("Age", Tag::Short(100)),
                 ("PickupDelay", Tag::Short(40)),
                 ("Owner", Tag::IntArray(vec![1, 2, 3, 4])),
-            ],
+            ]),
         ),
         entity(
             "minecraft:experience_orb",
             [6.5, 0.0, 0.5],
-            [("Value", Tag::Short(5))],
+            compound([("Value", Tag::Short(5))]),
         ),
     ]
 }
@@ -110,15 +108,16 @@ async fn the_four_appear_where_they_are_put_outlive_a_restart_and_go_by_their_ta
     let tmp = tempfile::tempdir().unwrap();
     let saved = tmp.path().join("world");
     let dir = paster(&schematic(four()));
+    let config = plugins::config(&dir, &world("creative", 0.5, Some(&saved)));
 
-    let instance = start(&dir, Some(&saved)).await;
+    let instance = start(&config).await;
     let mut ann = joined(&instance, "Ann").await;
     ann.say("paste tagged").await.unwrap();
     assert_eq!(placed(&shown(&mut ann, 4).await), expected());
     drop(ann);
     instance.shutdown().await;
 
-    let instance = start(&dir, Some(&saved)).await;
+    let instance = start(&config).await;
     let mut ann = joined(&instance, "Ann").await;
     assert_eq!(placed(&shown(&mut ann, 4).await), expected());
     ann.say("undo").await.unwrap();
@@ -135,13 +134,13 @@ async fn a_falling_block_lands_with_its_block_entity() {
     let falling = entity(
         "minecraft:falling_block",
         [0.5, 2.0, 0.5],
-        [
+        compound([
             ("BlockState", text("minecraft:oak_sign")),
             ("TileEntityData", Tag::Compound(sign)),
-        ],
+        ]),
     );
     let dir = paster(&schematic(vec![falling]));
-    let instance = start(&dir, None).await;
+    let instance = start(&plugins::config(&dir, &world("creative", 0.5, None))).await;
     let mut ann = joined(&instance, "Ann").await;
     ann.say("paste").await.unwrap();
 
@@ -167,9 +166,9 @@ async fn a_falling_block_lands_with_its_block_entity() {
 #[tokio::test]
 async fn data_that_cannot_be_placed_is_refused_with_a_reason() {
     common::logs::capture();
-    let nothing = entity("minecraft:item", [4.5, 0.0, 0.5], []);
+    let nothing = entity("minecraft:item", [4.5, 0.0, 0.5], compound([]));
     let dir = paster(&schematic(vec![nothing]));
-    let instance = start(&dir, None).await;
+    let instance = start(&plugins::config(&dir, &world("creative", 0.5, None))).await;
     let mut ann = joined(&instance, "Ann").await;
     ann.say("paste").await.unwrap();
 
