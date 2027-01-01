@@ -228,13 +228,6 @@ impl Worlds {
         }
     }
 
-    /// Lets plugins read who is hidden from whom.
-    pub(crate) fn publish_sight(&self, rules: &Arc<Rules<Sight>>) {
-        if let Ok(mut d) = self.dir.write() {
-            d.sight = Arc::clone(rules);
-        }
-    }
-
     pub(crate) fn players_in(&self, world: &str) -> Vec<EntityId> {
         self.dir
             .read()

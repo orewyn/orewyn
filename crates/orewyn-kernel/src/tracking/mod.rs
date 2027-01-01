@@ -90,13 +90,13 @@ impl Tracking {
     /// what it outlined.
     pub(crate) fn drop_plugin(&mut self, plugin: &str) {
         self.tab.drop_plugin(plugin);
-        Arc::make_mut(&mut self.hidden.rules).drop_plugin(plugin);
+        std::sync::Arc::make_mut(&mut self.hidden.rules).drop_plugin(plugin);
         self.outlines.drop_plugin(plugin);
     }
 
     /// Forgets the hidden and outlined NPCs and entities of a world that goes.
     pub(crate) fn unload(&mut self, world: &str) {
-        Arc::make_mut(&mut self.hidden.rules).unload(world);
+        std::sync::Arc::make_mut(&mut self.hidden.rules).unload(world);
         self.outlines.unload(world);
     }
 

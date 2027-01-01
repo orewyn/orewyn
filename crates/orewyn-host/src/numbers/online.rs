@@ -5,6 +5,7 @@ use wasmtime::component::{ComponentType, Lift, Lower};
 use super::{Id, Import, handle, id};
 use crate::kernel::Worlds;
 use crate::plugin::contracts::Handle;
+use crate::plugin::host::host_api::failed;
 
 #[derive(ComponentType, Lift, Lower)]
 #[component(record)]
@@ -32,7 +33,7 @@ pub(super) fn players(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
         }),
         "listed-to" => import.answer(|call, (viewer,): (Option<Id>,)| {
             let (worlds, _) = call.by();
-            let listed = worlds.listed_to(viewer.map(handle))?;
+            let listed = worlds.listed_to(viewer.map(handle)).map_err(failed)?;
             Ok(player_rows(worlds, listed))
         }),
         _ => return None,

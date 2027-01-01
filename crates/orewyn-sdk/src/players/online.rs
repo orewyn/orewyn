@@ -79,7 +79,10 @@ impl Ctx {
     ///
     /// When the permission is missing.
     pub fn players(&self) -> Result<Vec<OnlinePlayer>, Error> {
-        Ok(read::online()?.into_iter().map(OnlinePlayer::from).collect())
+        Ok(read::online()?
+            .into_iter()
+            .map(OnlinePlayer::from)
+            .collect())
     }
 
     /// The players that `/list` names to `viewer`, ordered by name: everyone online
