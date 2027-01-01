@@ -80,7 +80,7 @@ pub(super) fn put_sections(out: &mut Vec<u8>, c: &Chunk) {
 pub(super) fn put_heightmaps(out: &mut Vec<u8>, c: &Chunk) {
     let present: Vec<HeightmapKind> = HeightmapKind::ALL
         .into_iter()
-        .filter(|k| c.heightmaps.map(*k).is_some())
+        .filter(|k| c.heightmaps.get(*k, 0, 0).is_some())
         .collect();
     out.push(present.iter().fold(0u8, |m, k| m | (1 << *k as u8)));
     for k in present {

@@ -20,17 +20,24 @@ impl State {
     ) -> Vec<Raise> {
         let mut jobs = Vec::new();
         for &i in self.routes.reacts(number) {
-            if items.is_empty() {
+            let Some(slot) = self.slots.get_mut(i) else {
+                continue;
+            };
+            let heard: Vec<_> = items
+                .iter()
+                .filter(|(c, _)| slot.hears(&def.id, &c.body))
+                .collect();
+            if heard.is_empty() {
                 continue;
             }
-            let events: Vec<WorldEvent> = items
+            let events: Vec<WorldEvent> = heard
                 .iter()
                 .filter_map(|(c, _)| match &c.body {
                     Body::World(w) => Some(w.clone()),
                     _ => None,
                 })
                 .collect();
-            let reactions: Vec<Reaction> = items
+            let reactions: Vec<Reaction> = heard
                 .iter()
                 .filter(|(c, _)| !matches!(c.body, Body::World(_)))
                 .map(|(c, r)| Reaction {
@@ -41,9 +48,6 @@ impl State {
                     fields: r.fields.clone(),
                 })
                 .collect();
-            let Some(slot) = self.slots.get_mut(i) else {
-                continue;
-            };
             if slot.pause.holds() {
                 slot.pause.hold(reactions, events);
                 continue;

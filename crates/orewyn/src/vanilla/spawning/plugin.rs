@@ -63,8 +63,7 @@ impl Data {
     /// Whether the block `name` is the one that `wanted` names, or is in the tag `#wanted`.
     fn is_block(&self, name: &str, wanted: &str) -> bool {
         if let Some(tag) = wanted.strip_prefix('#') {
-            let members = self.all_block_tags.get(strip(tag));
-            return members.is_some_and(|m| m.contains(name));
+            return self.all_block_tags.contains(strip(tag), name);
         }
         strip(name) == strip(wanted)
     }

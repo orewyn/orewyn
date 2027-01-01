@@ -49,7 +49,7 @@ impl Environment {
             let members = content.tags.of("timeline");
             let timelines = members
                 .filter(|(name, _)| Some(*name) == tag)
-                .flat_map(|(_, members)| members.to_vec());
+                .flat_map(|(_, members)| members.iter().map(ToString::to_string));
             let dimension = Dimension {
                 attributes: entries(&file, &id)?,
                 timelines: timelines.collect(),

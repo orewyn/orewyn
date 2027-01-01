@@ -70,6 +70,7 @@ Every shortcut carries a `ponytail:` comment that names its upgrade path.
 | Lint | `cargo fmt --all --check` and `cargo clippy --workspace --all-targets --all-features -- -D warnings` |
 | Check the packet schema | `cargo xtask codegen` (the build generates the codecs, [ADR-2643](docs/adr/ADR-2643-generated-packet-codecs-are-built.md)) |
 | Docs reference | `cargo xtask docs` (`--check` to verify) |
+| Issues of the vanilla audit are open (needs `gh`) | `cargo xtask audit-issues` |
 | Record reference chunks | `cargo xtask reference-chunks --accept-eula`, for each `--dimension`, and once with `--entities` (after `extract-data`; the full `cargo xtask check` fails without them and without the reference upgrades, and takes `--quick` for every set; [guide](docs/guides/reference-chunks.md#what-the-full-check-needs)) |
 | Lock files outside the workspace | `cargo xtask sync-locks` (after a change to `Cargo.lock`; `cargo xtask check` says when) |
 | Check that vanilla opens a world with plugin values (by hand, accepts the EULA) | `OREWYN_VANILLA_JAVA=<Java 25> cargo nextest run -p orewyn vanilla_opens_a_world_with_values` (after `extract-data` and `plugins`) |

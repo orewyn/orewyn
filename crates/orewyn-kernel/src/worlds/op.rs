@@ -10,14 +10,7 @@ pub use fetch::{Fetch, FindPoints, NearestPoint, PointHold, PointSearch, PointsO
 #[derive(Debug)]
 pub enum Op {
     /// A sound at a place of a world, for every player near, from `host:display/write`.
-    WorldSound {
-        /// The world.
-        world: String,
-        /// The place.
-        at: [f64; 3],
-        /// What plays.
-        sound: crate::model::NamedSound,
-    },
+    WorldSound(super::WorldSound),
     /// A change of the scoreboard of the instance, from `host:scoreboard/write`.
     Scoreboard(Box<crate::model::scoreboard::ScoreChange>),
     /// A change of the operators, the bans or the whitelist, from `host:access/write`.

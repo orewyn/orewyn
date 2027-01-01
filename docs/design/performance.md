@@ -19,7 +19,7 @@ Unit costs. These are estimates for stressors that do not exist yet (chunks, mob
 
 | Unit | Estimated cost |
 |---|---|
-| Hot chunk (simulated), memory | 60–80 KB (a lit overworld chunk with no entities keeps 25 KB, [measured](#memory)) |
+| Hot chunk (simulated), memory | 60–80 KB (a lit overworld chunk with no entities keeps 24 KB, [measured](#memory)) |
 | Warm chunk (beyond the simulation distance and unused), memory | about 3 KB packed, and its frame of about 3 KB for each variant ([ADR-0537](../adr/ADR-0537-a-chunk-nobody-uses-is-held-packed.md)) |
 | Decorated chunk held packed, memory | at most 9 KB more than the data that stays typed ([ADR-3367](../adr/ADR-3367-decorated-chunks-are-held-packed-when-they-leave.md)) |
 | Mob tick, CPU | about 5 µs |
@@ -554,9 +554,10 @@ What [ADR-0186](../adr/ADR-0186-tables-are-shared-and-chunks-are-packed.md) chan
 | What | Before | Now | Budget |
 |---|---|---|---|
 | Block registry and light table | 12.4 MB, and the instance held the registry three times | 2.5 MB, once | 2.7 MB |
-| A lit overworld chunk with ground in eight sections | | 25 KB | 28 KB |
+| A lit overworld chunk with ground in eight sections | 25 KB | 24 KB | 26 KB |
 | The block states of features, which block behaviour and the facts of `host:registry` read too, once for the instance ([ADR-2688](../adr/ADR-2688-one-block-state-table-for-a-data-directory.md)) | 3.3 MB for each copy, two copies | 3.3 MB, once | 3.35 MB |
 | Vanilla's recipe files, kept for the recipe edits of plugins ([ADR-2690](../adr/ADR-2690-recipe-files-are-kept-as-text.md)) | 4.5 MB, as trees of JSON values | 0.86 MB, the files as text | 1 MB |
+| The tags of the vanilla data and of the packs, with what their readers keep of them ([ADR-2689](../adr/ADR-2689-readers-share-the-resolved-tags.md)) | 8.1 MB: 1.3 MB of tags and a copy for each reader, measured with `heaptrack` at 6c01f32 | 0.6 MB, once | 0.7 MB |
 | Plugin packages after the start, for each byte of them | 1 byte | 0 bytes: a reload reads them again | 0.05 bytes |
 
 The instance holds each manifest once for the plugin, its copies, its jobs and the reload watcher. Before, each of them had a manifest of its own. A start with `test:status` (233 KB of package, three small manifests) kept 3.93 MB, and keeps 3.67 MB.
@@ -566,7 +567,7 @@ The world generators left the core ([ADR-0564](../adr/ADR-0564-the-core-does-not
 What the measurements say:
 
 - Before, the chunks were 18 MB of 127 MB of heap. Fixed tables and what each worker copied were the rest, so memory grew with the core count and not with the world.
-- Of the 30 KB of a generated chunk, block states are about 16 KB (eight chunk sections that are not one state, 2 KiB each at vanilla's 4 bits), biomes about 3 KB, the six heightmaps 3 KB, light 2.6 KB and the fixed part of 24 chunk sections 4 KB.
+- Of the 24 KB of the lit chunk, block states are 17.7 KB (eight chunk sections of a dozen states, 2 KiB each at vanilla's 4 bits, with their palettes), light 3 KB, the six heightmaps 1.8 KB and the fixed part of 24 chunk sections 1.2 KB. A section of one biome or one state holds nothing more than the fixed part. A heightmap keeps 9 bits a column in 288 bytes, and 16 bits only where a value is 512 or more, as in a tall dimension of a data pack.
 - A player costs about 40 KB of resident memory, almost none of it heap that stays: it is what the join allocates (4.8 MB in 543 allocations) and the allocator keeps.
 - The resident size under load is three times the heap in use. The difference is memory that the terrain and light steps allocate and free for each chunk (17 MB a chunk for terrain) and glibc keeps for each thread. The two environment variables in the table give most of it back, for about a tenth more CPU while chunks generate ([run guide](../guides/run.md#memory)). The lasting fix is for those steps to reuse their buffers.
 - Not measured: the memory of the vanilla server under the same load after these changes, and the heap of a world with entities, which do not exist yet.
