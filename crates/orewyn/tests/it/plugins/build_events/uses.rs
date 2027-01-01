@@ -1,5 +1,6 @@
 //! `orewyn:player/use-bucket` and `ignite`: plugins hear them and refuse them (issue #849).
 
+use crate::common::scene;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, InteractionHand};
 
@@ -38,7 +39,7 @@ const USES: [(&str, &str, &str, &str, &str); 6] = [
 ];
 
 async fn ann_with(id: &str) -> (Instance, Player, plugins::Dir) {
-    let dir = only(id);
+    let dir = scene::add(only(id));
     common::logs::capture();
     let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
     let ann = standing(&instance, "Ann", 500).await;
@@ -55,11 +56,11 @@ async fn use_it(
     sequence: i32,
 ) -> Vec<String> {
     // Water of an earlier use would flow back into an empty block.
-    instance.command("fill -7 63 -8 11 63 8 air");
-    instance.command(&format!("setblock 2 63 0 {there}"));
-    instance.command("clear Ann");
+    scene::fill(instance, [-7, 63, -8], [11, 63, 8], "air");
+    scene::block(instance, [2, 63, 0], there);
+    scene::clear(instance, "Ann");
     ann.until(|p| p.own.at(36).is_none()).await;
-    instance.command(&format!("give Ann {name}"));
+    scene::stack(instance, "Ann", name);
     ann.until(|p| p.own.at(36) == some(name, 1)).await;
     // Powder snow is poured onto the clicked block, as a block is placed.
     if name.ends_with("bucket") && !name.contains("snow") {

@@ -1,6 +1,7 @@
 //! `place-hanging`, `edit-stand` and `break-hanging`, on an item frame on a wall.
 
 use crate::common::clock::hurry;
+use crate::common::scene;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::Other;
@@ -24,8 +25,8 @@ async fn wall(id: &str) -> (Instance, Player, Player, plugins::Dir) {
     let (instance, dir) = instance_with(id).await;
     let mut ann = player(&instance, "Ann", 0.5).await;
     let bob = player(&instance, "Bob", 2.5).await;
-    instance.command("setblock 0 63 2 stone");
-    instance.command("give Ann item_frame");
+    scene::block(&instance, [0, 63, 2], "stone");
+    scene::give(&instance, "Ann", "item_frame", 1);
     ann.until(|a| a.own.total(item("item_frame")) == 1).await;
     (instance, ann, bob, dir)
 }
@@ -71,7 +72,7 @@ async fn filled(bob: &mut Player, frame: i32, name: &str) {
 
 /// Ann holds a diamond where the frame was.
 async fn hold_diamond(instance: &Instance, ann: &mut Player) {
-    instance.command("give Ann diamond");
+    scene::give(instance, "Ann", "diamond", 1);
     ann.until(|a| a.own.total(item("diamond")) == 1).await;
 }
 

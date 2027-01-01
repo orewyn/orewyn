@@ -9,9 +9,28 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use anyhow::{Context, Result, ensure};
-use orewyn::wire::NbtCompound;
+use orewyn_model::wire::NbtCompound;
 
-use crate::workspace_root;
+macro_rules! program {
+    ($name:literal) => {
+        (
+            $name,
+            include_str!(concat!("../../orewyn/java/", $name, ".java")),
+        )
+    };
+}
+
+/// The programs of `crates/orewyn/java/`, which a released program carries with it.
+const PROGRAMS: [(&str, &str); 8] = [
+    program!("BehaviourReport"),
+    program!("BlockEntityReport"),
+    program!("BlockReport"),
+    program!("CollisionReport"),
+    program!("LightOracle"),
+    program!("LightReport"),
+    program!("PathReport"),
+    program!("SpawnReport"),
+];
 
 /// Scenes that the oracle writes, and the seed that makes them.
 const ORACLE_SCENES: &str = "60";
@@ -22,58 +41,46 @@ const ORACLE_DARK_SCENES: &str = "12";
 /// Runs `LightReport` with the server's classes and libraries (unpacked by the data
 /// generator into `cache`) and writes `<out>/reports/light.json`; then runs `LightOracle`, which
 /// lights random worlds with the vanilla engine into `<out>/light-oracle/`.
-pub fn run(java: &str, cache: &Path, id: &str, out: &Path) -> Result<()> {
+pub fn run(java: &str, cache: &Path, id: &str, out: &Path, progress: &dyn Fn(&str)) -> Result<()> {
     let classpath = classpath(cache, id)?;
-    eprintln!("dumping block light properties");
+    let sources = cache.join("reports-src");
+    std::fs::create_dir_all(&sources)?;
+    for (name, text) in PROGRAMS {
+        std::fs::write(sources.join(format!("{name}.java")), text)?;
+    }
+    let run_java = |class: &str, args: &[&OsStr]| run_java(java, &classpath, &sources, class, args);
+    progress("dumping block light properties");
     let report = out.join("reports/light.json");
-    run_java(java, &classpath, "LightReport", &[report.as_os_str()])?;
-    eprintln!("dumping block behaviour flags");
+    run_java("LightReport", &[report.as_os_str()])?;
+    progress("dumping block behaviour flags");
     run_java(
-        java,
-        &classpath,
         "BlockReport",
         &[
             out.join("reports/block_flags.json").as_os_str(),
             out.join("reports/block_classes.json").as_os_str(),
         ],
     )?;
-    eprintln!("dumping new block entities");
+    progress("dumping new block entities");
     run_java(
-        java,
-        &classpath,
         "BlockEntityReport",
         &[out.join("reports/block_entities.nbt").as_os_str()],
     )?;
     block_entities_json(&out.join("reports"))?;
-    eprintln!("dumping block hardness and the blocks that items place");
+    progress("dumping block hardness and the blocks that items place");
     let report = out.join("reports/behaviour.json");
-    run_java(java, &classpath, "BehaviourReport", &[report.as_os_str()])?;
-    eprintln!("dumping collision shapes");
+    run_java("BehaviourReport", &[report.as_os_str()])?;
+    progress("dumping collision shapes");
     run_java(
-        java,
-        &classpath,
         "CollisionReport",
         &[out.join("reports/collision.json").as_os_str()],
     )?;
-    eprintln!("dumping what pathfinding sees in the blocks");
-    run_java(
-        java,
-        &classpath,
-        "PathReport",
-        &[out.join("reports/path.json").as_os_str()],
-    )?;
-    eprintln!("dumping what the spawn cycle needs");
-    run_java(
-        java,
-        &classpath,
-        "SpawnReport",
-        &[out.join("reports/spawn.json").as_os_str()],
-    )?;
-    eprintln!("lighting random worlds with the vanilla engine");
+    progress("dumping what pathfinding sees in the blocks");
+    run_java("PathReport", &[out.join("reports/path.json").as_os_str()])?;
+    progress("dumping what the spawn cycle needs");
+    run_java("SpawnReport", &[out.join("reports/spawn.json").as_os_str()])?;
+    progress("lighting random worlds with the vanilla engine");
     let scenes = out.join("light-oracle");
     run_java(
-        java,
-        &classpath,
         "LightOracle",
         &[
             scenes.as_os_str(),
@@ -90,18 +97,18 @@ fn block_entities_json(reports: &Path) -> Result<()> {
     let nbt = reports.join("block_entities.nbt");
     let bytes = std::fs::read(&nbt).with_context(|| format!("reading {}", nbt.display()))?;
     let root = NbtCompound::decode_stored(&mut bytes.as_slice())?;
-    let json = serde_json::to_string(&orewyn::storage::anvil::typed_entries(&root))?;
+    let json = serde_json::to_string(&orewyn_anvil::typed_entries(&root))?;
     std::fs::write(reports.join("block_entities.json"), json)?;
     std::fs::remove_file(nbt)?;
     Ok(())
 }
 
 /// The server's own classes and libraries, as the data generator unpacked them into `cache`.
-pub fn classpath(cache: &Path, id: &str) -> Result<OsString> {
+fn classpath(cache: &Path, id: &str) -> Result<OsString> {
     let inner = cache.join(format!("versions/{id}/server-{id}.jar"));
     ensure!(
         inner.exists(),
-        "{} is missing: `cargo xtask extract-data` unpacks it",
+        "{} is missing: the data generator did not unpack it",
         inner.display()
     );
     let mut classpath = vec![inner];
@@ -109,11 +116,20 @@ pub fn classpath(cache: &Path, id: &str) -> Result<OsString> {
     Ok(std::env::join_paths(classpath)?)
 }
 
-pub(crate) fn run_java(java: &str, classpath: &OsStr, class: &str, args: &[&OsStr]) -> Result<()> {
+/// Runs one of the [`PROGRAMS`] from `sources`, in that folder: a server class can write
+/// its log to the working folder.
+fn run_java(
+    java: &str,
+    classpath: &OsStr,
+    sources: &Path,
+    class: &str,
+    args: &[&OsStr],
+) -> Result<()> {
     let out = Command::new(java)
+        .current_dir(sources)
         .arg("-cp")
         .arg(classpath)
-        .arg(workspace_root().join(format!("crates/orewyn/java/{class}.java")))
+        .arg(sources.join(format!("{class}.java")))
         .args(args)
         .output()
         .with_context(|| format!("could not start {java}"))?;

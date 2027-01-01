@@ -8,7 +8,7 @@ use orewyn::prelude::*;
 fn turn_on(ctx: &mut Ctx) -> Result<(), Error> {
     ctx.turn_on_vanilla_recipes("crafting")?;
     ctx.turn_on_vanilla_recipes("stonecutting")?;
-    ctx.turn_on_vanilla_recipes("smelting")
+    ctx.turn_on_vanilla_recipes("smithing")
 }
 
 #[orewyn::plugin(id = "test:vanilla-recipes")]

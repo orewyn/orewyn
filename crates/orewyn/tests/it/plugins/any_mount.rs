@@ -3,6 +3,7 @@
 
 use crate::common::clock;
 use crate::common::clock::InGame;
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -11,7 +12,7 @@ use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 use crate::common::building::{HOTBAR, item, start_plugins};
 use crate::common::plugins;
-use crate::common::worlds::join;
+use crate::common::worlds::{join, seen_until};
 use crate::mobs_hurt::{config, next, spawned};
 
 /// Reads until `who` hears that `vehicle` carries exactly `riders`. A failure names `step`
@@ -81,15 +82,21 @@ pub(crate) async fn enter(instance: &Instance, name: &str) -> (TestClient, i32) 
     (client, info.entity_id)
 }
 
+/// Reads until `ann` is in creative mode: a scene takes effect after its tick.
+pub(crate) async fn creative(ann: &mut TestClient) {
+    let creative = |s: &Seen| *s == Seen::GameMode(1);
+    seen_until(ann, |_, got| got.iter().any(creative)).await;
+}
+
 pub(crate) async fn summon(instance: &Instance, ann: &mut TestClient, kind: &str, x: f64) -> i32 {
-    instance.command(&format!("summon {kind} {x} 63 0.5"));
+    scene::summon(instance, kind, [x, 63.0, 0.5], "");
     let seen = next(ann, |s| !spawned(s, kind).is_empty()).await;
     spawned(&seen, kind)[0]
 }
 
 #[tokio::test]
 async fn clients_see_what_a_plugin_seats_on_a_mob_and_on_a_player() {
-    let dir = plugins::package_of("orewyn_test_entities");
+    let dir = scene::add(plugins::package_of("orewyn_test_entities"));
     let instance = start_plugins(&dir, &config(None)).await;
     let (mut ann, ann_own) = enter(&instance, "Ann").await;
     let cow = summon(&instance, &mut ann, "cow", 3.5).await;
@@ -136,7 +143,7 @@ async fn clients_see_what_a_plugin_seats_on_a_mob_and_on_a_player() {
 
 #[tokio::test]
 async fn a_plugin_reads_who_rides_what_and_in_which_world() {
-    let dir = plugins::package_of("orewyn_test_entities");
+    let dir = scene::add(plugins::package_of("orewyn_test_entities"));
     let instance = start_plugins(&dir, &config(None)).await;
     let (mut ann, _) = enter(&instance, "Ann").await;
     summon(&instance, &mut ann, "cow", 3.5).await;
@@ -176,14 +183,15 @@ async fn a_plugin_reads_who_rides_what_and_in_which_world() {
 /// No mob is in this world: one that fits gets into a boat by itself and takes a seat.
 #[tokio::test]
 async fn a_plugin_reads_a_rider_of_what_no_selector_names() {
-    let dir = plugins::package_of("orewyn_test_entities");
+    let dir = scene::add(plugins::package_of("orewyn_test_entities"));
     let instance = start_plugins(&dir, &config(None)).await;
     let (mut ann, _) = enter(&instance, "Ann").await;
 
     // A boat is in no selector, so it is read by the kind it was placed as. Ann places one
     // and gets in by hand.
-    instance.command("gamemode creative Ann");
-    instance.command("fill 0 63 -4 8 63 4 stone");
+    scene::gamemode(&instance, "Ann", "creative");
+    scene::fill(&instance, [0, 63, -4], [8, 63, 4], "stone");
+    creative(&mut ann).await;
     ann.set_creative_slot(HOTBAR, item("oak_boat"))
         .await
         .unwrap();

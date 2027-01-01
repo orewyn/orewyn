@@ -62,6 +62,17 @@ CPU rules:
 
 Two players join a running creative instance, one breaks blocks, and the time until the other sees them gone is measured. On an idle instance, release build, 4 cores: median 0.6 ms, 95th percentile 0.8 ms; before actions applied between ticks, 25.1 ms and 48.3 ms ([ADR-0582](../adr/ADR-0582-actions-apply-when-they-arrive.md)).
 
+## What a join costs the other clients of its thread
+
+`cargo bench -p orewyn --features testclient --bench join_stall`: the instance runs with one I/O thread, and one player pings it while another joins a flat world at view distance 16. On 4 cores, three runs of five joins each:
+
+| Round trip of a ping | Before | After |
+|---|---|---|
+| Median | 0.18 ms | 0.17 to 0.18 ms |
+| 99th percentile | 2.34 to 2.42 ms | 1.25 to 1.39 ms |
+
+After, the connection yields between the chunk frames that it builds ([ADR-3574](../adr/ADR-3574-a-batch-yields-between-the-frames-it-builds.md)).
+
 ## The view that plugins read
 
 Publishing a view ([ADR-0578](../adr/ADR-0578-plugins-read-a-published-view.md)) copies one pointer for each table, and nothing when no table changed. A change after a publication copies the path to it in a persistent map, and a changed chunk that a view holds is copied once: the clone shares its parts, and a write copies only the part that it changes ([ADR-3243](../adr/ADR-3243-a-chunk-clone-shares-its-parts.md)). `memory_cost` holds what one block change allocates in a chunk with eight sections of a dozen states, heightmaps, light, 16 block entities and 4 KB of `opaque`:
@@ -345,6 +356,20 @@ The epoch checks stay, and the time of the generator's own code belongs to the p
 | Inlining in Cranelift | 13.41 ms, 13.33 ms | A start takes about 3.9 s, not 2.0 s |
 | `wasm-opt -O3` on the core module | 13.39 ms, 13.13 ms | `cargo orewyn build` would need binaryen |
 
+### Decoration while players fly
+
+Measured on 2027-01-01 at `a219230` with the Fallow world generator (`f0d0460`) and [gauge](https://github.com/orewyn/gauge): 25 players of the `explore` scenario, without its search, 60 s of warm-up and 90 s measured. Release build, 4 shared cores, with the players on the same machine. The time of the 4 chunk threads is from `/proc/<pid>/task/<tid>/schedstat`. The second column is the same build with the throttle of [ADR-3309](../adr/ADR-3309-late-ticks-run-fewer-chunk-steps-at-once.md) switched off in the source for the measurement.
+
+| Chunk threads | As built | Without the throttle |
+|---|---|---|
+| Running | 60% | 74% |
+| Ready, waiting for a core | 11% | 23% |
+| Idle | 29% | 3% |
+| Chunks sent each second | 217 to 284, three runs | 317, one run |
+| Time between ticks, median | 52 ms | 76 ms |
+
+The idle time comes from the throttle, which leaves cores to late ticks. The order of the writing steps is not the cause: a temporary counter found no step ready for an idle thread in 1% of its samples during the backlog, and in 8% without the throttle. Steps of strips that a moving view adds wait only for the chunks whose writes overlap their own. On this machine the chunk threads have no core to spare, so more chunks each second take cheaper steps or a cheaper tick.
+
 ### Saving
 
 `world:save` keeps `size` chunks of an `test:flat` world changed and saves every 20 ticks as Anvil ([ADR-0202](../adr/ADR-0202-the-world-save-scenario.md)). Measured on the same machine, 64 to 1,024 changed chunks, three repeats:
@@ -387,6 +412,17 @@ One player joins a world that the vanilla server made and saved, read by `vanill
 | 16, 1,089 | 1 to 2 | 250–500 ms | 6 to 7 | under 50 ms |
 
 At view distance 16 the 99th percentile of the ticks that apply chunks is still over 10 ms.
+
+Most of each of those ticks was not loading but random ticks, which read a block for every pick. Since [ADR-3284](../adr/ADR-3284-random-picks-test-a-bit-before-they-read-a-block.md) they test a bit first: about 9 ms of a tick became about 3.5 ms. The same join, on a 4-core x86-64 cloud machine, release builds without link-time optimisation, with the default simulation distance of 10. "No saved entities" is the world with its `entities/` folders removed; the world as saved holds about 280 mobs. The 120 ticks after the client connects:
+
+| World | View distance | Ticks over 10 ms, before | Ticks over 10 ms, after | 99th percentile, before | 99th percentile, after |
+|---|---|---|---|---|---|
+| No saved entities, 2 runs | 16 | 117 and 119 | 0 and 0 | 14 ms | 8 to 9 ms |
+| No saved entities, 2 runs | 8 | 116 and 120 | 0 and 0 | 14 to 15 ms | 8 ms |
+| About 280 mobs, 3 runs | 16 | 120 | 118 to 120 | 22 to 37 ms | 17 ms |
+| About 280 mobs, 3 runs | 8 | 120 | 115 to 120 | 18 to 22 ms | 15 to 17 ms |
+
+All chunks were sent 15 to 16 seconds after the join, before and after, at both view distances. With the mobs, the ticks are as long before as after the chunks have loaded: what is over 10 ms is the steady cost of the mobs and their drops, not the join.
 
 ### CPU and memory of the tick
 

@@ -2,6 +2,7 @@
 //! adds up is what there is (issue #1197).
 
 use crate::common::recipes;
+use crate::common::scene;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::Stack;
 use orewyn::tools::testclient::protocol::generated::types::{ContainerInput, PlayerActionKind};
@@ -38,7 +39,7 @@ async fn report(ann: &mut Player, done: impl Fn(&[String]) -> bool) -> Vec<Strin
 
 /// Turns one of two logs into planks in the player's own grid.
 async fn craft_planks(instance: &Instance, ann: &mut Player) {
-    instance.command("give Ann oak_log 2");
+    scene::give(instance, "Ann", "oak_log", 2);
     ann.until(|p| p.own.total(item("oak_log")) == 2).await;
     ann.pick(37).await;
     ann.click(0, 1, 1, ContainerInput::Pickup).await;
@@ -49,7 +50,7 @@ async fn craft_planks(instance: &Instance, ann: &mut Player) {
 }
 
 async fn mine_torch(instance: &Instance, ann: &mut Player) {
-    instance.command("setblock 1 63 0 torch");
+    scene::block(instance, [1, 63, 0], "torch");
     ann.wait(300).await;
     let start = PlayerActionKind::StartDestroyBlock;
     dig(&mut ann.client, start, BESIDE, 1).await;
@@ -60,7 +61,11 @@ async fn mine_torch(instance: &Instance, ann: &mut Player) {
 
 /// Opens a chest that a loot table fills, and returns what is in it.
 async fn open_loot_chest(instance: &Instance, ann: &mut Player) -> Vec<Stack> {
-    instance.command("setblock 1 63 0 chest{LootTable:\"minecraft:chests/simple_dungeon\"}");
+    scene::block(
+        instance,
+        [1, 63, 0],
+        "chest{LootTable:\"minecraft:chests/simple_dungeon\"}",
+    );
     ann.wait(300).await;
     ann.use_on(BESIDE).await;
     ann.until(|p| p.open.is_some()).await;
@@ -73,7 +78,10 @@ async fn open_loot_chest(instance: &Instance, ann: &mut Player) -> Vec<Stack> {
 #[tokio::test]
 async fn the_flows_name_their_causes_and_add_up_to_what_there_is() {
     // The second plugin claims the loot of the chest, which Orewyn does not fill itself.
-    let dir = plugins::packages_of(&["orewyn_test_flow", "orewyn_test_loot_fill"]);
+    let dir = scene::add(plugins::packages_of(&[
+        "orewyn_test_flow",
+        "orewyn_test_loot_fill",
+    ]));
     common::logs::capture();
     let folder = dir.path.join("world");
     recipes::pack(&folder);

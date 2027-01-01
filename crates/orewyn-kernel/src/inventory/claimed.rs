@@ -16,13 +16,13 @@ use super::layout::Open;
 use crate::kernel::claims::{Answer, Offered, Question};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::item::{Cooking, ItemStack, read_items};
+use crate::model::item::{Cooking, CookingKind, ItemStack, read_items};
 
 /// The bottle slots of a brewing stand.
 const BOTTLES: usize = 3;
-/// What the name of a recipe starts with when a plugin smelted, before the experience in
-/// thousandths of a point. A furnace keeps the names of what it cooked until a player takes
-/// the output, also over a restart.
+/// What the name of a recipe starts with when a plugin smelted what no recipe of the instance
+/// does, before the experience in thousandths of a point. A furnace keeps the names of what it
+/// cooked until a player takes the output, also over a restart.
 const EXPERIENCE: &str = "orewyn:experience/";
 /// The call to the plugin failed, so there is no answer to keep.
 #[derive(Debug)]
@@ -108,6 +108,7 @@ impl State {
         world: &str,
         pos: Pos,
         owner: u16,
+        kind: CookingKind,
         input: &ItemStack,
     ) -> Result<Option<Cooking>, Failed> {
         let one = input.with_count(1).ok_or(Failed)?;
@@ -118,12 +119,33 @@ impl State {
             return Err(Failed);
         };
         Ok(made.and_then(|made| {
+            let result = self.read_one(owner, &made.becomes)?;
             Some(Cooking {
-                recipe: recipe_of(made.experience),
-                result: self.read_one(owner, &made.becomes)?,
+                recipe: self.recipe_name(kind, input, &result, made.experience),
+                result,
                 time: made.time.max(1),
             })
         }))
+    }
+
+    /// The name of the recipe that a plugin answered: that of the instance's recipe for
+    /// `input` when it makes `result` for the same experience, so that a take tells it and
+    /// unlocks it ([ADR-3474](../../../../docs/adr/ADR-3474-cooking-recipes-can-be-turned-on.md)).
+    // ponytail: found by what it makes, not named by the plugin. Upgrade path: the answer of
+    // `smelt` names its recipe.
+    fn recipe_name(
+        &self,
+        kind: CookingKind,
+        input: &ItemStack,
+        result: &ItemStack,
+        experience: f32,
+    ) -> Arc<str> {
+        let recipes = &self.inventories.data.recipes;
+        let known = recipes.cooking.get(&(kind, input.kind.id)).filter(|known| {
+            let listed = recipes.experience.get(&known.recipe);
+            known.result == *result && listed.is_some_and(|l| l.to_bits() == experience.to_bits())
+        });
+        known.map_or_else(|| recipe_of(experience), |k| Arc::clone(&k.recipe))
     }
 
     /// What the plugin `owner` says the stand at `pos` makes of the bottles in `slots`, with

@@ -3,6 +3,7 @@
 //! a plugin is in [`super::body`].
 
 use crate::common::clock::hurry;
+use crate::common::scene;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{EntityDataValue, InteractionHand};
 use orewyn::tools::testclient::{Other, Seen, TestClient};
@@ -57,12 +58,12 @@ async fn knockback_of_a_hit_replaces_the_velocity() {
 async fn a_wind_burst_adds_to_the_velocity() {
     hurry();
     // The directory lives as long as the instance, which reloads what changes in it.
-    let dir = only("test:changes-see");
+    let dir = scene::add(only("test:changes-see"));
     let instance = started(&dir, "survival").await;
     let mut ann = standing(&instance).await;
     let mut bob = joined(&instance, "Bob").await;
     bob.move_to(1.5, 63.0, 0.5).await.unwrap();
-    instance.command("give Ann wind_charge 16");
+    scene::give(&instance, "Ann", "wind_charge", 16);
     until_holds(&mut ann, HOTBAR, "wind_charge").await;
     seen(&mut bob, 500).await;
     ann.use_item(InteractionHand::MainHand, (0.0, 90.0), 1)
@@ -75,7 +76,7 @@ async fn a_wind_burst_adds_to_the_velocity() {
 
 #[tokio::test]
 async fn the_pull_of_a_fishing_rod_adds_to_the_velocity() {
-    let dir = only("test:changes-see");
+    let dir = scene::add(only("test:changes-see"));
     let instance = started(&dir, "survival").await;
     let (instance, mut ann, mut bob) = pool_on(instance).await;
     bob.move_to(4.5, 63.0, 0.5).await.unwrap();

@@ -585,6 +585,7 @@ Version 0.1.0; implemented by the host.
 Version 0.1.0; implemented by the host.
 
 - `declared() -> Vec<permission-row>`
+- `values(player: Handle, expression: String) -> permission-values`
 
 ## `host:permissions/write`
 

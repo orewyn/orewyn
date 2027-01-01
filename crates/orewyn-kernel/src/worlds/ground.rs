@@ -58,7 +58,7 @@ impl Worlds {
             let pos = BlockPos { x, y, z };
             let block = self
                 .with_path_world(id, None, |blocks| blocks.block(pos))
-                .ok_or("this instance has no path data: run `cargo xtask extract-data`")?;
+                .ok_or("this instance has no path data: run `orewyn extract-data`")?;
             let door = block.kind == PathType::DoorWoodClosed;
             let bits = [(block.solid, SOLID), (block.water, WATER), (door, DOOR)];
             let mut all = bits.iter().filter(|(on, _)| *on).fold(0, |a, (_, b)| a | b);

@@ -1,6 +1,7 @@
 //! `orewyn:player/effect-change`: plugins hear a change of a player's status effects, refuse
 //! it and change it (issue #961).
 
+use crate::common::scene;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Effected, TestClient};
@@ -20,7 +21,7 @@ const POISON: i32 = 18;
 
 /// Ann in a survival world, with only the plugin `id`.
 async fn ann_with(id: &str) -> (Instance, TestClient, plugins::Dir) {
-    let dir = only(id);
+    let dir = scene::add(only(id));
     common::logs::capture();
     let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
     let (mut ann, _) = join(&instance, "Ann").await;
@@ -44,8 +45,8 @@ fn started(got: &[Effected], id: i32) -> Option<(i32, i32)> {
 #[tokio::test]
 async fn a_refused_effect_is_not_given_or_taken() {
     let (instance, mut ann, _dir) = ann_with("test:effects-stop").await;
-    instance.command("effect give Ann speed 30");
-    instance.command("effect give Ann poison infinite");
+    scene::effect(&instance, "Ann", "speed", 30, 0);
+    scene::effect(&instance, "Ann", "poison", -1, 0);
     let got = effects_until(&mut ann, |got| started(got, POISON).is_some()).await;
     assert!(started(&got, POISON).is_some(), "{got:?}");
     assert_eq!(started(&got, SPEED), None, "{got:?}");
@@ -54,9 +55,9 @@ async fn a_refused_effect_is_not_given_or_taken() {
     })
     .await;
 
-    instance.command("effect clear Ann");
+    scene::cure(&instance, "Ann", "");
     // What the instance does after the refused removal.
-    instance.command("effect give Ann haste 30");
+    scene::effect(&instance, "Ann", "haste", 30, 0);
     let got = effects_until(&mut ann, |got| started(got, HASTE).is_some()).await;
     assert!(started(&got, HASTE).is_some(), "{got:?}");
     assert!(!got.contains(&Effected::Ended(POISON)), "{got:?}");
@@ -67,10 +68,10 @@ async fn a_refused_effect_is_not_given_or_taken() {
 #[tokio::test]
 async fn a_changed_effect_has_the_level_and_time_that_the_plugin_chose() {
     let (instance, mut ann, _dir) = ann_with("test:effects-change").await;
-    instance.command("effect give Ann speed 2");
+    scene::effect(&instance, "Ann", "speed", 2, 0);
     let got = effects_until(&mut ann, |got| started(got, SPEED).is_some()).await;
     assert_eq!(started(&got, SPEED), Some((2, 80)), "{got:?}");
-    instance.command("effect give Ann poison infinite");
+    scene::effect(&instance, "Ann", "poison", -1, 0);
     let got = effects_until(&mut ann, |got| started(got, POISON).is_some()).await;
     assert_eq!(started(&got, POISON), Some((2, -1)), "{got:?}");
     instance.shutdown().await;
@@ -87,13 +88,13 @@ async fn hears(ann: &mut Player, wanted: impl Fn(&str) -> bool) {
 async fn a_plugin_hears_of_effects_that_come_and_go() {
     let (instance, client, _dir) = ann_with("test:effects-see").await;
     let mut ann = Player::new(client);
-    instance.command("effect give Ann speed infinite 1");
+    scene::effect(&instance, "Ann", "speed", -1, 1);
     hears(&mut ann, |m| m == "effect add speed 1 -1").await;
 
-    instance.command("effect clear Ann speed");
+    scene::cure(&instance, "Ann", "speed");
     hears(&mut ann, |m| m.starts_with("effect remove speed 1 ")).await;
 
-    instance.command("give Ann golden_apple");
+    scene::give(&instance, "Ann", "golden_apple", 1);
     ann.until(|p| p.own.at(36).is_some()).await;
     let hand = InteractionHand::MainHand;
     ann.client.use_item(hand, (0.0, 0.0), 1).await.unwrap();
@@ -113,14 +114,14 @@ fn sped(got: &[Effected], level: i32) -> bool {
 async fn a_watched_change_is_not_lost_to_another_that_waits() {
     let (instance, client, _dir) = ann_with("test:effects-see").await;
     let mut ann = Player::new(client);
-    instance.command("effect give Ann poison 30");
-    instance.command("effect clear Ann");
+    scene::effect(&instance, "Ann", "poison", 30, 0);
+    scene::cure(&instance, "Ann", "");
     hears(&mut ann, |m| m.starts_with("effect remove poison ")).await;
     let mut ann = ann.client;
-    instance.command("effect give Ann speed 2 1");
+    scene::effect(&instance, "Ann", "speed", 2, 1);
     effects_until(&mut ann, |got| sped(got, 1)).await;
     // Weaker and longer: it returns when the stronger one ends.
-    instance.command("effect give Ann speed 30");
+    scene::effect(&instance, "Ann", "speed", 30, 0);
     let got = effects_until(&mut ann, |got| sped(got, 0)).await;
     assert!(sped(&got, 0), "{got:?}");
     let poisoned = |e: &Effected| matches!(e, Effected::Started { effect: POISON, .. });

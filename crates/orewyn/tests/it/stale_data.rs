@@ -19,5 +19,5 @@ async fn an_instance_refuses_data_of_another_extraction() {
         panic!("the instance started on stale data");
     };
     let error = format!("{error:#}");
-    assert!(error.contains("cargo xtask extract-data"), "{error}");
+    assert!(error.contains("orewyn extract-data"), "{error}");
 }

@@ -49,7 +49,7 @@ impl BehaviourTable {
     pub fn from_report(json: &str) -> Result<Self, String> {
         let report: Report = serde_json::from_str(json).map_err(|e| e.to_string())?;
         if report.states.first().is_none_or(|s| !s.mapped) {
-            return Err("no map colours; run `cargo xtask extract-data` again".to_owned());
+            return Err("no map colours; run `orewyn extract-data` again".to_owned());
         }
         let id = |v: &Value| v.as_u64().and_then(|v| u32::try_from(v).ok());
         let odds = |v: &Value| id(v).unwrap_or(0);

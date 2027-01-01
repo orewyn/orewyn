@@ -2,6 +2,7 @@
 
 use super::{ask, done, start};
 use crate::common::clock::hurry;
+use crate::common::scene;
 use crate::common::worlds::seen;
 
 #[tokio::test]
@@ -12,7 +13,7 @@ async fn a_plugin_reads_the_full_value_of_an_attribute() {
     assert_eq!(bare, "damage 1.000 speed 0.100 armor 0");
 
     // An iron sword adds 5 to the 1 of a bare hand.
-    instance.command("give Ann iron_sword");
+    scene::give(&instance, "Ann", "iron_sword", 1);
     seen(&mut ann, 700).await;
     let held = ask(&mut ann, "values").await;
     assert_eq!(held, "damage 6.000 speed 0.100 armor 0");

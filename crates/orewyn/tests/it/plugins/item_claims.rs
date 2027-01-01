@@ -1,6 +1,7 @@
 //! An `[items]` claim: a plugin makes any item edible and decides what finishing it does
 //! (issue #3377).
 
+use crate::common::scene;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 
 use crate::bows::held_uses::shows;
@@ -30,7 +31,7 @@ async fn use_item(ann: &mut Player, sequence: i32) {
 
 #[tokio::test]
 async fn a_claimed_item_is_used_for_its_time_and_gives_only_what_its_plugin_gives() {
-    let dir = only("test:items-claim");
+    let dir = scene::add(only("test:items-claim"));
     let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
     let mut ann = standing(&instance, "Ann", 300).await;
     let mut bob = joined(&instance, "Bob").await;
@@ -38,7 +39,7 @@ async fn a_claimed_item_is_used_for_its_time_and_gives_only_what_its_plugin_give
     handled(&mut bob).await;
 
     // A stick, which the game cannot eat: others see the use, and letting go stops it.
-    instance.command("give Ann stick");
+    scene::give(&instance, "Ann", "stick", 1);
     ann.until(|p| p.own.at(36) == some("stick", 1)).await;
     use_item(&mut ann, 1).await;
     shows(&mut bob, 1, "using").await;
@@ -50,7 +51,7 @@ async fn a_claimed_item_is_used_for_its_time_and_gives_only_what_its_plugin_give
     ann.until(|p| p.own.at(36).is_none()).await;
 
     // A golden apple with a name: the plugin reads it, and the core's own effects stay away.
-    instance.command("give Ann golden_apple[custom_name=\"Sour\"]");
+    scene::give(&instance, "Ann", "golden_apple[custom_name=\"Sour\"]", 1);
     ann.until(|p| p.own.at(36).is_some()).await;
     use_item(&mut ann, 4).await;
     hears(&mut ann, "claim minecraft:golden_apple Sour").await;

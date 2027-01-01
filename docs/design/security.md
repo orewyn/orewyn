@@ -230,6 +230,17 @@ The six questions for the connection of a proxy to a Paper or vanilla server ([A
 5. **Failure.** A refusal, a dead address, an instance in online mode or one that should take forwarding and does not ask ends that login with a reason. Nothing else is affected.
 6. **Defaults.** No external instance is configured, and one that is takes no forwarding until `forwarding = "velocity"`: the proxy then signs nothing for it.
 
+### Vanilla data
+
+`orewyn extract-data` ([ADR-3470](../adr/ADR-3470-a-released-program-extracts-its-own-vanilla-data.md)) downloads the server jar from Mojang, reads it and runs it. Only the admin starts it, and an instance never does. The [six questions](#before-you-merge-a-change):
+
+1. **Input.** The version manifest, the description of one release and the server jar, each at most 512 MiB. The manifest comes over HTTPS, and holds the SHA-1 of the description, which holds that of the jar.
+2. **Peer.** Only Mojang's download servers. The jar's code runs with the rights of the admin who runs the command.
+3. **Silence.** 60 seconds to connect and to answer, 30 minutes for a download.
+4. **Panic.** Errors are returned. A name in the jar that leaves its folder is not read.
+5. **Default.** Nothing is downloaded before the Minecraft EULA is accepted (`crates/orewyn/tests/it/extract_data.rs`).
+6. **Secrets.** No secret or player is involved.
+
 ### Connection figures
 
 `orewyn:player/connection` ([ADR-0485](../adr/ADR-0485-connection-health.md)) counts what a client sends. The [six questions](#before-you-merge-a-change):
@@ -335,6 +346,11 @@ A plugin with `host:permissions/write` allows and denies named permissions to si
 
 - **test** (`plugins/permits.rs`): a permission without a level is no operator's.
 - **review**: the list holds no player data, and the admin approves the permission that reads it. It is built from manifests, so its size is bounded by theirs. No listener, file reader, queue or config key is added.
+
+A manifest registers [permissions by regular expression](../adr/ADR-3536-permissions-by-regular-expression.md). The [six questions](#before-you-merge-a-change):
+
+- **test** (`orewyn-contracts/tests/it/manifest.rs`): an expression and the names that it matches are bounded, it matches whole names with no backtracking, and it takes no name of another plugin, so no plugin sets the level of another's permission.
+- **review**: no memory grows with the names that are asked for, as no result is kept. `values` reads only the entries of the player, at most 4096 for a plugin, and what the manifests and the config name. It needs `host:permissions/read`, and tells any plugin with it what permission plugins set for a family. No listener, file reader, queue or config key is added.
 
 ### Profiles for plugins
 

@@ -638,7 +638,38 @@ The manifest needs `[plugin.events."orewyn:world/permissions-wanted"]` with the 
 - `ctx.has_permission` gives every plugin the result. Where no plugin says anything, the operator level decides.
 - Do not check `ctx.operator_level` in your own plugin. Declare a named permission with that level, so that a permission plugin can decide.
 
-`ctx.declared_permissions()` lists every permission that there is (permission `host:permissions/read`), so a permission plugin can show and check names. Each has its name, its `level` after `[commands.permissions]` (`None` when no operator level has it), its description and the ID of the plugin that declares it. The list holds the [declared names](events.md#commands), the permissions of commands, and those of Orewyn, which have no plugin.
+`ctx.declared_permissions()` lists every permission that there is (permission `host:permissions/read`), so a permission plugin can show and check names. Each has its name, its `level` after `[commands.permissions]` (`None` when no operator level has it), its description and the ID of the plugin that declares it. The list holds the [declared names](events.md#commands), the permissions of commands, and those of Orewyn, which have no plugin. A [family](#many-permissions-from-one-expression) is one entry, with its expression as the name and `pattern` set.
+
+### Many permissions from one expression
+
+A manifest registers a family of permissions once, with a regular expression in a table of its own. Each entry takes what a `[plugin.named-permissions]` entry takes: a level, `false`, or a table with `level` and `description`:
+
+```toml
+[plugin.named-permission-patterns]
+'acme:deathban\.\d+[smhd]' = { description = "How long a ban lasts" }
+'acme:home\.(1[dh]|12h)' = 2
+```
+
+Each name that an expression matches whole is a registered permission: `acme:deathban.90m` is one and `acme:deathban.90x` is not. A permission plugin allows or denies each by name or with `acme:deathban.*`, and `[commands.permissions]` gives a level to one name or, with the expression as the key, to the family. A command may name one with `permission = "acme:home.1d"`.
+
+- The expression starts with fixed text in your namespace that ends in `:` or `.`, such as `acme:deathban.`.
+- It is at most 256 bytes and 64 KiB compiled, and a name at most 256 bytes. There is no backtracking, so no look-around and no back-references. `\d` and `.` are ASCII.
+- Two expressions whose fixed texts overlap are refused, and so is an expression that matches a name of another plugin.
+
+`ctx.permission_values(player, expression)` says what a player has of a family (permission `host:permissions/read`), so you never try each value. A value is the name without the fixed text:
+
+```rust
+use orewyn::prelude::*;
+
+/// Whether the player is banned for 90 minutes or may be for any time.
+fn may_ban_for_90m(ctx: &mut Ctx, player: PlayerHandle) -> Result<bool, Error> {
+    let bans = ctx.permission_values(player, r"acme:deathban\.\d+[smhd]")?;
+    let named = |list: &[String]| list.iter().any(|value| value == "90m");
+    Ok(named(&bans.allowed) || (bans.all && !named(&bans.denied)))
+}
+```
+
+`all` says that the player has every value that neither list names, as with `acme:deathban.*`. The lists hold the values that permission plugins and `[commands.permissions]` name. One that ends in `*` covers those that start so.
 
 ## Look up profiles
 
@@ -1261,7 +1292,7 @@ fn post(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 }
 ```
 
-`summon(world, "zombie", position, yaw, data)` summons a mob as `/summon` does. `data` is its NBT, an `orewyn::nbt_data::Compound` of at most 64 KiB as network NBT, or `None`. Build it yourself or read it from SNBT with `ctx.parse_snbt`. The mob has what `/summon` gives it: its name, looks, gear, `Age`, and the owner or love of an animal. The rest of the NBT is kept and saved with it. The mob is not your plugin's, so it has no number and does not despawn. `kind` must be a type that lives. The call counts with the 256 changes above.
+`summon(world, "zombie", position, yaw, data)` summons a mob as `/summon` does. `data` is its NBT, an `orewyn::nbt_data::Compound` of at most 64 KiB as network NBT, or `None`. Build it yourself or read it from SNBT with `ctx.parse_snbt`. The mob has what `/summon` gives it: its name, looks, gear, `Age`, and the owner or love of an animal. The rest of the NBT is kept and saved with it. The mob is not your plugin's, so it has no number and does not despawn. `kind` must be a type that lives. The chunk at `position` need not be loaded: as with `/summon`, it loads for the mob. The call counts with the 256 changes above.
 
 ```rust
 use orewyn::nbt_data::{Compound, Tag};

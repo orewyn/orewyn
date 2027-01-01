@@ -9,7 +9,7 @@ use crate::protocol::generated::play::clientbound::{
 };
 use crate::protocol::{VarInt, marker};
 
-use super::frame::chunk_frame;
+use super::frame::chunk_frames;
 use super::{ChunkOut, pos};
 
 /// Room for what a batch writes around each chunk frame: the packet that makes the client
@@ -33,11 +33,10 @@ impl ChunkOut {
             reason = "the quota is below `MAX_BATCH`, so the cast cannot lose a chunk"
         )]
         let n = (self.quota.floor() as usize).min(self.outbox.len());
+        // The chunks leave the queue when every frame is built: a future that is dropped at a
+        // yield loses none.
+        let frames = chunk_frames(ctx, self.outbox.first(n)).await?;
         let batch: Vec<_> = std::iter::from_fn(|| self.outbox.pop()).take(n).collect();
-        let frames = batch
-            .iter()
-            .map(|chunk| chunk_frame(ctx, chunk))
-            .collect::<Result<Vec<_>, _>>()?;
         let bytes: usize = frames.iter().map(|f| f.len() + AROUND_CHUNK).sum();
         io.reserve(bytes + AROUND_CHUNK);
         io.queue(&ChunkBatchStart);

@@ -26,12 +26,8 @@ pub(super) fn read(version: &Path) -> anyhow::Result<TradeFiles> {
     let data = version.join("data/minecraft");
     let mut sets = BTreeMap::new();
     let folder = data.join("trade_set");
-    let jobs = std::fs::read_dir(&folder).with_context(|| {
-        format!(
-            "reading {}: run `cargo xtask extract-data`",
-            folder.display()
-        )
-    })?;
+    let jobs = std::fs::read_dir(&folder)
+        .with_context(|| format!("reading {}: run `orewyn extract-data`", folder.display()))?;
     for job in jobs {
         let job = job?;
         let name = job.file_name().to_string_lossy().into_owned();

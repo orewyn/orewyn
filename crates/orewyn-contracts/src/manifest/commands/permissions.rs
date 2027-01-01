@@ -8,7 +8,7 @@ use crate::plugin::error::ManifestError;
 use crate::plugin::id::PluginId;
 use crate::plugin::manifest::Manifest;
 
-pub(super) fn vendor(id: &PluginId) -> String {
+pub(in crate::manifest) fn vendor(id: &PluginId) -> String {
     let id = id.to_string();
     id.split(':').next().unwrap_or_default().to_owned()
 }
@@ -52,9 +52,9 @@ pub(super) fn permission(
                 "`{syntax}`: give `level` or `permission`, not both"
             )));
         }
-        if !manifest.named_permissions.contains_key(name) {
+        if !manifest.declares_permission(name) {
             return Err(fail(format!(
-                "`{syntax}` needs `{name}`, which `named-permissions` does not list"
+                "`{syntax}` needs `{name}`, which `named-permissions` does not list and no expression of `named-permission-patterns` matches"
             )));
         }
         return Ok((name.clone(), false));
