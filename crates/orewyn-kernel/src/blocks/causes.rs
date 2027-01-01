@@ -9,6 +9,7 @@ use super::write::Editor;
 use crate::kernel::entities::EntityDeed;
 use crate::kernel::explosion::{Blast, ToBlocks};
 use crate::kernel::lightning::Cause;
+use crate::kernel::store::EntityId;
 use crate::kernel::structure_blocks::Stamp;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::block_of;
@@ -57,6 +58,8 @@ pub enum Deed {
         event: i32,
         /// What the event takes.
         data: i32,
+        /// The player who does not get it, as their client has shown it.
+        except: Option<EntityId>,
     },
     /// Something of `host:entities/write` that the core runs.
     Entity(EntityDeed),
@@ -144,8 +147,14 @@ impl State {
             } => {
                 self.grow_asked(world, pos, how, plugin, ticket);
             }
-            Deed::LevelEvent { pos, event, data } => {
-                self.level_event(world, pos, event, data);
+            Deed::LevelEvent {
+                pos,
+                event,
+                data,
+                except,
+            } => {
+                let cue = Cue::new(pos, Effect::Level { event, data }).except(except);
+                self.cue_where_loaded(world, cue);
             }
             Deed::Entity(deed) => self.entity_deed(world, deed),
             Deed::Schedule(read_at, ticks) => self.schedule_asked(world, read_at, &ticks),
@@ -172,11 +181,14 @@ impl State {
     }
 
     pub(crate) fn level_event(&mut self, world: &str, pos: Pos, event: i32, data: i32) {
-        let loaded = self.chunks.get(world).and_then(|c| c.state(pos));
+        self.cue_where_loaded(world, Cue::new(pos, Effect::Level { event, data }));
+    }
+
+    fn cue_where_loaded(&mut self, world: &str, cue: Cue) {
+        let loaded = self.chunks.get(world).and_then(|c| c.state(cue.pos));
         if loaded.is_some() {
             let changed = self.blocks.changed.entry(world.to_owned()).or_default();
-            let effect = Effect::Level { event, data };
-            changed.cues.push(Cue::new(pos, effect));
+            changed.cues.push(cue);
         }
     }
 

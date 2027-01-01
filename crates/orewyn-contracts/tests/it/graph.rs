@@ -139,6 +139,37 @@ fn two_plugins_that_set_one_field_in_one_band_are_a_conflict_without_rank() {
 }
 
 #[test]
+fn plugins_that_take_different_items_are_no_conflict() {
+    let takes = |plugin: &str, items: &str| {
+        let sub = "[events.\"orewyn:player/use-item-on-block\"]\nsets = [\"cost\"]";
+        manifest(plugin, &format!("{sub}\n{items}"))
+    };
+    let comb = takes("x:comb", "items = [\"minecraft:honeycomb\"]");
+    let axe = takes("x:axe", "items = [\"minecraft:iron_axe\"]");
+    let both = takes(
+        "x:both",
+        "items = [\"minecraft:honeycomb\", \"minecraft:stick\"]",
+    );
+    let every = takes("x:every", "");
+    let errors = |plugins: &[&_], rank: &[_]| {
+        let report = conflict_report(plugins, &BTreeMap::new(), rank);
+        report
+            .errors
+            .iter()
+            .map(ToString::to_string)
+            .collect::<String>()
+    };
+    assert_eq!(errors(&[&comb, &axe], &[]), "");
+    let text = errors(&[&comb, &axe, &both], &[]);
+    assert!(text.contains("x:both, x:comb all"), "{text}");
+    let text = errors(&[&axe, &every], &[]);
+    assert!(text.contains("x:axe, x:every all"), "{text}");
+    // A rank orders the two that meet; the third needs none.
+    let rank = [id("x:comb"), id("x:both")];
+    assert_eq!(errors(&[&comb, &axe, &both], &rank), "");
+}
+
+#[test]
 fn a_query_of_a_component_nobody_defines_is_refused() {
     let a = manifest("x:a", "[queries.q]\nread = [\"x:ghost\"]");
     assert!(matches!(
