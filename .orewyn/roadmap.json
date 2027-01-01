@@ -225,6 +225,7 @@
         { "title": "Command block screens for players with the permission", "status": "built" },
         { "title": "Permissions without an operator level, and a list of all", "status": "built" },
         { "title": "Many permissions registered once with a regular expression", "status": "built" },
+        { "title": "Permission plugins allow and deny permissions by regular expression", "status": "built" },
         { "title": "Players keep their limits when a permission plugin fails", "status": "built" },
         { "title": "Access lists and bans", "status": "built" },
         { "title": "Starting from a vanilla server.properties", "status": "built" },
