@@ -2,8 +2,8 @@
 //! dashes. The provider of its mobs says when it sits, by the `sitting` of its looks
 //! ([ADR-2874](../../../../docs/adr/ADR-2874-a-camel-sits-by-its-looks-and-dashes-by-its-mount.md)).
 //!
-//! `ponytail:` a sitting camel keeps the box of a standing one. Upgrade path: a size for the
-//! pose in `fit_body`.
+//! `ponytail:` a sitting baby is half a sitting adult, not the 0.425 high of `Camel` of 26.4.1.
+//! Upgrade path: the sizes of babies, with the report of the sizes.
 
 use orewyn_shared::world::mobs::MobLooks;
 use orewyn_shared::world::tag::{Compound, Tag};
@@ -21,6 +21,8 @@ const DASH: u8 = 19;
 const POSE_TICK: u8 = 20;
 /// How far a sitting camel's rider may move it without it being a walk.
 const SHIFT: f64 = 0.01;
+/// The height of a sitting camel and of its eyes, as `Camel` of 26.4.1.
+const SITTING: (f32, f32) = (0.945, 0.845);
 
 /// Whether the mob is a camel of either kind.
 fn is_camel(e: &Entity) -> bool {
@@ -35,6 +37,17 @@ pub(crate) fn sits(e: &Entity) -> bool {
         *index == POSE_TICK && matches!(value, MetadataValue::Long(t) if *t < 0)
     };
     is_camel(e) && e.metadata.iter().any(since)
+}
+
+/// The height and eye height of a grown camel that sits, which is `None` for one that stands
+/// and for any other entity.
+pub(super) fn sitting_size(e: &Entity) -> Option<(f32, f32)> {
+    sits(e).then_some(SITTING)
+}
+
+/// Whether the camel's box follows its data at `index`.
+pub(super) fn sizes_body(e: &Entity, index: u8) -> bool {
+    index == POSE_TICK && is_camel(e)
 }
 
 /// Whether the move to `to` is one that a sitting camel cannot make.

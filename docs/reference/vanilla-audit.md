@@ -121,7 +121,7 @@ The commands of `reports/commands.json`, aliases included. Rows: 13 done in Fall
 
 ## Entity types: bodies
 
-The registry `minecraft:entity_type`. Rows: 1 done in Fallow, 10 open in Fallow, 21 done in Orewyn, 45 open in Orewyn.
+The registry `minecraft:entity_type`. Rows: 1 done in Fallow, 10 open in Fallow, 22 done in Orewyn, 44 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -138,7 +138,7 @@ The registry `minecraft:entity_type`. Rows: 1 done in Fallow, 10 open in Fallow,
 | `block_display`, `item_display`, `text_display`, `interaction` | Orewyn | done | `crates/orewyn/tests/it/loaded_displays.rs` |
 | `skeleton`, `stray`, `bogged`, `parched`, `zombie`, `husk`, `drowned`, `zombie_villager`, `zombified_piglin`, `wither_skeleton`, `piglin`, `piglin_brute`, `pillager`, `vindicator`, `evoker`, `illusioner`, `witch` | Orewyn | done | `crates/orewyn/tests/it/mobs_provider_looks/combat.rs`, and the body walks: `crates/orewyn-kernel/src/entities/walkers.rs` |
 | `breeze_wind_charge` | Orewyn | open: [orewyn#2879](https://github.com/orewyn/orewyn/issues/2879) | No mob can shoot one and nothing bursts it (`crates/orewyn-shared/src/world/mobs/combat.rs`) |
-| `camel`, `camel_husk` | Orewyn | open: [orewyn#2874](https://github.com/orewyn/orewyn/issues/2874) | No sitting and no dash. Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. |
+| `camel`, `camel_husk` | Orewyn | done | `crates/orewyn/tests/it/mobs_provider_mounts/camel.rs`, and the body walks: `crates/orewyn-kernel/src/entities/walkers.rs` |
 | `spider`, `cave_spider` | Orewyn | open: [orewyn#2887](https://github.com/orewyn/orewyn/issues/2887) | Does not climb walls, and no climbing look (`crates/orewyn-kernel/src/entities/walkers.rs`) |
 | `chest_minecart`, `hopper_minecart`, `furnace_minecart`, `tnt_minecart` | Fallow | open: [fallow#543](https://github.com/orewyn/fallow/issues/543) | Water, lava, cobweb and slime do not act on a cart, and it waits at the edge of the loaded chunks. Built in the core: `crates/orewyn/tests/it/vehicles/minecarts.rs`, `crates/orewyn/tests/it/vehicles/minecarts_tnt.rs`. The move to Fallow is fallow#13 |
 | `chicken` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Lays and takes no fall damage: `crates/orewyn/tests/it/mobs_surroundings.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
