@@ -633,12 +633,37 @@ The manifest needs `[plugin.events."orewyn:world/permissions-wanted"]` with the 
 
 - `set_permissions` replaces all that your plugin said about the player. It applies after the calls of the tick, and lasts until the player leaves.
 - A player who joins runs no command until your plugin has called it for them, also with nothing to say. Until then `orewyn:world/permissions-wanted` comes again, after 1 second and then twice as long each time. See [permission plugins](../plugins.md#permission-plugins).
-- A name that ends in `*` after a `:` or a `.` covers every permission that starts so, and `*` covers all. The entry that holds the most of a name decides, whichever plugin set it, and a denial goes before an allowance that holds as much.
+- A name that ends in `*` after a `:` or a `.` covers every permission that starts so, and `*` covers all.
+- `allow_matching` and `deny_matching` take a [regular expression](#allow-and-deny-by-expression).
+- A name decides before an expression, and an expression before a `*`. Of two `*`, the one that holds the most of the name decides. A denial wins between two of a kind. This counts over all plugins, and their order never does.
 - A name need not be declared, so the order in which plugins load does not matter.
 - `ctx.has_permission` gives every plugin the result. Where no plugin says anything, the operator level decides.
 - Do not check `ctx.operator_level` in your own plugin. Declare a named permission with that level, so that a permission plugin can decide.
 
 `ctx.declared_permissions()` lists every permission that there is (permission `host:permissions/read`), so a permission plugin can show and check names. Each has its name, its `level` after `[commands.permissions]` (`None` when no operator level has it), its description and the ID of the plugin that declares it. The list holds the [declared names](events.md#commands), the permissions of commands, and those of Orewyn, which have no plugin. A [family](#many-permissions-from-one-expression) is one entry, with its expression as the name and `pattern` set.
+
+### Allow and deny by expression
+
+```rust
+use orewyn::permissions::Permissions;
+use orewyn::prelude::*;
+
+/// Five homes, and no command that removes a player.
+fn member(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    let mut permissions = Permissions::new();
+    permissions
+        .allow_matching(r"acme:home\.[1-5]")
+        .deny_matching(r".*:command\.(ban|kick)");
+    ctx.set_permissions(player, &permissions)
+}
+```
+
+- An expression matches a whole name. `acme:home\.[1-5]` matches `acme:home.3`, not `acme:home.30`.
+- It needs no namespace, so it can cover the permissions of every plugin.
+- It is at most 256 bytes of visible ASCII and 64 KiB compiled. There is no backtracking, so no look-around and no back-references. `\d` and `.` are ASCII.
+- Your plugin has at most 64 for one player, allowed and denied together.
+- `set_permissions` returns an error for a wrong expression or one over a limit, with the reason. What you set before stays.
+- Players who share an expression share one compiled copy.
 
 ### Many permissions from one expression
 
@@ -669,7 +694,9 @@ fn may_ban_for_90m(ctx: &mut Ctx, player: PlayerHandle) -> Result<bool, Error> {
 }
 ```
 
-`all` says that the player has every value that neither list names, as with `acme:deathban.*`. The lists hold the values that permission plugins and `[commands.permissions]` name. One that ends in `*` covers those that start so.
+`all` says that the player has every value that no list and no expression covers, as with `acme:deathban.*`. The lists hold the values that permission plugins and `[commands.permissions]` name. One that ends in `*` covers those that start so.
+
+The values that an expression covers cannot be listed. `allowed_matching` and `denied_matching` hold the expressions of permission plugins that can match a name of the family. For a value that no list names, match its whole name against them yourself: a denial wins, and they go before a value with `*`.
 
 ## Look up profiles
 
