@@ -517,6 +517,17 @@ What the loot tables are made from is in the file too ([issue 2986](https://gith
 | Instructions up to the start of the plugin host | 1.47 G | 1.31 G |
 | Time until the instance listens (median of 15 starts, three sittings, twice) | 171 to 182 ms | 144 to 148 ms |
 
+The spawn cycle, the biomes and the path report are in the file too ([issue 2987](https://github.com/orewyn/orewyn/issues/2987)): `reports/spawn.json`, `reports/path.json`, and what the spawn cycle and the block rules read of the biome, mob variant, dimension type, timeline and structure files. Parsing was the smaller cost. The height predicates of features and the spawn facts of block states looked up a tag for each state or block; both depend on tags, so they are still built at each start, and now look each tag up once. Release builds of 8b9dc6e without and with the change, one world with `vanilla:physics`, no plugin directory, on a 4-core x86-64 cloud machine, both with the earlier tables in the file. For the instructions, both builds ran with the pooling allocator of Wasmtime switched off, which valgrind cannot map, so the count goes past the start of the plugin host. The path report is read only when a plugin asks for paths, so this start does not read it.
+
+| | Before | After |
+|---|---|---|
+| Instructions of the spawn cycle (`spawning::read`) | 133 M | 11 M |
+| Of that, the facts of block states (`states::tagged`) | 102 M | 4 M |
+| Instructions of the height predicates (`HeightPredicates::new`) | 214 M | 5 M |
+| Instructions of the block data (`blocks::Data::from_tables`) | 81 M | 53 M |
+| Instructions of the load (`running::load::load`) | 1.66 G | 1.31 G |
+| Time until the instance listens (median of 15 starts, three sittings) | 165 to 167 ms | 126 to 128 ms |
+
 What a format can save, on the same files (median of seven, one thread; "tree" is a generic tree of values, so a typed table is cheaper):
 
 | Files | Open and read | JSON to a tree | MessagePack to a tree | `postcard` to a tree | `postcard`, JSON kept as text |
