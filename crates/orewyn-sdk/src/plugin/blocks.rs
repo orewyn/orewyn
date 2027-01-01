@@ -16,7 +16,9 @@ pub trait BlockHandlers: CompostHandlers + StationHandlers + StrikeHandlers {
     fn scheduled_tick(&mut self, _ctx: &mut Ctx, _level: &mut Level<'_>, _at: BlockPos) {}
 
     /// A neighbour of a claimed block changed (`#[orewyn::neighbour_changed]`). `source` is
-    /// the default state of the block that caused the update, or that was there before a set.
+    /// the default state of the block that caused the update. As in vanilla, a set with
+    /// updates names the block that was there before, while `setblock` and `fill` name the
+    /// block they put there, unless their `destroy` mode broke the old one.
     #[cfg(orewyn_blocks)]
     fn neighbour_changed(
         &mut self,
