@@ -1028,8 +1028,9 @@ A `world-plugin` or `stateful-world-plugin` crate subscribes to what a player's 
 | `orewyn:player/use-item` | `PlayerUseItem` | `hand`, `rotation`, `item`, `after_click` (it follows a click on a block or an entity) | yes |
 | `orewyn:player/held-slot` | `PlayerHeldSlot` | `slot`, 0 to 8 | yes: the client goes back to the old slot |
 | `orewyn:player/payload` | `PlayerPayload` | `channel`, `data` | no |
-| `orewyn:player/dialog-answer` | `PlayerDialogAnswer` | `plugin`, `dialog`, `button`, `values`: a click on a button of a form that `ctx.show_dialog` showed | no |
-| `orewyn:player/sign-answer` | `PlayerSignAnswer` | `plugin`, `editor`, `lines`: what a player left in a [sign editor](#books-and-sign-editors) of `ctx.open_sign_editor` | no |
+| `orewyn:player/dialog-answer` | `PlayerDialogAnswer` | `plugin`, `dialog`, `button`, `values`: a click on a button of a form that `ctx.show_dialog` showed | yes: see [refused text](#refused-text) |
+| `orewyn:player/sign-answer` | `PlayerSignAnswer` | `plugin`, `editor`, `lines`: what a player left in a [sign editor](#books-and-sign-editors) of `ctx.open_sign_editor` | yes: see [refused text](#refused-text) |
+| `orewyn:player/answer-refused` | `PlayerAnswerRefused` | `plugin`, `screen` (`AnswerScreen`): a text that you asked for was [refused](#refused-text) | no |
 | `orewyn:player/message-click` | `PlayerMessageClick` | `plugin`, `id`, `data`: a [click in a message](#clicks-in-messages) | no |
 | `orewyn:player/custom-click` | `PlayerCustomClick` | `id`, `payload` (SNBT), `sign`: a `custom` click event of a sign, or one that the client made and that is none of the instance's own. Check the ID; the client can send any | no |
 | `orewyn:player/resource-pack` | `PlayerResourcePack` | `plugin`, `pack`, `state`: what the client says happened to a pack of `ctx.send_resource_pack` (accepted, downloaded, loaded, declined, a failure or discarded) | no |
@@ -1042,6 +1043,36 @@ react = true
 ```
 
 A cancelled event reaches no `#[orewyn::react]` handler. The values are what the client claims: check the reach and the face yourself. A `react` handler of an event that can be cancelled needs `react = true` in the manifest; that includes `swing` and `held-slot`.
+
+### Refused text
+
+A moderator can cancel what a player types for another plugin: `orewyn:player/menu-text` (the text field of an anvil), `dialog-answer` and `sign-answer`. It asks with `sets = ["cancel"]`, and with [`closed = true`](#a-check-that-must-answer) if nothing may pass while it fails.
+
+The plugin that asked for the text does not get a cancelled one. It gets `orewyn:player/answer-refused` with its own ID and an `AnswerScreen`: `Menu`, `Dialog` or `Sign`, with its number for it. Ask again if you still need an answer. A dialog that the click closed and a sign editor do not open again by themselves.
+
+In an anvil each key is an event with the whole text, so a refusal means that the text you kept before is out of date.
+
+```toml
+# orewyn.toml
+[plugin.events."orewyn:player/menu-text"]
+react = true
+
+[plugin.events."orewyn:player/answer-refused"]
+```
+
+```rust
+use orewyn::prelude::*;
+
+fn refused(ctx: &mut Ctx, ev: &PlayerAnswerRefused) {
+    if ev.plugin == "example:shop" {
+        let _ = ctx.tell(ev.player, "Choose another name");
+    }
+}
+```
+
+In the `#[orewyn::handlers]` block, mark `fn refused(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerAnswerRefused>)` with `#[orewyn::react("orewyn:player/answer-refused")]` and call `refused(ctx, &r.event)`.
+
+`menu-text`, `dialog-answer` and `sign-answer` can be cancelled, so a `react` handler of one needs `react = true` in the manifest. An empty table asks to decide, not to react.
 
 ### Every click in one handler
 
@@ -1391,7 +1422,7 @@ A plugin defines an event in its manifest and raises it with `ctx.raise("acme:sh
 
 ## Menus and stations
 
-A menu shows items that no click moves (`host:menus/write`), and can have [slots that the player fills](#slots-that-the-player-fills). `Menu::new(rows, title)` is a chest; `Menu::on(screen, title)` is another vanilla screen, with the slots numbered as vanilla numbers them. What a player types in an anvil's field raises `orewyn:player/menu-text`. Vanilla's field works only while slot 0 holds an item, and each key raises an event with the whole text.
+A menu shows items that no click moves (`host:menus/write`), and can have [slots that the player fills](#slots-that-the-player-fills). `Menu::new(rows, title)` is a chest; `Menu::on(screen, title)` is another vanilla screen, with the slots numbered as vanilla numbers them. What a player types in an anvil's field raises `orewyn:player/menu-text`, which a moderator can [refuse](#refused-text). Vanilla's field works only while slot 0 holds an item, and each key raises an event with the whole text.
 
 ```rust
 use orewyn::prelude::*;

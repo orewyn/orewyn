@@ -89,10 +89,6 @@ pub struct BodyArmor {
     pub items: Vec<String>,
     /// What its owner repairs a worn one with.
     pub repairs: Vec<Repair>,
-    /// Its owner takes one off with shears, with this sound, as `item.armor.unequip_wolf`.
-    /// The armour drops as it is, and the shears wear. Empty for no sound. `None`: shears
-    /// do not take it off.
-    pub shears_off: Option<String>,
 }
 
 /// An item that repairs the armour of a tamed mob, and by how much.
@@ -116,7 +112,6 @@ impl BodyArmor {
                 .repairs
                 .iter()
                 .all(|r| fits(&r.item) && r.durability > 0 && r.sound.len() <= LONGEST)
-            && self.shears_off.as_ref().is_none_or(|s| s.len() <= LONGEST)
     }
 }
 
