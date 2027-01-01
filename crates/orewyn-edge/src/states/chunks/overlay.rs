@@ -25,8 +25,7 @@ impl ChunkOut {
     ) -> Result<(), EdgeError> {
         self.fakes.remove(&change.cleared);
         let (held, outbox) = (&self.held, &self.outbox);
-        let has =
-            |at: ChunkPos| held.contains(&(at.x, at.z)) && !outbox.iter().any(|c| c.pos == at);
+        let has = |at: ChunkPos| held.contains(&(at.x, at.z)) && !outbox.contains(at);
         let now = self.fakes.insert(change.shown, has);
         fakes::show(io, ctx.settings.blocks.as_deref(), &now).await?;
         for restored in change.restored {
@@ -63,7 +62,7 @@ impl ChunkOut {
         front: bool,
     ) -> Result<(), EdgeError> {
         let at = ChunkPos::of_block(pos[0], pos[2]);
-        let sent = self.held.contains(&(at.x, at.z)) && !self.outbox.iter().any(|c| c.pos == at);
+        let sent = self.held.contains(&(at.x, at.z)) && !self.outbox.contains(at);
         if !sent && self.fakes.hides(pos) {
             self.editor = Some((pos, front));
             return Ok(());
