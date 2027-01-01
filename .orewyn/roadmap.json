@@ -117,6 +117,7 @@
         { "title": "Plugins save a dying player or mob as a totem does", "status": "built" },
         { "title": "Plugins decide what an item does to a block after the block's own use", "status": "built" },
         { "title": "Plugins of one band take uses of different items on a block", "status": "built" },
+        { "title": "Plugins of one band take uses of one item on different blocks", "status": "built" },
         { "title": "Sweep attacks and mace smashes against mobs", "status": "built" },
         { "title": "Spear stabs and charges against mobs", "status": "built" },
         { "title": "Spear stabs and charges against boats, minecarts and crystals", "status": "open" },
