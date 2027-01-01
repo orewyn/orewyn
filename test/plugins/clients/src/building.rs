@@ -136,3 +136,29 @@ impl ItemsOnBlocks {
         let _ = ctx.tell(e.player, &format!("on {} {}", e.item, e.block_id));
     }
 }
+
+/// Takes every use that it hears of and uses one item up. Its `items` name the honeycomb.
+#[orewyn::plugin(id = "test:take-honeycomb")]
+#[derive(Default)]
+pub(crate) struct TakeHoneycomb;
+
+#[orewyn::handlers(id = "test:take-honeycomb")]
+impl TakeHoneycomb {
+    #[orewyn::on("orewyn:player/use-item-on-block")]
+    fn decide(&mut self, _: &mut Ctx, _: &PlayerUseItemOnBlock) -> Decisions<PlayerUseItemOnBlock> {
+        Decisions::new().take(ItemCost::UseOne)
+    }
+}
+
+/// Takes every use that it hears of and wears the tool. Its `items` name the iron axe.
+#[orewyn::plugin(id = "test:take-axe")]
+#[derive(Default)]
+pub(crate) struct TakeAxe;
+
+#[orewyn::handlers(id = "test:take-axe")]
+impl TakeAxe {
+    #[orewyn::on("orewyn:player/use-item-on-block")]
+    fn decide(&mut self, _: &mut Ctx, _: &PlayerUseItemOnBlock) -> Decisions<PlayerUseItemOnBlock> {
+        Decisions::new().take(ItemCost::Damage(1))
+    }
+}
