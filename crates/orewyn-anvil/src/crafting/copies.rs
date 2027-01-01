@@ -122,6 +122,7 @@ pub(super) fn banner(recipe: &Special, items: &Placed<'_>) -> Option<Made> {
     Some(Made {
         stack,
         keep: vec![place],
+        left: None,
     })
 }
 
@@ -161,5 +162,6 @@ pub(super) fn book(recipe: &Special, items: &Placed<'_>) -> Option<Made> {
     Some(Made {
         stack,
         keep: vec![place],
+        left: None,
     })
 }

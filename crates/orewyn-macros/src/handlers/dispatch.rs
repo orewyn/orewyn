@@ -175,7 +175,7 @@ fn plain(role: &str, name: &syn::Ident, traits: &mut Traits) {
         "lightning_struck" => strikes.push(quote! { fn lightning_struck(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos) -> bool { self.#name(ctx, level, at) } }),
         "bone_meal" => blocks.push(quote! { fn bone_meal(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos) -> bool { self.#name(ctx, level, at) } }),
         "built" => blocks.push(quote! { fn built(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, head: ::orewyn::blocks::BlockState, player: ::core::option::Option<::orewyn::handles::PlayerHandle>) -> bool { self.#name(ctx, level, at, head, player) } }),
-        "smelt" | "brew" | "enchant_offers" | "smith" | "forge" | "grind" | "weave" | "chart" | "beacon"
+        "smelt" | "brew" | "craft" | "enchant_offers" | "smith" | "forge" | "grind" | "weave" | "chart" | "beacon"
         | "conduit" | "fill_loot" => {
             stations.push(station(role, name));
         }

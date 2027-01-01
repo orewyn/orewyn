@@ -1,6 +1,6 @@
 //! How digging and placing split by world.
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::BTreeMap;
 
 use super::Blocks;
 use crate::kernel::split::{Part, Split, rows};
@@ -23,10 +23,6 @@ impl Split for Blocks {
             editing,
             editors,
         } = self;
-        let (gone, stay): (VecDeque<_>, _) = std::mem::take(blasts)
-            .into_iter()
-            .partition(|(world, _)| part.has_world(world));
-        *blasts = stay;
         Self {
             copied_entities: copied_entities.split(part),
             stand: *stand,
@@ -34,7 +30,7 @@ impl Split for Blocks {
             held: BTreeMap::new(),
             acks: acks.split(part),
             changed: changed.split(part),
-            blasts: gone,
+            blasts: blasts.split(part),
             entities: entities.split(part),
             stored: stored.split(part),
             deferred: rows(deferred, |d| part.has_world(&d.world)),

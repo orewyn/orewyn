@@ -106,9 +106,9 @@ impl State {
         let Some(kind) = EntityKind::by_name("area_effect_cloud") else {
             return;
         };
-        self.projectiles.made += 1;
+        let made = self.projectiles.made.next(world);
         let hash = crate::model::hash_bytes(world.as_bytes()) ^ SALT;
-        let uuid = Uuid::from_u64_pair(hash, self.projectiles.made);
+        let uuid = Uuid::from_u64_pair(hash, made);
         let mut entity = Entity::new(world.to_owned(), uuid, kind, at);
         entity.metadata = cloud.told();
         let id = self.staged.spawn(&mut self.store, world);

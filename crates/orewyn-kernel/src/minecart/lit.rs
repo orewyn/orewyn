@@ -13,10 +13,9 @@ impl State {
     /// which the end of this tick would drop otherwise.
     pub(super) fn keep_cart_changes(&mut self, world: &str) {
         self.settle_carts();
-        if let Some(changed) = self.blocks.changed.get_mut(world) {
-            let blasts = std::mem::take(&mut changed.blasts);
-            let queued = blasts.into_iter().map(|b| (world.to_owned(), b));
-            self.blocks.blasts.extend(queued);
+        let changed = self.blocks.changed.get_mut(world);
+        for blast in changed.map_or_else(Vec::new, |c| std::mem::take(&mut c.blasts)) {
+            self.blocks.queue_blast(world, blast);
         }
     }
 

@@ -30,10 +30,9 @@ pub(super) struct NewShot {
 }
 
 impl State {
-    /// Numbers the next projectile, and gives it a random source of its own.
-    pub(super) fn next_shot(&mut self, stream: u64) -> (u64, TickRandom) {
-        self.projectiles.made += 1;
-        let made = self.projectiles.made;
+    /// Numbers the next projectile of `world`, and gives it a random source of its own.
+    pub(super) fn next_shot(&mut self, world: &str, stream: u64) -> (u64, TickRandom) {
+        let made = self.projectiles.made.next(world);
         (made, TickRandom::new(&[self.tick, stream, made]))
     }
 

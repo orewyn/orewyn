@@ -35,7 +35,7 @@ impl State {
         let Some(uuid) = self.uuid_of(player) else {
             return false;
         };
-        let (mut rocket, mut metadata) = self.rocket_of(stack);
+        let (mut rocket, mut metadata) = self.rocket_of(&world, stack);
         rocket.attached = true;
         metadata.push((ATTACHED, MetadataValue::AttachedTo(uuid)));
         if !self.spawn_rocket(&world, player, at, [0.0; 3], rocket, metadata) {
