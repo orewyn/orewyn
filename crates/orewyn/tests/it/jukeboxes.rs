@@ -8,7 +8,6 @@ use crate::common::building::{dig, item, joined, start, state_of, world};
 use crate::common::inventory::Player;
 use crate::common::setups::caught_up;
 use crate::common::worlds::until;
-use crate::statistics::Screen;
 
 const JUKEBOX: [i32; 3] = [1, 63, 1];
 const PLAY: i32 = 1010;
@@ -100,8 +99,6 @@ async fn a_disc_goes_into_a_jukebox_by_hand_and_comes_out_again() {
     instance.command("tp Ann 1.5 63.4 1.5");
     ann.until(|ann| discs(ann) == 1).await;
     assert_eq!(discs(&ann), 1, "{:?}", ann.own);
-    let stats = Screen::ask(&mut ann.client).await;
-    assert_eq!(stats.custom("play_record"), Some(2));
 
     // Broken, it falls silent and drops what it held.
     instance.command("tp Ann 0.5 64.0 0.5");

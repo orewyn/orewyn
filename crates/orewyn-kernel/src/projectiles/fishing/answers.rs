@@ -1,6 +1,5 @@
 //! What a line that waits does with the answer of the plugins.
 
-use super::bite::dip;
 use super::plugins::Pending;
 use super::{Bobber, Phase};
 use crate::kernel::store::EntityId;
@@ -33,56 +32,29 @@ impl State {
         }
     }
 
-    pub(crate) fn apply_bite(&mut self, player: EntityId) -> Result<(), &'static str> {
-        let waits = |p| matches!(p, Pending::Bite | Pending::Hook(_));
+    pub(crate) fn hook_line(&mut self, player: EntityId) -> Result<(), &'static str> {
+        let waits = |p| matches!(p, Pending::Hook(_));
         self.waiting_line(player, waits, |st, bobber, pending| {
-            let Some(e) = st.entities.all.get(&bobber.entity) else {
+            let (Some(_), Pending::Hook(target)) = (st.entities.all.get(&bobber.entity), pending)
+            else {
                 return;
             };
-            let (world, position) = (e.world().clone(), e.position);
-            if let Pending::Hook(target) = pending {
-                bobber.phase = Phase::Hooked(target);
-                st.show_hooked(bobber, Some(target));
-                return;
-            }
-            st.bite(player, &world, bobber, position);
-            let pull = dip(bobber);
-            if let Some(e) = st.entities.all.get_mut(&bobber.entity) {
-                e.velocity[1] = pull;
-            }
+            bobber.phase = Phase::Hooked(target);
+            st.show_hooked(bobber, Some(target));
         })
     }
 
-    /// A refused bite starts a new wait; a refused hook is flown through.
-    pub(crate) fn refuse_bite(&mut self, player: Option<EntityId>) {
+    /// A refused hook is flown through.
+    pub(crate) fn refuse_hook(&mut self, player: Option<EntityId>) {
         let Some(player) = player else {
             return;
         };
-        let waits = |p| matches!(p, Pending::Bite | Pending::Hook(_));
+        let waits = |p| matches!(p, Pending::Hook(_));
         // The line may be gone by now, which is as good.
         let _gone = self.waiting_line(player, waits, |_, bobber, pending| {
             if let Pending::Hook(target) = pending {
                 bobber.passed.push(target);
-            } else {
-                bobber.until_lured = 0;
-                bobber.until_hooked = 0;
             }
-        });
-    }
-
-    pub(crate) fn apply_miss(&mut self, player: EntityId) -> Result<(), &'static str> {
-        let waits = |p| p == Pending::Miss;
-        self.waiting_line(player, waits, |st, bobber, _| st.end_bite(bobber))
-    }
-
-    /// A refused miss: the fish stays on the hook for another bite.
-    pub(crate) fn refuse_miss(&mut self, player: Option<EntityId>) {
-        let Some(player) = player else {
-            return;
-        };
-        let waits = |p| p == Pending::Miss;
-        let _gone = self.waiting_line(player, waits, |_, bobber, _| {
-            bobber.nibble = bobber.random.next_between(20, 40);
         });
     }
 }

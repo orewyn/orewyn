@@ -155,7 +155,7 @@ impl State {
         } else {
             0.0
         };
-        self.count_fall(player, counted);
+        self.tell_fall(player, counted);
         let damage = self.fall_damage_of(player, counted, landing.softer);
         if damage > 0.0 {
             self.harm(player, landing.kind, damage);
@@ -171,7 +171,7 @@ impl State {
         if self.may_fly(player) {
             return;
         }
-        self.count_fall(player, fallen);
+        self.tell_fall(player, fallen);
         let damage = self.fall_damage_of(player, fallen, landing.softer);
         if damage > 0.0 {
             self.harm(player, landing.kind, damage);

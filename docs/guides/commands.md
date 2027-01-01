@@ -59,6 +59,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `kick <players> [<reason>]` | 3 | Disconnects players |
 | `transfer <hostname> [<port> [<players>]]` | 3 | Sends players to another instance, on port 25565 unless one is given. It must have `allow-transfers = true` |
 | `instance <name> [<players>]` | 2 | On a proxy only, which checks its own `ops.json`: [moves the players](clusters.md#move-players) there |
+| `proxy-version` | 0 | On a proxy only: [shows what the proxy runs](clusters.md#see-what-the-proxy-runs) |
 | `ban <players> [<reason>]` | 3 | Bans players |
 | `ban-ip <address or player> [<reason>]` | 3 | Bans an address |
 | `banlist [players|ips]` | 3 | Shows the bans |
@@ -233,7 +234,7 @@ What differs from vanilla ([ADR-0513](../adr/ADR-0513-the-place-command.md)):
 
 ## Time
 
-Each world has a day cycle, 24000 ticks long. A saved world keeps it as vanilla does: the time of day in `data/minecraft/world_clocks.dat` and the age of the world in `level.dat`, so a save carries its time between Orewyn and vanilla. The overworld and the Nether of one save share a clock; the End has its own. In the Nether, `time` answers that there is no clock, except for `time query gametime`. A paused clock or another rate in a save is kept and followed. The time that an older Orewyn kept in `orewyn-time.json` is moved to vanilla's files at the first save.
+Each world has a day cycle, 24000 ticks long. The time stands until `time` or a plugin sets it. A saved world keeps it as vanilla does: the time of day in `data/minecraft/world_clocks.dat` and the age of the world in `level.dat`, so a save carries its time between Orewyn and vanilla. The overworld and the Nether of one save share a clock; the End has its own. In the Nether, `time` answers that there is no clock, except for `time query gametime`. A paused clock or another rate in a save is kept and followed. The time that an older Orewyn kept in `orewyn-time.json` is moved to vanilla's files at the first save.
 
 ## Locator bar
 
@@ -279,7 +280,7 @@ A plugin with the name of a built-in command, such as `give` or `stop`, replaces
 - The other names of a command go with it: `teleport` also turns off `tp`. A name such as `tp` turns off only itself.
 - To turn off every command of one plugin part, [turn the part off](configure.md#plugins) instead, such as `"fallow:commands/give" = false`.
 - A name that no command has gives one warning at the start.
-- A [proxy](clusters.md) reads its own key, for its own commands: `instance` turns off the `/instance` that it takes from a player on an external instance. To turn off `/instance` on a game instance, set the key there.
+- A [proxy](clusters.md) reads its own key, for its own commands, [`instance`](clusters.md#move-players) and [`proxy-version`](clusters.md#see-what-the-proxy-runs), on every instance that its player is on. To turn off `/instance` on a game instance, set the key there.
 
 ```toml
 [commands]
@@ -293,7 +294,7 @@ disabled = ["seed"]
 
 `commands.permissions` sets the operator level, 0 to 4, that the permission of a command needs ([every command has one](#permissions-of-single-players)), or one of [the rights of operators](#the-rights-of-operators). A name that no permission has gives one warning at the start. Signs and data pack functions have level 2 (`function-permission-level`), so a command that you raise to 3 no longer runs from them.
 
-On a [proxy](clusters.md), the key sets the level of `orewyn:command.instance`, against the proxy's `ops.json`. No plugin can allow or deny `/instance` to a single player.
+On a [proxy](clusters.md), the key sets the level of `orewyn:command.instance` and `orewyn:command.proxy-version`, against the proxy's `ops.json`. No plugin can allow or deny these two to a single player.
 
 ## Permissions of single players
 
@@ -329,7 +330,7 @@ What an operator level gives besides commands is a permission too. A permission 
 
 - `*` and `orewyn:*` cover these too.
 - `orewyn:game-master-blocks` lets a player put commands on signs and command blocks, which run at level 2. Give it as you would give operator level 2.
-- The vanilla client opens the screens of command, structure, jigsaw and test blocks only for operators of level 2. A player with the permission and a lower level places and breaks the blocks, and a changed client or a mod can change them.
+- The vanilla client opens the screens of command, structure, jigsaw and test blocks only from operator level 2. So the client of a player with the permission and a lower level is told level 2. This gives the player no command and no other right, and plugins read the player's own level.
 
 ## Operators, bans and the whitelist
 

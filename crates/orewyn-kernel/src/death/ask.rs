@@ -158,7 +158,7 @@ impl State {
             return world.clone();
         }
         let from = self.members.get(&player).map_or("", String::as_str);
-        self.respawn_world(from)
+        from.to_owned()
     }
 
     /// Does what nothing cancelled.

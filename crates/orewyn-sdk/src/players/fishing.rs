@@ -1,5 +1,5 @@
 //! The line of a player's fishing rod: where its bobber is, and the bite that a plugin puts
-//! on it. Turn `vanilla:fishing` off to run fishing alone.
+//! on it. No fish bites by itself.
 
 use crate::Vec3;
 use crate::ctx::Ctx;

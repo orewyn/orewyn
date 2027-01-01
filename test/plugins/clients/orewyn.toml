@@ -595,9 +595,6 @@ roles = ["game"]
 [plugin.permissions]
 request = ["host:registry/read", "host:clients/read", "host:clients/manage", "host:chat/moderate", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:commands/run", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:players/state"]
 
-[plugin.events."orewyn:player/sleep"]
-sets = ["cancel"]
-
 [plugin.events."orewyn:player/respawn-point"]
 sets = ["cancel"]
 
@@ -611,9 +608,6 @@ request = ["host:registry/read", "host:clients/read", "host:clients/manage", "ho
 
 [plugin.events."orewyn:player/wake"]
 decide = { cancel = ["cancel"] }
-react = true
-
-[plugin.events."orewyn:player/sleep"]
 react = true
 
 [plugin.events."orewyn:player/respawn-point"]

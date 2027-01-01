@@ -1,5 +1,5 @@
-//! The test plugin of `orewyn:player/exertion`: it takes food from a player that sprints and
-//! starves one that jumps.
+//! The test plugin of `orewyn:player/exertion`: it takes food from a player that sprints,
+//! starves one that jumps and takes the saturation of one that is hurt.
 #![no_std]
 
 use orewyn::prelude::*;
@@ -26,6 +26,9 @@ impl Hunger {
         }
         if e.jump > 0.0 {
             let _ = ctx.damage_player(e.player, "starve", e.jump * 80.0);
+        }
+        if e.hurt > 0.0 {
+            let _ = ctx.set_saturation(e.player, 0.0);
         }
     }
 }

@@ -1,10 +1,9 @@
-//! Beds, respawn anchors, sleeping and the phantoms that come to those who do not rest
+//! Sleeping, respawn anchors and points, and the phantoms that come to those who do not rest
 //! ([ADR-0289](../../../../docs/adr/ADR-0289-sleep-beds-and-respawn-points.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use orewyn_shared::world::behaviour::Pos;
-use orewyn_shared::world::sleep::Sleepers;
 
 use crate::model::{Message, PlayerCommand, RespawnPoint};
 
@@ -15,7 +14,6 @@ mod anchor;
 mod ask;
 mod bed;
 mod blocks;
-mod night;
 mod phantom;
 mod plugin;
 pub use plugin::RestChange;
@@ -31,8 +29,6 @@ pub(crate) struct Rest {
     asleep: BTreeMap<EntityId, Asleep>,
     /// Where each player respawns, if not at the world's spawn.
     points: BTreeMap<EntityId, RespawnPoint>,
-    /// The sleepers that each world's players were last told of.
-    told: BTreeMap<String, Sleepers>,
     /// Dead players whose respawn waits for a chunk, and the tick to stop waiting.
     waiting: BTreeMap<EntityId, u64>,
     /// The players that are being placed around the world spawn.
@@ -49,8 +45,6 @@ struct Asleep {
     world: String,
     /// The head of the bed.
     bed: Pos,
-    /// The tick at which it lay down.
-    since: u64,
     /// Its health in the last tick: less of it wakes the player.
     health: f32,
     /// The bed's facing, to find where to stand up.

@@ -44,7 +44,7 @@ async fn a_fireball_hurts_whom_it_hits_and_sets_them_alight() {
     let health = healths(&until(&mut bob, read, |got| lost(&healths(got))).await);
     // Five for the hit, then one for each second of the fire.
     assert_eq!(health.first(), Some(&15.0), "{health:?}");
-    // Food heals in between, so look for a loss after the hit rather than at the end.
+    // Look for a loss after the hit rather than at the end.
     assert!(lost(&health), "{health:?}");
     instance.shutdown().await;
 }

@@ -12,7 +12,6 @@ use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Fought, Other, TestClient};
 
 use crate::common;
-use crate::statistics::Screen;
 use common::building::{joined, passes, providers, start, state};
 use common::clients::only;
 use common::mobs::removed;
@@ -156,13 +155,6 @@ async fn a_death_that_plugins_decide_names_the_creeper() {
         let message = died(&mut ann).await;
         assert_eq!(
             message, "death.attack.explosion.player(Ann,Creeper)",
-            "{plugin}"
-        );
-        ann.respawn().await.unwrap();
-        let screen = Screen::ask(&mut ann).await;
-        assert_eq!(
-            screen.of("killed_by", "minecraft:entity_type", "creeper"),
-            Some(1),
             "{plugin}"
         );
         instance.shutdown().await;

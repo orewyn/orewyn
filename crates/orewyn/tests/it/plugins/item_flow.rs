@@ -72,7 +72,8 @@ async fn open_loot_chest(instance: &Instance, ann: &mut Player) -> Vec<Stack> {
 
 #[tokio::test]
 async fn the_flows_name_their_causes_and_add_up_to_what_there_is() {
-    let dir = plugins::package_of("orewyn_test_flow");
+    // The second plugin claims the loot of the chest, which Orewyn does not fill itself.
+    let dir = plugins::packages_of(&["orewyn_test_flow", "orewyn_test_loot_fill"]);
     common::logs::capture();
     let folder = dir.path.join("world");
     recipes::pack(&folder);

@@ -222,7 +222,7 @@ public final class LightOracle {
         return out;
     }
 
-    private static PalettedContainerFactory factory() throws Exception {
+    static PalettedContainerFactory factory() throws Exception {
         Field f = sun.misc.Unsafe.class.getDeclaredField("theUnsafe");
         f.setAccessible(true);
         sun.misc.Unsafe unsafe = (sun.misc.Unsafe) f.get(null);
@@ -241,8 +241,23 @@ public final class LightOracle {
             null);
     }
 
-    private static Lit light(PalettedContainerFactory factory, int[][][] blocks, int mx, int mz, boolean together, boolean sky,
-            List<int[]> changes) {
+    /** A world of 3 by 3 chunks and the vanilla engine that lit it. */
+    record World(Map<Long, ProtoChunk> chunks, LevelLightEngine engine) {
+        /** Puts a block (x, y, z, state ID) and tells the engine, as {@code LevelChunk.setBlockState} does. */
+        void set(int x, int y, int z, int state) {
+            ProtoChunk chunk = chunks.get(ChunkPos.pack(x >> 4, z >> 4));
+            int index = (y - MIN_Y) >> 4;
+            chunk.getSection(index).setBlockState(x & 15, y & 15, z & 15, Block.stateById(state), false);
+            engine.updateSectionStatus(
+                SectionPos.of(chunk.getPos(), chunk.getSectionYFromSectionIndex(index)),
+                chunk.getSection(index).hasOnlyAir());
+            chunk.getSkyLightSources().update(chunk, x & 15, y, z & 15);
+            engine.checkBlock(new BlockPos(x, y, z));
+        }
+    }
+
+    /** The blocks around the chunk (mx, mz), lit with all chunks together or one at a time. */
+    static World world(PalettedContainerFactory factory, int[][][] blocks, int mx, int mz, boolean together, boolean sky) {
         LevelHeightAccessor height = LevelHeightAccessor.create(MIN_Y, HEIGHT);
         Map<Long, ProtoChunk> chunks = new HashMap<>();
         for (int cz = 0; cz < 3; cz++) {
@@ -333,19 +348,18 @@ public final class LightOracle {
             }
             engine.runLightUpdates();
         }
+        return new World(chunks, engine);
+    }
+
+    private static Lit light(PalettedContainerFactory factory, int[][][] blocks, int mx, int mz, boolean together, boolean sky,
+            List<int[]> changes) {
+        World world = world(factory, blocks, mx, mz, together, sky);
+        LevelLightEngine engine = world.engine();
         byte[][] first = middle(engine, mx, mz);
         List<int[]> made = new ArrayList<>();
         for (int[] c : changes) {
             int x = (mx - 1) * 16 + c[0], y = c[1], z = (mz - 1) * 16 + c[2];
-            ProtoChunk chunk = chunks.get(ChunkPos.pack(x >> 4, z >> 4));
-            int index = (y - MIN_Y) >> 4;
-            chunk.getSection(index).setBlockState(x & 15, y & 15, z & 15, Block.stateById(c[3]), false);
-            // What `LevelChunk.setBlockState` does for the light.
-            engine.updateSectionStatus(
-                SectionPos.of(chunk.getPos(), chunk.getSectionYFromSectionIndex(index)),
-                chunk.getSection(index).hasOnlyAir());
-            chunk.getSkyLightSources().update(chunk, x & 15, y, z & 15);
-            engine.checkBlock(new BlockPos(x, y, z));
+            world.set(x, y, z, c[3]);
             engine.runLightUpdates();
             made.add(new int[] {x, y, z, c[3]});
         }

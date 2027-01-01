@@ -2,10 +2,8 @@
 //! move into the call, so that what the plugin sets applies at once, and come back after it.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::{Flags, Pos};
-use orewyn_shared::world::loot::LootBook;
 use orewyn_shared::world::packed;
 use orewyn_shared::world::palette::PalettedContainer;
 
@@ -14,7 +12,6 @@ use super::spawns::Wild;
 use crate::kernel::blocks::write::{Changed, Editor};
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::inventory::{Furnaces, Stands};
-use crate::kernel::maps::MapShelf;
 use crate::model::item::{ContainerData, ItemStack};
 use orewyn_contracts::contracts::Handle;
 
@@ -42,9 +39,6 @@ pub(crate) struct Stock {
     pub(crate) world: String,
     pub(crate) furnaces: Furnaces,
     pub(crate) stands: Stands,
-    /// The loot tables, where containers still get loot.
-    pub(crate) loot: Option<Arc<dyn LootBook>>,
-    pub(crate) maps: Option<Arc<MapShelf>>,
     /// Whether the call may write containers. A question of a station may not: it is asked
     /// while the core works on the same containers.
     pub(crate) writes: bool,
