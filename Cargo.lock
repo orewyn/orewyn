@@ -2259,6 +2259,7 @@ dependencies = [
  "orewyn-database",
  "orewyn-datapack",
  "orewyn-edge",
+ "orewyn-extract",
  "orewyn-host",
  "orewyn-kernel",
  "orewyn-linear",
@@ -2292,7 +2293,6 @@ dependencies = [
  "semver",
  "serde",
  "serde_json",
- "sha1",
  "sha2 0.11.3",
  "sqlx",
  "stats_alloc",
@@ -2309,7 +2309,6 @@ dependencies = [
  "tracing",
  "tracing-opentelemetry",
  "tracing-subscriber",
- "ureq",
  "uuid",
  "wasmtime",
  "wat",
@@ -2467,6 +2466,22 @@ dependencies = [
  "toml",
  "tracing",
  "uuid",
+]
+
+[[package]]
+name = "orewyn-extract"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "flate2",
+ "orewyn-anvil",
+ "orewyn-model",
+ "serde",
+ "serde_json",
+ "sha1",
+ "toml",
+ "ureq",
+ "zip",
 ]
 
 [[package]]

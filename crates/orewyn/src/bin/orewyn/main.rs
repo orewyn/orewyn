@@ -8,6 +8,7 @@ mod arenas;
 mod args;
 mod cluster_certs;
 mod console;
+mod extract_cli;
 mod proxy;
 mod service;
 mod signals;
@@ -39,6 +40,7 @@ async fn main() -> anyhow::Result<()> {
     let mut words = std::env::args().skip(1);
     match words.next().as_deref() {
         Some("certs") => return cluster_certs::run(words),
+        Some("extract-data") => return extract_cli::run(words),
         Some("import") => return import_cli::run(words),
         Some("convert") => {
             start_log(

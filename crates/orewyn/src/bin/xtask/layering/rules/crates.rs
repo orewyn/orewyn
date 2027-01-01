@@ -62,6 +62,7 @@ pub(in crate::layering) const CRATES: &[ModuleRule] = &[
         ],
     ),
     ("orewyn-datapack", &[]),
+    ("orewyn-extract", &["orewyn-anvil", "orewyn-model"]),
     // Its tests name the crate itself, to use its public API.
     (
         "orewyn-registry",
