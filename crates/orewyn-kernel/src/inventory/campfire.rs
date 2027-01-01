@@ -94,7 +94,7 @@ impl State {
         food: &ItemStack,
     ) -> Result<Option<Cooking>, Failed> {
         if let Some(owner) = self.station(world, pos, BlockHook::Smelt) {
-            return self.claimed_cooking(world, pos, owner, food);
+            return self.claimed_cooking(world, pos, owner, CookingKind::Campfire, food);
         }
         let key = (CookingKind::Campfire, food.kind.id);
         Ok(self.inventories.data.recipes.cooking.get(&key).cloned())
