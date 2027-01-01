@@ -1,8 +1,7 @@
 //! What each block state is to the cycle: the facts of `reports/spawn.json`, with the block
 //! tags of the world's packs on top.
 
-use std::collections::{BTreeMap, BTreeSet};
-
+use orewyn_datapack::RegistryTags;
 use orewyn_shared::world::BlockRegistry;
 use serde::Deserialize;
 
@@ -37,8 +36,6 @@ pub(super) struct RawBlock {
 }
 
 /// The members of each block tag, by block name.
-type BlockTags = BTreeMap<String, BTreeSet<String>>;
-
 /// The bits of the types that `test` takes.
 fn bits(kinds: &[Kind], test: impl Fn(&Kind) -> bool) -> u128 {
     let taken = kinds.iter().filter(|k| test(k));
@@ -57,8 +54,8 @@ struct Named {
 }
 
 impl Named {
-    fn of(name: &str, tags: &BlockTags, kinds: &[Kind], burnable: u128) -> Self {
-        let is_in = |tag: &str| tags.get(tag).is_some_and(|t| t.contains(name));
+    fn of(name: &str, tags: &RegistryTags, kinds: &[Kind], burnable: u128) -> Self {
+        let is_in = |tag: &str| tags.contains(tag, name);
         Self {
             suffocates: is_in("causes_suffocation"),
             no_room: is_in("prevent_mob_spawning_inside"),
@@ -75,7 +72,7 @@ pub(super) fn tagged(
     states: &[u16],
     kinds: &[Kind],
     blocks: &BlockRegistry,
-    tags: &BlockTags,
+    tags: &RegistryTags,
 ) -> Option<Vec<Block>> {
     let set = |hex: &str| u128::from_str_radix(hex, 16).ok();
     let raw = raw

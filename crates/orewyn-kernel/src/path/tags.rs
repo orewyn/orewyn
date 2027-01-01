@@ -22,7 +22,7 @@ const BY_TAG: [(PathType, &str); 9] = [
 
 fn members<'a>(tags: &'a Tags, tag: &str) -> BTreeSet<&'a str> {
     let found = tags.members("block", tag).into_iter().flatten();
-    found.map(String::as_str).collect()
+    found.map(AsRef::as_ref).collect()
 }
 
 /// What the block tags say about path types, by block name.
