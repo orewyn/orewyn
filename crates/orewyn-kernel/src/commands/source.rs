@@ -6,6 +6,7 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 use super::CONSOLE_LEVEL;
+use crate::model::permission::NO_LEVEL;
 
 /// The level of the commands of a sign.
 const SIGN_LEVEL: u8 = 2;
@@ -38,6 +39,18 @@ pub(crate) struct Source {
     pub heard: Heard,
     /// Whether `execute`, `return run` or a function runs it, which wait for it.
     pub nested: bool,
+}
+
+impl Source {
+    /// The level that decides what it may run. Standard input and RCON rank above every
+    /// level, so they also have the permissions that no level has.
+    pub(super) const fn rank(&self) -> u8 {
+        if self.player.is_none() && self.level >= CONSOLE_LEVEL {
+            NO_LEVEL
+        } else {
+            self.level
+        }
+    }
 }
 
 /// Two angles, wrapped to -180..180.

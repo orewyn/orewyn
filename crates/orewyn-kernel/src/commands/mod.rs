@@ -17,6 +17,7 @@ mod call_kinds;
 mod call_values;
 mod completion;
 mod console;
+mod declared;
 mod dialog;
 mod difficulty;
 mod effect;

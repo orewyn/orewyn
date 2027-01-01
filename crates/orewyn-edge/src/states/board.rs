@@ -14,6 +14,7 @@ use crate::protocol::{BoundedString, VarInt, marker};
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 
+mod alias;
 mod glow;
 mod scores;
 mod shared;
@@ -35,8 +36,11 @@ pub(crate) struct Board {
     glows: BTreeMap<String, u8>,
     /// The names whose name tags are hidden.
     nameless: BTreeSet<String>,
-    /// The places that show numbers, with the names that have one.
-    scores: BTreeMap<ScoreSlot, BTreeSet<String>>,
+    /// The places that show numbers, with the names that have one and their numbers.
+    scores: BTreeMap<ScoreSlot, BTreeMap<String, i32>>,
+    /// The account names that the client has under a nickname, which all else here is
+    /// keyed by.
+    aliases: BTreeMap<String, String>,
     /// The slots of the scoreboard of the instance, with the objective of each.
     shared: BTreeMap<Slot, String>,
 }
@@ -143,6 +147,7 @@ impl Board {
                 scores,
             } => self.scores(io, slot, &title, &scores).await,
             BoardCommand::ClearScores(slot) => self.clear_scores(io, slot).await,
+            BoardCommand::Alias { account, nickname } => self.alias(io, account, nickname).await,
             BoardCommand::Shared(updates) => {
                 for update in updates {
                     self.shared(io, update).await?;

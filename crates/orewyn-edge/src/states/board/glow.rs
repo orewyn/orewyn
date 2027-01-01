@@ -10,13 +10,13 @@ use crate::model::{TEAM_COLORS, Text};
 use crate::protocol::generated::types::{NameTagVisibility, TeamChange};
 use crate::protocol::marker;
 
-use super::team::{Team, parameters, players, team_color};
+use super::team::{Team, parameters, team_color};
 use super::{Board, send};
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 
 /// The team of an outlined or hidden name; no plugin's team begins like this.
-fn glow_team(member: &str) -> String {
+pub(super) fn glow_team(member: &str) -> String {
     format!("orewyn_glow_{member}")
 }
 
@@ -74,17 +74,20 @@ impl Board {
         if self.owns(member) {
             return self.send_own_team(io, member, !owned).await;
         }
-        send(io, &glow_team(member), TeamChange::Remove).await?;
+        let Some(wire) = self.wire(member) else {
+            return Ok(());
+        };
+        send(io, &glow_team(wire), TeamChange::Remove).await?;
         let Some((home, _)) = self.home(member) else {
             return Ok(());
         };
-        let players = players(&[member.to_owned()])?;
+        let players = self.players(&[member.to_owned()])?;
         send(io, home, TeamChange::Join { players }).await
     }
 
     /// The team that a name is on, but for one of its own: a plugin's team for this
     /// player, or else its team of the instance.
-    fn home(&self, member: &str) -> Option<(&String, &Team)> {
+    pub(super) fn home(&self, member: &str) -> Option<(&String, &Team)> {
         let mut teams = self.teams.iter().chain(&self.instance_teams);
         teams.find(|(_, t)| t.members.iter().any(|m| m == member))
     }
@@ -101,13 +104,16 @@ impl Board {
         Ok(())
     }
 
-    async fn send_own_team(
+    pub(super) async fn send_own_team(
         &self,
         io: &mut Io<marker::Play>,
         member: &str,
         added: bool,
     ) -> Result<(), EdgeError> {
-        let team = glow_team(member);
+        let Some(wire) = self.wire(member) else {
+            return Ok(());
+        };
+        let team = glow_team(wire);
         let color = self
             .glows
             .get(member)
@@ -126,7 +132,7 @@ impl Board {
         if self.nameless.contains(member) {
             parameters.name_tag_visibility = NameTagVisibility::Never;
         }
-        let players = players(&[member.to_owned()])?;
+        let players = self.players(&[member.to_owned()])?;
         if added {
             let change = TeamChange::Add {
                 parameters,

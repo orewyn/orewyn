@@ -51,7 +51,7 @@ async fn enter(
     let died = control.last_death.as_ref();
     world::join(io, ctx, control.entity_id, world, died).await?;
     show_in_tab_list(io, profile).await?;
-    control.others.listed_self(profile.id);
+    control.others.listed_self(profile.id, profile.name.clone());
     control.place.enter(ctx, &world.id);
     world::arrive(io, world, &mut control.teleports).await
 }

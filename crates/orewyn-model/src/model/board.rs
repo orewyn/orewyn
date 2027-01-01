@@ -43,6 +43,14 @@ pub enum BoardCommand {
     },
     /// Takes the numbers of one place away.
     ClearScores(ScoreSlot),
+    /// The client gets `nickname` in place of the account name of another player, in teams
+    /// and beside numbers; `None` gives the account name back.
+    Alias {
+        /// The account name.
+        account: String,
+        /// The name in its place.
+        nickname: Option<String>,
+    },
     /// A change of the scoreboard of the instance, which every client shows.
     Shared(Vec<crate::model::scoreboard::ScoreboardUpdate>),
 }

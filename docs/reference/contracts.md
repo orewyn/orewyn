@@ -578,6 +578,12 @@ Version 0.1.0; implemented by the host.
 
 - `find(target: Handle, queries: Vec<u8>) -> u64`
 
+## `host:permissions/read`
+
+Version 0.1.0; implemented by the host.
+
+- `declared() -> Vec<permission-row>`
+
 ## `host:permissions/write`
 
 Version 0.1.0; implemented by the host.
@@ -635,6 +641,13 @@ Version 0.3.0; implemented by the host.
 
 - `send(player: Handle, text: String) -> ()`
 - `relay(player: Handle, message: String, kind: u8, name: Vec<u8>, target: Vec<u8>, text: String) -> ()`
+
+## `host:players/nickname`
+
+Version 0.3.0; implemented by the host.
+
+- `get(player: Handle) -> Option<String>`
+- `set(player: Handle, name: Option<String>) -> ()`
 
 ## `host:players/read`
 

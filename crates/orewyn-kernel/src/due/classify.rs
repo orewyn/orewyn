@@ -89,6 +89,7 @@ pub(super) const fn if_full(command: &PlayerCommand) -> IfFull {
         | C::Environment(_)
         | C::RemoveBossBar(_)
         | C::Board(_)
+        | C::Nickname(_)
         | C::Outline(..)
         | C::OpenMenu(_)
         | C::CloseMenu(_)

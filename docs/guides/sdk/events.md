@@ -1407,8 +1407,13 @@ The level is the lowest of what `source` says and what the line may have. That i
 
 ```toml
 [plugin.named-permissions]
-"acme:warp" = 2            # the operator level it needs
+"acme:warp" = 2            # the operator level that has it
+"acme:muted" = {}          # no level: nobody has it until a permission plugin allows it
+"acme:vip" = { description = "Joins the VIP lounge" }   # no level, with a description
+"acme:mod" = { level = 2, description = "Moderates" }
 ```
+
+A permission without a level is for a marker such as a muted or a VIP player. No operator has it. Standard input and RCON have every permission, so they run a command that needs it. `[commands.permissions]` can give it a level, or take the level of another away with `false`.
 
 Every command has a permission. Without `permission = …` it is named after the command's words, such as `acme:command.warp.mode`, also for a command that everyone may run. An `alias` has the permission of its command. An admin changes the level of each with `[commands.permissions]` in the config. `ctx.has_permission(player, "acme:warp")` (permission `host:clients/read`) checks one elsewhere. A [permission plugin](data.md#permissions-of-players) can allow or deny each to single players, and the command follows it. A permission or cluster service name is visible ASCII, with no space; a manifest with another does not load. One plugin declares a name: a start or a reload is refused when two plugins declare it, or when one declares the name that a command of the other generates.
 

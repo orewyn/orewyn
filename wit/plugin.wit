@@ -382,6 +382,7 @@ world world-plugin {
   import host:chat/moderate@0.1.0;
   import host:players/state@0.3.0;
   import host:players/change@0.3.0;
+  import host:players/nickname@0.3.0;
   import host:schedule/timers@0.1.0;
   import host:commands/run@0.1.0;
   import host:tests/run@0.1.0;
@@ -421,6 +422,7 @@ world world-plugin {
   import host:templates/write@0.1.0;
   import host:access/read@0.1.0;
   import host:access/write@0.1.0;
+  import host:permissions/read@0.1.0;
   import host:permissions/write@0.1.0;
   import host:saved-worlds/manage@0.1.0;
   import host:saved-worlds/delete@0.1.0;

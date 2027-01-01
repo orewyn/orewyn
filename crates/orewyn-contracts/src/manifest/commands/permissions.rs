@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use super::{CodeCommand, MAX_LEVEL, invalid};
+use super::{CodeCommand, MAX_LEVEL, NamedPermission, invalid};
 use crate::model::command::Part;
 use crate::plugin::error::ManifestError;
 use crate::plugin::id::PluginId;
@@ -16,10 +16,10 @@ pub(super) fn vendor(id: &PluginId) -> String {
 /// Checks the `[named-permissions]` table of one plugin.
 pub(in crate::manifest) fn check_permissions(
     id: &PluginId,
-    levels: &BTreeMap<String, u8>,
+    named: &BTreeMap<String, NamedPermission>,
 ) -> Result<(), ManifestError> {
     let vendor = vendor(id);
-    for (name, level) in levels {
+    for name in named.keys() {
         if name
             .split_once(':')
             .is_none_or(|(v, p)| v != vendor || p.is_empty())
@@ -27,12 +27,6 @@ pub(in crate::manifest) fn check_permissions(
             return Err(invalid(
                 id,
                 format!("the permission `{name}` must be `{vendor}:name`"),
-            ));
-        }
-        if *level > MAX_LEVEL {
-            return Err(invalid(
-                id,
-                format!("`{name}` needs level {level}; a level is 0 to 4"),
             ));
         }
     }
@@ -73,11 +67,14 @@ pub(super) fn permission(
         }))
         .collect();
     let name = format!("{}:command.{}", vendor(&manifest.id), words.join("."));
-    let level = manifest
+    let entry = manifest
         .named_permissions
         .entry(name.clone())
-        .or_insert(command.level);
+        .or_insert_with(|| NamedPermission::of_level(command.level));
     // Syntaxes that share their words share a permission, at the stricter level.
-    *level = (*level).max(command.level);
+    entry.level = entry.level.max(command.level);
+    if entry.description.is_empty() {
+        command.description.clone_into(&mut entry.description);
+    }
     Ok((name, command.level == 0))
 }

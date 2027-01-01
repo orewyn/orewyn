@@ -13,9 +13,11 @@ mod entities_any;
 mod ground;
 mod instance;
 mod loot;
+mod nickname;
 mod online;
 mod operate;
 mod operations;
+mod permissions;
 mod players;
 mod recipes;
 mod rest;
@@ -119,6 +121,7 @@ pub(crate) fn link(
     };
     match contract {
         "host:players/read" => online::players(import),
+        "host:players/nickname" => nickname::link(import),
         "host:players/state" | "host:players/change" => players::body(import),
         "host:clients/read" | "host:clients/manage" => clients::client(import),
         "host:worlds/read" | "host:worlds/manage" | "host:saved-worlds/manage" => {
@@ -157,6 +160,7 @@ pub(crate) fn link(
         "host:instance/pregeneration" => operations::pregeneration(import),
         "host:instance/profiler" => operations::profiler(import),
         "host:mobs/ground" => ground::link(import),
+        "host:permissions/read" => permissions::link(import),
         _ => None,
     }
 }
