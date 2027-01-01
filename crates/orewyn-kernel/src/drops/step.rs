@@ -88,13 +88,8 @@ fn fly(e: &mut Entity, orb: bool, chunks: &WorldChunks, physics: &dyn Physics) {
         e.velocity[1] -= if orb { ORB_GRAVITY } else { ITEM_GRAVITY };
     }
     let body = Aabb::of_entity(e.position.into(), size, size);
-    let moved = <[f64; 3]>::from(physics.collide(
-        &blocks,
-        body,
-        e.velocity.into(),
-        0.0,
-        e.on_ground,
-    ));
+    let moved =
+        <[f64; 3]>::from(physics.collide(&blocks, body, e.velocity.into(), 0.0, e.on_ground));
     let falling = e.velocity[1] < 0.0;
     e.on_ground = false;
     let axes = e.position.iter_mut().zip(&mut e.velocity).zip(moved);

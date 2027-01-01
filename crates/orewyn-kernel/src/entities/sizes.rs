@@ -119,8 +119,11 @@ pub fn living_size(name: &str) -> Option<(f32, f32, f32)> {
 
 /// [`living_size`] of each kind, by its number. It searches by name, and each change of an
 /// entity and each tick asks for it.
-static BY_KIND: LazyLock<Vec<Option<(f32, f32, f32)>>> =
-    LazyLock::new(|| EntityKind::all().map(|(_, k)| living_size(k.name)).collect());
+static BY_KIND: LazyLock<Vec<Option<(f32, f32, f32)>>> = LazyLock::new(|| {
+    EntityKind::all()
+        .map(|(_, k)| living_size(k.name))
+        .collect()
+});
 
 /// [`living_size`] of the entity type `kind`, without a search.
 pub(crate) fn body_of(kind: EntityKind) -> Option<(f32, f32, f32)> {
