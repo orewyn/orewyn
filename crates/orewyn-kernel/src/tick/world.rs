@@ -65,7 +65,7 @@ impl State {
         self.post_raised();
         if !paused {
             #[cfg(debug_assertions)]
-            self.round_trip_players();
+            self.round_trip_split();
             self.simulate();
         }
         autosave

@@ -10,6 +10,7 @@ use orewyn_shared::world::behaviour::Flags;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use crate::kernel::explosion::Blast;
+use crate::kernel::split::Numbers;
 use crate::model::{ClientAction, GameMode, PlayerCommand};
 use orewyn_shared::world::behaviour::Pos;
 
@@ -52,6 +53,7 @@ mod player_destroy;
 pub(crate) mod protect;
 mod put;
 mod sign;
+mod split;
 pub(crate) use place::{horizontal_side_named, side, side_named};
 mod changed;
 pub(crate) mod reach;
@@ -69,7 +71,7 @@ pub(crate) use held::uses_item;
 #[derive(Debug, Default)]
 pub(crate) struct Blocks {
     /// How many entities of structures were placed, which keeps their UUIDs apart.
-    pub(crate) copied_entities: u64,
+    pub(crate) copied_entities: Numbers,
     /// Whether blocks stand still in the tick that runs.
     pub(crate) stand: bool,
     /// The block that a player in survival digs, and the tick it started.
