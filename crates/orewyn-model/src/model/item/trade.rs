@@ -1,15 +1,9 @@
-//! The offers of villagers: vanilla's `MerchantOffer`, the trade sets of the data, and how a
-//! mob's NBT keeps them ([ADR-0507](../../../../../docs/adr/ADR-0507-villager-offers-stay-in-the-entity-nbt.md)).
-
-use std::collections::BTreeMap;
+//! The offers of a trade screen: vanilla's `MerchantOffer`.
 
 use serde::{Deserialize, Serialize};
 
-use super::{ItemStack, ItemTable};
+use super::ItemStack;
 use crate::wire::{Nbt, NbtCompound};
-
-/// The experience that a villager needs to leave each level, from level 1.
-const NEXT_LEVEL_XP: [i32; 4] = [10, 70, 150, 250];
 
 /// One offer of a merchant.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -89,99 +83,6 @@ pub fn is_cost(cost: &ItemStack, paid: &ItemStack) -> bool {
     components(cost)
         .iter()
         .all(|(key, value)| have.get(key) == Some(value))
-}
-
-/// What a villager keeps of its trade.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Merchant {
-    /// Such as `minecraft:farmer`.
-    pub profession: String,
-    /// The village it comes from, such as `minecraft:plains`.
-    pub villager_type: String,
-    /// 1 to 5.
-    pub level: u32,
-    /// Its experience.
-    pub xp: i32,
-    /// Its offers; `None` until it was asked for them once.
-    pub offers: Option<Vec<Offer>>,
-}
-
-impl Merchant {
-    /// Whether it has a job that trades.
-    #[must_use]
-    pub fn trades(&self) -> bool {
-        !matches!(
-            self.profession.as_str(),
-            "minecraft:none" | "minecraft:nitwit"
-        )
-    }
-
-    /// Whether its experience takes it to the next level.
-    #[must_use]
-    pub fn levels_up(&self) -> bool {
-        let next = self
-            .level
-            .checked_sub(1)
-            .and_then(|i| NEXT_LEVEL_XP.get(usize::try_from(i).unwrap_or(usize::MAX)));
-        next.is_some_and(|need| self.xp >= *need)
-    }
-}
-
-/// An offer of the data that a villager may draw.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Trade {
-    /// The offer as a villager gets it.
-    pub offer: Offer,
-    /// The only villager types that offer it; empty for every type.
-    pub villager_types: Vec<String>,
-}
-
-/// The offers that one profession draws from at one level.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct TradeSet {
-    /// How many are drawn.
-    pub amount: usize,
-    /// What they are drawn from.
-    pub trades: Vec<Trade>,
-}
-
-/// The trade sets of the data, by profession (such as `farmer`) and level.
-#[derive(Debug, Clone, Default)]
-pub struct TradeBook(pub BTreeMap<(String, u32), TradeSet>);
-
-impl TradeBook {
-    /// The offers that a villager of this job, type and level gets: `amount` of the set,
-    /// none twice. `random(n)` draws a number below `n`.
-    pub fn draw(&self, merchant: &Merchant, mut random: impl FnMut(usize) -> usize) -> Vec<Offer> {
-        let job = merchant.profession.trim_start_matches("minecraft:");
-        let Some(set) = self.0.get(&(job.to_owned(), merchant.level)) else {
-            return Vec::new();
-        };
-        let mut left: Vec<&Trade> = set
-            .trades
-            .iter()
-            .filter(|t| {
-                t.villager_types.is_empty() || t.villager_types.contains(&merchant.villager_type)
-            })
-            .collect();
-        let mut drawn = Vec::new();
-        while drawn.len() < set.amount && !left.is_empty() {
-            let at = random(left.len()).min(left.len() - 1);
-            drawn.push(left.remove(at).offer.clone());
-        }
-        drawn
-    }
-}
-
-/// Reads and writes the trade of a villager in its NBT.
-pub trait TradeFormat {
-    /// The trade of the villager whose network NBT `nbt` is. `None` when it says nothing of
-    /// a profession, or holds an offer of an item that the table does not have, which then
-    /// stays as it is.
-    fn merchant(&self, table: &ItemTable, nbt: &[u8]) -> Option<Merchant>;
-
-    /// `nbt` with the level, experience and offers of `merchant` written into it.
-    fn with_merchant(&self, nbt: &[u8], merchant: &Merchant) -> Vec<u8>;
 }
 
 #[cfg(test)]

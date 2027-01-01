@@ -26,7 +26,6 @@ pub(super) fn vanilla(
         growth: !parts.on(Part::Growth),
         copper: !parts.on(Part::Copper),
         portals: !parts.on(Part::Portals),
-        hives: !parts.on(Part::Hives),
     });
     if !parts.on(Part::Redstone) {
         return Ok(vanilla);

@@ -1,6 +1,5 @@
-//! The screen of a villager: what it shows, and picking an offer in its list.
+//! The trade screen of a mob: what it shows of a plugin's offers, and picking one in its list.
 
-use crate::model::Text;
 use crate::model::item::{ItemStack, MerchantScreen};
 use orewyn_shared::world::physics::Aabb;
 
@@ -15,12 +14,6 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 impl State {
-    /// Opens the screen of the villager `villager`.
-    pub(crate) fn open_merchant(&mut self, player: EntityId, villager: EntityId) {
-        self.close_screen(player, false);
-        self.show_merchant(player, villager);
-    }
-
     /// Opens the trade screen of the mob `villager` for a player with no screen.
     pub(super) fn show_merchant(&mut self, player: EntityId, villager: EntityId) {
         let Some(world) = self.members.get(&player).cloned() else {
@@ -50,7 +43,7 @@ impl State {
         })
     }
 
-    /// The box of the villager, if it is still there, alive and in the player's world.
+    /// The box of the mob `villager`, if it is still there, alive and in the player's world.
     pub(crate) fn merchant_box(
         &self,
         player: EntityId,
@@ -73,45 +66,21 @@ impl State {
     /// The offers of the open screen, if it is a trade screen.
     pub(super) fn trading(&self, player: EntityId, open: Option<&Open>) -> Option<Trading> {
         let open = open?;
-        let Kind::Merchant(villager) = open.kind else {
+        if !matches!(open.kind, Kind::Merchant(_)) {
             return None;
-        };
-        let offers = match self.shop_of(player) {
-            Some(shop) => shop.offers().to_vec(),
-            None => self.merchant_of(villager)?.offers?,
-        };
+        }
+        let offers = self.shop_of(player)?.offers().to_vec();
         Some(Trading::new(offers, open.choice.map_or(0, usize::from)))
     }
 
-    /// The title of a villager's screen: its job.
-    pub(super) fn merchant_title(&self, villager: EntityId) -> Option<Text> {
-        let merchant = self.merchant_of(villager)?;
-        let job = merchant.profession.trim_start_matches("minecraft:");
-        let mut title = job.to_owned();
-        if let Some(first) = title.get_mut(..1) {
-            first.make_ascii_uppercase();
-        }
-        Some(Text::plain(&title))
-    }
-
-    /// The list of a villager's screen.
+    /// The list of a trade screen.
     pub(super) fn merchant_screen(
         &self,
         player: EntityId,
         open: Option<&Open>,
     ) -> Option<MerchantScreen> {
-        let Kind::Merchant(villager) = open?.kind else {
-            return None;
-        };
-        if let Some(shop) = self.shop_of(player) {
-            return Some(shop.screen());
-        }
-        let merchant = self.merchant_of(villager)?;
-        Some(MerchantScreen {
-            offers: merchant.offers.unwrap_or_default(),
-            level: merchant.level,
-            xp: merchant.xp,
-        })
+        matches!(open?.kind, Kind::Merchant(_)).then_some(())?;
+        Some(self.shop_of(player)?.screen())
     }
 
     /// A click on an offer of the list: the payment in the slots goes back, and the inventory pays

@@ -39,9 +39,6 @@ impl LiveState {
             self.sources.entry(pos).or_default();
         }
         let hive = name.and_then(crate::kernel::hives::entity_of);
-        if hive.is_some() {
-            self.hives.insert(pos);
-        }
         let spawner = name.and_then(crate::kernel::spawners::entity_of);
         let format = self.items.as_ref().and_then(|d| d.format.clone())?;
         let container = source

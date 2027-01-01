@@ -75,7 +75,7 @@ pub use container::{
     BeaconData, BrewingTimes, ContainerData, ContainerFormat, CookingSlot, FurnaceTimes,
 };
 pub use data_format::DataFormat;
-pub use files::{ItemFiles, StationFiles, TradeFiles, TradeSetFile};
+pub use files::{ItemFiles, StationFiles};
 pub use gear::{DROP_CHANCE, GEAR_SLOTS, Gear, GearFormat, KEPT_CHANCE, Mount, index_of, slot_for};
 pub use hive::{HiveFormat, Occupant};
 pub use kept::KeptFormat;
@@ -96,7 +96,7 @@ pub use spawner::SpawnerFormat;
 pub use station::{Cut, Grinding, Made, RecipeEdits, SpecialRecipe, Weaving};
 pub use table::ItemTable;
 pub use tool::{Tool, ToolRule};
-pub use trade::{Merchant, Offer, Trade, TradeBook, TradeFormat, TradeSet, is_cost};
+pub use trade::{Offer, is_cost};
 pub use window::{
     ClickMode, CrafterScreen, EnchantingScreen, MerchantScreen, MountWindow, SlotClick,
     Stonecutter, Timers, Window,
@@ -225,8 +225,6 @@ pub struct ItemData {
     /// What the pick key gives for a block, by block name. A block that is not here gives
     /// nothing.
     pub picks: BTreeMap<String, Pick>,
-    /// What villagers offer.
-    pub trades: TradeBook,
     /// The `instrument` registry, by name.
     pub instruments: BTreeMap<String, Instrument>,
 }

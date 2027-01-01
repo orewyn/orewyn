@@ -1,5 +1,5 @@
-//! The spawn lists of the biomes and structures: those of the data, or those of the plugin
-//! that runs the mobs of the world
+//! The spawn lists of the biomes and structures, which are those of the plugin that runs the
+//! mobs of the world
 //! ([ADR-0664](../../../../../docs/adr/ADR-0664-the-provider-of-mobs-lists-what-spawns.md)).
 
 use std::collections::BTreeMap;
@@ -84,7 +84,7 @@ impl Lists {
                 }
                 SpawnPlace::Structure { id, within_pieces } => {
                     // How far a structure reaches is its own, whoever lists its mobs.
-                    let reach = data.structures.get(id).map_or(0, |s| s.reach);
+                    let reach = data.reaches.get(id).copied().unwrap_or(0);
                     let structure =
                         lists
                             .structures
@@ -111,12 +111,11 @@ impl Lists {
 impl VanillaSpawning {
     /// The list of a biome for one category, before the rules of plugins.
     pub(super) fn biome_list(&self, id: u32, category: Category) -> &[Entry] {
-        let by_category = match &self.listed {
-            Some(listed) => listed
-                .get(&self.data)
-                .and_then(|l| l.biomes.get(id as usize)),
-            None => self.data.biomes.get(id as usize).map(|b| &b.lists),
-        };
+        let by_category = self
+            .listed
+            .as_ref()
+            .and_then(|listed| listed.get(&self.data))
+            .and_then(|l| l.biomes.get(id as usize));
         by_category
             .and_then(|lists| lists.get(category.name()))
             .map_or(&[], Vec::as_slice)
@@ -125,9 +124,8 @@ impl VanillaSpawning {
     /// The structures whose lists replace those of their biomes, by name.
     pub(super) fn structures(&self) -> &BTreeMap<String, Structure> {
         static NONE: BTreeMap<String, Structure> = BTreeMap::new();
-        match &self.listed {
-            Some(listed) => listed.get(&self.data).map_or(&NONE, |l| &l.structures),
-            None => &self.data.structures,
-        }
+        let listed = self.listed.as_ref();
+        let lists = listed.and_then(|listed| listed.get(&self.data));
+        lists.map_or(&NONE, |l| &l.structures)
     }
 }

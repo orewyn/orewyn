@@ -23,7 +23,7 @@ impl VanillaBlocks {
             return eye;
         }
         if let done @ Used::Done { .. } =
-            families::hand::use_block(&w, used, random, !self.left_out.hives)
+            families::hand::use_block(&w, used, random)
         {
             return done;
         }

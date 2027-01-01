@@ -26,11 +26,13 @@ const SALT: u64 = 0x0070_6861_6e74_6f6d;
 
 impl State {
     pub(super) fn spawn_phantoms(&mut self) {
-        if !self.cfg.parts.on(orewyn_contracts::Part::Mobs) {
-            return;
-        }
         let worlds: Vec<String> = self.chunks.keys().cloned().collect();
         for world in worlds {
+            // A world whose mobs no plugin runs gets none by itself.
+            let chunks = self.chunks.get(&world);
+            if chunks.is_none_or(|c| c.providers.mobs.is_none()) {
+                continue;
+            }
             let mut random = TickRandom::new(&[SALT, self.tick]);
             let tick = self.tick;
             let next = self.rest.phantoms.get(&world).copied();

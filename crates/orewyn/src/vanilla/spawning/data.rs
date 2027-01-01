@@ -12,13 +12,13 @@ use super::error::SpawnDataError;
 use super::light::Light;
 pub(super) use super::states::{AIR, Block, CONDUCTOR, LAVA, WATER};
 use super::states::{RawBlock, tagged};
-use super::structures::{self, Structure};
+use super::structures;
 use super::tags::{BIOME_TAGS, BLOCK_TAGS};
 pub(super) use super::types::Kind;
 use super::types::{RawType, kinds};
 use super::variants::Variants;
 
-/// One entry of the spawn list of a biome.
+/// One entry of a spawn list.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) struct Entry {
     /// The index of the type.
@@ -29,10 +29,9 @@ pub(super) struct Entry {
     pub count: (u32, u32),
 }
 
-/// The natural spawns of one biome.
+/// What the cycle knows of one biome, whoever lists its mobs.
 #[derive(Debug, Default)]
 pub(super) struct Biome {
-    pub lists: BTreeMap<&'static str, Vec<Entry>>,
     /// The energy budget and charge of the types that have a cost, by type.
     pub costs: BTreeMap<usize, (f64, f64)>,
     /// The chance of one more herd of animals in a newly generated chunk.
@@ -59,8 +58,8 @@ pub(super) struct Data {
     pub light: Light,
     /// The variants that are by the biome.
     pub variants: Variants,
-    /// The structures with spawn overrides, by name.
-    pub structures: BTreeMap<String, Structure>,
+    /// How far the spawn lists of a structure reach past its pieces, by name.
+    pub reaches: BTreeMap<String, i32>,
 }
 
 #[derive(Deserialize)]
@@ -135,7 +134,7 @@ impl Data {
         Ok(Self {
             light: Light::load(&minecraft)?,
             variants,
-            structures: structures::load(&minecraft, &kinds)?,
+            reaches: structures::reaches(&minecraft)?,
             kinds,
             states,
             biomes,

@@ -79,33 +79,6 @@ fn every_brewing_recipe_mixes() {
 }
 
 #[test]
-fn a_trade_for_several_villager_types_is_offered_by_each() {
-    let trades = vanilla().trades.clone();
-    // A fisherman of level 5 buys the boat of its village, which two types share.
-    let boats = |villager_type: &str| {
-        let fisherman = Merchant {
-            profession: "minecraft:fisherman".to_owned(),
-            villager_type: villager_type.to_owned(),
-            level: 5,
-            xp: 0,
-            offers: None,
-        };
-        let drawn = trades.draw(&fisherman, |_| 0);
-        drawn
-            .iter()
-            .filter(|o| o.cost.kind.name.ends_with("_boat"))
-            .count()
-    };
-    for villager_type in ["desert", "jungle", "snow", "taiga", "plains"] {
-        assert_eq!(
-            boats(&format!("minecraft:{villager_type}")),
-            1,
-            "{villager_type}"
-        );
-    }
-}
-
-#[test]
 fn the_tables_of_the_prepared_file_equal_those_of_the_json_files() {
     let version = data().join(VERSION_NAME);
     let ids = items(data()).unwrap();
@@ -120,10 +93,9 @@ fn the_tables_of_the_prepared_file_equal_those_of_the_json_files() {
     for id in ids.values() {
         assert_eq!(made.table.by_id(*id), again.table.by_id(*id));
     }
-    assert_eq!(format!("{:?}", made.trades), format!("{:?}", again.trades));
     let paintings = |items: &ItemData| format!("{:?}", items.paintings);
     assert_eq!(paintings(&made), paintings(&again));
     assert_eq!(made.instruments, again.instruments);
     assert_eq!(made.recipes.shaped.len(), again.recipes.shaped.len());
-    assert!(!made.trades.0.is_empty() && !made.paintings.is_empty());
+    assert!(!made.paintings.is_empty());
 }

@@ -91,6 +91,8 @@ pub use templates::{TemplateDef, TemplateSettings, TemplateTable, TemplatesFile}
 pub use upgrade::CONFIG_VERSION;
 /// The plugin that generates the worlds of vanilla.
 pub const FALLOW_GENERATOR: &str = "fallow:world-gen";
+/// The plugin that runs the mobs of vanilla.
+pub const FALLOW_MOBS: &str = "fallow:mobs";
 
 pub use world_table::{
     DIMENSION_TYPES, FALLBACK_SPAWN, FLAT_GENERATOR, OVERWORLD, WorldDef, WorldTable,

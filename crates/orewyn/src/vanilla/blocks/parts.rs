@@ -13,7 +13,7 @@ use super::{VanillaBlocks, weather};
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "four switches that are each on or off, in any combination"
+    reason = "switches that are each on or off, in any combination"
 )]
 pub struct LeftOut {
     /// Crops, saplings, ice, snow and the rest that grows or decays.
@@ -22,8 +22,6 @@ pub struct LeftOut {
     pub copper: bool,
     /// Frames that light and eyes that fill end portal frames.
     pub portals: bool,
-    /// Shears and bottles that take the honey of a full hive.
-    pub hives: bool,
 }
 
 /// The classes whose scheduled tick is growth or decay and not support.

@@ -1,12 +1,11 @@
-//! The tags and the spawn lists of the biomes.
+//! The tags and the spawn costs of the biomes.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use serde_json::Value;
 
-use super::Category;
-use super::data::{Biome, Entry, Kind, read, strip, wrong};
+use super::data::{Biome, Kind, read, strip, wrong};
 use super::error::SpawnDataError;
 use crate::vanilla::worldgen::math::java::d2f;
 
@@ -46,7 +45,7 @@ pub(super) fn every_tag(
         .collect()
 }
 
-/// The natural spawns of a biome: the attribute lies over an empty list.
+/// The spawn costs of a biome, and its chance of animals in a new chunk.
 pub(super) fn biome(minecraft: &Path, name: &str, kinds: &[Kind]) -> Result<Biome, SpawnDataError> {
     let path = minecraft
         .join("worldgen/biome")
@@ -63,14 +62,6 @@ pub(super) fn biome(minecraft: &Path, name: &str, kinds: &[Kind]) -> Result<Biom
         animals: chance.as_f64().map_or(0.1, d2f),
         ..Biome::default()
     };
-    for category in Category::ALL {
-        let list = &spawns["spawns_by_category"][category.name()];
-        if !list.is_null() {
-            biome
-                .lists
-                .insert(category.name(), entries(&path, list, kinds)?);
-        }
-    }
     for (name, cost) in spawns["spawn_costs"].as_object().into_iter().flatten() {
         let budget = cost["energy_budget"].as_f64();
         let (Some(budget), Some(charge)) = (budget, cost["charge"].as_f64()) else {
@@ -94,45 +85,20 @@ fn index(path: &Path, name: &str, kinds: &[Kind]) -> Result<usize, SpawnDataErro
         .ok_or_else(|| wrong(path, format!("unknown mob type `{name}`")))
 }
 
-/// A spawn list, as biomes and structures write it.
-pub(super) fn entries(
-    path: &Path,
-    list: &Value,
-    kinds: &[Kind],
-) -> Result<Vec<Entry>, SpawnDataError> {
-    let list = list
-        .as_array()
-        .ok_or_else(|| wrong(path, "a spawn list is no list"))?;
-    list.iter()
-        .map(|e| {
-            let count = provider(path, &e["count"])?;
-            Ok(Entry {
-                kind: index(path, e["type"].as_str().unwrap_or_default(), kinds)?,
-                rule: None,
-                weight: number(path, &e["weight"])?,
-                count,
-            })
-        })
-        .collect()
-}
-
-fn number(path: &Path, value: &Value) -> Result<u32, SpawnDataError> {
-    value
-        .as_u64()
-        .and_then(|n| u32::try_from(n).ok())
-        .ok_or_else(|| wrong(path, format!("`{value}` is no count")))
-}
-
 /// A number, or a uniform range of numbers, as the least and the most to draw.
 pub(super) fn provider(path: &Path, value: &Value) -> Result<(u32, u32), SpawnDataError> {
+    let number = |value: &Value| {
+        let found = value.as_u64().and_then(|n| u32::try_from(n).ok());
+        found.ok_or_else(|| wrong(path, format!("`{value}` is no count")))
+    };
     if value.is_number() {
-        let n = number(path, value)?;
+        let n = number(value)?;
         return Ok((n, n));
     }
     if value["type"] != "minecraft:uniform" {
         return Err(wrong(path, format!("unknown number provider `{value}`")));
     }
-    let low = number(path, &value["min_inclusive"])?;
-    let high = number(path, &value["max_inclusive"])?;
+    let low = number(&value["min_inclusive"])?;
+    let high = number(&value["max_inclusive"])?;
     Ok((low, high.max(low)))
 }

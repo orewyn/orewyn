@@ -3,23 +3,12 @@
 use orewyn_shared::world::behaviour::{BlockUse, Used};
 use orewyn_shared::world::ticks::TickRandom;
 
-use super::{beehive, campfire, composter};
+use super::{campfire, composter};
 use crate::vanilla::blocks::level::World;
 
 /// What a click does to the block at `used.pos`, if one of them answers.
-/// `hives` says whether a full hive gives its honey.
-pub(crate) fn use_block(
-    w: &World<'_>,
-    used: &BlockUse<'_>,
-    random: &mut TickRandom,
-    hives: bool,
-) -> Used {
-    let honey = if hives {
-        beehive::use_block
-    } else {
-        |_: &World<'_>, _: &BlockUse<'_>| Used::NotMine
-    };
-    let answers: [fn(&World<'_>, &BlockUse<'_>) -> Used; 2] = [campfire::use_block, honey];
+pub(crate) fn use_block(w: &World<'_>, used: &BlockUse<'_>, random: &mut TickRandom) -> Used {
+    let answers: [fn(&World<'_>, &BlockUse<'_>) -> Used; 1] = [campfire::use_block];
     let mut answer = composter::use_block(w, used, random);
     for ask in answers {
         if matches!(answer, Used::Done { .. }) {

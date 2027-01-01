@@ -12,7 +12,6 @@ use crate::instance::WorldProviders;
 use crate::instance::first_party::PHYSICS;
 use crate::instance::tagged::{Cycle, Tagged};
 use crate::kernel::ChunkWorld;
-use crate::plugin::{Part, Parts};
 use crate::vanilla::spawning::VanillaSpawning;
 
 /// The spawn cycle of the worlds that move by `vanilla:physics`; `None` when no world does.
@@ -44,18 +43,12 @@ pub(super) fn read(
 ) -> anyhow::Result<VanillaSpawning> {
     let dir = config.data_dir.join(crate::version::VERSION_NAME);
     let blocks = Arc::clone(blocks);
-    let spawning = VanillaSpawning::load(&dir, tags, blocks, biomes, physics)
-        .context("run `cargo xtask extract-data`")?;
-    let natural = Parts::of(&config.plugins.toggles)?.on(Part::Mobs);
-    Ok(if natural {
-        spawning
-    } else {
-        spawning.only_rules()
-    })
+    VanillaSpawning::load(&dir, tags, blocks, biomes, physics)
+        .context("run `cargo xtask extract-data`")
 }
 
 /// Gives the worlds that move by `vanilla:physics` the spawn cycle. A world whose mobs are a
-/// plugin's spawns by the lists of that plugin.
+/// plugin's spawns by the lists of that plugin; another only by the rules of plugins.
 pub(crate) fn add<'a>(
     worlds: impl Iterator<Item = (&'a String, &'a mut ChunkWorld)>,
     p: &WorldProviders,
