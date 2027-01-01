@@ -7,6 +7,7 @@ use crate::common::clock;
 use common::building::{joined, passes, place, seen_until_ack, start, world};
 use common::lists::Lists;
 use common::movement::PATIENCE;
+use common::scene;
 use common::worlds::{seen, stays};
 use orewyn::tools::testclient::TestClient;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
@@ -75,11 +76,11 @@ async fn only_an_operator_places_and_breaks_game_master_blocks() {
 async fn only_an_operator_cycles_the_level_of_a_light_block() {
     let lists = Lists::new("light-level");
     let extra = lists.toml() + &world("creative", 0.5, None);
-    let instance = start(&extra, "stone").await;
+    let instance = scene::start(&extra, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;
     let at = above(1);
-    instance.command("setblock 1 63 2 light");
+    scene::block(&instance, at, "light");
     passes(&mut ann, at, "light[level=15]").await;
     passes(&mut bob, at, "light[level=15]").await;
 

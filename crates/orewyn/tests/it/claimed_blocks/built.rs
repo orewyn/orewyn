@@ -6,9 +6,10 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::TestClient;
 
 use crate::common;
-use crate::golems::{built, only, set, settle};
+use crate::golems::{built, only, settle};
 use common::building::{assert_blocks, joined, passes, place, providers, state_of, world};
 use common::plugins::{Dir, config, stage};
+use common::scene;
 
 const MOVERS: &str = "id = \"test:movers\"\nversion = \"1.0.0\"\n\
      [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:entities/write\",\n\
@@ -17,7 +18,7 @@ const MOVERS: &str = "id = \"test:movers\"\nversion = \"1.0.0\"\n\
 
 async fn start() -> (Dir, Instance, TestClient) {
     common::logs::capture();
-    let dir = stage(&[("orewyn_test_movers", &[MOVERS.to_owned()])]);
+    let dir = scene::add(stage(&[("orewyn_test_movers", &[MOVERS.to_owned()])]));
     let config = config(&dir, &world("creative", 0.5, None));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
@@ -30,30 +31,30 @@ async fn start() -> (Dir, Instance, TestClient) {
 async fn a_plugin_builds_its_pattern_in_place_of_the_golem_of_the_core() {
     let (_dir, instance, mut ann) = start().await;
     let [gold, air] = ["gold_block", "air"].map(state_of);
-    set(&instance, [2, 63, 0], "snow_block");
-    set(&instance, [2, 64, 0], "snow_block");
+    scene::block(&instance, [2, 63, 0], "snow_block");
+    scene::block(&instance, [2, 64, 0], "snow_block");
     passes(&mut ann, [2, 64, 0], "snow_block").await;
     place(&mut ann, "carved_pumpkin", [2, 64, 0], 1).await;
     let left = [([2, 63, 0], gold), ([2, 64, 0], air), ([2, 65, 0], air)];
     built(&mut ann, "allay", &left).await;
 
     // A dispenser's head is not in the world when the plugin is asked.
-    set(&instance, [2, 63, 3], "snow_block");
-    set(&instance, [2, 64, 3], "snow_block");
-    set(
+    scene::block(&instance, [2, 63, 3], "snow_block");
+    scene::block(&instance, [2, 64, 3], "snow_block");
+    scene::block(
         &instance,
         [3, 65, 3],
         "dispenser[facing=west]{Items:[{Slot:0b,id:\"minecraft:carved_pumpkin\",count:1}]}",
     );
     passes(&mut ann, [3, 65, 3], "dispenser[facing=west]").await;
-    set(&instance, [4, 65, 3], "redstone_block");
+    scene::block(&instance, [4, 65, 3], "redstone_block");
     let left = [([2, 63, 3], gold), ([2, 64, 3], air), ([2, 65, 3], air)];
     built(&mut ann, "allay", &left).await;
 
     // A pattern that the plugin leaves is built as without it.
-    set(&instance, [2, 63, -3], "iron_block");
+    scene::block(&instance, [2, 63, -3], "iron_block");
     for z in -4..=-2 {
-        set(&instance, [2, 64, z], "iron_block");
+        scene::block(&instance, [2, 64, z], "iron_block");
     }
     passes(&mut ann, [2, 64, -2], "iron_block").await;
     place(&mut ann, "carved_pumpkin", [2, 64, -3], 1).await;
@@ -65,10 +66,9 @@ async fn a_plugin_builds_its_pattern_in_place_of_the_golem_of_the_core() {
 async fn a_plugin_learns_what_the_player_may_not_change() {
     let (_dir, instance, mut ann) = start().await;
     // The border runs between the head and the far end of its row of snow.
-    instance.command("worldborder center 0 0");
-    instance.command("worldborder set 7");
-    set(&instance, [3, 63, 0], "snow_block");
-    set(&instance, [4, 63, 0], "snow_block");
+    scene::border(&instance, [0.0, 0.0], 7.0);
+    scene::block(&instance, [3, 63, 0], "snow_block");
+    scene::block(&instance, [4, 63, 0], "snow_block");
     passes(&mut ann, [4, 63, 0], "snow_block").await;
     place(&mut ann, "carved_pumpkin", [2, 62, 0], 1).await;
     // The head is there, so the allay would be too.

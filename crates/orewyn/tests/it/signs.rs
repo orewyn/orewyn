@@ -5,9 +5,9 @@ use orewyn::instance::Instance;
 use orewyn::protocol::{Nbt, Position, VarInt};
 use orewyn::tools::testclient::protocol::generated::play::serverbound::SignUpdate;
 
-use crate::common::building::{joined, state_of};
+use crate::common::building::{item, joined, state_of};
 use crate::common::inventory::Player;
-use crate::common::setups::caught_up;
+use crate::common::scene;
 use crate::displays::books::setup;
 
 mod commands;
@@ -16,10 +16,13 @@ mod commands;
 pub(crate) const GROUND: [i32; 3] = [1, 62, 1];
 pub(crate) const SIGN: [i32; 3] = [1, 63, 1];
 
-pub(super) async fn give(instance: &Instance, ann: &mut Player, item: &str) {
-    instance.command("clear Ann");
-    instance.command(&format!("give Ann {item}"));
-    caught_up(instance, ann, "Ann").await;
+/// Leaves Ann with `text` alone, in the hand, and waits until she is told that she has it.
+pub(super) async fn give(instance: &Instance, ann: &mut Player, text: &str) {
+    scene::clear(instance, "Ann");
+    scene::give(instance, "Ann", text, 1);
+    let held = item(text.split('[').next().unwrap_or(text));
+    ann.until(|ann| ann.own.at(36).is_some_and(|s| s.item == held))
+        .await;
 }
 
 pub(crate) async fn type_on(player: &mut Player, at: [i32; 3], front: bool, first: &str) {

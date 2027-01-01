@@ -10,6 +10,7 @@ use super::{BLOCK, open, place, put, start_in, stations, stations_and};
 use crate::common::building::{item, joined};
 use crate::common::clock::hurry;
 use crate::common::inventory::{Player, some};
+use crate::common::scene;
 
 /// Waits until the fire drops one `name`, and walks into it.
 async fn dropped_and_taken(instance: &Instance, ann: &mut Player, name: &str) {
@@ -17,7 +18,7 @@ async fn dropped_and_taken(instance: &Instance, ann: &mut Player, name: &str) {
     // It may land beside Ann, who takes it at once.
     ann.until(|p| taken(p) || p.client.entities().next().is_some())
         .await;
-    instance.command("tp Ann 2.5 63.5 0.5");
+    scene::teleport(instance, "Ann", [2.5, 63.5, 0.5]);
     ann.until(taken).await;
 }
 
@@ -60,9 +61,9 @@ async fn a_claimant_cooks_what_other_plugins_add() {
     ann.until(|p| p.screen().at(2) == some("gold_ingot", 1))
         .await;
     ann.close().await;
-    instance.command("clear Ann");
-    instance.command("setblock 2 63 0 campfire");
-    instance.command("give Ann stick");
+    scene::clear(&instance, "Ann");
+    scene::block(&instance, BLOCK, "campfire");
+    scene::give(&instance, "Ann", "stick", 1);
     ann.until(|p| p.own.total(item("stick")) == 1).await;
     ann.client.select_slot(0).await.unwrap();
     ann.use_on(BLOCK).await;

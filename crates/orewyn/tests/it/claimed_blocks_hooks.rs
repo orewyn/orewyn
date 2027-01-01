@@ -39,7 +39,7 @@ async fn start_in(mode: &str, block: &str, hooks: &str) -> (Dir, Instance, TestC
     let instance = start_plugins(&dir, &extra).await;
     let client = joined(&instance, "Ann").await;
     // Random ticks start only now: their load can keep the chunks from the joining player.
-    instance.command("gamerule random_tick_speed 4096");
+    scene::gamerule(&instance, "random_tick_speed", 4096);
     (dir, instance, client)
 }
 
@@ -72,8 +72,8 @@ async fn logged(client: &mut TestClient, text: &str) {
     panic!("no `{text}` in {:#?}", logs::lines());
 }
 
-fn set(instance: &Instance, [x, y, z]: [i32; 3], block: &str) {
-    instance.command(&format!("setblock {x} {y} {z} {block}"));
+fn set(instance: &Instance, at: [i32; 3], block: &str) {
+    scene::block(instance, at, block);
 }
 
 #[tokio::test]
@@ -89,6 +89,9 @@ async fn a_claimed_block_hears_of_a_changed_neighbour() {
     let (_dir, instance, mut ann) = start("sponge", "\"neighbour-change\"").await;
     set(&instance, AT, "sponge");
     set(&instance, [3, 63, 3], "stone");
+    passes(&mut ann, [3, 63, 3], "stone").await;
+    // A plugin's write names the block that it took away, and `test:crops` marks stone alone.
+    set(&instance, [3, 63, 3], "air");
     passes(&mut ann, ABOVE, "iron_block").await;
     instance.shutdown().await;
 }
@@ -123,7 +126,7 @@ async fn a_claimed_block_hears_that_it_was_removed() {
 #[tokio::test]
 async fn an_entity_in_a_claimed_block_is_seen() {
     let (_dir, instance, mut ann) = start("cobweb", "\"entity-contact\"").await;
-    instance.command("tp Ann 2.5 63 3.5");
+    scene::teleport(&instance, "Ann", [2.5, 63.0, 3.5]);
     set(&instance, AT, "cobweb");
     passes(&mut ann, ABOVE, "redstone_block").await;
     instance.shutdown().await;
@@ -147,6 +150,7 @@ async fn a_change_with_a_cause_raises_its_event_which_cancels_it() {
     set(&instance, AT, "sponge");
     set(&instance, [3, 63, 3], "stone");
     passes(&mut ann, AT, "sponge").await;
+    passes(&mut ann, [3, 63, 3], "stone").await;
     // Refused by the handler of `orewyn:block/grow`.
     place(&mut ann, "feather", AT, 1).await;
     place(&mut ann, "paper", AT, 2).await;
@@ -170,7 +174,7 @@ async fn a_claimed_container_that_its_plugin_destroys_drops_what_it_held() {
         ("shulker_box", &["shulker_box"][..]),
     ] {
         let (_dir, instance, mut ann) = start(block, "\"use\"").await;
-        instance.command(&format!("setblock 2 63 3 {block}{HELD}"));
+        set(&instance, AT, &format!("{block}{HELD}"));
         passes(&mut ann, AT, block).await;
         place(&mut ann, "stick", AT, 1).await;
         let item_of = |s: &Seen| match s {
@@ -218,10 +222,10 @@ async fn a_claimed_block_feels_a_mob_step_and_fall_on_it() {
     let (_dir, instance, mut ann) = start("sponge", "\"step-on\", \"fall-on\"").await;
     set(&instance, AT, "sponge");
     passes(&mut ann, AT, "sponge").await;
-    instance.command("summon pig 2.5 68 3.5");
+    scene::summon(&instance, "pig", [2.5, 68.0, 3.5], "");
     logged(&mut ann, "crops felt pig fall 4").await;
     logged(&mut ann, "crops felt a step of pig").await;
-    instance.command("summon pig 2.5 72 3.5");
+    scene::summon(&instance, "pig", [2.5, 72.0, 3.5], "");
     passes(&mut ann, AT, "air").await;
     instance.shutdown().await;
 }

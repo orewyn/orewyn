@@ -16,9 +16,12 @@ use std::path::Path;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
-use crate::common::building::{give_ann, joined, registry_id, start_plugins, state_of, world};
+use crate::common::building::{
+    give_ann, joined, passes, registry_id, start_plugins, state_of, world,
+};
 use crate::common::inventory::{Player, some};
 use crate::common::plugins::{Dir, stage};
+use crate::common::scene;
 use crate::containers::enchanting::set_experience;
 
 const FLOOR: [i32; 3] = [2, 62, 0];
@@ -55,7 +58,7 @@ fn stations_and(others: &[(&str, &[String])]) -> Dir {
     let manifests = [manifest.to_owned()];
     let mut packages: Vec<(&str, &[String])> = vec![("orewyn_test_stations", &manifests)];
     packages.extend_from_slice(others);
-    stage(&packages)
+    scene::add(stage(&packages))
 }
 
 async fn start_in(dir: &Dir, save: &Path) -> Instance {
@@ -116,11 +119,10 @@ async fn a_hopper_takes_what_a_claimed_furnace_made() {
     let save = tempfile::tempdir().unwrap();
     let instance = start_in(&dir, &save.path().join("world")).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
-    instance.command("setblock 2 63 0 hopper");
-    instance.command(
-        "setblock 2 64 0 furnace{Items:[{Slot:0b,id:\"minecraft:cobblestone\",count:1},\
-         {Slot:1b,id:\"minecraft:coal\",count:1}]}",
-    );
+    scene::block(&instance, [2, 63, 0], "hopper");
+    let furnace = "furnace{Items:[{Slot:0b,id:\"minecraft:cobblestone\",count:1},\
+                   {Slot:1b,id:\"minecraft:coal\",count:1}]}";
+    scene::block(&instance, [2, 64, 0], furnace);
     ann.wait(300).await;
     ann.client.select_slot(8).await.unwrap();
     ann.use_on(BLOCK).await;
@@ -187,11 +189,10 @@ async fn a_hopper_beside_a_claimed_stand_fills_the_fuel_slot() {
     let save = tempfile::tempdir().unwrap();
     let instance = start_in(&dir, &save.path().join("world")).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
-    instance.command("setblock 2 63 0 brewing_stand");
-    instance.command(
-        "setblock 1 63 0 hopper[facing=east]{Items:[{Slot:0b,id:\"minecraft:blaze_powder\",\
-         count:1}]}",
-    );
+    scene::block(&instance, BLOCK, "brewing_stand");
+    let hopper = "hopper[facing=east]{Items:[{Slot:0b,id:\"minecraft:blaze_powder\",count:1}]}";
+    scene::block(&instance, [1, 63, 0], hopper);
+    passes(&mut ann.client, BLOCK, "brewing_stand").await;
     ann.client.select_slot(8).await.unwrap();
     ann.use_on(BLOCK).await;
     // The stand takes the powder as fuel at once: twenty uses.

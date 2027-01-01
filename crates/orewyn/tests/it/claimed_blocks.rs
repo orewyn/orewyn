@@ -28,6 +28,7 @@ use crate::common::building::{joined, state, state_of, world};
 use crate::common::flat::Flat;
 use crate::common::logs;
 use crate::common::plugins::{Dir, config, stage, try_start};
+use crate::common::scene;
 use crate::common::worlds::seen;
 
 const WHEAT: [[i32; 3]; 2] = [[3, 63, 0], [-6, 63, 5]];
@@ -124,11 +125,11 @@ async fn sees(client: &mut TestClient, [x, y, z]: [i32; 3], want: &str) {
 
 #[tokio::test]
 async fn a_claimed_crop_grows_by_the_random_ticks_of_its_plugin() {
-    let dir = stage(&[("orewyn_test_crops", &[crops("test:crops")])]);
+    let dir = scene::add(stage(&[("orewyn_test_crops", &[crops("test:crops")])]));
     let instance = start(&dir).await;
     let mut ann = joined(&instance, "Ann").await;
     // Random ticks start only now: their load can keep the chunks from the joining player.
-    instance.command("gamerule random_tick_speed 4096");
+    scene::gamerule(&instance, "random_tick_speed", 4096);
     for at in WHEAT {
         sees(&mut ann, at, "wheat[age=7]").await;
     }
