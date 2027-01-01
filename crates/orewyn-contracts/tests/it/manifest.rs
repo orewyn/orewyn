@@ -3,6 +3,7 @@
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
 use orewyn_contracts::{Manifest, ManifestError, manifests_from_section, manifests_from_wasm};
+use orewyn_model::model::permission::NO_LEVEL;
 
 #[test]
 fn a_full_manifest_is_read() {
@@ -33,6 +34,41 @@ size = 4
     assert_eq!(m.version.to_string(), "1.4.0");
     assert_eq!(m.provides["t:c/api"].to_string(), "1.4.0");
     assert_eq!(m.queries["players"].read, ["host:player/profile"]);
+}
+
+#[test]
+fn a_named_permission_takes_a_level_a_description_or_neither() {
+    let m = Manifest::parse(
+        r#"
+id = "test:a"
+version = "1"
+[named-permissions]
+"test:level" = 2
+"test:marker" = {}
+"test:off" = false
+"test:told" = { description = "Told", level = 1 }
+"#,
+    )
+    .unwrap();
+    let read: Vec<(&str, u8, &str)> = m
+        .named_permissions
+        .iter()
+        .map(|(name, p)| (name.as_str(), p.level, p.description.as_str()))
+        .collect();
+    assert_eq!(
+        read,
+        [
+            ("test:level", 2, ""),
+            ("test:marker", NO_LEVEL, ""),
+            ("test:off", NO_LEVEL, ""),
+            ("test:told", 1, "Told"),
+        ]
+    );
+    for bad in ["5", "true", "-1", "\"2\"", "{ level = 5 }", "{ levle = 1 }"] {
+        let text =
+            format!("id = \"test:a\"\nversion = \"1\"\n[named-permissions]\n\"test:x\" = {bad}");
+        Manifest::parse(&text).expect_err(bad);
+    }
 }
 
 #[test]

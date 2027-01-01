@@ -578,6 +578,12 @@ Version 0.1.0; implemented by the host.
 
 - `find(target: Handle, queries: Vec<u8>) -> u64`
 
+## `host:permissions/read`
+
+Version 0.1.0; implemented by the host.
+
+- `declared() -> Vec<permission-row>`
+
 ## `host:permissions/write`
 
 Version 0.1.0; implemented by the host.
