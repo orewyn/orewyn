@@ -1,6 +1,7 @@
 //! Rockets with a star, crafted by hand.
 
 use crate::common::building::until_holds;
+use crate::common::scene;
 use crate::common::worlds::seen;
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::ContainerInput;
@@ -10,7 +11,7 @@ use orewyn::tools::testclient::TestClient;
 /// gunpowder and dye make the star, then paper, gunpowder and the star make the rockets.
 pub(super) async fn craft_starred(instance: &Instance, ann: &mut TestClient, slot: i16, from: i16) {
     for item in ["gunpowder 2", "red_dye 1", "paper 1"] {
-        instance.command(&format!("give Ann {item}"));
+        scene::stack(instance, "Ann", item);
     }
     until_holds(ann, from + 2, "paper").await;
     let [powder, dye, paper] = [from, from + 1, from + 2];

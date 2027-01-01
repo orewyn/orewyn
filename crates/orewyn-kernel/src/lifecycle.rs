@@ -119,7 +119,7 @@ impl State {
         // with it, so the stream of chunks cannot be left to notice the move.
         self.streams.remove(&entity);
         if let Some(inventory) = self.inventories.players.get_mut(&entity) {
-            inventory.attributes.clear();
+            inventory.forget_told_attributes();
         }
         self.overtake_changes(entity);
         self.worlds.place(entity, world);

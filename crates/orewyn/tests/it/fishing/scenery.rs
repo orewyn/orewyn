@@ -2,6 +2,7 @@
 //! (issue #3082).
 
 use crate::common::clock::InGame;
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -12,7 +13,7 @@ use tempfile::TempDir;
 
 use super::edges::{hangs_on, path, spawn_of};
 use super::{HAND, LURE, bobber, pool, removed, use_rod};
-use crate::common::building::{HOTBAR, item, joined, start, with_mobs, world};
+use crate::common::building::{HOTBAR, item, joined, with_mobs, world};
 use crate::common::inventory::Player;
 use crate::common::worlds::{entity_kind, others_until};
 use crate::enchanted_tools::{ann, equip};
@@ -99,7 +100,7 @@ async fn saved_with(
     create(&config).await;
     write(&path, &[entity]);
 
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut ann = ann(&instance).await;
     let mut bob = joined(&instance, "Bob").await;
     // What a chunk holds as a client joins it is told before the join ends.
@@ -158,7 +159,7 @@ async fn a_bobber_hangs_on_a_falling_block_and_pulls_it() {
 #[tokio::test]
 async fn a_bobber_hangs_on_a_leash_knot() {
     let config = with_mobs(&world("survival", 0.5, None));
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut ann = ann(&instance).await;
     let mut bob = joined(&instance, "Bob").await;
     ann.client.move_to(0.5, 63.0, 2.5).await.unwrap();

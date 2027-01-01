@@ -1,5 +1,6 @@
 //! The bobber on fireballs, wind charges and shulker bullets (issue #3098).
 
+use crate::common::scene;
 use orewyn::kernel::EntityOp;
 use orewyn::wire::{Nbt, NbtCompound};
 use uuid::Uuid;
@@ -7,7 +8,7 @@ use uuid::Uuid;
 use super::edges::spawn_of;
 use super::scenery::{cast_at, reel};
 use super::{HAND, LURE, pool, removed};
-use crate::common::building::{joined, start};
+use crate::common::building::joined;
 use crate::common::clock::InGame;
 use crate::enchanted_tools::{ann, equip};
 use crate::saved_entities::{appeared, comes_back, config, create, doubles, uuid_tag, write};
@@ -69,7 +70,7 @@ async fn reeling_in_pulls_a_wind_charge_in_flight() {
         .with("Motion", doubles([0.0, 0.0, 0.0]));
     write(&path, &[charge]);
 
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut ann = ann(&instance).await;
     let mut bob = joined(&instance, "Bob").await;
     let back = comes_back(&instance, &mut bob, "Bob").await;

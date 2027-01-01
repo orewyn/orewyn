@@ -5,6 +5,7 @@ use crate::common::beds::died;
 use crate::common::building::{item, world};
 use crate::common::inventory::{Player, some};
 use crate::common::recipes;
+use crate::common::scene;
 use crate::common::worlds::{nothing_for, seen_until};
 use orewyn::tools::testclient::Seen;
 
@@ -12,8 +13,8 @@ use orewyn::tools::testclient::Seen;
 async fn a_death_with_a_full_crafting_grid_drops_no_result() {
     let (_world, config) = recipes::given(&world("survival", 0.5, None));
     let mut f = fight_in(&config, &[]).await;
-    f.instance.command("clear Bob");
-    f.instance.command("give Bob oak_log");
+    scene::clear(&f.instance, "Bob");
+    scene::stack(&f.instance, "Bob", "oak_log");
     let mut bob = Player::new(f.bob);
     bob.until(|p| p.own.at(36) == some("oak_log", 1)).await;
     // The log goes from the hotbar into the grid, which shows four planks.

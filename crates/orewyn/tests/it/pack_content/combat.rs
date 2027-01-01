@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use orewyn::tools::testclient::Fought;
 
-use crate::common::building::{start, start_plugins, world};
+use crate::common::building::{start_plugins, world};
 use crate::common::folders::pack_meta;
 use crate::common::{logs, plugins};
 use crate::melee::{duel_on, fought};
@@ -86,7 +86,7 @@ async fn an_added_enchantment_adds_damage_and_protects() {
     let folder = tempfile::tempdir().unwrap();
     pack(folder.path());
     let config = world("survival", 0.5, Some(folder.path()));
-    let mut d = duel_on(start(&config, "stone").await, 63.0).await;
+    let mut d = duel_on(scene::start(&config, "stone").await, 63.0).await;
     equip(&mut d, "Ann", HELD, "diamond_sword", KEEN, 5).await;
     // An elytra has no armour points, so only the enchantment counts: 10 of 25 parts.
     equip(&mut d, "Bob", CHEST, "elytra", WARD, 10).await;

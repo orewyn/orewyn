@@ -184,7 +184,11 @@ impl Scene {
         who: &[PlayerHandle],
         message: &str,
     ) -> Result<(), Error> {
-        who.iter().try_for_each(|&p| ctx.tell(p, message))
+        let text = match message.strip_prefix("translate:") {
+            Some(key) => Text::translate(key, []),
+            None => Text::plain(message),
+        };
+        who.iter().try_for_each(|&p| ctx.tell(p, text.clone()))
     }
 
     #[orewyn::command("scene summon <in:world> <kind:id> <at:position> [data:nbt]")]
@@ -239,7 +243,7 @@ impl Scene {
     }
 
     #[orewyn::command(
-        "scene effect <who:entities> <effect:resource(mob_effect)> <seconds:int(-1..1000000)> <amplifier:int(0..255)>"
+        "scene effect <who:entities> <effect:resource(mob_effect)> <seconds:int(-1..1000000)> <amplifier:int(0..255)> [particles:word]"
     )]
     fn effect(
         &mut self,
@@ -249,8 +253,9 @@ impl Scene {
         effect: &str,
         seconds: i32,
         amplifier: i32,
+        hidden: Option<&str>,
     ) -> Result<(), Error> {
-        entities::effect(ctx, who, effect, seconds, amplifier)
+        entities::effect(ctx, who, effect, seconds, amplifier, hidden.is_none())
     }
 
     #[orewyn::command("scene cure <who:entities> [effect:resource(mob_effect)]")]
@@ -265,6 +270,22 @@ impl Scene {
             Some(effect) => ctx.remove_effect_any(e.uuid, effect),
             None => ctx.clear_effects_any(e.uuid),
         })
+    }
+
+    #[orewyn::command("scene operator <who:entity> <state:on|off>")]
+    fn operator(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        who: Entity,
+        state: &str,
+    ) -> Result<(), Error> {
+        let player = who.player.ok_or_else(|| Error::new("no player"))?;
+        let name = ctx.player_name(player)?;
+        match state {
+            "on" => ctx.add_operator(who.uuid, &name, None),
+            _ => ctx.remove_operator(&name),
+        }
     }
 
     #[orewyn::command("scene tag <who:entities> <tag:word>")]

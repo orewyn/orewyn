@@ -126,7 +126,7 @@ The commands of `reports/commands.json`, aliases included. Rows: 22 done in Fall
 
 ## Entity types: bodies
 
-The registry `minecraft:entity_type`. Rows: 2 done in Fallow, 9 open in Fallow, 63 done in Orewyn, 3 open in Orewyn.
+The registry `minecraft:entity_type`. Rows: 2 done in Fallow, 9 open in Fallow, 66 done in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -134,7 +134,7 @@ The registry `minecraft:entity_type`. Rows: 2 done in Fallow, 9 open in Fallow, 
 | `allay` | Orewyn | done | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Items and dance: `crates/orewyn/tests/it/mobs_provider_items/allay.rs` |
 | `area_effect_cloud`, `firework_rocket` | Orewyn | done | `crates/orewyn/tests/it/potions.rs`, `crates/orewyn/tests/it/wind_and_fireworks.rs`; saved with the chunk: `crates/orewyn/tests/it/saved_projectiles/airborne.rs` |
 | `armadillo` | Orewyn | done | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Rolls up and sheds: `crates/orewyn/tests/it/mobs/curl.rs` |
-| `armor_stand` | Orewyn | open: [orewyn#3628](https://github.com/orewyn/orewyn/issues/3628) | Only gravity moves it: no water current, piston or push does (`crates/orewyn-kernel/src/placed/falling.rs`). Built: it is placed, dressed, swapped, broken, falls, is saved and keeps the data and name of its item: `crates/orewyn/tests/it/placed_entities.rs`, `crates/orewyn/tests/it/placed_entities/stands.rs` |
+| `armor_stand` | Orewyn | done | Placed, dressed, saved, broken, and moved by currents, pistons and minecarts: `crates/orewyn/tests/it/placed_entities.rs`, `crates/orewyn/tests/it/placed_entities/stands.rs`, `crates/orewyn/tests/it/placed_entities/moved.rs` |
 | `arrow`, `spectral_arrow` | Orewyn | done | `crates/orewyn/tests/it/projectiles.rs`, `crates/orewyn/tests/it/arrow_effects.rs`, `crates/orewyn/tests/it/bows.rs` |
 | `axolotl` | Orewyn | done | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Swims and plays dead: `crates/orewyn/tests/it/mobs_provider_looks/axolotl.rs` |
 | `bat` | Orewyn | done | Is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Flies, hangs and is heard taking off: `crates/orewyn/tests/it/mobs_provider_looks/bat.rs` |
@@ -143,7 +143,7 @@ The registry `minecraft:entity_type`. Rows: 2 done in Fallow, 9 open in Fallow, 
 | `block_display`, `item_display`, `text_display`, `interaction` | Orewyn | done | `crates/orewyn/tests/it/loaded_displays.rs` |
 | `skeleton`, `stray`, `bogged`, `parched`, `zombie`, `husk`, `drowned`, `zombie_villager`, `zombified_piglin`, `wither_skeleton`, `piglin`, `piglin_brute`, `pillager`, `vindicator`, `evoker`, `illusioner`, `witch` | Orewyn | done | `crates/orewyn/tests/it/mobs_provider_looks/combat.rs`, and the body walks: `crates/orewyn-kernel/src/entities/walkers.rs` |
 | `breeze_wind_charge` | Orewyn | done | `crates/orewyn/tests/it/mobs_provider_fight/breeze.rs` |
-| `camel`, `camel_husk` | Orewyn | open: [orewyn#3630](https://github.com/orewyn/orewyn/issues/3630) | A sitting camel keeps the box of a standing one (`crates/orewyn-kernel/src/entities/camel.rs`). Built: it walks, is hurt, drops, is saved, sits and dashes: `crates/orewyn/tests/it/mobs_body.rs`, `crates/orewyn/tests/it/mobs_provider_mounts/camel.rs` |
+| `camel`, `camel_husk` | Orewyn | done | It walks, is hurt, drops and is saved: `crates/orewyn/tests/it/mobs_body.rs`. It sits, dashes and is lower while it sits: `crates/orewyn/tests/it/mobs_provider_mounts/camel.rs` |
 | `spider`, `cave_spider` | Orewyn | done | Climbs and shows it: `crates/orewyn/tests/it/mobs_provider_looks/climber.rs` |
 | `chest_minecart`, `hopper_minecart`, `furnace_minecart`, `tnt_minecart` | Fallow | open: [fallow#543](https://github.com/orewyn/fallow/issues/543) | Water, lava, cobweb and slime do not act on a cart, and it waits at the edge of the loaded chunks. Built in the core: `crates/orewyn/tests/it/vehicles/minecarts.rs`, `crates/orewyn/tests/it/vehicles/minecarts_tnt.rs`. The move to Fallow is fallow#13 |
 | `chicken` | Orewyn | done | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Lays: `crates/orewyn-kernel/src/entities/laying.rs`. Takes no fall damage: `crates/orewyn/tests/it/mobs_surroundings.rs` |
@@ -197,7 +197,7 @@ The registry `minecraft:entity_type`. Rows: 2 done in Fallow, 9 open in Fallow, 
 | `rabbit` | Orewyn | done | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Hops and has its coats: `crates/orewyn/tests/it/mobs_vanilla/rabbit.rs` |
 | `sheep` | Orewyn | done | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Sheared and grazes: `crates/orewyn/tests/it/mobs_graze.rs`, `crates/orewyn/tests/it/mobs_provider_rules.rs` |
 | `shulker` | Orewyn | done | A mind sets its face and how far it peeks: `crates/orewyn/tests/it/mobs_provider_looks/shulker.rs` |
-| `shulker_bullet` | Orewyn | open: [orewyn#3631](https://github.com/orewyn/orewyn/issues/3631) | Arrows and blasts pass it by (`crates/orewyn-kernel/src/projectiles/bullet.rs`), and it is not saved (`crates/orewyn-kernel/src/projectiles/saving.rs`). Built: it follows, is hit away and gives Levitation: `crates/orewyn/tests/it/mobs_provider_fight/shulker.rs` |
+| `shulker_bullet` | Orewyn | done | Follows, gives Levitation, is hit away and is saved: `crates/orewyn/tests/it/mobs_provider_fight/shulker.rs`. Arrows and blasts take it down: `crates/orewyn/tests/it/projectiles/bullets.rs` |
 | `small_fireball` | Orewyn | done | `crates/orewyn-kernel/src/projectiles/fireball.rs`, `crates/orewyn/tests/it/dispensers.rs` |
 | `sniffer` | Orewyn | done | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Drops its egg: `crates/orewyn/tests/it/mobs_provider_breeding.rs` |
 | `snow_golem` | Orewyn | done | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Built from blocks, shorn of its pumpkin, hurt by water bottles: `crates/orewyn/tests/it/golems.rs`, `crates/orewyn-kernel/src/projectiles/potion.rs` |

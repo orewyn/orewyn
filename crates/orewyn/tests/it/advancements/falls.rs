@@ -1,11 +1,12 @@
 //! Falling and sliding down honey earn advancements (issue #1047).
 
 use crate::common::folders::vanilla_advancements;
+use crate::common::scene;
 use orewyn::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::Fought;
 
 use super::{earned, saved};
-use crate::common::building::{joined, start, world};
+use crate::common::building::{joined, world};
 use crate::common::worlds::seen;
 use crate::environment::{teleported, watch};
 
@@ -17,7 +18,7 @@ async fn a_fall_from_the_top_of_the_world_to_its_bottom_earns_caves_and_cliffs()
     let dir = tempfile::tempdir().unwrap();
     let folder = dir.path().join("world");
     vanilla_advancements(&folder);
-    let instance = start(&world("survival", 0.5, Some(&folder)), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, Some(&folder)), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     // Nothing of the fall is taken, so Ann lives to be told of it.
     instance.command("effect give Ann resistance 60 4");
@@ -45,7 +46,7 @@ async fn falling_after_a_wind_charge_throws_the_player_up_earns_who_needs_rocket
     let dir = tempfile::tempdir().unwrap();
     let folder = dir.path().join("world");
     vanilla_advancements(&folder);
-    let instance = start(&world("survival", 0.5, Some(&folder)), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, Some(&folder)), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     instance.command("give Ann wind_charge");
@@ -77,7 +78,7 @@ async fn sliding_down_a_honey_block_earns_sticky_situation_and_breaks_the_fall()
     let dir = tempfile::tempdir().unwrap();
     let folder = dir.path().join("world");
     vanilla_advancements(&folder);
-    let instance = start(&world("survival", 0.5, Some(&folder)), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, Some(&folder)), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     for y in 63..80 {
         instance.command(&format!("setblock 1 {y} 0 honey_block"));

@@ -1,6 +1,7 @@
 //! A player casts a fishing rod, and the bobber hangs on what it meets (issue #1057).
 
 use crate::common::clock::InGame;
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -9,7 +10,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
 use crate::enchanted_tools::{ann, equip};
-use common::building::{joined, start, world};
+use common::building::{joined, world};
 use common::inventory::Player;
 use common::worlds::{entity_kind, others_until};
 
@@ -26,7 +27,7 @@ const LURE: (i32, i32) = (22, 3);
 
 /// Ann at the west end of a pool with a rod in hand, and Bob who watches.
 async fn pool() -> (Instance, Player, TestClient) {
-    pool_on(start(&world("survival", 0.5, None), "stone").await).await
+    pool_on(scene::start(&world("survival", 0.5, None), "stone").await).await
 }
 
 /// The same pool on a running instance.

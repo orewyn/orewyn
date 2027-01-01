@@ -160,7 +160,11 @@ impl State {
                 && !self.generates_nothing(*entity, world)
             {
                 let at = chunk_of(p.x, p.z);
-                viewers.entry(world.clone()).or_default().push(at);
+                // Players share few worlds: the name is copied once for each.
+                match viewers.get_mut(world) {
+                    Some(there) => there.push(at),
+                    None => drop(viewers.insert(world.clone(), vec![at])),
+                }
             }
         }
         for (world, at) in self.portals.awaited() {
@@ -174,9 +178,8 @@ impl State {
     fn generates_nothing(&self, player: EntityId, world: &str) -> bool {
         let spectator = self
             .worlds
-            .client_of(player)
-            .is_some_and(|c| c.mode == GameMode::Spectator);
-        spectator
+            .with_row(player, |c| c.mode == GameMode::Spectator);
+        spectator == Some(true)
             && self
                 .chunks
                 .get(world)

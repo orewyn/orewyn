@@ -32,7 +32,9 @@ async fn a_cod_swims_about_and_stays_in_its_pool() {
     let (instance, mut ann, cod) = pool("", 15.5).await;
 
     let left = |&(x, _, z): &(f64, f64, f64)| (x - 15.5).hypot(z - 0.5) > 2.0;
-    // The water ends at 63. A fish that swims up fast leaves it for a moment and falls back.
+    // The water ends at 63. A fish that swims up fast leaves it for a moment and falls back:
+    // 40 cod of a vanilla 26.4.1 server got to 63.004 at most in half an hour of game time
+    // each, at the speed that one swims from a player at.
     let inside = |&(x, y, z): &(f64, f64, f64)| {
         (3.0..27.0).contains(&x) && (58.0..63.2).contains(&y) && (-8.0..9.0).contains(&z)
     };
