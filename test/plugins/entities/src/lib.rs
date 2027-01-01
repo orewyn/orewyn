@@ -210,8 +210,8 @@ impl Stand {
     }
 
     #[orewyn::command("spawner-cart <what:string>")]
-    fn spawner_cart(&mut self, ctx: &mut Ctx, _cmd: &Command, what: &str) -> Result<(), Error> {
-        self.spawner_cart.command(ctx, what)
+    fn spawner_cart(&mut self, ctx: &mut Ctx, cmd: &Command, what: &str) -> Result<(), Error> {
+        self.spawner_cart.command(ctx, cmd, what)
     }
 
     #[orewyn::data_read]

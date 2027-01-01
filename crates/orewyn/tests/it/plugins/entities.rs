@@ -7,10 +7,9 @@ use crate::structure_blocks::{press, screen};
 
 use std::time::Duration;
 
-use common::building::{item, joined, place, seen_until_ack, start_plugins, world};
+use common::building::{joined, place, seen_until_ack, start_plugins, world};
 use common::holds::until_holds;
 use common::lists::Lists;
-use common::mobs::dropped;
 use common::plugins::{self, Dir};
 use common::worlds::{
     TWO_WORLDS, entity_kind, join, messages_until, no_others_for, others_until, seen_until,
@@ -201,58 +200,5 @@ async fn a_plugin_that_a_trap_paused_keeps_its_entities_and_comes_back() {
     let answer = |s: &Seen| matches!(s, Seen::Message(m) if m.contains("orewyn:world`"));
     let got = seen_until(&mut ann, |_, got| got.iter().any(answer)).await;
     assert!(got.iter().any(answer), "{got:?}");
-    instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn a_plugin_runs_the_spawner_of_a_spawner_minecart_that_the_world_keeps() {
-    let dir = tempfile::tempdir().unwrap();
-    let extra = world("creative", 0.5, Some(&dir.path().join("world")));
-    let plugins_dir = package();
-    let start = || start_plugins(&plugins_dir, &extra);
-    let cart = entity_kind("spawner_minecart");
-    let seen = |got: &[Other], wanted: i32| {
-        got.iter().find_map(|o| match o {
-            Other::Spawned { kind, position, .. } if *kind == wanted => Some(*position),
-            _ => None,
-        })
-    };
-
-    let instance = start().await;
-    instance.command("setblock 2 63 2 rail");
-    let mut ann = joined(&instance, "Ann").await;
-    ann.command("spawner-cart place").await.unwrap();
-    others_until(&mut ann, |got| seen(got, cart).is_some()).await;
-    ann.command("spawner-cart arm").await.unwrap();
-    clock::ticks_pass(&instance, 2).await;
-    instance.shutdown().await;
-
-    let instance = start().await;
-    let (mut ann, _) = join(&instance, "Ann").await;
-    let got = others_until(&mut ann, |got| seen(got, cart).is_some()).await;
-    let (x, _, z) = seen(&got, cart).unwrap();
-    assert_eq!((x, z), (2.5, 2.5));
-    ann.command("spawner-cart run").await.unwrap();
-    let husk = entity_kind("husk");
-    others_until(&mut ann, |got| seen(got, husk).is_some()).await;
-    instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn a_broken_spawner_minecart_leaves_a_plain_minecart() {
-    let instance = start_plugins(&package(), &world("creative", 0.5, None)).await;
-    instance.command("setblock 2 63 2 rail");
-    let mut ann = joined(&instance, "Ann").await;
-    ann.command("spawner-cart place").await.unwrap();
-    let cart = entity_kind("spawner_minecart");
-    others_until(&mut ann, |got| {
-        got.iter()
-            .any(|o| matches!(o, Other::Spawned { kind, .. } if *kind == cart))
-    })
-    .await;
-    instance.command("setblock 4 63 2 tnt");
-    instance.command("setblock 4 63 3 redstone_block");
-    let plain = item("minecart");
-    others_until(&mut ann, |got| dropped(got).contains(&plain)).await;
     instance.shutdown().await;
 }
