@@ -38,7 +38,7 @@ pub(crate) fn biome_info_noise() -> &'static SimplexNoise {
 }
 
 /// The climate settings of a biome that its temperature depends on.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
 pub struct BiomeTemperature {
     base: f32,
     frozen: bool,
