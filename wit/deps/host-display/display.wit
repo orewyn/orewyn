@@ -195,6 +195,10 @@ interface write {
   /// this way.
   world-sound: func(target: world-handle, sound: string, category: string, x: f64, y: f64, z: f64, volume: u32, pitch: u32, seed: s64) -> result<_, string>;
 
+  /// As `world-sound`, and under its limit, for those near but the player `except`, whose
+  /// client has played it itself. Nor do those who do not see that player hear it.
+  world-sound-except: func(target: world-handle, sound: string, category: string, x: f64, y: f64, z: f64, volume: u32, pitch: u32, seed: s64, except: player-handle) -> result<_, string>;
+
   /// The same from a player, whom the sound follows.
   player-sound: func(player: player-handle, source: player-handle, sound: string, category: string, volume: u32, pitch: u32, seed: s64) -> result<_, string>;
 
