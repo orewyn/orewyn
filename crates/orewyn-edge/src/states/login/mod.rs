@@ -137,7 +137,7 @@ async fn run(
 
 /// Vanilla's rule: at most 16 characters, none of them space or control.
 pub(super) fn valid_name(name: &str) -> bool {
-    !name.is_empty() && name.chars().count() <= 16 && name.chars().all(|c| ('!'..='~').contains(&c))
+    crate::model::is_player_name(name)
 }
 
 /// Sends `login_disconnect`, ends the stream, and returns the error to end with.

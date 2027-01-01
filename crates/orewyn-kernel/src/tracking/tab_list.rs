@@ -7,6 +7,7 @@ use crate::model::{GameMode, PlayerCommand, TabEntry, TabListing, Text, Tracked}
 use uuid::Uuid;
 
 use super::hidden::Hidden;
+use super::nicknames::Nicknames;
 use super::outbox::Outbox;
 use super::scene::Player;
 use super::tab_overrides::{Headers, Overrides};
@@ -84,11 +85,14 @@ impl TabList {
         viewer: EntityId,
         told: &Told,
         hidden: &Hidden,
+        nicknames: &Nicknames,
     ) -> BTreeMap<EntityId, TabListing> {
         let roster = self.roster.iter();
         let seen = roster.filter(|(target, _)| !hidden.unlists(viewer, **target));
         let entries = seen.filter_map(|(&target, &(uuid, mode))| {
             let change = self.overrides.entry(viewer, target);
+            // The client has its own entry from the join, and keeps its account name.
+            let nick = (target != viewer).then(|| nicknames.get(target)).flatten();
             let own_and_unchanged = target == viewer
                 && change == TabEntry::default()
                 && !told.entries.contains_key(&target);
@@ -96,6 +100,7 @@ impl TabList {
                 uuid,
                 mode,
                 name: change.name,
+                nick: nick.map(str::to_owned),
                 order: change.order.unwrap_or(0),
                 listed: change.listed.unwrap_or(true),
             };
@@ -105,7 +110,7 @@ impl TabList {
     }
 
     /// The list as everyone sees it: without those that a plugin unlisted from everyone.
-    fn for_everyone(&self, hidden: &Hidden) -> Vec<TabListing> {
+    fn for_everyone(&self, hidden: &Hidden, nicknames: &Nicknames) -> Vec<TabListing> {
         let entries = self.roster.iter().filter_map(|(&target, &(uuid, mode))| {
             let change = self.overrides.entry_for_everyone(target);
             let listed = change.listed.unwrap_or(true) && !hidden.vanished(uuid);
@@ -113,6 +118,7 @@ impl TabList {
                 uuid,
                 mode,
                 name: change.name,
+                nick: nicknames.get(target).map(str::to_owned),
                 order: change.order.unwrap_or(0),
                 listed,
             })
@@ -125,7 +131,7 @@ impl TabList {
         &self,
         me: &Player,
         told: &mut Told,
-        hidden: &Hidden,
+        (hidden, nicknames): (&Hidden, &Nicknames),
         out: &mut Outbox,
         commands: &mut Vec<(EntityId, PlayerCommand)>,
     ) {
@@ -140,7 +146,7 @@ impl TabList {
             told.vanished = vanished;
             commands.push((me.entity, PlayerCommand::Vanished(vanished)));
         }
-        let now = self.view(me.entity, told, hidden);
+        let now = self.view(me.entity, told, hidden, nicknames);
         let list = out.first(me.entity);
         for (e, entry) in &told.entries {
             if !now.contains_key(e) {
@@ -186,7 +192,7 @@ impl State {
         if tab.published != tab.version {
             tab.published = tab.version;
             self.events
-                .list_players(tab.for_everyone(&self.tracking.hidden));
+                .list_players(tab.for_everyone(&self.tracking.hidden, &self.tracking.nicknames));
         }
         let mut out = Outbox::default();
         let mut commands = Vec::new();
@@ -195,7 +201,7 @@ impl State {
             tab.tell(
                 me,
                 &mut told,
-                &self.tracking.hidden,
+                (&self.tracking.hidden, &self.tracking.nicknames),
                 &mut out,
                 &mut commands,
             );

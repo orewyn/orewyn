@@ -1,0 +1,12 @@
+# The example of a nickname plugin: `/nick <name>` gives the player who runs it a
+# nickname, `/unnick` takes it away and `/whois <player>` tells both names.
+[[plugin]]
+id = "test:nick"
+version = "0.1.0"
+
+[plugin.permissions]
+request = [
+    "host:display/write",
+    "host:players/nickname",
+    "host:players/state",
+]

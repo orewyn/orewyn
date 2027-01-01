@@ -156,6 +156,7 @@ impl GameEdge {
             skin_parts: card.skin_parts,
             allows_listing: false,
             vanished: false,
+            nickname: None,
         };
         edge.roster.introduce(card.stay, member);
     }

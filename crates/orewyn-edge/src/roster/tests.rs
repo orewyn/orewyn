@@ -19,6 +19,7 @@ fn member(n: usize, properties: Vec<ProfileProperty>) -> Member {
         skin_parts: 0,
         allows_listing: false,
         vanished: false,
+        nickname: None,
     }
 }
 

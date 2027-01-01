@@ -202,7 +202,7 @@ pub use profile::{ConnectionInfo, PlayerProfile};
 pub use recorded::{ChunkJobs, Fed, Input};
 pub use refused::{AnswerRefused, RefusedScreen};
 pub use region::{RegionKey, SECTION_BLOCKS, Section};
-pub use registries::{RegistrySync, Tag};
+pub use registries::{NetworkData, RegistryReport, RegistrySync, Tag};
 pub use reply::HostReply;
 pub use resource_pack::{PACKS_PER_PLUGIN, PackAnswer, PackCommand, PackOffer, PackState};
 pub use ride::{DismountReason, Ride, VehicleMove};
@@ -224,7 +224,7 @@ pub use structure_block::{
     StructureSettings, StructureSubmit, StructureThing, each_rider, plain_id_part, structure_id,
 };
 pub use switching::{SwitchRequest, Transition};
-pub use tab::{ListedPlayer, SkinProperty, TabEntry, TabListing};
+pub use tab::{ListedPlayer, SkinProperty, TabEntry, TabListing, is_player_name};
 pub use team::{Outline, TEAM_COLORS, team_color_index};
 pub use testing::{
     GameTests, MAX_STRUCTURE_SIDE, Structure, StructureBlock, StructureEntity, TestAction,

@@ -13,6 +13,7 @@ mod deliver;
 mod hidden;
 mod leashes;
 mod loose_scene;
+mod nicknames;
 mod npcs;
 mod outbox;
 mod outline;
@@ -54,6 +55,7 @@ pub(crate) struct Tracking {
     trackers: BTreeMap<String, Tracker>,
     pub(crate) tab: tab_list::TabList,
     hidden: hidden::Hidden,
+    pub(crate) nicknames: nicknames::Nicknames,
     outlines: outline::Outlines,
     /// The stance that watchers were last told, by entity.
     stances: BTreeMap<EntityId, Stance>,
@@ -184,6 +186,7 @@ impl State {
         self.show_cracks(&players, &mut outbox);
         self.tracking.bodies.deaths = self.deaths.take_fallen();
         self.deliver(scenes, &mut outbox);
+        self.tracking.nicknames.redrawn();
         self.show_cameras(&mut outbox);
         self.show_waypoints(&players, &mut outbox);
         self.tracking.bodies.swings.clear();

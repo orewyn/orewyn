@@ -170,6 +170,8 @@ impl State {
 
     /// Drops everything that is kept for a player's entity.
     fn remove_player(&mut self, entity: EntityId) {
+        // While its account name can still be read.
+        self.forget_nickname(entity);
         self.leave(entity);
         self.clients.remove(&entity);
         self.play.behind.remove(&entity);

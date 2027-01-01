@@ -22,6 +22,7 @@ pub(super) fn list(
         skin_parts: connection.client.skin_parts,
         allows_listing: connection.client.allows_listing,
         vanished: false,
+        nickname: None,
     });
     entity_id
 }

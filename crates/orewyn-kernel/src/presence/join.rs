@@ -75,6 +75,7 @@ impl State {
         self.join_advancements(entity, profile.uuid);
         self.send_tree(entity);
         self.join_links(entity);
+        self.join_nicknames(entity, &profile.name);
         self.join_scoreboard(entity);
         self.notify_presence(entity, Notice::Joined);
         if saved.is_some_and(|s| s.health <= 0.0) {
