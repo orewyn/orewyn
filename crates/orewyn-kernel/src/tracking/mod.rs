@@ -23,6 +23,7 @@ mod rules;
 mod scene;
 mod seats;
 mod source;
+mod split;
 mod swings;
 mod tab_list;
 mod tab_overrides;
@@ -77,6 +78,15 @@ pub(crate) struct Tracking {
     pub(super) statuses: Vec<(String, EntityId, i8)>,
     /// The mounts whose values changed, with their worlds.
     pub(super) builds: Vec<(String, EntityId)>,
+}
+
+/// The entity IDs of the rows of the worlds of `part`, in a map keyed by world.
+fn rows_of<'a, K>(
+    ids: &'a BTreeMap<(String, K), EntityId>,
+    part: &'a crate::kernel::split::Part,
+) -> impl Iterator<Item = EntityId> + 'a {
+    let rows = ids.iter().filter(|((world, _), _)| part.has_world(world));
+    rows.map(|(_, &id)| id)
 }
 
 /// The key of the entity ID `id` among those of the boats or the minecarts.

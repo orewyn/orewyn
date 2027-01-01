@@ -170,10 +170,6 @@ impl State {
             })
             .collect();
         let mut herds: BTreeMap<String, Vec<EntityId>> = BTreeMap::new();
-        // Only the tick thread reads them; the lock makes the state shareable.
-        let Ok(minds) = self.entities.minds.get_mut() else {
-            return herds;
-        };
         for (id, world, kind, seed, seated) in active {
             let providers = self.chunks.get(world).map(|c| &c.providers);
             let Some(mobs) = providers.and_then(|p| p.mobs.as_ref()) else {
@@ -183,6 +179,9 @@ impl State {
             if seated.is_some_and(|no_ai| no_ai || mobs.remote().is_none()) {
                 continue;
             }
+            let Some(mut minds) = self.entities.all.minds_of(world) else {
+                continue;
+            };
             if mobs.remote().is_none()
                 && let std::collections::btree_map::Entry::Vacant(new) = minds.entry(id)
                 && let Some(mind) = mobs.mind(kind, seed)
@@ -205,11 +204,11 @@ impl State {
         herd_of.sort_unstable();
         // The vanilla minds sense what a plugin's mobs sense: the batch of `orewyn:mobs/api`.
         let batches: Vec<MobBatch> = herds.iter().map(|h| self.batch_of(h)).collect();
-        let Ok(minds) = self.entities.minds.get_mut() else {
-            return Vec::new();
-        };
-        let mut thinking: Vec<_> = minds
-            .iter_mut()
+        let mut thinking: Vec<_> = self
+            .entities
+            .all
+            .minds_mut()
+            .flat_map(|minds| minds.iter_mut())
             .filter_map(|(&id, mind)| {
                 let at = herd_of.binary_search_by_key(&id, |&(id, _)| id).ok()?;
                 Some((herd_of.get(at)?.1, id, mind))
