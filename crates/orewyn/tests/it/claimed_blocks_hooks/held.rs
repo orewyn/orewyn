@@ -12,7 +12,7 @@ use crate::common::inventory::{Player, some};
 use crate::common::logs;
 use crate::common::movement::PATIENCE;
 use crate::common::plugins::Dir;
-use crate::common::setups::caught_up;
+use crate::common::scene;
 use crate::common::worlds::{seen, stays};
 
 /// The first hotbar slot of the inventory window.
@@ -44,7 +44,7 @@ async fn brushing() -> (Dir, Instance, Player, TestClient) {
     let mut ann = Player::new(ann);
     let mut bob = joined(&instance, "Bob").await;
     set(&instance, AT, "sponge");
-    instance.command("give Ann brush");
+    scene::give(&instance, "Ann", "brush", 1);
     ann.client.look(AT_LOOK.0, AT_LOOK.1).await.unwrap();
     let [x, y, z] = AT;
     let sponge = state_of("sponge");
@@ -90,8 +90,8 @@ async fn a_held_use_of_a_claimed_block_steps_wears_the_item_and_ends_on_release(
 #[tokio::test]
 async fn a_click_of_the_off_hand_leaves_a_held_use_alone() {
     let (_dir, instance, mut ann, mut bob) = brushing().await;
-    instance.command("item replace entity Ann weapon.offhand with torch");
-    caught_up(&instance, &mut ann, "Ann").await;
+    scene::slot(&instance, "Ann", 45, "torch");
+    ann.until(|ann| ann.own.at(45) == some("torch", 1)).await;
     let off = InteractionHand::OffHand;
     let face = BlockFace::North;
     ann.client.use_hand_on(off, AT, face, 0.5, 2).await.unwrap();

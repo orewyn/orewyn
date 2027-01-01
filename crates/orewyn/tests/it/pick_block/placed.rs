@@ -4,6 +4,7 @@ use crate::common;
 
 use common::building::{item, joined, passes};
 use common::inventory::Player;
+use common::scene;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::Screen;
 
@@ -38,10 +39,7 @@ async fn pick_place_pick(
     let (_, screen) = pick_at(&mut player.client, BESIDE, true, true).await;
     let placed = data_of(&screen.expect("the placed block's item"));
     set_block(instance, &mut player.client, "air").await;
-    instance.command(&format!(
-        "setblock {} {} {} air",
-        BESIDE[0], BESIDE[1], BESIDE[2]
-    ));
+    scene::block(instance, BESIDE, "air");
     passes(&mut player.client, BESIDE, "air").await;
     (picked, placed)
 }

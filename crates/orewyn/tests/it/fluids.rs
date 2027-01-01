@@ -21,6 +21,7 @@ use crate::common::flat::Flat;
 use crate::common::logs;
 use crate::common::mobs::spawned;
 use crate::common::plugins;
+use crate::common::scene;
 use crate::common::worlds::{others_until, stays};
 
 /// The flat world with one block more, and its fluid tick waiting as in a saved chunk.
@@ -156,10 +157,11 @@ async fn a_player_lets_a_cod_out_of_a_bucket() {
 
 #[tokio::test]
 async fn a_water_bucket_pours_into_the_torch_that_its_ray_passes_over() {
-    let config = plain(&world("creative", 0.5, None));
+    let mut config = plain(&(scene::line() + &world("creative", 0.5, None)));
+    plugins::patient(&mut config);
     let instance = start(&config, with([3, 63, 0], "stone", None)).await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("setblock 2 63 0 torch");
+    scene::block(&instance, [2, 63, 0], "torch");
     becomes(&mut ann, [2, 63, 0], state("torch")).await;
     ann.set_creative_slot(HOTBAR, item("water_bucket"))
         .await

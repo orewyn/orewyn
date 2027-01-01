@@ -1,6 +1,7 @@
 //! Bone meal and whole trees on claimed blocks, and what a plugin that asks for them hears.
 
 use crate::common::building::{assert_blocks, passes, place, state_of};
+use crate::common::scene;
 
 use super::{ABOVE, AT, logged, set, start};
 
@@ -18,9 +19,8 @@ async fn bone_meal_of_a_hand_reaches_the_plugin_that_claims_it() {
 async fn bone_meal_of_a_dispenser_reaches_the_plugin_that_claims_it() {
     let (_dir, instance, mut ann) = start("sponge", "\"bone-meal\"").await;
     set(&instance, AT, "sponge");
-    instance.command(
-        "setblock 1 63 3 dispenser[facing=east]{Items:[{Slot:0b,id:\"minecraft:bone_meal\",count:1}]}",
-    );
+    let dispenser = "dispenser[facing=east]{Items:[{Slot:0b,id:\"minecraft:bone_meal\",count:1}]}";
+    set(&instance, [1, 63, 3], dispenser);
     set(&instance, [0, 63, 3], "redstone_block");
     passes(&mut ann, ABOVE, "waxed_copper_block").await;
     instance.shutdown().await;
@@ -40,7 +40,7 @@ async fn bone_meal_of_a_plugin_reaches_the_plugin_that_claims_it() {
 async fn grow_tree_of_a_plugin_reaches_the_plugin_that_claims_it() {
     let (_dir, instance, mut ann) = start("oak_sapling", "\"use\", \"grow-tree\"").await;
     // A random tick of the core would age the sapling.
-    instance.command("gamerule random_tick_speed 0");
+    scene::gamerule(&instance, "random_tick_speed", 0);
     set(&instance, [2, 62, 3], "dirt");
     set(&instance, AT, "oak_sapling");
     passes(&mut ann, AT, "oak_sapling").await;

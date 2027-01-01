@@ -11,11 +11,12 @@ use uuid::Uuid;
 use super::struck::{bolt, stage};
 use crate::common::building::{HOTBAR, item, joined, registry_id};
 use crate::common::mobs::riders;
+use crate::common::scene;
 use crate::common::worlds::others_until;
 
 /// Summons a mob at the strike and returns how clients name it.
 async fn summon(instance: &Instance, ann: &mut TestClient, kind: &str) -> (i32, Uuid) {
-    instance.command(&format!("summon {kind} 0.5 63 0.5"));
+    scene::summon(instance, kind, [0.5, 63.0, 0.5], "");
     let got = others_until(ann, |got| find(got, kind).is_some()).await;
     spawned(&got, kind)
 }
@@ -45,7 +46,7 @@ async fn a_sheared_mooshroom_leaves_a_cow_in_its_boat() {
         .unwrap();
     let got = others_until(&mut ann, |got| find(got, "oak_boat").is_some()).await;
     let (boat, _) = spawned(&got, "oak_boat");
-    instance.command("summon mooshroom 0.5 63 0.5");
+    scene::summon(&instance, "mooshroom", [0.5, 63.0, 0.5], "");
     let got = others_until(&mut ann, |got| {
         find(got, "mooshroom").is_some_and(|(m, _)| riders(got, boat) == Some(&[m][..]))
     })

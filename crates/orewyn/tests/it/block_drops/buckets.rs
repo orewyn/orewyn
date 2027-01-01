@@ -11,7 +11,8 @@ use orewyn::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Seen, TestClient};
 
 use super::{dropped, drops, item, with};
-use crate::common::building::{inventory, joined, passes, start, state_of, world};
+use crate::common::building::{inventory, joined, passes, state_of, world};
+use crate::common::scene;
 use crate::common::worlds::seen_until;
 
 /// Sets `block` on `ground`, has a dispenser pour `bucket` over it and returns what the client
@@ -23,20 +24,23 @@ async fn dispense(
 ) -> Vec<Seen> {
     // All the water of the pour before at once: what is left of it would flow back and wash
     // the block before the bucket does.
-    instance.command("fill -6 63 -8 10 63 8 air replace water");
-    instance.command("setblock 4 63 0 air");
-    instance.command("setblock 3 63 0 air");
-    instance.command("setblock 4 64 0 air");
-    instance.command(&format!("setblock 2 62 0 {ground}"));
-    instance.command(&format!("setblock 2 63 0 {block}"));
-    instance.command(&format!(
-        r#"setblock 3 63 0 dispenser[facing=west]{{Items:[{{Slot:0b,id:"minecraft:{bucket}",count:1}}]}}"#
-    ));
+    scene::fill(instance, [-6, 63, -8], [10, 63, 8], "air replace water");
+    scene::block(instance, [4, 63, 0], "air");
+    scene::block(instance, [3, 63, 0], "air");
+    scene::block(instance, [4, 64, 0], "air");
+    scene::block(instance, [2, 62, 0], ground);
+    scene::block(instance, [2, 63, 0], block);
+    let items = format!(r#"{{Items:[{{Slot:0b,id:"minecraft:{bucket}",count:1}}]}}"#);
+    scene::block(
+        instance,
+        [3, 63, 0],
+        &format!("dispenser[facing=west]{items}"),
+    );
     passes(ann, [2, 63, 0], block).await;
-    instance.command("setblock 4 63 0 redstone_block");
+    scene::block(instance, [4, 63, 0], "redstone_block");
     let fluid = state_of(bucket.trim_end_matches("_bucket"));
     let mut got = seen_until(ann, |c, _| c.block_at(2, 63, 0) == fluid).await;
-    instance.command("setblock 4 64 0 glass");
+    scene::block(instance, [4, 64, 0], "glass");
     let glass = state_of("glass");
     got.extend(seen_until(ann, |c, _| c.block_at(4, 64, 0) == glass).await);
     got
@@ -64,7 +68,7 @@ async fn grass_drops_seeds_now_and_then_under_water_from_a_bucket() {
     hurry();
     // A fixed seed, so that the same pour gives the seeds on every run.
     let config = world("survival", 0.5, None) + "seed = \"1\"\n";
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     let case = ["grass_block", "short_grass", "water_bucket"];
@@ -83,8 +87,8 @@ async fn grass_drops_seeds_now_and_then_under_water_from_a_bucket() {
 #[tokio::test]
 async fn a_flower_pot_drops_under_a_players_bucket() {
     let (instance, mut ann) = with("survival", None).await;
-    instance.command("setblock 2 63 0 flower_pot");
-    instance.command("give Ann water_bucket");
+    scene::block(&instance, [2, 63, 0], "flower_pot");
+    scene::give(&instance, "Ann", "water_bucket", 1);
     let pot = state_of("flower_pot");
     seen_until(&mut ann, |c, got| {
         let holds = inventory(got).is_some_and(|s| s.at(36).is_some());
@@ -104,7 +108,7 @@ async fn a_flower_pot_drops_under_a_players_bucket() {
 #[tokio::test]
 async fn nothing_drops_under_a_bucket_with_the_rule_off() {
     let (instance, mut ann) = with("survival", None).await;
-    instance.command("gamerule block_drops false");
+    scene::gamerule(&instance, "block_drops", false);
     let case = ["stone", "torch", "water_bucket"];
     let got = dispense(&instance, &mut ann, case).await;
     assert_eq!(drops(&mut ann, got, 0).await, Vec::<i32>::new());

@@ -10,6 +10,7 @@ use crate::common::building::{joined, passes, place, start_plugins, world};
 use crate::common::logs;
 use crate::common::movement::PATIENCE;
 use crate::common::plugins::stage;
+use crate::common::scene;
 use crate::common::worlds::seen;
 
 /// The x of the build that the core empties, and of the one that the plugin empties.
@@ -53,7 +54,7 @@ async fn a_set_of_a_plugin_moves_the_blocks_of_the_core_as_a_native_one_does() {
          [blocks]\n\"minecraft:dirt\" = [\"use\"]\n\
          [events.\"orewyn:block/grow\"]\nsets = [\"cancel\"]\n"
         .to_owned();
-    let dir = stage(&[("orewyn_test_crops", &[manifest])]);
+    let dir = scene::add(stage(&[("orewyn_test_crops", &[manifest])]));
     let extra = format!(
         "{}[tick]\nrandom-tick-speed = 0\n",
         world("creative", 0.5, None)
@@ -70,7 +71,7 @@ async fn a_set_of_a_plugin_moves_the_blocks_of_the_core_as_a_native_one_does() {
             ([0, 64, 7], "dandelion"),
         ] {
             let [x, y, z] = at;
-            instance.command(&format!("setblock {} {y} {z} {block}", x0 + x));
+            scene::block(&instance, [x0 + x, y, z], block);
         }
     }
     passes(&mut ann, [PLUGIN, 64, 7], "dandelion").await;
@@ -81,7 +82,7 @@ async fn a_set_of_a_plugin_moves_the_blocks_of_the_core_as_a_native_one_does() {
     alike(&mut ann).await;
     let before = read(&ann, PLUGIN);
     // Within reach of the two blocks of the plugin's build.
-    instance.command(&format!("tp Ann {PLUGIN}.5 66 5.5"));
+    scene::teleport(&instance, "Ann", [f64::from(PLUGIN) + 0.5, 66.0, 5.5]);
     seen(&mut ann, 1000).await;
     for (sequence, [x, y, z]) in (1..).zip(EMPTIED) {
         instance.command(&format!("setblock {} {y} {z} air", NATIVE + x));

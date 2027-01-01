@@ -4,7 +4,7 @@
 //! `ponytail:` adults of the smallest size only, held in the source, so a version change means
 //! updating them; let `cargo xtask extract-data` write them as a report.
 
-use crate::kernel::entities::Entity;
+use crate::kernel::entities::{Entity, camel};
 use crate::model::MetadataValue;
 
 /// Name, width, height and eye height, in the order of the names.
@@ -114,13 +114,21 @@ pub fn living_size(name: &str) -> Option<(f32, f32, f32)> {
         .map(|&(_, width, height, eyes)| (width, height, eyes))
 }
 
+/// How high above its feet the eyes of a living entity that is no player are, as it is now;
+/// `None` for an entity that lives not and for a player.
+pub(crate) fn living_eyes(entity: &Entity) -> Option<f32> {
+    let (.., eyes) = living_size(entity.kind.info()?.name)?;
+    let eyes = camel::sitting_size(entity).map_or(eyes, |(_, eyes)| eyes);
+    Some(eyes * entity.scale())
+}
+
 /// How high above its feet the eyes of an entity that is no player are, as the `eyeHeight` of
 /// version 26.4.1: its own for a few types, else 0.85 of its height. `None` for one whose size
 /// is not listed.
 pub(crate) fn eye_height(entity: &Entity) -> Option<f32> {
     let kind = entity.kind.info()?.name;
-    if let Some((.., eyes)) = living_size(kind) {
-        return Some(eyes * entity.scale());
+    if let Some(eyes) = living_eyes(entity) {
+        return Some(eyes);
     }
     Some(match kind {
         "arrow" | "spectral_arrow" | "trident" => 0.13,
