@@ -2,6 +2,7 @@
 
 use crate::common::answers::seen_until;
 use crate::common::fights::fought_for_ticks;
+use crate::common::scene;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Fought, Seen, TestClient};
 
@@ -31,7 +32,7 @@ async fn a_hit_does_the_attack_damage_and_meets_the_armor_that_a_plugin_set() {
     // `op` writes this file; without the key it lands in the crate's folder.
     let ops = dir.path.join("ops.json").display().to_string();
     let settings = format!("ops-file = {ops:?}\n{SURVIVAL}");
-    let instance = plugins::start(&dir, &settings).await;
+    let instance = plugins::start(&scene::add(dir.clone()), &settings).await;
     let Duel {
         instance,
         mut ann,

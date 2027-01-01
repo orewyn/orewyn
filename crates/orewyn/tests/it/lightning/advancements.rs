@@ -1,12 +1,13 @@
 //! The advancements that a strike earns (issue #926).
 
 use crate::common::folders::vanilla_advancements;
+use crate::common::scene;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::TestClient;
 
 use crate::advancements::Told;
 use crate::bows::shoot;
-use crate::common::building::{joined, start, world};
+use crate::common::building::{joined, world};
 use crate::common::sky::darkens;
 use crate::common::worlds::until;
 use crate::enchanted_tools::{ann, equip};
@@ -18,7 +19,7 @@ async fn flat(fire: i32) -> (tempfile::TempDir, Instance) {
     let dir = tempfile::tempdir().unwrap();
     let folder = dir.path().join("world");
     vanilla_advancements(&folder);
-    let instance = start(&world("survival", 0.5, Some(&folder)), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, Some(&folder)), "stone").await;
     instance.command("gamerule spawn_monsters false");
     instance.command(&format!("gamerule fire_spread_radius_around_player {fire}"));
     (dir, instance)

@@ -1,5 +1,6 @@
 //! A spear against mobs, and one that is held up while its holder moves (issue #3152).
 
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -8,7 +9,7 @@ use orewyn::tools::testclient::protocol::generated::types::{
 };
 use orewyn::tools::testclient::{Fought, Other, TestClient};
 
-use crate::common::building::{handled, joined, start};
+use crate::common::building::{handled, joined};
 use crate::common::clock::InGame;
 use crate::common::fights::fought_for_ticks;
 use crate::common::worlds::{fought_until, others_until};
@@ -35,10 +36,10 @@ async fn armed() -> Duel {
 /// Ann in survival with a diamond spear, looking towards positive x at a cow that stands
 /// still at `x`, ready to stab. The cow as her client numbers it.
 async fn ranch(x: f64) -> (Instance, TestClient, i32) {
-    let instance = start(&config(None), "stone").await;
+    let instance = scene::start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("give Ann diamond_spear");
-    instance.command(&format!("summon cow {x} 63 0.5 {{NoAI:1b}}"));
+    scene::stack(&instance, "Ann", "diamond_spear");
+    scene::summon(&instance, "cow", [x, 63.0, 0.5], "{NoAI:1b}");
     let got = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
     let cow = spawned(&got, "cow")[0];
     // Down, as a cow is lower than her eyes.

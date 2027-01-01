@@ -1,12 +1,13 @@
 //! The rules that vanilla decides by a tag follow the tags of the world's packs: points of
 //! interest, the undead, what can be climbed, and what paths and spawns ask of a block.
 
+use crate::common::scene;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Fought, TestClient};
 
 use crate::common;
 use crate::environment::{stand_at, teleported, watch};
-use common::building::{joined, providers, start, with_mobs, world};
+use common::building::{joined, providers, with_mobs, world};
 use common::folders::pack_meta;
 use common::lists::{Lists, answer, run};
 use common::plugins;
@@ -25,7 +26,7 @@ async fn tagged(mode: &str, tag: &str, values: &str) -> (Instance, TestClient, t
     let lists = Lists::new(&format!("pack-rules-{}", tag.replace(['/', '.'], "-")));
     let world = world(mode, 0.5, Some(folder.path()));
     let config = lists.toml() + &with_mobs(&world);
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let ann = joined(&instance, "Ann").await;
     (instance, ann, folder)
 }

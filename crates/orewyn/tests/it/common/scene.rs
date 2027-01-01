@@ -15,7 +15,7 @@ const PERMISSIONS: &str = "[permissions]\nrequest = [\"host:blocks/read\", \
     \"host:blocks/write\", \"host:display/write\", \"host:entities/any\", \"host:entities/write\", \
     \"host:inventory/read\", \"host:inventory/write\", \"host:log/write\", \"host:players/change\", \
     \"host:clients/manage\", \"host:players/message\", \"host:players/state\", \
-    \"host:registry/read\", \"host:worlds/manage\", \"host:worlds/read\"]";
+    \"host:registry/read\", \"host:access/read\", \"host:access/write\", \"host:worlds/manage\", \"host:worlds/read\"]";
 
 const ID: &str = "test:scene";
 
@@ -221,7 +221,7 @@ pub fn experience(instance: &Instance, who: &str, amount: i32, levels: bool) {
     instance.command(&format!("scene experience {who} {amount} {unit}"));
 }
 
-/// Sends `who` a chat message.
+/// Sends `who` a chat message, or after `translate:` a text that its client translates.
 pub fn tell(instance: &Instance, who: &str, message: &str) {
     instance.command(&format!("scene tell {who} {message}"));
 }

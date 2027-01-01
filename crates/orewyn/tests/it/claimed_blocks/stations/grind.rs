@@ -2,6 +2,7 @@
 //! answer
 //! ([ADR-0717](../../../../../../docs/adr/ADR-0717-plugins-run-grindstones-and-the-core-runs-looms.md)).
 
+use crate::common::scene;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
@@ -19,7 +20,7 @@ const GROUND: i32 = 1042;
 /// her hotbar, which are the slots 31 and 32 of the screen. `extra` goes after the config of
 /// the world.
 async fn at_a_grindstone(swords: &[&str], extra: &str) -> (Dir, Instance, Player) {
-    let dir = stations();
+    let dir = scene::add(stations());
     let instance = start_plugins(&dir, &(world("survival", 0.5, None) + extra)).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     place(&instance, &mut ann, "grindstone", &[]).await;

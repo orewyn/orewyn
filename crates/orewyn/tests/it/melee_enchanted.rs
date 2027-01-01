@@ -1,8 +1,9 @@
 //! What the enchantments on held and worn items do in a fight (issue #663).
 
-use crate::common::answers::command_seen;
 use crate::common::building::handled;
 use crate::common::fights::fought_for_ticks;
+use crate::common::scene;
+use crate::common::scene_fight;
 use crate::common::worlds::fought_until;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::SetCreativeModeSlot;
 use orewyn::tools::testclient::protocol::generated::types::{
@@ -11,7 +12,7 @@ use orewyn::tools::testclient::protocol::generated::types::{
 use orewyn::tools::testclient::protocol::{Delimited, Patch, VarInt};
 use orewyn::tools::testclient::{Fought, TestClient};
 
-use crate::common::building::{item as item_id, start, world};
+use crate::common::building::{item as item_id, world};
 use crate::melee::{Duel, duel, duel_on, health, hurt, rest};
 
 /// Numbers in the enchantment registry.
@@ -46,8 +47,8 @@ pub(crate) async fn equip(
 /// Gives `who` the item with one component, in a slot of its window.
 pub(crate) async fn give(d: &mut Duel, who: &str, slot: i16, name: &str, component: DataComponent) {
     let client: &mut TestClient = if who == "Ann" { &mut d.ann } else { &mut d.bob };
-    let creative = format!("gamemode creative {who}");
-    command_seen(&d.instance, client, &creative).await;
+    scene::gamemode(&d.instance, who, "creative");
+    scene_fight::done(&d.instance, client).await;
     client
         .send_packet(&SetCreativeModeSlot {
             slot,
@@ -65,8 +66,8 @@ pub(crate) async fn give(d: &mut Duel, who: &str, slot: i16, name: &str, compone
         .await
         .unwrap();
     handled(client).await;
-    let survival = format!("gamemode survival {who}");
-    command_seen(&d.instance, client, &survival).await;
+    scene::gamemode(&d.instance, who, "survival");
+    scene_fight::done(&d.instance, client).await;
     // The item's cooldown starts over when it comes into the hand.
     fought_for_ticks(&d.instance, client, 14).await;
 }
@@ -110,7 +111,7 @@ async fn protection_takes_damage_away() {
 #[tokio::test]
 async fn fire_aspect_burns_and_thorns_hurts_back() {
     // Fire only burns where the world has blocks.
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut d = duel_on(instance, 63.0).await;
     equip(&mut d, "Ann", HELD, "diamond_sword", FIRE_ASPECT, 2).await;
     // A level that returns every hit.

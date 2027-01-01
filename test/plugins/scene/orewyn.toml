@@ -5,6 +5,8 @@ version = "0.0.1"
 
 [plugin.permissions]
 request = [
+    "host:access/read",
+    "host:access/write",
     "host:blocks/read",
     "host:blocks/write",
     "host:display/write",

@@ -2,6 +2,7 @@
 //! (issue #926).
 
 use crate::common::clock::count_ticks;
+use crate::common::scene;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, Seen};
 
@@ -19,7 +20,7 @@ use common::worlds::{no_others_for, others_until};
 /// The directory of the plugins must live as long as the instance.
 async fn flat(game_mode: &str) -> (plugins::Dir, Instance) {
     common::logs::capture();
-    let dir = only("test:lightning-stop");
+    let dir = scene::add(only("test:lightning-stop"));
     let config = plugins::config(&dir, &world(game_mode, 0.5, None));
     let providers = providers("stone");
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)

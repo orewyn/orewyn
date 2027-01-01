@@ -1,10 +1,11 @@
 //! A player hits another: health, knockback and what both clients are shown, and the
 //! `orewyn:player/attack` and `orewyn:player/damage` events (issue #196).
 
-use crate::common::answers::command_seen;
 use crate::common::building::handled;
 use crate::common::clock::InGame;
 use crate::common::fights::{fought_for_ticks, no_fight_for};
+use crate::common::scene;
+use crate::common::scene_fight;
 use crate::common::worlds::fought_until;
 use crate::death::spawned as first_spawned;
 use std::time::Duration;
@@ -33,7 +34,7 @@ pub(crate) const SURVIVAL: &str = "keep-alive-interval-ms = 100\nkeep-alive-time
 /// Summons a cow whose middle is at x = 5.5, 4.6 from the eyes of who joined at x = 0.5, and
 /// returns its ID. `NoAI` holds it there.
 async fn still_cow(instance: &Instance, client: &mut TestClient) -> i32 {
-    instance.command("summon cow 5.5 63 0.5 {NoAI:1b}");
+    scene::summon(instance, "cow", [5.5, 63.0, 0.5], "{NoAI:1b}");
     let got = next(client, |s| !spawned(s, "cow").is_empty()).await;
     spawned(&got, "cow")[0]
 }
@@ -50,7 +51,7 @@ pub struct Duel {
 
 /// Ann and Bob a step apart, each standing on the ground and seeing the other.
 pub async fn duel(on: &str) -> Duel {
-    let instance = common::plugins::start(&only(on), SURVIVAL).await;
+    let instance = common::plugins::start(&scene::add(only(on).clone()), SURVIVAL).await;
     duel_on(instance, 64.0).await
 }
 
@@ -204,9 +205,14 @@ async fn a_plugin_cancels_the_damage() {
     // Its own file: by default every test would share one.
     let ops = dir.path.join("ops.json");
     let config = format!("ops-file = {ops:?}\n{SURVIVAL}");
-    let mut d = duel_on(common::plugins::start(&dir, &config).await, 64.0).await;
+    let mut d = duel_on(
+        common::plugins::start(&scene::add(dir.clone()), &config).await,
+        64.0,
+    )
+    .await;
     // The operator level reaches Bob's client before the hit.
-    command_seen(&d.instance, &mut d.bob, "op Bob").await;
+    scene_fight::operator(&d.instance, "Bob", true);
+    scene_fight::done(&d.instance, &mut d.bob).await;
     d.ann.attack(d.bob_seen).await.unwrap();
     handled(&mut d.ann).await;
     // No health, hurt animation or knockback.

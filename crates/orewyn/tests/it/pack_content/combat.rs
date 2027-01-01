@@ -1,11 +1,12 @@
 //! The enchantments and damage types that a data pack adds, in a fight (issue #2620).
 
 use crate::common::clock;
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::tools::testclient::Fought;
 
-use crate::common::building::{start, start_plugins, world};
+use crate::common::building::{start_plugins, world};
 use crate::common::folders::pack_meta;
 use crate::common::{logs, plugins};
 use crate::melee::{duel_on, fought};
@@ -85,7 +86,7 @@ async fn an_added_enchantment_adds_damage_and_protects() {
     let folder = tempfile::tempdir().unwrap();
     pack(folder.path());
     let config = world("survival", 0.5, Some(folder.path()));
-    let mut d = duel_on(start(&config, "stone").await, 63.0).await;
+    let mut d = duel_on(scene::start(&config, "stone").await, 63.0).await;
     equip(&mut d, "Ann", HELD, "diamond_sword", KEEN, 5).await;
     // An elytra has no armour points, so only the enchantment counts: 10 of 25 parts.
     equip(&mut d, "Bob", CHEST, "elytra", WARD, 10).await;
@@ -116,7 +117,7 @@ async fn a_plugin_deals_damage_with_an_added_types_data() {
     pack(folder.path());
     let dir = plugins::packages_of(&["orewyn_test_entities", "orewyn_test_hunger"]);
     let config = world("survival", 0.5, Some(folder.path()));
-    let instance = start_plugins(&dir, &config).await;
+    let instance = start_plugins(&scene::add(dir.clone()), &config).await;
     let mut d = duel_on(instance, 63.0).await;
     d.instance.command("difficulty hard");
     equip(&mut d, "Bob", CHEST, "diamond_chestplate", WARD, 0).await;

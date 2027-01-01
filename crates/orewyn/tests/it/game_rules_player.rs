@@ -1,13 +1,14 @@
 //! The game rules that turn off a kind of damage, hide debug information and let ender
 //! pearls outlive their thrower, as a client sees them.
 
+use crate::common::scene;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Fought, Other, TestClient};
 
 use crate::common;
 use crate::environment::{hurt, stand_at, standing, teleported, watch};
-use common::building::{joined, start, world};
+use common::building::{joined, world};
 use common::inventory::{Player, some};
 use common::worlds::{entity_kind, others_until, until, watch as then_a_cow};
 
@@ -67,7 +68,7 @@ async fn drowning_damage_off_spares_a_player_without_air() {
 
 #[tokio::test]
 async fn reduced_debug_info_is_told_when_it_changes() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     for (value, event) in [(true, 22), (false, 23)] {
         instance.command(&format!("gamerule reduced_debug_info {value}"));
@@ -109,7 +110,7 @@ async fn a_tick_on(instance: &Instance, bob: &mut TestClient) -> Vec<Other> {
 /// Ann throws a pearl almost straight up and dies while it flies. Returns whether Bob saw
 /// it go away with her.
 async fn pearl_goes_with_its_thrower(vanishes: bool) -> bool {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     instance.command(&format!("gamerule ender_pearls_vanish_on_death {vanishes}"));
     let mut ann = Player::new(joined(&instance, "Ann").await);
     let mut bob = joined(&instance, "Bob").await;

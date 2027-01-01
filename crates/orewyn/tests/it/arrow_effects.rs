@@ -1,9 +1,10 @@
 //! Tipped and spectral arrows give their effects, out of a dispenser, a bow and a crossbow
 //! (issue #1158).
 
-use crate::common::answers::up_to_now;
 use crate::common::clock::InGame;
 use crate::common::fights::{effects_until, no_effect_for};
+use crate::common::scene;
+use crate::common::scene_fight;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -15,9 +16,7 @@ use orewyn::tools::testclient::{Effected, TestClient};
 
 use crate::bows::shoot;
 use crate::common;
-use common::building::{
-    HOTBAR, handled, item, joined, passes, registry_id, start, start_plugins, world,
-};
+use common::building::{HOTBAR, handled, item, joined, passes, registry_id, start_plugins, world};
 use common::clients::only;
 use common::logs;
 
@@ -47,19 +46,21 @@ fn speed(effect: &Effected) -> bool {
 
 /// Puts a new dispenser with `stack` at `[1, 63, 0]`, facing east, and powers it.
 async fn dispense(instance: &Instance, bob: &mut TestClient, stack: &str) {
-    instance.command("setblock 0 63 0 air");
-    instance.command("setblock 1 63 0 air");
+    scene::block(instance, [0, 63, 0], "air");
+    scene::block(instance, [1, 63, 0], "air");
     passes(bob, [1, 63, 0], "air").await;
-    instance.command(&format!(
-        "setblock 1 63 0 dispenser[facing=east]{{Items:[{{Slot:0b,count:1,{stack}}}]}}"
-    ));
+    scene::block(
+        instance,
+        [1, 63, 0],
+        &format!("dispenser[facing=east]{{Items:[{{Slot:0b,count:1,{stack}}}]}}"),
+    );
     passes(bob, [1, 63, 0], "dispenser[facing=east]").await;
-    instance.command("setblock 0 63 0 redstone_block");
+    scene::block(instance, [0, 63, 0], "redstone_block");
 }
 
 /// What Bob, four blocks east of a dispenser with `stack`, gets up to the start of `effect`.
 async fn dispensed_at_bob(stack: &str, effect: &str) -> Vec<Effected> {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut bob = joined(&instance, "Bob").await;
     bob.move_to(5.5, 63.0, 0.5).await.unwrap();
     handled(&mut bob).await;
@@ -88,14 +89,14 @@ async fn pair(
     arrow: &str,
     potion: Option<&str>,
 ) -> (Instance, TestClient, TestClient) {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     bob.move_to(6.5, 63.0, 0.5).await.unwrap();
     handled(&mut bob).await;
-    instance.command("gamemode creative Ann");
-    up_to_now(&instance, &mut ann).await;
+    scene::gamemode(&instance, "Ann", "creative");
+    scene_fight::done(&instance, &mut ann).await;
     let contents = potion.map(|potion| DataComponent::PotionContents {
         value: PotionContents {
             potion: Some(VarInt(registry_id("potion", potion))),
@@ -111,8 +112,8 @@ async fn pair(
         .await
         .unwrap();
     handled(&mut ann).await;
-    instance.command("gamemode survival Ann");
-    up_to_now(&instance, &mut ann).await;
+    scene::gamemode(&instance, "Ann", "survival");
+    scene_fight::done(&instance, &mut ann).await;
     (instance, ann, bob)
 }
 
@@ -181,16 +182,16 @@ async fn a_cancelled_arrow_gives_no_effects() {
     // Its own file: by default every test would share one.
     let ops = dir.path.join("ops.json");
     let settings = format!("ops-file = {ops:?}\n{}", world("survival", 0.5, None));
-    let instance = start_plugins(&dir, &settings).await;
+    let instance = start_plugins(&scene::add(dir.clone()), &settings).await;
     let mut bob = joined(&instance, "Bob").await;
     bob.move_to(5.5, 63.0, 0.5).await.unwrap();
     handled(&mut bob).await;
     // The plugin cancels the damage of operators.
-    instance.command("op Bob");
+    scene_fight::operator(&instance, "Bob", true);
     dispense(&instance, &mut bob, SWIFT).await;
     no_effect_for(&mut bob, 1000, speed).await;
     // The same shot reaches him, and counts once nothing cancels it.
-    instance.command("deop Bob");
+    scene_fight::operator(&instance, "Bob", false);
     dispense(&instance, &mut bob, SWIFT).await;
     let got = effects_until(&mut bob, |got| started(got, "speed").is_some()).await;
     assert_eq!(started(&got, "speed"), Some(TIPPED_SWIFTNESS), "{got:?}");

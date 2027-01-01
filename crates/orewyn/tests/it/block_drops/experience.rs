@@ -2,13 +2,14 @@
 
 use crate::common::clock;
 use crate::common::clock::hurry;
+use crate::common::scene;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
 
 use crate::common;
 use crate::enchanted_tools::{self, equip};
-use common::building::{dig, joined, start, start_plugins, state, state_of, world};
+use common::building::{dig, joined, start_plugins, state, state_of, world};
 use common::clients::only;
 use common::inventory::Player;
 use common::movement::PATIENCE;
@@ -63,7 +64,7 @@ fn total(ann: &Player) -> i32 {
 
 #[tokio::test]
 async fn a_mined_diamond_ore_drops_orbs_that_the_player_collects() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = ann_in(&instance, "netherite_pickaxe").await;
     mine(&instance, &mut ann, 1, "diamond_ore").await;
     ann.until(|p| total(p) >= 3).await;
@@ -81,7 +82,7 @@ async fn no_orbs_with_silk_touch_in_creative_with_the_rule_off_or_from_iron() {
         ("survival", false, false, "diamond_ore"),
         ("survival", false, true, "iron_ore"),
     ] {
-        let instance = start(&world(mode, 0.5, None), "stone").await;
+        let instance = scene::start(&world(mode, 0.5, None), "stone").await;
         instance.command(&format!("gamerule block_drops {rule}"));
         let mut ann = if silk {
             let mut ann = enchanted_tools::ann(&instance).await;
@@ -103,7 +104,7 @@ async fn no_orbs_with_silk_touch_in_creative_with_the_rule_off_or_from_iron() {
 async fn the_break_event_starts_at_what_coal_ore_gives() {
     hurry();
     let dir = only("test:build-see");
-    let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
+    let instance = start_plugins(&scene::add(dir.clone()), &world("survival", 0.5, None)).await;
     let mut ann = ann_in(&instance, "netherite_pickaxe").await;
     let mut said = 0;
     // Coal gives 0 to 2 points, so a few of them.
@@ -128,7 +129,7 @@ async fn the_break_event_starts_at_what_coal_ore_gives() {
 
 #[tokio::test]
 async fn an_ore_that_a_command_or_a_players_tnt_destroys_drops_orbs() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = ann_in(&instance, "stick").await;
     instance.command("setblock 2 63 0 diamond_ore");
     sees(&mut ann, AT, "diamond_ore").await;
@@ -137,7 +138,7 @@ async fn an_ore_that_a_command_or_a_players_tnt_destroys_drops_orbs() {
     instance.shutdown().await;
 
     // Creative, so that the explosion does not hurt her.
-    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let instance = scene::start(&world("creative", 0.5, None), "stone").await;
     let mut ann = ann_in(&instance, "flint_and_steel").await;
     instance.command("setblock 2 63 0 diamond_ore");
     instance.command("setblock 3 63 0 tnt");

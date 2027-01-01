@@ -1,6 +1,7 @@
 //! Items used over time: what a second player hears and sees of goat horns and spyglasses
 //! (issue #1336), and sees of every other use (issue #2154).
 
+use crate::common::scene;
 use crate::common::worlds::seen_until;
 
 use orewyn::instance::Instance;
@@ -9,7 +10,7 @@ use orewyn::protocol::generated::types::{DataComponent, EntityDataValue, Interac
 use orewyn::tools::testclient::{Seen, TestClient};
 
 use crate::common;
-use common::building::{HOTBAR, handled, item, joined, seen_until_ack, start, until_holds, world};
+use common::building::{HOTBAR, handled, item, joined, seen_until_ack, until_holds, world};
 use common::worlds::{nothing_for, seen};
 
 /// `sing_goat_horn` in the `instrument` registry that clients are sent.
@@ -17,14 +18,14 @@ const SING: i32 = 6;
 
 /// Ann holding `held`, if it names an item, and Bob six blocks to the east.
 async fn pair(held: Option<&str>) -> (Instance, TestClient, TestClient) {
-    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let instance = scene::start(&world("creative", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     bob.move_to(6.5, 63.0, 0.5).await.unwrap();
     handled(&mut bob).await;
     if let Some(held) = held {
-        instance.command(&format!("give Ann {held}"));
+        scene::stack(&instance, "Ann", held);
         until_holds(&mut ann, HOTBAR, held).await;
     }
     (instance, ann, bob)
@@ -129,7 +130,7 @@ async fn others_hear_a_goat_horn_of_its_kind_once_per_cooldown() {
 #[tokio::test]
 async fn a_goat_horn_is_heard_up_to_its_range() {
     let (instance, mut ann, mut bob) = pair(Some("goat_horn")).await;
-    instance.command("tp Bob 200.5 63 0.5");
+    scene::teleport(&instance, "Bob", [200.5, 63.0, 0.5]);
     let moved = seen_until(&mut bob, |_, got| got.iter().any(teleport)).await;
     assert!(moved.iter().any(teleport), "{moved:?}");
     use_in(&mut ann, InteractionHand::MainHand, 1).await;
@@ -138,7 +139,7 @@ async fn a_goat_horn_is_heard_up_to_its_range() {
     assert_eq!(heard(&near), [ponder], "{near:?}");
     nothing_for(&mut bob, 300, entity_sound).await;
 
-    instance.command("tp Bob 300.5 63 0.5");
+    scene::teleport(&instance, "Bob", [300.5, 63.0, 0.5]);
     let moved = seen_until(&mut bob, |_, got| got.iter().any(teleport)).await;
     assert!(moved.iter().any(teleport), "{moved:?}");
     seen(&mut ann, 7_000).await;
@@ -185,8 +186,8 @@ async fn others_see_a_player_eat_drink_draw_and_block() {
     let (instance, mut ann, mut bob) = pair(None).await;
     let uses = ["golden_apple", "potion", "bow", "trident", "shield"];
     for (sequence, name) in (1..).step_by(2).zip(uses) {
-        instance.command("clear Ann");
-        instance.command(&format!("give Ann {name}"));
+        scene::clear(&instance, "Ann");
+        scene::stack(&instance, "Ann", name);
         until_holds(&mut ann, HOTBAR, name).await;
         use_in(&mut ann, InteractionHand::MainHand, sequence).await;
         shows(&mut bob, 1, name).await;
