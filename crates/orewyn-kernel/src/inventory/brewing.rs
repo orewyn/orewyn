@@ -57,7 +57,7 @@ impl Stand {
 /// The stands that have something to do, so a tick costs what brews and not what exists.
 #[derive(Debug, Default)]
 pub(crate) struct Stands {
-    active: BTreeMap<(String, Pos), Stand>,
+    pub(super) active: BTreeMap<(String, Pos), Stand>,
 }
 
 impl Stands {

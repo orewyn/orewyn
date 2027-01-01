@@ -56,7 +56,7 @@ impl Watched {
 /// A change that waits for the plugins.
 #[derive(Debug)]
 pub(crate) struct Deferred {
-    world: String,
+    pub(super) world: String,
     change: BlockChange,
 }
 
