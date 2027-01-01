@@ -4,6 +4,9 @@
 //! `who` is a player's name or a selector. A scene is in the default world; [`In`] sets it in
 //! another one.
 
+use std::path::PathBuf;
+use std::sync::LazyLock;
+
 use orewyn::instance::Instance;
 
 use super::building::providers;
@@ -66,6 +69,25 @@ pub fn add(mut dir: Dir) -> Dir {
     let requested = write_package(&dir.path, 0, "orewyn_test_scene", &[plugin()]);
     dir.requested.extend(requested);
     cached(dir)
+}
+
+/// The top-level config line that loads the scene plugin, for a test that writes its whole
+/// config. Such a test allows slow calls with `plugins::patient`.
+pub fn line() -> String {
+    // Each test is a process of its own. The directory stays, as the instances keep reading it.
+    static DIR: LazyLock<PathBuf> = LazyLock::new(|| {
+        let tmp = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"));
+        let dir = tmp.join(format!("scene-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        write_package(&dir, 0, "orewyn_test_scene", &[plugin()]);
+        dir
+    });
+    let cache = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("scene-cache");
+    format!(
+        "plugins = {{ dir = {:?}, cache-dir = {:?}, approve-all-permissions = true }}\n",
+        DIR.display().to_string(),
+        cache.display().to_string()
+    )
 }
 
 /// The manifest of the scene plugin, for a test that stages it beside its own.
@@ -147,7 +169,8 @@ pub fn time(stage: &impl Stage, ticks: u64) {
     set(stage, "time", &ticks.to_string());
 }
 
-/// Sets `clear`, `rain` or `thunder`.
+/// Sets `clear`, `rain` or `thunder`, and after a space for how many ticks, if not as long
+/// as vanilla draws.
 pub fn weather(stage: &impl Stage, weather: &str) {
     set(stage, "weather", weather);
 }

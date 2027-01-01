@@ -2,7 +2,7 @@
 //! ([ADR-0239](../../../../docs/adr/ADR-0239-tracking-in-the-tick.md)).
 
 use crate::edge::registries::list;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use crate::model::{EntityUpdate, GameMode, TabListing, Tracked};
@@ -33,7 +33,8 @@ pub(crate) struct Viewer<'a> {
 /// What this client knows about the others.
 #[derive(Debug, Default)]
 pub(crate) struct Others {
-    listed: BTreeSet<Uuid>,
+    /// The players in the client's list, each with the name of the profile that it got.
+    listed: BTreeMap<Uuid, String>,
     /// The chat session of each listed player that the client was told.
     sessions: BTreeMap<Uuid, Uuid>,
     /// Those of `listed` that are on other game instances of the proxy, as the client has them.
@@ -58,8 +59,13 @@ pub(crate) const fn game_type(mode: GameMode) -> GameType {
 
 impl Others {
     /// The client has its own entry from the join, so a change of it adds no profile.
-    pub(crate) fn listed_self(&mut self, uuid: Uuid) {
-        self.listed.insert(uuid);
+    pub(crate) fn listed_self(&mut self, uuid: Uuid, account: String) {
+        self.listed_as(uuid, account);
+    }
+
+    /// Notes that the client lists `uuid` under `name`.
+    fn listed_as(&mut self, uuid: Uuid, name: String) {
+        self.listed.insert(uuid, name);
     }
 
     /// Removes every entity that the client shows, when no respawn does it.
@@ -86,7 +92,7 @@ impl Others {
         own: Uuid,
     ) -> Result<(), EdgeError> {
         self.remove_shown(io, board).await?;
-        let listed: Vec<_> = self.listed.iter().copied().filter(|&u| u != own).collect();
+        let listed: Vec<_> = self.listed.keys().copied().filter(|&u| u != own).collect();
         if !listed.is_empty() {
             let uuids = list(listed, "players to remove")?;
             io.send(&PlayerInfoRemove { profile_ids: uuids }).await?;

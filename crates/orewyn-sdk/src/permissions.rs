@@ -1,5 +1,6 @@
 //! What a plugin allows and denies to single players (`host:permissions/write`), as a plugin
-//! that manages permissions does.
+//! that manages permissions does, and the permissions that there are
+//! (`host:permissions/read`).
 //!
 //! An entry is the name of a permission, such as `acme:command.warp`. One that ends in `*`
 //! after a `:` or a `.` covers every permission that starts so. The entry that holds the most of
@@ -23,6 +24,20 @@
 //! ```
 
 use alloc::string::String;
+
+/// One named permission, as [`Ctx::declared_permissions`](crate::ctx::Ctx) lists it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Declared {
+    /// Its name, such as `acme:command.warp`.
+    pub name: String,
+    /// The operator level that has it by default, after `[commands.permissions]` of the
+    /// config, or `None` when no level has it.
+    pub level: Option<u8>,
+    /// One line about it, or an empty string.
+    pub description: String,
+    /// The plugin that declares it, or `None` for one of Orewyn.
+    pub plugin: Option<String>,
+}
 
 /// The permissions that a plugin allows and denies to a player.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -70,13 +85,34 @@ impl Permissions {
 
 #[cfg(orewyn_worlds)]
 mod calls {
-    use super::Permissions;
+    use alloc::vec::Vec;
+
+    use super::{Declared, Permissions};
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::PlayerHandle;
-    use crate::world::host::permissions::write;
+    use crate::world::host::permissions::{read, write};
 
     impl Ctx {
+        /// Every named permission that there is, sorted by name: those that plugins
+        /// declare, those of commands included, and those of Orewyn. Needs
+        /// `host:permissions/read`.
+        ///
+        /// # Errors
+        ///
+        /// When the permission is missing.
+        pub fn declared_permissions(&self) -> Result<Vec<Declared>, Error> {
+            let rows = read::declared()?.into_iter();
+            Ok(rows
+                .map(|p| Declared {
+                    name: p.name,
+                    level: p.level,
+                    description: p.description,
+                    plugin: p.plugin,
+                })
+                .collect())
+        }
+
         /// Sets what this plugin allows and denies to a player, in place of what it said
         /// before. It applies after this tick's calls. Needs `host:permissions/write`.
         ///

@@ -93,9 +93,6 @@ pub(crate) fn positive(key: &'static str, n: u32) -> Result<usize, ConfigError> 
 
 /// The values that no instance can start with, which no other check covers.
 fn refuse_unsupported(f: &ConfigFile) -> Result<(), ConfigError> {
-    if f.commands.permissions.values().any(|l| *l > 4) {
-        return Err(value("commands.permissions", "a level is 0 to 4"));
-    }
     if f.function_permission_level > 4 {
         return Err(value("function-permission-level", "a level is 0 to 4"));
     }

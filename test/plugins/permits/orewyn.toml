@@ -9,8 +9,14 @@ request = [
     "host:clients/read",
     "host:commands/run",
     "host:display/write",
+    "host:permissions/read",
     "host:permissions/write",
     "host:players/read",
 ]
+
+# A marker without a level, and one that only a command asks for.
+[plugin.named-permissions]
+"test:muted" = {}
+"test:shout" = { description = "Shout to everyone" }
 
 [plugin.events."orewyn:world/permissions-wanted"]

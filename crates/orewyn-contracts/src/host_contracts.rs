@@ -58,6 +58,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:chat/moderate", "host:chat/moderate"),
     ("host:players/state", "host:players/state"),
     ("host:players/change", "host:players/change"),
+    ("host:players/nickname", "host:players/nickname"),
     ("host:schedule/timers", "host:schedule/timers"),
     ("host:commands/run", "host:commands/run"),
     ("host:tests/run", "host:tests/run"),
@@ -98,6 +99,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:templates/write", "host:templates/write"),
     ("host:access/read", "host:access/read"),
     ("host:access/write", "host:access/write"),
+    ("host:permissions/read", "host:permissions/read"),
     ("host:permissions/write", "host:permissions/write"),
     ("host:saved-worlds/manage", "host:saved-worlds/manage"),
     ("host:saved-worlds/delete", "host:saved-worlds/delete"),
@@ -186,6 +188,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
             | "host:entities/read"
             | "host:data/read"
             | "host:access/read"
+            | "host:permissions/read"
             | "host:placeholders/read"
             | "host:scoreboard/read"
             | "host:rays/query"

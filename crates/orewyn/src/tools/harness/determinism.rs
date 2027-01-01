@@ -6,6 +6,12 @@ use std::time::Duration;
 
 use crate::tools::harness::prelude::*;
 
+/// The scene plugin, which arranges what a run starts from.
+fn scene() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test/plugins/target/packages/orewyn_test_scene.wasm")
+}
+
 fn pigs_on_a_run_that_lags(lag: Duration) -> Vec<Sighting> {
     let mut scenario = Scenario::new()
         .arena()
@@ -13,10 +19,11 @@ fn pigs_on_a_run_that_lags(lag: Duration) -> Vec<Sighting> {
         .watch_entities("alice")
         // Two players: each logs in before the loop runs.
         .player("bob")
-        .console(1, "summon minecraft:pig 4.5 64 0.5")
-        .console(1, "summon minecraft:pig -4.5 64 0.5")
-        .console(2, "summon minecraft:pig 0.5 64 4.5")
-        .console(3, "summon minecraft:pig 0.5 64 -4.5")
+        .plugin(scene())
+        .console(1, "scene summon orewyn:world minecraft:pig 4.5 64 0.5")
+        .console(1, "scene summon orewyn:world minecraft:pig -4.5 64 0.5")
+        .console(2, "scene summon orewyn:world minecraft:pig 0.5 64 4.5")
+        .console(3, "scene summon orewyn:world minecraft:pig 0.5 64 -4.5")
         .steps(100);
     scenario.plan.lag = lag;
     let mut seen = Vec::new();
@@ -41,7 +48,8 @@ fn an_action_of_a_player_takes_effect_in_its_step_however_late() {
             .arena()
             .player("alice")
             .watch_entities("alice")
-            .console(1, "give alice minecraft:fishing_rod")
+            .plugin(scene())
+            .console(1, "scene give alice 1 minecraft:fishing_rod")
             .at(3, "alice", Action::UseItem(0.0, 0.0))
             .steps(8);
         scenario.plan.lag = lag;

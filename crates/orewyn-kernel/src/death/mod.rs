@@ -146,10 +146,10 @@ impl State {
         let Some(kind) = data.damage_type(last.kind) else {
             return;
         };
-        let message = message_of(&data, kind, self.player_name(player), killer);
+        let message = message_of(&data, kind, self.shown_name(player), killer);
         tracing::info!(
             "{} died: {} {:?}",
-            message.args[0],
+            self.player_name(player),
             message.key,
             message.args
         );

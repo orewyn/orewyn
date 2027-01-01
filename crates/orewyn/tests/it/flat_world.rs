@@ -9,19 +9,23 @@ use orewyn::tools::testclient::TestClient;
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
 
 use super::common::building::{self, assert_blocks, dig, place, plain, state};
+use super::common::plugins::patient;
+use super::common::scene;
 use super::common::worlds::{generated_chunks, join};
 
 /// An instance with `extra` as its config, in `dir`, where the default world is stored. Each
 /// test is its own process under nextest, so it may change the directory.
 async fn start(dir: &Path, extra: &str) -> Instance {
     std::env::set_current_dir(dir).unwrap();
-    let config = plain(&format!("gamemode = \"creative\"\n{extra}"));
+    let line = scene::line();
+    let mut config = plain(&format!("{line}gamemode = \"creative\"\n{extra}"));
+    patient(&mut config);
     let instance = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default())
         .await
         .inspect(count_ticks)
         .expect("instance starts");
     // Players appear on the spawn point, not spread around it.
-    instance.command("gamerule respawn_radius 0");
+    scene::gamerule(&instance, "respawn_radius", 0);
     instance
 }
 

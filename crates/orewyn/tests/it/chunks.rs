@@ -50,15 +50,16 @@ async fn a_player_gets_the_chunks_around_it_with_blocks_and_light() {
 
 #[tokio::test]
 async fn a_void_world_sends_heightmaps_that_follow_its_blocks() {
-    let cfg = "online-mode = false\n[worlds]\nview-distance = 2\n\
+    let cfg = "[worlds]\nview-distance = 2\n\
         [worlds.\"orewyn:world\"]\nphysics = \"vanilla:physics\"\nspawn = [0.5, 63.0, 0.5]\n";
-    let instance = start(cfg).await;
+    let dir = common::scene::add(common::plugins::stage(&[]));
+    let instance = common::plugins::start(&dir, cfg).await;
     let height = |c: &TestClient, x| c.height_at(HeightmapKind::MotionBlocking, x, 0);
     let mut first = join(&instance, "Steve").await.0;
     let wait = Duration::from_secs(20);
     assert!(first.wait_for_chunks(25, wait).await.unwrap());
     assert_eq!(height(&first, 2), Some(-64));
-    instance.command("setblock 2 63 0 stone");
+    common::scene::block(&instance, [2, 63, 0], "stone");
     let stone = common::flat::registry().state_id("minecraft:stone", &[]);
     let deadline = clock::now() + wait;
     while first.block_at(2, 63, 0) != stone && clock::now() < deadline {
@@ -123,11 +124,12 @@ async fn crossing_chunks_moves_the_view_and_forgets_the_old_ones() {
 
 #[tokio::test]
 async fn a_world_with_no_generator_sends_no_chunks() {
-    let instance =
-        start("online-mode = false\ngamemode = \"spectator\"\n[worlds.\"orewyn:world\"]\n").await;
+    let dir = common::scene::add(common::plugins::stage(&[]));
+    let config = "gamemode = \"spectator\"\n[worlds.\"orewyn:world\"]\n";
+    let instance = common::plugins::start(&dir, config).await;
     let mut client = join(&instance, "Steve").await.0;
     // The tick that runs this comes after the join, and would have sent chunks by then.
-    instance.command("tellraw Steve \"done\"");
+    common::scene::tell(&instance, "Steve", "done");
     let done = message("done");
     let read = async |c: &mut TestClient, time| c.seen_for(time).await;
     let got = until(&mut client, read, |got| got.contains(&done)).await;

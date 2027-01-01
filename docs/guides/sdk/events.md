@@ -1032,7 +1032,7 @@ A `world-plugin` or `stateful-world-plugin` crate subscribes to what a player's 
 | `orewyn:player/sign-answer` | `PlayerSignAnswer` | `plugin`, `editor`, `lines`: what a player left in a [sign editor](#books-and-sign-editors) of `ctx.open_sign_editor` | yes: see [refused text](#refused-text) |
 | `orewyn:player/answer-refused` | `PlayerAnswerRefused` | `plugin`, `screen` (`AnswerScreen`): a text that you asked for was [refused](#refused-text) | no |
 | `orewyn:player/message-click` | `PlayerMessageClick` | `plugin`, `id`, `data`: a [click in a message](#clicks-in-messages) | no |
-| `orewyn:player/custom-click` | `PlayerCustomClick` | `id`, `payload` (SNBT), `sign`: a `custom` click event of a sign, or one that the client made and that is none of the instance's own. Check the ID; the client can send any | no |
+| `orewyn:player/custom-click` | `PlayerCustomClick` | `id`, `payload` (SNBT), `sign`: a `custom` click event of a sign, or one that the client made and that is none of the instance's own. Check the ID; the client can send any | yes: see [refused text](#refused-text) |
 | `orewyn:player/resource-pack` | `PlayerResourcePack` | `plugin`, `pack`, `state`: what the client says happened to a pack of `ctx.send_resource_pack` (accepted, downloaded, loaded, declined, a failure or discarded) | no |
 
 ```toml
@@ -1072,7 +1072,9 @@ fn refused(ctx: &mut Ctx, ev: &PlayerAnswerRefused) {
 
 In the `#[orewyn::handlers]` block, mark `fn refused(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerAnswerRefused>)` with `#[orewyn::react("orewyn:player/answer-refused")]` and call `refused(ctx, &r.event)`.
 
-`menu-text`, `dialog-answer` and `sign-answer` can be cancelled, so a `react` handler of one needs `react = true` in the manifest. An empty table asks to decide, not to react.
+A moderator can cancel `orewyn:player/custom-click` in the same way, because its payload can hold any text. No plugin asked for the click, so no `answer-refused` follows.
+
+`menu-text`, `dialog-answer`, `sign-answer` and `custom-click` can be cancelled, so a `react` handler of one needs `react = true` in the manifest. An empty table asks to decide, not to react.
 
 ### Every click in one handler
 
@@ -1407,8 +1409,13 @@ The level is the lowest of what `source` says and what the line may have. That i
 
 ```toml
 [plugin.named-permissions]
-"acme:warp" = 2            # the operator level it needs
+"acme:warp" = 2            # the operator level that has it
+"acme:muted" = {}          # no level: nobody has it until a permission plugin allows it
+"acme:vip" = { description = "Joins the VIP lounge" }   # no level, with a description
+"acme:mod" = { level = 2, description = "Moderates" }
 ```
+
+A permission without a level is for a marker such as a muted or a VIP player. No operator has it. Standard input and RCON have every permission, so they run a command that needs it. `[commands.permissions]` can give it a level, or take the level of another away with `false`.
 
 Every command has a permission. Without `permission = …` it is named after the command's words, such as `acme:command.warp.mode`, also for a command that everyone may run. An `alias` has the permission of its command. An admin changes the level of each with `[commands.permissions]` in the config. `ctx.has_permission(player, "acme:warp")` (permission `host:clients/read`) checks one elsewhere. A [permission plugin](data.md#permissions-of-players) can allow or deny each to single players, and the command follows it. A permission or cluster service name is visible ASCII, with no space; a manifest with another does not load. One plugin declares a name: a start or a reload is refused when two plugins declare it, or when one declares the name that a command of the other generates.
 

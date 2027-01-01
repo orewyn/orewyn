@@ -57,7 +57,7 @@ async fn the_proxy_does_not_kick_an_operator_who_sends_many_commands() {
     for _ in 0..20 {
         ann.command("instance game-1").await.unwrap();
     }
-    run(&mut ann, "give Ann diamond 5").await;
+    run(&mut ann, "scene give Ann 5 diamond").await;
     carries(&mut ann, 5).await;
     cluster.stop().await;
 }
@@ -77,8 +77,8 @@ async fn a_thousand_switches_keep_items_and_advancements() {
     let cluster = cluster_of_worlds(dir.path(), &ops, [&worlds[0], &worlds[1]]).await;
     let mut ann = join(cluster.proxy.local_addr(), "Ann").await;
     assert!(ann.wait_for_chunks(9, WAIT).await.unwrap(), "no chunks");
-    run(&mut ann, "give Ann diamond 5").await;
-    run(&mut ann, "give Ann crafting_table").await;
+    run(&mut ann, "scene give Ann 5 diamond").await;
+    run(&mut ann, "scene give Ann 1 crafting_table").await;
 
     for n in 1..=SWITCHES {
         let to = if n % 2 == 1 { "game-2" } else { "game-1" };
