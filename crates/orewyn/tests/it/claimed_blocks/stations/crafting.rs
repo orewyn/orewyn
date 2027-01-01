@@ -6,6 +6,7 @@ use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 use super::{Dir, open, place, put, start_in, stations};
 use crate::common::building::joined;
 use crate::common::inventory::{Player, some};
+use crate::common::plugins::stage;
 use crate::common::scene;
 use orewyn::instance::Instance;
 
@@ -94,5 +95,20 @@ async fn a_crafter_shows_and_throws_what_a_plugin_says() {
     ann.use_on([2, 63, -1]).await;
     ann.until_shows(&[(0, some("emerald", 1)), (1, some("stick", 1))])
         .await;
+    instance.shutdown().await;
+}
+
+/// A plugin that names items and claims no block and no item is asked too.
+#[tokio::test]
+async fn a_plugin_that_claims_nothing_else_is_asked() {
+    let manifest = "id = \"test:stations\"\nversion = \"1.0.0\"\ncrafting = [\"minecraft:paper\"]\n\
+         [permissions]\nrequest = [\"host:log/write\", \"host:recipes/read\", \"host:recipes/write\"]\n";
+    let dir = scene::add(stage(&[("orewyn_test_stations", &[manifest.to_owned()])]));
+    let save = tempfile::tempdir().unwrap();
+    let instance = start_in(&dir, &save.path().join("world")).await;
+    let mut ann = Player::new(joined(&instance, "Ann").await);
+    open(&instance, &mut ann, "crafting_table", &["paper", ROD]).await;
+    put(&mut ann, 37, 2).await;
+    ann.until_shows(&[(0, some("emerald", 1))]).await;
     instance.shutdown().await;
 }

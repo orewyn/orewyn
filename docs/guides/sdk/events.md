@@ -196,7 +196,7 @@ The JSON is vanilla's data pack form. The types are `crafting_shaped`, `crafting
 
 ### Results that depend on the items
 
-A recipe of `ctx.add_recipe` has a fixed result. Where the result depends on the items, name them in `crafting` and answer with `#[orewyn::craft]`. The crate needs the `block-plugin` feature, and the manifest the permission `host:recipes/write`:
+A recipe of `ctx.add_recipe` has a fixed result. Where the result depends on the items, name them in `crafting` and answer with `#[orewyn::craft]`. The crate needs the `block-plugin` feature, and the manifest the permissions `host:recipes/write` and `host:log/write`:
 
 ```toml
 [[plugin]]
@@ -205,7 +205,7 @@ version = "1.0.0"
 crafting = ["minecraft:paper"]
 
 [plugin.permissions]
-request = ["host:recipes/write"]
+request = ["host:log/write", "host:recipes/write"]
 ```
 
 ```rust
