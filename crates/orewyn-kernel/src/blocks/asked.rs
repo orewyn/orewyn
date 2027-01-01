@@ -8,6 +8,7 @@ mod apply;
 pub(crate) use apply::decided_experience;
 mod hold;
 mod item;
+mod split;
 mod using;
 
 use std::collections::BTreeMap;
@@ -17,6 +18,7 @@ use orewyn_shared::world::behaviour::Pos;
 use crate::model::item::ItemStack;
 
 use crate::kernel::events::wire::BuildAct;
+use crate::kernel::split::Numbers;
 use crate::kernel::store::EntityId;
 
 pub(super) use item::ITEM_ON_BLOCK;
@@ -81,7 +83,7 @@ pub struct Asked {
     /// Held back and not yet raised, by ticket.
     new: Vec<u64>,
     held: BTreeMap<u64, Waiting>,
-    next: u64,
+    next: Numbers,
 }
 
 impl Asked {

@@ -4,6 +4,8 @@ use super::{Numbers, Part, Split};
 use crate::kernel::melee::Melee;
 use crate::kernel::store::EntityId;
 
+mod worlds;
+
 /// A player in world `a`, one in `b`, and one in no world.
 const IN_A: EntityId = EntityId(1);
 const IN_B: EntityId = EntityId(2);
