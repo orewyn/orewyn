@@ -1,6 +1,6 @@
 //! A player's health, food, experience, status effects, attributes and
 //! velocity. Needs `host:players/state` to read and `host:players/change` to
-//! change. [`Ctx::players`] lists who is online.
+//! change. [`Ctx::players`] lists who is online, and [`Ctx::set_nickname`] renames one.
 //!
 //! ```
 //! use orewyn::prelude::*;
@@ -18,6 +18,7 @@ mod attributes;
 mod cooldowns;
 mod effects;
 mod fishing;
+mod nickname;
 mod online;
 mod post_effects;
 mod rest;

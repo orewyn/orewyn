@@ -139,7 +139,8 @@ impl Control {
             PlayerCommand::Suggestions { id, found } => commands::suggestions(io, id, &found).await,
             c @ (PlayerCommand::Others(_)
             | PlayerCommand::Outline(..)
-            | PlayerCommand::Vanished(_)) => self.tracked(io, ctx, player, c).await,
+            | PlayerCommand::Vanished(_)
+            | PlayerCommand::Nickname(_)) => self.tracked(io, ctx, player, c).await,
             PlayerCommand::TabList { header, footer } => {
                 world::tab_list(io, &header, &footer).await
             }

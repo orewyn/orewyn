@@ -101,7 +101,8 @@ impl State {
             if scene.hidden.contains(&e.id) && !spectates(w) {
                 return false;
             }
-            if self.tracking.hidden.hides(w.id, e.id) {
+            // Gone for one pass, so that the client makes it again under its new name.
+            if self.tracking.hidden.hides(w.id, e.id) || self.tracking.nicknames.redraws(e.id) {
                 return false;
             }
             #[allow(

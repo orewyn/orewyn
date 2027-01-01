@@ -109,10 +109,9 @@ impl State {
                 op @ (Op::ServerLinks { .. } | Op::ResourcePack { .. }) => self.apply_offer(op),
                 Op::Npc { key, npc } => self.apply_npc(key, npc),
                 Op::NpcChange { key, change } => self.change_npc(&key, change),
-                Op::Tab { plugin, change } => self.apply_tab(&plugin, change),
                 Op::Map(ask) => self.apply_map(ask),
                 Op::Fake(request) => self.apply_fake(request),
-                Op::Hidden { plugin, change } => self.apply_hidden(&plugin, change),
+                op @ (Op::Tab { .. } | Op::Hidden { .. } | Op::Nickname(_)) => self.apply_seen(op),
                 Op::Entity(op) => self.apply_entity(op),
                 Op::PluginEntity { key, change } => self.apply_plugin_entity(key, change),
             }
@@ -192,6 +191,16 @@ impl State {
             }
             Some(_) => {}
             None => self.move_player(player, world),
+        }
+    }
+
+    /// A change of how clients see players and entities.
+    fn apply_seen(&mut self, op: Op) {
+        match op {
+            Op::Tab { plugin, change } => self.apply_tab(&plugin, change),
+            Op::Hidden { plugin, change } => self.apply_hidden(&plugin, change),
+            Op::Nickname(ask) => self.apply_nickname(&ask.plugin, ask.entity, ask.nickname),
+            _ => {}
         }
     }
 }

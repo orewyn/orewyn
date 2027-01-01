@@ -27,6 +27,8 @@ pub struct ClientRow {
     pub uuid: Uuid,
     /// The name the player joined with.
     pub name: String,
+    /// The name that a plugin has others see in its place.
+    pub nickname: Option<String>,
     /// The game mode.
     pub mode: GameMode,
     /// The abilities.
