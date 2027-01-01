@@ -13,13 +13,15 @@ impl Editor<'_> {
                 let Some(state) = self.chunks.state(pos) else {
                     return;
                 };
-                if self.note_neighbour(state, pos, block) {
+                if self.note_neighbour(state, pos, block) || self.chunks.is_inert(state) {
                     return;
                 }
                 let provider = self.chunks.behaviour(state);
                 let next = provider.map_or_else(Vec::new, |b| {
                     b.neighbour_changed(&self.chunks.near(), pos, state, source)
                 });
+                // An answer that sets nothing leaves the state, which spares two reads.
+                let mut now = next.is_empty().then_some(state);
                 for (at, next) in next {
                     if self.holds_back(at, next) {
                         continue;
@@ -27,8 +29,9 @@ impl Editor<'_> {
                     self.hear(at, next, None);
                     self.change(at, next, Flags::ALL);
                 }
-                self.chunks.tick_after_update(pos);
-                if let Some(state) = self.chunks.state(pos) {
+                now = now.or_else(|| self.chunks.state(pos));
+                if let Some(state) = now {
+                    self.chunks.tick_after_update_of(pos, state);
                     self.live(state, |live, level| {
                         live.neighbour_changed(level, pos, block);
                     });
@@ -48,9 +51,14 @@ impl Editor<'_> {
     }
 
     fn shape(&mut self, pos: Pos, side: Side) {
-        let (Some(state), Some(other)) =
-            (self.chunks.state(pos), self.chunks.state(side.from(pos)))
-        else {
+        let Some(state) = self.chunks.state(pos) else {
+            return;
+        };
+        if self.chunks.is_inert(state) {
+            self.claim(state, BlockHook::Shape, pos, side as u64);
+            return;
+        }
+        let Some(other) = self.chunks.state(side.from(pos)) else {
             return;
         };
         if self.claim(state, BlockHook::Shape, pos, side as u64) {

@@ -6,9 +6,10 @@ use std::sync::Arc;
 
 use orewyn_shared::world::BlockRegistry;
 use orewyn_shared::world::behaviour::{BlockBehaviour, Traits};
+use orewyn_shared::world::poi::{PoiType, poi_of_state};
 
 use super::world::WorldChunks;
-use crate::kernel::inventory::container::Container;
+use crate::kernel::inventory::{Kind, container::Container};
 
 /// The facts of a block state. Most states of a world share theirs with others.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -23,7 +24,13 @@ pub(super) struct Facts {
     pub(super) holds_water: bool,
     /// From the state to the one without its water.
     pub(super) dry: i32,
+    /// No update does anything to it: [`BlockBehaviour::is_inert`], or no provider claims it.
+    pub(super) inert: bool,
     pub(super) container: Option<Container>,
+    /// Whether the block holds items that comparators count.
+    pub(super) holds_items: bool,
+    /// The point of interest that a block of the state is.
+    pub(super) poi: Option<&'static PoiType>,
 }
 
 /// The facts of each state. Two bytes for each state, since every world has its own.
@@ -51,6 +58,7 @@ impl States {
         for state in (0..).take(registry.state_count()) {
             let block = registry.state(state).map(|s| s.block);
             let provider = block.and_then(|b| claimed.get(b as usize).copied()?);
+            let name = registry.block_name(state);
             let behaviour = provider.and_then(|at| providers.get(usize::from(at)));
             let waterlogged = registry
                 .state(state)
@@ -63,12 +71,15 @@ impl States {
             states.push(Facts {
                 provider,
                 traits: behaviour.map(|b| b.traits(state)),
-                water: registry.block_name(state) == Some("minecraft:water"),
+                water: name == Some("minecraft:water"),
                 holds_water: behaviour
                     .and_then(|b| b.fluid_of(state))
                     .is_some_and(|fluid| fluid.ends_with("water")),
                 dry: dried.wrapping_sub(state).cast_signed(),
+                inert: behaviour.is_none_or(|b| b.is_inert(state)),
                 container: Container::of(registry, state),
+                holds_items: name.and_then(Kind::of).and_then(Kind::entity).is_some(),
+                poi: poi_of_state(registry, state),
             });
         }
         states
@@ -97,6 +108,11 @@ impl States {
 }
 
 impl WorldChunks {
+    /// Whether a block of the state holds items that comparators count.
+    pub(crate) fn holds_items(&self, state: u32) -> bool {
+        self.states.get(state).is_some_and(|s| s.holds_items)
+    }
+
     /// Reads the facts of every state from the registry and the providers: when the world is
     /// made, and when a reload replaces providers.
     pub(crate) fn find_states(&mut self) {
@@ -119,7 +135,10 @@ mod tests {
             water,
             holds_water: water,
             dry: 0,
+            inert: false,
             container: None,
+            holds_items: false,
+            poi: None,
         };
         let mut states = States::default();
         for water in [false, true, true, false] {
