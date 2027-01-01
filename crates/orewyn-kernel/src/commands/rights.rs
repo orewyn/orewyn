@@ -2,7 +2,6 @@
 //! the instance gives the line
 //! ([ADR-3528](../../../../docs/adr/ADR-3528-plugins-allow-and-deny-permissions-to-players.md)).
 
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use super::Source;
@@ -10,7 +9,7 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::permissions::operator::Right;
 use crate::kernel::worlds::{PermissionEntries, PlayerPermissions};
-use crate::model::command::{CommandSpec, PROXY_COMMANDS};
+use crate::model::command::{CommandSpec, PROXY_COMMANDS, ProxySaid};
 
 /// A command of a plugin and the named permission that it needs.
 #[derive(Debug, Clone)]
@@ -91,9 +90,9 @@ impl State {
 
     /// What plugins allow and deny to a player of the proxy's own commands, by name. One
     /// that no plugin says anything about is not in it.
-    pub(super) fn said_of_proxys(&self, player: EntityId) -> BTreeMap<String, bool> {
+    pub(super) fn said_of_proxys(&self, player: EntityId) -> ProxySaid {
         let Some(entries) = self.entries_of(player) else {
-            return BTreeMap::new();
+            return ProxySaid::new();
         };
         let waits = !entries.waits().is_empty();
         let said = PROXY_COMMANDS.into_iter().filter_map(|name| {
