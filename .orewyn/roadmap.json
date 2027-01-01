@@ -104,6 +104,7 @@
         { "title": "Blocked chests and shulker boxes stay shut", "status": "built" },
         { "title": "The crafting grid", "status": "built" },
         { "title": "Crafting stations are run by plugins alone", "status": "built" },
+        { "title": "A take from a plugin's furnace unlocks its recipe", "status": "built" },
         { "title": "Tool speed and wear", "status": "built" },
         { "title": "Bundles", "status": "built" },
         { "title": "Item entities and experience orbs", "status": "built" },
@@ -230,6 +231,7 @@
         { "title": "No command but /version without a plugin", "status": "open" },
         { "title": "The tests arrange their scenes without built-in commands", "status": "open" },
         { "title": "/instance and /proxy-version from the proxy, on every instance behind it", "status": "built" },
+        { "title": "Permission plugins allow and deny /instance and /proxy-version to single players", "status": "built" },
         { "title": "Turning off any command, also a plugin's, so that it is never registered", "status": "built" },
         { "title": "A shared scoreboard and teams that plugins change", "status": "built" },
         { "title": "Nicknames that plugins give players", "status": "built" },
@@ -312,7 +314,7 @@
         { "title": "Plugins write JSON and YAML settings", "status": "built" },
         { "title": "The time of each tick step", "status": "built" },
         { "title": "A release each week for Linux, Windows and macOS", "status": "built" },
-        { "title": "A release that fetches the vanilla data itself", "status": "open" },
+        { "title": "A release that fetches the vanilla data itself", "status": "built" },
         { "title": "A container image", "status": "open" },
         { "title": "Signed releases", "status": "open" }
       ]

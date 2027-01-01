@@ -1,15 +1,21 @@
-//! Running the vanilla data generator.
+//! Running Mojang's data generator, and the Java that runs it.
 
-use std::fs;
 use std::path::Path;
 use std::process::Command;
 
 use anyhow::{Context, Result, ensure};
-use serde_json::Value;
+
+/// The Java program to run: `named`, else `$JAVA`, else `java`.
+#[must_use]
+pub fn java_command(named: Option<&str>) -> String {
+    named
+        .map(String::from)
+        .or_else(|| std::env::var("JAVA").ok())
+        .unwrap_or_else(|| "java".to_owned())
+}
 
 /// Runs the data generator of `jar` with `--reports --server` into `output`.
-pub fn run(java: &str, jar: &Path, output: &Path) -> Result<()> {
-    eprintln!("running the data generator with {java}");
+pub fn run_generator(java: &str, jar: &Path, output: &Path) -> Result<()> {
     let status = Command::new(java)
         .current_dir(jar.parent().context("jar has no directory")?)
         .arg("-DbundlerMainClass=net.minecraft.data.Main")
@@ -23,17 +29,23 @@ pub fn run(java: &str, jar: &Path, output: &Path) -> Result<()> {
     Ok(())
 }
 
-pub fn check_java(java: &str, required: u32) -> Result<()> {
-    let major =
-        java_major(java).with_context(|| format!("install Java {required} or pass --java"))?;
+/// Fails unless `java` is at least version `required`.
+pub fn check(java: &str, required: u32) -> Result<()> {
+    let major = java_major(java)
+        .with_context(|| format!("install a JDK {required} or newer, or pass --java"))?;
     ensure!(
         major >= required,
-        "the data generator needs Java {required}, but {java} is Java {major}"
+        "the data generator needs Java {required}, but {java} is Java {major}: \
+         install a JDK {required} or newer, or pass --java"
     );
     Ok(())
 }
 
 /// The major version that `java -version` reports.
+///
+/// # Errors
+///
+/// `java` does not run, or prints no version.
 pub fn java_major(java: &str) -> Result<u32> {
     let output = Command::new(java)
         .arg("-version")
@@ -45,22 +57,4 @@ pub fn java_major(java: &str) -> Result<u32> {
         .and_then(|v| v.split('.').next())
         .and_then(|v| v.parse::<u32>().ok())
         .with_context(|| format!("could not read the version of {java}: {text}"))
-}
-
-/// Reads `version.json` from the outer server jar with the `jar` tool's
-/// zip reader. ponytail: shells out to the JDK instead of adding a zip
-/// crate; upgrade to the `zip` crate if this task grows.
-pub fn read_version_json(jar: &Path) -> Result<Value> {
-    let dir = jar.with_extension("version");
-    fs::create_dir_all(&dir)?;
-    let status = Command::new("jar")
-        .current_dir(&dir)
-        .arg("xf")
-        .arg(jar)
-        .arg("version.json")
-        .status()
-        .context("could not run `jar` (part of the JDK)")?;
-    ensure!(status.success(), "`jar xf` failed with {status}");
-    let value = serde_json::from_slice(&fs::read(dir.join("version.json"))?)?;
-    Ok(value)
 }

@@ -45,7 +45,7 @@ pub(super) fn read(
     let dir = config.data_dir.join(crate::version::VERSION_NAME);
     let blocks = Arc::clone(blocks);
     let spawning = VanillaSpawning::load(&dir, tags, blocks, biomes, physics)
-        .context("run `cargo xtask extract-data`")?;
+        .context("run `orewyn extract-data`")?;
     let natural = Parts::of(&config.plugins.toggles)?.on(Part::Mobs);
     Ok(if natural {
         spawning

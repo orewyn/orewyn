@@ -40,6 +40,8 @@ To build it yourself, you need [rustup](https://rustup.rs), [Java 25](https://ad
 
 4. In the Minecraft multiplayer screen, add the server `localhost`.
 
+With a [release](https://github.com/orewyn/orewyn/releases) you need no build: run `orewyn extract-data`, then `orewyn` ([Run a release](docs/guides/run.md#run-a-release)).
+
 The server list shows **An Orewyn server**, and you can join a flat world.
 
 The first start creates `orewyn.toml`. The [config reference](docs/reference/config.md) explains every setting.

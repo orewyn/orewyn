@@ -157,7 +157,9 @@ mod calls {
 
         /// Turns on the vanilla recipes of one `kind`. The
         /// kind `crafting` is every type of the crafting grid, with dyeing and repairing. The
-        /// other kind is `stonecutting`.
+        /// other kinds are `stonecutting`, `smelting`, `blasting`, `smoking` and
+        /// `campfire_cooking`. A plugin that claims a furnace and answers with
+        /// [`Ctx::cooking_recipe`] lets players unlock the recipe of what they take.
         ///
         /// They stay vanilla's, so any plugin can remove one, or add another under its ID.
         /// A kind is on while at least one plugin has it on, so call this in

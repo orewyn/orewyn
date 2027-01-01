@@ -18,9 +18,9 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, bail};
 
-use crate::extract_data::mojang;
 use crate::reference::target_version;
 use crate::{flag_value, vanilla, workspace_root};
+use orewyn::extract as mojang;
 
 /// The old versions, besides the release before the current one.
 const OLD_VERSIONS: [&str; 4] = ["1.18.2", "1.19.4", "1.20.6", "1.21.1"];

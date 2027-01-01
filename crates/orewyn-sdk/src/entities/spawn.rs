@@ -189,10 +189,10 @@ impl Ctx {
 
     /// Summons a mob as `/summon` does, with the NBT `data`, such as its `CustomName` and
     /// `equipment`. `kind` is a vanilla type that lives, such as `zombie`. It looks to
-    /// `yaw`. With data it gets none of the random looks of a new mob.
+    /// `yaw`. With data it gets none of the random looks of a new mob. The chunk at
+    /// `position` need not be loaded: as with `/summon`, it loads for the mob.
     ///
-    /// The mob is not your
-    /// plugin's: it has no number, does not despawn and is saved as one that `/summon`
+    /// The mob is not your plugin's: it has no number, does not despawn and is saved as one that `/summon`
     /// made. For one whose mind your plugin keeps, use [`Ctx::spawn_mob`]. Needs
     /// `host:entities/write`.
     ///

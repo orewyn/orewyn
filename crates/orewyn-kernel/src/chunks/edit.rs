@@ -174,9 +174,8 @@ impl WorldChunks {
             (registry.is_air(state), traits)
         });
         if let Some(ticking) = &mut entry.ticking {
-            let section = (y - self.settings.dimension.min_y) >> 4;
-            let section = usize::try_from(section).unwrap_or(usize::MAX);
-            ticking.swap(section, old, state, self.ticks.reach());
+            let min_y = self.settings.dimension.min_y;
+            ticking.swap(min_y, [x, y, z], old, state, self.ticks.reach());
         }
         entry.version += 1;
         entry.written = true;

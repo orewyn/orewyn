@@ -101,6 +101,6 @@ pub(super) const KEYS: &[Key] = &[
     },
     Key {
         name: "data-dir",
-        doc: "Directory created by `cargo xtask extract-data`.",
+        doc: "Directory created by `orewyn extract-data`.",
     },
 ];

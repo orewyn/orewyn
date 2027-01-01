@@ -28,6 +28,9 @@ pub(super) async fn send_commands(
                 chat.by = chat.by.filter(|_| chat.command.is_none());
                 PlayerCommand::Chat(chat)
             }
+            PlayerCommand::ProxyTree(tree, _) if sender.version() < protocol::PROXY_TREES => {
+                PlayerCommand::CommandTree(tree)
+            }
             command => command,
         };
         if !protocol::has_command(sender.version(), &command) {
