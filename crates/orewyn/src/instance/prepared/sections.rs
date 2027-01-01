@@ -38,7 +38,7 @@ sections! {
     BLOCKS: BlockRegistry = "blocks";
     /// The block states of features, with their flags, classes and block entities.
     STATES: StateRegistry = "states";
-    /// What items, paintings and trades take from the vanilla files.
+    /// What items and paintings take from the vanilla files.
     ITEMS: ItemFiles = "items";
     /// What the blocks take from `reports/behaviour.json`.
     BEHAVIOUR: BehaviourTable = "behaviour";

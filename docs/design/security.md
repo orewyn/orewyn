@@ -230,6 +230,17 @@ The six questions for the connection of a proxy to a Paper or vanilla server ([A
 5. **Failure.** A refusal, a dead address, an instance in online mode or one that should take forwarding and does not ask ends that login with a reason. Nothing else is affected.
 6. **Defaults.** No external instance is configured, and one that is takes no forwarding until `forwarding = "velocity"`: the proxy then signs nothing for it.
 
+### Vanilla data
+
+`orewyn extract-data` ([ADR-3470](../adr/ADR-3470-a-released-program-extracts-its-own-vanilla-data.md)) downloads the server jar from Mojang, reads it and runs it. Only the admin starts it, and an instance never does. The [six questions](#before-you-merge-a-change):
+
+1. **Input.** The version manifest, the description of one release and the server jar, each at most 512 MiB. The manifest comes over HTTPS, and holds the SHA-1 of the description, which holds that of the jar.
+2. **Peer.** Only Mojang's download servers. The jar's code runs with the rights of the admin who runs the command.
+3. **Silence.** 60 seconds to connect and to answer, 30 minutes for a download.
+4. **Panic.** Errors are returned. A name in the jar that leaves its folder is not read.
+5. **Default.** Nothing is downloaded before the Minecraft EULA is accepted (`crates/orewyn/tests/it/extract_data.rs`).
+6. **Secrets.** No secret or player is involved.
+
 ### Connection figures
 
 `orewyn:player/connection` ([ADR-0485](../adr/ADR-0485-connection-health.md)) counts what a client sends. The [six questions](#before-you-merge-a-change):

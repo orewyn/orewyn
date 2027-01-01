@@ -70,7 +70,7 @@ pub struct ConfigFile {
     pub services_discovery_url: Secret,
     /// Milliseconds each request to the session service may take.
     pub session_timeout_ms: u64,
-    /// Directory created by `cargo xtask extract-data`.
+    /// Directory created by `orewyn extract-data`.
     pub data_dir: String,
     /// The vanilla `ops.json` with the operators; a missing file means none.
     pub ops_file: String,

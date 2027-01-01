@@ -6,7 +6,7 @@ This guide takes a fresh clone to a running instance that a Minecraft client can
 
 - A Minecraft Java Edition **26.4.1** client. No other version can join.
 - [rustup](https://rustup.rs).
-- [Java 25](https://adoptium.net) or newer, once, for the vanilla data.
+- A [JDK 25](https://adoptium.net) or newer, once, for the vanilla data. A Java runtime alone is not enough.
 - Network access for the build and the data, and to Mojang's session service while the instance runs in online mode.
 
 ## Build, fetch the data, run
@@ -21,15 +21,16 @@ cargo xtask extract-data          # add --java <path> if `java` is older than 25
 
 ## Run a release
 
-A [release](https://github.com/orewyn/orewyn/releases) has `orewyn` and `cargo-orewyn` for Linux, Windows and macOS, on x86-64 and ARM64 ([platforms](../design/technology.md#platforms)). It does not hold Mojang's data, and the task that makes the data runs only in a checkout of the same version. So you still need rustup and Java once:
+A [release](https://github.com/orewyn/orewyn/releases) has `orewyn` and `cargo-orewyn` for Linux, Windows and macOS, on x86-64 and ARM64 ([platforms](../design/technology.md#platforms)). You need no checkout and no rustup. It does not hold Mojang's data: `orewyn` makes it once.
+
+Unpack the archive, check it against `SHA256SUMS`, and in the folder that the instance runs in:
 
 ```sh
-git clone --branch v0.1.0 --depth 1 https://github.com/orewyn/orewyn.git   # the version of the release
-cd orewyn
-cargo xtask extract-data
+orewyn extract-data     # add --java <path> if `java` is older than 25
+orewyn
 ```
 
-Unpack the archive, check it against `SHA256SUMS`, and start `orewyn` in the checkout, or set `data-dir` to its `data/vanilla` folder.
+`extract-data` asks you to accept the [Minecraft EULA](https://aka.ms/MinecraftEULA), downloads the server jar from Mojang and writes `data/vanilla/<version>/` ([vanilla data](vanilla-data.md)). Run it again after you update to a release that says the data is old.
 
 The programs are not signed. On macOS, remove the mark of the download: `xattr -d com.apple.quarantine orewyn`. On Windows, let only the user that runs the instance read its folder: the instance does not check that there.
 

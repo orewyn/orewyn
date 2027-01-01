@@ -65,7 +65,7 @@ impl VanillaSpawning {
     ///
     /// # Errors
     ///
-    /// A file is missing, or does not hold what `cargo xtask extract-data` writes.
+    /// A file is missing, or does not hold what `orewyn extract-data` writes.
     pub fn load(
         dir: &Path,
         tags: &orewyn_datapack::Tags,

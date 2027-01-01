@@ -43,8 +43,7 @@ pub(super) fn read(
 ) -> anyhow::Result<VanillaSpawning> {
     let dir = config.data_dir.join(crate::version::VERSION_NAME);
     let blocks = Arc::clone(blocks);
-    VanillaSpawning::load(&dir, tags, blocks, biomes, physics)
-        .context("run `cargo xtask extract-data`")
+    VanillaSpawning::load(&dir, tags, blocks, biomes, physics).context("run `orewyn extract-data`")
 }
 
 /// Gives the worlds that move by `vanilla:physics` the spawn cycle. A world whose mobs are a

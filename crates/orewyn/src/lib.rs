@@ -18,6 +18,8 @@ pub mod vanilla;
 pub use orewyn_config as config;
 #[cfg(all(feature = "instance", feature = "java"))]
 pub use orewyn_edge as edge;
+#[cfg(any(feature = "instance", feature = "xtask"))]
+pub use orewyn_extract as extract;
 #[cfg(feature = "instance")]
 pub use orewyn_kernel as kernel;
 pub use orewyn_model::{clock, extraction, model, secret, version, wire};

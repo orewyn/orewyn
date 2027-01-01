@@ -23,7 +23,7 @@ pub(crate) fn states(data_dir: &Path) -> anyhow::Result<Arc<StateRegistry>> {
     orewyn_model::extraction::check(&version)?;
     shared_registry(&version, || {
         keep(data_dir, &STATES, || {
-            StateRegistry::load(&version).context("run `cargo xtask extract-data`")
+            StateRegistry::load(&version).context("run `orewyn extract-data`")
         })
     })
 }
