@@ -7,9 +7,11 @@ mod setup;
 use crate::common;
 use crate::common::clock::count_ticks;
 use crate::common::recipes;
+use crate::common::scene;
+use crate::common::scene::start;
 use setup::{craft_planks, open, place_planks, unlock, with_book};
 
-use common::building::{item, joined, providers, start, world};
+use common::building::{item, joined, providers, world};
 use common::clients::only;
 use common::inventory::{Player, some};
 use common::plugins;
@@ -54,8 +56,7 @@ async fn a_given_recipe_is_placed_from_the_book_and_kept_over_a_restart() {
     let instance = start(&config, "stone").await;
     let mut ann = with_book(&instance, "Ann", 2).await;
     // The first tick, which would add to the book, is over before a command shows.
-    instance.command("title Ann actionbar \"done\"");
-    ann.until(|p| !p.bar.is_empty()).await;
+    ann.synced().await;
     let off = (false, false);
     let [
         settings,
@@ -96,8 +97,8 @@ async fn a_table_takes_the_pattern_of_a_recipe_and_shows_a_ghost_without_the_ite
         [BookSeen::Ghost(window, Some((item("chest"), 1)))]
     );
 
-    instance.command("give Ann oak_planks 8");
-    instance.command("give Ann stick 2");
+    scene::give(&instance, "Ann", "oak_planks", 8);
+    scene::give(&instance, "Ann", "stick", 2);
     let (planks, stick) = (item("oak_planks"), item("stick"));
     let held = |p: &Player| {
         let screen = p.open.as_ref();
@@ -134,7 +135,7 @@ async fn a_furnace_takes_the_input_of_a_recipe_from_the_book() {
     let iron = unlock(&instance, &mut ann, "iron_ingot_from_smelting_raw_iron").await;
     open(&instance, &mut ann, "furnace", PLACED).await;
     let window = ann.window();
-    instance.command("give Ann raw_iron 3");
+    scene::give(&instance, "Ann", "raw_iron", 3);
     let raw = item("raw_iron");
     ann.until(|p| p.open.as_ref().is_some_and(|s| s.total(raw) == 3))
         .await;
@@ -144,14 +145,14 @@ async fn a_furnace_takes_the_input_of_a_recipe_from_the_book() {
     ann.until_shows(&[(0, some("raw_iron", 3))]).await;
 
     // Forgotten, and then given again.
-    instance.command("recipe take Ann *");
+    scene::recipe(&instance, "Ann", "take", "*");
     ann.until(|p| matches!(p.book.last(), Some(BookSeen::Removed(ids)) if ids.contains(&iron)))
         .await;
     assert_eq!(
         unlock(&instance, &mut ann, "iron_ingot_from_smelting_raw_iron").await,
         iron
     );
-    instance.command("give Ann coal");
+    scene::give(&instance, "Ann", "coal", 1);
     let fuel = item("coal");
     ann.until(|p| p.open.as_ref().is_some_and(|s| s.total(fuel) == 1))
         .await;
@@ -179,7 +180,7 @@ async fn a_furnace_takes_the_input_of_a_recipe_from_the_book() {
 #[tokio::test]
 async fn a_plugin_that_cancels_clicks_in_a_container_stops_the_book_too() {
     // `test:hands` cancels clicks in containers west of x = 0.
-    let dir = only("test:hands");
+    let dir = scene::add(only("test:hands"));
     let folder = dir.path.join("world");
     recipes::pack(&folder);
     let config = plugins::config(&dir, &world("survival", 0.5, Some(&folder)));
@@ -191,7 +192,7 @@ async fn a_plugin_that_cancels_clicks_in_a_container_stops_the_book_too() {
     let iron = unlock(&instance, &mut ann, "iron_ingot_from_smelting_raw_iron").await;
     open(&instance, &mut ann, "furnace", [-2, 63, 0]).await;
     let window = ann.window();
-    instance.command("give Ann raw_iron");
+    scene::give(&instance, "Ann", "raw_iron", 1);
     let raw = item("raw_iron");
     ann.until(|p| p.open.as_ref().is_some_and(|s| s.total(raw) == 1))
         .await;
