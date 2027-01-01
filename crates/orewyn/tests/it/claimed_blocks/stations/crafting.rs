@@ -14,7 +14,7 @@ const ROD: &str = "stick[custom_name='Rod']";
 const CHEAT: &str = "stick[custom_name='Cheat']";
 
 async fn ann() -> (Dir, tempfile::TempDir, Instance, Player) {
-    let dir = scene::add(stations());
+    let dir = stations();
     let save = tempfile::tempdir().unwrap();
     let instance = start_in(&dir, &save.path().join("world")).await;
     let ann = Player::new(joined(&instance, "Ann").await);
