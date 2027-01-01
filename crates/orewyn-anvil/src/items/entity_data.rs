@@ -1,12 +1,14 @@
 //! An entity or a player as vanilla's `saveWithoutId` writes it.
 
-use orewyn_shared::world::{SavedBoat, SavedEntity, SavedPlaced};
+use orewyn_shared::world::{BlockRegistry, SavedBoat, SavedEntity, SavedFall, SavedPlaced};
 use uuid::Uuid;
 
 use super::VanillaContainers;
 use crate::PlayerData;
 use crate::convert::entities::compound;
-use crate::convert::{PLUGIN_VALUES, boat_compound, boat_of, placed_compound, placed_of};
+use crate::convert::{
+    PLUGIN_VALUES, boat_compound, boat_of, fall_compound, fall_of, placed_compound, placed_of,
+};
 use crate::model::SavedPlayer;
 use crate::model::item::DataFormat;
 use crate::tag::uuid_ints;
@@ -65,6 +67,26 @@ impl DataFormat for VanillaContainers {
             leash: old.leash,
             ..new
         })
+    }
+
+    fn fall_data(&self, blocks: &BlockRegistry, fall: &SavedFall, uuid: Uuid) -> Option<Vec<u8>> {
+        let mut data = fall_compound(blocks, fall, "the data of a falling block").ok()?;
+        data.remove("id");
+        let parts = uuid_ints(*uuid.as_bytes()).to_vec();
+        data.insert("UUID", Nbt::IntArray(parts));
+        Some(encode_to_vec(&data))
+    }
+
+    fn fall_of_data(
+        &self,
+        blocks: &BlockRegistry,
+        old: &SavedFall,
+        data: &[u8],
+    ) -> Option<SavedFall> {
+        let whole = fall_compound(blocks, old, "the data of a falling block").ok()?;
+        let mut new = crate::model::compound(data).ok()?;
+        keep(&mut new, &whole, &["id", "UUID", "Passengers"]);
+        fall_of(blocks, &new, "the data of a falling block")
     }
 
     fn player_data(&self, player: &SavedPlayer, uuid: Uuid) -> Vec<u8> {
