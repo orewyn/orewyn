@@ -4,13 +4,13 @@ use std::collections::BTreeMap;
 
 use super::builtin;
 use crate::kernel::tick::State;
-use crate::kernel::worlds::Declared;
 use crate::kernel::worlds::permissions::operator;
+use crate::kernel::worlds::{Declared, Family, Registry};
 
 impl State {
     /// Every named permission: those of the plugins, of the built-in commands and the
     /// rights of operators, each with the level that the config gives it or else its default.
-    pub(crate) fn declared_permissions(&self) -> BTreeMap<String, Declared> {
+    pub(crate) fn declared_permissions(&self) -> Registry {
         let mut out: BTreeMap<String, Declared> = self
             .manifests()
             .flat_map(|m| {
@@ -30,12 +30,29 @@ impl State {
             .filter(|b| !self.commands.absent.contains(b.name) && !self.takes_name(b.name));
         out.extend(built_in.map(|b| (b.permission(), of_orewyn(b.level, b.description))));
         out.extend(operator::ALL.map(|r| (r.name.to_owned(), of_orewyn(r.level, r.description))));
+        let families = self.manifests().flat_map(|m| {
+            let plugin = m.id.to_string();
+            m.permission_patterns.values().map(move |pattern| {
+                let family = Family {
+                    pattern: pattern.clone(),
+                    declared: Declared {
+                        level: pattern.declared.level,
+                        description: pattern.declared.description.clone(),
+                        plugin: Some(plugin.clone()),
+                    },
+                    levels: BTreeMap::new(),
+                };
+                (pattern.prefix.clone(), family)
+            })
+        });
+        let mut registry = Registry {
+            families: families.collect(),
+            names: out,
+        };
         for (name, level) in &self.commands.permissions {
-            if let Some(p) = out.get_mut(name) {
-                p.level = *level;
-            }
+            registry.set_level(name, *level);
         }
-        out
+        registry
     }
 }
 

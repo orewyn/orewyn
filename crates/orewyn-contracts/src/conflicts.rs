@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::plugin::error::GraphError;
 use crate::plugin::events::HOST_COMPONENTS;
 use crate::plugin::id::PluginId;
-use crate::plugin::manifest::{BlockHook, Manifest};
+use crate::plugin::manifest::{BlockHook, Manifest, PermissionPattern};
 
 /// The first name, in plugin-ID order, that two of the `sorted` plugins hold, with both.
 fn duplicate<'a, I: Iterator<Item = &'a String>>(
@@ -87,6 +87,7 @@ pub fn field_conflicts<'a>(plugins: &[&'a Manifest]) -> Result<(), GraphError> {
             second,
         });
     }
+    family_conflicts(&sorted)?;
     let components: BTreeSet<&str> = sorted
         .iter()
         .flat_map(|m| m.components.keys().map(String::as_str))
@@ -109,6 +110,42 @@ pub fn field_conflicts<'a>(plugins: &[&'a Manifest]) -> Result<(), GraphError> {
                     });
                 }
             }
+        }
+    }
+    Ok(())
+}
+
+/// Fails if the regular expression of one plugin takes a name of another, or if the fixed
+/// texts of two overlap, so that a name has one owner.
+fn family_conflicts(sorted: &[&Manifest]) -> Result<(), GraphError> {
+    let families: Vec<(&PluginId, &PermissionPattern)> = sorted
+        .iter()
+        .flat_map(|m| m.permission_patterns.values().map(move |p| (&m.id, p)))
+        .collect();
+    for (at, (first, one)) in families.iter().enumerate() {
+        let overlapping = families.iter().skip(at + 1).find(|(id, other)| {
+            id != first
+                && (one.prefix.starts_with(&other.prefix) || other.prefix.starts_with(&one.prefix))
+        });
+        if let Some((second, other)) = overlapping {
+            return Err(GraphError::PatternConflict {
+                first: (*first).clone(),
+                first_pattern: one.expression.clone(),
+                second: (*second).clone(),
+                second_pattern: other.expression.clone(),
+            });
+        }
+        let taken = sorted.iter().filter(|m| m.id != **first).find_map(|m| {
+            let name = m.named_permissions.keys().find(|n| one.matches(n))?;
+            Some((name, &m.id))
+        });
+        if let Some((name, holder)) = taken {
+            return Err(GraphError::PatternTakesName {
+                plugin: (*first).clone(),
+                pattern: one.expression.clone(),
+                permission: name.clone(),
+                holder: holder.clone(),
+            });
         }
     }
     Ok(())
