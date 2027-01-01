@@ -33,4 +33,12 @@ impl Screens {
         let said = format!("sign {}: {}", r.event.editor, r.event.lines.join("|"));
         let _ = ctx.tell(r.event.player, &said);
     }
+
+    #[orewyn::react("orewyn:player/answer-refused")]
+    fn refused(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerAnswerRefused>) {
+        let a = &r.event;
+        if a.plugin == "test:screens" {
+            let _ = ctx.tell(a.player, &format!("refused {:?}", a.screen));
+        }
+    }
 }

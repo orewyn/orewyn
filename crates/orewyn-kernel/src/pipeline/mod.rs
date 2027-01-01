@@ -11,6 +11,7 @@ mod defaults;
 mod done;
 pub(crate) mod jobs;
 mod react;
+mod refused;
 mod unchecked;
 
 use orewyn_contracts::EventDef;

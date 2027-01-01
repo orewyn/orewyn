@@ -9,6 +9,7 @@ use orewyn_shared::world::game_rules::{LOG_ADMIN_COMMANDS, SEND_COMMAND_FEEDBACK
 use super::{Heard, Source};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::worlds::permissions::operator::HEAR_COMMANDS;
 
 impl State {
     /// The name that a command speaks under: what runs it, or else who sent it.
@@ -117,7 +118,7 @@ impl State {
             .players
             .values()
             .copied()
-            .filter(|p| Some(*p) != by.player && self.level_of(*p) > 0)
+            .filter(|p| Some(*p) != by.player && self.player_may(*p, HEAR_COMMANDS))
             .collect();
         let line = Text {
             spans: vec![Span {

@@ -31,8 +31,11 @@ pub struct CommandSyntax {
     pub syntax: Syntax,
     /// How many optional arguments of the declaration this way leaves out.
     pub omitted: usize,
-    /// The named permission that the sender needs; `None` for everyone.
-    pub permission: Option<String>,
+    /// The named permission that a permission plugin allows or denies.
+    pub permission: String,
+    /// Whether everyone may run it where nothing else is said: it names no level and no
+    /// permission, though ways with its words may.
+    pub open: bool,
     /// Whether standard input and RCON are refused.
     pub needs_player: bool,
     /// The name that this way is another name for, if the code declares it as an alias.
@@ -220,18 +223,13 @@ pub fn declare(manifest: &mut Manifest, command: &CodeCommand) -> Result<(), Man
             format!("command `{pattern}` has two arguments with one name"),
         ));
     }
-    let words: Vec<&str> = std::iter::once(name)
-        .chain(syntax.iter().map_while(|p| match p {
-            Part::Literal(l) => Some(l.as_str()),
-            Part::Arg { .. } => None,
-        }))
-        .collect();
-    let permission = permission(manifest, command, &words)?;
+    let (permission, open) = permission(manifest, command, name, &syntax)?;
     let way = CommandSyntax {
         pattern: pattern.clone(),
         syntax,
         omitted: 0,
         permission,
+        open,
         needs_player: command.needs_player,
         alias_of: command.alias_of.clone(),
     };

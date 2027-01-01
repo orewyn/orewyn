@@ -17,13 +17,12 @@ use crate::edge::states::{commands, world};
 /// The command, without its `/`.
 pub(crate) const NAME: &str = "instance";
 
-/// The operator level that it needs, in the `ops.json` of the proxy.
-const LEVEL: u8 = 2;
-
 /// Whether the proxy takes the command from `player`.
 pub(crate) fn may(ctx: &EdgeContext, player: Uuid) -> bool {
     // Only the edges of a proxy have the name of a game instance.
-    ctx.game.is_some() && ctx.shared.has_command(NAME) && ctx.settings.access.level(player) >= LEVEL
+    ctx.game.is_some()
+        && ctx.shared.has_command(NAME)
+        && ctx.settings.access.level(player) >= ctx.shared.instance_level()
 }
 
 /// Takes a line or a request for completions of a player on a game instance.
@@ -62,12 +61,12 @@ pub(crate) fn in_tree(
     if !may(ctx, player) {
         return Ok(None);
     }
-    commands::add(&mut tree, &node())?;
+    commands::add(&mut tree, &node(ctx))?;
     Ok(Some(payload(&tree)))
 }
 
 /// The command as [`suggest`] and [`tree`] read it.
-fn spec(name: ArgKind, asks: bool) -> CommandSpec {
+fn spec(level: u8, name: ArgKind, asks: bool) -> CommandSpec {
     let arg = |called: &str, kind, asks| Part::Arg {
         name: called.to_owned(),
         kind,
@@ -78,24 +77,27 @@ fn spec(name: ArgKind, asks: bool) -> CommandSpec {
     CommandSpec {
         name: NAME.to_owned(),
         aliases: Vec::new(),
-        level: LEVEL,
+        level,
         description: String::new(),
         syntaxes: vec![vec![name.clone()], vec![name, targets]],
     }
 }
 
 /// The node of the command tree. The client asks the proxy for the names.
-pub(crate) fn node() -> Vec<Node> {
-    let mut nodes = tree(&[spec(ArgKind::Word, true)]);
-    // Only operators may use it, so a client asks before a click runs it.
-    restrict(&mut nodes, &[]);
+pub(crate) fn node(ctx: &EdgeContext) -> Vec<Node> {
+    let level = ctx.shared.instance_level();
+    let mut nodes = tree(&[spec(level, ArgKind::Word, true)]);
+    // While only operators may use it, a client asks before a click runs it.
+    if level > 0 {
+        restrict(&mut nodes, &[]);
+    }
     nodes
 }
 
 /// Puts the command into the tree that an instance sent, over one of its own.
 pub(crate) fn with(ctx: &EdgeContext, player: Uuid, mut roots: Vec<Node>) -> Vec<Node> {
     if may(ctx, player) {
-        let ours = node();
+        let ours = node(ctx);
         roots.retain(|root| ours.iter().all(|o| o.kind != root.kind));
         roots.extend(ours);
     }
@@ -166,5 +168,9 @@ pub(crate) fn complete(ctx: &EdgeContext, player: Uuid, line: &str) -> Option<Su
         .into_iter()
         .map(|p| p.name)
         .collect();
-    Some(suggest(&[spec(names, false)], &players, line))
+    Some(suggest(
+        &[spec(ctx.shared.instance_level(), names, false)],
+        &players,
+        line,
+    ))
 }

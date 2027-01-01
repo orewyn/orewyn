@@ -6,6 +6,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use orewyn_contracts::PluginId;
+use orewyn_contracts::contracts::Handle;
 
 use crate::kernel::slot::PluginSlot;
 use crate::model::operations::{Profile, ProfileRow};
@@ -28,6 +29,10 @@ pub(crate) struct Diagnostics {
     pub recent_traps: BTreeMap<PluginId, std::collections::VecDeque<u64>>,
     /// The last tick in which each plugin left a needed answer out.
     pub unanswered: BTreeMap<PluginId, u64>,
+    /// When each player was last told that anvil text was not checked.
+    pub told_unchecked: BTreeMap<Handle, u64>,
+    /// The last tick in which a player still waited for each plugin's permissions.
+    pub unset_permissions: BTreeMap<String, u64>,
     /// The run of `profiler`, if one is on.
     pub profiler: Option<Profiler>,
     /// The report of the last run that ended.

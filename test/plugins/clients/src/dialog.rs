@@ -65,4 +65,12 @@ impl Form {
             let _ = ctx.close_dialog(a.player, 1);
         }
     }
+
+    #[orewyn::react("orewyn:player/answer-refused")]
+    fn refused(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerAnswerRefused>) {
+        let a = &r.event;
+        if a.plugin == "test:form" {
+            let _ = ctx.tell(a.player, &format!("refused {:?}", a.screen));
+        }
+    }
 }

@@ -1,6 +1,6 @@
 //! `orewyn:player/dialog-answer`.
 
-use super::decl::event;
+use super::decl::{CANCEL, event};
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -20,7 +20,8 @@ pub enum DialogValue {
 
 /// `orewyn:player/dialog-answer`: a click on a button of a dialog. React to it.
 /// The host takes one answer to each dialog that it showed, and only values
-/// that fit the inputs.
+/// that fit the inputs. A moderator can cancel the answer: then the plugin that showed the
+/// dialog hears [`PlayerAnswerRefused`](super::PlayerAnswerRefused) instead.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlayerDialogAnswer {
     /// The player.
@@ -71,5 +72,5 @@ impl PlayerDialogAnswer {
 }
 
 event! {
-    PlayerDialogAnswer => "orewyn:player/dialog-answer";
+    PlayerDialogAnswer => "orewyn:player/dialog-answer", &[CANCEL];
 }

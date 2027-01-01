@@ -91,6 +91,14 @@ impl Anvil {
             let _ = ctx.open_menu(t.player, 1, &rename(Some(&t.text)));
         }
     }
+
+    #[orewyn::react("orewyn:player/answer-refused")]
+    fn refused(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerAnswerRefused>) {
+        let a = &r.event;
+        if a.plugin == "test:anvil" {
+            let _ = ctx.tell(a.player, &format!("refused {:?}", a.screen));
+        }
+    }
 }
 
 /// Opens a station when the player selects hotbar slot 1, 2 or 3, and the menu of

@@ -33,7 +33,7 @@ fn motd(pings: u32) -> Decisions<StatusPing> {
 
 ## Reactions and world events
 
-`#[orewyn::react]` handles an event after the decisions are made, without deciding. `#[orewyn::on_world]` handles `orewyn:world/player-entered`, `player-left`, `reset`, `entity-spawned`, `entity-removed` and the [events of worlds and chunks](#worlds-and-chunks). Boats raise the entity events too. The entity events have no player: `event.entity` holds the type, the position, the `uuid` and, for an entity that a plugin spawned, that plugin's ID and number ([entities](data.md#entities-of-a-plugin)). `#[orewyn::tick]` runs a system each tick.
+`#[orewyn::react]` handles an event after the decisions are made, without deciding. `#[orewyn::on_world]` handles `orewyn:world/player-entered`, `player-left`, [`permissions-wanted`](data.md#permissions-of-players), `reset`, `entity-spawned`, `entity-removed` and the [events of worlds and chunks](#worlds-and-chunks). Boats raise the entity events too. The entity events have no player: `event.entity` holds the type, the position, the `uuid` and, for an entity that a plugin spawned, that plugin's ID and number ([entities](data.md#entities-of-a-plugin)). `#[orewyn::tick]` runs a system each tick.
 
 ## Worlds and chunks
 
@@ -860,7 +860,7 @@ A reel brings up what hangs on the line. It raises `fishing_rod_hooked` and coun
 
 ### Command blocks and their minecart
 
-The instance runs no command block. A plugin does. `orewyn:player/set-command` (`PlayerSetCommand`, a `react` handler) is what an operator in creative mode sets on the screen of a command block or of a command block minecart. The instance refuses everyone else first. While no plugin watches the event, the screen gets no data and nothing changes.
+The instance runs no command block. A plugin does. `orewyn:player/set-command` (`PlayerSetCommand`, a `react` handler) is what a creative player with [`orewyn:game-master-blocks`](../commands.md#the-rights-of-operators) sets on the screen of a command block or of a command block minecart. The instance refuses everyone else first. While no plugin watches the event, the screen gets no data and nothing changes.
 
 | Field | Value |
 |---|---|
@@ -1028,8 +1028,9 @@ A `world-plugin` or `stateful-world-plugin` crate subscribes to what a player's 
 | `orewyn:player/use-item` | `PlayerUseItem` | `hand`, `rotation`, `item`, `after_click` (it follows a click on a block or an entity) | yes |
 | `orewyn:player/held-slot` | `PlayerHeldSlot` | `slot`, 0 to 8 | yes: the client goes back to the old slot |
 | `orewyn:player/payload` | `PlayerPayload` | `channel`, `data` | no |
-| `orewyn:player/dialog-answer` | `PlayerDialogAnswer` | `plugin`, `dialog`, `button`, `values`: a click on a button of a form that `ctx.show_dialog` showed | no |
-| `orewyn:player/sign-answer` | `PlayerSignAnswer` | `plugin`, `editor`, `lines`: what a player left in a [sign editor](#books-and-sign-editors) of `ctx.open_sign_editor` | no |
+| `orewyn:player/dialog-answer` | `PlayerDialogAnswer` | `plugin`, `dialog`, `button`, `values`: a click on a button of a form that `ctx.show_dialog` showed | yes: see [refused text](#refused-text) |
+| `orewyn:player/sign-answer` | `PlayerSignAnswer` | `plugin`, `editor`, `lines`: what a player left in a [sign editor](#books-and-sign-editors) of `ctx.open_sign_editor` | yes: see [refused text](#refused-text) |
+| `orewyn:player/answer-refused` | `PlayerAnswerRefused` | `plugin`, `screen` (`AnswerScreen`): a text that you asked for was [refused](#refused-text) | no |
 | `orewyn:player/message-click` | `PlayerMessageClick` | `plugin`, `id`, `data`: a [click in a message](#clicks-in-messages) | no |
 | `orewyn:player/custom-click` | `PlayerCustomClick` | `id`, `payload` (SNBT), `sign`: a `custom` click event of a sign, or one that the client made and that is none of the instance's own. Check the ID; the client can send any | no |
 | `orewyn:player/resource-pack` | `PlayerResourcePack` | `plugin`, `pack`, `state`: what the client says happened to a pack of `ctx.send_resource_pack` (accepted, downloaded, loaded, declined, a failure or discarded) | no |
@@ -1042,6 +1043,36 @@ react = true
 ```
 
 A cancelled event reaches no `#[orewyn::react]` handler. The values are what the client claims: check the reach and the face yourself. A `react` handler of an event that can be cancelled needs `react = true` in the manifest; that includes `swing` and `held-slot`.
+
+### Refused text
+
+A moderator can cancel what a player types for another plugin: `orewyn:player/menu-text` (the text field of an anvil), `dialog-answer` and `sign-answer`. It asks with `sets = ["cancel"]`, and with [`closed = true`](#a-check-that-must-answer) if nothing may pass while it fails.
+
+The plugin that asked for the text does not get a cancelled one. It gets `orewyn:player/answer-refused` with its own ID and an `AnswerScreen`: `Menu`, `Dialog` or `Sign`, with its number for it. Ask again if you still need an answer. A dialog that the click closed and a sign editor do not open again by themselves.
+
+In an anvil each key is an event with the whole text, so a refusal means that the text you kept before is out of date.
+
+```toml
+# orewyn.toml
+[plugin.events."orewyn:player/menu-text"]
+react = true
+
+[plugin.events."orewyn:player/answer-refused"]
+```
+
+```rust
+use orewyn::prelude::*;
+
+fn refused(ctx: &mut Ctx, ev: &PlayerAnswerRefused) {
+    if ev.plugin == "example:shop" {
+        let _ = ctx.tell(ev.player, "Choose another name");
+    }
+}
+```
+
+In the `#[orewyn::handlers]` block, mark `fn refused(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerAnswerRefused>)` with `#[orewyn::react("orewyn:player/answer-refused")]` and call `refused(ctx, &r.event)`.
+
+`menu-text`, `dialog-answer` and `sign-answer` can be cancelled, so a `react` handler of one needs `react = true` in the manifest. An empty table asks to decide, not to react.
 
 ### Every click in one handler
 
@@ -1281,7 +1312,7 @@ The instance does the rest for each command:
 | `<x:column_pos>`, `<x:vec2>` (`x z`) | `[i32; 2]`, `[f64; 2]` |
 | `<x:rotation>` (yaw and pitch, `~` is the source's), `<x:angle>` (a yaw) | `Rotation`, `f64` |
 | `<x:int_range>`, `<x:float_range>` (`5`, `1..5`, `..5`, `3..`) | `orewyn::cmd::Range` |
-| `<x:message>` (last; selectors become names for operators) | `&str` or `String` |
+| `<x:message>` (last; selectors become names for who may use them) | `&str` or `String` |
 | `<x:id>`, `<x:resource(mob_effect)>`, `<x:resource_or_tag(item)>` (the client completes the registry) | `&str` or `String`, with its namespace |
 | `<x:string>` (a word or quoted text), `<x:uuid>`, `<x:swizzle>` | `&str` or `String` |
 | `<x:component>`, `<x:nbt>`, `<x:nbt_tag>` (SNBT, checked), `<x:nbt_path>` | `&str` or `String` |
@@ -1379,7 +1410,7 @@ The level is the lowest of what `source` says and what the line may have. That i
 "acme:warp" = 2            # the operator level it needs
 ```
 
-An admin changes it with `[commands.permissions]` in the config. For `level = 2` the permission is named after the command's words, such as `acme:command.warp.mode`, so the admin can change that too. `ctx.has_permission(player, "acme:warp")` (permission `host:clients/read`) checks one elsewhere. A [permission plugin](data.md#permissions-of-players) can allow or deny each to single players, and the command follows it. A permission or cluster service name is visible ASCII, with no space; a manifest with another does not load. One plugin declares a name: a start or a reload is refused when two plugins declare it, or when one declares the name that a command of the other generates.
+Every command has a permission. Without `permission = …` it is named after the command's words, such as `acme:command.warp.mode`, also for a command that everyone may run. An `alias` has the permission of its command. An admin changes the level of each with `[commands.permissions]` in the config. `ctx.has_permission(player, "acme:warp")` (permission `host:clients/read`) checks one elsewhere. A [permission plugin](data.md#permissions-of-players) can allow or deny each to single players, and the command follows it. A permission or cluster service name is visible ASCII, with no space; a manifest with another does not load. One plugin declares a name: a start or a reload is refused when two plugins declare it, or when one declares the name that a command of the other generates.
 
 **A click that runs a command** (a span of text, a dialog button, a written book) needs no permission: the command runs as the player who clicks. When the command needs an operator level, the client shows an operator the whole command and asks before it runs. A command that everyone may run is not asked about, so one that costs the player something, such as paying money, asks for itself. A name that runs alone only with a level, but has words everyone may use (`/arena` beside `/arena join`), asks an operator for those words too.
 
@@ -1391,7 +1422,7 @@ A plugin defines an event in its manifest and raises it with `ctx.raise("acme:sh
 
 ## Menus and stations
 
-A menu shows items that no click moves (`host:menus/write`), and can have [slots that the player fills](#slots-that-the-player-fills). `Menu::new(rows, title)` is a chest; `Menu::on(screen, title)` is another vanilla screen, with the slots numbered as vanilla numbers them. What a player types in an anvil's field raises `orewyn:player/menu-text`. Vanilla's field works only while slot 0 holds an item, and each key raises an event with the whole text.
+A menu shows items that no click moves (`host:menus/write`), and can have [slots that the player fills](#slots-that-the-player-fills). `Menu::new(rows, title)` is a chest; `Menu::on(screen, title)` is another vanilla screen, with the slots numbered as vanilla numbers them. What a player types in an anvil's field raises `orewyn:player/menu-text`, which a moderator can [refuse](#refused-text). Vanilla's field works only while slot 0 holds an item, and each key raises an event with the whole text.
 
 ```rust
 use orewyn::prelude::*;

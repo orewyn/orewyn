@@ -1,5 +1,6 @@
 //! `/permit` allows permissions to a player, `/forbid` denies them, `/as-me` runs a line for
-//! its sender and `/may` tells whether they have a permission.
+//! its sender, `/may` tells whether they have a permission, `/announce` is heard by operators and `/stash`
+//! is for everyone, with a way for operators.
 #![no_std]
 
 use orewyn::permissions::Permissions;
@@ -28,6 +29,12 @@ fn set(
 
 #[orewyn::handlers]
 impl Permits {
+    /// It has nothing to say of a player until somebody asks it.
+    #[orewyn::on_world("orewyn:world/permissions-wanted")]
+    fn wanted(&mut self, ctx: &mut Ctx, event: &WorldEvent) -> Result<(), Error> {
+        ctx.set_permissions(event.player, &Permissions::new())
+    }
+
     #[orewyn::command("permit <who:players> <names:text>")]
     fn permit(
         &mut self,
@@ -54,11 +61,28 @@ impl Permits {
         })
     }
 
+    /// Says that it changed something, which other operators hear.
+    #[orewyn::command("announce")]
+    fn announce(&mut self, ctx: &mut Ctx, cmd: &Command) {
+        cmd.succeed(ctx, "Announced");
+    }
+
     /// Runs a line as `execute run` does, at the level of its sender.
     #[orewyn::command("as-me <line:text>")]
     fn as_me(&mut self, ctx: &mut Ctx, cmd: &Command, line: &str) -> Result<(), Error> {
         let source = cmd.source().ok_or_else(|| Error::new("no source"))?;
         cmd.run(ctx, source, line, 0)
+    }
+
+    /// A way for everyone and a way for operators with the same words.
+    #[orewyn::command("stash <item:word>", alias = "hoard")]
+    fn stash(&mut self, _ctx: &mut Ctx, _cmd: &Command, item: &str) -> String {
+        format!("stashed {item}")
+    }
+
+    #[orewyn::command("stash <item:word> <count:int(1..64)>", level = 2)]
+    fn stash_many(&mut self, _ctx: &mut Ctx, _cmd: &Command, item: &str, count: i32) -> String {
+        format!("stashed {count} {item}")
     }
 
     #[orewyn::command("may <name:word>", needs_player)]
