@@ -137,7 +137,7 @@ impl State {
         Some((Uuid::from_bytes(uuid), look))
     }
 
-    fn placed_data(&self, placed: &SavedPlaced) -> Vec<Metadata> {
+    pub(crate) fn placed_data(&self, placed: &SavedPlaced) -> Vec<Metadata> {
         let mut data = match &placed.body {
             PlacedBody::Stand(stand) => stand_data(stand),
             PlacedBody::Frame(frame) => self.frame_data(frame),

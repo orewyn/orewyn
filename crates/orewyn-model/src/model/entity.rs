@@ -5,6 +5,7 @@ mod unset;
 mod variant;
 
 pub use stored::stored_flag;
+pub use unset::changed_looks;
 pub use variant::VariantRegistry;
 
 use std::sync::Arc;

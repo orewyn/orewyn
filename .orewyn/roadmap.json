@@ -177,6 +177,8 @@
         { "title": "Angry bees, lying cats, active creakings and angry wardens of plugin mobs", "status": "built" },
         { "title": "Names kept on boats and minecarts", "status": "built" },
         { "title": "Plugin acts and tags on minecarts, boats and placed entities", "status": "built" },
+        { "title": "Plugins read and change the data of boats and placed entities", "status": "built" },
+        { "title": "Plugins read and change the data of falling blocks and primed TNT", "status": "open" },
         { "title": "Plugins swing the arm of any living entity", "status": "built" },
         { "title": "Plugins read, shrink and end area effect clouds", "status": "built" },
         { "title": "Plugins count the entities that press a block", "status": "built" },
