@@ -933,7 +933,18 @@ fn house(ctx: &mut Ctx, world: WorldHandle, file: &[u8]) -> Result<(), Error> {
 # let _ = house;
 ```
 
-`orewyn::schematic::Schematic` reads and writes Sponge `.schem` files, with their blocks, block entities and entities; [Cooper](https://github.com/orewyn/cooper) places the blocks. `ctx.restore_entities(world, at, &schematic.entities)` (permission `host:entities/write`) places the entities as new ones, with `at` as the schematic's origin, so build the blocks first. It takes as many ticks as the list needs. They are placed as vanilla would load them: the plugin that spawned one, its components and its stored values are not restored, and they are not numbered entities of your plugin. An entity in a chunk that is not loaded, a falling block, primed TNT and a loose item or orb are left out ([ADR-0403](../../adr/ADR-0403-schematics-hold-entities.md)).
+`orewyn::schematic::Schematic` reads and writes Sponge `.schem` files, with their blocks, block entities and entities; [Cooper](https://github.com/orewyn/cooper) places the blocks. `ctx.restore_entities(world, at, &schematic.entities)` (permission `host:entities/write`) places the entities as new ones, with `at` as the schematic's origin, so build the blocks first. It takes as many ticks as the list needs. They are placed as vanilla would load them: the plugin that spawned one, its components and its stored values are not restored, and they are not numbered entities of your plugin. An entity in a chunk that is not loaded is left out ([ADR-0403](../../adr/ADR-0403-schematics-hold-entities.md)).
+
+Falling blocks, primed TNT, loose items and experience orbs are placed too, each at its exact position with what vanilla saves for it ([ADR-3619](../../adr/ADR-3619-restore-places-what-flies-and-lies-loose.md)). A falling block and primed TNT also need `host:blocks/write`. The call fails with a reason where one of the four has no data to place it by.
+
+| `id` | Data that counts |
+|---|---|
+| `minecraft:falling_block` | `BlockState`, `TileEntityData`, `Time`, `Motion`, `NoGravity` |
+| `minecraft:tnt` | `block_state`, `fuse` (80 without one), `Motion`, `NoGravity` |
+| `minecraft:item` | `Item` (needed), `Age`, `PickupDelay`, `Motion` |
+| `minecraft:experience_orb` | `Value` (needed), `Age` |
+
+Other data, such as the `Owner` of an item, is saved with the entity and has no effect in Orewyn.
 
 To take them away again, as an undo does, place them with `ctx.restore_entities_tagged(world, at, &schematic.entities, tag)` and remove them with `ctx.remove_restored_entities(world, tag)`. The tag is a number that you choose, such as one for each paste; another plugin's same number names other entities. It is saved with each entity, so it works after a restart. A removal takes no drops and reaches the chunks that are loaded; call it once `ctx.building()` shows that the paste is done ([ADR-0520](../../adr/ADR-0520-a-plugin-removes-what-it-restored-by-tag.md)).
 
@@ -1283,7 +1294,7 @@ fn place(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 ## TNT, items, projectiles, falling blocks and minecarts
 
-A plugin makes the things that the core runs. Primed TNT and falling blocks change blocks, so they need `host:blocks/write`. The others need `host:entities/write`. Each moves, explodes, hits and is picked up as vanilla's does. It is vanilla's from then on: it is saved with the world and has no number of your plugin.
+A plugin makes the things that the core runs. To give one the data that vanilla saves, such as the block entity of a falling block or the age of an item, [restore it](#schematics). Primed TNT and falling blocks change blocks, so they need `host:blocks/write`. The others need `host:entities/write`. Each moves, explodes, hits and is picked up as vanilla's does. It is vanilla's from then on: it is saved with the world and has no number of your plugin.
 
 ```rust
 use orewyn::prelude::*;

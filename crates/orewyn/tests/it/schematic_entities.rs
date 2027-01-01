@@ -79,7 +79,7 @@ async fn export(path: &Path, out: &str) -> Vec<u8> {
 }
 
 /// The test plugin that pastes the schematic `bytes` when a player says `paste`.
-fn paster(bytes: &[u8]) -> plugins::Dir {
+pub(crate) fn paster(bytes: &[u8]) -> plugins::Dir {
     let mut hex = String::new();
     for byte in bytes {
         write!(hex, "{byte:02x}").unwrap();
@@ -129,7 +129,7 @@ async fn an_exported_box_keeps_its_entities_and_a_plugin_places_them() {
 }
 
 /// Waits until the client shows `n` entities, and returns their kinds.
-async fn left(client: &mut TestClient, n: usize) -> Vec<i32> {
+pub(crate) async fn left(client: &mut TestClient, n: usize) -> Vec<i32> {
     let deadline = clock::now() + Duration::from_secs(30);
     while client.entities().count() != n {
         assert!(clock::now() < deadline, "{:#?}", common::logs::lines());

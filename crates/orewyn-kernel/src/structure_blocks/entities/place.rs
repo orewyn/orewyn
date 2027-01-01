@@ -44,31 +44,34 @@ fn finite(thing: &mut StructureThing) -> bool {
     }
 }
 
-/// Whether a plugin with `host:entities/write` alone may not place it: a block in the air
-/// lands and primed TNT explodes, which changes blocks, and a loose item or orb is picked up.
-fn gives(thing: &mut StructureThing) -> bool {
+/// The most blocks a tick that a loaded entity moves along an axis.
+const FASTEST: f64 = 10.0;
+
+/// Stops it along each axis that is faster than that, as vanilla does when it loads one: a
+/// move of any length would be swept block by block.
+fn slow(thing: &mut StructureThing) {
+    let cap = |v: &mut Vec3| {
+        let slowed = <[f64; 3]>::from(*v).map(|a| if a.abs() > FASTEST { 0.0 } else { a });
+        *v = slowed.into();
+    };
     match thing {
-        StructureThing::Fall(_) => true,
-        StructureThing::Entity(entity) => {
-            let mut loose = false;
-            each_rider(entity, &mut |e| loose |= e.loose.is_some());
-            loose
-        }
-        _ => false,
+        StructureThing::Cart(e) => cap(&mut e.motion),
+        StructureThing::Boat(e) => cap(&mut e.motion),
+        StructureThing::Fall(e) => cap(&mut e.motion),
+        StructureThing::Placed(_) => {}
+        StructureThing::Entity(entity) => each_rider(entity, &mut |e| cap(&mut e.motion)),
     }
 }
 
 impl State {
     /// Places the entities of `structure` as new ones, flipped and turned like its blocks.
     /// One whose chunk is not loaded is left out, as its blocks wait for it.
-    /// `by_plugin` leaves out what changes blocks or gives a player something.
     pub(crate) fn stamp_entities(
         &mut self,
         world: &str,
         origin: Pos,
         entities: &[StructureEntity],
         how: &Stamp,
-        by_plugin: bool,
     ) {
         let (Some(format), Some(chunks)) = (self.container_format(world), self.chunks.get(world))
         else {
@@ -83,9 +86,6 @@ impl State {
             let Some(mut thing) = format.read_entity(&entity.nbt, &blocks) else {
                 continue;
             };
-            if by_plugin && gives(&mut thing) {
-                continue;
-            }
             // Two loads in one tick, or after a restart, must not give one UUID twice.
             let copy = self.blocks.copied_entities.next(world);
             let mut random = TickRandom::new(&[seed, COPY, now, copy, index]);
@@ -94,6 +94,7 @@ impl State {
                 [0, 1, 2].map(|i| at[i] + f64::from(origin[i]))
             });
             // A file can hold anything.
+            slow(&mut thing);
             if !finite(&mut thing) {
                 continue;
             }
