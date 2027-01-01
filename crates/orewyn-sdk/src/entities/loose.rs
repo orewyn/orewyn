@@ -36,7 +36,7 @@ pub struct Minecart {
     pub velocity: Vec3,
 }
 
-fn rows<T: db::Wire>(bytes: &[u8]) -> Result<Vec<T>, Error> {
+pub(super) fn rows<T: db::Wire>(bytes: &[u8]) -> Result<Vec<T>, Error> {
     db::decode(bytes).ok_or_else(|| Error::new("the instance sent a list that does not read"))
 }
 
