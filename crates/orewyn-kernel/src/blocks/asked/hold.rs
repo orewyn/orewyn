@@ -138,8 +138,8 @@ impl State {
         // The dig or the use was noted for acknowledgement before it came here.
         let sequence = self.blocks.acks.get(&player).copied().unwrap_or_default();
         let asked: &mut Asked = &mut self.blocks.asked;
-        asked.next += 1;
-        asked.new.push(asked.next);
+        let ticket = asked.next.take();
+        asked.new.push(ticket);
         let waiting = Waiting {
             player,
             sequence,
@@ -147,7 +147,7 @@ impl State {
             act,
             intent,
         };
-        asked.held.insert(asked.next, waiting);
+        asked.held.insert(ticket, waiting);
         Ok(())
     }
 

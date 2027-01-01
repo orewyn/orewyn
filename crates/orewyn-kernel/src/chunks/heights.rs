@@ -27,7 +27,7 @@ impl WorldChunks {
         };
         let missing: Vec<HeightmapKind> = MAPS
             .into_iter()
-            .filter(|k| chunk.heightmaps.map(*k).is_none())
+            .filter(|k| chunk.heightmaps.get(*k, 0, 0).is_none())
             .collect();
         if chunk.status != Status::Full || missing.is_empty() {
             return chunk;
