@@ -68,9 +68,13 @@ impl State {
                     }
                 }
             }
-            InventoryOp::Give(stacks) => {
+            InventoryOp::Give(stacks, owned) => {
                 for stack in stacks {
-                    self.store_or_drop(player, stack);
+                    if !owned {
+                        self.store_or_drop(player, stack);
+                    } else if let Some(left) = self.store(player, stack) {
+                        self.throw_owned_item(player, left);
+                    }
                 }
             }
             InventoryOp::Take { item, count } => {

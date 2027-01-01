@@ -1018,6 +1018,8 @@ fn stock(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 `set_slot` and `set_container` leave a slot alone that no longer holds what the [view](events.md#views) of the handler shows, such as one that a player changed, so writing back what the same handler just read never duplicates an item. Do not keep contents over ticks and write them back: that overwrites. A move between two places is two writes and is not atomic. `give_items`, `take_items` and the clears always apply.
 
+`give_items` drops at the player's feet what does not fit, and any player can pick it up. With `give_items_owned`, that drop belongs to the player, who can pick it up at once; nobody else can. Use it for a reward or a command that works as vanilla's `/give` ([ADR-3655](../../adr/ADR-3655-give-owned-reserves-the-overflow.md)).
+
 ### Every item slot
 
 `ctx.fetch_item_slots(uuid)` and `ctx.set_item_slot(uuid, slot, item)` reach each slot that vanilla's `/item` names, with the same permissions ([ADR-0758](../../adr/ADR-0758-plugins-reach-every-item-slot.md)). A read is answered later, at `#[orewyn::item_slots_read]`, with every slot that the entity has, the empty ones too. A read counts with the 4096 changes of a tick, and decide cannot ask it.
