@@ -97,8 +97,7 @@ Players hear and see what others do to blocks ([ADR-0252](../adr/ADR-0252-sounds
 | A tick breaks a cactus, sugar cane, bamboo, kelp or a vine | Level event 2001 with its state |
 | Lava turns to stone or washes a block away | Level event 1501 |
 | An eyeblossom opens or closes | A `trail` particle and its sound |
-| An eye goes into an end portal frame, or the portal opens | Level events 1503 and 1038 |
-| A player goes through a portal | Level event 1032, to that player alone |
+| An end portal opens | Level event 1038 |
 
 Plugins play and stop sounds of their own through `host:display` ([ADR-0338](../adr/ADR-0338-plugin-sounds.md)). These go to the one player the plugin names, whatever the distance, and the client fades a sound from a place as vanilla does. With `world-sound` the plugin names a place of a world instead, and every player who is near enough hears it, as above ([ADR-2547](../adr/ADR-2547-plugins-play-sounds-at-places.md)).
 
@@ -187,7 +186,7 @@ A template is a named, read-only world, declared by the admin in config and open
 
 ## Chunk tickets ([ADR-0321](../adr/ADR-0321-chunk-tickets.md))
 
-A ticket keeps chunks loaded and ticking with no player near them. `/forceload` holds one until it is removed, a player who comes out of a portal leaves one for 300 ticks, and a thrown ender pearl renews one of 40 ticks in the chunk it is in on every tick of its flight, so that it lands also where no player is near. A plugin holds its own with `keep-chunk`, at most 256, until it releases it or is disabled; it is not saved ([ADR-0368](../adr/ADR-0368-world-and-chunk-events.md)). `add-forced-chunk` and `remove-forced-chunk` change the forced tickets of the world, those of `/forceload` ([ADR-0812](../adr/ADR-0812-plugins-force-load-chunks.md)).
+A ticket keeps chunks loaded and ticking with no player near them. `/forceload` holds one until it is removed, a player who comes out of an end gateway leaves one for 300 ticks, and a thrown ender pearl renews one of 40 ticks in the chunk it is in on every tick of its flight, so that it lands also where no player is near. A plugin holds its own with `keep-chunk`, at most 256, until it releases it or is disabled; it is not saved ([ADR-0368](../adr/ADR-0368-world-and-chunk-events.md)). `add-forced-chunk` and `remove-forced-chunk` change the forced tickets of the world, those of `/forceload` ([ADR-0812](../adr/ADR-0812-plugins-force-load-chunks.md)).
 
 | Ticket | Loaded around its chunk | Scheduled ticks | Random ticks |
 |---|---|---|---|
@@ -202,11 +201,9 @@ Distances are in chunks, as vanilla's ticket levels give them. The sections of t
 
 `pregenerate` asks for the chunks of a rectangle in bands of 16 rows, 64 at a time, with the same pins as a held write, queued behind the views of players. A chunk that reached `full` is let go and leaves memory 40 ticks later. The count of the chunks done, in that order, is recorded in `pregenerate-file` right after a save of the world, so a restart goes on from chunks that storage holds.
 
-## Portals ([ADR-0228](../adr/ADR-0228-portals-travel-in-the-kernel.md))
+## Portals ([ADR-3139](../adr/ADR-3139-portals-off-keeps-the-destination.md))
 
-Worlds with the same `storage` and `path` are the dimensions of one save, and their portals link them: overworld with Nether, overworld with End. An overworld can name other worlds with `nether` and `end`, and the way back is the same link reversed. A fire in an obsidian frame of 2 by 3 to 21 by 21 fills it with portal blocks. A player in survival travels after 80 ticks in the portal, in creative at once. The destination is loaded first; then the nearest portal within 16 blocks of the scaled position in the Nether, or 128 in the overworld, is used, and without one a portal is built as vanilla builds it. Loaded chunks are searched as they are, the others through the storage's [points of interest](#entity-and-point-of-interest-files-adr-0221). Twelve eyes of ender in a ring of frames open an end portal. It leads to the obsidian platform at 100, 49, 0 of the End, and an end portal there leads back to the spawn point.
-
-Not as vanilla: a player that joins inside a portal has no cooldown, an End arrival shows no credits and there are no beds to return to, only players travel. A plugin can cancel a travel or change its target with `orewyn:player/portal` ([ADR-0244](../adr/ADR-0244-plugins-decide-portal-travel.md)), and with `vanilla:portals` off the event still names the linked world while the kernel does no travel ([ADR-3139](../adr/ADR-3139-portals-off-keeps-the-destination.md)); a travel that a plugin watches starts one tick later than in vanilla.
+Worlds with the same `storage` and `path` are the dimensions of one save, and their portals link them: overworld with Nether, overworld with End. An overworld can name other worlds with `nether` and `end`, and the way back is the same link reversed. A portal block stands only in a whole frame of 2 by 3 to 21 by 21. The core lights no portal and moves no traveller: after 80 ticks in a Nether portal in survival, at once in creative or in an end portal, it raises `orewyn:player/portal` with the linked world, and a plugin runs the travel ([ADR-0244](../adr/ADR-0244-plugins-decide-portal-travel.md)).
 
 ## End gateways ([ADR-0677](../adr/ADR-0677-the-core-carries-through-end-gateways.md))
 

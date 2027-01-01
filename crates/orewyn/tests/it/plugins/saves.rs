@@ -1,5 +1,6 @@
 //! A plugin saves a dying player or mob as a totem does (issue #3379).
 
+use crate::common::folders::vanilla_advancements;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -85,6 +86,7 @@ async fn a_saved_player_keeps_the_health_and_sees_the_item_that_the_plugin_names
 async fn a_player_saved_with_a_totem_earns_the_advancement_of_vanilla() {
     let world_dir = tempfile::tempdir().unwrap();
     let folder = world_dir.path().join("world");
+    vanilla_advancements(&folder);
     let (instance, mut ann, _bob, _dir) = arena_in(&world("survival", 0.5, Some(&folder))).await;
     instance.command("give Ann totem_of_undying");
     let totem = item("totem_of_undying");

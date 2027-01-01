@@ -9,7 +9,6 @@ use orewyn::tools::testclient::{Other, TestClient};
 use crate::common;
 use crate::looting::dropped;
 use crate::mobs_hurt::spawned;
-use crate::statistics::Screen;
 use common::plugins;
 use common::worlds::{join, no_others_for, others_until};
 
@@ -137,7 +136,5 @@ async fn two_sniffers_of_a_plugin_drop_an_egg_and_have_no_baby() {
     for &parent in &parents {
         assert_eq!(hearts(&seen, parent), 2, "{seen:#?}");
     }
-    let statistics = Screen::ask(&mut ann).await;
-    assert_eq!(statistics.custom("animals_bred"), Some(1));
     instance.shutdown().await;
 }

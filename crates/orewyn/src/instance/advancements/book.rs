@@ -1,4 +1,4 @@
-//! The advancements of vanilla and the data packs, and those that plugins add
+//! The advancements of the data packs, and those that plugins add
 //! ([ADR-0392](../../../docs/adr/ADR-0392-plugins-add-advancements.md)).
 
 use std::collections::BTreeMap;
@@ -15,9 +15,10 @@ use crate::vanilla::progress::{Catalogue, Error, Id};
 
 /// The longest JSON of one advancement, in bytes.
 const MAX_JSON: usize = 64 * 1024;
-/// The most advancements that one plugin keeps outside the namespace `minecraft`. In it,
-/// a plugin keeps as many as vanilla has.
+/// The most advancements that one plugin keeps outside the namespace `minecraft`.
 const MAX_ADDED: usize = 1024;
+/// The most that one plugin keeps under `minecraft:`: room for vanilla's tree.
+const MAX_MINECRAFT: usize = 4096;
 
 pub(super) struct Book {
     items: Arc<ItemData>,
@@ -106,16 +107,8 @@ impl Book {
             return Err(format!("the JSON is over {MAX_JSON} bytes"));
         }
         let id = Id::parse(id).map_err(|e| e.to_string())?;
-        // Vanilla's names are free only when vanilla's advancements are off.
         let vanillas = is_vanillas(&id);
-        let most = if vanillas {
-            self.state().source.dropped()
-        } else {
-            MAX_ADDED
-        };
-        if most == 0 {
-            return Err(format!("{id}: the namespace `minecraft` is vanilla's"));
-        }
+        let most = if vanillas { MAX_MINECRAFT } else { MAX_ADDED };
         let value: Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
         let mut state = self.state();
         checks::readable(&state.source, &self.items, &id, &value)?;

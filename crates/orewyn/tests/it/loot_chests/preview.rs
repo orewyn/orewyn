@@ -18,7 +18,11 @@ fn expected(pixel: usize) -> u8 {
 
 #[tokio::test]
 async fn a_plugin_draws_the_biomes_of_a_new_treasure_map() {
-    let dir = plugins::packages_of(&["orewyn_test_landmarks", "orewyn_test_preview"]);
+    let dir = plugins::packages_of(&[
+        "orewyn_test_landmarks",
+        "orewyn_test_preview",
+        "orewyn_test_loot_fill",
+    ]);
     let config = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\n\
          game-mode = \"survival\"\ngenerator = \"test:landmarks\"\nspawn = [0.5, 63.0, 0.5]\n";
     let instance = plugins::start(&dir, config).await;

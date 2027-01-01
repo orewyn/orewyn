@@ -35,7 +35,7 @@ impl State {
     /// Where the dead `player` of `from` comes back, or `None` while the chunk of its bed or
     /// anchor loads. A point that is gone is dropped, and an anchor loses a charge.
     pub(crate) fn respawn_spot(&mut self, player: EntityId, from: &str) -> Option<Spot> {
-        let fallback = Spot::spawn_of(self.respawn_world(from));
+        let fallback = Spot::spawn_of(from.to_owned());
         let Some(point) = self.rest.points.get(&player).cloned() else {
             return Some(fallback);
         };

@@ -293,7 +293,6 @@
         { "title": "Compiling plugins before a start", "status": "built" },
         { "title": "Plugins start side by side", "status": "built" },
         { "title": "A start keeps the block registry in a prepared file", "status": "built" },
-        { "title": "A start keeps the advancement files in the prepared file", "status": "built" },
         { "title": "A start keeps item facts, trades and variants in the prepared file", "status": "built" },
         { "title": "A start keeps block behaviour, light and shapes in the prepared file", "status": "built" },
         { "title": "A start keeps the block states of features in the prepared file", "status": "built" },

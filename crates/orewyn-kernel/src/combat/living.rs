@@ -117,12 +117,6 @@ impl Living {
         }
     }
 
-    /// Whether food may heal it.
-    #[must_use]
-    pub fn can_heal(&self) -> bool {
-        self.health > 0.0 && self.health < self.max_health()
-    }
-
     /// Counts the invulnerability down, once per tick.
     pub fn tick_invulnerability(&mut self) {
         self.invulnerable_ticks = self.invulnerable_ticks.saturating_sub(1);

@@ -31,8 +31,8 @@ pub struct PlayerPortal {
     /// The portal block that they stand in.
     pub block: BlockPos,
     /// The ID of the linked world, where they go unless a plugin sets another. Empty when
-    /// no world is linked. With `vanilla:portals` off it is still named, and no travel is
-    /// done, so that a plugin can run it.
+    /// no world is linked. Orewyn moves no player:
+    /// a plugin runs the travel.
     pub to: String,
 }
 

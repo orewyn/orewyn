@@ -1,5 +1,6 @@
 //! Enchanting, brewing, status effects and crossbows earn advancements (issue #982).
 
+use crate::common::folders::vanilla_advancements;
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{BlockFace, InteractionHand, PlayerActionKind};
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
@@ -75,6 +76,7 @@ async fn shoot_crossbow(instance: &Instance, ann: &mut Player) {
 async fn enchanting_brewing_effects_and_crossbows_earn_advancements() {
     let dir = tempfile::tempdir().unwrap();
     let folder = dir.path().join("world");
+    vanilla_advancements(&folder);
     // A table that no plugin claims offers nothing.
     let config = world("survival", 0.5, Some(&folder));
     let (instance, _dir) = start_claiming("enchanting_table", "enchant", &config).await;
@@ -125,6 +127,7 @@ async fn enchanting_brewing_effects_and_crossbows_earn_advancements() {
 async fn swapping_a_potion_on_the_cursor_takes_none() {
     let dir = tempfile::tempdir().unwrap();
     let folder = dir.path().join("world");
+    vanilla_advancements(&folder);
     let instance = start(&world("survival", 0.5, Some(&folder)), "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     instance.command("give Ann potion");

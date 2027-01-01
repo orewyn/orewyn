@@ -38,15 +38,12 @@ async fn a_lodestone_binds_one_compass_until_it_is_gone() {
 
     bob.client.use_item_on(AT, BlockFace::Up, 1).await.unwrap();
     let locked = |s: &Seen| matches!(s, Seen::PlayedSound { name, .. } if name == "minecraft:item.lodestone_compass.lock");
-    let earned = |s: &Seen| matches!(s, Seen::Message(m) if m.contains("use_lodestone"));
     let second = some("compass", 1);
     let split =
         |s: &Seen| matches!(s, Seen::Screen(s) if s.window == 0 && s.at(FIRST + 1) == second);
-    let all =
-        |got: &[Seen]| got.iter().any(locked) && got.iter().any(earned) && got.iter().any(split);
+    let all = |got: &[Seen]| got.iter().any(locked) && got.iter().any(split);
     let got = seen_until(&mut bob.client, |_, got| all(got)).await;
     assert!(got.iter().any(locked), "{got:?}");
-    assert!(got.iter().any(earned), "{got:?}");
     let screen = got.iter().rev().find_map(|s| match s {
         Seen::Screen(s) if s.window == 0 => Some(s.clone()),
         _ => None,

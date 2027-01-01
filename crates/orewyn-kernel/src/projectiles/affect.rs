@@ -76,9 +76,6 @@ impl State {
         match action {
             Some(EffectAction::Heal(amount)) if is_mob => self.heal_mob(player, amount),
             Some(EffectAction::Heal(amount)) => self.living(player).heal(amount),
-            Some(EffectAction::Feed(points)) if !is_mob => {
-                self.fighter(player).hunger.food.eat(points, 1.0);
-            }
             Some(EffectAction::Magic(amount)) => {
                 let at = self.feet_of(player).unwrap_or(from);
                 let hurt = Projectile {

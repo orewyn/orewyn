@@ -1,4 +1,4 @@
-//! What a death counts in the statistics.
+//! What a death starts over in the statistics, and who is told of it.
 
 use crate::model::Deed;
 use crate::model::statistics::StatType;
@@ -11,8 +11,7 @@ use crate::kernel::tick::State;
 use super::Slayer;
 
 impl State {
-    pub(super) fn count_death(&mut self, player: EntityId, killer: Option<&Slayer>, last: Source) {
-        self.count(player, StatType::Custom, "minecraft:deaths", 1);
+    pub(super) fn note_death(&mut self, player: EntityId, killer: Option<&Slayer>, last: Source) {
         // As vanilla: phantoms start over.
         if let Some(statistics) = self.statistics.get(&player) {
             let mut statistics = statistics.lock();
@@ -31,18 +30,11 @@ impl State {
             (None, None) => Killer::None,
         };
         self.tell_fact(player, Fact::Died(told));
-        if let Some(kind) = kind {
-            self.count(player, StatType::KilledBy, &kind, 1);
-        } else if let Some(killer) = slayer {
-            self.count(player, StatType::KilledBy, "minecraft:player", 1);
-            self.count(killer, StatType::Killed, "minecraft:player", 1);
-            self.count(killer, StatType::Custom, "minecraft:player_kills", 1);
-            // As vanilla: killing oneself is no kill.
-            if killer != player {
-                let blow = self.deed_blow(last, Some(killer));
-                self.kill_deeds(killer, "minecraft:player", last);
-                self.deed(player, || Deed::KilledByPlayer(blow));
-            }
+        // As vanilla: killing oneself is no kill.
+        if let Some(killer) = slayer.filter(|&k| kind.is_none() && k != player) {
+            let blow = self.deed_blow(last, Some(killer));
+            self.kill_deeds(killer, "minecraft:player", last);
+            self.deed(player, || Deed::KilledByPlayer(blow));
         }
     }
 }

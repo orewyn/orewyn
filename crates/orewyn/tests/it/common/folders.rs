@@ -12,6 +12,31 @@ pub fn pack_meta(folder: &Path, name: &str) {
     std::fs::write(file, meta).unwrap();
 }
 
+/// Gives the world `folder` vanilla's advancements as a data pack: Orewyn holds none, and a
+/// plugin or a pack brings them.
+pub fn vanilla_advancements(folder: &Path) {
+    pack_meta(folder, "vanilla");
+    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla/26.4.1/data");
+    copy(
+        &data.join("minecraft/advancement"),
+        &folder.join("datapacks/vanilla/data/minecraft/advancement"),
+    );
+}
+
+fn copy(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).expect("the world folder can be written");
+    let entries = std::fs::read_dir(from).expect("run `cargo xtask extract-data`");
+    for entry in entries {
+        let entry = entry.expect("a file of the extraction");
+        let to = to.join(entry.file_name());
+        if entry.path().is_dir() {
+            copy(&entry.path(), &to);
+        } else {
+            std::fs::copy(entry.path(), to).expect("the file is copied");
+        }
+    }
+}
+
 impl Dir {
     /// Writes a file into the folder of a plugin, such as its `config.toml`.
     pub fn file(self, id: &str, path: &str, text: &str) -> Self {

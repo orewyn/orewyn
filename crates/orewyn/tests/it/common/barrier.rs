@@ -12,8 +12,6 @@ pub struct Heard {
     pub mode: Option<u8>,
     /// The pages of each written book that opened.
     pub written: Vec<Vec<String>>,
-    /// Every statistic that arrived, in order: an answer holds only what changed.
-    pub statistics: Vec<(i32, i32, i32)>,
     /// How many answers with statistics arrived.
     answers: u32,
 }
@@ -23,10 +21,7 @@ impl Heard {
         match event {
             Seen::GameMode(mode) => self.mode = Some(mode),
             Seen::WrittenBook(pages) => self.written.push(pages),
-            Seen::Statistics(changed) => {
-                self.statistics.extend(changed);
-                self.answers += 1;
-            }
+            Seen::Statistics(_) => self.answers += 1,
             _ => {}
         }
     }
