@@ -292,7 +292,7 @@ disabled = ["seed"]
 "acme:warp" = 0             # a plugin's named permission
 ```
 
-`commands.permissions` sets the operator level, 0 to 4, or `false` for none, that the permission of a command needs ([every command has one](#permissions-of-single-players)), or one of [the rights of operators](#the-rights-of-operators). A name that no permission has gives one warning at the start. Signs and data pack functions have level 2 (`function-permission-level`), so a command that you raise to 3 no longer runs from them.
+`commands.permissions` sets the operator level, 0 to 4, or `false` for none, that the permission of a command needs ([every command has one](#permissions-of-single-players)), or one of [the rights of operators](#the-rights-of-operators). A plugin may register [many permissions with one expression](sdk/data.md#many-permissions-from-one-expression); the key is then one of its names, or the expression for all of them. A name that no permission has gives one warning at the start. Signs and data pack functions have level 2 (`function-permission-level`), so a command that you raise to 3 no longer runs from them.
 
 On a [proxy](clusters.md), the key sets the level of `orewyn:command.instance` and `orewyn:command.proxy-version`, against the proxy's `ops.json`. A [permission plugin](#permissions-of-single-players) on a game instance allows or denies [these two to single players](clusters.md#allow-or-deny-a-proxy-command-to-a-player).
 

@@ -113,7 +113,7 @@ mod calls {
         }
 
         /// Whether the player has a named permission that a plugin declares in
-        /// `named-permissions`. What a plugin allows or denies ([`crate::permissions`])
+        /// `named-permissions`, or that an expression of `named-permission-patterns` matches. What a plugin allows or denies ([`crate::permissions`])
         /// decides, and without it the operator level.
         ///
         /// # Errors
