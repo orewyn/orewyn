@@ -345,6 +345,20 @@ The epoch checks stay, and the time of the generator's own code belongs to the p
 | Inlining in Cranelift | 13.41 ms, 13.33 ms | A start takes about 3.9 s, not 2.0 s |
 | `wasm-opt -O3` on the core module | 13.39 ms, 13.13 ms | `cargo orewyn build` would need binaryen |
 
+### Decoration while players fly
+
+Measured on 2027-01-01 at `a219230` with the Fallow world generator (`f0d0460`) and [gauge](https://github.com/orewyn/gauge): 25 players of the `explore` scenario, without its search, 60 s of warm-up and 90 s measured. Release build, 4 shared cores, with the players on the same machine. The time of the 4 chunk threads is from `/proc/<pid>/task/<tid>/schedstat`. The second column is the same build with the throttle of [ADR-3309](../adr/ADR-3309-late-ticks-run-fewer-chunk-steps-at-once.md) switched off in the source for the measurement.
+
+| Chunk threads | As built | Without the throttle |
+|---|---|---|
+| Running | 60% | 74% |
+| Ready, waiting for a core | 11% | 23% |
+| Idle | 29% | 3% |
+| Chunks sent each second | 217 to 284, three runs | 317, one run |
+| Time between ticks, median | 52 ms | 76 ms |
+
+The idle time comes from the throttle, which leaves cores to late ticks. The order of the writing steps is not the cause: a temporary counter found no step ready for an idle thread in 1% of its samples during the backlog, and in 8% without the throttle. Steps of strips that a moving view adds wait only for the chunks whose writes overlap their own. On this machine the chunk threads have no core to spare, so more chunks each second take cheaper steps or a cheaper tick.
+
 ### Saving
 
 `world:save` keeps `size` chunks of an `test:flat` world changed and saves every 20 ticks as Anvil ([ADR-0202](../adr/ADR-0202-the-world-save-scenario.md)). Measured on the same machine, 64 to 1,024 changed chunks, three repeats:
