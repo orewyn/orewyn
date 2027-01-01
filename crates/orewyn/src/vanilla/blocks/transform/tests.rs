@@ -20,31 +20,22 @@ fn transforms(file: &str) -> Option<Vec<Value>> {
 #[test]
 fn every_rule_of_vanilla_for_names_holds() {
     let mut checked = 0;
-    for file in ["honeycomb.json", "axe.json"] {
-        let Some(transforms) = transforms(file) else {
-            return;
-        };
-        for transform in &transforms {
-            let change = match transform["particle"].as_str() {
-                Some("wax_on") => Change::Wax,
-                Some("scrape") => Change::Scrape,
-                Some("wax_off") => Change::Unwax,
-                None => Change::Strip,
-                other => panic!("{file}: {other:?}"),
-            };
-            let sound = format!("minecraft:{}", change.sound());
-            assert_eq!(transform["sound"], sound.as_str());
-            let rules = &transform["block_state_provider"]["rules"];
-            for rule in rules.as_array().expect("a list of rules") {
-                let from = rule["if_true"]["blocks"].as_str().expect("one block");
-                let to = &rule["then"]["source"]["id"];
-                let ours = change.named(from);
-                assert_eq!(ours.as_deref(), to.as_str(), "{file}: {from}");
-                checked += 1;
-            }
+    let Some(transforms) = transforms("axe.json") else {
+        return;
+    };
+    // The rules with particles scrape and unwax copper, which a plugin does.
+    for transform in transforms.iter().filter(|t| t["particle"].is_null()) {
+        let sound = format!("minecraft:{}", Change::Strip.sound());
+        assert_eq!(transform["sound"], sound.as_str());
+        let rules = &transform["block_state_provider"]["rules"];
+        for rule in rules.as_array().expect("a list of rules") {
+            let from = rule["if_true"]["blocks"].as_str().expect("one block");
+            let to = &rule["then"]["source"]["id"];
+            let ours = Change::Strip.named(from);
+            assert_eq!(ours.as_deref(), to.as_str(), "{from}");
+            checked += 1;
         }
     }
-    // Fifteen kinds of copper at four stages: waxed and unwaxed, and three scraped. And 25
-    // kinds of wood stripped.
-    assert_eq!(checked, 15 * (4 + 4 + 3) + 25);
+    // The kinds of wood.
+    assert_eq!(checked, 25);
 }

@@ -16,7 +16,7 @@ use crate::vanilla::worldgen::features::{State, StateRegistry};
 mod bamboo;
 mod column;
 mod copper;
-pub(crate) use copper::{ages as is_ageing_copper, is_copper, scraped, unaged};
+pub(crate) use copper::ages as is_ageing_copper;
 mod crop;
 mod cx;
 mod decay;
