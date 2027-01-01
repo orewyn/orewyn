@@ -50,6 +50,18 @@ fn the_count_of_a_section_follows_block_changes_and_loading() {
 }
 
 #[test]
+fn a_pick_is_read_only_where_a_block_that_is_reached_may_be() {
+    let mut w = stone_ticks();
+    counts(&mut w);
+    let (air, stone) = ([3, -40, 1], [4, -40, 1]);
+    assert_eq!(w.first_reached(HERE, &[stone]), None);
+    assert!(w.set_block(stone, 1).is_some());
+    assert_eq!(w.first_reached(HERE, &[air, stone]), Some(1));
+    assert!(w.set_block(stone, 0).is_some());
+    assert_eq!(w.first_reached(HERE, &[air, stone]), None);
+}
+
+#[test]
 fn the_active_chunks_are_kept_until_a_viewer_the_distance_or_a_ticket_changes() {
     let mut w = stone_ticks();
     let first = w.active(vec![HERE], 1);
