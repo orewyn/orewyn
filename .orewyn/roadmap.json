@@ -104,6 +104,7 @@
         { "title": "Blocked chests and shulker boxes stay shut", "status": "built" },
         { "title": "The crafting grid", "status": "built" },
         { "title": "Crafting stations are run by plugins alone", "status": "built" },
+        { "title": "A take from a plugin's furnace unlocks its recipe", "status": "built" },
         { "title": "Tool speed and wear", "status": "built" },
         { "title": "Bundles", "status": "built" },
         { "title": "Item entities and experience orbs", "status": "built" },
