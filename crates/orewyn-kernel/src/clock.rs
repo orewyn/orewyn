@@ -13,6 +13,8 @@ use orewyn_shared::world::behaviour::BlockView as _;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
+mod split;
+
 /// How often players hear the time, as in vanilla.
 const SHOW_EVERY: u64 = 20;
 /// How often the time is saved, vanilla's autosave interval.

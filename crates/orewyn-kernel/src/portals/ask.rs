@@ -19,7 +19,7 @@ const PORTAL: &str = "orewyn:player/portal";
 /// A travel that waits for the plugins.
 #[derive(Debug)]
 pub struct Asked {
-    player: EntityId,
+    pub(super) player: EntityId,
     world: String,
     portal: Kind,
     block: Pos,
