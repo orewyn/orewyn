@@ -157,13 +157,11 @@ async fn a_summoned_mob_has_its_name_and_gear_also_after_a_restart() {
     let dir = tempfile::tempdir().unwrap();
     let extra = world("creative", 0.5, Some(&dir.path().join("world")));
     let plugins_dir = scene::add(plugins::package_of("orewyn_test_entities"));
-
     let instance = start_plugins(&plugins_dir, &extra).await;
     let mut ann = joined(&instance, "Ann").await;
     ann.command("made guard").await.unwrap();
     guard_in(&mut ann).await;
     instance.shutdown().await;
-
     let instance = start_plugins(&plugins_dir, &extra).await;
     // Waiting for the chunks would drop the zombie, which comes with them.
     let (mut ann, _) = join(&instance, "Ann").await;
