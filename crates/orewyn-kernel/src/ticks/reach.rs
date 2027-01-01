@@ -30,7 +30,7 @@ impl Reactor<'_> {
             }
             let mut source = random::source(seed, pos, now);
             let picks = random::picks(pos, min_y, sections, per_section, &mut source);
-            let mut left = &picks[..];
+            let mut left = &*picks;
             // Looked up again after each tick, which may have changed blocks of the chunk.
             while let Some(next) = self.editor.chunks.first_reached(pos, left) {
                 let Some((&at, after)) = left.get(next..).and_then(<[Pos]>::split_first) else {
