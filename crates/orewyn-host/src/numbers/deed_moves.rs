@@ -1,16 +1,20 @@
-//! The calls of `host:entities` that take from loose items, move minecarts and move the bees of
-//! hives and the parrots of shoulders.
+//! The calls of `host:entities` that take from loose items, move minecarts, shrink area effect
+//! clouds and move the bees of hives and the parrots of shoulders.
 
 use crate::kernel::EntityDeed;
 use crate::kernel::shoulders::ShoulderMove;
+use crate::plugin::host::host_api::failed;
 use crate::plugin::host::host_entities::any::uuid as named;
 use crate::plugin::host::host_players::velocity;
 
 use super::deeds::{ask, point, the_player};
 use super::{Id, Import};
 
-/// The calls that take from loose items, move minecarts and move the bees of hives
-/// and the parrots of shoulders.
+/// The largest radius of an area effect cloud, as vanilla clamps it.
+const WIDEST_CLOUD: f32 = 32.0;
+
+/// The calls that take from loose items, move minecarts, shrink clouds and move the bees
+/// of hives and the parrots of shoulders.
 pub(super) fn moves(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     type Leave = (Id, i32, i32, i32, u32, f64, f64, f64, bool);
     Some(match import.function {
@@ -64,6 +68,13 @@ pub(super) fn moves(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 ask(call, w, deed)
             })
         }
+        "set-cloud-radius" => import.answer(|call, (w, uuid, radius): (Id, String, f32)| {
+            let uuid = named(&uuid)?;
+            if !(0.0..=WIDEST_CLOUD).contains(&radius) {
+                return Err(failed(format!("a radius is from 0 to {WIDEST_CLOUD}")));
+            }
+            ask(call, w, EntityDeed::CloudRadius { uuid, radius })
+        }),
         "push-cart" => import.answer(|call, (w, uuid, x, y, z): (Id, String, f64, f64, f64)| {
             let uuid = named(&uuid)?;
             let velocity = velocity([x, y, z])?;
