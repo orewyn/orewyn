@@ -170,6 +170,29 @@ fn plugins_that_take_different_items_are_no_conflict() {
 }
 
 #[test]
+fn plugins_that_take_one_item_on_different_blocks_are_no_conflict() {
+    let takes = |plugin: &str, blocks: &str| {
+        let sub = "[events.\"orewyn:player/use-item-on-block\"]\nsets = [\"cost\"]";
+        let axe = "items = [\"minecraft:iron_axe\"]";
+        manifest(plugin, &format!("{sub}\n{axe}\n{blocks}"))
+    };
+    let logs = takes("x:logs", "blocks = [\"minecraft:oak_log\"]");
+    let copper = takes("x:copper", "blocks = [\"minecraft:copper_block\"]");
+    let every = takes("x:every", "");
+    let errors = |plugins: &[&_]| {
+        let report = conflict_report(plugins, &BTreeMap::new(), &[]);
+        report
+            .errors
+            .iter()
+            .map(ToString::to_string)
+            .collect::<String>()
+    };
+    assert_eq!(errors(&[&logs, &copper]), "");
+    let text = errors(&[&copper, &every]);
+    assert!(text.contains("x:copper, x:every all"), "{text}");
+}
+
+#[test]
 fn a_query_of_a_component_nobody_defines_is_refused() {
     let a = manifest("x:a", "[queries.q]\nread = [\"x:ghost\"]");
     assert!(matches!(

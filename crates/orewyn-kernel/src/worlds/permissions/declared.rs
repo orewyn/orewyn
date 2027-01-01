@@ -89,6 +89,10 @@ pub struct Values {
     pub all: bool,
     pub allowed: Vec<String>,
     pub denied: Vec<String>,
+    /// The expressions of plugins that can match a name of the family. A value that a list
+    /// names goes before them.
+    pub allowed_matching: Vec<String>,
+    pub denied_matching: Vec<String>,
 }
 
 impl Worlds {
@@ -135,8 +139,7 @@ impl Worlds {
         self.with_client(player, |row| {
             let prefix = family.pattern.prefix.as_str();
             let level = family.declared.level;
-            // No entry has a control character, so only those with `*` cover this name.
-            let unnamed = row.permissions.value(&format!("{prefix}\u{1}"));
+            let unnamed = row.permissions.value_of_the_rest(prefix);
             let all = unnamed.unwrap_or(row.operator >= level);
             let mut said: BTreeSet<&str> = row.permissions.names_under(prefix).collect();
             // A `*` below the fixed text covers a part of the family.
@@ -149,6 +152,15 @@ impl Worlds {
                 all,
                 ..Values::default()
             };
+            let expressions: BTreeSet<_> = row.permissions.expressions_under(prefix).collect();
+            for (expression, allowed) in expressions {
+                let list = if allowed {
+                    &mut out.allowed_matching
+                } else {
+                    &mut out.denied_matching
+                };
+                list.push(expression.to_owned());
+            }
             for (name, level) in needed {
                 let has = row.permissions.value(&name);
                 let list = if has.unwrap_or(row.operator >= level) {

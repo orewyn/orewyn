@@ -593,7 +593,7 @@ Version 0.1.0; implemented by the host.
 
 Version 0.1.0; implemented by the host.
 
-- `set(player: Handle, allow: String, deny: String) -> ()`
+- `set(player: Handle, allow: String, deny: String, allow_matching: String, deny_matching: String) -> ()`
 
 ## `host:placeholders/read`
 

@@ -335,6 +335,8 @@ A plugin with `host:permissions/write` allows and denies named permissions to si
 - **review**: a plugin with the permission can let anyone run any plugin command that has a permission, those that change operators included. The admin approves it, and no other permission includes it. It changes no operator level.
 - **test** (`crates/orewyn/tests/it/plugins/permits.rs`): a denied operator neither sees nor runs the command, also not through a plugin that runs lines for its sender.
 - **test** (`orewyn-kernel/src/worlds/permissions/entries.rs`): a name is visible ASCII of at most 256 bytes with a `*` only at the end, and a plugin has at most 4096 for a player; a denial wins over an allowance that is as specific, whatever the order of the plugins.
+- **test** (the same file, [ADR-3537](../adr/ADR-3537-allow-and-deny-by-regular-expression.md)): an expression is at most 256 bytes and 64 KiB compiled, matches in linear time, and a plugin has at most 64 for a player. One that many players have is compiled once. A list that is refused changes nothing.
+- **review**: a permission plugin that gives each player expressions of their own makes the instance keep up to 64 times 64 KiB for each player and plugin. The admin approves the plugin. A check tries each expression of the player, on a name of at most 256 bytes.
 - **review**: a plugin with `host:commands/run` that asks for a higher level than the player has runs the line whatever is denied, as it did before.
 - **review**: a change is one operation of the queue that plugins already share, and only one that changes something sends the command tree again and is logged, with the plugin and the name of the player. No listener, file reader or config key.
 - **test** (`crates/orewyn/tests/it/plugins/permits_rights.rs`, `save_failures.rs`): [the rights of operators](../guides/commands.md#the-rights-of-operators) are permissions ([ADR-3530](../adr/ADR-3530-the-rights-of-operators-are-permissions.md)). A plugin gives each to a player who is no operator and takes it from one who is.
@@ -350,7 +352,7 @@ A plugin with `host:permissions/write` allows and denies named permissions to si
 A manifest registers [permissions by regular expression](../adr/ADR-3536-permissions-by-regular-expression.md). The [six questions](#before-you-merge-a-change):
 
 - **test** (`orewyn-contracts/tests/it/manifest.rs`): an expression and the names that it matches are bounded, it matches whole names with no backtracking, and it takes no name of another plugin, so no plugin sets the level of another's permission.
-- **review**: no memory grows with the names that are asked for, as no result is kept. `values` reads only the entries of the player, at most 4096 for a plugin, and what the manifests and the config name. It needs `host:permissions/read`, and tells any plugin with it what permission plugins set for a family. No listener, file reader, queue or config key is added.
+- **review**: no memory grows with the names that are asked for, as no result is kept. `values` reads only the entries of the player, at most 4096 for a plugin, and what the manifests and the config name. It needs `host:permissions/read`, and tells any plugin with it what permission plugins set for a family, their expressions included. No listener, file reader, queue or config key is added.
 
 ### Profiles for plugins
 
