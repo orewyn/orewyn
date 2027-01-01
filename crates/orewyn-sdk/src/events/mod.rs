@@ -65,12 +65,11 @@ mod ride;
 mod screen;
 mod set_command;
 mod status;
+#[cfg(test)]
+mod tests;
 mod typed_text;
 mod use_item;
 mod world_events;
-
-#[cfg(test)]
-mod tests;
 
 use alloc::vec::Vec;
 use core::marker::PhantomData;
@@ -95,7 +94,8 @@ pub use change::{
 };
 pub use chat::{CHAT_FIELDS, PlayerChat};
 pub use command::{
-    COMMAND_FIELDS, CommandCall, CommandHeard, CommandSource, PlayerCommand, PlayerCommandSuggest,
+    COMMAND_FIELDS, CommandCall, CommandHeard, CommandSource, Origin, PlayerCommand,
+    PlayerCommandSuggest,
 };
 pub use containers::{
     PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,

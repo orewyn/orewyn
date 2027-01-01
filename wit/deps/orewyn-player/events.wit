@@ -494,6 +494,10 @@ interface events {
     /// The operator level, 0 to 4.
     level: u8,
     heard: command-heard,
+    /// What the instance issued this source with: the level it has here, and what a sign or
+    /// a reward lets its lines run whatever is denied. Opaque: pass it back to
+    /// `host:commands/run` with the source; 0 for a source that the plugin made.
+    origin: u32,
   }
 
   /// A line that matched a command of a plugin.

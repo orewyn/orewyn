@@ -18,7 +18,7 @@ use crate::common::plugins::{self, Dir};
 use crate::common::scene;
 use crate::common::worlds::message;
 
-const FUNCTIONS: [(&str, &str); 7] = [
+const FUNCTIONS: [(&str, &str); 10] = [
     ("both", "say denied\ntellraw @a \"ran\""),
     ("outer", "function t:both"),
     ("yes", "say denied\nreturn 1"),
@@ -26,6 +26,9 @@ const FUNCTIONS: [(&str, &str); 7] = [
     ("select", "msg @a denied\nsay ran"),
     ("through", "as-me say denied\ntellraw @a \"ran\""),
     ("apart", "as-me-apart say denied\ntellraw @a \"ran\""),
+    ("later", "as-me-later say denied"),
+    ("later-call", "as-me-later function t:both"),
+    ("call", "as-me-function t:both"),
 ];
 
 /// A data pack of [`FUNCTIONS`], a tag of one and an advancement that rewards one.
@@ -50,6 +53,16 @@ fn pack(folder: &Path) {
          \"conditions\":{\"items\":[{\"items\":\"minecraft:stick\"}]}}},\
          \"rewards\":{\"function\":\"t:both\"}}",
     );
+    for (name, item) in [("call", "apple"), ("later", "bread")] {
+        write(
+            format!("advancement/{name}.json"),
+            &format!(
+                "{{\"criteria\":{{\"have\":{{\"trigger\":\"minecraft:inventory_changed\",\
+                 \"conditions\":{{\"items\":[{{\"items\":\"minecraft:{item}\"}}]}}}}}},\
+                 \"rewards\":{{\"function\":\"t:{name}\"}}}}"
+            ),
+        );
+    }
 }
 
 /// An instance with the plugin that sets permissions, Ann as an operator and Bob beside her.
@@ -171,5 +184,60 @@ async fn a_reward_and_a_sign_run_their_function_whatever_is_denied() {
     up_to_now(&instance, &mut ann).await;
     ann.use_item_on([1, 63, 0], BlockFace::Up, 1).await.unwrap();
     seen_until(&mut ann, ran).await;
+    instance.shutdown().await;
+}
+
+/// A line that a plugin runs after its command has ended keeps what is denied to the caller of
+/// the function that ran the command, also for a player below the level of functions.
+#[tokio::test]
+async fn a_later_line_of_a_called_function_keeps_the_denials() {
+    let (_lists, _folder, _dir, instance, [mut ann, mut bob]) = start("denied-later").await;
+    let function = "orewyn:command.function";
+    let both = format!("judge Bob {function} orewyn:command.say");
+    said(&mut ann, &both, "set orewyn:command.say").await;
+    forbid(&mut ann, "Ann", "orewyn:command.say").await;
+    let ran = |seen: &[Seen]| seen.iter().any(|s| said_ran(s));
+    for client in [&mut ann, &mut bob] {
+        for line in ["function t:later", "function t:later-call"] {
+            client.command(line).await.unwrap();
+            check(&seen_until(client, ran).await, line);
+        }
+    }
+    instance.shutdown().await;
+}
+
+fn said_ran(seen: &Seen) -> bool {
+    matches!(seen, Seen::Message(text) if text.ends_with("ran"))
+}
+
+/// What a sign or a reward starts keeps its rights: in the functions that a plugin runs for
+/// it, and in the lines that a plugin runs after its command.
+#[tokio::test]
+async fn a_plugin_command_of_a_reward_or_a_sign_keeps_their_rights() {
+    let (_lists, _folder, _dir, instance, [mut ann, _bob]) = start("denied-plugin-given").await;
+    forbid(&mut ann, "Ann", "orewyn:command.say").await;
+    let wanted = message("[Ann] denied");
+    let ran = |seen: &[Seen]| seen.contains(&wanted);
+
+    for item in ["apple", "bread"] {
+        scene::give(&instance, "Ann", item, 1);
+        seen_until(&mut ann, ran).await;
+    }
+
+    let signs = [
+        "as-me say denied",
+        "as-me-function t:both",
+        "as-me-later say denied",
+    ];
+    for (x, command) in (1..).zip(signs) {
+        let click =
+            format!("{{text:\"go\",click_event:{{action:\"run_command\",command:\"{command}\"}}}}");
+        let front = format!("{{messages:[{click},\"\",\"\",\"\"]}}");
+        let text = format!("{{allow_op_features:1b,front_text:{front}}}");
+        scene::block(&instance, [x, 63, 0], &format!("oak_sign{text}"));
+        up_to_now(&instance, &mut ann).await;
+        ann.use_item_on([x, 63, 0], BlockFace::Up, x).await.unwrap();
+        seen_until(&mut ann, ran).await;
+    }
     instance.shutdown().await;
 }
