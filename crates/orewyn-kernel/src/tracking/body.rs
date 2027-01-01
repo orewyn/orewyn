@@ -131,26 +131,24 @@ impl State {
         for (id, slot) in std::mem::take(&mut bodies.dressed) {
             bodies.changed.entry(id).or_default().push(slot);
         }
-        let mut kept = BTreeMap::new();
+        // Changed in place, so that a tick in which nobody changes gear allocates nothing.
         for p in players {
             let inventory = self.inventories.players.get(&p.entity);
-            let now = GEAR_SLOTS.map(|slot| inventory.and_then(|i| i.shown(slot)));
-            let old = bodies.worn.remove(&p.entity).unwrap_or_default();
-            let changed: Vec<Equipped> = GEAR_SLOTS
-                .iter()
-                .zip(old.iter().zip(now))
-                .filter(|(_, (old, now))| old.as_ref() != *now)
-                .map(|(&slot, (_, now))| (slot, now.cloned()))
-                .collect();
-            let worn = if changed.is_empty() {
-                old
-            } else {
-                bodies.changed.insert(p.entity, changed);
-                now.map(Option::<&ItemStack>::cloned)
-            };
-            kept.insert(p.entity, worn);
+            let worn = bodies.worn.entry(p.entity).or_default();
+            for (&slot, old) in GEAR_SLOTS.iter().zip(worn) {
+                let now = inventory.and_then(|i| i.shown(slot));
+                if old.as_ref() != now {
+                    *old = now.cloned();
+                    let changed = bodies.changed.entry(p.entity).or_default();
+                    changed.push((slot, old.clone()));
+                }
+            }
         }
-        bodies.worn = kept;
+        // Every player has an entry now, so more of them means that one is gone.
+        if bodies.worn.len() > players.len() {
+            let here = |id: &EntityId| players.binary_search_by_key(id, |p| p.entity).is_ok();
+            bodies.worn.retain(|id, _| here(id));
+        }
     }
 
     /// Tells who is near a mined block how far it is. Goes before the trackers run, so that the
