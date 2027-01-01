@@ -44,6 +44,24 @@ pub struct OnlinePlayer {
     pub pitch: f32,
 }
 
+impl From<read::PlayerRow> for OnlinePlayer {
+    fn from(row: read::PlayerRow) -> Self {
+        Self {
+            handle: PlayerHandle::from_wit(row.player),
+            name: row.name,
+            uuid: Uuid::halves(row.uuid_high, row.uuid_low),
+            world: WorldHandle::from_wit(row.world),
+            position: Vec3 {
+                x: row.x,
+                y: row.y,
+                z: row.z,
+            },
+            yaw: row.yaw,
+            pitch: row.pitch,
+        }
+    }
+}
+
 impl OnlinePlayer {
     /// Whether the player is in `world`, at most `radius` blocks from `point`.
     fn is_near(&self, world: WorldHandle, point: Vec3, radius: f64) -> bool {
@@ -61,22 +79,38 @@ impl Ctx {
     ///
     /// When the permission is missing.
     pub fn players(&self) -> Result<Vec<OnlinePlayer>, Error> {
-        let rows = read::online()?.into_iter();
-        Ok(rows
-            .map(|row| OnlinePlayer {
-                handle: PlayerHandle::from_wit(row.player),
-                name: row.name,
-                uuid: Uuid::halves(row.uuid_high, row.uuid_low),
-                world: WorldHandle::from_wit(row.world),
-                position: Vec3 {
-                    x: row.x,
-                    y: row.y,
-                    z: row.z,
-                },
-                yaw: row.yaw,
-                pitch: row.pitch,
-            })
+        Ok(read::online()?
+            .into_iter()
+            .map(OnlinePlayer::from)
             .collect())
+    }
+
+    /// The players that `/list` names to `viewer`, ordered by name: everyone online
+    /// but those that a plugin unlisted from them with [`Ctx::hide_player`] or
+    /// [`Ctx::hide_player_from_all`]. `None` is the console, which is told of
+    /// everyone. A player is always listed to themselves. Needs `host:players/read`.
+    ///
+    /// ```
+    /// use orewyn::prelude::*;
+    ///
+    /// fn list(ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+    ///     let listed = ctx.players_listed_to(cmd.player().ok())?;
+    ///     let names: Vec<String> = listed.into_iter().map(|p| p.name).collect();
+    ///     cmd.succeed(ctx, names.join(", "));
+    ///     Ok(())
+    /// }
+    /// # let _ = list;
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// When the permission is missing, or the handle is stale.
+    pub fn players_listed_to(
+        &self,
+        viewer: Option<PlayerHandle>,
+    ) -> Result<Vec<OnlinePlayer>, Error> {
+        let rows = read::listed_to(viewer.map(PlayerHandle::to_wit))?;
+        Ok(rows.into_iter().map(OnlinePlayer::from).collect())
     }
 
     /// The player who is online with this name, whatever its capitals.
