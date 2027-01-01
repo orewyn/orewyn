@@ -1,8 +1,8 @@
 //! `host:entities/any`: a plugin acts on a mob that it did not spawn and on a player,
 //! named by a selector, and another client sees each act (ADR-0642).
 
-use crate::common::clock;
-use crate::common::clock::InGame;
+use crate::common::clock::{self, InGame};
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -51,18 +51,18 @@ fn helmet(of: &[Other], entity: i32) -> bool {
     )
 }
 
-async fn summon(instance: &Instance, ann: &mut TestClient) -> i32 {
-    instance.command("summon cow 3.5 63 0.5");
-    let seen = next(ann, |s| !spawned(s, "cow").is_empty()).await;
-    spawned(&seen, "cow")[0]
+async fn summon(instance: &Instance, ann: &mut TestClient, kind: &str) -> i32 {
+    scene::summon(instance, kind, [3.5, 63.0, 0.5], "");
+    let seen = next(ann, |s| !spawned(s, kind).is_empty()).await;
+    spawned(&seen, kind)[0]
 }
 
 #[tokio::test]
 async fn a_plugin_acts_on_a_mob_and_a_player_that_a_selector_names() {
-    let dir = plugins::package_of("orewyn_test_entities");
+    let dir = scene::add(plugins::package_of("orewyn_test_entities"));
     let instance = start_plugins(&dir, &config(None)).await;
     let mut ann = joined(&instance, "Ann").await;
-    let cow = summon(&instance, &mut ann).await;
+    let cow = summon(&instance, &mut ann, "cow").await;
 
     act(&instance, &mut ann, "teleport @e[type=cow]", |s| {
         moved(s, cow, |(x, _, z), _| (x - 6.5).hypot(z - 6.5) < 1.0)
@@ -104,7 +104,7 @@ async fn a_plugin_acts_on_a_mob_and_a_player_that_a_selector_names() {
         drops.iter().all(|&item| removed(s, item))
     })
     .await;
-    let second = summon(&instance, &mut ann).await;
+    let second = summon(&instance, &mut ann, "cow").await;
     // A modifier lowers the maximum of a cow, and its health with it (#1732).
     act(&instance, &mut ann, "wither @e[type=cow]", |s| {
         health(s, second, 4.0)
@@ -127,6 +127,17 @@ async fn a_plugin_acts_on_a_mob_and_a_player_that_a_selector_names() {
         s.contains(&Other::Damaged(bob))
     })
     .await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_plugin_kills_a_summoned_armour_stand() {
+    let dir = scene::add(plugins::package_of("orewyn_test_entities"));
+    let instance = start_plugins(&dir, &config(None)).await;
+    let mut ann = joined(&instance, "Ann").await;
+    let stand = summon(&instance, &mut ann, "armor_stand").await;
+    instance.command("any kill @e[type=armor_stand]");
+    next(&mut ann, |s| removed(s, stand)).await;
     instance.shutdown().await;
 }
 
@@ -158,10 +169,10 @@ async fn told(
 
 #[tokio::test]
 async fn a_plugin_tags_a_player_and_a_mob_that_the_tag_selector_then_finds() {
-    let dir = plugins::package_of("orewyn_test_entities");
+    let dir = scene::add(plugins::package_of("orewyn_test_entities"));
     let instance = start_plugins(&dir, &config(None)).await;
     let mut ann = joined(&instance, "Ann").await;
-    summon(&instance, &mut ann).await;
+    summon(&instance, &mut ann, "cow").await;
     let _bob = joined(&instance, "Bob").await;
 
     instance.command("any tag @e[type=cow]");
@@ -187,10 +198,10 @@ async fn a_plugin_tags_a_player_and_a_mob_that_the_tag_selector_then_finds() {
 
 #[tokio::test]
 async fn a_plugin_reads_the_eye_height_of_a_player_in_each_pose_and_of_a_mob() {
-    let dir = plugins::package_of("orewyn_test_entities");
+    let dir = scene::add(plugins::package_of("orewyn_test_entities"));
     let instance = start_plugins(&dir, &config(None)).await;
     let mut ann = joined(&instance, "Ann").await;
-    summon(&instance, &mut ann).await;
+    summon(&instance, &mut ann, "cow").await;
 
     let cow = ["minecraft:cow eyes Some(1.3)"];
     told(&instance, &mut ann, "eyes @e[type=cow]", &cow).await;
@@ -206,10 +217,10 @@ async fn a_plugin_reads_the_eye_height_of_a_player_in_each_pose_and_of_a_mob() {
 
 #[tokio::test]
 async fn a_plugin_reads_the_attributes_of_a_mob_and_a_player() {
-    let dir = plugins::package_of("orewyn_test_entities");
+    let dir = scene::add(plugins::package_of("orewyn_test_entities"));
     let instance = start_plugins(&dir, &config(None)).await;
     let mut ann = joined(&instance, "Ann").await;
-    summon(&instance, &mut ann).await;
+    summon(&instance, &mut ann, "cow").await;
     // What nobody set is the value of the mob's own type (#2492).
     let own = ["minecraft:cow 10 []"];
     told(&instance, &mut ann, "read @e[type=cow]", &own).await;

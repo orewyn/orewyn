@@ -11,10 +11,14 @@ use crate::edge::error::EdgeError;
 use crate::edge::io::{Io, payload};
 use crate::edge::states::{commands, instance, proxy_version, world};
 
-/// Whether the proxy takes its command `name`, which needs `level`, from `player`.
+/// Whether the proxy takes its command `name`, which needs `level` where no plugin says,
+/// from `player`.
 pub(crate) fn may(ctx: &EdgeContext, player: Uuid, name: &str, level: u8) -> bool {
     // Only the edges of a proxy have the name of a game instance.
-    ctx.game.is_some() && ctx.shared.has_command(name) && ctx.settings.access.level(player) >= level
+    let by_level = ctx.settings.access.level(player) >= level;
+    ctx.game.is_some()
+        && ctx.shared.has_command(name)
+        && ctx.shared.sessions.may(player, name, by_level)
 }
 
 /// Takes a line or a request for completions of a player on a game instance.
@@ -88,6 +92,7 @@ pub(crate) fn in_tree(
     player: Uuid,
     mut tree: Commands,
 ) -> Result<Option<Vec<u8>>, EdgeError> {
+    ctx.shared.sessions.heard(player);
     let ours = nodes(ctx, player);
     if ours.is_empty() {
         return Ok(None);

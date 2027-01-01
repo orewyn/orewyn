@@ -1,4 +1,4 @@
-//! Which `cargo xtask extract-data` wrote a folder of vanilla data.
+//! Which `orewyn extract-data` wrote a folder of vanilla data.
 //!
 //! The data is not in git, so a change to the extraction leaves the data of every other
 //! checkout stale. `extract-data` records a hash of its own sources beside what it writes,
@@ -21,14 +21,15 @@ macro_rules! sources {
 }
 
 /// Every file that decides what `extract-data` writes; a test holds the list complete.
-const SOURCES: [(&str, &str); 16] = sources![
-    "../../orewyn/src/bin/xtask/extract_data/copy.rs",
-    "../../orewyn/src/bin/xtask/extract_data/generator.rs",
-    "../../orewyn/src/bin/xtask/extract_data/light.rs",
-    "../../orewyn/src/bin/xtask/extract_data/mod.rs",
-    "../../orewyn/src/bin/xtask/extract_data/mojang.rs",
-    "../../orewyn/src/bin/xtask/extract_data/network.rs",
-    "../../orewyn/src/bin/xtask/extract_data/structures.rs",
+const SOURCES: [(&str, &str); 17] = sources![
+    "../../orewyn-extract/src/copy.rs",
+    "../../orewyn-extract/src/files.rs",
+    "../../orewyn-extract/src/java.rs",
+    "../../orewyn-extract/src/lib.rs",
+    "../../orewyn-extract/src/light.rs",
+    "../../orewyn-extract/src/mojang.rs",
+    "../../orewyn-extract/src/network.rs",
+    "../../orewyn-extract/src/structures.rs",
     "../../orewyn/java/BehaviourReport.java",
     "../../orewyn/java/BlockEntityReport.java",
     "../../orewyn/java/BlockReport.java",
@@ -54,7 +55,7 @@ static FINGERPRINT: LazyLock<String> = LazyLock::new(|| {
 /// The data was written by another version of the extraction.
 #[derive(Debug, thiserror::Error)]
 #[error(
-    "{} was written by another version of the data extraction: run `cargo xtask extract-data`",
+    "{} was written by another version of the data extraction: run `orewyn extract-data`",
     .0.display()
 )]
 pub struct Stale(PathBuf);

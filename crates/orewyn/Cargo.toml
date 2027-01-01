@@ -22,6 +22,7 @@ java = ["net", "dep:orewyn-edge", "dep:orewyn-protocol"]
 # The running instance: the kernel, the plugin host and the cluster link.
 instance = [
     "net",
+    "dep:orewyn-extract",
     "dep:orewyn-host",
     "dep:orewyn-kernel",
     "dep:arc-swap",
@@ -72,7 +73,7 @@ harness = ["instance", "testclient", "orewyn-model/harness"]
 witgen = ["dep:orewyn-witgen"]
 # It checks the registry files of a package as an instance does.
 cargo-orewyn = ["witgen", "instance"]
-xtask = ["witgen", "dep:orewyn-codegen", "dep:tempfile", "dep:proc-macro2", "dep:quote", "dep:sha1", "dep:syn", "dep:ureq"]
+xtask = ["witgen", "dep:orewyn-codegen", "dep:orewyn-extract", "dep:tempfile", "dep:proc-macro2", "dep:quote", "dep:syn"]
 # The counting allocator (ADR-0055).
 metrics = ["instance", "dep:stats_alloc", "orewyn-kernel/metrics"]
 # `Arbitrary` packets, for the codec round trips.
@@ -101,6 +102,7 @@ orewyn-registry = { path = "../orewyn-registry" }
 orewyn-storage = { path = "../orewyn-storage" }
 orewyn-telemetry = { path = "../orewyn-telemetry" }
 orewyn-codegen = { path = "../orewyn-codegen", optional = true }
+orewyn-extract = { path = "../orewyn-extract", optional = true }
 orewyn-witgen = { path = "../orewyn-witgen", optional = true }
 orewyn-testclient = { path = "../orewyn-testclient", optional = true }
 anyhow = { workspace = true }
@@ -148,7 +150,6 @@ rlimit = { workspace = true, optional = true }
 rustls = { workspace = true, features = ["std", "aws_lc_rs"], optional = true }
 # `signal-hook` keeps rustyline from replacing the SIGINT handler of the instance.
 rustyline = { workspace = true, features = ["signal-hook"], optional = true }
-sha1 = { workspace = true, optional = true }
 # The store of the cluster services. The database of the plugins is `orewyn-database`.
 sqlx = { workspace = true, features = ["runtime-tokio", "sqlite"], optional = true }
 stats_alloc = { workspace = true, optional = true }
@@ -160,7 +161,6 @@ tokio-tungstenite = { workspace = true, features = ["handshake"], optional = tru
 tokio-util = { workspace = true, features = ["rt"], optional = true }
 tracing-opentelemetry = { workspace = true, optional = true }
 tracing-subscriber = { workspace = true, optional = true }
-ureq = { workspace = true, optional = true }
 
 [build-dependencies]
 sha2 = { workspace = true }
@@ -223,6 +223,10 @@ name = "calls"
 harness = false
 
 [[bench]]
+name = "chunk"
+harness = false
+
+[[bench]]
 name = "codecs"
 harness = false
 
@@ -257,6 +261,11 @@ harness = false
 [[bench]]
 name = "kernel_worlds"
 harness = false
+
+[[bench]]
+name = "join_stall"
+harness = false
+required-features = ["testclient"]
 
 [[bench]]
 name = "load"

@@ -2,6 +2,7 @@
 //! carry, holds them on the death screen or brings them back in another world (issue #960).
 
 use crate::common::clock::count_ticks;
+use crate::common::scene;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Fought, Seen, TestClient};
@@ -9,7 +10,7 @@ use orewyn::tools::testclient::{Fought, Seen, TestClient};
 use crate::common;
 use crate::drops::carried as diamonds;
 use common::answers::seen_until;
-use common::building::{joined, start, until_holds, world};
+use common::building::{joined, until_holds, world};
 use common::clients::only;
 use common::fights::no_fight_for;
 use common::plugins::{self, Dir};
@@ -22,7 +23,7 @@ const BACK: (f64, f64, f64) = (0.5, 63.0, 0.5);
 
 /// Ann with five diamonds, in survival, with only `id` turned on.
 async fn ann_with(id: &str) -> (Instance, TestClient, Dir) {
-    let dir = only(id);
+    let dir = scene::add(only(id));
     let config = plugins::config(&dir, &world("survival", 0.5, None));
     common::logs::capture();
     let providers = common::building::providers("stone");
@@ -36,7 +37,7 @@ async fn ann_with(id: &str) -> (Instance, TestClient, Dir) {
 
 async fn with_diamonds(instance: &Instance) -> TestClient {
     let mut ann = joined(instance, "Ann").await;
-    instance.command("give Ann diamond 5");
+    scene::give(instance, "Ann", "diamond", 5);
     until_holds(&mut ann, 36, "diamond").await;
     ann
 }
@@ -103,7 +104,7 @@ async fn a_cancelled_respawn_shows_the_death_screen_again() {
 #[tokio::test]
 async fn a_plugin_brings_the_dead_back_in_another_world() {
     let save = tempfile::tempdir().unwrap();
-    let dir = only("test:respawn-send");
+    let dir = scene::add(only("test:respawn-send"));
     let worlds = portals::worlds(&save.path().join("world"), "survival");
     let instance = portals::start(&plugins::config(&dir, &worlds)).await;
     let mut ann = with_diamonds(&instance).await;
@@ -124,7 +125,7 @@ async fn a_plugin_brings_the_dead_back_in_another_world() {
 
 #[tokio::test]
 async fn without_a_plugin_on_them_death_and_respawn_stay_as_they_are() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = with_diamonds(&instance).await;
     instance.command(KILL);
     let dead = |got: &[Fought]| got.contains(&Fought::Health(0.0)) && died(got);

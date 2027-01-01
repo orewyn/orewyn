@@ -1,6 +1,6 @@
 //! Mobs of a plugin that fight (`test:herd`): a client sees a skeleton go for whom the plugin
 //! chose and leave them, hit with the plugin's damage and effect, hit a cow, hit back, and
-//! shoot an arrow whose kill is its own, and spit at them as a llama does. A sitting pet that is hurt stands up.
+//! shoot an arrow whose kill is its own, spit at them as a llama does and throw an ice ball. A sitting pet that is hurt stands up.
 
 mod breeze;
 mod hurting;
@@ -189,12 +189,31 @@ async fn its_arrows_give_the_effects_and_damage_of_the_shot() {
 async fn its_llama_spit_hurts_and_is_its_own() {
     let (instance, mut ann, skeleton) = hunted().await;
     instance.command("tp Ann 6.5 63 0.5");
+    // Bob watches for the spit: reading for it drops the hit, which can come right after.
+    // The plugin still shoots at Ann, whose ID is the lower one.
+    let (mut bob, _) = join(&instance, "Bob").await;
     instance.command("give Ann feather");
 
-    let seen = next(&mut ann, |s| !spawned(s, "llama_spit").is_empty()).await;
-    assert!(!spawned(&seen, "llama_spit").is_empty());
     let seen = fight(&mut ann, |s| s.contains(&Fought::Health(19.0))).await;
     assert!(hurt_by(&seen, skeleton).is_some(), "{seen:#?}");
+    next(&mut bob, |s| !spawned(s, "llama_spit").is_empty()).await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn its_ice_ball_flies_and_hurts_and_is_its_own() {
+    let (instance, mut ann, skeleton) = hunted().await;
+    common::scene::teleport(&instance, "Ann", [6.5, 63.0, 0.5]);
+    // Bob watches for the ball: reading for it drops the hit, which can come right after.
+    // The plugin still throws at Ann, whose ID is the lower one.
+    let (mut bob, _) = join(&instance, "Bob").await;
+    common::scene::give(&instance, "Ann", "ice_ball", 1);
+
+    // 2 blocks a tick, less what it loses on the way, times 1.3, rounded up: 3, which
+    // easy makes 2.5.
+    let seen = fight(&mut ann, |s| s.contains(&Fought::Health(17.5))).await;
+    assert!(hurt_by(&seen, skeleton).is_some(), "{seen:#?}");
+    next(&mut bob, |s| !spawned(s, "ice_ball").is_empty()).await;
     instance.shutdown().await;
 }
 

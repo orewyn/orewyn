@@ -29,7 +29,7 @@ pub(crate) use tables::{BEHAVIOUR, BlockTables, COLLISION};
 #[derive(Debug, thiserror::Error)]
 pub enum LoadError {
     /// A file is missing or has another shape.
-    #[error("{path}: {reason}; run `cargo xtask extract-data`")]
+    #[error("{path}: {reason}; run `orewyn extract-data`")]
     File {
         /// The file.
         path: PathBuf,
@@ -37,7 +37,7 @@ pub enum LoadError {
         reason: String,
     },
     /// The block reports cannot be read.
-    #[error("{0}; run `cargo xtask extract-data`")]
+    #[error("{0}; run `orewyn extract-data`")]
     Reports(#[from] crate::vanilla::worldgen::data::DataError),
 }
 
@@ -111,7 +111,7 @@ impl Data {
         let (shapes, outlines) = collision
             .shapes()
             .map_err(|e| bad(COLLISION, &e.to_string()))?;
-        let blocks = Tags::of(tags, "block");
+        let blocks = tags.registry("block");
         Ok(Self {
             light,
             families: families::by_state(&states),
@@ -121,7 +121,7 @@ impl Data {
             outlines,
             states,
             blocks,
-            fluids: Tags::of(tags, "fluid"),
+            fluids: tags.registry("fluid"),
             rows: behaviour.rows,
             pushing: behaviour.pushing,
             flammable: behaviour.flammable,

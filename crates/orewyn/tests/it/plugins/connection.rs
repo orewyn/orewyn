@@ -1,6 +1,7 @@
 //! `orewyn:player/connection`: a plugin reads the figures of a client that sends
 //! normally, in bursts and with packets that are refused.
 
+use crate::common::scene;
 use std::collections::BTreeMap;
 
 use crate::common;
@@ -16,7 +17,7 @@ use orewyn::tools::testclient::{Seen, TestClient};
 
 /// The test plugin.
 fn health() -> Dir {
-    plugins::package_of("orewyn_test_health")
+    scene::add(plugins::package_of("orewyn_test_health"))
 }
 
 /// What the plugin said in the next while, each figure added up over the ticks,
@@ -99,7 +100,11 @@ async fn a_plugin_reads_why_packets_were_refused() {
     assert_eq!(refused["unasked"], 1, "{refused:?}");
     assert_eq!(refused["invalid"], 1, "{refused:?}");
 
-    instance.command("tp Ann 3 63 3");
+    scene::teleport(
+        &scene::In(&instance, "orewyn:lobby"),
+        "Ann",
+        [3.0, 63.0, 3.0],
+    );
     // Reading the new position does not take it, so the teleport stays pending.
     while !matches!(
         ann.recv_play().await.unwrap(),

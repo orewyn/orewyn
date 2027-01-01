@@ -136,7 +136,8 @@ pub enum EntityDeed {
 }
 
 impl State {
-    /// Carries out a deed. Nothing happens where no chunk is loaded or what it names is gone.
+    /// Carries out a deed. Nothing happens when what it names is gone, or where no chunk is
+    /// loaded, except that a mob is summoned there too.
     pub(crate) fn entity_deed(&mut self, world: &str, deed: EntityDeed) {
         match deed {
             EntityDeed::Item {
@@ -177,7 +178,8 @@ impl State {
                 yaw,
                 kind,
                 data,
-            } if self.loaded_at(world, at) => {
+            } if self.chunks.contains_key(world) => {
+                // The chunk need not be loaded: it loads for its entities (ADR-0465).
                 self.making(Cause::Plugin, |state| {
                     state.summon_mob(world, &kind, at, yaw, data.map(|d| *d));
                 });

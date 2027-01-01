@@ -21,13 +21,13 @@ pub(super) fn tag(
     let members = members.ok_or_else(|| {
         wrong(
             Path::new(registry),
-            format!("there is no tag `{name}`: run `cargo xtask extract-data`"),
+            format!("there is no tag `{name}`: run `orewyn extract-data`"),
         )
     })?;
     Ok(members
         .iter()
-        .filter(|m| known.contains(m))
-        .cloned()
+        .filter(|m| known.iter().any(|k| **k == ***m))
+        .map(ToString::to_string)
         .collect())
 }
 

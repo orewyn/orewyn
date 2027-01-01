@@ -19,6 +19,7 @@ pub(super) fn link(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     type Particle = (Id, String, f64, f64, f64, f64, f64, f64, u32);
     type Burst = (Id, Vec<u8>, f32, f32, f32, f32, u32);
     type Sound = (Id, String, String, f64, f64, f64, u32, u32, i64);
+    type SoundExcept = (Id, String, String, f64, f64, f64, u32, u32, i64, Id);
     Some(match import.function {
         "particle" => import.answer(|call, (p, name, x, y, z, dx, dy, dz, count): Particle| {
             let command = particles::particle(&name, [x, y, z], [dx, dy, dz], count)?;
@@ -41,7 +42,15 @@ pub(super) fn link(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
             |call, (w, name, category, x, y, z, volume, pitch, seed): Sound| {
                 let (worlds, by) = call.by();
                 let named = sound::named(&name, &category, volume, pitch, seed)?;
-                sound::at_world(worlds, &by, handle(w), [x, y, z], named)
+                sound::at_world(worlds, &by, handle(w), [x, y, z], named, None)
+            },
+        ),
+        "world-sound-except" => import.answer(
+            |call, (w, name, category, x, y, z, volume, pitch, seed, except): SoundExcept| {
+                let (worlds, by) = call.by();
+                let named = sound::named(&name, &category, volume, pitch, seed)?;
+                let except = Some(handle(except));
+                sound::at_world(worlds, &by, handle(w), [x, y, z], named, except)
             },
         ),
         "player-border" => {

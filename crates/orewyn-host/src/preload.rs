@@ -75,7 +75,7 @@ fn load_paths(data: Option<&PathData>, worlds: &Worlds) {
         Err(why) => tracing::error!(
             file.path = %file.display(),
             exception.message = %why,
-            "plugins and mobs get no paths, run `cargo xtask extract-data`"
+            "plugins and mobs get no paths, run `orewyn extract-data`"
         ),
     }
 }

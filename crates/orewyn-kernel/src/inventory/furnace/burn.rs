@@ -103,7 +103,7 @@ impl State {
             if furnace.retry > self.tick {
                 return None;
             }
-            let Ok(answer) = self.claimed_cooking(world, pos, owner, &input) else {
+            let Ok(answer) = self.claimed_cooking(world, pos, owner, furnace.kind, &input) else {
                 furnace.retry = self.tick + RETRY_TICKS;
                 return None;
             };

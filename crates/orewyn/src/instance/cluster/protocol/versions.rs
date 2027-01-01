@@ -5,8 +5,8 @@ use crate::net::link::Version;
 
 /// The version of the messages of this release. 22 added [`PlayerCommand::PostEffects`], 23
 /// [`ChatLine::command`](crate::model::ChatLine::command) and
-/// [`PlayerCommand::DeleteChat`].
-pub const VERSION: Version = Version(23);
+/// [`PlayerCommand::DeleteChat`], 24 [`PlayerCommand::ProxyTree`].
+pub const VERSION: Version = Version(24);
 
 /// The oldest version of the link messages that this release still speaks. It is
 /// never above the [`VERSION`] of the last release, which `cargo xtask check`
@@ -34,6 +34,10 @@ pub(crate) const SIGNED_CHAT: Version = Version(20);
 /// The first version whose proxy shows a message of a command under its chat
 /// type: an older one shows a signed one as public chat.
 pub(crate) const COMMAND_CHAT: Version = Version(23);
+/// The first version with [`PlayerCommand::ProxyTree`]: an older proxy takes no entry of a
+/// plugin for its commands.
+pub(crate) const PROXY_TREES: Version = Version(24);
+
 /// The first version with [`PlayerCommand::PostEffects`].
 const POST_EFFECTS: Version = Version(22);
 

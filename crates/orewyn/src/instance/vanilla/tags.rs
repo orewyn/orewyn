@@ -179,7 +179,7 @@ fn content(
             let tags = plugins.tags();
             Ok(Content::load_with(&version, &files, packs, &known, &tags)?)
         })
-        .context("reading the tags and recipes: run `cargo xtask extract-data`")?;
+        .context("reading the tags and recipes: run `orewyn extract-data`")?;
     for (at, why) in tags {
         plugins.tag_refused(at, why);
     }
@@ -208,8 +208,10 @@ fn content(
                 continue;
             };
             let tags = content.tags.of(registry).map(|(tag, members)| {
-                let members: BTreeSet<i32> =
-                    members.iter().filter_map(|m| ids.get(m).copied()).collect();
+                let members: BTreeSet<i32> = members
+                    .iter()
+                    .filter_map(|m| ids.get(&**m).copied())
+                    .collect();
                 (tag.to_owned(), members.into_iter().collect())
             });
             set(sync, format!("minecraft:{registry}"), tags.collect());

@@ -175,7 +175,7 @@ fn load(ctx: &mut Ctx, _event: &Reaction<'_, RecipeLoad>) -> Result<(), Error> {
 # let _ = load;
 ```
 
-The instance has only the recipes of data packs and those that plugins add. A plugin with `host:recipes/write` turns on vanilla's `crafting` recipes (every type of the crafting grid, dyeing and repairing included) or `stonecutting` recipes:
+The instance has only the recipes of data packs and those that plugins add. A plugin with `host:recipes/write` turns on vanilla's recipes by kind: `crafting` (every type of the crafting grid, dyeing and repairing included), `stonecutting`, `smelting`, `blasting`, `smoking` or `campfire_cooking`:
 
 ```rust
 use orewyn::events::{Reaction, RecipeLoad};
@@ -188,7 +188,9 @@ fn load(ctx: &mut Ctx, _event: &Reaction<'_, RecipeLoad>) -> Result<(), Error> {
 # let _ = load;
 ```
 
-They stay vanilla's recipes: `ctx.remove_recipe` of any plugin hides one, and a recipe added under the same ID replaces it. A kind is on while at least one plugin has it on. Cooking, smithing and brewing recipes cannot be turned on; the plugin that claims the station holds them ([stations](blocks.md)).
+They stay vanilla's recipes: `ctx.remove_recipe` of any plugin hides one, and a recipe added under the same ID replaces it. A kind is on while at least one plugin has it on. Smithing and brewing recipes cannot be turned on; the plugin that claims the station holds them ([stations](blocks.md)).
+
+A plugin that claims a furnace turns on the cooking kinds and answers `#[orewyn::smelt]` with `ctx.cooking_recipe`. A take from the furnace then raises `orewyn:player/used-recipe` with the name of the recipe, and the recipe book holds it. Orewyn knows the recipe by the input, the result and the experience, so the answer must keep the last two. The time can differ.
 
 The JSON is vanilla's data pack form. The types are `crafting_shaped`, `crafting_shapeless`, `smelting`, `blasting`, `smoking`, `campfire_cooking`, `stonecutting` and `smithing_transform` (vanilla's `smithing_trim` recipes can be removed, not added). A crafting, cooking or smithing recipe of a plugin wins over vanilla's for the same items. Adding a vanilla recipe's ID replaces it. The server keeps each plugin's edits apart and drops them when the plugin is reloaded or turned off. An edit applies after the plugin calls of its tick.
 
@@ -800,6 +802,19 @@ fn wax(e: &PlayerUseItemOnBlock) -> Decisions<PlayerUseItemOnBlock> {
 ```
 
 The manifest asks with `sets = ["cancel", "cost"]` under `[plugin.events."orewyn:player/use-item-on-block"]`. While a plugin watches it, the use happens one tick later than in vanilla.
+
+Name the items that your plugin is about with `items`:
+
+```toml
+# orewyn.toml
+[plugin.events."orewyn:player/use-item-on-block"]
+sets = ["cost"]
+items = ["minecraft:honeycomb"]
+```
+
+- Your handlers, `decide` and `react`, then hear only of a use of one of these items. Other items are not held back for you.
+- Two plugins of one band can both set `cost`, or both set `cancel` with `closed = true`, without `events.rank`, if no item is in both lists. A plugin with no `items` hears of every item, so it meets every other plugin.
+- Each item is a full ID. A tag such as `#minecraft:axes` is refused.
 
 ### Entities and projectiles
 

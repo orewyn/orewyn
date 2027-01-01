@@ -2,16 +2,14 @@
 //! ([ADR-3265](../../../../../../docs/adr/ADR-3265-time-comes-from-a-clock-that-tests-control.md)).
 //!
 //! [`calls`] finds the direct reads of the time and the direct sleeps. A file or a folder
-//! that needs them is in `clock/allowed`, with the reason. The ones that main had when the
-//! rule came are in the files of `clock/old/`, one for each crate.
+//! that needs them is in `clock/allowed`, with the reason.
 
 use std::fs;
 use std::path::Path;
 
 use anyhow::Result;
 
-use super::counts::Ratchet;
-use super::sources::Source;
+use super::sources::{self, Source};
 
 mod calls;
 #[cfg(test)]
@@ -20,14 +18,7 @@ mod tests;
 /// The list of what may call the time directly.
 const ALLOWED: &str = "crates/orewyn/src/bin/xtask/standards/clock/allowed";
 
-const RULE: Ratchet = Ratchet {
-    old: "crates/orewyn/src/bin/xtask/standards/clock/old",
-    what: "direct calls to the time",
-    instead: "take the time from a `Clock` (`orewyn_model::clock`), so that a test can move it",
-    find: |_, text| calls::lines(text),
-};
-
-/// Reports the direct calls that are neither allowed nor in the lists.
+/// Reports the direct calls that are not allowed.
 pub(super) fn check(root: &Path, sources: &[Source], problems: &mut Vec<String>) -> Result<()> {
     let text = fs::read_to_string(root.join(ALLOWED))?;
     let allowed = allowed(&text, problems);
@@ -41,7 +32,13 @@ pub(super) fn check(root: &Path, sources: &[Source], problems: &mut Vec<String>)
             && source.is_hand_written()
             && !allowed.iter().any(|(entry, _)| covers(entry, &source.path))
     });
-    RULE.check(root, ruled, problems)
+    sources::refuse(
+        ruled,
+        |source| calls::lines(&source.text),
+        "direct calls to the time",
+        "take the time from a `Clock` (`orewyn_model::clock`), so that a test can move it",
+        problems,
+    )
 }
 
 /// The entries of the allow list, `<path or folder/> <reason>`. A line that starts with `#`

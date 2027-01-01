@@ -16,6 +16,7 @@ Every shortcut carries a `ponytail:` comment that names its upgrade path.
 | `crates/orewyn-storage` | What every world format uses: atomic files, zstd, JSON, whole-world files, the region container trait and the upgrade of old data |
 | `crates/orewyn-random` | The random sources of Java and of the vanilla game, bit for bit: `java.util.Random`, Xoroshiro128++ and their positional factories; `orewyn::vanilla::worldgen::random` |
 | `crates/orewyn-datapack` | The data packs of a world: found, ordered, filtered and read within limits |
+| `crates/orewyn-extract` | Makes `data/vanilla/<version>` from Mojang's server jar, for `orewyn extract-data` and `cargo xtask extract-data` |
 | `crates/orewyn-database` | The shared database of the plugins: SQLite, MySQL and PostgreSQL; `orewyn::plugin::host::db` |
 | `crates/orewyn-registry` | The registry entries that data packs add to what clients get: their checks and limits |
 | `crates/orewyn-storage-conformance` | The suite that every world storage passes: Anvil, Linear, Polar, Slime |
@@ -69,6 +70,7 @@ Every shortcut carries a `ponytail:` comment that names its upgrade path.
 | Lint | `cargo fmt --all --check` and `cargo clippy --workspace --all-targets --all-features -- -D warnings` |
 | Check the packet schema | `cargo xtask codegen` (the build generates the codecs, [ADR-2643](docs/adr/ADR-2643-generated-packet-codecs-are-built.md)) |
 | Docs reference | `cargo xtask docs` (`--check` to verify) |
+| Issues of the vanilla audit are open (needs `gh`) | `cargo xtask audit-issues` |
 | Record reference chunks | `cargo xtask reference-chunks --accept-eula`, for each `--dimension`, and once with `--entities` (after `extract-data`; the full `cargo xtask check` fails without them and without the reference upgrades, and takes `--quick` for every set; [guide](docs/guides/reference-chunks.md#what-the-full-check-needs)) |
 | Lock files outside the workspace | `cargo xtask sync-locks` (after a change to `Cargo.lock`; `cargo xtask check` says when) |
 | Check that vanilla opens a world with plugin values (by hand, accepts the EULA) | `OREWYN_VANILLA_JAVA=<Java 25> cargo nextest run -p orewyn vanilla_opens_a_world_with_values` (after `extract-data` and `plugins`) |

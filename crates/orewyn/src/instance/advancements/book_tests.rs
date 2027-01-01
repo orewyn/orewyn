@@ -22,7 +22,7 @@ fn a_plugin_keeps_room_for_vanillas_tree_under_minecraft() {
     let tags = orewyn_datapack::Content::vanilla(&data_dir().join(VERSION_NAME))
         .unwrap()
         .tags;
-    let book = Book::new(Source::new(&tags).unwrap(), items).unwrap();
+    let book = Book::new(Source::new(&tags), items).unwrap();
     for i in 0..4096 {
         book.add("test:one", &format!("minecraft:a{i}"), NOTHING)
             .unwrap();
@@ -39,7 +39,7 @@ fn an_advancement_that_lost_its_tag_in_a_reload_is_the_only_one_left_out() {
     let ids = crate::instance::vanilla::items(&data_dir()).unwrap();
     let items = crate::instance::item_data::load_vanilla(&data_dir(), &ids).unwrap();
     let version = data_dir().join(VERSION_NAME);
-    let source = |content: &orewyn_datapack::Content| Source::new(&content.tags).unwrap();
+    let source = |content: &orewyn_datapack::Content| Source::new(&content.tags);
     let with = crate::instance::data_packs::tagged_content(&version).unwrap();
     let book = Book::new(source(&with), items).unwrap();
     let tagged = r##"{"criteria":{"a":{"trigger":"minecraft:inventory_changed",
@@ -59,7 +59,7 @@ fn what_the_packs_say_of_vanillas_names_holds_over_a_plugins() {
     let items = crate::instance::item_data::load_vanilla(&data_dir(), &ids).unwrap();
     let version = data_dir().join(VERSION_NAME);
     let content = orewyn_datapack::Content::vanilla(&version).unwrap();
-    let load = || Source::new(&content.tags).unwrap();
+    let load = || Source::new(&content.tags);
     let book = Book::new(load(), Arc::clone(&items)).unwrap();
     let ids = |book: &Book| book.all().into_iter().map(|a| a.id).collect::<Vec<_>>();
     for id in ["minecraft:story/root", "minecraft:mine", "test:mine"] {

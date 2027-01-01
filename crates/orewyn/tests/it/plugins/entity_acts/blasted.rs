@@ -1,5 +1,6 @@
 //! `break-entity`: a boat, a minecart and an end crystal in an explosion (issue #3137).
 
+use crate::common::scene;
 use orewyn::tools::testclient::Other;
 
 use orewyn::tools::testclient::protocol::generated::types::{
@@ -71,10 +72,10 @@ async fn fill_chest(s: &mut Scene, id: i32) {
 
 /// Has Ann set down one of each, the chests with an apple, and returns their IDs.
 async fn vehicles(s: &mut Scene) -> [i32; 4] {
-    s.instance.command("gamemode creative Ann");
-    s.instance.command("setblock -2 63 0 rail");
-    s.instance.command("setblock -1 63 2 rail");
-    s.instance.command("setblock 3 62 3 obsidian");
+    scene::gamemode(&s.instance, "Ann", "creative");
+    scene::block(&s.instance, [-2, 63, 0], "rail");
+    scene::block(&s.instance, [-1, 63, 2], "rail");
+    scene::block(&s.instance, [3, 62, 3], "obsidian");
     // What is on its way about the blocks and the mode.
     s.ann.wait(500).await;
     let ids = [
@@ -90,8 +91,8 @@ async fn vehicles(s: &mut Scene) -> [i32; 4] {
 }
 
 fn light_tnt(s: &Scene) {
-    s.instance.command("setblock 1 63 0 tnt");
-    s.instance.command("setblock 1 63 -1 redstone_block");
+    scene::block(&s.instance, [1, 63, 0], "tnt");
+    scene::block(&s.instance, [1, 63, -1], "redstone_block");
 }
 
 fn lit(got: &[Other], cart: i32) -> bool {
@@ -125,10 +126,10 @@ async fn kept_vehicles_and_crystals_outlast_tnt_that_no_player_lit() {
 #[tokio::test]
 async fn kept_vehicles_and_crystals_outlast_an_explosion_that_a_player_caused() {
     let mut s = scene("test:entity-acts-guard").await;
-    s.instance.command("gamemode creative Ann");
-    s.instance.command("gamemode creative Bob");
+    scene::gamemode(&s.instance, "Ann", "creative");
+    scene::gamemode(&s.instance, "Bob", "creative");
     // Ann hits one more crystal, whose explosion is then theirs.
-    s.instance.command("setblock 0 62 -2 obsidian");
+    scene::block(&s.instance, [0, 62, -2], "obsidian");
     s.ann.wait(500).await;
     let own = set_down(&mut s, "end_crystal", [0, 62, -2], 10).await;
     let ids = vehicles(&mut s).await;

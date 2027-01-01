@@ -4,6 +4,7 @@
 
 use crate::common::clock;
 use crate::common::clock::hurry;
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -26,7 +27,7 @@ const FLOOR: [i32; 3] = [2, 62, 0];
 
 /// Ann in a survival world, with only the plugin `id`.
 async fn ann_with(id: &str) -> (Instance, Player, plugins::Dir) {
-    let dir = only(id);
+    let dir = scene::add(only(id));
     common::logs::capture();
     let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
     let ann = standing(&instance, "Ann", 300).await;
@@ -62,7 +63,7 @@ async fn click_outside(ann: &mut Player) {
 
 /// Breaks a torch beside Ann, whose item then lies in reach.
 async fn break_torch(instance: &Instance, ann: &mut Player) {
-    instance.command("setblock 1 63 0 torch");
+    scene::block(instance, [1, 63, 0], "torch");
     let torch = state_of("torch");
     let [x, y, z] = BESIDE;
     ann.until(|p| p.client.block_at(x, y, z) == torch).await;
@@ -80,11 +81,11 @@ async fn strike(ann: &mut Player) {
 
 /// Shoots the bow, or throws the trident, into the floor at Ann's feet.
 async fn at_her_feet(instance: &Instance, ann: &mut Player, weapon: &str) {
-    instance.command("clear Ann");
-    instance.command(&format!("give Ann {weapon}"));
+    scene::clear(instance, "Ann");
+    scene::stack(instance, "Ann", weapon);
     ann.until(|p| p.own.at(36) == some(weapon, 1)).await;
     if weapon == "bow" {
-        instance.command("give Ann arrow");
+        scene::give(instance, "Ann", "arrow", 1);
         ann.until(|p| p.own.total(item("arrow")) == 1).await;
     }
     shoot(&mut ann.client, (180.0, 80.0), 700).await;
@@ -93,7 +94,7 @@ async fn at_her_feet(instance: &Instance, ann: &mut Player, weapon: &str) {
 /// Throws a trident that Unbreaking almost always spares: only a throw that wears it raises
 /// an event. At this level a throw wears one time in 256, so three in a row all but never do.
 async fn spared_throws(instance: &Instance, ann: &mut Player) {
-    instance.command("clear Ann");
+    scene::clear(instance, "Ann");
     ann.until(|p| p.own.at(36).is_none()).await;
     equip(instance, ann, 36, "trident", (UNBREAKING, 255), 0).await;
     let mut told = Vec::new();
@@ -118,7 +119,7 @@ async fn drink(ann: &mut Player) {
 async fn a_refused_item_is_not_dropped_picked_up_consumed_or_damaged() {
     hurry();
     let (instance, mut ann, _dir) = ann_with("test:items-stop").await;
-    instance.command("give Ann diamond 5");
+    scene::give(&instance, "Ann", "diamond", 5);
     ann.until(|p| p.own.at(36).is_some()).await;
     drop_key(&mut ann).await;
     ann.wait(500).await;
@@ -135,8 +136,8 @@ async fn a_refused_item_is_not_dropped_picked_up_consumed_or_damaged() {
     })
     .await;
 
-    instance.command("clear Ann");
-    instance.command("give Ann milk_bucket");
+    scene::clear(&instance, "Ann");
+    scene::give(&instance, "Ann", "milk_bucket", 1);
     ann.until(|p| p.own.at(36) == some("milk_bucket", 1)).await;
     drink(&mut ann).await;
     // Drinking takes 32 ticks.
@@ -145,8 +146,8 @@ async fn a_refused_item_is_not_dropped_picked_up_consumed_or_damaged() {
     })
     .await;
 
-    instance.command("clear Ann");
-    instance.command("give Ann flint_and_steel");
+    scene::clear(&instance, "Ann");
+    scene::give(&instance, "Ann", "flint_and_steel", 1);
     ann.until(|p| p.own.at(36) == some("flint_and_steel", 1))
         .await;
     strike(&mut ann).await;
@@ -167,7 +168,7 @@ async fn a_refused_item_is_not_dropped_picked_up_consumed_or_damaged() {
 async fn an_allowed_item_is_dropped_picked_up_consumed_and_damaged() {
     hurry();
     let (instance, mut ann, _dir) = ann_with("test:items-see").await;
-    instance.command("give Ann diamond 5");
+    scene::give(&instance, "Ann", "diamond", 5);
     ann.until(|p| p.own.at(36).is_some()).await;
     drop_key(&mut ann).await;
     hear(&mut ann, &["drop minecraft:diamond 1"]).await;
@@ -180,15 +181,15 @@ async fn an_allowed_item_is_dropped_picked_up_consumed_and_damaged() {
     hear(&mut ann, &["pickup minecraft:torch 1"]).await;
     ann.until(|p| p.own.total(item("torch")) == 1).await;
 
-    instance.command("clear Ann");
-    instance.command("give Ann milk_bucket");
+    scene::clear(&instance, "Ann");
+    scene::give(&instance, "Ann", "milk_bucket", 1);
     ann.until(|p| p.own.at(36) == some("milk_bucket", 1)).await;
     drink(&mut ann).await;
     hear(&mut ann, &["consume minecraft:milk_bucket"]).await;
     ann.until(|p| p.own.at(36) == some("bucket", 1)).await;
 
-    instance.command("clear Ann");
-    instance.command("give Ann flint_and_steel");
+    scene::clear(&instance, "Ann");
+    scene::give(&instance, "Ann", "flint_and_steel", 1);
     ann.until(|p| p.own.at(36) == some("flint_and_steel", 1))
         .await;
     strike(&mut ann).await;

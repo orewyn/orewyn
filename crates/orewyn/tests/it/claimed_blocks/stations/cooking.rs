@@ -3,6 +3,8 @@
 //! [ADR-0666](../../../../../../docs/adr/ADR-0666-plugins-ask-what-recipes-make.md)).
 
 use orewyn::instance::Instance;
+use orewyn::tools::testclient::BookSeen;
+use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
 use super::{BLOCK, open, place, put, start_in, stations, stations_and};
 use crate::common::building::{item, joined};
@@ -67,4 +69,65 @@ async fn a_claimant_cooks_what_other_plugins_add() {
     ann.until(|p| p.own.total(item("stick")) == 0).await;
     dropped_and_taken(&instance, &mut ann, "emerald").await;
     instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_take_from_a_claimed_furnace_unlocks_the_recipe_that_the_plugin_turned_on() {
+    hurry();
+    let kinds = "id = \"test:cooking-recipes\"\nversion = \"1.0.0\"\n\
+         [permissions]\nrequest = [\"host:recipes/write\"]\n\
+         [events.\"orewyn:recipe/load\"]\n";
+    let deeds = "id = \"test:deeds\"\nversion = \"1.0.0\"\n\
+         [permissions]\nrequest = [\"host:display/write\", \"host:progress/read\", \
+         \"host:progress/write\"]\n\
+         [events.\"orewyn:player/used-recipe\"]\nreact = true\n";
+    let dir = stations_and(&[
+        ("orewyn_test_cooking_recipes", &[kinds.to_owned()]),
+        ("orewyn_test_deeds", &[deeds.to_owned()]),
+    ]);
+    // The plugin claims the furnace. The others cook the recipes that were turned on.
+    for (block, input, result) in [
+        ("furnace", "raw_iron", "iron_ingot"),
+        ("blast_furnace", "raw_iron", "iron_ingot"),
+        ("smoker", "beef", "cooked_beef"),
+    ] {
+        let save = tempfile::tempdir().unwrap();
+        let instance = start_in(&dir, &save.path().join("world")).await;
+        let mut ann = Player::new(joined(&instance, "Ann").await);
+        open(&instance, &mut ann, block, &[input, "coal"]).await;
+        put(&mut ann, 30, 2).await;
+        ann.until(|p| p.screen().at(2) == some(result, 1)).await;
+        ann.book.clear();
+        let window = ann.window();
+        ann.click(window, 2, 0, ContainerInput::QuickMove).await;
+        // Listens before it waits for the book, as a wait for it drops what is told.
+        if block == "furnace" {
+            told(
+                &mut ann,
+                "used recipe minecraft:iron_ingot_from_smelting_raw_iron",
+            )
+            .await;
+        }
+        ann.until(|p| gained(p, result)).await;
+        instance.shutdown().await;
+    }
+}
+
+/// Listens until the client is told `wanted`.
+async fn told(ann: &mut Player, wanted: &str) {
+    for _ in 0..100 {
+        if ann.wait(100).await.iter().any(|line| line == wanted) {
+            return;
+        }
+    }
+    panic!("not told: {wanted}");
+}
+
+/// Whether the client was told of a recipe in its book that makes one `result`.
+fn gained(ann: &Player, result: &str) -> bool {
+    let wanted = Some((item(result), 1));
+    ann.book.iter().any(|seen| match seen {
+        BookSeen::Added { recipes, .. } => recipes.iter().any(|r| r.result == wanted),
+        _ => false,
+    })
 }

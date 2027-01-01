@@ -1,0 +1,35 @@
+# Looks each day for a row of the vanilla audit that names a closed issue, of
+# this repository or of Fallow. It is no check of a pull request or of main, so
+# an issue that closes elsewhere turns neither red (ADR-3621). A failed run
+# mails whoever last changed the schedule.
+name: Vanilla audit
+
+on:
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: audit
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Audit issues
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: read # Which issues are open.
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - run: cargo xtask audit-issues
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CARGO_TERM_COLOR: always

@@ -54,6 +54,7 @@ mod screen;
 mod shop;
 mod show;
 pub(crate) mod signal;
+mod split;
 mod spots;
 mod station;
 mod told;

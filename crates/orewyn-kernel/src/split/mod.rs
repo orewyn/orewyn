@@ -9,10 +9,14 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::kernel::store::EntityId;
+pub(crate) use saves::{Saves, give_back, lend};
 
+mod players;
+mod saves;
 mod state;
 #[cfg(test)]
 mod tests;
+mod worlds;
 
 /// The worlds that leave, and the players in them.
 #[derive(Debug)]
@@ -23,6 +27,8 @@ pub(crate) struct Part {
     index: u64,
     /// How many parts the split makes.
     of: u64,
+    /// The saves of the worlds, which keep what several worlds can share.
+    pub(crate) saves: Saves,
 }
 
 impl Part {
@@ -43,6 +49,7 @@ impl Part {
             players,
             index,
             of,
+            saves: Saves::default(),
         }
     }
 
@@ -94,6 +101,29 @@ impl<V> Split for BTreeMap<String, V> {
 impl<K: Ord, V> Split for BTreeMap<(EntityId, K), V> {
     fn split(&mut self, part: &Part) -> Self {
         self.extract_if(.., |key, _| part.has(key.0)).collect()
+    }
+
+    fn join(&mut self, mut other: Self) {
+        self.append(&mut other);
+    }
+}
+
+/// A map keyed by world and something else.
+impl<K: Ord, V> Split for BTreeMap<(String, K), V> {
+    fn split(&mut self, part: &Part) -> Self {
+        self.extract_if(.., |key, _| part.has_world(&key.0))
+            .collect()
+    }
+
+    fn join(&mut self, mut other: Self) {
+        self.append(&mut other);
+    }
+}
+
+/// A set keyed by world and something else.
+impl<K: Ord> Split for BTreeSet<(String, K)> {
+    fn split(&mut self, part: &Part) -> Self {
+        self.extract_if(.., |key| part.has_world(&key.0)).collect()
     }
 
     fn join(&mut self, mut other: Self) {

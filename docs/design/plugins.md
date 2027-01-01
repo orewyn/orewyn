@@ -61,6 +61,7 @@ The [world plugins milestone](../milestones/world-plugins.md) adds worlds. A plu
 - The inventories milestone adds `orewyn:player/container-click` for clicks in the player's inventory and in containers, which a plugin can cancel; `container-open`, `container-craft` and `container-drag` are cancellable and `container-close` is react only ([ADR-0218](../adr/ADR-0218-screen-events-of-the-kernel.md)).
 - The chat and commands milestone adds the events `orewyn:player/chat` ([ADR-0155](../adr/ADR-0155-unsigned-chat.md)) and `orewyn:player/command`, plugin commands declared in code with `#[orewyn::command]` ([ADR-0187](../adr/ADR-0187-commands-are-declared-in-code.md)), named permissions in the manifest, `has-permission` in `host:clients/read` ([ADR-0157](../adr/ADR-0157-one-command-registry.md)).
 - A plugin declares a named permission with an operator level, or with none, and `host:permissions/read` lists them all ([ADR-3532](../adr/ADR-3532-a-permission-needs-no-operator-level.md)).
+- A regular expression in `[plugin.named-permission-patterns]` registers a family of permissions, which is matched when somebody asks and never expanded ([ADR-3536](../adr/ADR-3536-permissions-by-regular-expression.md)).
 - `host:permissions/write` lets a permission plugin allow and deny named permissions to single players; commands and `has-permission` follow it, and the operator level decides where it says nothing ([ADR-3528](../adr/ADR-3528-plugins-allow-and-deny-permissions-to-players.md)). A player waits for such a plugin, which `orewyn:world/permissions-wanted` asks ([ADR-3531](../adr/ADR-3531-a-player-waits-for-the-permission-plugin.md)).
 - The chat and commands milestone adds `time` to `host:worlds/read`: the time of day of a world ([ADR-0221](../adr/ADR-0221-world-time-in-vanillas-files.md)).
 - The plugin display milestone adds `host:display/write`: styled messages, the action bar, titles, boss bars, the sidebar, teams and particles, with styled text in the text wire form ([ADR-0094](../adr/ADR-0094-host-display.md)).
@@ -199,6 +200,7 @@ Plugins depend on contracts, not on other plugins. Plugins communicate through t
 Dependencies:
 
 - A contract has the namespace of the plugin that defines it. Any plugin can implement it.
+- A contract of Orewyn keeps its version when it changes, until the [API freeze](../milestones/api-freeze.md). Until then, a package is supported only on the build of Orewyn that it was built with. After the freeze, each change raises the version, and a contract breaks only in a new major version of Orewyn ([ADR-3593](../adr/ADR-3593-a-contract-keeps-its-version-until-the-api-freeze.md)). The author of a plugin-defined contract chooses its version.
 - The contract author sets the contract as exclusive (one provider) or shared (all providers).
 - The host resolves the dependency graph at start and at each reload. A missing contract, a version conflict or a cycle stops the load with an error.
 - The graph has no cycles. Thus two plugins cannot wait on each other.

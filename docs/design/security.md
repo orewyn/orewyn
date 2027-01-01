@@ -230,6 +230,17 @@ The six questions for the connection of a proxy to a Paper or vanilla server ([A
 5. **Failure.** A refusal, a dead address, an instance in online mode or one that should take forwarding and does not ask ends that login with a reason. Nothing else is affected.
 6. **Defaults.** No external instance is configured, and one that is takes no forwarding until `forwarding = "velocity"`: the proxy then signs nothing for it.
 
+### Vanilla data
+
+`orewyn extract-data` ([ADR-3470](../adr/ADR-3470-a-released-program-extracts-its-own-vanilla-data.md)) downloads the server jar from Mojang, reads it and runs it. Only the admin starts it, and an instance never does. The [six questions](#before-you-merge-a-change):
+
+1. **Input.** The version manifest, the description of one release and the server jar, each at most 512 MiB. The manifest comes over HTTPS, and holds the SHA-1 of the description, which holds that of the jar.
+2. **Peer.** Only Mojang's download servers. The jar's code runs with the rights of the admin who runs the command.
+3. **Silence.** 60 seconds to connect and to answer, 30 minutes for a download.
+4. **Panic.** Errors are returned. A name in the jar that leaves its folder is not read.
+5. **Default.** Nothing is downloaded before the Minecraft EULA is accepted (`crates/orewyn/tests/it/extract_data.rs`).
+6. **Secrets.** No secret or player is involved.
+
 ### Connection figures
 
 `orewyn:player/connection` ([ADR-0485](../adr/ADR-0485-connection-health.md)) counts what a client sends. The [six questions](#before-you-merge-a-change):
@@ -336,6 +347,11 @@ A plugin with `host:permissions/write` allows and denies named permissions to si
 
 - **test** (`plugins/permits.rs`): a permission without a level is no operator's.
 - **review**: the list holds no player data, and the admin approves the permission that reads it. It is built from manifests, so its size is bounded by theirs. No listener, file reader, queue or config key is added.
+
+A manifest registers [permissions by regular expression](../adr/ADR-3536-permissions-by-regular-expression.md). The [six questions](#before-you-merge-a-change):
+
+- **test** (`orewyn-contracts/tests/it/manifest.rs`): an expression and the names that it matches are bounded, it matches whole names with no backtracking, and it takes no name of another plugin, so no plugin sets the level of another's permission.
+- **review**: no memory grows with the names that are asked for, as no result is kept. `values` reads only the entries of the player, at most 4096 for a plugin, and what the manifests and the config name. It needs `host:permissions/read`, and tells any plugin with it what permission plugins set for a family. No listener, file reader, queue or config key is added.
 
 ### Profiles for plugins
 
@@ -662,6 +678,7 @@ A change that adds a packet handler, a host import, a file reader, a listener, a
 | 2026-12-29 | Large fireballs and wither skulls as shots of `orewyn:mobs/api` ([#2875](https://github.com/orewyn/orewyn/issues/2875)) | No new import, queue, file reader, config key or packet handler; the attack packet that exists also turns a fireball, within the reach of the player. Three more values of the bounded shot, under the same limits of one in 5 ticks, speed and spread, and explosions of strength 1 under the cap of 128 a tick. A saved `fireball` or `wither_skull` is read as other shots are. No panic on any value; nothing about a player is logged. |
 | 2026-12-29 | Dragon fireballs as shots of `orewyn:mobs/api` ([#2877](https://github.com/orewyn/orewyn/issues/2877)) | No new import, queue, file reader, config key or packet handler. One more value of the bounded shot, under the same limits of one in 5 ticks, speed and spread. Each leaves one cloud that ends after 620 ticks, so one mob keeps at most 124. A saved cloud's `custom_particle` is read only to compare its `type`; any other value leaves the cloud still. No panic on any value; nothing about a player is logged. |
 | 2026-12-29 | A trident as a shot of `orewyn:mobs/api`, and a body for drowned ([#2750](https://github.com/orewyn/orewyn/issues/2750)) | No new import, queue, file reader or config key. The trident is one more value of the bounded shot, under the same limits of one in 5 ticks, speed and spread. It gives no item and despawns as a stuck arrow does. No panic on any value; nothing about a player is logged. |
+| 2027-01-01 | Ice balls as shots of `orewyn:mobs/api` ([#3617](https://github.com/orewyn/orewyn/issues/3617)) | No new import, queue, file reader, config key or packet handler. One more value of the bounded shot, under the same limits of one in 5 ticks, speed and spread, so its damage is at most 6. No panic on any value; nothing about a player is logged. |
 | 2026-12-27 | `spawns` of `orewyn:mobs/api` ([#1980](https://github.com/orewyn/orewyn/issues/1980)) | No new import, queue or config key. The answer is asked once at load, decoded by a bounded reader, and refused over 1,024 lists, 16,384 mobs, a weight of 10,000 or a group of 16, so the lists and the sums of their weights stay bounded; a name that the data does not know spawns nothing; no panic on any value (`orewyn-host/src/wasm_mobs/lists.rs`). Caps of the cycle still bound the mobs; nothing about a player is logged. |
 | 2026-12-26 | The engine contract `orewyn:mobs/api`, the host import `host:mobs/ground`, the world key `mobs` ([#1705](https://github.com/orewyn/orewyn/issues/1705)) | The import needs `host:mobs/ground` and a live world handle; a path query is checked as one of `host:paths`, and each call has the deadline of its plugin. The answers of `think` are read by a bounded reader that refuses bad bytes; only mobs that were asked take an answer. A drive is moved by physics as a vanilla one. A trapping mind costs a few calls and then a wait of up to a minute. The key is empty by default; nothing about a player is logged. |
 | 2026-12-26 | `sleep`, `wake`, `set-respawn-point`, `clear-respawn-point`, `bed` and `respawn-point` of `host:players`, `dimension` and `clock` of `host:worlds/read`; the config key `vanilla:sleep` ([#1661](https://github.com/orewyn/orewyn/issues/1661)) | They need `host:players/state`, `change` or `host:worlds/read`. The arguments are handles and numbers: a block outside 30,000,000 across and 4,096 up, and a yaw or a pitch that is not finite, are refused; no memory is reserved by their size. Changes join the queue of the tick as every other change; the plugin pays for its own calls and nothing waits on a peer. No panic on any value. The switch is on by default, as before, and weakens no security. Respawn points are saved as before; nothing is logged. |

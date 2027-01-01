@@ -4,7 +4,7 @@ use std::fs;
 
 use anyhow::{Result, bail};
 
-use crate::extract_data::generator::java_major;
+use orewyn::extract::java_major;
 
 /// Where Linux distributions and manual installs put JDKs.
 const JDK_DIRS: [&str; 2] = ["/usr/lib/jvm", "/opt/jdk"];
