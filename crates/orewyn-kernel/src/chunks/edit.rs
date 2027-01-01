@@ -111,11 +111,6 @@ impl WorldChunks {
         self.states.get(state)?.traits
     }
 
-    /// Whether no update does anything to a state.
-    pub(crate) fn is_inert(&self, state: u32) -> bool {
-        self.states.get(state).is_some_and(|s| s.inert)
-    }
-
     /// The provider that answers for the block of a state.
     #[must_use]
     pub fn behaviour(&self, state: u32) -> Option<&Arc<dyn BlockBehaviour>> {
