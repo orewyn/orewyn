@@ -760,6 +760,30 @@ The chunk packet is measured on the same three places with `packet_cost` ([ADR-0
 
 **Light on land is 1.4 times faster than the vanilla engine's best case, not 2 times.** Each chunk is lit with its eight neighbours, so each chunk section's masks are written by nine lightings and light is spread around the surface of nine chunks to keep one; the vanilla engine lights each chunk once. Open: lighting a strip of chunks in one grid (4 chunk areas for each chunk of a strip of 6, instead of 9), which needs the kernel to hand over the chunks of a tick together.
 
+### Light after a block change
+
+`vanilla:lighting` updates the stored light with vanilla's queues ([ADR-0215](../adr/ADR-0215-block-changes-update-light-with-queues.md)), on the tick thread. The changes below are made on the chunk of the world spawn of seed 1 terrain with its 8 neighbours. Each row is one change and the change that takes it back, so it is two updates. Release build on a 4-core 2.1 GHz Xeon, vanilla 26.4.1 on JDK 25, JIT warm, the median of 7 runs of each side in turns:
+
+| Change and back | Orewyn | Vanilla | Orewyn before [issue 331](https://github.com/orewyn/orewyn/issues/331) |
+|---|---|---|---|
+| A torch placed and removed | 140 µs | 338 µs | 320 µs |
+| A block placed and broken on the surface | 3.4 µs | 10.5 µs | 9.4 µs |
+| A column of 32 blocks opened to the sky and shut | 8.4 µs | 24 µs | 18 µs |
+| 512 blocks of one chunk emptied and put back | 285 µs | 762 µs | 952 µs |
+
+Orewyn takes under half of vanilla's time in each row. The runs of one side differ by up to a half. The fastest torch run of vanilla that was seen, 244 µs, is 1.7 times Orewyn's median.
+
+The time follows the light that changes. A step from a block to a neighbour is arithmetic on one number, the chunk beside a chunk is looked up once, and a light section is copied only when it is written to.
+
+To measure it, record the terrain, run the test, then run vanilla on the file that the test writes:
+
+```sh
+cargo xtask reference-chunks --accept-eula --set terrain --seed 1 --quick
+cargo test --release -p orewyn --all-features --test it light_cost -- --ignored --nocapture
+CP="$(find .cache/libraries -name '*.jar' | tr '\n' ':').cache/versions/26.4.1/server-26.4.1.jar"
+java -cp "$CP" crates/orewyn/java/LightCost.java target/light-cost.bin
+```
+
 ### `vanilla:nether`
 
 Measured on the same 4-core machine, release build, seed 1, with `cargo test --release -p orewyn --test it nether_cost -- --ignored --nocapture`. Another process was busy during the measurement, so read the times as upper bounds.
