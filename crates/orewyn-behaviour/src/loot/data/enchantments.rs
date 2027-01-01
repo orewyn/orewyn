@@ -1,10 +1,8 @@
 //! The parts of each enchantment that loot reads: costs, weight and what it fits.
 
-use std::path::Path;
-
 use serde_json::Value;
 
-use super::{Registry, Tags, key, read_folder};
+use super::{Registry, Tags, key};
 use crate::vanilla::loot::error::LootError;
 use crate::vanilla::loot::item::Id;
 use crate::vanilla::loot::json;
@@ -72,8 +70,8 @@ pub(crate) struct Enchantments {
 }
 
 impl Enchantments {
-    pub(crate) fn load(vanilla_dir: &Path, tags: &Tags) -> Result<Self, LootError> {
-        let mut files = read_folder(&vanilla_dir.join("data/minecraft/enchantment"))?;
+    /// The enchantments of `files`, those of `data/minecraft/enchantment/`.
+    pub(crate) fn of(mut files: Vec<(Id, Value)>, tags: &Tags) -> Result<Self, LootError> {
         files.sort_by(|a, b| a.0.cmp(&b.0));
         let all = files.into_iter().map(|(name, file)| {
             let parsed = parse(&file, tags, &name)?;

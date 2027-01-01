@@ -8,6 +8,7 @@ use orewyn_shared::world::BlockRegistry;
 
 use crate::model::item::ItemFiles;
 use crate::vanilla::light::LightProps;
+use crate::vanilla::loot::LootFiles;
 use crate::vanilla::physics::CollisionReport;
 use crate::vanilla::reports::{BehaviourTable, PickTable};
 use crate::vanilla::worldgen::features::StateRegistry;
@@ -54,4 +55,7 @@ sections! {
     REPORT: RegistryReport = "registries";
     /// The files under `tags/` and `recipe/`, as compact JSON text.
     CONTENT: VanillaFiles = "content";
+    /// What the loot tables are made from: the item reports, and the files of loot tables,
+    /// predicates, enchantments and number providers as compact JSON text.
+    LOOT: LootFiles = "loot";
 }

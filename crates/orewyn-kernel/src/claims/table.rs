@@ -14,6 +14,8 @@ use crate::kernel::slot::PluginSlot;
 use super::HeldNote;
 use super::steps::Step;
 
+mod items;
+
 /// The plugin that holds each hook of a state, as its number, or 0.
 type Owners = [u16; BlockHook::COUNT];
 
@@ -23,12 +25,7 @@ struct Claimant {
     id: PluginId,
     blocks: BTreeMap<String, BTreeSet<BlockHook>>,
     items: BTreeMap<String, ItemClaim>,
-}
-
-/// Whether the slot runs a plugin that claims blocks. A plugin that claims runs once for the
-/// instance.
-fn claims(slot: &PluginSlot) -> bool {
-    !slot.manifest.blocks.is_empty() || !slot.manifest.items.is_empty()
+    crafting: BTreeSet<String>,
 }
 
 impl Claimant {
@@ -37,6 +34,7 @@ impl Claimant {
             id: slot.manifest.id.clone(),
             blocks: slot.manifest.blocks.clone(),
             items: slot.manifest.items.clone(),
+            crafting: slot.manifest.crafting.clone(),
         }
     }
 
@@ -44,6 +42,7 @@ impl Claimant {
         self.id == slot.manifest.id
             && self.blocks == slot.manifest.blocks
             && self.items == slot.manifest.items
+            && self.crafting == slot.manifest.crafting
     }
 }
 
@@ -59,7 +58,7 @@ pub(crate) struct Claims {
 impl Claims {
     /// Takes the claimants from the running plugins.
     pub(crate) fn update<'a>(&mut self, slots: &(impl Iterator<Item = &'a PluginSlot> + Clone)) {
-        let now = || slots.clone().filter(|s| claims(s));
+        let now = || slots.clone().filter(|s| s.manifest.claims());
         // Asked in every tick, so without a copy of anything while nothing changed.
         let same = now().count() == self.claimants.len()
             && self.claimants.iter().zip(now()).all(|(c, s)| c.is(s));
@@ -90,24 +89,6 @@ impl Claims {
     /// The number of the plugin in the tables, if it claims.
     pub(crate) fn number(&self, id: &PluginId) -> Option<u16> {
         let at = self.claimants.iter().position(|c| c.id == *id)?;
-        u16::try_from(at + 1).ok()
-    }
-
-    /// How a plugin has an item eaten or drunk. The last one wins, as for blocks.
-    pub(crate) fn item(&self, name: &str) -> Option<ItemClaim> {
-        let mut claimants = self.claimants.iter().rev();
-        claimants.find_map(|c| c.items.get(name).copied())
-    }
-
-    /// The number of the plugin that claims the `loot` hook of a vehicle type, such as
-    /// `minecraft:chest_minecart`. The last one wins, as for blocks.
-    pub(crate) fn vehicle_loot(&self, kind: &str) -> Option<u16> {
-        let claimed = |c: &&Claimant| {
-            c.blocks
-                .get(kind)
-                .is_some_and(|h| h.contains(&BlockHook::Loot))
-        };
-        let at = self.claimants.iter().rposition(|c| claimed(&c))?;
         u16::try_from(at + 1).ok()
     }
 

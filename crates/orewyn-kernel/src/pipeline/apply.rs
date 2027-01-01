@@ -37,7 +37,7 @@ impl State {
                 Err(why) => Applied::Refused(why),
             },
             Body::Portal(travel) => self.apply_portal(&core.world, travel, res),
-            Body::Lightning(call) => self.apply_lightning(call),
+            Body::Lightning(call) => self.apply_lightning(&core.world, call),
             Body::Rest(call) => self.apply_rest(&core.world, call),
             Body::Change(call) => self.apply_change_call(&core.world, call),
             Body::Life(call) => self.apply_life(call, res),

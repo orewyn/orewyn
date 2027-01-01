@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use crate::common;
 
+mod data;
 mod named;
 mod stands;
 mod variants;

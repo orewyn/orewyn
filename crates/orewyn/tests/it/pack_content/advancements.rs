@@ -2,12 +2,14 @@
 //! keeps them while the pack is away.
 
 use crate::common::clock::InGame;
+use crate::common::scene;
+use crate::common::scene::start;
 use std::path::Path;
 use std::time::Duration;
 
 use crate::common;
 
-use common::building::{start, world};
+use common::building::world;
 use common::folders::pack_meta;
 use common::inventory::{Player, some};
 use common::logs;
@@ -97,15 +99,15 @@ async fn a_pack_adds_and_replaces_advancements_that_are_kept() {
     assert!(logs::has_line(&[left_out, "t:unknown"]));
     let (mut ann, mut told) = joined(&instance).await;
 
-    instance.command("give Ann dirt");
-    instance.command("give Ann stick");
-    instance.command("give Ann apple");
+    scene::give(&instance, "Ann", "dirt", 1);
+    scene::give(&instance, "Ann", "stick", 1);
+    scene::give(&instance, "Ann", "apple", 1);
     rewarded(&mut ann, &mut told).await;
     for shown in ["minecraft:story/root", "t:root", "t:child"] {
         assert!(told.toast(shown), "{shown}");
     }
     // So that nothing is earned again at the next join.
-    instance.command("clear Ann");
+    scene::clear(&instance, "Ann");
     ann.wait(400).await;
     drop(ann);
     instance.shutdown().await;

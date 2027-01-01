@@ -508,6 +508,15 @@ The registries, tags and recipes are in the file too ([issue 2983](https://githu
 | Instructions up to the end of `running::load::load` | 2.21 G | 2.10 G |
 | Time until the instance listens (median of 15 starts, three sittings) | 282 to 288 ms | 248 to 256 ms |
 
+What the loot tables are made from is in the file too ([issue 2986](https://github.com/orewyn/orewyn/issues/2986)): the item reports, and the files of loot tables, predicates, enchantments and number providers as compact JSON text. Tags and data packs are applied when the tables are built, as before. Release builds of ac6c032 without and with it, one void world, no plugin directory, on another 4-core x86-64 cloud machine, both with the earlier tables in the file and with `MALLOC_ARENA_MAX=2`, which keeps the binary from starting itself again under valgrind. For the instructions, both builds read the loot tables before the plugin host instead of inside it. For the loot tables, a second start opens no item report and no file under `loot_table/`, `predicate/` or `enchantment/`; the combat values of the kernel still read the enchantment files.
+
+| | From the JSON files | From `prepared.bin` |
+|---|---|---|
+| Instructions of the loot tables (`Book::load`) | 358 M | 199 M |
+| Of that, reading the files, or their section | 192 M | 59 M |
+| Instructions up to the start of the plugin host | 1.47 G | 1.31 G |
+| Time until the instance listens (median of 15 starts, three sittings, twice) | 171 to 182 ms | 144 to 148 ms |
+
 What a format can save, on the same files (median of seven, one thread; "tree" is a generic tree of values, so a typed table is cheaper):
 
 | Files | Open and read | JSON to a tree | MessagePack to a tree | `postcard` to a tree | `postcard`, JSON kept as text |
@@ -599,7 +608,15 @@ Since [ADR-0551](../adr/ADR-0551-entities-indexed-by-role.md) the steps of the t
 
 - The first call after a pause no longer wakes the epoch clock, which took 17 to 25 µs of the caller's time ([ADR-0314](../adr/ADR-0314-the-epoch-clock-dozes-between-calls.md)). With 100 players a tick of this benchmark takes about 4 ms, so there too the clock slept before each call.
 - A move that no plugin watches is not an event.
-- The rest of the tick is not the plugins: about 0.1 ms with 10 players and 3.9 ms with 100, most of it in the tracking of players, which looks at every pair ([issue 387](https://github.com/orewyn/orewyn/issues/387)).
+- The rest of the tick is not the plugins. Without a plugin, 100 players who stand 1,024 blocks apart and move took 1.5 ms a tick at `a1cd6ab`, of which 0.42 ms is the tracking of players (the step `player_tracking`).
+- Tracking looks at every pair in view ([ADR-3661](../adr/ADR-3661-tracking-has-no-time-target-of-its-own.md)), so a crowd in one place costs more than its share. The same benchmark with temporary cases that are not committed, players two blocks apart, one run each on 4 shared cores, medians:
+
+  | Players together | Tracking | Whole tick |
+  |---|---|---|
+  | 100, who stand still | 0.29 ms | 1.1 ms |
+  | 64, who walk | 0.33 ms | 1.0 ms |
+  | 128, who walk | 1.0 ms | 2.4 ms |
+  | 256, who walk | 3.8 ms | 6.6 ms |
 - `cargo bench -p orewyn --bench bystanders`: one player moves, one native plugin decides and reacts, and other plugins do not listen. A tick with 1, 64 and 1,024 such plugins took 30, 48 and 473 µs before the kernel had a table of who hears what, and 35, 35 and 36 µs with it ([ADR-0573](../adr/ADR-0573-one-table-says-which-plugin-hears-an-event.md); 4 shared cores, one run each).
 - Float maths in a plugin costs no check for NaN values any more ([ADR-0570](../adr/ADR-0570-nan-bits-are-the-processors.md)). The terrain step of world generation as WebAssembly went from 13.7 to 9.3 ms a chunk (median of 18 rounds each).
 - Building a plugin for speed pays for heavy maths only: with `opt-level = 3` in place of `"s"` the terrain step went from 12.3 to 9.6 ms a chunk (median of 12 rounds each), and the two plugins of the table above that handle moves showed no clear difference (two runs each). The [generator guide](../guides/sdk/generators.md#build-and-test) says so.

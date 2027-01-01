@@ -5,6 +5,7 @@
 use crate::common::clock::hurry;
 mod cartography;
 mod cooking;
+mod crafting;
 mod grind;
 mod loom;
 mod names;
@@ -37,8 +38,8 @@ fn stations() -> Dir {
 
 /// The staged stations plugin, with these other packages.
 fn stations_and(others: &[(&str, &[String])]) -> Dir {
-    let manifest = "id = \"test:stations\"\nversion = \"1.0.0\"\n\
-         [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:log/write\", \"host:recipes/read\"]\n\
+    let manifest = "id = \"test:stations\"\nversion = \"1.0.0\"\ncrafting = [\"minecraft:paper\"]\n\
+         [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:log/write\", \"host:recipes/read\", \"host:recipes/write\"]\n\
          [blocks]\n\"minecraft:furnace\" = [\"smelt\"]\n\
          \"minecraft:campfire\" = [\"smelt\"]\n\
          \"minecraft:soul_campfire\" = [\"smelt\"]\n\

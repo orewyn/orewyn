@@ -1,10 +1,12 @@
 //! Plugins and screens: opening, crafting and dragging can be cancelled, and closing is heard.
 
+use super::give;
 use crate::common;
 use crate::common::clock::hurry;
 use crate::common::recipes;
+use crate::common::scene;
 
-use common::building::{give_ann, item, joined, start_plugins, world};
+use common::building::{item, joined, start_plugins, world};
 use common::clients::only;
 use common::inventory::{Player, some};
 use common::plugins;
@@ -17,12 +19,12 @@ use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 /// packages: the instance turns the plugin off when it goes, so the caller keeps it.
 async fn hands(mode: &str, x: f64, items: &[&str]) -> (Instance, Player, plugins::Dir) {
     common::logs::capture();
-    let dir = only("test:hands");
+    let dir = scene::add(only("test:hands"));
     let folder = dir.path.join("world");
     recipes::pack(&folder);
     let instance = start_plugins(&dir, &world(mode, x, Some(&folder))).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
-    give_ann(&instance, &mut ann, items).await;
+    give(&instance, &mut ann, items).await;
     (instance, ann, dir)
 }
 
@@ -66,7 +68,7 @@ async fn a_plugin_refuses_a_craft_and_a_drag() {
     assert_eq!(ann.own.cursor, None);
     assert_eq!(ann.own.at(1), some("oak_planks", 1));
 
-    instance.command("give Ann stone 6");
+    scene::give(&instance, "Ann", "stone", 6);
     // The planks left the hotbar, so the stone is in its first slot.
     ann.until(|p| p.own.at(36) == some("stone", 6)).await;
     ann.pick(36).await;
@@ -93,12 +95,12 @@ async fn a_plugin_refuses_a_craft_and_a_drag() {
 async fn the_drop_key_crafts_and_throws_a_result() {
     hurry();
     common::logs::capture();
-    let dir = only("test:hands").toggle("test:items-see", true);
+    let dir = scene::add(only("test:hands").toggle("test:items-see", true));
     let folder = dir.path.join("world");
     recipes::pack(&folder);
     let instance = start_plugins(&dir, &world("survival", 0.5, Some(&folder))).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
-    give_ann(&instance, &mut ann, &["oak_log 2"]).await;
+    give(&instance, &mut ann, &["oak_log 2"]).await;
     ann.pick(36).await;
     ann.pick(1).await;
     ann.until(|p| p.own.at(0) == some("oak_planks", 4)).await;
@@ -113,7 +115,7 @@ async fn the_drop_key_crafts_and_throws_a_result() {
     assert_eq!(ann.own.total(item("oak_planks")), 0);
 
     // A cancelled craft throws nothing.
-    give_ann(&instance, &mut ann, &["oak_planks"]).await;
+    give(&instance, &mut ann, &["oak_planks"]).await;
     ann.pick(36).await;
     ann.pick(1).await;
     ann.until(|p| p.own.at(0) == some("oak_button", 1)).await;
@@ -135,12 +137,12 @@ async fn the_drop_key_crafts_and_throws_a_result() {
 /// An instance with `test:station`, which opens a station when a hotbar slot is selected.
 async fn stations(item: &str) -> (Instance, Player, plugins::Dir) {
     common::logs::capture();
-    let dir = only("test:station");
+    let dir = scene::add(only("test:station"));
     let folder = dir.path.join("world");
     recipes::pack(&folder);
     let instance = start_plugins(&dir, &world("survival", 0.5, Some(&folder))).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
-    instance.command(&format!("give Ann {item}"));
+    scene::stack(&instance, "Ann", item);
     ann.until(|p| p.own.at(36).is_some()).await;
     (instance, ann, dir)
 }

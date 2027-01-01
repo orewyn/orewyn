@@ -23,3 +23,17 @@ fn items_name_items_on_the_event_of_an_item_used_on_a_block() {
         assert!(why.contains("takes `items`"), "{event}: {why}");
     }
 }
+
+#[test]
+fn blocks_name_blocks_on_the_event_of_an_item_used_on_a_block() {
+    let with = |event: &str, blocks: &str| {
+        format!("[events.\"{event}\"]\nsets = [\"cancel\"]\nblocks = {blocks}")
+    };
+    let on_block = "orewyn:player/use-item-on-block";
+    let why = refused(&with(on_block, "[]"));
+    assert!(why.contains("`blocks` is empty"), "{why}");
+    let why = refused(&with(on_block, "[\"oak_log\"]"));
+    assert!(why.contains("is not a block"), "{why}");
+    let why = refused(&with("orewyn:player/use-item", "[\"minecraft:stone\"]"));
+    assert!(why.contains("takes `blocks`"), "{why}");
+}

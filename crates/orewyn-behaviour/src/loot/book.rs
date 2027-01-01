@@ -7,8 +7,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use orewyn_datapack::Content;
 use orewyn_shared::world::loot::{
-    AskedLoot, AskedReads, BlockExperience, BlockLoot, ContainerLoot, EntityLoot, FishingLoot,
-    LootBook, LootStack, Named, NumberBook, Refused,
+    AskedLoot, BlockExperience, BlockLoot, ContainerLoot, EntityLoot, FishingLoot, LootBook,
+    LootStack, Named, Refused,
 };
 use serde_json::Value;
 
@@ -21,6 +21,7 @@ mod asked;
 mod entity;
 mod named;
 mod parse;
+mod reader;
 mod rebuild;
 mod reload;
 mod rolls;
@@ -30,6 +31,7 @@ mod table;
 mod tests;
 
 use parse::parse;
+use reader::Reader;
 use rebuild::rebuild;
 
 /// The longest JSON of one edit, in bytes.
@@ -51,6 +53,7 @@ struct Edit {
 pub struct Book {
     dir: PathBuf,
     content: Option<Arc<Content>>,
+    reader: Reader,
     /// A failed read stays, so that no tick reads the files again. A reload replaces it.
     state: Mutex<Option<Result<State, Refused>>>,
 }
@@ -77,6 +80,7 @@ impl Book {
     #[must_use]
     pub fn new(vanilla_dir: PathBuf) -> Self {
         Self {
+            reader: Reader::of_folder(vanilla_dir.clone()),
             dir: vanilla_dir,
             content: None,
             state: Mutex::default(),
@@ -100,7 +104,9 @@ impl Book {
 
     /// The state of a book that has read nothing yet.
     fn open(&self, content: &Content) -> Result<State, Refused> {
-        let tables = LootTables::load_with(&self.dir, content).map_err(|e| e.to_string())?;
+        crate::extraction::check(&self.dir).map_err(|e| e.to_string())?;
+        let files = self.reader.read()?;
+        let tables = LootTables::from_files(files, content).map_err(|e| e.to_string())?;
         let environment = Environment::load(&self.dir, content).map_err(|e| e.to_string())?;
         Ok(State::new(tables, Arc::new(environment)))
     }
@@ -140,18 +146,6 @@ impl Book {
             }
             result
         })
-    }
-}
-
-impl NumberBook for Book {
-    fn int(&self, loot: AskedLoot<'_>, reads: AskedReads<'_>) -> Result<i32, Refused> {
-        self.with(|state| state.number(&loot, reads))
-    }
-
-    fn float(&self, loot: AskedLoot<'_>, reads: AskedReads<'_>) -> Result<f32, Refused> {
-        let value: f32 = self.with(|state| state.number(&loot, reads))?;
-        let invalid = || format!("Invalid value: {value}");
-        value.is_finite().then_some(value).ok_or_else(invalid)
     }
 }
 

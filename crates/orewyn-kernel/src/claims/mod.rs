@@ -38,7 +38,8 @@ pub use moves::Travelling;
 pub use ordered::Reaction;
 pub use spawns::NaturalSpawn;
 pub use station::{
-    Answer, Brewed, Charted, Gift, Nearby, Offered, Question, Reforged, Reground, Smelted,
+    Answer, Brewed, Charted, CraftAnswer, Gift, Nearby, Offered, Question, Reforged, Reground,
+    Smelted,
 };
 pub use steps::Footstep;
 pub use strike::{Strike, StrikeOutcome};
