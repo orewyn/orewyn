@@ -1,11 +1,11 @@
-//! The calls of `host:entities` that read mobs, loose items and minecarts, and those that make and
-//! move what the core runs.
+//! The calls of `host:entities` that read mobs, loose items, minecarts and area effect clouds, and
+//! those that make and move what the core runs.
 
-use orewyn_shared::world::{CartKind, CartRow, LooseItemRow, NearMobRow, db};
+use orewyn_shared::world::{CartKind, CartRow, CloudRow, LooseItemRow, NearMobRow, db};
 
 use crate::kernel::EntityId;
 use crate::kernel::is_projectile;
-use crate::kernel::{Deed, EntityDeed, SeenCart, SeenItem, SeenMob, Spot, Worlds};
+use crate::kernel::{Deed, EntityDeed, SeenCart, SeenCloud, SeenItem, SeenMob, Spot, Worlds};
 use crate::model::item::ItemStack;
 use crate::plugin::contracts::ContractError;
 use crate::plugin::host::host_api::failed;
@@ -100,7 +100,18 @@ fn carts(found: Vec<SeenCart>) -> Vec<u8> {
     db::encode(&found.into_iter().map(row).collect::<Vec<_>>())
 }
 
-/// The reads of mobs, loose items and minecarts.
+fn clouds(found: Vec<SeenCloud>) -> Vec<u8> {
+    let row = |seen: SeenCloud| CloudRow {
+        uuid: seen.uuid.as_u128(),
+        position: seen.position.into(),
+        radius: seen.radius,
+        ticks_left: seen.ticks_left,
+        dragon_breath: seen.dragon_breath,
+    };
+    db::encode(&found.into_iter().map(row).collect::<Vec<_>>())
+}
+
+/// The reads of mobs, loose items, minecarts and area effect clouds.
 pub(super) fn reads(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     type Around = (Id, f64, f64, f64, f64);
     Some(match import.function {
@@ -112,6 +123,9 @@ pub(super) fn reads(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
         }),
         "carts" => import.answer(|call, (w, x, y, z, radius): Around| {
             Ok(carts(near(call, w, [x, y, z], radius)?))
+        }),
+        "clouds" => import.answer(|call, (w, x, y, z, radius): Around| {
+            Ok(clouds(near(call, w, [x, y, z], radius)?))
         }),
         _ => return None,
     })

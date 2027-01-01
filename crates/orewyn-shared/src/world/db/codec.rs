@@ -1,6 +1,6 @@
 //! A small length-prefixed encoding, little endian.
 
-use crate::world::{BlockPos, CartRow, LooseItemRow, NearMobRow, Rotation, Vec3};
+use crate::world::{BlockPos, CartRow, CloudRow, LooseItemRow, NearMobRow, Rotation, Vec3};
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -224,6 +224,7 @@ records! {
     Output { columns, rows, affected }
     LooseItemRow { uuid, position, item }
     CartRow { uuid, kind, position, velocity }
+    CloudRow { uuid, position, radius, ticks_left, dragon_breath }
     NearMobRow { uuid, kind, position, items }
 }
 

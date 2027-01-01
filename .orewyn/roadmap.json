@@ -167,6 +167,7 @@
         { "title": "Names kept on boats and minecarts", "status": "built" },
         { "title": "Plugin acts and tags on minecarts, boats and placed entities", "status": "built" },
         { "title": "Plugins swing the arm of any living entity", "status": "built" },
+        { "title": "Plugins read, shrink and end area effect clouds", "status": "built" },
         { "title": "Plugins count the entities that press a block", "status": "built" },
         { "title": "Every entity type with its body and mind as in vanilla", "status": "open" },
         { "title": "Boats that break lily pads", "status": "built" },

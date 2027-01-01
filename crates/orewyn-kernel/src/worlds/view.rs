@@ -91,6 +91,7 @@ impl Worlds {
         mobs,
         loose,
         carts,
+        clouds,
         dir,
         forced,
         chunks,

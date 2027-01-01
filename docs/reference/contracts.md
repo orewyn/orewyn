@@ -314,6 +314,7 @@ Version 0.1.0; implemented by the host.
 - `mobs(target: Handle, x: f64, y: f64, z: f64, radius: f64) -> Vec<u8>`
 - `items(target: Handle, x: f64, y: f64, z: f64, radius: f64) -> Vec<u8>`
 - `carts(target: Handle, x: f64, y: f64, z: f64, radius: f64) -> Vec<u8>`
+- `clouds(target: Handle, x: f64, y: f64, z: f64, radius: f64) -> Vec<u8>`
 
 ## `host:entities/write`
 
@@ -337,6 +338,7 @@ Version 0.1.0; implemented by the host.
 - `take-item(target: Handle, uuid: String, count: u8) -> ()`
 - `move-item-into(target: Handle, uuid: String, x: i32, y: i32, z: i32) -> ()`
 - `push-cart(target: Handle, uuid: String, vx: f64, vy: f64, vz: f64) -> ()`
+- `set-cloud-radius(target: Handle, uuid: String, radius: f32) -> ()`
 - `take-into-hive(target: Handle, x: i32, y: i32, z: i32, uuid: String, min_ticks: u32) -> ()`
 - `release-from-hive(target: Handle, x: i32, y: i32, z: i32, index: u32, to_x: f64, to_y: f64, to_z: f64, delivered: bool) -> ()`
 - `move-to-shoulder(target: Handle, uuid: String, player: Handle, left: bool) -> ()`

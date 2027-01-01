@@ -1,4 +1,5 @@
-//! What plugins read by point and radius: placed entities, mobs, loose items and minecarts
+//! What plugins read by point and radius: placed entities, mobs, loose items, minecarts and
+//! area effect clouds
 //! ([ADR-0518](../../../../docs/adr/ADR-0518-plugins-name-placed-entities-by-uuid.md)). The
 //! kernel publishes a kind only once a plugin imports its read.
 
@@ -68,6 +69,21 @@ pub struct SeenCart {
     pub velocity: [f64; 3],
 }
 
+/// One area effect cloud as the last tick left it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SeenCloud {
+    /// The UUID.
+    pub uuid: Uuid,
+    /// Its centre, at the bottom.
+    pub position: [f64; 3],
+    /// In blocks.
+    pub radius: f32,
+    /// The ticks until it ends by age; none for one that never does.
+    pub ticks_left: Option<u32>,
+    /// Whether it is the breath of a dragon.
+    pub dragon_breath: bool,
+}
+
 /// A thing that stands somewhere and has a UUID.
 pub trait Spot: Clone + PartialEq {
     /// Where the views of this kind are kept.
@@ -99,6 +115,7 @@ spots! {
     SeenMob in mobs: |s| s.uuid;
     SeenItem in loose: |s| s.uuid;
     SeenCart in carts: |s| s.uuid.as_u128();
+    SeenCloud in clouds: |s| s.uuid.as_u128();
 }
 
 /// The things of one kind of each world.
@@ -142,6 +159,7 @@ impl Worlds {
             "mobs" => self.mobs.want(),
             "items" => self.loose.want(),
             "carts" => self.carts.want(),
+            "clouds" => self.clouds.want(),
             _ => {}
         }
     }
