@@ -41,8 +41,9 @@ impl Stations {
                 experience: 2.0,
             });
         }
-        // What `test:recipes` added for a furnace (dirt) and for a campfire (stick).
-        if !matches!(input.id(), "minecraft:dirt" | "minecraft:stick") {
+        // `test:recipes` added dirt and stick; `test:cooking-recipes` turns on raw iron.
+        let asks = ["minecraft:dirt", "minecraft:stick", "minecraft:raw_iron"];
+        if !asks.contains(&input.id()) {
             return None;
         }
         [Cooker::Furnace, Cooker::Campfire]

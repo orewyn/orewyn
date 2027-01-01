@@ -3,6 +3,7 @@
 //! (ADR-0340).
 
 use crate::common::clock::hurry;
+use crate::common::scene;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Effected, Fought, Seen, TestClient};
@@ -23,7 +24,7 @@ const SURVIVAL: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 40
     physics = \"vanilla:physics\"\n";
 
 async fn start() -> (Instance, Dir, TestClient) {
-    let dir = plugins::package_of("orewyn_test_vitals");
+    let dir = scene::add(plugins::package_of("orewyn_test_vitals"));
     // `op` writes this file; without the key it lands in the crate's folder.
     let ops = dir.path.join("ops.json").display().to_string();
     let settings = format!("ops-file = {ops:?}\n{SURVIVAL}");

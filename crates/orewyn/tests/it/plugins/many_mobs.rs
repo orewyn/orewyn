@@ -3,6 +3,7 @@
 
 use crate::common::clock::InGame;
 use crate::common::clock::count_ticks;
+use crate::common::scene;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Duration;
@@ -21,11 +22,8 @@ use common::worlds::join;
 /// its package, which the instance watches.
 async fn start(providers: WorldProviders, extra: &str) -> (Instance, plugins::Dir) {
     // The outposts of `test:stock` have a list of their own.
-    let dir = plugins::packages_of(&["orewyn_test_horde", "orewyn_test_stock"]).file(
-        "test:stock",
-        "config.toml",
-        "outposts = true\n",
-    );
+    let packages = plugins::packages_of(&["orewyn_test_horde", "orewyn_test_stock"]);
+    let dir = scene::add(packages).file("test:stock", "config.toml", "outposts = true\n");
     let world = with_mobs(&world("creative", 0.5, None))
         // Mobs appear more than 24 blocks away, so the client looks farther.
         .replace("view-distance = 2", "view-distance = 5");
@@ -52,7 +50,7 @@ async fn said(client: &mut TestClient, prefix: &str) -> String {
 async fn horde(limit: u32, count: u32) -> (String, String, usize) {
     let extra = format!("[plugin-limits]\nentities = {limit}\n");
     let (instance, _dir) = start(providers("stone"), &extra).await;
-    instance.command("gamerule spawn_mobs false");
+    scene::gamerule(&instance, "spawn_mobs", false);
     let mut ann = joined(&instance, "Ann").await;
     ann.command(&format!("horde spawn {count}")).await.unwrap();
     let spawned = said(&mut ann, "spawned ").await;
@@ -110,8 +108,8 @@ async fn natural(structure: Option<&'static str>, wanted: &[i32]) -> BTreeSet<i3
         },
     );
     let (instance, _dir) = start(providers, "").await;
-    instance.command("gamerule advance_time false");
-    instance.command("time set midnight");
+    scene::gamerule(&instance, "advance_time", false);
+    scene::time(&instance, 18000);
     // Not `joined`: its wait for chunks drops the mobs that spawn meanwhile.
     let (mut ann, _) = join(&instance, "Ann").await;
     let mut kinds = BTreeSet::new();

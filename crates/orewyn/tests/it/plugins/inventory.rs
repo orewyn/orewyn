@@ -2,6 +2,7 @@
 //! chest, and edits during clicks without duplicating an item.
 
 use crate::common;
+use crate::common::scene;
 
 use common::building::{item, joined, start_plugins, state_of};
 use common::clock;
@@ -25,7 +26,7 @@ async fn start(plugin: &str) -> (Instance, Dir) {
     } else {
         "test:kit"
     };
-    let dir = plugins::package_of("orewyn_test_inventory")
+    let dir = scene::add(plugins::package_of("orewyn_test_inventory"))
         .toggle(plugin, true)
         .toggle(other, false);
     let instance = start_plugins(&dir, WORLD).await;
@@ -110,7 +111,7 @@ async fn a_plugin_fills_a_chest_that_players_see() {
     let none = say(&mut ann, "look").await;
     assert!(none.contains("no container"), "{none}");
 
-    instance.command("setblock 2 63 0 chest");
+    scene::block(&instance, [2, 63, 0], "chest");
     until_chest(&mut ann).await;
     ann.use_on(CHEST).await;
     tell(&mut ann, "fill").await;
@@ -143,9 +144,9 @@ async fn a_plugin_that_edits_during_clicks_duplicates_nothing() {
     let client = joined(&instance, "Ann").await;
     let mut ann = Player::new(client);
     ann.wait(300).await;
-    instance.command("setblock 2 63 0 chest");
-    instance.command("give Ann diamond 40");
-    instance.command("give Ann emerald 7");
+    scene::block(&instance, [2, 63, 0], "chest");
+    scene::give(&instance, "Ann", "diamond", 40);
+    scene::give(&instance, "Ann", "emerald", 7);
     until_chest(&mut ann).await;
     ann.until(|p| p.own.total(item("diamond")) == 40 && p.own.total(item("emerald")) == 7)
         .await;

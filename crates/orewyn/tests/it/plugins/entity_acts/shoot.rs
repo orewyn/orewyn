@@ -1,5 +1,6 @@
 //! `shoot` and `projectile-hit`.
 
+use crate::common::scene;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{
     BlockFace, InteractionHand, PlayerActionKind,
@@ -23,12 +24,12 @@ async fn pair(id: &str, held: &str, away: f64) -> (Instance, Player, Player, plu
     let (instance, dir) = instance_with(id).await;
     let mut ann = player(&instance, "Ann", 0.5).await;
     let bob = player(&instance, "Bob", 0.5 + away).await;
-    instance.command(&format!("give Ann {held}"));
+    scene::stack(&instance, "Ann", held);
     let (name, count) = held.split_once(' ').unwrap_or((held, "1"));
     let count: i32 = count.parse().unwrap();
     ann.until(|a| a.own.total(item(name)) == count).await;
     if held == "bow" {
-        instance.command("give Ann arrow 1");
+        scene::give(&instance, "Ann", "arrow", 1);
         ann.until(|a| a.own.total(item("arrow")) == 1).await;
     }
     (instance, ann, bob, dir)
@@ -98,7 +99,7 @@ async fn a_stopped_shot_keeps_the_arrow() {
     let shot = |o: &Other| of_kind(std::slice::from_ref(o), "arrow").next().is_some();
     no_others_for(&mut bob.client, 1000, shot).await;
     // The inventory is shown again when it changes.
-    instance.command("give Ann stone");
+    scene::give(&instance, "Ann", "stone", 1);
     ann.until(|a| a.own.total(item("stone")) == 1).await;
     assert_eq!(ann.own.total(item("arrow")), 1, "{:?}", ann.own);
     instance.shutdown().await;

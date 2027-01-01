@@ -2,6 +2,7 @@
 //! items move as on a villager's screen, and the plugin hears each trade.
 
 use crate::common;
+use crate::common::scene;
 
 use common::building::{item, registry_id};
 use common::inventory::Player;
@@ -14,11 +15,15 @@ use orewyn::tools::testclient::protocol::generated::types::{ContainerInput, Inte
 
 /// An instance with Ann, who has `wheat` wheat and the trade screen open.
 async fn open(wheat: u8) -> (Instance, Player) {
-    let instance = plugins::start(&plugins::package_of("orewyn_test_trades"), TWO_WORLDS).await;
+    let instance = plugins::start(
+        &scene::add(plugins::package_of("orewyn_test_trades")),
+        TWO_WORLDS,
+    )
+    .await;
     let mut ann = join(&instance, "Ann").await.0;
     // The lobby puts its players in spectator mode, which trades with nobody.
-    instance.command("gamemode survival Ann");
-    instance.command(&format!("give Ann wheat {wheat}"));
+    scene::gamemode(&instance, "Ann", "survival");
+    scene::give(&instance, "Ann", "wheat", wheat);
     let wanted = entity_kind("villager");
     let of = |o: &Other| match o {
         Other::Spawned { id, kind, .. } if *kind == wanted => Some(*id),
@@ -87,11 +92,17 @@ async fn trade_with(player: &mut Player, villager: i32) {
 
 #[tokio::test]
 async fn a_plugin_trades_with_a_villager_that_it_did_not_spawn() {
-    let dir = plugins::package_of("orewyn_test_trades");
-    let instance = plugins::start(&dir, TWO_WORLDS).await;
+    let dir = scene::add(plugins::packages_of(&[
+        "orewyn_test_trades",
+        "orewyn_test_flat",
+    ]));
+    // A plugin summons only where there is ground.
+    let lobby = "[worlds.\"orewyn:lobby\"]\n";
+    let config = TWO_WORLDS.replace(lobby, &format!("{lobby}generator = \"test:flat\"\n"));
+    let instance = plugins::start(&dir, &config).await;
     let mut ann = join(&instance, "Ann").await.0;
-    instance.command("gamemode survival Ann");
-    instance.command("give Ann wheat 20");
+    scene::gamemode(&instance, "Ann", "survival");
+    scene::give(&instance, "Ann", "wheat", 20);
     let wanted = entity_kind("villager");
     let of = |o: &Other| match o {
         Other::Spawned { id, kind, .. } if *kind == wanted => Some(*id),
@@ -100,8 +111,11 @@ async fn a_plugin_trades_with_a_villager_that_it_did_not_spawn() {
     // The plugin's own trader first, so that the summoned one is the other.
     let got = others_until(&mut ann, |got| got.iter().any(|o| of(o).is_some())).await;
     let own = got.iter().find_map(of).unwrap();
-    instance.command(
-        "summon villager 0.5 63 2.5 {NoAI:1b,VillagerData:{profession:\"minecraft:farmer\",level:1,type:\"minecraft:plains\"}}",
+    scene::summon(
+        &scene::In(&instance, "orewyn:lobby"),
+        "villager",
+        [0.5, 63.0, 2.5],
+        "{NoAI:1b,VillagerData:{profession:\"minecraft:farmer\",level:1,type:\"minecraft:plains\"}}",
     );
     let other = |o: &Other| of(o).filter(|&id| id != own);
     let got = others_until(&mut ann, |got| got.iter().any(|o| other(o).is_some())).await;

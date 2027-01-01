@@ -15,7 +15,8 @@
         { "title": "Answering a ping during play", "status": "open" },
         { "title": "One write a tick to each client", "status": "built" },
         { "title": "A change is encoded once for all viewers", "status": "built" },
-        { "title": "Chunks queue for a client without a scan, and a batch allocates once", "status": "built" }
+        { "title": "Chunks queue for a client without a scan, and a batch allocates once", "status": "built" },
+        { "title": "A join does not hold the other clients of its thread", "status": "built" }
       ]
     },
     {
@@ -104,6 +105,7 @@
         { "title": "Blocked chests and shulker boxes stay shut", "status": "built" },
         { "title": "The crafting grid", "status": "built" },
         { "title": "Crafting stations are run by plugins alone", "status": "built" },
+        { "title": "A take from a plugin's furnace unlocks its recipe", "status": "built" },
         { "title": "Tool speed and wear", "status": "built" },
         { "title": "Bundles", "status": "built" },
         { "title": "Item entities and experience orbs", "status": "built" },
@@ -214,7 +216,7 @@
         { "title": "Selectors and the other rights of operators as permissions", "status": "built" },
         { "title": "Command block screens for players with the permission", "status": "built" },
         { "title": "Permissions without an operator level, and a list of all", "status": "built" },
-        { "title": "Many permissions registered once with a regular expression", "status": "open" },
+        { "title": "Many permissions registered once with a regular expression", "status": "built" },
         { "title": "Players keep their limits when a permission plugin fails", "status": "built" },
         { "title": "Access lists and bans", "status": "built" },
         { "title": "Starting from a vanilla server.properties", "status": "built" },

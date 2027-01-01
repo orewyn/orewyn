@@ -1,5 +1,6 @@
 //! `break-entity`: a frame and a painting that no online player breaks (issue #3136).
 
+use crate::common::scene;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::Other;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, InteractionHand};
@@ -31,8 +32,8 @@ pub(super) async fn scene(id: &str) -> Scene {
     let mut bob = player(&instance, "Bob", 2.5).await;
     let frame = hang(&instance, (&mut ann, &mut bob), ("item_frame", [0, 63, 2])).await;
     let painting = hang(&instance, (&mut ann, &mut bob), ("painting", [1, 63, 2])).await;
-    instance.command("setblock 0 63 2 obsidian");
-    instance.command("setblock 1 63 2 obsidian");
+    scene::block(&instance, [0, 63, 2], "obsidian");
+    scene::block(&instance, [1, 63, 2], "obsidian");
     Scene {
         instance,
         ann,
@@ -44,7 +45,7 @@ pub(super) async fn scene(id: &str) -> Scene {
 }
 
 async fn fill(s: &mut Scene) {
-    s.instance.command("give Ann diamond");
+    scene::give(&s.instance, "Ann", "diamond", 1);
     s.ann.until(|a| a.own.total(item("diamond")) == 1).await;
     s.ann
         .client
@@ -56,10 +57,10 @@ async fn fill(s: &mut Scene) {
 
 /// Takes both players out of the reach of a blast, and out of the mind of a creeper.
 pub(super) fn step_back(s: &Scene) {
-    s.instance.command("gamemode creative Ann");
-    s.instance.command("gamemode creative Bob");
-    s.instance.command("tp Ann 0.5 63 -14.5");
-    s.instance.command("tp Bob 2.5 63 -14.5");
+    scene::gamemode(&s.instance, "Ann", "creative");
+    scene::gamemode(&s.instance, "Bob", "creative");
+    scene::teleport(&s.instance, "Ann", [0.5, 63.0, -14.5]);
+    scene::teleport(&s.instance, "Bob", [2.5, 63.0, -14.5]);
 }
 
 /// What Bob sees until `done` holds, and what was on its way by then: a cow that is summoned
@@ -67,7 +68,7 @@ pub(super) fn step_back(s: &Scene) {
 pub(super) async fn watch(s: &mut Scene, done: impl Fn(&[Other]) -> bool) -> Vec<Other> {
     let mut got = others_until(&mut s.bob.client, &done).await;
     assert!(done(&got), "{got:?}");
-    s.instance.command("summon cow -3 63 -12 {NoAI:1b}");
+    scene::summon(&s.instance, "cow", [-3.0, 63.0, -12.0], "{NoAI:1b}");
     let after = others_until(&mut s.bob.client, |got| spawned(got, "cow") > 0).await;
     got.extend(after);
     got
@@ -85,11 +86,12 @@ fn kept(got: &[Other], s: &Scene) {
 
 /// Has a dispenser in front of the cell at `x` shoot one snowball.
 fn dispense(s: &Scene, x: i32) {
-    s.instance.command(&format!(
-        "setblock {x} 63 0 dispenser[facing=south]{{Items:[{{Slot:0b,id:\"minecraft:snowball\",count:1}}]}}"
-    ));
-    s.instance
-        .command(&format!("setblock {x} 63 -1 redstone_block"));
+    scene::block(
+        &s.instance,
+        [x, 63, 0],
+        "dispenser[facing=south]{Items:[{Slot:0b,id:\"minecraft:snowball\",count:1}]}",
+    );
+    scene::block(&s.instance, [x, 63, -1], "redstone_block");
 }
 
 const ASKED_OF_A_BLAST: [&str; 2] = [
@@ -110,8 +112,8 @@ async fn a_kept_frame_and_painting_outlast_tnt_that_no_player_lit() {
     let mut s = scene("test:entity-acts-guard").await;
     fill(&mut s).await;
     step_back(&s);
-    s.instance.command("setblock 3 63 0 tnt");
-    s.instance.command("setblock 3 63 -1 redstone_block");
+    scene::block(&s.instance, [3, 63, 0], "tnt");
+    scene::block(&s.instance, [3, 63, -1], "redstone_block");
     stayed(s).await;
 }
 
@@ -121,10 +123,10 @@ async fn a_kept_frame_and_painting_outlast_a_creeper() {
     fill(&mut s).await;
     // The creeper of `test:stock` goes off by itself while a player holds gunpowder; resistance
     // keeps her alive.
-    s.instance.command("effect give Ann resistance 60 4");
+    scene::effect(&s.instance, "Ann", "resistance", 60, 4);
     // Into the slot that the diamond left, which is the one in her hand.
-    s.instance.command("give Ann gunpowder");
-    s.instance.command("summon creeper 0.5 63 -1.5");
+    scene::give(&s.instance, "Ann", "gunpowder", 1);
+    scene::summon(&s.instance, "creeper", [0.5, 63.0, -1.5], "");
     stayed(s).await;
 }
 
@@ -134,7 +136,7 @@ async fn a_kept_frame_and_painting_outlast_the_shots_of_a_dispenser() {
     // Empty first, and then with an item, which a shot would knock out.
     dispense(&s, 0);
     told(&mut s.ann, &["kept projectile all item_frame"]).await;
-    s.instance.command("setblock 0 63 -1 air");
+    scene::block(&s.instance, [0, 63, -1], "air");
     fill(&mut s).await;
     dispense(&s, 0);
     told(&mut s.ann, &["kept projectile item item_frame"]).await;
@@ -148,7 +150,7 @@ async fn a_kept_frame_and_painting_outlast_the_shots_of_a_dispenser() {
 #[tokio::test]
 async fn a_kept_stand_outlasts_the_arrow_of_a_dispenser() {
     let mut s = scene("test:entity-acts-guard").await;
-    s.instance.command("give Ann armor_stand");
+    scene::give(&s.instance, "Ann", "armor_stand", 1);
     s.ann.until(|a| a.own.total(item("armor_stand")) == 1).await;
     s.ann
         .client
@@ -156,10 +158,12 @@ async fn a_kept_stand_outlasts_the_arrow_of_a_dispenser() {
         .await
         .unwrap();
     s.ann.until(|a| a.own.total(item("armor_stand")) == 0).await;
-    s.instance.command(
-        "setblock 3 63 0 dispenser[facing=south]{Items:[{Slot:0b,id:\"minecraft:arrow\",count:1}]}",
+    scene::block(
+        &s.instance,
+        [3, 63, 0],
+        "dispenser[facing=south]{Items:[{Slot:0b,id:\"minecraft:arrow\",count:1}]}",
     );
-    s.instance.command("setblock 3 63 -1 redstone_block");
+    scene::block(&s.instance, [3, 63, -1], "redstone_block");
     told(&mut s.ann, &["kept projectile all armor_stand"]).await;
     let got = watch(&mut s, |_| true).await;
     assert!(!dropped(&got).contains(&item("armor_stand")), "{got:?}");
@@ -170,8 +174,8 @@ async fn a_kept_stand_outlasts_the_arrow_of_a_dispenser() {
 async fn a_frame_whose_support_is_gone_is_asked_about_again() {
     let mut s = scene("test:entity-acts-guard").await;
     fill(&mut s).await;
-    s.instance.command("setblock 0 63 2 air");
-    s.instance.command("setblock 1 63 2 air");
+    scene::block(&s.instance, [0, 63, 2], "air");
+    scene::block(&s.instance, [1, 63, 2], "air");
     let asked = ["kept support all item_frame", "kept support all painting"];
     told(&mut s.ann, &asked).await;
     let gone = [s.frame, s.painting];
@@ -190,7 +194,7 @@ async fn what_no_plugin_keeps_breaks_and_a_players_shot_is_not_heard_twice() {
     // Filled first: what the shot below drops would take the place in Ann's hand.
     fill(&mut s).await;
     // Ann's own snowball asks as her hand does.
-    s.instance.command("give Ann snowball");
+    scene::give(&s.instance, "Ann", "snowball", 1);
     s.ann.until(|a| a.own.total(item("snowball")) == 1).await;
     s.ann
         .client
@@ -213,7 +217,7 @@ async fn what_no_plugin_keeps_breaks_and_a_players_shot_is_not_heard_twice() {
     assert!(!removed(&got, s.frame), "{got:?}");
 
     // A lost support breaks what nothing keeps.
-    s.instance.command("setblock 0 63 2 air");
+    scene::block(&s.instance, [0, 63, 2], "air");
     told(&mut s.ann, &["break-entity support all item_frame"]).await;
     let frame = s.frame;
     watch(&mut s, |got| removed(got, frame)).await;

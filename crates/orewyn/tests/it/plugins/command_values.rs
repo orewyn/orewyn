@@ -2,13 +2,15 @@
 
 use crate::common;
 use crate::common::clock;
+use crate::common::scene;
+use orewyn::instance::Instance;
 
 use common::building::item;
 use common::inventory::{Player, some};
 use common::lists::Lists;
 use common::mobs::spawned;
 use common::plugins;
-use common::worlds::{join, others_until};
+use common::worlds::{join, others_until, seen_for_ticks};
 use orewyn::tools::testclient::auth::offline_uuid;
 use std::time::Duration;
 
@@ -18,6 +20,17 @@ async fn run(ann: &mut Player, line: &str) -> Vec<String> {
     let mut told = ann.until_said(|_, said| !said.is_empty()).await;
     told.extend(ann.synced().await);
     told
+}
+
+/// An instance whose world has ground, which a plugin needs where it summons.
+async fn on_ground(lists: &Lists) -> (Instance, plugins::Dir) {
+    let dir = scene::add(plugins::packages_of(&[
+        "orewyn_test_command_values",
+        "orewyn_test_flat",
+    ]));
+    let world = "[worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\n";
+    let instance = plugins::start(&dir, &format!("{}{world}", lists.toml())).await;
+    (instance, dir)
 }
 
 #[tokio::test]
@@ -100,18 +113,19 @@ async fn a_plugin_resolves_words_of_its_own_for_a_source_that_it_changed() {
     let id = offline_uuid("Ann");
     let ops = format!(r#"[{{"uuid":"{id}","name":"Ann","level":2}}]"#);
     lists.write("ops.json", &ops);
-    let dir = plugins::package_of("orewyn_test_command_values");
-    let instance = plugins::start(&dir, &lists.toml()).await;
+    let (instance, _dir) = on_ground(&lists).await;
     let (client, _) = join(&instance, "Ann").await;
     let mut ann = Player::new(client);
     let (client, _) = join(&instance, "Bob").await;
     let mut bob = Player::new(client);
     ann.wait(300).await;
     bob.wait(300).await;
+    // A plugin summons into loaded chunks only.
+    ann.wait(1000).await;
 
     let line = "chain @e[type=cow,limit=1] ^ ^ ^2";
     assert_eq!(run(&mut ann, line).await, ["No entity was found"]);
-    instance.command("summon cow 0 70 0");
+    scene::summon(&instance, "cow", [0.0, 70.0, 0.0], "");
     others_until(&mut ann.client, |got| spawned(got, "cow") > 0).await;
     // Yaw 90 looks west, so two blocks ahead of the changed position are two less in x.
     let told = run(&mut ann, line).await;
@@ -128,13 +142,18 @@ async fn the_answer_to_resolved_words_is_bounded() {
     let id = offline_uuid("Ann");
     let ops = format!(r#"[{{"uuid":"{id}","name":"Ann","level":2}}]"#);
     lists.write("ops.json", &ops);
-    let dir = plugins::package_of("orewyn_test_command_values");
-    let instance = plugins::start(&dir, &lists.toml()).await;
+    let (instance, _dir) = on_ground(&lists).await;
     let (client, _) = join(&instance, "Ann").await;
     let mut ann = Player::new(client);
     // With Ann, 513 entities: 128 lines of `@e` match 65,664.
-    for _ in 0..512 {
-        instance.command("summon armor_stand 0 70 0");
+    // A plugin summons into loaded chunks only.
+    ann.wait(1000).await;
+    // In parts: a plugin may ask only so much in one tick.
+    for i in 0..512 {
+        if i % 64 == 63 {
+            seen_for_ticks(&instance, &mut ann.client, 2).await;
+        }
+        scene::summon(&instance, "armor_stand", [0.0, 70.0, 0.0], "");
     }
     // The console's commands run in their own time: ask until all of them have run.
     let deadline = clock::now() + Duration::from_secs(30);

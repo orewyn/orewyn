@@ -59,3 +59,16 @@ fn split(text: &str) -> Vec<&str> {
     parts.push(&text[start..]);
     parts
 }
+
+/// Takes every item of one kind from a player, and logs `Removed <count> item(s)`.
+pub(crate) fn take(ctx: &mut Ctx, player: PlayerHandle, id: &str) -> Result<(), Error> {
+    let held: u32 = ctx
+        .inventory(player)?
+        .iter()
+        .filter(|(_, item)| item.is(id))
+        .map(|(_, item)| u32::from(item.amount()))
+        .sum();
+    ctx.take_items(player, id, held)?;
+    ctx.info(alloc::format!("Removed {held} item(s)"));
+    Ok(())
+}

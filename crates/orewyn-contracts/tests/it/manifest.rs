@@ -4,7 +4,7 @@
 
 use orewyn_contracts::{Manifest, ManifestError, manifests_from_section, manifests_from_wasm};
 use orewyn_model::model::permission::NO_LEVEL;
-
+mod patterns;
 #[test]
 fn a_full_manifest_is_read() {
     let m = Manifest::parse(

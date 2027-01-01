@@ -2,6 +2,7 @@
 //! border, and takes them back (ADR-0366).
 
 use crate::common;
+use crate::common::scene;
 
 use common::clients::{only, only_in};
 use common::packages::packages_of;
@@ -60,7 +61,7 @@ const YOUNG: i64 = 3000;
 
 #[tokio::test]
 async fn two_players_see_their_own_time_weather_and_border_until_a_reset() {
-    let instance = plugins::start(&only("test:environment"), TWO_WORLDS).await;
+    let instance = plugins::start(&scene::add(only("test:environment")), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     let (mut bob, _) = join(&instance, "Bob").await;
     round_trip(&mut ann, "Ann").await;
@@ -97,7 +98,7 @@ async fn two_players_see_their_own_time_weather_and_border_until_a_reset() {
 
 #[tokio::test]
 async fn what_a_player_sees_stays_in_another_world() {
-    let instance = plugins::start(&only("test:environment"), TWO_WORLDS).await;
+    let instance = plugins::start(&scene::add(only("test:environment")), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     round_trip(&mut ann, "Ann").await;
     ann.say("night").await.unwrap();
@@ -125,14 +126,15 @@ async fn a_players_weather_holds_while_the_worlds_changes_and_a_reset_shows_it()
         "[worlds.\"orewyn:lobby\"]\n",
         "[worlds.\"orewyn:lobby\"]\ngenerator = \"test:flat\"\n",
     );
-    let instance = plugins::start(&only_in(packages, "test:environment"), &config).await;
+    let instance =
+        plugins::start(&scene::add(only_in(packages, "test:environment")), &config).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     round_trip(&mut ann, "Ann").await;
     ann.say("night").await.unwrap();
     let got = shown(&instance, &mut ann, 3, |_| true).await;
     assert_eq!(weather(&got), THUNDER);
 
-    instance.command("weather rain 1000s");
+    scene::weather(&scene::In(&instance, "orewyn:lobby"), "rain");
     let got = seen_for_ticks(&instance, &mut ann, 30).await;
     assert_eq!(weather(&got), [], "held back");
     ann.say("reset").await.unwrap();
@@ -146,7 +148,7 @@ async fn a_players_weather_holds_while_the_worlds_changes_and_a_reset_shows_it()
 
 #[tokio::test]
 async fn a_border_without_a_width_is_refused() {
-    let instance = plugins::start(&only("test:environment"), TWO_WORLDS).await;
+    let instance = plugins::start(&scene::add(only("test:environment")), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     round_trip(&mut ann, "Ann").await;
     ann.say("wrong").await.unwrap();
