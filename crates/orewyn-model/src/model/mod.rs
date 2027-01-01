@@ -154,7 +154,7 @@ pub use earned::{
 };
 pub use effect::WorldEffect;
 pub use entity::{
-    EntitySpawn, EntityUpdate, Metadata, MetadataValue, Moved, Pose, VariantRegistry, pack_degrees,
+    EntitySpawn, EntityUpdate, Metadata, MetadataValue, Moved, Pose, VariantRegistry, pack_degrees, changed_looks,
     stored_flag,
 };
 pub use environment::{EnvironmentChange, PlayerBorder, PlayerTime, Weather};

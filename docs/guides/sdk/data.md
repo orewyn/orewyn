@@ -1392,7 +1392,7 @@ The parrot leaves the world and is saved with the player, under vanilla's `Shoul
 
 ## NBT of entities, players and storage
 
-What vanilla's `/data` does, `host:nbt` does for an entity or online player by UUID, and for a command storage by ID. Ask for `host:nbt/read` to read and `host:nbt/write` to change. A path is a vanilla NBT path such as `Inventory[0].id`; an empty path is the whole compound.
+What vanilla's `/data` does, `host:nbt` does for an entity or online player by UUID, and for a command storage by ID. An entity is a mob or other entity, a minecart, a boat, an armour stand, item frame, painting, end crystal or cushion. Ask for `host:nbt/read` to read and `host:nbt/write` to change. A path is a vanilla NBT path such as `Inventory[0].id`; an empty path is the whole compound.
 
 ```rust
 use orewyn::Uuid;
@@ -1418,6 +1418,8 @@ fn heal(ctx: &mut Ctx, uuid: Uuid) -> Result<(), Error> {
 - A change applies after this tick's calls, in the order asked, and before a read asked after it. One that cannot apply is logged and dropped.
 - An entity's `id`, `UUID` and `Passengers` do not change. A mob that nothing hurt shows a `Health` only in a world with native mobs.
 - Players who see an entity see a change of its looks, name and flags at once. A value that you take away shows as the default of the entity's type, for example a slime of the smallest size without `Size`.
+- A boat and what is placed move with `Pos`, but only to a loaded chunk. A move to any other position is logged and dropped. A boat's `leash` does not change.
+- What hangs is where its block, face and variant say (`block_pos`, `Facing` or `facing`, `variant`), as in vanilla, so a change of its `Pos` alone does nothing.
 - A player's changes are also written to the player file. Keys that Orewyn does not run are kept and change nothing in the game. A change of `recipeBook`, statistics or the last death is not applied.
 - Command storage is saved in `data/<namespace>/command_storage.dat` of the default world.
 

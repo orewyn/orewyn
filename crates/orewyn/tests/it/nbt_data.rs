@@ -1,6 +1,7 @@
 //! `host:nbt`: a plugin reads, merges and removes a path of the data of an entity, a player
 //! and a command storage (ADR-0727).
 
+mod placed;
 mod shown;
 
 use crate::common::clock;
