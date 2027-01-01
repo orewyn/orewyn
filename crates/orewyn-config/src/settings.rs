@@ -113,9 +113,6 @@ pub struct Config {
     pub source: Option<PathBuf>,
     /// The `server.properties` that a start joined with the file.
     pub server_properties: Option<crate::config::ServerProperties>,
-    /// The version of the older file that was read; `None` for a current one,
-    /// and for text or defaults.
-    pub upgraded_from: Option<u32>,
 }
 
 impl Default for Config {
@@ -236,7 +233,6 @@ impl Config {
             regions: crate::config::regions::settings(&f.regions, &f.tick)?,
             source: None,
             server_properties: None,
-            upgraded_from: None,
         })
     }
 }
