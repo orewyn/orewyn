@@ -126,7 +126,7 @@ The commands of `reports/commands.json`, aliases included. Rows: 22 done in Fall
 
 ## Entity types: bodies
 
-The registry `minecraft:entity_type`. Rows: 2 done in Fallow, 9 open in Fallow, 63 done in Orewyn, 3 open in Orewyn.
+The registry `minecraft:entity_type`. Rows: 2 done in Fallow, 9 open in Fallow, 64 done in Orewyn, 2 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
