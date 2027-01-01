@@ -1,4 +1,5 @@
-//! What plugins read by point and radius: placed entities, mobs, loose items and minecarts
+//! What plugins read by point and radius: placed entities, mobs, loose items, minecarts and
+//! area effect clouds
 //! ([ADR-0518](../../../../docs/adr/ADR-0518-plugins-name-placed-entities-by-uuid.md)). The
 //! kernel publishes a kind only once a plugin imports its read.
 
@@ -68,6 +69,52 @@ pub struct SeenCart {
     pub velocity: [f64; 3],
 }
 
+/// One area effect cloud as the last tick left it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SeenCloud {
+    /// The UUID.
+    pub uuid: Uuid,
+    /// Its centre, at the bottom.
+    pub position: [f64; 3],
+    /// In blocks.
+    pub radius: f32,
+    /// The ticks until it ends by age; none for one that never does.
+    pub ticks_left: Option<u32>,
+    /// Whether it is the breath of a dragon.
+    pub dragon_breath: bool,
+}
+
+/// What plugins read by point and radius, of every kind.
+#[derive(Debug, Default)]
+pub(super) struct Reads {
+    placed: Wanted<Lists<Seen>>,
+    mobs: Wanted<Lists<SeenMob>>,
+    loose: Wanted<Lists<SeenItem>>,
+    carts: Wanted<Lists<SeenCart>>,
+    clouds: Wanted<Lists<SeenCloud>>,
+}
+
+impl Reads {
+    /// A copy for a view.
+    pub(super) fn freeze(&self) -> Self {
+        Self {
+            placed: self.placed.freeze(),
+            mobs: self.mobs.freeze(),
+            loose: self.loose.freeze(),
+            carts: self.carts.freeze(),
+            clouds: self.clouds.freeze(),
+        }
+    }
+
+    pub(super) fn same(&self, frozen: &Self) -> bool {
+        self.placed.same(&frozen.placed)
+            && self.mobs.same(&frozen.mobs)
+            && self.loose.same(&frozen.loose)
+            && self.carts.same(&frozen.carts)
+            && self.clouds.same(&frozen.clouds)
+    }
+}
+
 /// A thing that stands somewhere and has a UUID.
 pub trait Spot: Clone + PartialEq {
     /// Where the views of this kind are kept.
@@ -82,7 +129,7 @@ macro_rules! spots {
     ($($kind:ident in $field:ident: $uuid:expr;)+) => {$(
         impl Spot for $kind {
             fn published(worlds: &Worlds) -> &Wanted<Lists<Self>> {
-                &worlds.$field
+                &worlds.reads.$field
             }
             fn position(&self) -> [f64; 3] {
                 self.position
@@ -99,6 +146,7 @@ spots! {
     SeenMob in mobs: |s| s.uuid;
     SeenItem in loose: |s| s.uuid;
     SeenCart in carts: |s| s.uuid.as_u128();
+    SeenCloud in clouds: |s| s.uuid.as_u128();
 }
 
 /// The things of one kind of each world.
@@ -138,10 +186,11 @@ impl Worlds {
     /// what it answers from now on.
     pub fn want(&self, read: &str) {
         match read {
-            "placed" => self.placed.want(),
-            "mobs" => self.mobs.want(),
-            "items" => self.loose.want(),
-            "carts" => self.carts.want(),
+            "placed" => self.reads.placed.want(),
+            "mobs" => self.reads.mobs.want(),
+            "items" => self.reads.loose.want(),
+            "carts" => self.reads.carts.want(),
+            "clouds" => self.reads.clouds.want(),
             _ => {}
         }
     }

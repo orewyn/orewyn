@@ -2,6 +2,7 @@
 
 mod declared;
 mod entries;
+mod expressions;
 pub(crate) mod operator;
 
 use std::sync::Arc;
@@ -15,6 +16,7 @@ use uuid::Uuid;
 
 pub use declared::{Declared, Family, Registry};
 pub use entries::{PermissionEntries, PlayerPermissions};
+pub use expressions::Expressions;
 
 /// What `host:access` reads.
 #[derive(Debug, Clone)]

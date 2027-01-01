@@ -2,16 +2,30 @@
 
 use std::sync::Arc;
 
-use orewyn_shared::world::loot::{AskedBlock, AskedLoot, AskedMob, Explore, LootStack, Refused};
+use orewyn_shared::world::loot::{
+    AskedBlock, AskedLoot, AskedMob, AskedReads, Explore, LootStack, NumberBook, Refused,
+};
 use serde_json::json;
 
-use super::State;
 use super::rolls::{WRITTEN_SEQUENCE, asked, found, neutral, player, tool, written};
+use super::{Book, State};
 use crate::vanilla::loot::context::{BlockState, Entity, LootContext, LootWorld};
 use crate::vanilla::loot::item::{Components, Id, id};
 use crate::vanilla::loot::random::LootRandom;
 use crate::vanilla::loot::tables::LootTables;
 use crate::vanilla::worldgen::random::LegacyRandom;
+
+impl NumberBook for Book {
+    fn int(&self, loot: AskedLoot<'_>, reads: AskedReads<'_>) -> Result<i32, Refused> {
+        self.with(|state| state.number(&loot, reads))
+    }
+
+    fn float(&self, loot: AskedLoot<'_>, reads: AskedReads<'_>) -> Result<f32, Refused> {
+        let value: f32 = self.with(|state| state.number(&loot, reads))?;
+        let invalid = || format!("Invalid value: {value}");
+        value.is_finite().then_some(value).ok_or_else(invalid)
+    }
+}
 
 /// What the host read of the world around the origin.
 pub(super) struct Surroundings<'a> {

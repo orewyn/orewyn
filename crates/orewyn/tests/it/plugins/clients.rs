@@ -213,7 +213,8 @@ async fn every_plugin_of_the_package_starts() {
     let dir = plugins::package_of("orewyn_test_clients");
     // Some of them decide the same field, which needs an order to start together.
     let rank = "[events]\nrank = [\"test:richevents\", \"test:chat\", \"test:traveller\", \
-                \"test:item-on-block\", \"test:take-honeycomb\", \"test:take-axe\"]\n";
+                \"test:item-on-block\", \"test:take-honeycomb\", \"test:take-axe\", \
+                \"test:strip-log\", \"test:scrape-copper\"]\n";
     let instance = plugins::start(&dir, &format!("{TWO_WORLDS}{rank}")).await;
     let disabled = &instance.load_report().disabled;
     assert!(disabled.is_empty(), "{disabled:?}");

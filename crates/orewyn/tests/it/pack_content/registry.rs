@@ -1,5 +1,6 @@
 //! The registry entries that a data pack adds, as a client meets them.
 
+use crate::common::scene;
 use std::path::Path;
 
 use crate::common;
@@ -179,10 +180,15 @@ async fn an_added_enchantment_and_biome_are_saved_by_name() {
         "generator = \"orewyn:flat\"\nbiome = \"t:zz\"",
     );
 
-    let instance = start(&grove, "stone").await;
+    let instance = scene::start(&grove, "stone").await;
     let (mut ann, seen) = join(&instance).await;
     let enchantment = ids(&seen, "enchantment").len() - 1;
-    instance.command("give Ann diamond_sword[enchantments={\"t:zz\":2}]");
+    scene::give(
+        &instance,
+        "Ann",
+        "diamond_sword[enchantments={\"t:zz\":2}]",
+        1,
+    );
     ann.until(|a| a.own.at(36) == some("diamond_sword", 1))
         .await;
     let given = held(&ann);

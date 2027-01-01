@@ -123,3 +123,32 @@ async fn two_plugins_of_one_band_take_different_items() {
         .await;
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn two_plugins_of_one_band_take_one_item_on_different_blocks() {
+    let packages = plugins::packages_of(&["orewyn_test_clients", "orewyn_test_scene"]);
+    let dir = only_in(packages, "test:strip-log").toggle("test:scrape-copper", true);
+    common::logs::capture();
+    let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
+    let mut ann = standing(&instance, "Ann", 500).await;
+    ann.until(|p| at(&p.client, FLOOR).is_some()).await;
+    give(&instance, &mut ann, "iron_axe").await;
+
+    // Each takes the axe on its own block, at its own cost: 2 on the log, 3 on the copper.
+    for (sequence, name, block, damage) in [
+        (1, "oak_log", "oak_log[axis=y]", 2),
+        (2, "copper_block", "copper_block", 5),
+    ] {
+        scene::block(&instance, ON_FLOOR, &format!("minecraft:{block}"));
+        ann.until(|p| at(&p.client, ON_FLOOR) == state_of(block))
+            .await;
+        ann.client
+            .use_item_on(ON_FLOOR, BlockFace::Up, sequence)
+            .await
+            .unwrap();
+        ann.until(|p| p.own.at(36).is_some_and(|tool| tool.damage == damage))
+            .await;
+        assert_eq!(at(&ann.client, ON_FLOOR), state_of(block), "{name}");
+    }
+    instance.shutdown().await;
+}

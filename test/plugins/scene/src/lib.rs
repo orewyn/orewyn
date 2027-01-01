@@ -108,6 +108,33 @@ impl Scene {
         who.iter().try_for_each(|&p| ctx.clear_inventory(p))
     }
 
+    #[orewyn::command("scene recipe <who:players> <change:give|take> <id:text>")]
+    fn recipe(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        who: &[PlayerHandle],
+        change: &str,
+        id: &str,
+    ) -> Result<(), Error> {
+        let unlock = change == "give";
+        who.iter().try_for_each(|&p| match unlock {
+            true => ctx.give_recipe(p, id),
+            false => ctx.take_recipe(p, id),
+        })
+    }
+
+    #[orewyn::command("scene dialog <who:players> <id:id>")]
+    fn dialog(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        who: &[PlayerHandle],
+        id: &str,
+    ) -> Result<(), Error> {
+        who.iter().try_for_each(|&p| ctx.show_named_dialog(p, id))
+    }
+
     #[orewyn::command("scene gamemode <who:players> <mode:survival|creative|adventure|spectator>")]
     fn gamemode(
         &mut self,

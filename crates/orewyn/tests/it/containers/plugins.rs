@@ -2,6 +2,7 @@
 //! of the player (milestone 0.2.2).
 
 use crate::common;
+use crate::common::scene;
 
 use super::survivor;
 use common::building::{start_plugins, world};
@@ -15,11 +16,11 @@ use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 async fn a_plugin_cancels_a_click_in_a_chest() {
     common::logs::capture();
     // `test:hands` cancels clicks in containers west of x = 0.
-    let dir = only("test:hands");
+    let dir = scene::add(only("test:hands"));
     let instance = start_plugins(&dir, &world("creative", 0.5, None)).await;
     let mut ann = survivor(&instance, "Ann").await;
-    instance.command("give Ann chest");
-    instance.command("give Ann stone 3");
+    scene::give(&instance, "Ann", "chest", 1);
+    scene::give(&instance, "Ann", "stone", 3);
     ann.until(|p| p.own.at(36) == some("chest", 1) && p.own.at(37) == some("stone", 3))
         .await;
     ann.use_on([-2, 62, 0]).await;
@@ -46,13 +47,13 @@ async fn a_plugin_cancels_a_click_in_a_chest() {
 
 #[tokio::test]
 async fn no_click_on_a_menu_moves_an_item_of_the_player() {
-    let dir = only("test:menu");
+    let dir = scene::add(only("test:menu"));
     let instance = plugins::start(&dir, TWO_WORLDS).await;
     // The worlds here have no chunks to wait for.
     let mut ann = Player::new(join(&instance, "Ann").await.0);
     // The plugin closes its menu 10 ticks after the join, and the clicks name a closed one.
     common::clock::ticks_pass(&instance, 11).await;
-    instance.command("give Ann stone 5");
+    scene::give(&instance, "Ann", "stone", 5);
     ann.until(|p| p.own.at(36) == some("stone", 5)).await;
     // The player's hotbar is below two rows of 9 and the 27 main slots.
     let hotbar = 45;
@@ -81,10 +82,10 @@ async fn no_click_on_a_menu_moves_an_item_of_the_player() {
 #[tokio::test]
 async fn a_cancelled_placement_gives_the_client_its_item_back() {
     // `test:hands` cancels uses of blocks past x = 50.
-    let dir = only("test:hands");
+    let dir = scene::add(only("test:hands"));
     let instance = start_plugins(&dir, &world("survival", 50.5, None)).await;
     let mut ann = survivor(&instance, "Ann").await;
-    instance.command("give Ann stone 3");
+    scene::give(&instance, "Ann", "stone", 3);
     ann.until(|p| p.own.at(36) == some("stone", 3)).await;
     // Forget what the instance said, so that only a new packet fills the slot again.
     ann.own.slots.clear();
