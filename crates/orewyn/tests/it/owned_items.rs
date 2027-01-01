@@ -31,13 +31,7 @@ fn stack(name: &str, owner: Option<&str>, pos: [f64; 3]) -> Entity {
         let parts = parts.iter().map(|&p| i32::from_be_bytes(p)).collect();
         dropped.insert("Owner".to_owned(), Tag::IntArray(parts));
     }
-    entity("minecraft:item", pos, dropped)
-}
-
-/// Reads for a second, then says how many of `name` the player has.
-async fn has(player: &mut Player, name: &str) -> i32 {
-    player.wait(1000).await;
-    player.own.total(item(name))
+    entity("minecraft:item", pos, &dropped)
 }
 
 async fn paste(client: &mut TestClient) {
@@ -48,7 +42,7 @@ async fn paste(client: &mut TestClient) {
 fn pasting_and_seeing(items: Vec<Entity>) -> plugins::Dir {
     let both = plugins::packages_of(&["orewyn_test_templates", "orewyn_test_clients"]);
     let pasting = pasting(both, &schematic(items));
-    common::clients::only_in(pasting, "test:items-see")
+    scene::add(common::clients::only_in(pasting, "test:items-see"))
 }
 
 #[tokio::test]
@@ -58,7 +52,7 @@ async fn only_the_owner_takes_an_item_also_after_a_restart() {
     let saved = world("survival", 0.5, Some(&tmp.path().join("world")));
     let dir = pasting_and_seeing(vec![
         stack("emerald", Some("Ann"), [4.5, 0.0, 0.5]),
-        stack("diamond", None, [8.5, 0.0, 0.5]),
+        stack("diamond", None, [4.5, 0.0, 0.5]),
     ]);
     let config = plugins::config(&dir, &saved);
 
@@ -71,23 +65,22 @@ async fn only_the_owner_takes_an_item_also_after_a_restart() {
 
     let instance = start(&config).await;
     let mut bob = Player::new(joined(&instance, "Bob").await);
-    instance.command("tp Bob 14.5 63 1.5");
-    assert_eq!(has(&mut bob, "emerald").await, 0);
-    assert_eq!(bob.client.entities().count(), 2);
-    instance.command("tp Bob 18.5 63 1.5");
-    let mut told = Vec::new();
+    // Both lie in one place, so both are looked at in the same ticks.
+    scene::teleport(&instance, "Bob", [14.5, 63.0, 1.5]);
     let deadline = clock::now() + Duration::from_secs(30);
+    let mut told = Vec::new();
     while told.is_empty() || bob.own.total(item("diamond")) != 3 {
         assert!(clock::now() < deadline, "{:#?}", common::logs::lines());
         told.extend(bob.wait(100).await);
     }
-    told.extend(bob.wait(1000).await);
     // No plugin is asked about the item that is not his.
     assert_eq!(told, ["pickup minecraft:diamond 3"]);
-    instance.command("tp Bob 0.5 63 0.5");
+    bob.stays(1000, |p| p.own.total(item("emerald")) == 0).await;
+    assert_eq!(bob.client.entities().count(), 1);
+    scene::teleport(&instance, "Bob", [0.5, 63.0, 0.5]);
 
     let mut ann = Player::new(joined(&instance, "Ann").await);
-    instance.command("tp Ann 14.5 63 1.5");
+    scene::teleport(&instance, "Ann", [14.5, 63.0, 1.5]);
     ann.until(|p| p.own.total(item("emerald")) == 3).await;
     instance.shutdown().await;
 }
@@ -124,7 +117,8 @@ async fn a_hopper_and_a_mob_take_an_owned_item() {
     let instance = start(&plugins::config(&dir, &flat)).await;
     let mut bob = joined(&instance, "Bob").await;
     scene::block(&instance, [12, 63, 1], "hopper");
-    instance.command("summon zombie 16.5 63 1.5 {CanPickUpLoot:1b,equipment:{head:{id:\"minecraft:leather_helmet\"}}}");
+    let helmet = "{CanPickUpLoot:1b,equipment:{head:{id:\"minecraft:leather_helmet\"}}}";
+    scene::summon(&instance, "zombie", [16.5, 63.0, 1.5], helmet);
     shown(&mut bob, 1).await;
     paste(&mut bob).await;
     // The emerald and the sword are gone: the zombie and the dirt stay.

@@ -21,11 +21,11 @@ pub(crate) fn compound<const N: usize>(fields: [(&str, Tag); N]) -> Compound {
     fields.into_iter().map(|(k, v)| (k.to_owned(), v)).collect()
 }
 
-pub(crate) fn entity(id: &str, pos: [f64; 3], data: Compound) -> Entity {
+pub(crate) fn entity(id: &str, pos: [f64; 3], data: &Compound) -> Entity {
     Entity {
         pos: pos.into(),
         id: id.to_owned(),
-        data: write_unnamed(&data),
+        data: write_unnamed(data),
     }
 }
 
@@ -56,7 +56,7 @@ fn four() -> Vec<Entity> {
         entity(
             "minecraft:falling_block",
             [0.25, 3.0, 0.5],
-            compound([
+            &compound([
                 ("BlockState", text("minecraft:sand")),
                 ("NoGravity", still()),
             ]),
@@ -64,12 +64,12 @@ fn four() -> Vec<Entity> {
         entity(
             "minecraft:tnt",
             [2.5, 3.5, 0.5],
-            compound([("fuse", Tag::Short(30_000)), ("NoGravity", still())]),
+            &compound([("fuse", Tag::Short(30_000)), ("NoGravity", still())]),
         ),
         entity(
             "minecraft:item",
             [4.5, 0.0, 0.75],
-            compound([
+            &compound([
                 ("Item", Tag::Compound(emeralds)),
                 ("Age", Tag::Short(100)),
                 ("PickupDelay", Tag::Short(40)),
@@ -79,7 +79,7 @@ fn four() -> Vec<Entity> {
         entity(
             "minecraft:experience_orb",
             [6.5, 0.0, 0.5],
-            compound([("Value", Tag::Short(5))]),
+            &compound([("Value", Tag::Short(5))]),
         ),
     ]
 }
@@ -134,7 +134,7 @@ async fn a_falling_block_lands_with_its_block_entity() {
     let falling = entity(
         "minecraft:falling_block",
         [0.5, 2.0, 0.5],
-        compound([
+        &compound([
             ("BlockState", text("minecraft:oak_sign")),
             ("TileEntityData", Tag::Compound(sign)),
         ]),
@@ -166,7 +166,7 @@ async fn a_falling_block_lands_with_its_block_entity() {
 #[tokio::test]
 async fn data_that_cannot_be_placed_is_refused_with_a_reason() {
     common::logs::capture();
-    let nothing = entity("minecraft:item", [4.5, 0.0, 0.5], compound([]));
+    let nothing = entity("minecraft:item", [4.5, 0.0, 0.5], &compound([]));
     let dir = paster(&schematic(vec![nothing]));
     let instance = start(&plugins::config(&dir, &world("creative", 0.5, None))).await;
     let mut ann = joined(&instance, "Ann").await;
