@@ -5,7 +5,7 @@ use crate::config::Key;
 pub(super) const KEYS: &[Key] = &[
     Key {
         name: "config-version",
-        doc: "The version of the config schema that the file is written for. A file without it is version 0 and is upgraded while it is read; the file itself is not changed. A newer version than the build reads is refused.",
+        doc: "The version of the config schema that the file is written for. It stays 0 until Orewyn 1.0, and a file without it is version 0. The versions 1 to 3 of earlier builds are read as 0. A higher number is refused.",
     },
     Key {
         name: "mode",

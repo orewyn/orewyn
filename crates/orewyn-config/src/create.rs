@@ -16,20 +16,19 @@ impl Config {
             path: path.to_owned(),
             source,
         })?;
-        let (file, upgraded_from) = upgrade::read(&text)?;
+        let file = upgrade::read(&text)?;
         let mut config = Self::from_file(file)?;
-        config.upgraded_from = upgraded_from;
         config.source = Some(path.to_owned());
         Ok(config)
     }
 
-    /// Parses and checks TOML text, of this or an older version.
+    /// Parses and checks TOML text, of this or an earlier build.
     ///
     /// # Errors
     ///
     /// Fails if the text is not valid TOML or has a bad value.
     pub fn from_toml(text: &str) -> Result<Self, ConfigError> {
-        Self::from_file(upgrade::read(text)?.0)
+        Self::from_file(upgrade::read(text)?)
     }
 
     /// Reads the config file at `path` over the `server.properties` at

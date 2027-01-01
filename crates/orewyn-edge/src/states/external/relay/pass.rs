@@ -21,15 +21,15 @@ impl Pass {
         if on { Self::On } else { Self::Stop }
     }
 
-    /// Keeps back a frame that the proxy has an `answer` to, which goes into
+    /// Keeps back a frame that the proxy has an `answer` to, whose packets go into
     /// `answers`.
     pub(super) fn answered<P: Packet>(
-        answer: Option<Result<P, EdgeError>>,
+        answer: Option<Result<impl IntoIterator<Item = P>, EdgeError>>,
         answers: &mut Vec<Vec<u8>>,
     ) -> Self {
         match answer {
             Some(Ok(answer)) => {
-                answers.push(payload(&answer));
+                answers.extend(answer.into_iter().map(|p| payload(&p)));
                 Self::Stop
             }
             Some(Err(e)) => Self::Fail(e),

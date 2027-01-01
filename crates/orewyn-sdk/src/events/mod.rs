@@ -1,9 +1,8 @@
 //! Events: what the host raises, and the decisions a plugin returns.
 //!
-//! A handler gets one typed event and returns [`Decisions`] for it. The
-//! builder of each event has one method for each decision kind that each
-//! field's merge rule permits, and no other. A Cancel on a field that has no
-//! Veto rule does not compile:
+//! A handler gets one typed event and returns [`Decisions`] for it. The builder of each
+//! event has one method for each decision kind that each field's merge rule permits, and no
+//! other. A Cancel on a field that has no Veto rule does not compile:
 //!
 //! ```
 //! use orewyn::prelude::*;
@@ -16,7 +15,6 @@
 //!
 //! ```compile_fail
 //! use orewyn::prelude::*;
-//! // The MOTD has no Veto rule, so there is no `cancel` on a ping.
 //! let _ = Decisions::<StatusPing>::new().cancel();
 //! ```
 
@@ -67,6 +65,7 @@ mod ride;
 mod screen;
 mod set_command;
 mod status;
+mod typed_text;
 mod use_item;
 mod world_events;
 
@@ -102,6 +101,7 @@ pub use containers::{
     PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
 };
 pub use convert::{RawReaction, Reaction};
+pub use typed_text::{TextKind, TypedText, Verdict, moderate};
 mod effect;
 mod exertion;
 mod fact_payloads;

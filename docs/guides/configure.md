@@ -4,7 +4,9 @@ An instance reads `orewyn.toml` from the folder it runs in, or the file given wi
 
 ## The version of the file
 
-`config-version` names the version of the config schema that the file is written for. A new file has it. A file without it is version 0: the instance upgrades it while it reads it, warns at start and leaves the file as it is. To end the warning, set `config-version = 3`, take out `worlds.job-share` (chunks are made beside the ticks, on [`tick.generation-threads`](../reference/config.md) threads) and replace `enforce-secure-chat` with [`chat-signing`](#signed-chat): `false` is read as `"relay"`, `true` as `"require"`. A file of a newer version than the build reads is refused.
+`config-version` names the version of the config schema that the file is written for. It stays 0 until Orewyn 1.0, and a file without it is version 0. Earlier builds wrote 1 to 3. The instance reads such a file as version 0 and leaves it as it is. A higher number is refused.
+
+Two keys of earlier builds are still read: `worlds.job-share` does nothing (chunks are made beside the ticks, on [`tick.generation-threads`](../reference/config.md) threads), and `enforce-secure-chat` is read as [`chat-signing`](#signed-chat): `false` as `"relay"`, `true` as `"require"`.
 
 ## Start from a vanilla server
 
