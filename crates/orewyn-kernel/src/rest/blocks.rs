@@ -82,7 +82,7 @@ impl State {
             spares_rails: false,
             to_blocks: ToBlocks::default(),
         };
-        self.blocks.blasts.push_back((world.to_owned(), blast));
+        self.blocks.queue_blast(world, blast);
     }
 
     pub(crate) fn put_state(&mut self, world: &str, pos: Pos, state: u32) {

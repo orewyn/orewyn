@@ -5,7 +5,8 @@ use wasmtime::component::{ComponentType, Lift};
 mod loot;
 
 use crate::kernel::{
-    Answer, Brewed, Charted, Lent, Offered, PluginFault, Question, Reforged, Reground, Smelted,
+    Answer, Brewed, Charted, CraftAnswer, Lent, Offered, PluginFault, Question, Reforged, Reground,
+    Smelted,
 };
 use crate::model::item::MapChange;
 use crate::plugin::BlockHook;
@@ -45,6 +46,13 @@ struct WitForged {
     becomes: Vec<u8>,
     levels: u32,
     used: u8,
+}
+
+#[derive(ComponentType, Lift)]
+#[component(record)]
+struct WitCrafted {
+    becomes: Vec<u8>,
+    remainders: Vec<u8>,
 }
 
 #[derive(ComponentType, Lift)]
@@ -148,9 +156,10 @@ impl Cell {
                 copy.with_level::<_, Answered<Option<WitForged>>>(level, STATIONS, name, params)
                     .map(|(r,)| r.map(|f| Answer::Forged(f.map(reforged))))
             }),
-            Question::Grind { .. } | Question::Weave { .. } | Question::Chart { .. } => {
-                self.shaping(level, seed, at, question)
-            }
+            Question::Craft { .. }
+            | Question::Grind { .. }
+            | Question::Weave { .. }
+            | Question::Chart { .. } => self.shaping(level, seed, at, question),
             Question::Beacon { .. } | Question::Conduit { .. } => {
                 self.giving(level, seed, at, question)
             }
@@ -160,7 +169,7 @@ impl Cell {
 }
 
 impl Cell {
-    /// The questions of a grindstone, a loom and a cartography table.
+    /// The questions of a crafting grid, a grindstone, a loom and a cartography table.
     fn shaping(
         &mut self,
         level: &Lent,
@@ -169,6 +178,11 @@ impl Cell {
         question: &Question,
     ) -> Result<Answer, PluginFault> {
         self.claim_call(|copy| match question {
+            Question::Craft { grid, width } => {
+                let params = |world: WitWorld| (world, seed, grid.as_slice(), *width);
+                copy.with_level::<_, Answered<Option<WitCrafted>>>(level, STATIONS, "craft", params)
+                    .map(|(r,)| r.map(|c| Answer::Crafted(c.map(crafted))))
+            }
             Question::Grind { items } => {
                 let params = |world: WitWorld| (world, seed, at, items.as_slice());
                 let name = BlockHook::Grind.export();
@@ -215,6 +229,13 @@ fn reforged(forged: WitForged) -> Reforged {
         becomes: forged.becomes,
         levels: forged.levels,
         used: forged.used,
+    }
+}
+
+fn crafted(crafted: WitCrafted) -> CraftAnswer {
+    CraftAnswer {
+        becomes: crafted.becomes,
+        remainders: crafted.remainders,
     }
 }
 

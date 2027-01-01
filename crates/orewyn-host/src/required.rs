@@ -23,9 +23,7 @@ pub(crate) fn check<'a>(
     graph: &Resolved,
     failed: &[(PluginId, String)],
 ) -> Result<(), BootError> {
-    let claims = manifests
-        .iter()
-        .filter(|m| !m.blocks.is_empty() || !m.items.is_empty());
+    let claims = manifests.iter().filter(|m| m.claims());
     let checks = manifests.iter().filter(|m| m.has_required_check());
     let permits = manifests.iter().filter(|m| m.sets_permissions());
     // Each needed plugin with what needs it.

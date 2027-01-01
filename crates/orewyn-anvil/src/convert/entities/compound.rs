@@ -33,13 +33,13 @@ pub(crate) fn read(nbt: &NbtCompound) -> Option<SavedEntity> {
         Family::Item(item) => Some(SavedLoose {
             item: encode_to_vec(item.stack.as_ref()?),
             value: 0,
-            age: u32::try_from(item.age.unwrap_or_default()).unwrap_or_default(),
+            age: item.age.unwrap_or_default().into(),
             delay: u32::try_from(item.pickup_delay.unwrap_or_default()).unwrap_or_default(),
         }),
         Family::ExperienceOrb(orb) => Some(SavedLoose {
             item: Vec::new(),
             value: u32::try_from(orb.value?).ok()?,
-            age: u32::try_from(orb.age.unwrap_or_default()).unwrap_or_default(),
+            age: orb.age.unwrap_or_default().into(),
             delay: 0,
         }),
         _ => None,
@@ -176,13 +176,14 @@ pub(super) fn stored(mut bytes: &[u8], what: &str) -> Result<NbtCompound, AnvilE
 /// Writes what an item or an orb holds into its family.
 fn hold(entity: &mut Entity, loose: &SavedLoose, new: bool, what: &str) -> Result<(), AnvilError> {
     let ticks = |v: u32| i16::try_from(v).unwrap_or(i16::MAX);
+    let age = i16::try_from(loose.age).unwrap_or(i16::MAX);
     if loose.item.is_empty() {
         if !matches!(entity.family, Family::ExperienceOrb(_)) {
             entity.family = Family::ExperienceOrb(Box::<ExperienceOrb>::default());
         }
         if let Family::ExperienceOrb(orb) = &mut entity.family {
             orb.value = Some(i16::try_from(loose.value).unwrap_or(i16::MAX));
-            keep(&mut orb.age, ticks(loose.age), new);
+            keep(&mut orb.age, age, new);
             if new {
                 orb.health = Some(HEALTH);
             }
@@ -194,7 +195,7 @@ fn hold(entity: &mut Entity, loose: &SavedLoose, new: bool, what: &str) -> Resul
     }
     if let Family::Item(item) = &mut entity.family {
         item.stack = Some(stored(&loose.item, what)?);
-        keep(&mut item.age, ticks(loose.age), new);
+        keep(&mut item.age, age, new);
         keep(&mut item.pickup_delay, ticks(loose.delay), new);
         if new {
             item.health = Some(HEALTH);

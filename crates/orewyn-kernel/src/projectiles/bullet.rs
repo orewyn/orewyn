@@ -41,7 +41,7 @@ impl State {
         let chunks = self.chunks.get(world)?;
         let uuid = self.uuid_of(target);
         let uuid = uuid.or_else(|| self.entities.all.get(&target).map(|e| e.uuid))?;
-        let mut random = TickRandom::new(&[self.tick, SALT, self.projectiles.made]);
+        let mut random = TickRandom::new(&[self.tick, SALT, self.projectiles.made.last(world)]);
         let mut seek = Box::new(Seek::new(uuid));
         seek.turn(chunks, start, &body, &mut || unit(&mut random));
         Some(seek)

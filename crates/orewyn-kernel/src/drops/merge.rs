@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 
 use orewyn_shared::world::behaviour::Pos;
 
-use super::Content;
 use super::step::{ITEM, block_of};
+use super::{AGELESS, Content};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -33,7 +33,7 @@ impl State {
                 continue;
             }
             let resting = e.velocity[0].abs() + e.velocity[2].abs() < 0.01 && e.on_ground;
-            if !loose.age.is_multiple_of(if resting { 40 } else { 2 }) {
+            if loose.age % if resting { 40 } else { 2 } != 0 {
                 continue;
             }
             let (world, [x, y, z]) = (e.world().clone(), block_of(e.position));
@@ -53,7 +53,7 @@ impl State {
     fn merge(&mut self, a: EntityId, b: EntityId) {
         let part = |id| {
             let e = self.entities.all.get(&id)?;
-            let loose = e.loose.as_ref()?;
+            let loose = e.loose.as_ref().filter(|l| l.age != AGELESS)?;
             let Content::Item(stack) = &loose.content else {
                 return None;
             };

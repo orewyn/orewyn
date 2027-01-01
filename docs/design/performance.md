@@ -608,7 +608,15 @@ Since [ADR-0551](../adr/ADR-0551-entities-indexed-by-role.md) the steps of the t
 
 - The first call after a pause no longer wakes the epoch clock, which took 17 to 25 µs of the caller's time ([ADR-0314](../adr/ADR-0314-the-epoch-clock-dozes-between-calls.md)). With 100 players a tick of this benchmark takes about 4 ms, so there too the clock slept before each call.
 - A move that no plugin watches is not an event.
-- The rest of the tick is not the plugins: about 0.1 ms with 10 players and 3.9 ms with 100, most of it in the tracking of players, which looks at every pair ([issue 387](https://github.com/orewyn/orewyn/issues/387)).
+- The rest of the tick is not the plugins. Without a plugin, 100 players who stand 1,024 blocks apart and move took 1.5 ms a tick at `a1cd6ab`, of which 0.42 ms is the tracking of players (the step `player_tracking`).
+- Tracking looks at every pair in view ([ADR-3661](../adr/ADR-3661-tracking-has-no-time-target-of-its-own.md)), so a crowd in one place costs more than its share. The same benchmark with temporary cases that are not committed, players two blocks apart, one run each on 4 shared cores, medians:
+
+  | Players together | Tracking | Whole tick |
+  |---|---|---|
+  | 100, who stand still | 0.29 ms | 1.1 ms |
+  | 64, who walk | 0.33 ms | 1.0 ms |
+  | 128, who walk | 1.0 ms | 2.4 ms |
+  | 256, who walk | 3.8 ms | 6.6 ms |
 - `cargo bench -p orewyn --bench bystanders`: one player moves, one native plugin decides and reacts, and other plugins do not listen. A tick with 1, 64 and 1,024 such plugins took 30, 48 and 473 µs before the kernel had a table of who hears what, and 35, 35 and 36 µs with it ([ADR-0573](../adr/ADR-0573-one-table-says-which-plugin-hears-an-event.md); 4 shared cores, one run each).
 - Float maths in a plugin costs no check for NaN values any more ([ADR-0570](../adr/ADR-0570-nan-bits-are-the-processors.md)). The terrain step of world generation as WebAssembly went from 13.7 to 9.3 ms a chunk (median of 18 rounds each).
 - Building a plugin for speed pays for heavy maths only: with `opt-level = 3` in place of `"s"` the terrain step went from 12.3 to 9.6 ms a chunk (median of 12 rounds each), and the two plugins of the table above that handle moves showed no clear difference (two runs each). The [generator guide](../guides/sdk/generators.md#build-and-test) says so.

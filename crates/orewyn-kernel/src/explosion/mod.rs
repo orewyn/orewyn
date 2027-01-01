@@ -14,6 +14,7 @@ mod rays;
 mod resistance;
 mod wind;
 
+use crate::kernel::blocks::Blocks;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::block_of;
@@ -24,7 +25,7 @@ pub(crate) use blocks::taken;
 pub(crate) use rays::TNT_RADIUS;
 pub(crate) use wind::BREEZE_CHARGE;
 
-/// The most explosions of one tick; the rest wait for the next one.
+/// The most explosions of one world in one tick; the rest wait for the next one.
 const MAX_PER_TICK: usize = 128;
 
 /// One explosion that is due.
@@ -59,16 +60,29 @@ pub(crate) struct ToBlocks {
     pub withers: bool,
 }
 
+impl Blocks {
+    /// Queues an explosion of `world`.
+    pub(crate) fn queue_blast(&mut self, world: &str, blast: Blast) {
+        let queue = self.blasts.entry(world.to_owned());
+        queue.or_default().push_back(blast);
+    }
+}
+
 impl State {
     /// Runs the explosions that the blocks of this tick set off, one after the other.
     pub(crate) fn explode_due(&mut self) {
         self.settle_carts();
-        let queue = &mut self.blocks.blasts;
         for (world, c) in &mut self.blocks.changed {
-            let blasts = std::mem::take(&mut c.blasts);
-            queue.extend(blasts.into_iter().map(|b| (world.clone(), b)));
+            for blast in std::mem::take(&mut c.blasts) {
+                let queue = self.blocks.blasts.entry(world.clone()).or_default();
+                queue.push_back(blast);
+            }
         }
-        let due: Vec<(String, Blast)> = queue.drain(..queue.len().min(MAX_PER_TICK)).collect();
+        let mut due: Vec<(String, Blast)> = Vec::new();
+        for (world, queue) in &mut self.blocks.blasts {
+            let taken = queue.drain(..queue.len().min(MAX_PER_TICK));
+            due.extend(taken.map(|b| (world.clone(), b)));
+        }
         for (world, blast) in due {
             self.explode(&world, blast);
         }

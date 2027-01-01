@@ -1,4 +1,4 @@
-//! The calls of the smithing table, the anvil, the grindstone, the loom and
+//! The calls of the crafting grid, the smithing table, the anvil, the grindstone, the loom and
 //! the cartography table.
 
 use alloc::string::String;
@@ -10,6 +10,40 @@ use crate::blocks::{Charted, Forging};
 use crate::handles::PlayerHandle;
 use crate::world::exports::orewyn::block::station as t;
 use crate::world::host::types::handles::{PlayerHandle as WitPlayer, WorldHandle as WitWorld};
+
+/// `craft` of the station export.
+///
+/// # Errors
+///
+/// As for [`smelt`](super::smelt).
+pub fn craft(
+    world: WitWorld,
+    seed: u64,
+    grid: &[u8],
+    width: u8,
+) -> Result<Option<t::Crafted>, String> {
+    let mut cells = alloc::vec![None; usize::from(width) * usize::from(width)];
+    for (cell, item) in items(grid)? {
+        if let Some(to) = cells.get_mut(usize::from(cell)) {
+            *to = Some(item);
+        }
+    }
+    let answer = with_level(world, seed, |inst, ctx, level| {
+        inst.craft(ctx, level, &cells)
+    })?;
+    answer
+        .map(|made| {
+            let mut remainders = Vec::new();
+            for (cell, item) in &made.remainders {
+                remainders.extend(packed(*cell, item)?);
+            }
+            Ok(t::Crafted {
+                becomes: packed(0, &made.becomes)?,
+                remainders,
+            })
+        })
+        .transpose()
+}
 
 /// `smith` of the station export.
 ///
