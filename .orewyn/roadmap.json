@@ -144,6 +144,7 @@
         { "title": "Armour stands fall, break and swap their pieces", "status": "built" },
         { "title": "Armour stands burn, and pistons and water push them", "status": "open" },
         { "title": "Plugins keep frames and paintings that no player breaks", "status": "built" },
+        { "title": "Frames and paintings take the entity data of their item", "status": "built" },
         { "title": "Plugins keep boats, minecarts and end crystals from explosions", "status": "built" },
         { "title": "Display entities", "status": "built" },
         { "title": "Mannequins", "status": "built" },
