@@ -1,5 +1,5 @@
-//! A plugin runs a hive with `vanilla:hives` off: it takes a bee in and lets it out with the
-//! data it went in with (issue #2361).
+//! A plugin runs a hive: it takes a bee in and lets it out with the data it went in with
+//! (issue #2361).
 
 use crate::common::clock;
 use crate::common::clock::InGame;
@@ -11,7 +11,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
 use crate::mobs_hurt::{next, spawned};
-use common::building::{joined, providers, world};
+use common::building::{joined, providers, with_mobs, world};
 use common::worlds::no_others_for;
 use common::{logs, plugins};
 
@@ -42,9 +42,8 @@ async fn taken(instance: &Instance, ann: &mut TestClient, command: &str, of: i32
 #[tokio::test]
 async fn a_plugin_keeps_a_bee_and_lets_it_out_with_its_data() {
     logs::capture();
-    let dir = plugins::package_of("orewyn_test_hives").toggle("vanilla:hives", false);
-    let physics = "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator";
-    let extra = world("survival", 0.5, None).replace("generator", physics);
+    let dir = plugins::package_of("orewyn_test_hives");
+    let extra = with_mobs(&world("survival", 0.5, None));
     let config = plugins::config(&dir, &extra);
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await

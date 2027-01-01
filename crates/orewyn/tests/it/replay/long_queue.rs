@@ -1,4 +1,4 @@
-//! A player is sent more commands than one queue holds, and then a creeper explodes beside a
+//! A player is sent more commands than one queue holds, and then TNT explodes beside a
 //! cow. The replay has no client that reads the queue, and still records the same ticks.
 
 use crate::common::clock;
@@ -23,12 +23,12 @@ use super::{recording_path, replay_table};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_replay_sends_more_than_a_command_queue_holds() {
-    let dir = plugins::package_of("orewyn_test_flat");
+    let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_stock"]);
     let path = recording_path("long-queue");
     let extra = format!(
         "{}[worlds]\ndefault = \"orewyn:world\"\nview-distance = 2\n\
          [worlds.\"orewyn:world\"]\nspawn = [0.5, 63.0, 0.5]\ngenerator = \"test:flat\"\n\
-         physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\n",
+         physics = \"vanilla:physics\"\nmobs = \"test:stock\"\n",
         replay_table(&path)
     );
     let config = plugins::config(&dir, &extra);
@@ -50,11 +50,12 @@ async fn a_replay_sends_more_than_a_command_queue_holds() {
         // The last command of the round: the next round is a later tick, not the same change.
         passes(&mut ann, [16, 70, 16], block).await;
     }
-    instance.command("summon creeper 5.5 63 5.5 {ignited:1b}");
+    instance.command("setblock 5 63 5 tnt");
+    instance.command("setblock 5 63 6 redstone_block");
     let deadline = clock::now() + Duration::from_mins(2);
     let mut exploded = false;
     while !exploded {
-        assert!(clock::now() < deadline, "the creeper did not explode");
+        assert!(clock::now() < deadline, "the TNT did not explode");
         let seen = ann.others_in(Duration::from_millis(100)).await.unwrap();
         exploded = seen.iter().any(|o| matches!(o, Other::Exploded { .. }));
     }

@@ -10,7 +10,7 @@ use orewyn::protocol::generated::types::{EntityDataValue, Pose};
 use orewyn::tools::testclient::{Fought, Other, TestClient};
 
 use crate::common;
-use crate::mobs_anger::fight;
+use crate::common::fights::fight;
 use crate::mobs_hurt::{next, spawned};
 use crate::mobs_provider_looks::at;
 use common::building::{joined, state};

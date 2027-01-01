@@ -22,9 +22,7 @@ impl VanillaBlocks {
         {
             return eye;
         }
-        if let done @ Used::Done { .. } =
-            families::hand::use_block(&w, used, random)
-        {
+        if let done @ Used::Done { .. } = families::hand::use_block(&w, used, random) {
             return done;
         }
         let state = w.get(used.pos);

@@ -2,7 +2,7 @@
 //! data packs, as the prepared data file of an instance keeps it
 //! ([ADR-2971](../../../../../docs/adr/ADR-2971-vanilla-tables-are-kept-in-a-prepared-binary-file.md)).
 
-use std::collections::{BTreeMap};
+use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 

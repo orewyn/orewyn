@@ -133,7 +133,7 @@ async fn put_on_elytra(instance: &Instance, client: TestClient) -> TestClient {
 #[tokio::test]
 async fn the_movement_checks_can_be_turned_off() {
     let extra = format!(
-        "{}physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\n",
+        "{}physics = \"vanilla:physics\"\n",
         world("survival", 0.5, None)
     );
     let instance = start(&extra, "stone").await;

@@ -13,16 +13,14 @@ use orewyn::instance::{Instance, WorldProviders};
 use orewyn::protocol::VarInt;
 use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::{Other, TestClient};
-use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_shared::world::{
-    BlockPos, Chunk, DimensionType, HeightmapKind, PalettedContainer, Status, StatusPlan,
-};
 
 use crate::common;
-use common::building::{joined, plain, state, with_mobs, world};
+use common::building::{joined, state, world};
+use common::plugins;
 use common::vanilla::biomes;
 use common::worlds::join;
 
+use super::land::{FEET, Land};
 use crate::mobs_hurt::spawned;
 
 /// The indices of what tells looks apart.
@@ -33,72 +31,21 @@ const WOLF: u8 = 23;
 const BROWN: i8 = 12;
 const BLACK: i8 = 15;
 
-/// One layer of ground at the bottom of the world, all of one biome. The spawn cycle draws a
-/// height between the bottom and the ground, so a thin world has a herd in its first cycle.
-struct Land {
-    ground: u32,
-    stone: u32,
-    biome: u32,
-}
-
-/// The height that mobs and players stand at.
-const FEET: i32 = -63;
-
-/// The ground reaches this far from the spawn point, and stone lies beyond. A client with a
-/// view distance of 4 is told of entities up to 64 blocks away, so no animal can spawn out of
-/// its sight and fill the cap.
-const MEADOW: i32 = 60;
-
-impl WorldGenerator for Land {
-    fn plan(&self, _: &WorldCtx) -> StatusPlan {
-        StatusPlan::single(Status::Features)
-    }
-
-    fn generate(
-        &self,
-        _: &WorldCtx,
-        mut chunk: Chunk,
-        status: Status,
-        _: &[NeighbourRef<'_>],
-    ) -> Result<Chunk, String> {
-        let (x0, z0) = (chunk.pos.x * 16, chunk.pos.z * 16);
-        for z in z0..z0 + 16 {
-            for x in x0..x0 + 16 {
-                let near = x * x + z * z <= MEADOW * MEADOW;
-                let block = if near { self.ground } else { self.stone };
-                chunk.set_block(x, FEET - 1, z, block);
-            }
-        }
-        for section in &mut chunk.sections {
-            section.biomes = PalettedContainer::filled(section.biomes.strategy(), self.biome);
-        }
-        for kind in [
-            HeightmapKind::WorldSurface,
-            HeightmapKind::OceanFloor,
-            HeightmapKind::MotionBlocking,
-            HeightmapKind::MotionBlockingNoLeaves,
-        ] {
-            chunk.heightmaps.set_map(kind, [1; 256]);
-        }
-        chunk.status = status;
-        Ok(chunk)
-    }
-
-    fn spawn(&self, _: &WorldCtx) -> Option<BlockPos> {
-        Some([0, FEET, 0].into())
-    }
-
-    fn dimension_types(&self, _: &WorldCtx) -> Result<Vec<String>, String> {
-        Ok(vec![DimensionType::OVERWORLD.to_owned()])
-    }
-}
-
 /// An instance whose world of `ground` is all one biome, with vanilla's physics.
-async fn land(biome: &str, ground: &str, storage: Option<&Path>) -> Instance {
+/// With `herds`, `test:stock` spawns its animals.
+async fn land(biome: &str, ground: &str, storage: Option<&Path>, herds: bool) -> Instance {
     let worlds = world("creative", 0.5, storage)
         .replace("view-distance = 2", "view-distance = 4")
-        .replace("63.0", "-63.0");
-    let config = plain(&with_mobs(&worlds));
+        .replace("63.0", "-63.0")
+        .replace(
+            "generator",
+            "physics = \"vanilla:physics\"\nmobs = \"test:stock\"\ngenerator",
+        );
+    let mut dir = plugins::package_of("orewyn_test_stock");
+    if herds {
+        dir = dir.file("test:stock", "config.toml", "animals = true\n");
+    }
+    let config = plugins::config(&dir, &worlds);
     let generator = Land {
         ground: state(ground).unwrap(),
         stone: state("stone").unwrap(),
@@ -159,7 +106,7 @@ async fn colours(client: &mut TestClient, count: usize) -> BTreeMap<i32, i8> {
 
 #[tokio::test]
 async fn animals_of_a_cold_biome_are_of_its_kind() {
-    let instance = land("snowy_taiga", "stone", None).await;
+    let instance = land("snowy_taiga", "stone", None, false).await;
     let mut ann = joined(&instance, "Ann").await;
     let kinds = ["cow", "pig", "chicken", "wolf"];
     for (i, kind) in kinds.iter().enumerate() {
@@ -194,7 +141,7 @@ async fn sheep_have_the_colours_of_their_biome_and_keep_them_over_a_restart() {
     // Brown is the common colour of warm biomes, black that of cold ones.
     for (biome, common) in [("savanna", BROWN), ("snowy_plains", BLACK)] {
         let dir = tempfile::tempdir().unwrap();
-        let instance = land(biome, "stone", Some(dir.path())).await;
+        let instance = land(biome, "stone", Some(dir.path()), false).await;
         let mut ann = joined(&instance, "Ann").await;
         // Apart from each other: many on one spot cram each other to death.
         for i in 0..SHEEP_COUNT {
@@ -207,7 +154,7 @@ async fn sheep_have_the_colours_of_their_biome_and_keep_them_over_a_restart() {
         assert!(usual < SHEEP_COUNT, "{biome}: {before:?}");
         instance.shutdown().await;
 
-        let instance = land(biome, "stone", Some(dir.path())).await;
+        let instance = land(biome, "stone", Some(dir.path()), false).await;
         let mut ann = joined(&instance, "Ann").await;
         // What she was told while she joined is gone, so she comes back to them.
         instance.command("tp Ann 1000 -63 0.5");
@@ -229,7 +176,7 @@ async fn a_herd_that_spawns_has_babies_among_it() {
     // Rabbits and polar bears after the first of their group are always young. The wait for
     // a herd is long and random.
     hurry();
-    let instance = land("snowy_plains", "grass_block", None).await;
+    let instance = land("snowy_plains", "grass_block", None, true).await;
     // Not `joined`: its wait for chunks reads and drops what arrives meanwhile. The first
     // herd may be among that, and it fills the cap, so no other one ever spawns.
     let (mut ann, _) = join(&instance, "Ann").await;

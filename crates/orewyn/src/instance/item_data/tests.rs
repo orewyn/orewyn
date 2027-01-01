@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use super::{VERSION_NAME, build, files, json, load_vanilla, vanilla_content};
 use crate::instance::vanilla::items;
-use crate::model::item::{ItemData, ItemFiles, ItemStack, Merchant};
+use crate::model::item::{ItemData, ItemFiles, ItemStack};
 use crate::vanilla::reports::PickTable;
 
 /// Where `cargo xtask extract-data` writes.

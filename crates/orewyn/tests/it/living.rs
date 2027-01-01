@@ -3,7 +3,7 @@
 
 use crate::common;
 
-use common::building::{joined, start, world};
+use common::building::{joined, start, with_mobs, world};
 use common::worlds::{no_others_for, others_until};
 use orewyn::kernel::EntityOp;
 use orewyn::tools::testclient::{Other, TestClient};
@@ -28,10 +28,7 @@ async fn moves(client: &mut TestClient, wanted: impl Fn(f64, f64) -> bool) -> Ve
 
 #[tokio::test]
 async fn a_pig_falls_to_the_floor_and_walks_where_it_is_steered() {
-    let config = world("creative", 0.5, None).replace(
-        "generator",
-        "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
-    );
+    let config = with_mobs(&world("creative", 0.5, None));
     let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let uuid = Uuid::from_u128(206);

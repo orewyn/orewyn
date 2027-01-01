@@ -57,8 +57,18 @@ async fn starts(file: &Path) {
     let scratch = std::env::temp_dir().join(format!("orewyn-cfg-{}-{name}", std::process::id()));
     let config = config(file, &scratch);
     std::fs::create_dir_all(&config.plugins.dir).unwrap();
-    let instance = Instance::start(&config)
-        .await
+    let old_mobs = std::fs::read_to_string(file)
+        .unwrap()
+        .contains("\"vanilla:mobs\"");
+    let started = Instance::start(&config).await;
+    if old_mobs {
+        // The core has no mobs of its own any more, so the start says what to install.
+        let error = format!("{:#}", started.err().expect("the start stops"));
+        assert!(error.contains("`fallow:mobs`"), "{name}: {error}");
+        let _ = std::fs::remove_dir_all(&scratch);
+        return;
+    }
+    let instance = started
         .inspect(count_ticks)
         .unwrap_or_else(|e| panic!("{name}: {e:#}"));
     let report = instance.load_report();

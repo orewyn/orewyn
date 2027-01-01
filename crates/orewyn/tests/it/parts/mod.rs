@@ -9,8 +9,7 @@ mod players;
 mod world;
 
 /// Every ID that turns off a part.
-const PARTS: [&str; 16] = [
-    "vanilla:mobs",
+const PARTS: [&str; 13] = [
     "vanilla:redstone",
     "vanilla:growth",
     "vanilla:copper",
@@ -23,9 +22,7 @@ const PARTS: [&str; 16] = [
     "vanilla:portals",
     "vanilla:loot",
     "vanilla:fishing",
-    "vanilla:hives",
     "vanilla:commands",
-    "vanilla:trading",
 ];
 
 /// The config tables that turn `ids` off. Tables, so that they fit after any other table.

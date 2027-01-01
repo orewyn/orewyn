@@ -19,7 +19,7 @@ use common::mobs::removed;
 use common::plugins;
 use common::worlds::stays;
 
-use crate::mobs_anger::fight;
+use crate::common::fights::fight;
 use crate::mobs_hurt::{config, next, spawned};
 
 /// The metadata of `Creeper`: the way that its fuse runs, and that it was lit.
@@ -192,55 +192,5 @@ async fn a_creeper_takes_blocks_unless_mobs_may_not_grief() {
     let (instance, mut ann) = beside_dirt(&["mob_griefing false"]).await;
     let dirt = state("dirt");
     stays(&mut ann, 500, |ann| ann.block_at(2, 63, 0) == dirt).await;
-    instance.shutdown().await;
-}
-
-/// How far from Ann the creeper was when it last moved.
-fn last_at(seen: &[Other], id: i32) -> Option<(f64, f64, f64)> {
-    seen.iter().rev().find_map(|o| match o {
-        Other::Moved {
-            id: at, position, ..
-        } if *at == id => Some(*position),
-        _ => None,
-    })
-}
-
-#[tokio::test]
-async fn a_creeper_walks_up_hisses_and_calms_down_when_its_player_gets_away() {
-    let instance = start(&config(None), "stone").await;
-    let mut ann = joined(&instance, "Ann").await;
-    instance.command("summon creeper 8.5 63 0.5");
-    let fuse = |way: i32| move |v: &EntityDataValue| matches!(v, EntityDataValue::Int { value } if value.0 == way);
-    let seen = next(&mut ann, |s| {
-        let creeper = spawned(s, "creeper");
-        creeper
-            .first()
-            .is_some_and(|&c| described(s, c, SWELL).iter().any(fuse(1)))
-    })
-    .await;
-    let creeper = spawned(&seen, "creeper")[0];
-    let near = last_at(&seen, creeper).is_some_and(|at| (at.0 - 0.5).hypot(at.2 - 0.5) < 3.5);
-    assert!(near, "{seen:#?}");
-
-    instance.command("tp Ann -20.5 63 0.5");
-    next(&mut ann, |s| {
-        described(s, creeper, SWELL).iter().any(fuse(-1))
-    })
-    .await;
-    instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn a_creeper_runs_from_a_cat() {
-    let (instance, mut ann, creeper) = beside("", &[]).await;
-    instance.command("summon cat 2.5 63 0.5");
-
-    next(&mut ann, |s| {
-        s.iter().any(|o| {
-            matches!(o, Other::Moved { id, position, .. } if *id == creeper
-                && (position.0 - 2.5).hypot(position.2 - 0.5) > 5.0)
-        })
-    })
-    .await;
     instance.shutdown().await;
 }

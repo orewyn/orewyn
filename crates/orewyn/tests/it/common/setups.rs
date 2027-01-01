@@ -5,6 +5,7 @@ use super::answers::seen_until;
 use crate::common::clock;
 use crate::common::clock::InGame;
 use crate::common::clock::count_ticks;
+use std::sync::LazyLock;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -17,10 +18,49 @@ use super::movement::PATIENCE;
 use super::plugins::{self, Dir};
 use super::worlds::{join, seen};
 
-/// `config`, a [`world`], with the vanilla physics and mobs.
+/// `config`, a [`world`], with the vanilla physics and the bodies of the vanilla mobs.
 pub fn with_mobs(config: &str) -> String {
-    let parts = "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator";
-    config.replace("generator", parts)
+    let parts = "physics = \"vanilla:physics\"\nmobs = \"test:stock\"\ngenerator";
+    stocked(&config.replace("generator", parts))
+}
+
+/// The package of `test:stock`, which every test of one process shares.
+static STOCK: LazyLock<Dir> = LazyLock::new(|| plugins::package_of("orewyn_test_stock"));
+
+/// `config` with the plugin `test:stock`, which a world that names it in `mobs` takes the
+/// bodies of its mobs from. A mob of it has no mind, so it stays where it is.
+pub fn stocked(config: &str) -> String {
+    let at = config.find("[worlds").unwrap_or(config.len());
+    format!("{}{}{}", &config[..at], stock_tables(), &config[at..])
+}
+
+fn stock_tables() -> String {
+    let dir = STOCK.path.display().to_string();
+    format!(
+        "[plugins]\ndir = {dir:?}\ncache-dir = \"\"\n{}",
+        STOCK.plugin_tables()
+    )
+}
+
+/// `config` without what [`stocked`] added, for a config that loads the plugins of `dir`: the
+/// package of `test:stock` goes there, and the second value is its tables.
+pub fn restocked(config: &str, dir: &Dir) -> (String, String) {
+    let tables = stock_tables();
+    if !config.contains(&tables) {
+        return (config.to_owned(), String::new());
+    }
+    let package = "orewyn_test_stock.wasm";
+    let target = dir.path.join(package);
+    if !target.exists() {
+        std::fs::copy(STOCK.path.join(package), target).unwrap();
+    }
+    let has_stock = dir.requested.iter().any(|(id, _)| id == "test:stock");
+    let tables_too = if has_stock {
+        String::new()
+    } else {
+        STOCK.plugin_tables()
+    };
+    (config.replace(&tables, ""), tables_too)
 }
 
 /// Starts the plugins of `dir` on the flat world of [`providers`] with stone ground.
@@ -101,7 +141,17 @@ pub async fn rejoined(config: &str) -> (Instance, TestClient) {
     (instance, ann)
 }
 
-/// [`world`] in memory, with the spawn on the ground and vanilla's physics and mobs.
+/// The package of `test:stock` with lists of the monsters that spawn: zombies in the plains
+/// and pillagers at their outposts.
+pub fn hostile() -> Dir {
+    plugins::package_of("orewyn_test_stock").file(
+        "test:stock",
+        "config.toml",
+        "monsters = true\noutposts = true\n",
+    )
+}
+
+/// [`world`] in memory, with the spawn on the ground, vanilla's physics and its mob bodies.
 pub fn mob_world(mode: &str) -> String {
     with_mobs(&world(mode, 0.5, None))
 }

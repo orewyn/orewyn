@@ -121,7 +121,7 @@ pub struct Plan {
     pub(crate) physics: bool,
     /// The chunks that players see to each side.
     pub(crate) view_distance: u8,
-    /// The plugin that runs the mobs of every world, instead of `vanilla:mobs`.
+    /// The plugin that runs the mobs of every world, if any.
     pub(crate) mobs: Option<String>,
     /// Whether the worlds are the flat floor of [`Scenario::arena`](super::Scenario::arena).
     pub(crate) arena: bool,

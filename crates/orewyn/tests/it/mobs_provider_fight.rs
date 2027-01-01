@@ -14,7 +14,7 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Effected, Fought, TestClient};
 
 use crate::common;
-use crate::mobs_anger::fight;
+use crate::common::fights::fight;
 use crate::mobs_hurt::{next, spawned};
 use crate::mobs_taming;
 use common::logs;

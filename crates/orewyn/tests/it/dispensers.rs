@@ -97,9 +97,7 @@ async fn a_second_player_sees_what_a_dispenser_shoots_and_spawns() {
 
 #[tokio::test]
 async fn a_spawn_egg_puts_its_mob_on_a_block_in_front_and_keeps_a_monster_from_peace() {
-    // Vanilla's mobs come to the worlds that move by vanilla's physics.
-    let config =
-        world("creative", 0.5, None) + "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\n";
+    let config = world("creative", 0.5, None) + "physics = \"vanilla:physics\"\n";
     let instance = start(&config, "stone").await;
     let _ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;
@@ -131,7 +129,7 @@ async fn a_spawn_egg_puts_its_mob_on_a_block_in_front_and_keeps_a_monster_from_p
 }
 
 #[tokio::test]
-async fn a_second_player_sees_mud_powder_snow_and_an_emptied_hive() {
+async fn a_second_player_sees_mud_and_powder_snow() {
     let instance = start(&world("creative", 0.5, None), "stone").await;
     let _ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;
@@ -140,12 +138,6 @@ async fn a_second_player_sees_mud_powder_snow_and_an_emptied_hive() {
     let cases = [
         ("potion", water, "dirt", "mud"),
         ("powder_snow_bucket", String::new(), "air", "powder_snow"),
-        (
-            "shears",
-            String::new(),
-            "beehive[honey_level=5]",
-            "beehive[facing=north,honey_level=0]",
-        ),
     ];
     let front = |i: usize| [2 + 2 * i32::try_from(i).unwrap(), 63, 0];
     for (i, (item, components, before, _)) in cases.iter().enumerate() {
@@ -155,7 +147,7 @@ async fn a_second_player_sees_mud_powder_snow_and_an_emptied_hive() {
             "setblock {x} 63 1 dispenser[facing=north]{{Items:[{{Slot:0b,id:\"minecraft:{item}\",count:1{components}}}]}}"
         ));
     }
-    passes(&mut bob, [6, 63, 1], "dispenser[facing=north]").await;
+    passes(&mut bob, [4, 63, 1], "dispenser[facing=north]").await;
     for i in 0..cases.len() {
         let [x, ..] = front(i);
         instance.command(&format!("setblock {x} 63 2 redstone_block"));

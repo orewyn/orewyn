@@ -192,10 +192,10 @@ async fn the_weapon_of_a_mob_raises_what_it_deals() {
     let (wolf, _) = summoned(&instance, &mut ann, "wolf", data, MAIN_HAND).await;
     ann.attack(wolf).await.unwrap();
 
-    // A bare bite takes 4 health on normal, and the sword adds 5.
+    // A bite takes 4 and the sword adds 5: 5.5 on easy, the difficulty of the world.
     let deadline = clock::now() + Duration::from_secs(30);
     let mut seen = Vec::new();
-    while !seen.contains(&Fought::Health(11.0)) {
+    while !seen.contains(&Fought::Health(14.5)) {
         assert!(clock::now() < deadline, "{seen:#?}");
         seen.extend(ann.fought_in(Duration::from_millis(100)).await.unwrap());
     }

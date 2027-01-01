@@ -12,7 +12,7 @@ use common::building::{
     HOTBAR, item, joined, passes, seen_until_ack, start, state, state_of, world,
 };
 use common::portals;
-use common::worlds::{seen, stays};
+use common::worlds::stays;
 
 /// A creative player on stone, with `part` off and the random ticks as fast as they go.
 async fn fast_ticks(part: &str) -> (Instance, TestClient) {
@@ -81,25 +81,5 @@ async fn without_loot_a_chest_of_a_structure_is_empty() {
     ann.until(|p| p.open.is_some()).await;
     ann.stays(500, |p| (0..27).all(|slot| p.screen().at(slot).is_none()))
         .await;
-    instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn without_hives_shears_take_no_honeycomb() {
-    let config = format!(
-        "{}{}",
-        world("creative", 0.5, None),
-        off(&["vanilla:hives"])
-    );
-    let instance = start(&config, "stone").await;
-    let mut ann = joined(&instance, "Ann").await;
-    instance.command("setblock 2 63 0 beehive[honey_level=5]");
-    seen(&mut ann, 500).await;
-    ann.set_creative_slot(HOTBAR, item("shears")).await.unwrap();
-    ann.use_item_on([2, 63, 0], BlockFace::Up, 1).await.unwrap();
-    seen_until_ack(&mut ann, 1).await;
-    let full =
-        |c: &TestClient| c.block_at(2, 63, 0) == state_of("beehive[facing=north,honey_level=5]");
-    stays(&mut ann, 1_500, full).await;
     instance.shutdown().await;
 }

@@ -11,10 +11,6 @@ use super::{VanillaBlocks, weather};
 
 /// The parts of vanilla survival that the blocks leave out. None by default.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "switches that are each on or off, in any combination"
-)]
 pub struct LeftOut {
     /// Crops, saplings, ice, snow and the rest that grows or decays.
     pub growth: bool,

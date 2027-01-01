@@ -13,7 +13,7 @@ use crate::common;
 use crate::common::answers::up_to_now;
 use crate::enchanted_tools::{ann, equip};
 use crate::weather::flat;
-use common::building::{joined, mob_world, registry_id, start, world};
+use common::building::{hostile, joined, mob_world, registry_id, start, start_plugins, world};
 use common::fights::fought_for_ticks;
 use common::inventory::Player;
 use common::mobs::spawned;
@@ -130,7 +130,7 @@ async fn a_riptide_trident_carries_its_thrower_in_rain() {
 #[tokio::test]
 async fn monsters_spawn_by_day_in_a_thunderstorm() {
     let config = mob_world("creative");
-    let instance = start(&config, "stone").await;
+    let instance = start_plugins(&hostile(), &config).await;
     instance.command("gamerule advance_time false");
     instance.command("time set noon");
     let mut ann = joined(&instance, "Ann").await;

@@ -16,8 +16,8 @@ use orewyn::vanilla::worldgen::features::StateRegistry;
 use super::flat::{Flat, registry};
 use super::logs;
 pub use super::setups::{
-    give_ann, hold_in_survival, inventory, mob_world, rejoined, settles, standing, start_plugins,
-    with_mobs,
+    give_ann, hold_in_survival, hostile, inventory, mob_world, rejoined, settles, standing,
+    start_plugins, stocked, with_mobs,
 };
 use super::worlds::{join, seen, seen_until};
 

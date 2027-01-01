@@ -1,16 +1,16 @@
-//! What the world no longer does by itself: the day, mobs, fishing and commands.
+//! What the world no longer does by itself: the day, fishing and commands.
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::protocol::generated::types::{BlockFace, InteractionHand};
-use orewyn::tools::testclient::{Other, Seen, TestClient};
+use orewyn::tools::testclient::protocol::generated::types::BlockFace;
+use orewyn::tools::testclient::{Seen, TestClient};
 
 use super::off;
 use crate::common;
 use crate::fishing::{pool_on, use_rod};
 use common::beds::{bed, said, stand};
-use common::building::{joined, seen_until_ack, start, with_mobs, world};
+use common::building::{joined, seen_until_ack, start, world};
 use common::lists::Lists;
-use common::worlds::{entity_kind, no_others_for, nothing_for, others_until, seen, stays, until};
+use common::worlds::{nothing_for, seen, stays, until};
 
 async fn started(mode: &str, part: &str) -> Instance {
     let config = format!("{}{}", world(mode, 0.5, None), off(&[part]));
@@ -60,23 +60,6 @@ async fn without_sleep_a_bed_does_nothing() {
 }
 
 #[tokio::test]
-async fn without_mobs_the_night_brings_none() {
-    let config = format!("{}{}", world("creative", 0.5, None), off(&["vanilla:mobs"]));
-    let config = with_mobs(&config);
-    let instance = start(&config, "stone").await;
-    instance.command("gamerule advance_time false");
-    instance.command("time set midnight");
-    let mut ann = joined(&instance, "Ann").await;
-    let spawned = |o: &Other| matches!(o, Other::Spawned { .. });
-    no_others_for(&mut ann, 5_000, spawned).await;
-    // One that a command adds still comes.
-    instance.command("summon cow 2 63 2");
-    let got = others_until(&mut ann, |got| got.iter().any(spawned)).await;
-    assert!(got.iter().any(spawned), "{got:?}");
-    instance.shutdown().await;
-}
-
-#[tokio::test]
 async fn without_fishing_no_fish_bites() {
     let instance = started("survival", "vanilla:fishing").await;
     let (instance, mut ann, _bob) = pool_on(instance).await;
@@ -116,26 +99,5 @@ async fn without_commands_only_those_that_run_the_instance_are_left() {
     let read = async |c: &mut TestClient, time| c.seen_for(time).await;
     let got = until(&mut ann, read, |got| got.iter().any(listed)).await;
     assert!(got.iter().any(listed), "{got:?}");
-    instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn without_trading_a_villager_opens_no_screen() {
-    let instance = started("survival", "vanilla:trading").await;
-    let mut ann = joined(&instance, "Ann").await;
-    instance.command(
-        "summon villager 1.5 63 1.5 {NoAI:1b,VillagerData:{profession:\"minecraft:farmer\",level:1,type:\"minecraft:plains\"}}",
-    );
-    let wanted = entity_kind("villager");
-    let of = |o: &Other| match o {
-        Other::Spawned { id, kind, .. } if *kind == wanted => Some(*id),
-        _ => None,
-    };
-    let got = others_until(&mut ann, |got| got.iter().any(|o| of(o).is_some())).await;
-    let villager = got.iter().find_map(of).unwrap();
-    ann.use_entity(villager, InteractionHand::MainHand)
-        .await
-        .unwrap();
-    nothing_for(&mut ann, 1_500, |s| matches!(s, Seen::Screen(_))).await;
     instance.shutdown().await;
 }

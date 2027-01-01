@@ -87,7 +87,7 @@ async fn trade_with(player: &mut Player, villager: i32) {
 
 #[tokio::test]
 async fn a_plugin_trades_with_a_villager_that_it_did_not_spawn() {
-    let dir = plugins::package_of("orewyn_test_trades").toggle("vanilla:trading", false);
+    let dir = plugins::package_of("orewyn_test_trades");
     let instance = plugins::start(&dir, TWO_WORLDS).await;
     let mut ann = join(&instance, "Ann").await.0;
     instance.command("gamemode survival Ann");

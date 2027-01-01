@@ -18,10 +18,15 @@ const CHUNK: (f64, f64) = (4_160.0, 4_304.0);
 
 #[tokio::test]
 async fn a_player_finds_the_animals_of_a_new_chunk() {
-    // The test generator gives a world of seed 1 grass, in the plains, and animals.
-    let dir = plugins::package_of("orewyn_test_landmarks");
+    // The test generator gives a world of seed 1 grass, in the plains, and `test:stock`
+    // lists sheep there.
+    let dir = plugins::packages_of(&["orewyn_test_landmarks", "orewyn_test_stock"]).file(
+        "test:stock",
+        "config.toml",
+        "animals = true\n",
+    );
     let config = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\nseed = \"1\"\n\
-         game-mode = \"creative\"\nphysics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\n\
+         game-mode = \"creative\"\nphysics = \"vanilla:physics\"\nmobs = \"test:stock\"\n\
          generator = \"test:landmarks\"\nlighting = \"vanilla:lighting\"\n";
     let instance = plugins::start(&dir, config).await;
     let (mut ann, _) = join(&instance, "Ann").await;

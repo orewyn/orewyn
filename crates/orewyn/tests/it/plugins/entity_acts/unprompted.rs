@@ -119,8 +119,11 @@ async fn a_kept_frame_and_painting_outlast_tnt_that_no_player_lit() {
 async fn a_kept_frame_and_painting_outlast_a_creeper() {
     let mut s = scene("test:entity-acts-guard").await;
     fill(&mut s).await;
-    // A creeper goes off by itself at a player who is near, whom resistance keeps alive.
+    // The creeper of `test:stock` goes off by itself while a player holds gunpowder; resistance
+    // keeps her alive.
     s.instance.command("effect give Ann resistance 60 4");
+    // Into the slot that the diamond left, which is the one in her hand.
+    s.instance.command("give Ann gunpowder");
     s.instance.command("summon creeper 0.5 63 -1.5");
     stayed(s).await;
 }

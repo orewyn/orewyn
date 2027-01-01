@@ -31,7 +31,7 @@ fn config(dir: &Dir, workers: usize, recording: &str) -> Config {
         format!(
             "[worlds.\"{name}\"]\ntype = \"minecraft:{dimension}\"\ngame-mode = \"survival\"\nspawn = [0.5, {floor}.0, 0.5]\n\
              generator = \"test:flat\"\nphysics = \"vanilla:physics\"\n\
-             mobs = \"vanilla:mobs\"\n\
+             mobs = \"test:stock\"\n\
              lighting = \"vanilla:lighting\"\n"
         )
     };
@@ -111,7 +111,7 @@ async fn record(dir: &Dir, workers: usize, recording: &str) -> ReplayFile {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn mobs_give_the_same_ticks_on_1_2_and_4_workers() {
-    let dir = plugins::package_of("orewyn_test_flat");
+    let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_stock"]);
     for (recorded, replayed) in [(1, [1, 2, 4]), (4, [4, 2, 1])] {
         let recording = std::env::temp_dir().join(format!(
             "orewyn-test-{}-mobs-{recorded}.orewynrpl",

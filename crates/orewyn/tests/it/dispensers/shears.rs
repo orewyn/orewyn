@@ -4,7 +4,7 @@ use orewyn::tools::testclient::Other;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, InteractionHand};
 
 use crate::common;
-use common::building::{item, world};
+use common::building::{item, with_mobs, world};
 use common::mobs::{byte, spawned};
 use common::worlds::{entity_kind, others_until};
 
@@ -93,8 +93,7 @@ async fn a_brush_takes_a_scute_off_an_armadillo_and_wears_out_after_four() {
 #[tokio::test]
 async fn shears_cut_the_leashes_of_a_knot_on_a_fence() {
     // Only mobs that act can be led, which needs physics.
-    let physics = "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator";
-    let config = world("survival", 0.5, None).replace("generator", physics);
+    let config = with_mobs(&world("survival", 0.5, None));
     let mut farm = farm("sheep", "shears", &config).await;
     farm.instance.command("give Ann lead 1");
     farm.ann

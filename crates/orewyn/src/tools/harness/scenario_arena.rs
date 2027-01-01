@@ -19,7 +19,7 @@ impl Scenario {
     }
 
     /// The plugin that runs the mobs of every world (`mobs = "..."`), a provider of
-    /// `orewyn:mobs/api`. Without it a world with `vanilla:physics` has `vanilla:mobs`.
+    /// `orewyn:mobs/api`. Without it no mob appears by itself and a summoned mob stands still.
     #[must_use]
     pub fn mobs(mut self, plugin_id: &str) -> Self {
         self.plan.mobs = Some(plugin_id.to_owned());

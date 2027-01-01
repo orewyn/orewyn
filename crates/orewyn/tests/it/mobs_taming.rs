@@ -12,7 +12,7 @@ use orewyn::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Fought, Other, Seen, TestClient};
 
 use crate::common;
-use crate::mobs_anger::fight;
+use crate::common::fights::fight;
 use crate::mobs_hurt::until;
 use common::building::{joined, registry_id, rejoined, start, with_mobs, world};
 use common::mobs::byte;

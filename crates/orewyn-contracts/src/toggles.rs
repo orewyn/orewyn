@@ -35,38 +35,9 @@ impl Toggles {
         self.nearest(id).unwrap_or(true)
     }
 
-    /// Whether the plugin is on, for a plugin that belongs to a `group` which is not the start
-    /// of its own ID. A setting on the plugin or its parents wins over the group's.
-    #[must_use]
-    pub fn enabled_in(&self, id: &PluginId, group: &PluginId) -> bool {
-        let setting = self.nearest(id).or_else(|| self.nearest(group));
-        setting.unwrap_or(true)
-    }
-
     /// The setting of `id` or of its nearest parent that has one.
     fn nearest(&self, id: &PluginId) -> Option<bool> {
         std::iter::successors(Some(id.clone()), PluginId::parent)
             .find_map(|at| self.0.get(&at).copied())
-    }
-}
-
-#[cfg(test)]
-#[allow(clippy::unwrap_used, reason = "a test")]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_group_turns_off_its_members_unless_they_say_otherwise() {
-        let id: PluginId = "vanilla:nether".parse().unwrap();
-        let group: PluginId = "vanilla:worldgen".parse().unwrap();
-        let on = |entries: &[(&str, bool)]| {
-            Toggles::new(entries.iter().copied())
-                .unwrap()
-                .enabled_in(&id, &group)
-        };
-        assert!(on(&[]));
-        assert!(!on(&[("vanilla:worldgen", false)]));
-        assert!(!on(&[("vanilla:nether", false)]));
-        assert!(on(&[("vanilla:worldgen", false), ("vanilla:nether", true)]));
     }
 }
