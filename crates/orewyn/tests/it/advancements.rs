@@ -136,8 +136,6 @@ async fn what_a_player_does_earns_advancements_that_are_kept() {
 
     // Then deeds of advancements that the client does not show yet, because nothing
     // above them is done: the saved file has them.
-    give_and_use(&instance, &mut ann, "copper_block", "honeycomb").await;
-    give_and_use(&instance, &mut ann, "waxed_copper_block", "iron_axe").await;
     // Dry farmland with no crop turns to dirt at a random tick, so it starts wet.
     give_and_use(&instance, &mut ann, "farmland[moisture=7]", "wheat_seeds").await;
     instance.command("setblock 0 63 0 end_gateway");
@@ -153,8 +151,6 @@ async fn what_a_player_does_earns_advancements_that_are_kept() {
     for (advancement, criterion) in [
         ("adventure/adventuring_time", "minecraft:plains"),
         ("husbandry/plant_seed", "wheat"),
-        ("husbandry/wax_on", "wax_on"),
-        ("husbandry/wax_off", "wax_off"),
         ("end/enter_end_gateway", "entered_end_gateway"),
     ] {
         earned(&saved, advancement, criterion);

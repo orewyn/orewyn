@@ -64,23 +64,6 @@ fn same_state(cx: Cx<'_>, block: &str) -> State {
     out.unwrap_or_else(|| cx.default_of(block))
 }
 
-/// The block that an axe turns unwaxed copper of the name into: one stage less weathered.
-pub(crate) fn scraped(name: &str) -> Option<String> {
-    let (age, family) = age_of(name)?;
-    Some(block_of(age.checked_sub(1)?, family))
-}
-
-/// Whether vanilla's `WeatheringCopper` lists the block.
-pub(crate) fn is_copper(name: &str) -> bool {
-    age_of(name).is_some()
-}
-
-/// The block of the family of weathered copper that has not weathered.
-pub(crate) fn unaged(name: &str) -> Option<String> {
-    let (age, family) = age_of(name)?;
-    (age > 0).then(|| block_of(0, family))
-}
-
 /// Counts the copper around: none when some is younger, else how many are as old and older.
 fn around(cx: Cx<'_>, age: u8) -> Option<(u16, u16)> {
     let (mut same, mut older) = (0, 0);

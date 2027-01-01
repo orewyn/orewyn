@@ -44,7 +44,7 @@ behaviour is not built:
 | Brush | Takes an armadillo scute from the grown armadillo in front and loses 16 durability | Stays, with the click of an empty one |
 | Flint and steel | Lights | Stays, with the click of an empty one |
 | Bone meal | Given to a block that a plugin claims it for | Kept, where no plugin claims it |
-| Honeycomb | Waxes the copper in front, both halves of a chest or door | Thrown out |
+| Honeycomb | Nothing of its own: a plugin waxes the copper in front, as `fallow:copper` does | Thrown out |
 | Glowstone | Nothing of its own: a plugin charges a respawn anchor, as `fallow:daylight` does | Thrown out |
 | Shulker box | Is placed in front with its contents: up from a floor, else the way the dispenser faces | Stays |
 | Armour stand | Stands in front, turned as the dispenser faces, with the name and `entity_data` of the item, and falls | Stays |

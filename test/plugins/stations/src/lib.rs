@@ -93,7 +93,8 @@ impl Stations {
             remainders.push((empty, item.clone()));
         }
         Some(Crafted {
-            becomes: Item::new("minecraft:emerald").component("minecraft:custom_name", name.clone()),
+            becomes: Item::new("minecraft:emerald")
+                .component("minecraft:custom_name", name.clone()),
             remainders,
         })
     }

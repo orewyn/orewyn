@@ -66,16 +66,15 @@ impl State {
         };
         let changed = self.blocks.changed.entry(world.to_owned()).or_default();
         let mut editor = Editor::new(chunks, changed);
-        // A rod takes its power before the cleaning turns it into another one.
+        // A rod takes its power before its plugin hears of the strike, which may change it.
         if part == Part::Struck
             && let Some(state) = editor.chunks.state(pos)
         {
             editor.live(state, |live, level| live.lightning(level, pos));
         }
-        let part = match part {
-            Part::Struck if self.strike_claimed(world, pos) => Part::Taken,
-            part => part,
-        };
+        if part == Part::Struck {
+            self.strike_claimed(world, pos);
+        }
         let Some(chunks) = self.chunks.get_mut(world) else {
             return;
         };

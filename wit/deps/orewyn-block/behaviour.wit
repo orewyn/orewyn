@@ -140,8 +140,8 @@ interface behaviour {
   /// itself goes on as after any hit.
   projectile-hit: func(target: world-handle, seed: u64, strike: projectile-strike) -> result<strike-outcome, string>;
 
-  /// A lightning bolt came down on a claimed block. True if the block took the strike: the
-  /// core then cleans no copper for it. It still lights fire and powers and sparks a rod.
+  /// A lightning bolt came down on a claimed block. True if the block took the strike. The
+  /// core lights fire and powers and sparks a rod either way.
   lightning-strike: func(target: world-handle, seed: u64, at: u64) -> result<bool, string>;
 
   /// A player or a dispenser sets a block with the claim `build`, which may complete a pattern

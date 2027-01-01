@@ -34,7 +34,7 @@ Orewyn still holds most of vanilla survival itself. Each part has an ID under `[
 | `vanilla:mobs` | What mobs do; natural spawning, the animals of new chunks and phantoms. `/summon`, spawn eggs and the spawn rules of plugins still work. `vanilla:mobs/<name>` stops only what that mob does. |
 | `vanilla:redstone` | Circuits, pistons, hoppers and dispensers. |
 | `vanilla:growth` | Plants and grass growing and spreading, leaf decay, farmland drying, ice and snow forming and melting, dripstone, coral dying, eggs hatching. A plant still breaks when its support goes. |
-| `vanilla:copper` | Copper ageing. An axe and wax still work. |
+| `vanilla:copper` | Copper ageing. |
 | `vanilla:hives` | Bees going into hives and coming out by themselves, and shears and bottles taking the honey of a full hive. A broken hive still lets its bees out. A plugin can [run hives](sdk/data.md#beehives). |
 | `vanilla:commands` | Every built-in command but `help`, `list`, `stop`, `op`, `deop`, `kick`, the bans, the whitelist, `save-*`, `backup`, `pregenerate`, `profiler`, `instance`, `transfer` and `setidletimeout`; also functions. Commands of plugins stay. |
 | `vanilla:trading` | The trade of villagers: a use of one neither draws offers nor opens a screen. A plugin can [trade with them](sdk/events.md#trade-screen). |
