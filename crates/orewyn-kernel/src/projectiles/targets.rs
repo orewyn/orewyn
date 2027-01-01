@@ -53,8 +53,14 @@ impl State {
         owner.is_some_and(|owner| way.intersects(&owner))
     }
 
-    /// The players, mobs, carts, boats, end crystals, stands, frames and paintings that a thing can hit, with their boxes.
-    pub(super) fn in_the_way(&mut self, world: &str, shot: &Shot) -> Vec<(EntityId, Aabb)> {
+    /// The players, mobs, carts, boats, shulker bullets, end crystals, stands, frames and paintings that
+    /// the shot `flying` can hit, with their boxes.
+    pub(super) fn in_the_way(
+        &mut self,
+        flying: EntityId,
+        world: &str,
+        shot: &Shot,
+    ) -> Vec<(EntityId, Aabb)> {
         let near = self.entities.all.near(world, &shot.flight.way());
         // As in vanilla, arrows and tridents fly past whom their owner may not hurt.
         let mut met: Vec<EntityId> = self.players.values().copied().collect();
@@ -68,6 +74,11 @@ impl State {
             }
             Some((p, self.player_box(world, p)?))
         });
+        let bullets: Vec<(EntityId, Aabb)> = near
+            .iter()
+            .filter(|&&id| id != flying && !shot.has_passed(id))
+            .filter_map(|&id| Some((id, self.bullet_box(id)?)))
+            .collect();
         let mobs = near.into_iter().flat_map(|id| {
             let own = shot.owner == Some(id) && !shot.left_owner;
             let e = self.entities.all.get(&id);
@@ -96,6 +107,7 @@ impl State {
             .chain(carts)
             .chain(boats)
             .chain(crystals)
+            .chain(bullets)
             .chain(
                 self.hanging_boxes(world, shot.flight.way())
                     .into_iter()

@@ -9,6 +9,7 @@ use super::bow::{CRITICAL, FLAGS};
 use super::gateway::Passage;
 use super::launch::narrow;
 use super::rocket::ANGLED;
+use super::seek::Seek;
 use super::volley::DANGEROUS;
 use super::{Arrow, Enchanted, Flight, Shot, Thrown};
 use crate::kernel::tick::State;
@@ -37,13 +38,6 @@ impl Shot {
         self.flight.velocity
     }
 
-    /// Whether it is saved. A shulker bullet is not.
-    pub(crate) fn is_saved(&self) -> bool {
-        // ponytail: a bullet loses its target on unload. Upgrade path: save its target and
-        // way, as vanilla does.
-        self.kind != Thrown::ShulkerBullet
-    }
-
     /// What a chunk holds of it, with the stack that a thrown thing shows.
     pub(crate) fn record(&self, shown: &[Metadata]) -> SavedShot {
         let angled = shown.contains(&(ANGLED, MetadataValue::Bool(true)));
@@ -62,6 +56,7 @@ impl Shot {
                 angled,
             }),
             dangerous: self.kind == Thrown::BlueWitherSkull,
+            bullet: self.bullet_record(),
             owner: self.thrower.map(Uuid::into_bytes),
             left_owner: self.left_owner,
             item: held.map(ItemStack::to_bytes).unwrap_or_default(),
@@ -106,6 +101,7 @@ impl Thrown {
             Self::WitherSkull,
             Self::DragonFireball,
             Self::BreezeWindCharge,
+            Self::ShulkerBullet,
         ]
         .into_iter()
         .find(|k| k.entity() == name || (*k == Self::Arrow && name == "spectral_arrow"))
@@ -128,6 +124,7 @@ impl State {
         };
         if matches!(kind, Thrown::Arrow | Thrown::Trident) != shot.arrow.is_some()
             || (kind == Thrown::Rocket) != shot.rocket.is_some()
+            || (kind == Thrown::ShulkerBullet) != shot.bullet.is_some()
         {
             return None;
         }
@@ -184,7 +181,7 @@ impl State {
             arrow,
             rocket,
             potion,
-            seek: None,
+            seek: shot.bullet.as_ref().and_then(Seek::revive),
             wait: super::impact::Wait::default(),
         };
         let told = if saved.state.is_some() {

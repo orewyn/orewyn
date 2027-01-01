@@ -7,6 +7,7 @@ use orewyn_shared::world::SavedEntity;
 use super::entity_list;
 use crate::error::AnvilError;
 
+mod bullet;
 mod cloud;
 pub(crate) mod compound;
 mod effects;
