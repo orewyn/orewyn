@@ -41,7 +41,7 @@ struct Tags<'a> {
 
 impl Tags<'_> {
     /// The names of a tag, in the order of its files.
-    fn members(&self, tag: &str) -> anyhow::Result<&[String]> {
+    fn members(&self, tag: &str) -> anyhow::Result<&[Arc<str>]> {
         let members = self.all.members(self.registry, tag);
         members.with_context(|| format!("there is no {} tag {tag}", self.registry))
     }
@@ -65,7 +65,7 @@ impl Tags<'_> {
         let mut out = BTreeSet::new();
         for entry in entries {
             if entry.starts_with('#') {
-                out.extend(self.members(entry)?.iter().map(String::as_str));
+                out.extend(self.members(entry)?.iter().map(AsRef::as_ref));
             } else {
                 out.insert(entry);
             }

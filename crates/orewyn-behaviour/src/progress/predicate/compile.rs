@@ -103,7 +103,11 @@ impl Compiler<'_> {
                 .ok_or_else(|| self.error(format!("expected an identifier, got {value}")))?;
             match text.strip_prefix('#') {
                 Some(tag) => match self.tags.get(kind, &Id::parse(tag)?) {
-                    Some(members) => out.extend(members.iter().cloned()),
+                    Some(tag) => {
+                        for member in tag.members() {
+                            out.insert(Id::parse(member)?);
+                        }
+                    }
                     None => return Err(self.error(format!("unknown tag {text}"))),
                 },
                 None => {

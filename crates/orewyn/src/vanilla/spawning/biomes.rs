@@ -25,8 +25,8 @@ pub(super) fn tag(
     })?;
     Ok(members
         .iter()
-        .filter(|m| known.contains(m))
-        .cloned()
+        .filter(|m| known.iter().any(|k| **k == ***m))
+        .map(ToString::to_string)
         .collect())
 }
 

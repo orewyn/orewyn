@@ -1,7 +1,6 @@
 //! What an explosion does to blocks: the rays, the event, the loot and the TNT that it lights.
 
-use std::collections::BTreeSet;
-
+use orewyn_datapack::Tag;
 use orewyn_random::{LegacyRandom, RandomSource as _};
 use orewyn_shared::world::behaviour::{BlockView as _, Flags, Pos};
 use orewyn_shared::world::ticks::Cause;
@@ -27,7 +26,7 @@ pub(crate) fn taken(
     center: [f64; 3],
     radius: f32,
     spares_rails: bool,
-    softens: Option<&BTreeSet<String>>,
+    softens: Option<&Tag>,
 ) -> Vec<Pos> {
     let mut random = std::mem::replace(&mut chunks.blasts, LegacyRandom::new(0));
     // A rail, or what a rail lies on.

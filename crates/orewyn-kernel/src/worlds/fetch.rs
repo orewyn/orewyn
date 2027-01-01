@@ -4,9 +4,9 @@
 use std::sync::Arc;
 
 use orewyn_contracts::contracts::Handle;
-use orewyn_shared::world::poi::poi_types;
 use orewyn_shared::world::{Chunk, ChunkPos};
 
+use super::reads::poi_wanted;
 use super::share::Limit;
 use super::{
     Fetch, FindPoints, Job, NearestPoint, Op, PointSearch, PointsOp, Sender, Worlds, lock_err,
@@ -74,7 +74,7 @@ impl Worlds {
         kind: &str,
     ) -> Result<u64, String> {
         let world = self.known(world)?;
-        let wanted = poi_types(kind, &self.poi_tags())
+        let wanted = poi_wanted(kind, &self.poi_tags())
             .ok_or_else(|| format!("no point of interest `{kind}`"))?;
         let radius = i32::try_from(radius.min(MAX_RADIUS + 1))
             .ok()
@@ -118,7 +118,7 @@ impl Worlds {
         then: impl FnOnce(u64, PointSearch) + Send + 'static,
     ) -> Result<u64, String> {
         let world = self.known(world)?;
-        let wanted = poi_types(kind, &self.poi_tags())
+        let wanted = poi_wanted(kind, &self.poi_tags())
             .ok_or_else(|| format!("no point of interest `{kind}`"))?;
         let ticket = self.open_job(by, Job::Search)?;
         let search = NearestPoint {

@@ -1,5 +1,6 @@
 //! What the commands need from the instance.
 
+use orewyn_datapack::RegistryTags;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -56,7 +57,7 @@ pub struct CommandEnv {
     /// The backups of the worlds; `None` makes none.
     pub backups: Option<Arc<dyn crate::model::backup::BackupStore>>,
     /// The blocks of each block tag (`minecraft:logs`), for the filter of `fill`.
-    pub block_tags: Arc<BTreeMap<String, BTreeSet<String>>>,
+    pub block_tags: RegistryTags,
     /// The block entity type of each block that has one, for the data of `setblock`
     /// and `fill`.
     pub block_entities: Arc<BTreeMap<String, String>>,
@@ -65,15 +66,15 @@ pub struct CommandEnv {
     /// The names of the dialog registry in the order the client numbers them.
     pub dialogs: Arc<[String]>,
     /// The dialogs of each dialog tag, of vanilla and of the data packs.
-    pub dialog_tags: Arc<BTreeMap<String, Vec<String>>>,
+    pub dialog_tags: RegistryTags,
     /// The entity types of each entity type tag (`minecraft:raiders`), for `type=#`.
-    pub entity_tags: Arc<BTreeMap<String, BTreeSet<String>>>,
+    pub entity_tags: RegistryTags,
     /// The point of interest types of each of their tags (`minecraft:village`).
-    pub poi_tags: Arc<BTreeMap<String, BTreeSet<String>>>,
+    pub poi_tags: RegistryTags,
     /// The names of the biome registry in the order of their IDs, for `execute if biome`.
     pub biomes: Arc<[String]>,
     /// The biomes of each biome tag.
-    pub biome_tags: Arc<BTreeMap<String, BTreeSet<String>>>,
+    pub biome_tags: RegistryTags,
     /// Whether operators hear what the console's commands did.
     pub broadcast_console: bool,
     /// Whether operators hear what RCON's commands did.

@@ -1,5 +1,6 @@
 //! What the cycle reads from the vanilla data.
 
+use orewyn_datapack::RegistryTags;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -52,7 +53,7 @@ pub(super) struct Data {
     /// Every biome tag, as biome IDs, for the rules of plugins.
     pub all_biome_tags: BTreeMap<String, BTreeSet<u32>>,
     /// Every block tag, as block names, for the rules of plugins.
-    pub all_block_tags: BTreeMap<String, BTreeSet<String>>,
+    pub all_block_tags: RegistryTags,
     /// The biome names, by biome ID.
     pub biome_names: Vec<String>,
     pub light: Light,
@@ -117,7 +118,7 @@ impl Data {
                 .into_iter()
                 .map(|(t, members)| (t, members.iter().filter_map(|n| biomes.id(n)).collect()))
                 .collect();
-        let all_block_tags = every_tag(tags, "block", &names)?;
+        let all_block_tags = tags.registry("block");
         let states = tagged(
             &report.kinds,
             &report.states,
