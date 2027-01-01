@@ -4,7 +4,6 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use orewyn_shared::world::spawning::SpawnRule;
 use semver::{Version, VersionReq};
-use serde::Deserialize;
 
 use crate::plugin::band::Band;
 use crate::plugin::data::DataFiles;
@@ -24,6 +23,7 @@ mod expression;
 mod items;
 mod parts;
 mod pattern;
+mod raw;
 mod role;
 mod spawns;
 mod subscription;
@@ -39,66 +39,9 @@ pub use parts::{
     Query, parse_version_loose,
 };
 pub use pattern::PermissionPattern;
+use raw::Raw;
 pub use role::Role;
-use subscription::RawEvents;
 pub use subscription::{CodeSubscription, EventSub, subscribe};
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Raw {
-    id: String,
-    version: String,
-    #[serde(default = "default_roles")]
-    roles: Vec<Role>,
-    #[serde(default)]
-    requires: BTreeMap<String, String>,
-    #[serde(default)]
-    optional: BTreeMap<String, String>,
-    #[serde(default)]
-    provides: BTreeMap<String, String>,
-    /// Gone: accepted and ignored, with a warning when the plugin loads.
-    #[serde(default)]
-    kind: Option<toml::Value>,
-    /// Gone: only refused, with a message that says why.
-    #[serde(default)]
-    scaling: Option<toml::Value>,
-    #[serde(default)]
-    permissions: Permissions,
-    #[serde(default)]
-    database: DatabaseRequest,
-    #[serde(default)]
-    limits: CallLimits,
-    #[serde(default)]
-    queries: BTreeMap<String, Query>,
-    #[serde(default)]
-    events: RawEvents,
-    #[serde(default)]
-    components: BTreeMap<String, ComponentDef>,
-    #[serde(default, rename = "dropped-components")]
-    dropped: Vec<String>,
-    #[serde(default)]
-    band: Band,
-    #[serde(default, rename = "named-permissions")]
-    named_permissions: BTreeMap<String, NamedPermission>,
-    #[serde(default, rename = "named-permission-patterns")]
-    patterns: BTreeMap<String, NamedPermission>,
-    #[serde(default)]
-    files: BTreeMap<String, String>,
-    #[serde(default)]
-    cookies: Vec<String>,
-    #[serde(default)]
-    spawns: BTreeMap<String, spawns::RawSpawns>,
-    #[serde(default)]
-    blocks: BTreeMap<String, BTreeSet<BlockHook>>,
-    #[serde(default)]
-    items: BTreeMap<String, ItemClaim>,
-    #[serde(default)]
-    crafting: BTreeSet<String>,
-}
-
-fn default_roles() -> Vec<Role> {
-    vec![Role::Game]
-}
 
 /// A checked manifest.
 #[derive(Debug, Clone, PartialEq, Eq)]
