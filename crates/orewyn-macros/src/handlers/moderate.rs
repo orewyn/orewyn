@@ -9,7 +9,7 @@ use super::command::section;
 
 /// Each event that carries typed text, with the fields that a moderator can set. A new one
 /// goes here and into `orewyn::events::TypedText`.
-pub(super) const EVENTS: [(&str, &[&str]); 9] = [
+pub(super) const EVENTS: [(&str, &[&str]); 10] = [
     ("orewyn:player/chat", &["cancel", "reason", "message"]),
     ("orewyn:player/command", &["cancel", "reason"]),
     ("orewyn:player/edit-sign", &["cancel", "reason", "lines"]),
@@ -22,6 +22,7 @@ pub(super) const EVENTS: [(&str, &[&str]); 9] = [
     ("orewyn:player/menu-text", &["cancel", "reason"]),
     ("orewyn:player/dialog-answer", &["cancel", "reason"]),
     ("orewyn:player/sign-answer", &["cancel", "reason"]),
+    ("orewyn:player/custom-click", &["cancel", "reason"]),
 ];
 
 /// The error of an `on` handler for an event that `moderate` handles.

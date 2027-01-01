@@ -2,6 +2,8 @@
 
 use std::marker::PhantomData;
 
+use orewyn_datapack::VanillaFiles;
+use orewyn_model::model::{NetworkData, RegistryReport};
 use orewyn_shared::world::BlockRegistry;
 
 use crate::model::item::ItemFiles;
@@ -46,4 +48,10 @@ sections! {
     LIGHT: LightProps = "light";
     /// The shapes of `reports/collision.json`.
     COLLISION: CollisionReport = "collision";
+    /// The registries and tags of `network.json`.
+    NETWORK: NetworkData = "network";
+    /// The registries of `reports/registries.json`.
+    REPORT: RegistryReport = "registries";
+    /// The files under `tags/` and `recipe/`, as compact JSON text.
+    CONTENT: VanillaFiles = "content";
 }

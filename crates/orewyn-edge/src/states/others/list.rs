@@ -19,18 +19,22 @@ impl Others {
         shown: TabListing,
     ) -> Result<(), EdgeError> {
         self.elsewhere.remove(&shown.uuid);
-        let add_player = if self.listed.contains(&shown.uuid) {
+        let member = ctx.roster.get(shown.uuid);
+        let account = member.as_ref().map(|m| m.profile.name.as_str());
+        let name = shown.nick.as_deref().or(account);
+        let add_player = if name.is_none() || self.has_name(shown.uuid, name) {
+            // A player that left again has no profile to add.
+            if !self.listed.contains_key(&shown.uuid) {
+                return Ok(());
+            }
             None
         } else {
-            // A player that left again has no profile to add.
-            let Some(member) = ctx.roster.get(shown.uuid) else {
+            let Some(member) = member else {
                 return Ok(());
             };
-            let wire = crate::edge::states::login::wire_profile(&member.profile);
-            Some(PlayerInfoAdd {
-                name: wire.name,
-                properties: wire.properties,
-            })
+            let mut profile = member.profile.clone();
+            profile.name = shown.nick.clone().unwrap_or(profile.name);
+            Some(self.renew(io, &profile).await?)
         };
         self.put(io, ctx, shown, add_player).await
     }
@@ -45,7 +49,7 @@ impl Others {
         let elsewhere = ctx.game.as_deref();
         let elsewhere = elsewhere.and_then(|own| ctx.shared.directory.find_elsewhere(own, uuid));
         match elsewhere {
-            Some(player) if self.listed.contains(&uuid) => {
+            Some(player) if self.listed.contains_key(&uuid) => {
                 self.put_elsewhere(io, ctx, player).await
             }
             _ => self.remove(io, uuid).await,
@@ -71,7 +75,7 @@ impl Others {
             self.remove(io, uuid).await?;
         }
         for (uuid, player) in now {
-            let kernels = self.listed.contains(&uuid) && !self.elsewhere.contains_key(&uuid);
+            let kernels = self.listed.contains_key(&uuid) && !self.elsewhere.contains_key(&uuid);
             if uuid != viewer && !kernels && self.elsewhere.get(&uuid) != Some(&player.entry) {
                 self.put_elsewhere(io, ctx, player).await?;
             }
@@ -86,12 +90,13 @@ impl Others {
         player: ListedPlayer,
     ) -> Result<(), EdgeError> {
         let uuid = player.entry.uuid;
-        let add_player = if self.listed.contains(&uuid) {
+        let name = player.entry.nick.clone().unwrap_or(player.name);
+        let add_player = if self.has_name(uuid, Some(&name)) {
             None
         } else {
-            let wire = crate::edge::states::login::wire_profile(&Profile {
+            let profile = Profile {
                 id: uuid,
-                name: player.name,
+                name,
                 properties: player
                     .properties
                     .into_iter()
@@ -101,20 +106,37 @@ impl Others {
                         signature,
                     })
                     .collect(),
-            });
-            Some(PlayerInfoAdd {
-                name: wire.name,
-                properties: wire.properties,
-            })
+            };
+            Some(self.renew(io, &profile).await?)
         };
         self.elsewhere.insert(uuid, player.entry.clone());
         self.put(io, ctx, player.entry, add_player).await
     }
 
+    fn has_name(&self, uuid: Uuid, name: Option<&str>) -> bool {
+        self.listed.get(&uuid).map(String::as_str) == name
+    }
+
+    /// The profile of a new entry. A client keeps the name of the entry that it has, so
+    /// one under another name is taken away first.
+    async fn renew(
+        &mut self,
+        io: &mut Io<marker::Play>,
+        profile: &Profile,
+    ) -> Result<PlayerInfoAdd, EdgeError> {
+        self.remove(io, profile.id).await?;
+        self.listed_as(profile.id, profile.name.clone());
+        let wire = crate::edge::states::login::wire_profile(profile);
+        Ok(PlayerInfoAdd {
+            name: wire.name,
+            properties: wire.properties,
+        })
+    }
+
     async fn remove(&mut self, io: &mut Io<marker::Play>, uuid: Uuid) -> Result<(), EdgeError> {
         self.elsewhere.remove(&uuid);
         self.sessions.remove(&uuid);
-        if self.listed.remove(&uuid) {
+        if self.listed.remove(&uuid).is_some() {
             let profile_ids = PrefixedVec::new(vec![uuid])
                 .map_err(|_| EdgeError::Setup("tab list removal".into()))?;
             io.send(&PlayerInfoRemove { profile_ids }).await?;
@@ -130,7 +152,8 @@ impl Others {
         ctx: &EdgeContext,
     ) -> Result<(), EdgeError> {
         for (uuid, session) in ctx.roster.chat_sessions() {
-            if !self.listed.contains(&uuid) || self.sessions.get(&uuid) == Some(&session.session_id)
+            if !self.listed.contains_key(&uuid)
+                || self.sessions.get(&uuid) == Some(&session.session_id)
             {
                 continue;
             }
@@ -156,7 +179,7 @@ impl Others {
     /// Whether the client lists `uuid`, which it must to take their message
     /// as theirs.
     pub(crate) fn lists(&self, uuid: Uuid) -> bool {
-        self.listed.contains(&uuid)
+        self.listed.contains_key(&uuid)
     }
 
     /// The chat session that the client has of `uuid`.
@@ -195,7 +218,6 @@ impl Others {
         let entries = MaskedVec::new(entry.mask(), vec![entry])
             .ok_or_else(|| EdgeError::Setup("tab list entry".into()))?;
         io.send(&PlayerInfoUpdate { entries }).await?;
-        self.listed.insert(uuid);
         Ok(())
     }
 }

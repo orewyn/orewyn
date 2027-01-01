@@ -21,7 +21,7 @@ The types that the kernel drains from the edge derive `serde`, and `Input` (a jo
 
 `PlayerMoved` (a position and rotation from the edge; non-finite values are refused), `EdgeLink::moved` and the bounded moves channel, `Input::Moved` for replays, and `Section`, `RegionKey` ([ADR-0150](../../../../docs/adr/ADR-0150-movement-validation-behind-the-movement-event.md), [ADR-0056](../../../../docs/adr/ADR-0056-sections-and-footprints.md)).
 
-`PlayerCommand::Vanished` tells a player's edge to leave them out of the server list ping and Query. `PlayerCommand::Outline` gives an entity on the client a glowing outline with its colour, or ends it.
+`PlayerCommand::Vanished` tells a player's edge to leave them out of the server list ping and Query. `PlayerCommand::Nickname` names the player in both by their nickname. `PlayerCommand::Outline` gives an entity on the client a glowing outline with its colour, or ends it.
 
 `world_storage`: the `WorldStorage` trait and `WorldMeta`, between the kernel and the built-in storages ([ADR-0478](../../../../docs/adr/ADR-0478-world-storage-lives-in-the-instance.md)).
 
