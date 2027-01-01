@@ -226,7 +226,7 @@ fn load(ctx: &mut Ctx, _event: &Reaction<'_, AdvancementLoad>) -> Result<(), Err
 # let _ = load;
 ```
 
-The `minecraft` namespace is vanilla's. With [`vanilla:advancements`](../plugins.md#turn-off-parts-of-vanilla-survival) off, a plugin may add under it, as many as vanilla has, and so bring vanilla's tree itself. A player's saved progress is kept by name. Otherwise a plugin keeps at most 1024 advancements. A title or description is a string, or a component of `text` or `translate` with a colour, styles, `with` and `extra`; hover and click events are refused. A `parent` may be vanilla's or another plugin's; an advancement whose parent nobody adds is left out. Of two plugins that add one name, the one whose ID sorts last wins. Under `minecraft:`, a [data pack](../worlds.md#data-packs) wins over every plugin: if a pack gives a name, or its filter hides vanilla's advancement of that name, `add_advancement` succeeds but the plugin's one does not show. It shows again after a reload that takes the pack away. Players keep their progress when a plugin is reloaded or turned off.
+Orewyn holds none of vanilla's advancements, so a plugin may add under `minecraft:` too, up to 4096, and so bring vanilla's tree. A player's saved progress is kept by name. Outside `minecraft:` a plugin keeps at most 1024 advancements. A title or description is a string, or a component of `text` or `translate` with a colour, styles, `with` and `extra`; hover and click events are refused. A `parent` may be vanilla's or another plugin's; an advancement whose parent nobody adds is left out. Of two plugins that add one name, the one whose ID sorts last wins. Under `minecraft:`, a [data pack](../worlds.md#data-packs) wins over every plugin: if a pack gives a name, or its filter hides vanilla's advancement of that name, `add_advancement` succeeds but the plugin's one does not show. It shows again after a reload that takes the pack away. Players keep their progress when a plugin is reloaded or turned off.
 
 `experience`, `recipes` and `loot` rewards are given by the server, the loot from your own tables too. A `function` reward runs the function of a [data pack](../worlds.md#data-packs) that has the name, and raises `orewyn:advancement/reward`, so that a plugin can give it code of its own. React to the event, and check the name, since each plugin that reacts gets every one:
 
@@ -498,7 +498,7 @@ The counts are of the ticks since the last event of that player. A tick in which
 
 ### What a player did
 
-These events tell what has happened, also with `vanilla:statistics` off, so a plugin can do the counting. React to them, with `react = true` under the event in the manifest; nothing waits for an answer, so they hold nothing back ([ADR-1619](../../adr/ADR-1619-plugins-hear-what-a-player-did.md)). Each has `player`.
+These events tell what has happened. Orewyn counts no statistics, so a plugin can do the counting. React to them, with `react = true` under the event in the manifest; nothing waits for an answer, so they hold nothing back ([ADR-1619](../../adr/ADR-1619-plugins-hear-what-a-player-did.md)). Each has `player`.
 
 | Event | SDK type | Fields | Raised when |
 |---|---|---|---|
@@ -528,7 +528,7 @@ fn used(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerUsed>) {
 # }
 ```
 
-Getting off a vehicle is `orewyn:player/dismount` ([vehicles](#vehicles)), and a jump is `orewyn:player/jump`. In a scenario test, `.without("vanilla:statistics")` turns Orewyn's counting off.
+Getting off a vehicle is `orewyn:player/dismount` ([vehicles](#vehicles)), and a jump is `orewyn:player/jump`.
 
 ### What blocks do by themselves
 
@@ -584,7 +584,7 @@ What entered waits for 60 seconds and then goes through; an ender pearl is held 
 |---|---|---|---|
 | `orewyn:player/portal` | `PlayerPortal` | `player`, `portal` (`PortalKind`), `block`, `to` | yes |
 
-It is raised when a player is about to travel through a Nether or end portal. `to` is the ID of the linked world, and empty when no world is linked. With [`vanilla:portals`](../plugins.md#turn-off-parts-of-vanilla-survival) off, `to` still names the linked world. Cancel to keep the player where it is, or name another world:
+It is raised when a player is about to travel through a Nether or end portal. `to` is the ID of the linked world, and empty when no world is linked. Orewyn moves no player: a plugin runs the travel. Cancel to stop it, or name another world:
 
 ```rust
 use orewyn::prelude::*;
@@ -599,9 +599,9 @@ fn check(ev: &PlayerPortal) -> Decisions<PlayerPortal> {
 # let _ = check;
 ```
 
-The manifest asks for the kinds it uses, under `[plugin.events."orewyn:player/portal"]`: `decide = { cancel = ["cancel"], to = ["set"] }`. A Nether portal scales the position into the target and finds or builds a portal there. An end portal leads to the platform of an End, and to the spawn point of any other world. A target that does not exist refuses the travel. When `to` stays empty, the portal leads nowhere. A cancelled player is asked again after it steps out of the portal and back in. The event belongs to the world that the player leaves. While a plugin watches the event, a travel starts one tick later than in vanilla.
+The manifest asks for the kinds it uses, under `[plugin.events."orewyn:player/portal"]`: `decide = { cancel = ["cancel"], to = ["set"] }`. A target that does not exist, or a Nether that the game rules bar, refuses the travel, and then there is no reaction. When `to` stays empty, the portal leads nowhere. A cancelled player is asked again after it steps out of the portal and back in. The event belongs to the world that the player leaves. The event comes one tick after the player is ready to travel.
 
-A plugin can also run the whole travel: set `"vanilla:portals" = false`, then watch this event, find the partner portal and move the player. With the part off Orewyn moves no player and builds nothing for a travel, whatever `to` holds. Use `react` to learn where an uncancelled travel settled: `r.values("to")` holds the world that another plugin set, and is empty when none did, so `r.event.to` counts. A target that does not exist, or a Nether that the game rules bar, still refuses the travel, and then there is no reaction.
+To run the travel, watch this event, find the partner portal and move the player. Use `react` to learn where an uncancelled travel settled: `r.values("to")` holds the world that another plugin set, and is empty when none did, so `r.event.to` counts.
 
 - `ctx.find_points(world, center, radius, "minecraft:nether_portal")` finds portal blocks in a world, loaded or not. The answer arrives in the next tick at `#[orewyn::points_found]` with the same ticket. It needs `host:blocks/read`. A radius is at most 128, and a plugin searches at most 4 times in one tick. Nothing is generated.
 - `ctx.locate_point` gives only the nearest one, at most 256 blocks away ([nearest point](data.md#find-biomes-and-points-of-interest)).
@@ -819,7 +819,7 @@ The manifest asks with `sets = ["cancel", "cost"]` under `[plugin.events."orewyn
 - `shear-entity` is also raised when the owner of a tamed mob takes its armour off with shears. `drops` is then the armour.
 - `leash-entity` also covers moving a leash to a fence (`fence` is set) and back into the hand. `unleash-entity` is raised once for each lead that comes off, by hand, with shears or with the knot.
 - To run fishing yourself, see [Run fishing](#run-fishing).
-- `state` of `fish` is `Cast`, `Bite`, `ReelIn` or `Miss`. `catch` and `experience` are set on `ReelIn` after a bite. A cancelled bite starts a new wait. A cancelled miss keeps the fish on the hook.
+- `state` of `fish` is `Cast`, `Bite`, `ReelIn` or `Miss`. Orewyn raises `Cast` and `ReelIn`: no fish bites by itself. `catch` and `experience` are set on `ReelIn` of a line with a bite.
 - `speed` is in thousandths of a block per tick, at most 10000. A full bow shoots at 3000. A dispenser and a mob raise no `shoot`.
 - A cancelled `projectile-hit` takes the effects of the hit. The projectile flies through an entity. On a block, an arrow or a trident sticks and does nothing, and anything else is gone.
 - `break-entity` is a frame, a painting or an armour stand that no online player breaks, or a boat, a minecart or an end crystal that an explosion would harm. `cause` is `Explosion`, `Projectile` (a dispenser, a mob or an absent player) or `Support` (nothing holds it, or a block is in its box). `loss` is `Item` when a shot only knocks the item out of a frame, else `All`. A cancel keeps it. One without support is asked about again 100 ticks later. What an online player caused to a frame, painting or stand raises `break-hanging` or `edit-stand` instead. A boat, a minecart and an end crystal are asked about for each explosion, also one that a player caused: `player` then names them. A cancel keeps them from the harm and not from the push, and a kept TNT minecart is not lit.
@@ -842,7 +842,7 @@ The manifest lists the kinds that the plugin uses, such as `sets = ["cancel"]` o
 
 ## Run fishing
 
-Turn `vanilla:fishing` off in `orewyn.toml`. The rod still casts, floats and reels, and no fish bites.
+The rod casts, floats and reels, and no fish bites by itself. [Fallow](https://github.com/orewyn/fallow)'s `fallow:fishing` runs fishing as vanilla does.
 
 1. Hear the cast in `orewyn:player/fish`, or `orewyn:world/entity-spawned` with the kind `fishing_bobber`.
 2. Read the bobber with `ctx.fishing_line(player)`: where it is, how fast, how deep in water, and the rod's Lure and Luck of the Sea. Open water is yours to check, with `ctx.blocks` and `ctx.has_collision`; `ctx.rains_at` says where rain falls.
@@ -882,11 +882,11 @@ The test plugin [`command-blocks`](../../../test/plugins/command-blocks/src/lib.
 
 | Event | SDK type | Fields | Cancel |
 |---|---|---|---|
-| `orewyn:player/sleep` | `PlayerSleep` | `player`, `bed` | yes |
+| `orewyn:player/sleep` | `PlayerSleep` | `player`, `bed` | never raised |
 | `orewyn:player/wake` | `PlayerWake` | `player`, `bed`, `reason` (`WakeReason`) | only `Asked` |
 | `orewyn:player/respawn-point` | `PlayerRespawnPoint` | `player`, `block` | yes |
 
-`bed` is the head of the bed, `block` the bed's head or the respawn anchor. A `wake` for `Day`, `Hurt`, `Moved` or `BedGone` tells of a player who is up already, so a cancel does nothing. A player who leaves the instance raises none.
+The instance runs no vanilla beds, so it raises no `sleep` and no `wake` for `Day`; a plugin that runs beds decides that itself. `bed` is the head of the bed, `block` the respawn anchor. A `wake` for `Hurt`, `Moved` or `BedGone` tells of a player who is up already, so a cancel does nothing. A player who leaves the instance raises none.
 
 A plugin also does these itself, with `host:players/state` to read and `host:players/change` to change. What a plugin does raises none of the three events.
 
@@ -906,7 +906,7 @@ ctx.clear_respawn_point(player)
 
 `sleep` asks for no light, monsters or reach. It does nothing when the block is no bed, the bed is taken, or the player sleeps already, is dead or is a spectator. A point without `forced` is dropped at respawn when its bed or charged anchor is gone.
 
-To run sleep yourself, set `"vanilla:sleep" = false`: a bed then does nothing when clicked, nobody counts the sleepers and daylight wakes nobody. `ctx.sleep` asks about no monsters; [`ctx.mobs_near`](data.md#mobs-near-a-point) finds them. A sleeper still gets up when hurt, moved, when the bed breaks or when the client asks. To run the day yourself, set `"vanilla:daylight" = false`, and set the time and the weather with `set_world_time` and `set_world_weather`. `ctx.weather_timers(world)` and `set_world_weather_timers` read and write how long the weather lasts, which is saved with the world ([weather timers](../worlds.md#weather-timers)). `ctx.dimension(world)` and `ctx.world_clock(world)` (`rate`, `paused`) read the dimension type and the day clock, with `host:worlds/read`.
+A click on a bed does nothing by itself: claim the use of beds to run sleep. `ctx.sleep` asks about no monsters; [`ctx.mobs_near`](data.md#mobs-near-a-point) finds them. A sleeper gets up when hurt, moved, when the bed breaks or when the client asks. The day and the weather do not change by themselves: set them with `set_world_time` and `set_world_weather`. `ctx.weather_timers(world)` and `set_world_weather_timers` read and write how long the weather lasts, which is saved with the world ([weather timers](../worlds.md#weather-timers)). `ctx.dimension(world)` and `ctx.world_clock(world)` (`rate`, `paused`) read the dimension type and the day clock, with `host:worlds/read`.
 
 `ctx.set_world_clock_rate(world, rate)` (0.00001 to 1000) and `ctx.set_world_clock_paused(world, paused)` change the day clock, as `/time rate`, `/time pause` and `/time resume` do in vanilla, with `host:worlds/manage`. Both apply at the end of the tick and are saved with the world. Worlds of one save share a clock, and `orewyn:world/settings-changed` names only the world of the call. A plugin that runs the day itself reads `rate` and `paused` and follows them.
 
@@ -1407,8 +1407,13 @@ The level is the lowest of what `source` says and what the line may have. That i
 
 ```toml
 [plugin.named-permissions]
-"acme:warp" = 2            # the operator level it needs
+"acme:warp" = 2            # the operator level that has it
+"acme:muted" = {}          # no level: nobody has it until a permission plugin allows it
+"acme:vip" = { description = "Joins the VIP lounge" }   # no level, with a description
+"acme:mod" = { level = 2, description = "Moderates" }
 ```
+
+A permission without a level is for a marker such as a muted or a VIP player. No operator has it. Standard input and RCON have every permission, so they run a command that needs it. `[commands.permissions]` can give it a level, or take the level of another away with `false`.
 
 Every command has a permission. Without `permission = …` it is named after the command's words, such as `acme:command.warp.mode`, also for a command that everyone may run. An `alias` has the permission of its command. An admin changes the level of each with `[commands.permissions]` in the config. `ctx.has_permission(player, "acme:warp")` (permission `host:clients/read`) checks one elsewhere. A [permission plugin](data.md#permissions-of-players) can allow or deny each to single players, and the command follows it. A permission or cluster service name is visible ASCII, with no space; a manifest with another does not load. One plugin declares a name: a start or a reload is refused when two plugins declare it, or when one declares the name that a command of the other generates.
 

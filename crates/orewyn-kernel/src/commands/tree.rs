@@ -45,7 +45,7 @@ impl State {
         // Kept here, because the plugins are away while their events run.
         self.plugin_commands = self.plugin_specs();
         self.spec_tables = SpecTables::default();
-        self.worlds.set_permissions(self.permission_levels());
+        self.worlds.set_permissions(self.declared_permissions());
         self.worlds.set_access(crate::kernel::Lists {
             access: std::sync::Arc::clone(&self.commands.access),
             offline_id: self.commands.offline_id,

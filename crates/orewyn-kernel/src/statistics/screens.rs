@@ -1,10 +1,10 @@
-//! The counters of the blocks that a player opens.
+//! What is told of the blocks that a player opens.
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
-/// The counter of using a block, by the block's name without its namespace.
-fn counter(block: &str) -> Option<&'static str> {
+/// The name of using a block, by the block's name without its namespace.
+fn act_of(block: &str) -> Option<&'static str> {
     if block.ends_with("shulker_box") {
         return Some("open_shulker_box");
     }
@@ -37,10 +37,10 @@ fn counter(block: &str) -> Option<&'static str> {
 }
 
 impl State {
-    pub(crate) fn count_use_of_block(&mut self, player: EntityId, pos: [i32; 3]) {
+    pub(crate) fn tell_use_of_block(&mut self, player: EntityId, pos: [i32; 3]) {
         let block = self.block_name_at(player, pos);
         let block = block.as_deref().and_then(|n| n.strip_prefix("minecraft:"));
-        if let Some(key) = block.and_then(counter) {
+        if let Some(key) = block.and_then(act_of) {
             self.interacted(player, key);
         }
     }

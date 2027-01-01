@@ -234,7 +234,7 @@ What differs from vanilla ([ADR-0513](../adr/ADR-0513-the-place-command.md)):
 
 ## Time
 
-Each world has a day cycle, 24000 ticks long. A saved world keeps it as vanilla does: the time of day in `data/minecraft/world_clocks.dat` and the age of the world in `level.dat`, so a save carries its time between Orewyn and vanilla. The overworld and the Nether of one save share a clock; the End has its own. In the Nether, `time` answers that there is no clock, except for `time query gametime`. A paused clock or another rate in a save is kept and followed. The time that an older Orewyn kept in `orewyn-time.json` is moved to vanilla's files at the first save.
+Each world has a day cycle, 24000 ticks long. The time stands until `time` or a plugin sets it. A saved world keeps it as vanilla does: the time of day in `data/minecraft/world_clocks.dat` and the age of the world in `level.dat`, so a save carries its time between Orewyn and vanilla. The overworld and the Nether of one save share a clock; the End has its own. In the Nether, `time` answers that there is no clock, except for `time query gametime`. A paused clock or another rate in a save is kept and followed. The time that an older Orewyn kept in `orewyn-time.json` is moved to vanilla's files at the first save.
 
 ## Locator bar
 
@@ -292,7 +292,7 @@ disabled = ["seed"]
 "acme:warp" = 0             # a plugin's named permission
 ```
 
-`commands.permissions` sets the operator level, 0 to 4, that the permission of a command needs ([every command has one](#permissions-of-single-players)), or one of [the rights of operators](#the-rights-of-operators). A name that no permission has gives one warning at the start. Signs and data pack functions have level 2 (`function-permission-level`), so a command that you raise to 3 no longer runs from them.
+`commands.permissions` sets the operator level, 0 to 4, or `false` for none, that the permission of a command needs ([every command has one](#permissions-of-single-players)), or one of [the rights of operators](#the-rights-of-operators). A name that no permission has gives one warning at the start. Signs and data pack functions have level 2 (`function-permission-level`), so a command that you raise to 3 no longer runs from them.
 
 On a [proxy](clusters.md), the key sets the level of `orewyn:command.instance` and `orewyn:command.proxy-version`, against the proxy's `ops.json`. No plugin can allow or deny these two to a single player.
 

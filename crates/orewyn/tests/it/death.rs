@@ -4,7 +4,6 @@
 use crate::common;
 use crate::common::clock::ticks_pass;
 use crate::drops::carried;
-use crate::statistics::Screen;
 use common::beds::{died, kill, player};
 use common::building::{item, joined, start, world};
 use common::status::online;
@@ -151,17 +150,6 @@ async fn a_slain_player_drops_its_things_and_respawns_at_the_spawn_point() {
     let hurt = |got: &[Fought]| got.contains(&Fought::Health(12.0));
     let got = fought_until(&mut f.bob, hurt).await;
     assert!(got.contains(&Fought::Health(12.0)), "{got:?}");
-
-    // Read last: asking takes what else has arrived. The death screen asks for none.
-    let ann = Screen::ask(&mut f.ann).await;
-    assert_eq!(ann.custom("player_kills"), Some(1));
-    assert_eq!(ann.of("killed", "minecraft:entity_type", "player"), Some(1));
-    let bob = Screen::ask(&mut f.bob).await;
-    assert_eq!(bob.custom("deaths"), Some(1));
-    assert_eq!(
-        bob.of("killed_by", "minecraft:entity_type", "player"),
-        Some(1)
-    );
     f.instance.shutdown().await;
 }
 

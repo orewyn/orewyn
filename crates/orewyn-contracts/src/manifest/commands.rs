@@ -5,7 +5,10 @@
 use crate::model::command::{Part, Syntax, parse_optional, parse_syntax};
 use serde::Deserialize;
 
+mod named;
 mod permissions;
+
+pub use named::NamedPermission;
 
 pub(super) use permissions::check_permissions;
 use permissions::permission;
@@ -18,7 +21,7 @@ use crate::plugin::manifest::Manifest;
 const COMMAND_EVENT: &str = "orewyn:player/command";
 /// The event that a plugin which completes arguments reacts to.
 const SUGGEST_EVENT: &str = "orewyn:player/command-suggest";
-/// The greatest operator level.
+/// The greatest operator level that a command names.
 const MAX_LEVEL: u8 = 4;
 
 /// One way to write a command of a plugin.

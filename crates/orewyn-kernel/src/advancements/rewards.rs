@@ -12,7 +12,6 @@ use crate::kernel::events::wire::Body;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{AdvancementCommand, AdvancementFrame, Announcement, Earned, PlayerCommand};
-use orewyn_contracts::Part;
 
 /// The event that gives the function reward of an advancement.
 const REWARD: &str = "orewyn:advancement/reward";
@@ -24,8 +23,8 @@ impl State {
             let cause = ExperienceCause::Advancement;
             self.change_experience(player, earned.experience.into(), false, cause);
         }
-        // Vanilla's advancements unlock vanilla's recipes, which `vanilla:recipe-book` stops.
-        let unlocks = self.cfg.parts.on(Part::RecipeBook) || !earned.id.starts_with("minecraft:");
+        // A plugin unlocks what an advancement under `minecraft:` rewards.
+        let unlocks = !earned.id.starts_with("minecraft:");
         self.tell_completed(player, earned.id, earned.announcement);
         if !earned.loot.is_empty() {
             self.reward_loot(player, &earned.loot);

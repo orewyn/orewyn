@@ -24,7 +24,7 @@ spawn = [0.5, 100.0, 0.5]
   | `seed` | An integer, or text that is hashed as vanilla does. Empty picks a random seed that storage keeps. A seed that storage holds wins over the config. |
   | `generator` | A plugin ID that provides `orewyn:world-gen/api`. Empty: a void world. |
   | `storage` | A built-in storage: `vanilla:anvil`, `linear:storage`, `slime:storage` or `polar:storage`. A plugin cannot provide one ([ADR-0476](../adr/ADR-0476-storage-is-not-a-plugin-contract.md)). Empty: nothing is written. Chunks that changed stay in memory, and unchanged ones unload where the generator can make them again ([loading chunks](../design/worlds.md#loading-chunks-adr-0092)). Needs `path`. |
-  | `structures` | Whether a vanilla generator places structures, as vanilla's `generate-structures`. Default `true`. They shape the terrain and are saved as chunk data, and every vanilla structure type places its blocks. Mineshafts have their chest minecarts, whose loot is rolled when first opened, end city ships the item frame with the elytra, and a taiga village armoury (`taiga_armorer_2`) its two armour stands. Generated chunks hold no other entities, so monuments have no elder guardians and ocean ruins no drowned. |
+  | `structures` | Whether a vanilla generator places structures, as vanilla's `generate-structures`. Default `true`. They shape the terrain and are saved as chunk data, and every vanilla structure type places its blocks. Mineshafts have their chest minecarts, whose loot a plugin rolls when they are first opened, end city ships the item frame with the elytra, and a taiga village armoury (`taiga_armorer_2`) its two armour stands. Generated chunks hold no other entities, so monuments have no elder guardians and ocean ruins no drowned. |
   | `preset` | The vanilla [world preset](#world-presets) of a generator that has it: `normal` (default), `flat`, `large_biomes`, `amplified` or `single_biome_surface`. |
   | `biome` | The biome of `orewyn:flat` and of the `flat` and `single_biome_surface` presets. Default `minecraft:plains`. |
   | `flat` | The settings of the `flat` preset, a table. `orewyn:flat` takes its `layers`. |
@@ -217,8 +217,8 @@ The data packs of the folder of the default world, `<world>/datapacks/`, hold fo
 - **Order.** The packs are read in the order of `Data.DataPacks.Enabled` of `level.dat`, where vanilla names `datapacks/<name>` `file/<name>`. A later pack wins over an earlier one, and every pack wins over the vanilla data. Tags add up unless they say `replace`. A pack of `Data.DataPacks.Disabled` is not read. A pack in neither list comes last, by name. If `level.dat` cannot be read, no pack is read.
 - **`pack.mcmeta`.** `filter` and `overlays` apply as in vanilla. A filter pattern that Orewyn cannot read, such as one with a lookahead or one of more than 256 bytes, switches the whole filter of that pack off, with a warning. A pack that needs a feature flag is left out with a warning.
 - **Tags.** The `tags` of every registry add up with those of vanilla and of other packs. `"replace": true` drops what lies below. Every reader gets the same tags: block behaviour, loot, advancements, commands, plugins and the clients that join, also through a [proxy](clusters.md).
-- **Recipes.** A recipe of a pack is new, or wins over the one with its ID. Players see it in the recipe book when they craft it, or when an advancement or `recipe give` unlocks it. A plugin's recipe edit wins over a pack.
-- **Loot.** The `loot_table`, `predicate` and `item_modifier` files of a pack are new, or win over the one with their ID. Broken blocks, containers, mobs and fishing roll them, and plugins see and edit them.
+- **Recipes.** A recipe of a pack is new, or wins over the one with its ID. Players see it in the recipe book when a data pack's advancement, a plugin or `recipe give` unlocks it. A plugin's recipe edit wins over a pack.
+- **Loot.** The `loot_table`, `predicate` and `item_modifier` files of a pack are new, or win over the one with their ID. Broken blocks, mobs and the plugins that fill containers or run fishing roll them, and plugins see and edit them.
 - **Advancements.** An `advancement` of a pack is new, or wins over the one with its name, vanilla's too. Under `minecraft:`, it also wins over a [plugin's](sdk/events.md#advancements), and so does a filter. Its rewards are vanilla's: experience, loot, recipes and a [function](commands.md#functions). Progress of a pack's own advancement stays in the player's file while the pack is away, and counts again when it is back. As in vanilla, progress on a criterion that a replacement renames or drops is lost.
 - **Broken advancements.** An advancement is left out, with its name in the log, if a condition of it cannot be checked, its icon is no item or does not fit in a stack, or its title or description is more than `text` or `translate` with a colour, styles, `with` and `extra`. A vanilla advancement that it replaces does not come back, and what hangs below a missing one is left out too. An icon shows without its item components.
 - **Broken loot files.** A loot file that cannot be read, or uses a condition, function or key that Orewyn does not know, is named in the log with that word and left out. Nothing is under its name: a table gives no items, a predicate is never true and an item modifier changes nothing, also in the vanilla tables that name it. See [loot](../design/loot.md#conditions) for what Orewyn knows.
@@ -344,7 +344,7 @@ A world keeps the five values that vanilla saves in `weather.dat`. `WeatherTimer
 | `thunder_time` | Ticks until thunder starts or stops; 0 means that no time is drawn yet |
 | `raining`, `thundering` | Whether it is meant to rain and to thunder |
 
-A plugin that runs the weather turns `vanilla:daylight` off, counts the timers down and writes them back. They are saved with the world, so the plugin keeps the remaining time over a restart without storage of its own:
+A plugin that runs the weather counts the timers down and writes them back. They are saved with the world, so the plugin keeps the remaining time over a restart without storage of its own:
 
 ```rust,ignore
 let mut timers = ctx.weather_timers(world)?;   // also what `/weather rain 100s` set
@@ -505,7 +505,7 @@ nether = "orewyn:hell"   # a world with type = "minecraft:the_nether"
 end    = "orewyn:void"   # a world with type = "minecraft:the_end"
 ```
 
-A plugin can stop a travel, send the player to another world, or run the whole travel itself ([portal travel](sdk/events.md#portal-travel)). With `"vanilla:portals" = false` no portal travels by itself, and plugins still hear where each one would lead.
+A plugin runs the travel ([portal travel](sdk/events.md#portal-travel)): Orewyn tells it where each portal would lead. [Fallow](https://github.com/orewyn/fallow)'s `fallow:portals` does it as vanilla does.
 
 The chunks around where a player comes out stay loaded for 15 seconds, also if the player leaves at once, as in vanilla.
 

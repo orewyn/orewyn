@@ -7,8 +7,8 @@ use super::rights::{PluginCommand, Rights};
 use super::{CONSOLE_LEVEL, Source, builtin};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::kernel::worlds::permissions::operator;
 use crate::model::command::CommandSpec;
+use crate::model::permission::NO_LEVEL;
 use orewyn_contracts::Manifest;
 
 /// The commands that a player with these rights may run.
@@ -18,15 +18,15 @@ type PlayerTable = (Rights, Arc<[CommandSpec]>);
 /// every syntax, and a client asks for it with every packet that completes a line.
 #[derive(Debug, Default)]
 pub(crate) struct SpecTables {
-    levels: [OnceLock<Arc<[CommandSpec]>>; CONSOLE_LEVEL as usize + 1],
+    levels: [OnceLock<Arc<[CommandSpec]>>; NO_LEVEL as usize + 1],
     /// The last table of each player to whom plugins allow or deny something.
     players: Mutex<BTreeMap<EntityId, PlayerTable>>,
 }
 
 impl SpecTables {
-    /// The table of a level; a level over the console's is the console's.
+    /// The table of a level. The one of [`NO_LEVEL`] is that of the console.
     fn get(&self, level: u8, build: impl FnOnce(u8) -> Vec<CommandSpec>) -> Arc<[CommandSpec]> {
-        let level = level.min(CONSOLE_LEVEL);
+        let level = level.min(NO_LEVEL);
         let table = &self.levels[usize::from(level)];
         Arc::clone(table.get_or_init(|| build(level).into()))
     }
@@ -63,28 +63,8 @@ impl State {
         self.slots.iter().map(|s| &*s.manifest)
     }
 
-    /// The level that each named permission needs: what the config says, or
-    /// else the default of the plugin or of the built-in command.
-    pub(crate) fn permission_levels(&self) -> BTreeMap<String, u8> {
-        let mut out: BTreeMap<String, u8> = self
-            .manifests()
-            .flat_map(|m| m.named_permissions.clone())
-            .collect();
-        let built_in = builtin::ALL
-            .iter()
-            .filter(|b| !self.commands.absent.contains(b.name) && !self.takes_name(b.name));
-        out.extend(built_in.map(|b| (b.permission(), b.level)));
-        out.extend(operator::ALL.map(|r| (r.name.to_owned(), r.level)));
-        for (name, level) in &self.commands.permissions {
-            if let Some(l) = out.get_mut(name) {
-                *l = *level;
-            }
-        }
-        out
-    }
-
     /// Whether a plugin takes the name of a command.
-    fn takes_name(&self, name: &str) -> bool {
+    pub(super) fn takes_name(&self, name: &str) -> bool {
         self.manifests().any(|m| m.commands.contains_key(name))
     }
 
@@ -122,7 +102,7 @@ impl State {
                 "commands.disabled names no command"
             );
         }
-        let known = self.permission_levels();
+        let known = self.declared_permissions();
         let set = self.commands.permissions.keys();
         for name in set.filter(|n| !known.contains_key(*n)) {
             tracing::warn!(
@@ -135,7 +115,7 @@ impl State {
     /// The commands that plugins add: one spec for each syntax, with the
     /// level that its sender needs now.
     pub(super) fn plugin_specs(&self) -> Vec<PluginCommand> {
-        let levels = self.permission_levels();
+        let declared = self.declared_permissions();
         let mut out = Vec::new();
         for m in self.manifests() {
             for (name, c) in &m.commands {
@@ -148,7 +128,7 @@ impl State {
                     let needed = if s.open {
                         self.commands.permissions.get(&s.permission).copied()
                     } else {
-                        levels.get(&s.permission).copied()
+                        declared.get(&s.permission).map(|p| p.level)
                     };
                     let needed = needed.unwrap_or(if s.open { 0 } else { CONSOLE_LEVEL });
                     out.push(PluginCommand {
@@ -235,12 +215,12 @@ mod tests {
     fn the_table_of_a_level_is_built_once() {
         let tables = SpecTables::default();
         let mut built = Vec::new();
-        for level in [0, 0, 2, 0, 2, CONSOLE_LEVEL, u8::MAX] {
+        for level in [0, 0, 2, 0, 2, NO_LEVEL, u8::MAX] {
             tables.get(level, |level| {
                 built.push(level);
                 Vec::new()
             });
         }
-        assert_eq!(built, [0, 2, CONSOLE_LEVEL]);
+        assert_eq!(built, [0, 2, NO_LEVEL]);
     }
 }

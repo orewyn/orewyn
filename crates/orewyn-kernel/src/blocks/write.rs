@@ -167,10 +167,6 @@ impl<'a> Editor<'a> {
         }
         self.chunks.tick_after_update(pos);
         self.spread(pos, old, state, flags);
-        // Vanilla's flags for these: no neighbour is told.
-        for (at, portal) in crate::kernel::portals::light::lit(self.chunks, pos) {
-            self.change(at, portal, Flags::QUIET);
-        }
         true
     }
 

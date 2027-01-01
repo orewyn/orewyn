@@ -1,6 +1,6 @@
 # World rules
 
-The rules of a whole world are the module `orewyn::vanilla::rules` ([ADR-0137](../adr/ADR-0137-the-world-rules-crate.md)). It holds state and makes decisions; the server applies them. Weather is `orewyn_shared::world::weather`, which the kernel ticks, shows and saves ([ADR-0288](../adr/ADR-0288-the-kernel-ticks-the-weather.md)). Sleeping is counted by `orewyn_shared::world::sleep` and applied by the kernel ([ADR-0289](../adr/ADR-0289-sleep-beds-and-respawn-points.md)). Game rules are `orewyn_shared::world::game_rules`, and the kernel applies them ([ADR-0237](../adr/ADR-0237-the-kernel-holds-the-game-rules.md)). The world border is `orewyn_shared::world::border`, and the kernel ticks, shows and enforces it ([ADR-0255](../adr/ADR-0255-the-kernel-ticks-and-enforces-the-world-border.md)). The day cycle belongs to [chat and commands](../milestones/chat-and-commands.md).
+The rules of a whole world are the module `orewyn::vanilla::rules` ([ADR-0137](../adr/ADR-0137-the-world-rules-crate.md)). It holds state and makes decisions; the server applies them. Weather is `orewyn_shared::world::weather`, which the kernel fades, shows and saves ([ADR-0288](../adr/ADR-0288-the-kernel-ticks-the-weather.md)). A plugin counts sleepers with `orewyn_shared::world::sleep`; the kernel lays players down and gets them up ([ADR-0289](../adr/ADR-0289-sleep-beds-and-respawn-points.md)). Game rules are `orewyn_shared::world::game_rules`, and the kernel applies them ([ADR-0237](../adr/ADR-0237-the-kernel-holds-the-game-rules.md)). The world border is `orewyn_shared::world::border`, and the kernel ticks, shows and enforces it ([ADR-0255](../adr/ADR-0255-the-kernel-ticks-and-enforces-the-world-border.md)). The kernel does not run the day cycle: a command or a plugin sets the time.
 
 ## Game rules
 
@@ -14,7 +14,7 @@ Who owns each rule and whether it is applied is in the [vanilla audit](../refere
 
 | Rule | What it changes |
 |---|---|
-| `advance_time` | Whether the time of day passes |
+| `advance_time` | Whether a plugin that runs the day, such as `fallow:daylight`, lets the time pass |
 | `random_tick_speed` | Random ticks in each section, at most 4096 |
 | `water_source_conversion`, `lava_source_conversion` | Whether a flow between two sources becomes a source |
 | `spread_vines` | Whether vines spread |
@@ -30,7 +30,7 @@ Who owns each rule and whether it is applied is in the [vanilla audit](../refere
 | `global_sound_events` | Whether an end portal that opens is heard by every player of the instance, or only by those near it |
 | `player_movement_check`, `elytra_movement_check` | Whether a move that is too fast is refused, on foot and gliding |
 | `send_command_feedback` | Whether a player is answered when a command works, and whether [other operators hear of it](../guides/commands.md#what-operators-hear) |
-| `players_sleeping_percentage` | How many must be in bed to [skip the night](#sleeping) |
+| `players_sleeping_percentage` | How many must be in bed for a plugin to [skip the night](#sleeping) |
 | `spawn_phantoms` | Whether [phantoms](#phantoms) come |
 | `respawn_radius` | How far from the world spawn [players appear](#spread-around-the-spawn-point) |
 | `spectators_generate_chunks` | Whether a spectator loads and generates chunks. Off, it sees those that others keep loaded |
@@ -63,9 +63,9 @@ Where Orewyn differs: minecarts neither push nor crowd, boats push but do not cr
 
 ## Weather
 
-`Weather` is the saved state: a clear time, a rain time, a thunder time and two flags. While `advance_weather` holds, each tick counts the timers down and draws new ones. `WeatherLevels` belong to a dimension with a sky, no ceiling and that is not the End; they fade by 0.01 a tick. It rains above a rain level of 0.2 and thunders when thunder times rain is above 0.9. `tick` returns what moved, for the packets to players.
+`Weather` is the saved state: a clear time, a rain time, a thunder time and two flags. The kernel does not count the timers down: `/weather` and plugins set the weather, and `Weather::advance` counts it as vanilla does for a plugin. `WeatherLevels` belong to a dimension with a sky, no ceiling and that is not the End; they fade by 0.01 a tick. It rains above a rain level of 0.2 and thunders when thunder times rain is above 0.9. `fade` returns what moved, for the packets to players.
 
-A player is told of rain and thunder when they change, and on entering a world where it rains, as vanilla does. A new world starts clear on the client, so a clear one says nothing. [`/weather`](../guides/commands.md#weather) sets them. They dim the sky light of the day as vanilla does: rain takes 3 and thunder 5 from noon, so a thunderstorm lets players sleep by day, and a skipped night ends rain and thunder.
+A player is told of rain and thunder when they change, and on entering a world where it rains, as vanilla does. A new world starts clear on the client, so a clear one says nothing. [`/weather`](../guides/commands.md#weather) sets them. They dim the sky light of the day as vanilla does: rain takes 3 and thunder 5 from noon, so a thunderstorm darkens the day.
 
 Each chunk within the simulation distance gets a weather tick of one column with one chance in 48, `random_tick_speed` times a tick. There, where the biome is cold and the block light low, water freezes from the edges, snow falls into layers up to `max_snow_accumulation_height` while it rains, and rain or snow fills cauldrons. Snow and ice melt by random ticks in block light. Rain puts out fire and burning players, and wets farmland.
 
@@ -87,15 +87,13 @@ It decides the skeleton traps of [lightning](#weather) and how often [phantoms](
 
 ## Sleeping
 
-A click on a bed sets the player's respawn point, and in the dark the player lies down. As vanilla, a bed refuses with its message when it is too far (3 blocks, 2 up or down), covered by a full block, taken, when it is day, or, outside creative mode, when a monster is within 8 blocks (5 up or down). A sleeper gets up with the button of its client, when day comes, when it is hurt or moved, and when its bed is gone. It then stands beside the bed. A straw bed sets no respawn point and falls apart when its sleeper gets up.
+The kernel holds who lies in which bed. A plugin that runs beds, such as `fallow:daylight`, puts a player into one and gets it up ([guide](../guides/sdk/events.md#sleep-and-respawn-points)). A sleeper gets up with the button of its client, when it is hurt or moved, and when its bed is gone. It then stands beside the bed. A straw bed falls apart when its sleeper gets up. A click on a bed does nothing without a plugin.
 
-Plugins decide through `orewyn:player/sleep`, `wake` and `respawn-point` ([ADR-0419](../adr/ADR-0419-plugins-decide-sleep.md), [guide](../guides/sdk/events.md#sleep-and-respawn-points)).
-
-`Sleepers` counts active players, sleepers and players asleep for 100 ticks, once a tick for each world. The night is skipped when both sleeper counts reach `players_sleeping_percentage` of the active players, rounded up and at least one; players read the count above the hotbar. The skip moves the clock to the next morning if `advance_time` holds, and wakes everyone.
+Plugins decide through `orewyn:player/wake` and `respawn-point` ([ADR-0419](../adr/ADR-0419-plugins-decide-sleep.md)).
 
 ## Respawn points
 
-A player's respawn point is a bed or a respawn anchor, kept in its player data as vanilla's `respawn`, with the yaw and the pitch that the player looks with when it comes back. A bed or an anchor that a player sets itself keeps a level pitch ([ADR-0765](../adr/ADR-0765-a-respawn-point-keeps-its-pitch.md)). A respawn anchor holds up to four charges, which a plugin puts in with glowstone (`fallow:daylight` does), and a click on a charged one in the Nether sets the respawn point there. Each respawn at it takes a charge. A respawn waits for the chunk of the point to load. When the bed or the charge is gone, the player is told and comes back at the world's spawn point, [spread](#spread-around-the-spawn-point) as a new player is. A player who leaves from the death screen is saved with no health and respawns the same way when it joins again ([ADR-0432](../adr/ADR-0432-a-player-who-leaves-dead-respawns-at-the-join.md)).
+A player's respawn point is a bed or a respawn anchor, kept in its player data as vanilla's `respawn`, with the yaw and the pitch that the player looks with when it comes back. An anchor that a player sets itself keeps a level pitch ([ADR-0765](../adr/ADR-0765-a-respawn-point-keeps-its-pitch.md)). A respawn anchor holds up to four charges, which a plugin puts in with glowstone (`fallow:daylight` does), and a click on a charged one in the Nether sets the respawn point there. Each respawn at it takes a charge. A respawn waits for the chunk of the point to load. When the bed or the charge is gone, the player is told and comes back at the world's spawn point, [spread](#spread-around-the-spawn-point) as a new player is. A player who leaves from the death screen is saved with no health and respawns the same way when it joins again ([ADR-0432](../adr/ADR-0432-a-player-who-leaves-dead-respawns-at-the-join.md)).
 
 ### Spread around the spawn point
 

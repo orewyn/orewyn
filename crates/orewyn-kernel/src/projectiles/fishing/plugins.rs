@@ -14,8 +14,6 @@ use crate::model::item::ItemStack;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum Pending {
     Reel,
-    Bite,
-    Miss,
     Hook(EntityId),
 }
 
@@ -73,7 +71,6 @@ impl State {
         &mut self,
         player: EntityId,
         (hand, hotbar): (Hand, u8),
-        rod: &ItemStack,
     ) -> Option<Decided> {
         let bobber = self.projectiles.bobbers.get(&player)?;
         // A reel that waits is the only one.
@@ -82,8 +79,7 @@ impl State {
         }
         self.ask_plugins(FISH, |st| {
             let mut bobber = st.projectiles.bobbers.get(&player)?.clone();
-            let entity = st.entities.all.get(&bobber.entity)?;
-            let (world, position) = (entity.world().clone(), entity.position);
+            st.entities.all.get(&bobber.entity)?;
             let mut line = Line::default();
             match bobber.phase {
                 Phase::Hooked(target) => line.hooked = Some(target),
@@ -93,13 +89,8 @@ impl State {
                         line.experience = baited.experience;
                     }
                 }
-                _ if bobber.nibble > 0 => {
-                    let hauled = st.haul(player, &world, &mut bobber, position, rod);
-                    (line.catch, line.experience) = hauled;
-                }
                 _ => {}
             }
-            // It keeps what it drew from its random source.
             bobber.pending = Some(Pending::Reel);
             st.projectiles.bobbers.insert(player, bobber);
             let held = st.held_as(player, hand, hotbar);
@@ -108,36 +99,8 @@ impl State {
         })
     }
 
-    /// Whether the fish bites now.
-    pub(super) fn ask_bite(&mut self, player: EntityId, _world: &str, bobber: &mut Bobber) -> bool {
-        let asked = self.ask_plugins(FISH, |st| {
-            st.asking_fish(player, FishState::Bite, Intent::Bite, Line::default())
-        });
-        if asked.is_none() {
-            bobber.pending = Some(Pending::Bite);
-        }
-        asked.is_some()
-    }
-
-    /// The bite is over: the fish gets away, unless the plugins hold on to it.
-    pub(super) fn lose_bite(&mut self, player: EntityId, _world: &str, bobber: &mut Bobber) {
-        let asked = self.ask_plugins(FISH, |st| {
-            st.asking_fish(player, FishState::Miss, Intent::Miss, Line::default())
-        });
-        if asked.is_none() {
-            bobber.pending = Some(Pending::Miss);
-            // The fish stays until the answer, and a reel still catches it.
-            bobber.nibble = 1;
-            return;
-        }
-        self.end_bite(bobber);
-    }
-
     pub(super) fn end_bite(&mut self, bobber: &mut Bobber) {
-        bobber.nibble = 0;
         bobber.baited = None;
-        bobber.until_lured = 0;
-        bobber.until_hooked = 0;
         self.show_biting(bobber, false);
     }
 

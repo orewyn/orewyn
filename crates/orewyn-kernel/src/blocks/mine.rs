@@ -64,7 +64,7 @@ impl State {
         mined: Mined,
         slot: u8,
     ) {
-        self.count_mining(player, block, mined.harvests);
+        self.tell_mining(player, block, mined.harvests);
         if mined.harvests {
             self.exhaust(player, Exertion::Mine, 0.005);
         }

@@ -1,23 +1,23 @@
 # Advancements and statistics
 
-`orewyn::vanilla::progress` is the core of advancements in the [advancements milestone](../milestones/advancements.md) ([ADR-0132](../adr/ADR-0132-the-orewyn-progress-crate.md)). A running instance with `data/vanilla/` awards them: the kernel reports what players do ([ADR-0285](../adr/ADR-0285-the-kernel-reports-deeds.md)), the client gets the screen, the toast and the chat message (unless the game rule `show_advancement_messages` is off), completion pays experience and unlocks recipes, and progress is saved in `players/advancements/<uuid>.json` of the default world, or in the [cluster service](../adr/ADR-0459-advancements-and-statistics-in-the-player-file.md). [Statistics](#statistics) are counted.
+`orewyn::vanilla::progress` is the core of advancements in the [advancements milestone](../milestones/advancements.md) ([ADR-0132](../adr/ADR-0132-the-orewyn-progress-crate.md)). A running instance awards those of data packs and plugins; it holds none of vanilla's, which a plugin brings (Fallow's `fallow:advancements` does). The kernel reports what players do ([ADR-0285](../adr/ADR-0285-the-kernel-reports-deeds.md)), the client gets the screen, the toast and the chat message (unless the game rule `show_advancement_messages` is off), completion pays experience and unlocks recipes, and progress is saved in `players/advancements/<uuid>.json` of the default world, or in the [cluster service](../adr/ADR-0459-advancements-and-statistics-in-the-player-file.md). [Statistics](#statistics) are stored and shown.
 
 ## Parts
 
-- **Catalogue**: every advancement, loaded once from `data/vanilla/` and the [data packs](#data-pack-advancements), or built from the JSON of plugins: the tree, criteria, requirements, rewards, display data and positions ([ADR-0136](../adr/ADR-0136-siblings-are-laid-out-in-identifier-order.md)). It is immutable and shared.
+- **Catalogue**: every advancement, built from the [data packs](#data-pack-advancements) and the JSON of plugins: the tree, criteria, requirements, rewards, display data and positions ([ADR-0136](../adr/ADR-0136-siblings-are-laid-out-in-identifier-order.md)). It is immutable and shared.
 - **Progress**: one player's criteria with their times. `handle` takes a trigger event, `grant` and `revoke` serve commands, and `take_update` gives the client's changes: what became visible or hidden, and the progress of visible advancements.
 
 ## Data pack advancements
 
-The `advancement` folders of the default world's [data packs](../guides/worlds.md#data-packs) are read at the start and at each reload, and lie over vanilla's ([ADR-0708](../adr/ADR-0708-data-packs-give-what-vanilla-reloads.md)). A pack adds an advancement, or replaces one by its name, vanilla's too. A filter of a pack takes advancements away. Turning `vanilla:advancements` off removes vanilla's and keeps the packs'. A plugin's advancement wins over a pack's of the same name, except under `minecraft:`. There the packs win, whether they give the name or a filter takes it away, so that a pack changes a plugin's vanilla tree as it changes vanilla's ([ADR-3184](../adr/ADR-3184-data-packs-win-over-plugins-under-vanillas-names.md)).
+The `advancement` folders of the default world's [data packs](../guides/worlds.md#data-packs) are read at the start and at each reload ([ADR-0708](../adr/ADR-0708-data-packs-give-what-vanilla-reloads.md)). A plugin's advancement wins over a pack's of the same name, except under `minecraft:`. There the packs win, whether they give the name or a filter takes it away, so that a pack changes a plugin's vanilla tree as it changes the server's ([ADR-3184](../adr/ADR-3184-data-packs-win-over-plugins-under-vanillas-names.md)).
 
-A pack's advancement passes the checks of a plugin's: every condition can be checked, and the icon and texts are ones that a client reads. One that fails is named in the log and left out, and the vanilla advancement of its name does not come back. So does an advancement with a part that is not checked. An advancement whose parent is not there is left out too.
+A pack's advancement passes the checks of a plugin's: every condition can be checked, and the icon and texts are ones that a client reads. One that fails is named in the log and left out, and a plugin's of its name under `minecraft:` does not show. So does an advancement with a part that is not checked. An advancement whose parent is not there is left out too.
 
 A `function` reward runs the pack's function of that name in the next tick, as in vanilla: as the player, at operator level 2, with nothing said. The plugin event is raised as well.
 
 ## Plugin advancements
 
-A plugin with `host:advancements/write` adds advancements in a reaction to `orewyn:advancement/load` ([ADR-0392](../adr/ADR-0392-plugins-add-advancements.md), [guide](../guides/sdk/events.md#advancements)). They complete from the same triggers as vanilla's. With `vanilla:advancements` off, a plugin may also add under `minecraft:`, as many as vanilla has ([ADR-0782](../adr/ADR-0782-plugins-add-vanillas-advancements-when-they-are-off.md)). A reload or a plugin turned off takes them off the screen, and the players' progress is kept.
+A plugin with `host:advancements/write` adds advancements in a reaction to `orewyn:advancement/load` ([ADR-0392](../adr/ADR-0392-plugins-add-advancements.md), [guide](../guides/sdk/events.md#advancements)). They complete from the same triggers as vanilla's. A plugin may also add under `minecraft:`, up to 4096 ([ADR-0782](../adr/ADR-0782-plugins-add-vanillas-advancements-when-they-are-off.md)). A reload or a plugin turned off takes them off the screen, and the players' progress is kept.
 
 | Reward | Given as |
 |---|---|
@@ -31,19 +31,7 @@ A plugin reads, grants and revokes advancements, reads and changes statistics an
 
 ## Statistics
 
-`orewyn::model::statistics` holds the counters by type and key, with the changes since the client last asked. The kernel counts them by vanilla's rules, the statistics screen asks for them, and they are saved in `players/stats/<uuid>.json` of the default world ([ADR-0286](../adr/ADR-0286-statistics-travel-with-the-player-data.md)), or in the cluster service ([ADR-0459](../adr/ADR-0459-advancements-and-statistics-in-the-player-file.md)).
-
-Counted:
-
-- Blocks mined, and items crafted (also taken from a furnace), used, broken, picked up and dropped.
-- Time played, time since rest, sleeping in a bed, sneaking time, jumps, leaving the game, and the distances walked, sprinted, crouched, swum, on and under water, climbed, flown and glided.
-- Deaths, the time since the last one, and who killed whom between players.
-- Damage, in tenths of a health point: dealt by a swing, a spear stab or a spear charge (not a sweep or a shot), taken, blocked by a shield, resisted and absorbed. The counters for what the resistance or absorption of a target took from the attacker's hit stay at zero, as vanilla counts them only against mobs.
-- Falls of two blocks or more, as the block landed on counts them, of a player that may not fly.
-- Opening or using containers, furnaces, stations and campfires; playing and tuning note blocks, ringing bells, potting plants and enchanting.
-- Fish caught with a fishing rod.
-
-Not counted, because Orewyn does not have what they count yet: riding, breeding, trading, and damage and kills between players and mobs. `time_since_death` and `time_since_rest` start over at a death; `time_since_rest` also when the player sleeps, and it does not count while it lies in bed.
+`orewyn::model::statistics` holds the counters by type and key, with the changes since the client last asked. Plugins count them (Fallow's `fallow:statistics` does, by vanilla's rules), from the events of [what a player did](../guides/sdk/events.md); the instance counts none. The statistics screen asks for them, and they are saved in `players/stats/<uuid>.json` of the default world ([ADR-0286](../adr/ADR-0286-statistics-travel-with-the-player-data.md)), or in the cluster service ([ADR-0459](../adr/ADR-0459-advancements-and-statistics-in-the-player-file.md)). `time_since_death` and `time_since_rest` start over at a death; `time_since_rest` also when the player sleeps.
 
 ## Triggers
 
@@ -113,10 +101,6 @@ As vanilla: an advancement with a display is shown when it or a descendant is do
 ## Player files
 
 The formats of vanilla's `advancements/<uuid>.json` and `stats/<uuid>.json` ([ADR-0135](../adr/ADR-0135-player-files-keep-what-they-do-not-understand.md)). Times are `yyyy-MM-dd HH:mm:ss Z` and come from the caller: the instance's clock, so a replay has no advancements. A test loads and saves the files that the vanilla server wrote (`crates/orewyn-behaviour/tests/fixtures/player-files/`), so both formats stay readable and unchanged in meaning.
-
-## Performance
-
-`cargo bench -p orewyn --bench dispatch` measures dispatch of four events for each of 1 to 512 players. It grows linearly. It has not been compared with a Java server.
 
 ## Left for later
 

@@ -1,4 +1,4 @@
-//! The advancements of the data packs, over vanilla's
+//! The advancements of the data packs
 //! ([ADR-0708](../../../docs/adr/ADR-0708-data-packs-give-what-vanilla-reloads.md)).
 
 use orewyn_datapack::Changes;
@@ -9,7 +9,7 @@ use crate::vanilla::progress::Id;
 use crate::vanilla::progress::catalogue::Source;
 
 /// `source` with what the packs change. One that cannot be loaded is named in the log and
-/// left out, and vanilla's of its name does not come back.
+/// left out, and a plugin's of its name under `minecraft:` does not show.
 pub(super) fn over(source: Source, items: &ItemData, changes: &Changes) -> Source {
     let given: Vec<_> = changes
         .iter()

@@ -26,7 +26,7 @@ mod subscription;
 
 pub use crate::model::is_identifier;
 pub use blocks::BlockHook;
-pub use commands::{CodeCommand, declare};
+pub use commands::{CodeCommand, NamedPermission, declare};
 pub use commands::{CommandDecl, CommandSyntax};
 pub use engine::ENGINE_CONTRACTS;
 pub use items::ItemClaim;
@@ -75,7 +75,7 @@ struct Raw {
     #[serde(default)]
     band: Band,
     #[serde(default, rename = "named-permissions")]
-    named_permissions: BTreeMap<String, u8>,
+    named_permissions: BTreeMap<String, NamedPermission>,
     #[serde(default)]
     files: BTreeMap<String, String>,
     #[serde(default)]
@@ -129,8 +129,8 @@ pub struct Manifest {
     pub dropped: Vec<String>,
     /// The commands that the plugin adds, by name.
     pub commands: BTreeMap<String, CommandDecl>,
-    /// Its named permissions, each with the operator level it needs by default.
-    pub named_permissions: BTreeMap<String, u8>,
+    /// Its named permissions, those of its commands included.
+    pub named_permissions: BTreeMap<String, NamedPermission>,
     /// The files that the instance writes into the plugin's folder when they
     /// are missing, by relative path (`[plugin.files]`).
     pub files: BTreeMap<String, String>,

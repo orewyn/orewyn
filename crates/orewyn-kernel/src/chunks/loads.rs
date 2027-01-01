@@ -124,6 +124,20 @@ impl Loads {
         self.script = Some(loaded.into_iter().map(|(x, z)| ChunkPos { x, z }).collect());
     }
 
+    /// [`Loads::follow`] for a round between two ticks: returns what the next tick applies,
+    /// for [`Loads::restore_script`].
+    pub(super) fn swap_script(&mut self, loaded: Option<Vec<(i32, i32)>>) -> Option<Vec<ChunkPos>> {
+        let next = self.script.take();
+        if let Some(loaded) = loaded {
+            self.follow(loaded);
+        }
+        next
+    }
+
+    pub(super) fn restore_script(&mut self, next: Option<Vec<ChunkPos>>) {
+        self.script = next;
+    }
+
     /// Hands the positions that are not out already to the threads. In a replay they are only
     /// noted, and read by the tick that applies them.
     pub(super) fn ask(&mut self, pool: &Pool, source: &Source, positions: &[ChunkPos]) {
@@ -142,6 +156,7 @@ impl Loads {
             let source = source.clone();
             let finished = Arc::downgrade(&self.finished);
             let open = Arc::clone(&self.open);
+            let wake = Arc::clone(pool.wake());
             pool.beside(move || {
                 let open = open.read().unwrap_or_else(PoisonError::into_inner);
                 let Some(finished) = finished.upgrade().filter(|_| *open) else {
@@ -150,6 +165,8 @@ impl Loads {
                 let read = source.read(&batch);
                 let mut finished = finished.lock().unwrap_or_else(PoisonError::into_inner);
                 finished.push(Done { asked, read });
+                drop(finished);
+                wake.raise();
             });
         }
     }

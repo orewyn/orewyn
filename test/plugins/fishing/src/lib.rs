@@ -84,16 +84,6 @@ impl Fishing {
         ctx.end_bite(cmd.player()?)
     }
 
-    #[orewyn::command("earned", needs_player)]
-    fn earned(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
-        let player = cmd.player()?;
-        let done = ctx
-            .advancement(player, "minecraft:husbandry/fishy_business")?
-            .done;
-        let caught = ctx.statistic(player, StatKind::Custom, "fish_caught")?;
-        ctx.tell(player, &format!("earned {done} {caught}"))
-    }
-
     #[orewyn::command("probe", needs_player)]
     fn probe(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
         let player = cmd.player()?;

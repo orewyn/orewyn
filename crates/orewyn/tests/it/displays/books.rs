@@ -12,7 +12,6 @@ use crate::common::building::{joined, start, state_of, world};
 use crate::common::inventory::{Player, some};
 use crate::common::recipes;
 use crate::give_components::components;
-use crate::statistics::Screen;
 
 const LECTERN: [i32; 3] = [1, 63, 1];
 
@@ -83,8 +82,6 @@ async fn a_signed_book_opens_when_it_is_used_and_another_player_reads_it() {
     assert_eq!(books.len(), 1, "{books:?}");
     assert!(books[0].concat().contains("second"), "{books:?}");
     assert!(read(&mut ann, InteractionHand::OffHand).await.is_empty());
-    let stats = Screen::after(&mut ann).await;
-    assert_eq!(stats.item("used", "written_book"), Some(1));
 
     instance.command("gamemode spectator Ann");
     ann.until(|a| a.heard.mode == Some(3)).await;

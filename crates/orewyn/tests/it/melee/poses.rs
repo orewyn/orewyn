@@ -4,13 +4,14 @@ use crate::common::answers::command_seen;
 use crate::common::building::handled;
 use crate::common::fights::{fought_for_ticks, no_fight_for};
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 use orewyn::tools::testclient::{Other, TestClient};
 
 use super::{Duel, duel_on, fought, is_health};
 use crate::bows::shoot;
 use crate::common::beds::SLEEPING;
 use crate::common::building::{joined, start, world};
+use crate::common::plugins;
+use crate::common::setups::start_plugins;
 use crate::common::worlds::others_until;
 use crate::enchanted_tools::{ann, equip};
 
@@ -61,16 +62,16 @@ async fn a_hit_passes_over_a_swimming_player() {
 
 #[tokio::test]
 async fn a_hit_passes_over_a_sleeping_player() {
-    let mut d = survival_duel().await;
+    // The plugin puts Bob to bed: Orewyn takes no click on a bed.
+    let dir = plugins::package_of("orewyn_test_napper");
+    let config = world("survival", 0.5, None) + "physics = \"vanilla:physics\"\n";
+    let mut d = duel_on(start_plugins(&dir, &config).await, 63.0).await;
     d.instance
         .command("setblock 2 63 1 red_bed[facing=south,part=foot]");
     d.instance
         .command("setblock 2 63 2 red_bed[facing=south,part=head]");
     command_seen(&d.instance, &mut d.bob, "time set night").await;
-    d.bob
-        .use_item_on([2, 63, 2], BlockFace::Up, 1)
-        .await
-        .unwrap();
+    d.bob.command("nap lie").await.unwrap();
     sees_pose(&mut d.ann, SLEEPING).await;
     // 5.9 from the eyes to a standing box, 6.1 to a sleeping one.
     misses_from(d, 8.7, 2.5).await;

@@ -52,9 +52,8 @@ mod calls {
 
     impl Ctx {
         /// Adds the advancement `id`, or replaces yours of that ID, with `json` in the
-        /// form of vanilla's data. The `minecraft` namespace is vanilla's, unless the
-        /// config turns `vanilla:advancements` off: then you can add as many under it as
-        /// vanilla has.
+        /// form of vanilla's data. Orewyn holds none of vanilla's advancements, so you can
+        /// add under `minecraft:` too, up to 4096.
         ///
         /// # Errors
         ///
@@ -64,8 +63,8 @@ mod calls {
             Ok(tree::add(id, json)?)
         }
 
-        /// Every advancement that the server awards, vanilla's and those of plugins, in the
-        /// order of their IDs. The list is long. Ask when you need it, not each tick.
+        /// Every advancement that the server awards, those of data packs and of plugins, in
+        /// the order of their IDs. The list is long. Ask when you need it, not each tick.
         ///
         /// # Errors
         ///

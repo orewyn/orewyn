@@ -123,6 +123,7 @@ None now.
 - **test** (`orewyn::plugin::host`, `limits/tests.rs`, [ADR-0526](../adr/ADR-0526-a-memory-limit-holds-for-the-whole-copy.md)): the memory limit holds for all memories of a copy together; what one call makes the host copy out of the plugin costs at most that limit, and is counted before it is reserved; one component has at most 8 core instances, 2 memories and 4 tables, and the pool has that share for every copy (CWE-770).
 - **test** (`orewyn::test`, `images.rs`): work that a plugin starts beside the tick is bounded in size and in number: a picture is at most 1024 pixels a side and 256 blocks deep, and a plugin has at most 2 open ([ADR-0234](../adr/ADR-0234-plugins-render-pictures-beside-the-tick.md)).
 - **review** ([ADR-0812](../adr/ADR-0812-plugins-force-load-chunks.md)): `host:worlds/manage.add-forced-chunk` keeps chunks without a limit, saved past the plugin, as `/forceload` does. The admin who approves `host:worlds/manage` trusts the plugin with it.
+- **test** (`crates/orewyn/src/bin/xtask/standards/typed_text`, [ADR-3527](../adr/ADR-3527-every-packet-with-text-names-its-check.md)): a new packet with a string, a text, bytes, NBT or an item fails the check until [`typed-text.toml`](../../schema/java/typed-text.toml) names the events that let a plugin check it, or says why it needs none. **review**: the reason is true, and an event for typed text can be cancelled.
 - **review**: a new host import states its permission in `HOST_CONTRACTS`, bounds every size it takes from the plugin (text, lists, payloads), and says whether a decide handler may call it.
 - **test** (`orewyn::vanilla`, `tests/loot/book.rs`): a loot table from a plugin is parsed as strictly as vanilla's, and its size, the plugin's number of edits, and the rolls and items of one roll have a limit ([ADR-0246](../adr/ADR-0246-plugins-edit-loot-tables-through-keyed-edits.md)).
 - **test** (`orewyn::instance::item_data`, `edits/tests.rs`): a recipe from a plugin names only known items and plain tags, its JSON, its experience and the plugin's number of edits have a limit, and matching a grid to it is polynomial ([ADR-0344](../adr/ADR-0344-plugins-edit-recipes.md)). Turning on vanilla's recipes takes one of two fixed kinds, reads only the extracted data and counts once for each plugin and kind ([ADR-0709](../adr/ADR-0709-a-plugin-turns-on-the-recipes-of-the-data.md)).
@@ -331,6 +332,11 @@ A plugin with `host:permissions/write` allows and denies named permissions to si
 - **test** (`plugins/permits_rights.rs`, `kernel/replay_full_queue/held.rs` in `crates/orewyn/tests/it`, [ADR-3557](../adr/ADR-3557-clients-of-game-master-block-holders-are-told-level-2.md)): the client of a holder below level 2 is told level 2, to open the block screens. The instance gives the player nothing for it, and plugins read the player's own level.
 - **test** (`plugins/permits/waiting.rs` in `crates/orewyn/tests/it`, [ADR-3531](../adr/ADR-3531-a-player-waits-for-the-permission-plugin.md)): a player runs no command until the permission plugins have answered about them, also while one traps or says nothing; such a plugin is never paused, and the start stops without it.
 
+`host:permissions/read` lists the names, levels, descriptions and declaring plugins of the named permissions ([ADR-3532](../adr/ADR-3532-a-permission-needs-no-operator-level.md)). The [six questions](#before-you-merge-a-change):
+
+- **test** (`plugins/permits.rs`): a permission without a level is no operator's.
+- **review**: the list holds no player data, and the admin approves the permission that reads it. It is built from manifests, so its size is bounded by theirs. No listener, file reader, queue or config key is added.
+
 ### Profiles for plugins
 
 A plugin with `host:profiles/read` asks for the profile of a name or a UUID ([ADR-0375](../adr/ADR-0375-plugins-look-up-profiles.md)). The [six questions](#before-you-merge-a-change):
@@ -459,7 +465,7 @@ A plugin with `host:players/change` puts a bite on a line, and one with `host:lo
 - **review**: only a plugin that the owner approved for the permission reaches a line. A bite on a player without one does nothing.
 - **review**: nothing waits on a peer.
 - **test**: the items are read by the same parser as `host:inventory`, which refuses what does not fit.
-- **review**: there is no config key; `vanilla:fishing` stays on by default.
+- **review**: there is no config key.
 - **review**: nothing about a player is logged.
 
 ### Hives run by a plugin

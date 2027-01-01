@@ -290,7 +290,7 @@ The block classes of `reports/block_classes.json`. Rows: 54 done in Fallow, 31 o
 | `BarrelBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/chests.json` and `crates/orewyn/tests/it/commands_block_data.rs` |
 | `CoralBlock`, `CoralPlantBlock`, `CoralFanBlock`, `CoralWallFanBlock`, `BaseCoralPlantBlock`, `BaseCoralFanBlock`, `BaseCoralWallFanBlock` | Fallow | done | `crates/orewyn/tests/vanilla/blocks/cases/coral.json`; the core runs it |
 | `BeaconBlock` | Fallow | done | Fallow `plugins/fallow-crafting/src/beacons.rs` and `crates/orewyn/tests/it/beacons.rs` |
-| `BedBlock`, `StrawBedBlock` | Fallow | done | Fallow `plugins/fallow-daylight/tests/it/beds.rs` and `crates/orewyn/tests/it/beds.rs` |
+| `BedBlock`, `StrawBedBlock` | Fallow | done | Fallow `plugins/fallow-daylight/tests/it/beds.rs` and `crates/orewyn/tests/it/plugins/napping.rs` |
 | `BeehiveBlock` | Fallow | open: [fallow#276](https://github.com/orewyn/fallow/issues/276) | Hives run; no smoke and no angry bees |
 | `CropBlock`, `CarrotBlock`, `PotatoBlock`, `BeetrootBlock`, `TorchflowerCropBlock`, `PitcherCropBlock`, `CocoaBlock`, `NetherWartBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/crop.rs` and Fallow `plugins/fallow-growth/tests/it` |
 | `BellBlock` | Fallow | open: [fallow#626](https://github.com/orewyn/fallow/issues/626) | Orewyn still runs it. `crates/orewyn/tests/it/projectiles/block_hits.rs`. Raiders that glow come with raids (fallow#315) |
@@ -338,8 +338,8 @@ The block classes of `reports/block_classes.json`. Rows: 54 done in Fallow, 31 o
 | `DragonEggBlock` | Fallow | done | Fallow `plugins/fallow-block-uses`; it falls in the core: `crates/orewyn/tests/vanilla/blocks/cases/falling.json` |
 | `DriedGhastBlock` | Fallow | done | `crates/orewyn/tests/vanilla/blocks/cases/hives_statues_ghasts.json`; the core runs it |
 | `EnchantingTableBlock` | Fallow | done | Fallow `plugins/fallow-crafting/tests/it/enchanting.rs` |
-| `EndPortalBlock`, `EndGatewayBlock` | Orewyn | done | `crates/orewyn/tests/it/portals.rs` and `crates/orewyn/tests/it/end_world/gateways.rs`; the exit of a new gateway: Fallow `plugins/fallow-portals` |
-| `EndPortalFrameBlock` | Fallow | done | Fallow `plugins/fallow-portals/tests/it/throw.rs` and `crates/orewyn/tests/it/portals.rs` |
+| `EndPortalBlock`, `EndGatewayBlock` | Orewyn | done | `crates/orewyn/tests/it/end_world/gateways.rs`; travel through an end portal and the exit of a new gateway: Fallow `plugins/fallow-portals` |
+| `EndPortalFrameBlock` | Fallow | done | Fallow `plugins/fallow-portals/tests/it/throw.rs` |
 | `EyeblossomBlock` | Fallow | done | `crates/orewyn/tests/it/eyeblossoms.rs` and `crates/orewyn/tests/it/vanilla/blocks/eyeblossoms.rs` |
 | `FarmlandBlock` | Fallow | open: [fallow#548](https://github.com/orewyn/fallow/issues/548) | Grows moist and is trampled by players, not by mobs |
 | `FenceBlock`, `IronBarsBlock`, `StainedGlassPaneBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/fences_and_panes.json` |
@@ -457,7 +457,7 @@ The registry `minecraft:item`. Rows: 111 done in Fallow, 99 open in Fallow, 136 
 | `splash_potion`, `lingering_potion` | Orewyn | done | Thrown or dispensed, gives effects, leaves a cloud, water puts out fire: `crates/orewyn/tests/it/potions.rs` and `crates/orewyn/tests/it/dispensers.rs` and `crates/orewyn-kernel/src/projectiles/potion.rs` |
 | `wind_charge` | Orewyn | open: [orewyn#3107](https://github.com/orewyn/orewyn/issues/3107) | Thrown and dispensed, bursts and opens doors: `crates/orewyn/tests/it/wind_and_fireworks.rs`. A player's hit does not turn the charge in flight |
 | `fire_charge`, `flint_and_steel` | Orewyn | done | Lights fire, campfires, candles, TNT and creepers; from a dispenser too: `crates/orewyn/tests/it/explosions.rs` and `crates/orewyn/tests/it/mobs/creepers.rs` and `crates/orewyn/tests/it/dispensers/fireballs.rs` and `crates/orewyn/src/vanilla/blocks/families/fire/ignite.rs` |
-| `ender_eye` | Fallow | done | Fills end portal frames and flies to a stronghold: Fallow `plugins/fallow-portals/tests/it/throw.rs` and `crates/orewyn/tests/it/portals.rs` |
+| `ender_eye` | Fallow | done | Fills end portal frames and flies to a stronghold: Fallow `plugins/fallow-portals/tests/it/throw.rs` |
 | `bone_meal` | Fallow | done | Grows plants by hand and dispenser: Fallow `plugins/fallow-growth/src/rules/bonemeal` |
 | `fishing_rod` | Orewyn | done | Casts, hooks entities and flying projectiles, catches by Fallow `plugins/fallow-fishing`, burns as fuel: `crates/orewyn/tests/it/fishing.rs` and `crates/orewyn/tests/it/fishing/edges.rs` and `crates/orewyn/tests/it/fishing/scenery.rs` |
 | `brush` | Fallow | open: [fallow#307](https://github.com/orewyn/fallow/issues/307) | Takes armadillo scutes by hand and dispenser: `crates/orewyn/tests/it/dispensers/shears.rs`. Suspicious sand and gravel cannot be brushed |

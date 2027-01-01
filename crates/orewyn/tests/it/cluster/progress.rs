@@ -1,4 +1,4 @@
-//! A player's advancements and statistics follow them across game instances
+//! A player's advancements follow them across game instances
 //! ([ADR-0459](../../../../docs/adr/ADR-0459-advancements-and-statistics-in-the-player-file.md)).
 
 use crate::common::clock;
@@ -8,10 +8,10 @@ use orewyn::tools::testclient::{Seen, TestClient};
 
 use super::messages::WAIT;
 use super::play::join;
-use super::players::{carries, cluster};
+use super::players::{carries, cluster, cluster_of_worlds};
 use crate::advancements::Told;
+use crate::common::folders::vanilla_advancements;
 use crate::common::lists::{Lists, run};
-use crate::statistics::Screen;
 
 const SWITCHES: i32 = 1000;
 /// Longer than a switch takes to begin.
@@ -63,10 +63,18 @@ async fn the_proxy_does_not_kick_an_operator_who_sends_many_commands() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_thousand_switches_keep_items_advancements_and_statistics() {
+async fn a_thousand_switches_keep_items_and_advancements() {
     let dir = tempfile::tempdir().unwrap();
     let ops = Lists::new("players-progress");
-    let cluster = cluster(dir.path(), &ops).await;
+    let worlds = ["game-1", "game-2"].map(|game| {
+        let folder = dir.path().join(format!("{game}-world"));
+        vanilla_advancements(&folder);
+        format!(
+            "storage = \"vanilla:anvil\"\npath = {:?}\n",
+            folder.display()
+        )
+    });
+    let cluster = cluster_of_worlds(dir.path(), &ops, [&worlds[0], &worlds[1]]).await;
     let mut ann = join(cluster.proxy.local_addr(), "Ann").await;
     assert!(ann.wait_for_chunks(9, WAIT).await.unwrap(), "no chunks");
     run(&mut ann, "give Ann diamond 5").await;
@@ -79,9 +87,6 @@ async fn a_thousand_switches_keep_items_advancements_and_statistics() {
         moves(&mut ann, to, check).await;
         if check {
             carries(&mut ann, 5).await;
-            // Each switch left an instance once.
-            let left = Screen::ask(&mut ann).await.custom("leave_game");
-            assert_eq!(left, Some(n), "after {n} switches");
         }
     }
     carries(&mut ann, 5).await;

@@ -1,4 +1,4 @@
-//! What plugins decide about sleeping and respawn points: `orewyn:player/sleep`, `wake` and
+//! What plugins decide about sleeping and respawn points: `orewyn:player/wake` and
 //! `respawn-point` ([ADR-0419](../../../../docs/adr/ADR-0419-plugins-decide-sleep.md)). What no
 //! plugin watches happens at once; what one watches waits for the next tick.
 
@@ -11,7 +11,6 @@ use crate::kernel::events::wire::{Body, RestAct, RestCall, WakeReason};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
-const SLEEP: &str = "orewyn:player/sleep";
 const WAKE: &str = "orewyn:player/wake";
 const POINT: &str = "orewyn:player/respawn-point";
 
@@ -25,16 +24,7 @@ pub struct Asked {
 }
 
 impl State {
-    /// A player may lie down in the bed whose head is at `bed`.
-    pub(super) fn ask_sleep(&mut self, player: EntityId, world: &str, bed: Pos) {
-        if self.watched(SLEEP) {
-            self.hold(player, world, bed, RestAct::Sleep);
-        } else {
-            self.sleep(player, world, bed);
-        }
-    }
-
-    /// A player clicked a bed or an anchor that may be its respawn point.
+    /// A player clicked an anchor that may be its respawn point.
     pub(super) fn ask_respawn_point(&mut self, player: EntityId, point: RespawnPoint) {
         if !self.rest.is_point(player, &point) && self.watched(POINT) {
             let (world, pos) = (point.dimension.clone(), point.pos);
@@ -82,7 +72,6 @@ impl State {
             .into_iter()
             .map(|a| {
                 let event = match a.act {
-                    RestAct::Sleep => SLEEP,
                     RestAct::Wake(_) => WAKE,
                     RestAct::RespawnPoint => POINT,
                 };
@@ -114,7 +103,6 @@ impl State {
             return Applied::Refused("the player left the world".to_owned());
         };
         let done = match call.act {
-            RestAct::Sleep => self.apply_sleep(player, world, call.block),
             RestAct::RespawnPoint => self.apply_respawn_point(player, world, call.block),
             RestAct::Wake(_) => {
                 self.leave_bed(player);
@@ -127,24 +115,6 @@ impl State {
         }
     }
 
-    fn apply_sleep(&mut self, player: EntityId, world: &str, bed: Pos) -> Result<(), &'static str> {
-        if !self.is_bed(world, bed) {
-            return Err("the bed is gone");
-        }
-        if self.rest.is_asleep(player) || self.deaths.is_dead(player) {
-            return Err("the player cannot lie down");
-        }
-        let refused = self
-            .may_lie(player, world, bed)
-            .and_then(|()| self.may_sleep(player, world, bed));
-        if let Err(key) = refused {
-            self.tell_line(player, key, &[], true);
-            return Err(key);
-        }
-        self.sleep(player, world, bed);
-        Ok(())
-    }
-
     fn apply_respawn_point(
         &mut self,
         player: EntityId,
@@ -153,7 +123,7 @@ impl State {
     ) -> Result<(), &'static str> {
         let anchor = self.name_of_block(world, pos) == Some("minecraft:respawn_anchor")
             && self.charges(world, pos) > 0;
-        if !anchor && !self.is_bed(world, pos) {
+        if !anchor {
             return Err("the block is gone");
         }
         let point = self.point_here(player, world, pos);

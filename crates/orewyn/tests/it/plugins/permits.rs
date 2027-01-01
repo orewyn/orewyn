@@ -141,6 +141,72 @@ async fn a_command_that_everyone_may_run_and_a_built_in_one_have_permissions() {
 }
 
 #[tokio::test]
+async fn a_permission_without_a_level_is_for_nobody_until_allowed() {
+    let (_lists, _dir, instance) = start("no-level").await;
+    let (mut ann, mut bob) = ann_and_bob(&instance).await;
+    // Ann is an operator.
+    assert!(!may(&ann, "shout") && !may(&bob, "shout"));
+    said(&mut ann, "may test:muted", "may false").await;
+    said(&mut ann, "shout", "Unknown or incomplete command: shout").await;
+
+    said(&mut ann, "permit Bob test:shout", "set test:shout").await;
+    until_client(&mut bob, |c| may(c, "shout")).await;
+    said(&mut bob, "shout", "shouted").await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn the_console_has_a_permission_that_no_level_has() {
+    let taken = "[commands.permissions]\n\"test:command.permit\" = false\n";
+    let (_lists, _dir, instance) = start_with("console", taken).await;
+    let (mut ann, mut bob) = ann_and_bob(&instance).await;
+    // Ann is an operator.
+    said(
+        &mut ann,
+        "permit Bob test:shout",
+        "Unknown or incomplete command: permit",
+    )
+    .await;
+
+    instance.command("permit Bob test:shout");
+    until_client(&mut bob, |c| may(c, "shout")).await;
+    said(&mut bob, "shout", "shouted").await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_plugin_lists_the_permissions_that_there_are() {
+    let levels = "[commands.permissions]\n\"test:muted\" = 3\n\"test:command.kit.give\" = false\n";
+    let (_lists, _dir, instance) = start_with("listed", levels).await;
+    let (mut ann, _bob) = ann_and_bob(&instance).await;
+    for (name, row) in [
+        ("test:shout", "test:permits level none: Shout to everyone"),
+        // The config gives a level and takes one away.
+        ("test:muted", "test:permits level 3: "),
+        ("test:command.kit.give", "test:commands level none: "),
+        (
+            "test:command.stash",
+            "test:permits level 2: A way for everyone and a way for operators with the same words.",
+        ),
+        (
+            "orewyn:selector",
+            "orewyn level 2: Use selectors such as @a in commands",
+        ),
+        (
+            "orewyn:command.seed",
+            "orewyn level 2: Shows the seed of the world",
+        ),
+        ("test:nothing", "test:nothing is not listed"),
+    ] {
+        said(&mut ann, &format!("listed {name}"), row).await;
+    }
+    // Ann is an operator of level 4.
+    assert!(!may(&ann, "kit give"));
+    said(&mut ann, "may test:muted", "may true").await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
 async fn the_config_sets_the_level_of_any_command() {
     let levels = "[commands.permissions]\n\"orewyn:command.seed\" = 0\n\
          \"orewyn:command.me\" = 2\n\"test:command.hello\" = 2\n";
