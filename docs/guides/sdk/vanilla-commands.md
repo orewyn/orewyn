@@ -43,7 +43,7 @@ A plugin does the work of `op`, `deop`, the ban commands and `whitelist` with [`
 | `function`, `return`, `schedule` | `cmd.run_function` and `ctx.run_function`, also while a plugin holds `function`; `ctx.end_function` for `return <value>` and `return fail`, `cmd.return_run` for `return run` ([running a command](events.md#commands)); `ctx.after` | The files and what a function returns: `data_packs` and `#[orewyn::command_ran]` ([data packs](data.md#data-packs)) |
 | `gamemode` | `ctx.set_game_mode` | |
 | `gamerule` | `ctx.game_rule`, `set_game_rule` | |
-| `give` | `ctx.give_items`; components typed as text with `ctx.parse_item` | |
+| `give` | `ctx.give_items_owned`; components typed as text with `ctx.parse_item` | |
 | `item` | entities: `ctx.fetch_item_slots`, `set_item_slot` ([every item slot](data.md#every-item-slot)); blocks: `set_container`, `container` | `item modify` with `ctx.modify_item`, which takes a [written out](data.md#written-out-values) modifier |
 | `kill` | `ctx.kill_any` | |
 | `locate` | `ctx.find_structure`, which takes a tag and says the ID that it found; `ctx.locate_biome`, `ctx.locate_point`; `ctx.locate_structure` for one ID within a radius | |

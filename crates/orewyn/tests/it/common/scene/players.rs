@@ -7,6 +7,11 @@ pub fn give(instance: &Instance, who: &str, item: &str, count: u8) {
     instance.command(&format!("scene give {who} {count} {item}"));
 }
 
+/// As [`give`], with what does not fit owned by `who`.
+pub fn give_owned(instance: &Instance, who: &str, item: &str, count: u8) {
+    instance.command(&format!("scene give-owned {who} {count} {item}"));
+}
+
 /// Gives `who` an item, with its count after a space if over one, such as `arrow 3`.
 pub fn stack(instance: &Instance, who: &str, text: &str) {
     let counted = text

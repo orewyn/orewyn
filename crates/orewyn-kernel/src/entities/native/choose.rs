@@ -48,7 +48,7 @@ impl State {
     pub(super) fn named_target(&self, id: u128) -> Option<EntityId> {
         let uuid = Uuid::from_u128(id);
         let player = self.players.get(&uuid).copied();
-        player.or_else(|| self.entities.by_uuid.get(&uuid).copied())
+        player.or_else(|| self.entities.all.id_of(uuid))
     }
 
     /// Makes the mob `id` go for whom its mind chose.

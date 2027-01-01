@@ -1,6 +1,7 @@
 //! The parrot of `test:herd`, as a client sees it fly and fall.
 
 use crate::common::clock;
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::tools::testclient::Other;
@@ -14,7 +15,7 @@ async fn a_parrot_sinks_slowly_unhurt_and_flies_by_a_drive_and_along_a_path() {
     let dir = tempfile::tempdir().unwrap();
     let (instance, mut ann) = started(&dir.path().join("world")).await;
     let dropped = clock::now();
-    instance.command("summon parrot 0.5 90 -2.5");
+    scene::summon(&instance, "parrot", [0.5, 90.0, -2.5], "");
     let mut seen = next(&mut ann, |s| spawned(s, "parrot").len() == 1).await;
     let parrot = spawned(&seen, "parrot")[0];
     let down = next(&mut ann, |s| at(s, parrot).is_some_and(|p| p.1 < 63.1)).await;
@@ -34,15 +35,15 @@ async fn a_parrot_sinks_slowly_unhurt_and_flies_by_a_drive_and_along_a_path() {
     assert!(!seen.iter().any(harm), "{seen:#?}");
 
     // By its drive: up, then south.
-    instance.command("give Ann compass");
+    scene::give(&instance, "Ann", "compass", 1);
     next(&mut ann, |s| {
         at(s, parrot).is_some_and(|p| p.1 > 66.5 && p.2 > 2.0)
     })
     .await;
 
     // Along a path: to the west, at the height of its goal.
-    instance.command("clear Ann");
-    instance.command("give Ann feather");
+    scene::clear(&instance, "Ann");
+    scene::give(&instance, "Ann", "feather", 1);
     next(&mut ann, |s| {
         at(s, parrot).is_some_and(|p| p.0 < -6.0 && (p.1 - 68.0).abs() < 1.5)
     })

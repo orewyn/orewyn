@@ -3,6 +3,7 @@
 
 use crate::common::clock;
 use crate::common::clock::InGame;
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -21,7 +22,10 @@ use common::worlds::no_others_for;
 const POSE: u8 = 6;
 
 async fn started(mode: &str) -> (Instance, TestClient) {
-    let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_herd"]);
+    let dir = scene::add(plugins::packages_of(&[
+        "orewyn_test_flat",
+        "orewyn_test_herd",
+    ]));
     let config = format!(
         "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\ngame-mode = \"{mode}\"\n\
          generator = \"test:flat\"\nphysics = \"vanilla:physics\"\nmobs = \"test:herd\"\n\
@@ -31,7 +35,7 @@ async fn started(mode: &str) -> (Instance, TestClient) {
     // `fill` is refused while a chunk of its box is not loaded, and it is asked for only once.
     let ann = joined(&instance, "Ann").await;
     // The sun burns a drowned out of water.
-    instance.command("time set night");
+    scene::time(&instance, 13000);
     (instance, ann)
 }
 
@@ -54,17 +58,17 @@ fn swims(seen: &[Other], mob: i32) -> bool {
 #[tokio::test]
 async fn a_drowned_swims_and_walks_on_land_and_on_the_floor_of_water() {
     let (instance, mut ann) = started("creative").await;
-    instance.command("summon drowned -2.5 63 0.5");
+    scene::summon(&instance, "drowned", [-2.5, 63.0, 0.5], "");
     let mut seen = next(&mut ann, |s| spawned(s, "drowned").len() == 1).await;
     let walker = spawned(&seen, "drowned")[0];
     // A pool east of the spawn, four blocks deep, with its floor at 59.
-    instance.command("fill 3 59 -2 7 62 30 water");
+    scene::fill(&instance, [3, 59, -2], [7, 62, 30], "water");
     let deadline = clock::now() + Duration::from_secs(30);
     while ann.block_at(5, 61, 0) != state("water") {
         assert!(clock::now() < deadline, "the pool was not filled");
         seen.extend(ann.others_in(Duration::from_millis(100)).await.unwrap());
     }
-    instance.command("summon drowned 5.5 60 0.5");
+    scene::summon(&instance, "drowned", [5.5, 60.0, 0.5], "");
     let before = seen.clone();
     seen.extend(
         common::worlds::others_until(&mut ann, |got| {
@@ -77,7 +81,7 @@ async fn a_drowned_swims_and_walks_on_land_and_on_the_floor_of_water() {
     let harmed = |o: &Other| matches!(o, Other::Damaged(id) if *id == walker || *id == swimmer);
     let quiet = no_others_for(&mut ann, 22_000, harmed).await;
 
-    instance.command("give Ann compass");
+    scene::give(&instance, "Ann", "compass", 1);
     let gone_south = |got: &[Other]| {
         let far = |mob| at(got, mob).is_some_and(|p| p.2 > 2.0);
         far(walker) && far(swimmer) && swims(got, swimmer)
@@ -91,8 +95,8 @@ async fn a_drowned_swims_and_walks_on_land_and_on_the_floor_of_water() {
     let in_pool = at(&moved, swimmer).unwrap();
     assert!(in_pool.1 > 59.5, "{in_pool:?}");
 
-    instance.command("clear Ann");
-    instance.command("give Ann stick");
+    scene::clear(&instance, "Ann");
+    scene::give(&instance, "Ann", "stick", 1);
     let from = at(&moved, swimmer).unwrap().2;
     let wading = |got: &[Other]| {
         let on_floor = |p: (f64, f64, f64)| (p.1 - 59.0).abs() < 0.05 && p.2 > from + 2.0;
@@ -105,11 +109,11 @@ async fn a_drowned_swims_and_walks_on_land_and_on_the_floor_of_water() {
 #[tokio::test]
 async fn its_trident_flies_and_kills_and_the_death_names_it() {
     let (instance, mut ann) = started("survival").await;
-    instance.command("summon drowned 1.5 63 0.5");
+    scene::summon(&instance, "drowned", [1.5, 63.0, 0.5], "");
     let seen = next(&mut ann, |s| !spawned(s, "drowned").is_empty()).await;
     let drowned = spawned(&seen, "drowned")[0];
-    instance.command("tp Ann 6.5 63 0.5");
-    instance.command("give Ann bamboo");
+    scene::teleport(&instance, "Ann", [6.5, 63.0, 0.5]);
+    scene::give(&instance, "Ann", "bamboo", 1);
 
     let flown = next(&mut ann, |s| !spawned(s, "trident").is_empty()).await;
     assert!(!spawned(&flown, "trident").is_empty());

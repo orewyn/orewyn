@@ -140,6 +140,21 @@ impl Scene {
             .try_for_each(|&p| ctx.give_items(p, core::slice::from_ref(&item)))
     }
 
+    /// As `scene give`, with what does not fit owned by the player.
+    #[orewyn::command("scene give-owned <who:players> <count:int(1..99)> <item:text>")]
+    fn give_owned(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        who: &[PlayerHandle],
+        count: i32,
+        item: &str,
+    ) -> Result<(), Error> {
+        let item = items::parse(ctx, item)?.count(u8::try_from(count).unwrap_or(1));
+        who.iter()
+            .try_for_each(|&p| ctx.give_items_owned(p, core::slice::from_ref(&item)))
+    }
+
     /// Replaces what one slot of a player holds: 45 is the off hand.
     #[orewyn::command("scene slot <who:players> <slot:int(0..45)> <item:text>")]
     fn slot(
