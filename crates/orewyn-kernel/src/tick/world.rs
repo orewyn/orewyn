@@ -150,6 +150,9 @@ impl State {
     /// The last steps, which move players between worlds and change clocks that worlds
     /// share.
     const SHARED: &[Step] = &[
+        // After every world, as vanilla's. The end of a test puts back rules, clocks and
+        // borders, which worlds can share.
+        ("game_tests", Self::tick_game_tests, Stands),
         ("rest", Self::tick_rest, Goes),
         ("spread", Self::tick_spread, Goes),
         ("compasses", Self::tick_compasses, Goes),
