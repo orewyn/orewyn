@@ -76,6 +76,7 @@ mod menus;
 mod message_clicks;
 mod napping;
 mod nearest_search;
+mod nicknames;
 mod npc_acts;
 mod npc_forms;
 mod npcs;

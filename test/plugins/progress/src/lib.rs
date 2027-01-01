@@ -10,11 +10,11 @@ extern crate alloc;
 use alloc::format;
 use alloc::vec::Vec;
 
+use orewyn::Uuid;
 use orewyn::events::{
     AdvancementDone, AdvancementLoad, AdvancementRevoke, HitTarget, PlayerHeldSlot,
     PlayerInteractEntity, Reaction, StatisticChange,
 };
-use orewyn::Uuid;
 use orewyn::prelude::*;
 
 /// Its message goes out.

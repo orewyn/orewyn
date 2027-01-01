@@ -6,6 +6,9 @@ use orewyn_contracts::contracts::Handle;
 use super::{Op, Sender, Worlds};
 use crate::kernel::store::EntityId;
 
+mod nicknames;
+pub(super) use nicknames::NicknameAsk;
+
 /// One change of the tab list. A `viewer` of `None` is everyone.
 #[derive(Debug)]
 pub enum TabChange {

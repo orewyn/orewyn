@@ -33,6 +33,10 @@ impl Control {
                 ctx.roster.set_vanished(player, vanished);
                 Ok(())
             }
+            PlayerCommand::Nickname(nickname) => {
+                ctx.roster.set_nickname(player, nickname);
+                Ok(())
+            }
             _ => Ok(()),
         }
     }

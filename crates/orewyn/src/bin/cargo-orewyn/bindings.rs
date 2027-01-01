@@ -20,6 +20,7 @@ const WORLD_AWARE: &[&str] = &[
     "host:chat/moderate",
     "host:players/state",
     "host:players/change",
+    "host:players/nickname",
     "host:schedule/timers",
     "host:commands/run",
     "host:tests/run",

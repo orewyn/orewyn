@@ -636,6 +636,13 @@ Version 0.3.0; implemented by the host.
 - `send(player: Handle, text: String) -> ()`
 - `relay(player: Handle, message: String, kind: u8, name: Vec<u8>, target: Vec<u8>, text: String) -> ()`
 
+## `host:players/nickname`
+
+Version 0.3.0; implemented by the host.
+
+- `get(player: Handle) -> Option<String>`
+- `set(player: Handle, name: Option<String>) -> ()`
+
 ## `host:players/read`
 
 Version 0.3.0; implemented by the host.

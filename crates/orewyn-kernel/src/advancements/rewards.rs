@@ -115,7 +115,7 @@ impl State {
         {
             return;
         }
-        let name = self.player_name(player);
+        let name = self.shown_name(player);
         let (kind, color) = match made.frame {
             AdvancementFrame::Task => ("task", "green"),
             AdvancementFrame::Goal => ("goal", "green"),

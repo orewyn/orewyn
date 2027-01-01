@@ -6,7 +6,7 @@ use crate::model::scoreboard::{Team, TeamUpdate};
 use crate::protocol::generated::types::TeamChange;
 use crate::protocol::marker;
 
-use super::team::{self, parameters, players};
+use super::team::{self, parameters};
 use super::{Board, send};
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
@@ -68,7 +68,7 @@ impl Board {
                 members: Vec::new(),
             };
             self.instance_teams.insert(key.to_owned(), new);
-            let players = players(&[])?;
+            let players = self.players(&[])?;
             let change = TeamChange::Add {
                 parameters,
                 players,
@@ -101,7 +101,7 @@ impl Board {
             .cloned()
             .collect();
         if !free.is_empty() {
-            let players = players(&free)?;
+            let players = self.players(&free)?;
             send(io, key, TeamChange::Join { players }).await?;
         }
         for member in &members {
@@ -126,14 +126,14 @@ impl Board {
         }
         // A client that is told of a name that left a team it is not on disconnects.
         if !self.owns(member) && !self.shown_team(member) {
-            let players = players(&[member.to_owned()])?;
+            let players = self.players(&[member.to_owned()])?;
             send(io, key, TeamChange::Leave { players }).await?;
         }
         self.reglow(io, member).await
     }
 
     /// Whether a team that a plugin shows this player holds the name.
-    fn shown_team(&self, member: &str) -> bool {
+    pub(super) fn shown_team(&self, member: &str) -> bool {
         self.teams
             .values()
             .any(|t| t.members.iter().any(|m| m == member))
@@ -153,7 +153,7 @@ impl Board {
         let Some((key, _)) = teams.find(|(_, t)| t.members.iter().any(|m| m == member)) else {
             return Ok(());
         };
-        let players = players(&[member.to_owned()])?;
+        let players = self.players(&[member.to_owned()])?;
         send(io, key, TeamChange::Join { players }).await
     }
 }

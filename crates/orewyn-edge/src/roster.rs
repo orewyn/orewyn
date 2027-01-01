@@ -23,6 +23,15 @@ pub struct Member {
     pub allows_listing: bool,
     /// Whether a plugin unlisted them from everyone, as the kernel says.
     pub vanished: bool,
+    /// The name that a plugin has others see, as the kernel says.
+    pub nickname: Option<String>,
+}
+
+impl Member {
+    /// The name that others know them by.
+    fn shown_name(&self) -> &str {
+        self.nickname.as_ref().unwrap_or(&self.profile.name)
+    }
 }
 
 /// Who is in play.
@@ -118,6 +127,12 @@ impl Roster {
         }
     }
 
+    pub(crate) fn set_nickname(&self, uuid: Uuid, nickname: Option<String>) {
+        if let Some(member) = self.lock().get_mut(&uuid) {
+            member.nickname = nickname;
+        }
+    }
+
     /// How many players the server list and Query do not count.
     pub(crate) fn vanished(&self) -> u32 {
         let members = self.lock();
@@ -133,7 +148,7 @@ impl Roster {
             .filter(|m| !m.vanished)
             .map(|m| {
                 if m.allows_listing {
-                    (m.profile.id, m.profile.name.clone())
+                    (m.profile.id, m.shown_name().to_owned())
                 } else {
                     (Uuid::nil(), "Anonymous Player".to_owned())
                 }
@@ -147,7 +162,7 @@ impl Roster {
             .lock()
             .values()
             .filter(|m| !m.vanished)
-            .map(|m| m.profile.name.clone())
+            .map(|m| m.shown_name().to_owned())
             .collect();
         names.sort_unstable();
         names
