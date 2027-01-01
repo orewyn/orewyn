@@ -99,6 +99,7 @@ mod host;
 mod hostile;
 mod hunger;
 mod import;
+mod initial_light_cost;
 mod items;
 mod jigsaw_blocks;
 mod jobs;

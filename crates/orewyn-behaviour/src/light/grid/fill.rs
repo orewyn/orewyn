@@ -39,27 +39,29 @@ impl Grid<'_> {
         if let Some(flags) = alike(props, section) {
             return self.fill_uniform(flags, layer, slot);
         }
-        let rows = with_cells(props, section, |classes, cells| {
-            cells.lane_rows(props, classes)
+        let found = with_cells(props, section, |classes, cells| {
+            let flags: Vec<u8> = classes.iter().map(|c| props.flags(*c)).collect();
+            cells.masks(&flags)
         });
+        self.written |= found.used;
         let masks = [
             &mut self.plain,
             &mut self.odd,
             &mut self.shaped,
             &mut self.clear,
         ];
-        for (n, mask) in masks.into_iter().enumerate() {
-            // Few chunk sections have a block of every kind: most lanes are empty.
-            if rows
-                .iter()
-                .all(|lanes| (lanes >> (16 * n)).trailing_zeros() >= 16)
-            {
+        for (n, (mask, rows)) in masks.into_iter().zip(&found.rows).enumerate() {
+            // Few chunk sections have a block of every kind.
+            if found.used >> n & 1 == 0 {
                 continue;
             }
             for (y, rows) in rows.as_chunks::<16>().0.iter().enumerate() {
                 let start = (layer * 16 + 1 + y) * WIDTH + z0;
-                for (row, lanes) in mask[start..start + 16].iter_mut().zip(rows) {
-                    *row |= (lanes >> (16 * n) & 0xFFFF) << bit;
+                // Arrays of a fixed length, so that the loop is vectorised without checks.
+                if let Some(target) = mask[start..].first_chunk_mut::<16>() {
+                    for (row, found) in target.iter_mut().zip(rows) {
+                        *row |= u64::from(*found) << bit;
+                    }
                 }
             }
         }
@@ -68,6 +70,7 @@ impl Grid<'_> {
     fn fill_uniform(&mut self, flags: u8, layer: usize, slot: usize) {
         let (bit, z0) = origin(slot);
         let columns = 0xFFFF_u64 << bit;
+        self.written |= flags;
         for (mask, flag) in [
             (&mut self.plain, flag::PLAIN),
             (&mut self.odd, flag::ODD),
