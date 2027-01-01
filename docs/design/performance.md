@@ -62,6 +62,17 @@ CPU rules:
 
 Two players join a running creative instance, one breaks blocks, and the time until the other sees them gone is measured. On an idle instance, release build, 4 cores: median 0.6 ms, 95th percentile 0.8 ms; before actions applied between ticks, 25.1 ms and 48.3 ms ([ADR-0582](../adr/ADR-0582-actions-apply-when-they-arrive.md)).
 
+## What a join costs the other clients of its thread
+
+`cargo bench -p orewyn --features testclient --bench join_stall`: the instance runs with one I/O thread, and one player pings it while another joins a flat world at view distance 16. On 4 cores, three runs of five joins each:
+
+| Round trip of a ping | Before | After |
+|---|---|---|
+| Median | 0.18 ms | 0.17 to 0.18 ms |
+| 99th percentile | 2.34 to 2.42 ms | 1.25 to 1.39 ms |
+
+After, the connection yields between the chunk frames that it builds ([ADR-3574](../adr/ADR-3574-a-batch-yields-between-the-frames-it-builds.md)).
+
 ## The view that plugins read
 
 Publishing a view ([ADR-0578](../adr/ADR-0578-plugins-read-a-published-view.md)) copies one pointer for each table, and nothing when no table changed. A change after a publication copies the path to it in a persistent map, and a changed chunk that a view holds is copied once: the clone shares its parts, and a write copies only the part that it changes ([ADR-3243](../adr/ADR-3243-a-chunk-clone-shares-its-parts.md)). `memory_cost` holds what one block change allocates in a chunk with eight sections of a dozen states, heightmaps, light, 16 block entities and 4 KB of `opaque`:

@@ -23,7 +23,7 @@ use crate::protocol::{TextComponent, Uuid};
 /// Enough that a random choice between two ready branches shows.
 const TIMES: u32 = 32;
 
-fn context() -> EdgeContext {
+pub(crate) fn context() -> EdgeContext {
     let settings = EdgeSettings {
         favicon: None,
         handshake_timeout: Duration::from_secs(5),
