@@ -53,7 +53,7 @@ fn auto_merge(number: u64, path: &str) -> Result<()> {
     Ok(())
 }
 
-fn gh(args: &[&str]) -> Result<String> {
+pub(crate) fn gh(args: &[&str]) -> Result<String> {
     let output = Command::new("gh")
         .args(args)
         .output()

@@ -136,7 +136,7 @@ pub(crate) fn link(
         "host:advancements/read" => advancements::link(import),
         "host:display/write" => display::link(import),
         "host:entities/read" => match import.function {
-            "mobs" | "items" | "carts" => deeds::reads(import),
+            "mobs" | "items" | "carts" | "clouds" => deeds::reads(import),
             _ => entities::entities(import),
         },
         "host:entities/write" => match import.function {
@@ -146,8 +146,8 @@ pub(crate) fn link(
             | "spawn-minecart"
             | "spawn-minecart-from"
             | "summon" => deeds::spawns(import),
-            "take-item" | "move-item-into" | "push-cart" | "take-into-hive"
-            | "release-from-hive" | "move-to-shoulder" | "take-off-shoulder" => {
+            "take-item" | "move-item-into" | "push-cart" | "set-cloud-radius"
+            | "take-into-hive" | "release-from-hive" | "move-to-shoulder" | "take-off-shoulder" => {
                 deed_moves::moves(import)
             }
             _ => entities::entities(import),

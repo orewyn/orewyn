@@ -55,8 +55,8 @@ pub use id::PluginId;
 pub use imports::import_problems;
 pub use manifest::{
     BlockHook, CallLimits, CommandDecl, CommandSyntax, ComponentDef, DatabaseRequest,
-    ENGINE_CONTRACTS, EventSub, ItemClaim, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB, Manifest,
-    NamedPermission, PermissionPattern, Permissions, Query, Role, is_identifier,
+    ENGINE_CONTRACTS, EventSub, Expression, ItemClaim, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB,
+    Manifest, NamedPermission, PermissionPattern, Permissions, Query, Role, is_identifier,
     parse_version_loose,
 };
 pub use parts::{Part, Parts};

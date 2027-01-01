@@ -508,6 +508,15 @@ The registries, tags and recipes are in the file too ([issue 2983](https://githu
 | Instructions up to the end of `running::load::load` | 2.21 G | 2.10 G |
 | Time until the instance listens (median of 15 starts, three sittings) | 282 to 288 ms | 248 to 256 ms |
 
+What the loot tables are made from is in the file too ([issue 2986](https://github.com/orewyn/orewyn/issues/2986)): the item reports, and the files of loot tables, predicates, enchantments and number providers as compact JSON text. Tags and data packs are applied when the tables are built, as before. Release builds of ac6c032 without and with it, one void world, no plugin directory, on another 4-core x86-64 cloud machine, both with the earlier tables in the file and with `MALLOC_ARENA_MAX=2`, which keeps the binary from starting itself again under valgrind. For the instructions, both builds read the loot tables before the plugin host instead of inside it. For the loot tables, a second start opens no item report and no file under `loot_table/`, `predicate/` or `enchantment/`; the combat values of the kernel still read the enchantment files.
+
+| | From the JSON files | From `prepared.bin` |
+|---|---|---|
+| Instructions of the loot tables (`Book::load`) | 358 M | 199 M |
+| Of that, reading the files, or their section | 192 M | 59 M |
+| Instructions up to the start of the plugin host | 1.47 G | 1.31 G |
+| Time until the instance listens (median of 15 starts, three sittings, twice) | 171 to 182 ms | 144 to 148 ms |
+
 What a format can save, on the same files (median of seven, one thread; "tree" is a generic tree of values, so a typed table is cheaper):
 
 | Files | Open and read | JSON to a tree | MessagePack to a tree | `postcard` to a tree | `postcard`, JSON kept as text |
@@ -557,6 +566,7 @@ What [ADR-0186](../adr/ADR-0186-tables-are-shared-and-chunks-are-packed.md) chan
 | A lit overworld chunk with ground in eight sections | 25 KB | 24 KB | 26 KB |
 | The block states of features, which block behaviour and the facts of `host:registry` read too, once for the instance ([ADR-2688](../adr/ADR-2688-one-block-state-table-for-a-data-directory.md)) | 3.3 MB for each copy, two copies | 3.3 MB, once | 3.35 MB |
 | Vanilla's recipe files, kept for the recipe edits of plugins ([ADR-2690](../adr/ADR-2690-recipe-files-are-kept-as-text.md)) | 4.5 MB, as trees of JSON values | 0.86 MB, the files as text | 1 MB |
+| The tags of the vanilla data and of the packs, with what their readers keep of them ([ADR-2689](../adr/ADR-2689-readers-share-the-resolved-tags.md)) | 8.1 MB: 1.3 MB of tags and a copy for each reader, measured with `heaptrack` at 6c01f32 | 0.6 MB, once | 0.7 MB |
 | Plugin packages after the start, for each byte of them | 1 byte | 0 bytes: a reload reads them again | 0.05 bytes |
 
 The instance holds each manifest once for the plugin, its copies, its jobs and the reload watcher. Before, each of them had a manifest of its own. A start with `test:status` (233 KB of package, three small manifests) kept 3.93 MB, and keeps 3.67 MB.

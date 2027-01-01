@@ -9,7 +9,6 @@ use super::heightmap::HeightPredicates;
 use super::library::Library;
 use super::region::Shared;
 use super::registry::{StateRegistry, flag};
-use super::tags::Tags;
 use super::template::parse_processors;
 use crate::vanilla::worldgen::data::{DataError, WorldgenData};
 
@@ -36,10 +35,10 @@ fn library() -> Result<Library, DataError> {
     })?;
     let registry = StateRegistry::from_reports(report, &flags, &Value::Null, &Value::Null)?;
     let nowhere = Path::new("/nonexistent/orewyn-fuzz");
-    let blocks = Tags::of(&orewyn_datapack::Tags::default(), "block");
+    let blocks = orewyn_datapack::RegistryTags::default();
     let shared = Shared {
         heights: HeightPredicates::new(&registry, &blocks),
-        fluids: Tags::of(&orewyn_datapack::Tags::default(), "fluid"),
+        fluids: orewyn_datapack::RegistryTags::default(),
         registry: registry.into(),
         blocks,
     };

@@ -1,6 +1,6 @@
-use std::collections::{BTreeMap, BTreeSet};
+use orewyn_datapack::{RegistryTags, Tag};
 
-use crate::vanilla::progress::{Error, Id};
+use crate::vanilla::progress::Id;
 
 /// A registry whose tags advancement conditions can name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -33,31 +33,21 @@ impl TagKind {
     ];
 }
 
-/// Tags with nested tags resolved.
+/// The shared tags that advancements can name.
 #[derive(Debug, Default)]
-pub struct Tags(BTreeMap<(TagKind, Id), BTreeSet<Id>>);
+pub struct Tags([RegistryTags; 6]);
 
 impl Tags {
     /// The tags of `all` that advancements can name.
-    ///
-    /// # Errors
-    ///
-    /// Fails when a tag or a member is no identifier.
-    pub fn of(all: &orewyn_datapack::Tags) -> Result<Self, Error> {
-        let mut tags = Self::default();
-        for (kind, registry) in TagKind::DIRS {
-            for (name, members) in all.of(registry) {
-                let members = members.iter().map(|m| Id::parse(m));
-                tags.0
-                    .insert((kind, Id::parse(name)?), members.collect::<Result<_, _>>()?);
-            }
-        }
-        Ok(tags)
+    #[must_use]
+    pub fn of(all: &orewyn_datapack::Tags) -> Self {
+        Self(TagKind::DIRS.map(|(_, registry)| all.registry(registry)))
     }
 
-    /// The members of a tag; `None` when the tag is not known.
+    /// A tag; `None` when it is not known.
     #[must_use]
-    pub fn get(&self, kind: TagKind, tag: &Id) -> Option<&BTreeSet<Id>> {
-        self.0.get(&(kind, tag.clone()))
+    pub fn get(&self, kind: TagKind, tag: &Id) -> Option<&Tag> {
+        let place = TagKind::DIRS.iter().position(|(k, _)| *k == kind)?;
+        self.0.get(place)?.get(tag.as_str())
     }
 }

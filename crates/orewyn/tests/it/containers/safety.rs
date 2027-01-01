@@ -3,10 +3,12 @@
 
 use crate::common;
 use crate::common::recipes;
+use crate::common::scene;
+use crate::common::scene::start;
 
 use super::{FLOOR, PLACED, survivor};
 use super::{collect, place_and_open};
-use common::building::{item, start, state_of, world};
+use common::building::{item, state_of, world};
 use common::inventory::{Player, some};
 use common::worlds::join;
 use orewyn::tools::testclient::protocol::generated::types::{
@@ -20,9 +22,9 @@ async fn a_replaced_furnace_is_empty_and_a_held_stack_survives_a_stop() {
     let config = world("creative", 0.5, Some(&dir.path().join("world")));
     let instance = start(&config, "stone").await;
     let mut ann = survivor(&instance, "Ann").await;
-    instance.command("give Ann furnace 2");
-    instance.command("give Ann raw_iron 4");
-    instance.command("give Ann coal");
+    scene::give(&instance, "Ann", "furnace", 2);
+    scene::give(&instance, "Ann", "raw_iron", 4);
+    scene::give(&instance, "Ann", "coal", 1);
     ann.until(|p| p.own.at(36) == some("furnace", 2) && p.own.at(38) == some("coal", 1))
         .await;
     place_and_open(&mut ann).await;

@@ -70,6 +70,7 @@ Purpose: the vanilla loot table engine of the [loot and stations milestone](../.
 
 Public API:
 
+- `LootFiles::read(vanilla_dir)`: what the tables are made from, before tags and data packs. It is serialisable, so a caller may keep it and give it to `Book::with_files` or `LootTables::from_files`.
 - `LootTables::load(vanilla_dir)`: every table, with the predicates, tags, items, enchantments and smelting recipes they name. Anything the engine does not implement is a `LootError` that names it.
 - `Roller`: `roll(table, &context, &mut random, &mut out)`. Keep one roller to reuse its buffers.
 - `LootContext`, `Entity`, `BlockState`, `LootWorld`: what the caller knows about the cause of the loot, as borrowed data.

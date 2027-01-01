@@ -216,7 +216,7 @@ fn worlds_for(
     worlds.set_dialogs(crate::kernel::DialogIds {
         packs: pipeline.services.data_packs.packs(),
         registry: Arc::clone(&pipeline.commands.dialogs),
-        tags: Arc::clone(&pipeline.commands.dialog_tags),
+        tags: pipeline.commands.dialog_tags.clone(),
     });
     if let Some(loot) = &pipeline.loot {
         worlds.set_loot_book(Arc::clone(loot));

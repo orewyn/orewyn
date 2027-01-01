@@ -82,8 +82,13 @@ impl State {
             return Err("the item is on cooldown".to_owned());
         }
         let creative = self.may_build(player, used.block)?;
-        if self.watched_for(ITEM_ON_BLOCK, &held.kind.name) {
-            return self.hold_item_on_block(player, used, (hotbar, creative), held);
+        if self.watched(ITEM_ON_BLOCK) {
+            let block = self
+                .block_name_at(player, used.block)
+                .ok_or("the chunk is not loaded")?;
+            if self.watched_for(ITEM_ON_BLOCK, &held.kind.name, &block) {
+                return self.hold_item_on_block(player, used, (hotbar, creative), (held, block));
+            }
         }
         self.item_on_block(player, used, (hotbar, creative), held)
     }
