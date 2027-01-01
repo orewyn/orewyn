@@ -110,7 +110,7 @@ impl State {
                 PlayerCommand::GameMode(row.mode, row.abilities)
             }
             Held::Abilities => PlayerCommand::Abilities(self.worlds.client_of(player)?.abilities),
-            Held::OperatorLevel => PlayerCommand::OperatorLevel(self.level_of(player)),
+            Held::OperatorLevel => PlayerCommand::OperatorLevel(self.told_level(player)),
             Held::CommandTree => PlayerCommand::CommandTree(self.command_tree(player)),
             Held::Difficulty => {
                 let world = self.members.get(&player)?.clone();

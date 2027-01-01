@@ -40,13 +40,13 @@ impl State {
             used = live.use_block(level, pos, click);
         });
         if used {
-            self.count_block(player, state, "tune_noteblock", "bell_ring");
+            self.tell_block_act(player, state, "tune_noteblock", "bell_ring");
         }
         used
     }
 
-    /// Counts vanilla's statistic of a note block or a bell that a player acted on.
-    pub(super) fn count_block(&mut self, player: EntityId, state: u32, note: &str, bell: &str) {
+    /// Tells what a player did with a note block or a bell.
+    pub(super) fn tell_block_act(&mut self, player: EntityId, state: u32, note: &str, bell: &str) {
         let world = self.members.get(&player);
         let chunks = world.and_then(|w| self.chunks.get(w));
         let name = chunks.and_then(|c| c.registry()?.block_name(state).map(str::to_owned));
@@ -67,7 +67,7 @@ impl State {
         };
         if let Some(state) = editor.chunks.state(pos) {
             editor.live(state, |live, level| live.attack(level, pos));
-            self.count_block(player, state, "play_noteblock", "");
+            self.tell_block_act(player, state, "play_noteblock", "");
         }
     }
 

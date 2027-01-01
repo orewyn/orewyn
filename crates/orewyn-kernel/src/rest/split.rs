@@ -8,7 +8,6 @@ impl Split for Rest {
         let Self {
             asleep,
             points,
-            told,
             waiting,
             spread,
             phantoms,
@@ -17,7 +16,6 @@ impl Split for Rest {
         Self {
             asleep: asleep.split(part),
             points: points.split(part),
-            told: told.split(part),
             waiting: waiting.split(part),
             spread: spread.split(part),
             phantoms: phantoms.split(part),
@@ -29,7 +27,6 @@ impl Split for Rest {
         let Self {
             asleep,
             points,
-            told,
             waiting,
             spread,
             phantoms,
@@ -37,7 +34,6 @@ impl Split for Rest {
         } = other;
         self.asleep.join(asleep);
         self.points.join(points);
-        self.told.join(told);
         self.waiting.join(waiting);
         self.spread.join(spread);
         self.phantoms.join(phantoms);

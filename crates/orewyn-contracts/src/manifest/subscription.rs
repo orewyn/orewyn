@@ -6,6 +6,10 @@ use serde::Deserialize;
 
 use crate::plugin::events::{DecisionKind, EventDef, MergeRule, RawEvent};
 
+mod typed_text;
+
+pub use typed_text::{CodeSubscription, subscribe};
+
 /// An event subscription.
 #[derive(Debug, Clone, PartialEq, Eq, Default, Deserialize)]
 #[serde(deny_unknown_fields)]

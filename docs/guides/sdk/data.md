@@ -630,6 +630,8 @@ The manifest needs `[plugin.events."orewyn:world/permissions-wanted"]` with the 
 - `ctx.has_permission` gives every plugin the result. Where no plugin says anything, the operator level decides.
 - Do not check `ctx.operator_level` in your own plugin. Declare a named permission with that level, so that a permission plugin can decide.
 
+`ctx.declared_permissions()` lists every permission that there is (permission `host:permissions/read`), so a permission plugin can show and check names. Each has its name, its `level` after `[commands.permissions]` (`None` when no operator level has it), its description and the ID of the plugin that declares it. The list holds the [declared names](events.md#commands), the permissions of commands, and those of Orewyn, which have no plugin.
+
 ## Look up profiles
 
 `ctx.look_up_profile(name)` and `ctx.look_up_profile_by_id(uuid)` ask for the UUID, name and signed skin of a player, online or not (permission `host:profiles/read`). The call returns a ticket, and the answer arrives later at `#[orewyn::profiled]`: an `Answer<Option<Profile>>`. It holds `None` when no player has the name or the UUID, and an error when the profile service did not answer. The instance keeps a profile for ten minutes, so a repeat asks nobody, and a plugin has at most 8 lookups open. The lookup asks Mojang also in offline mode ([ADR-0375](../../adr/ADR-0375-plugins-look-up-profiles.md)).

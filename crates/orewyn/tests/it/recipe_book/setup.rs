@@ -4,8 +4,8 @@ use crate::common::building::item;
 use crate::common::inventory::{Player, some};
 use crate::common::worlds::join;
 use orewyn::instance::Instance;
+use orewyn::tools::testclient::BookSeen;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
-use orewyn::tools::testclient::{BookSeen, Recipe};
 
 /// A player with the packets of its join, which say what its book holds: at least `entries`.
 pub(super) async fn with_book(instance: &Instance, name: &str, entries: usize) -> Player {
@@ -14,36 +14,19 @@ pub(super) async fn with_book(instance: &Instance, name: &str, entries: usize) -
     player
 }
 
-/// The recipes that joined the book since the last call, and whether they replaced it.
-pub(super) fn added(player: &mut Player) -> Vec<(bool, Vec<Recipe>)> {
-    std::mem::take(&mut player.book)
-        .into_iter()
-        .filter_map(|b| match b {
-            BookSeen::Added { replace, recipes } => Some((replace, recipes)),
-            _ => None,
-        })
-        .collect()
-}
-
 /// Unlocks a recipe by command and returns the ID that the client clicks it by.
 pub(super) async fn unlock(instance: &Instance, ann: &mut Player, recipe: &str) -> i32 {
     ann.book.clear();
     instance.command(&format!("recipe give Ann {recipe}"));
-    // The first tick rewards the crafting table, which may still be on its way.
-    let table = Some((item("crafting_table"), 1));
+    // A join sends an empty book, which may still be on its way.
     let given = |b: &BookSeen| match b {
-        BookSeen::Added { recipes, .. } => recipes.iter().find(|r| r.result != table).map(|r| r.id),
+        BookSeen::Added { recipes, .. } => recipes.first().map(|r| r.id),
         _ => None,
     };
     ann.until(|p| p.book.iter().any(|b| given(b).is_some()))
         .await;
     let id = ann.book.iter().find_map(given);
     id.expect("the recipe is in the book")
-}
-
-/// Whether `change` added a recipe that `wanted` holds for.
-pub(super) fn adds(change: &BookSeen, wanted: impl Fn(&Recipe) -> bool) -> bool {
-    matches!(change, BookSeen::Added { recipes, .. } if recipes.iter().any(wanted))
 }
 
 /// Places `block`, which Ann does not hold yet, and opens it with an empty hand.
@@ -57,28 +40,33 @@ pub(super) async fn open(instance: &Instance, ann: &mut Player, block: &str, at:
     ann.until(|p| p.open.is_some()).await;
 }
 
-/// Crafts planks of the first logs, which unlocks their recipe, and returns its ID.
+/// Gives Ann the recipe of planks, crafts planks of the first logs, and returns its ID.
 pub(super) async fn craft_planks(instance: &Instance, ann: &mut Player) -> i32 {
     ann.book.clear();
-    // A first log unlocks planks, as their advancement rewards them in vanilla, with a
-    // toast and a highlight.
+    instance.command("recipe give Ann oak_planks");
+    let made = Some((item("oak_planks"), 4));
+    let found = |b: &BookSeen| match b {
+        BookSeen::Added { recipes, .. } => recipes.iter().find(|r| r.result == made).cloned(),
+        _ => None,
+    };
+    ann.until(|p| p.book.iter().any(|b| found(b).is_some()))
+        .await;
+    let planks = ann
+        .book
+        .iter()
+        .find_map(found)
+        .expect("planks are in the book");
+    // With a toast and a highlight, as a recipe that is new.
+    assert_eq!(planks.flags, 3);
     instance.command("give Ann oak_log 4");
     let logs = some("oak_log", 4);
     ann.until(|p| p.own.at(36) == logs).await;
     ann.pick(36).await;
     ann.pick(1).await;
     ann.click(0, 0, 0, ContainerInput::Pickup).await;
-    let made = Some((item("oak_planks"), 4));
     let (left, crafted) = (some("oak_log", 3), some("oak_planks", 4));
-    let unlocked = |b: &BookSeen| adds(b, |r| r.result == made);
-    ann.until(|p| p.own.at(1) == left && p.own.cursor == crafted && p.book.iter().any(unlocked))
+    ann.until(|p| p.own.at(1) == left && p.own.cursor == crafted)
         .await;
-    let got = added(ann);
-    assert!(got.iter().all(|(replace, _)| !replace), "{got:?}");
-    let mut recipes = got.iter().flat_map(|(_, recipes)| recipes);
-    let planks = recipes.find(|r| r.result == made);
-    let planks = planks.unwrap_or_else(|| panic!("{got:?}"));
-    assert_eq!(planks.flags, 3);
     // Put the planks and the logs away, and the grid is empty again.
     ann.pick(37).await;
     ann.click(0, 1, 0, ContainerInput::QuickMove).await;

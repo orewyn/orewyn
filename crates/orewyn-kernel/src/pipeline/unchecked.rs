@@ -5,11 +5,12 @@
 use orewyn_contracts::EventDef;
 use orewyn_contracts::contracts::Handle;
 
+use super::done::text;
 use crate::kernel::events::chain::Fault;
 use crate::kernel::events::state::{Core, Work};
 use crate::kernel::events::wire::{ActCall, Body, ClientEvent, PlayerAct};
 use crate::kernel::tick::State;
-use crate::model::ClientAction;
+use crate::model::{ClientAction, PlayerCommand};
 
 /// The ticks without a missing answer after which the next one raises an alert again:
 /// 1 minute.
@@ -69,10 +70,16 @@ impl State {
             ClientAction::Chat(_)
             | ClientAction::Command(_)
             | ClientAction::DialogAnswer(_)
-            | ClientAction::SignAnswer(_) => self.tell_unchecked(e.player, work),
-            // Each key in an anvil is an event of its own, so this is said only now and then.
-            ClientAction::MenuText(_) if !self.was_told_lately(e.player, work) => {
-                self.tell_unchecked(e.player, work);
+            | ClientAction::SignAnswer(_) => self.tell_refused(e.player, work),
+            // Each key in an anvil is an event of its own, so the notice of a check that
+            // gave no answer is said only now and then.
+            // ponytail: a reason is said for each refused key; limit it like the notice if
+            // players find that noisy.
+            ClientAction::MenuText(_)
+                if text(&work.resolution, "reason").is_some()
+                    || !self.was_told_lately(e.player, work) =>
+            {
+                self.tell_refused(e.player, work);
             }
             _ => {}
         }
@@ -94,8 +101,8 @@ impl State {
         lately
     }
 
-    /// Tells a player whose sign, book, anvil name or item was not checked.
-    pub(super) fn tell_unchecked_act(&mut self, call: &ActCall, work: &Work) {
+    /// Tells a player why their sign, book, anvil name or item was not used.
+    pub(super) fn tell_refused_act(&mut self, call: &ActCall, work: &Work) {
         if matches!(
             call.act,
             PlayerAct::EditSign { .. }
@@ -103,7 +110,19 @@ impl State {
                 | PlayerAct::RenameItem { .. }
                 | PlayerAct::CreativeText { .. }
         ) {
-            self.tell_unchecked(call.player, work);
+            self.tell_refused(call.player, work);
+        }
+    }
+
+    /// Tells a player the reason that a plugin gave for refusing their text, or that it was
+    /// not checked.
+    fn tell_refused(&mut self, player: Handle, work: &Work) {
+        let Some(reason) = text(&work.resolution, "reason") else {
+            self.tell_unchecked(player, work);
+            return;
+        };
+        if let Some(player) = self.handles.resolve(player) {
+            self.send_command(player, PlayerCommand::Message(reason));
         }
     }
 

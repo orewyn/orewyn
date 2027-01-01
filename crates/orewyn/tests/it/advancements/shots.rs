@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use crate::bows::shoot;
 use crate::common::building::{joined, mob_world, start, world};
-use crate::common::folders::pack_meta;
+use crate::common::folders::{pack_meta, vanilla_advancements};
 use crate::common::worlds::seen;
 
 /// Towards positive x.
@@ -55,6 +55,7 @@ async fn archers(folder: &Path) -> (Instance, TestClient, TestClient) {
 async fn the_hurts_and_kills_of_arrows_tell_the_type_of_the_damage() {
     let dir = tempfile::tempdir().unwrap();
     let folder = dir.path().join("world");
+    vanilla_advancements(&folder);
     let projectile = json!([{ "id": "minecraft:is_projectile", "expected": true }]);
     let player = json!({
         "type": "minecraft:entity_properties",

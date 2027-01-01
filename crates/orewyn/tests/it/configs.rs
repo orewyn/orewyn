@@ -1,5 +1,5 @@
 //! Every configuration in `tests/configs/` starts, and so does every one of an
-//! earlier schema.
+//! earlier build.
 
 use crate::common::clock::count_ticks;
 use std::path::{Path, PathBuf};
@@ -8,20 +8,12 @@ use orewyn::config::Config;
 use orewyn::instance::Instance;
 
 const CONFIGS: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/configs");
-/// Configs as written for earlier schemas, by its version. Never edit one.
-const EARLIER: [(u32, &str); 3] = [
-    (
-        0,
-        concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/configs-v0"),
-    ),
-    (
-        1,
-        concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/configs-v1"),
-    ),
-    (
-        2,
-        concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/configs-v2"),
-    ),
+/// Configs as written by earlier builds, by their `config-version`. Never edit one.
+const EARLIER: [&str; 4] = [
+    concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/configs-v0"),
+    concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/configs-v1"),
+    concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/configs-v2"),
+    concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/configs-v3"),
 ];
 const DATA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
 
@@ -89,16 +81,14 @@ fn files(dir: &str) -> Vec<PathBuf> {
 #[tokio::test]
 async fn every_config_starts() {
     for file in files(CONFIGS) {
-        assert_eq!(Config::load(&file).unwrap().upgraded_from, None, "{file:?}");
         starts(&file).await;
     }
 }
 
 #[tokio::test]
-async fn every_config_of_an_earlier_schema_starts() {
-    for (version, dir) in EARLIER {
+async fn every_config_of_an_earlier_build_starts() {
+    for dir in EARLIER {
         for file in files(dir) {
-            assert_eq!(Config::load(&file).unwrap().upgraded_from, Some(version));
             starts(&file).await;
         }
     }
@@ -117,5 +107,5 @@ fn a_config_of_a_newer_schema_stops_the_binary() {
     let said = [out.stdout, out.stderr].concat();
     let said = String::from_utf8_lossy(&said);
     assert!(!out.status.success(), "{said}");
-    assert!(said.contains("the newest is 3"), "{said}");
+    assert!(said.contains("set it to 0"), "{said}");
 }

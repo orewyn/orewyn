@@ -15,7 +15,10 @@ use crate::model::reply::HostReply;
 use crate::model::status::{StatusDecision, StatusRequest};
 use crate::model::world::PlayerCommand;
 
+mod chunks;
 mod flat;
+
+pub use chunks::ChunkJobs;
 
 /// One input that the kernel took from the edge.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -28,6 +31,14 @@ pub enum Input {
         point: u32,
         /// The inputs, in order.
         inputs: Vec<Input>,
+    },
+    /// What a world took in of its chunk steps and reads between two ticks
+    /// ([ADR-2777](../../../../docs/adr/ADR-2777-chunk-steps-are-taken-in-between-ticks.md)).
+    ChunkSteps {
+        /// Which world.
+        world: String,
+        /// What it did.
+        jobs: Box<ChunkJobs>,
     },
     /// A player entered play.
     Joined {
@@ -162,7 +173,7 @@ impl EdgeLink {
             Input::Placed { ticket } => self.placed(ticket),
             // Whoever replays feeds what `Input::flat` gives; the kernel of a replay
             // takes the actions at the point they name.
-            Input::Taken { .. } => {}
+            Input::Taken { .. } | Input::ChunkSteps { .. } => {}
             Input::Acted(acted) => self.queue_action(acted),
             Input::Database(reply) => answered(&self.database(reply), "database reply"),
             Input::Located(reply) => answered(&self.located(reply), "structure search"),

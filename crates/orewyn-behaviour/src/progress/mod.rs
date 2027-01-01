@@ -1,6 +1,6 @@
 //! Advancements.
 //!
-//! A [`Catalogue`] holds every advancement, vanilla's and those of plugins, with
+//! A [`Catalogue`] holds every advancement, those of data packs and of plugins, with
 //! an index from trigger subjects to criteria. A [`Progress`] is one player's
 //! state: it takes [`TriggerEvent`]s, grants criteria, and produces the changes a
 //! client has to hear about as neutral data.

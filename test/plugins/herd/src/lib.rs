@@ -1,7 +1,6 @@
 //! `test:herd`: the mobs of a world as a WebAssembly plugin. A cow walks ahead for as long as
 //! the block below it is solid; a wolf walks so too, unless it sits. The mind of a sheep traps while a player holds a stick. Only
-//! husks spawn by themselves, at night in the plains; in a desert, an empty type takes their
-//! place in all but one draw in ten million. A horse, a strider and a happy ghast stay where they are and can be ridden; a horse or
+//! husks spawn by themselves, at night in the plains. A horse, a strider and a happy ghast stay where they are and can be ridden; a horse or
 //! another mount throws off a rider who holds a stick. A skeleton does what the item in the
 //! player's hand says: see [`Hunter`]. Bats, cats, creepers, pandas, pigs and pufferfish change
 //! their looks: see [`Dresser`]. A fox takes poses and uses up what it holds: see [`Fox`]. A horse, a donkey and a cow eat golden carrots; a horse in love has a mule
@@ -54,8 +53,8 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use orewyn::chunks::mobs::{
-    ANY_CLICK, BodyArmor, Breeding, Brushing, GearSlot, Healing, ListedMob, MobAction, MobHealth, MobMind,
-    MobRules, MobSenses, MobType, MobWorld, Mount, Repair, Shearing, SpawnGear, SpawnList,
+    ANY_CLICK, BodyArmor, Breeding, Brushing, GearSlot, Healing, ListedMob, MobAction, MobHealth,
+    MobMind, MobRules, MobSenses, MobType, MobWorld, Mount, Repair, Shearing, SpawnGear, SpawnList,
     SpawnPlace, Taming, Worn,
 };
 use orewyn::chunks::physics::Drive;
@@ -398,13 +397,10 @@ impl Herd {
             category: Category::Monster,
             mobs,
         };
-        // Nothing takes all but one draw in ten million: a weight is at most 10000.
-        let mut desert = Vec::from([listed("husk", 1)]);
-        desert.extend((0..1_000).map(|_| listed("", 10_000)));
-        Ok(spawns(&[
-            monsters("minecraft:plains", Vec::from([listed("husk", 1)])),
-            monsters("minecraft:desert", desert),
-        ]))
+        Ok(spawns(&[monsters(
+            "minecraft:plains",
+            Vec::from([listed("husk", 1)]),
+        )]))
     }
 
     fn think(

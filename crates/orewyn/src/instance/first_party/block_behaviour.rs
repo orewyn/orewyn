@@ -25,7 +25,6 @@ pub(super) fn vanilla(
     let vanilla = vanilla.without(LeftOut {
         growth: !parts.on(Part::Growth),
         copper: !parts.on(Part::Copper),
-        portals: !parts.on(Part::Portals),
     });
     if !parts.on(Part::Redstone) {
         return Ok(vanilla);

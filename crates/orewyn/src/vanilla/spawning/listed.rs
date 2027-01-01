@@ -49,12 +49,15 @@ const NOTHING: usize = usize::MAX;
 
 /// The entries of the types that the data knows, and of the empty type; another type spawns
 /// nothing.
-fn entries<'a>(data: &'a Data, mobs: &'a [ListedMob]) -> impl Iterator<Item = Entry> + 'a {
-    mobs.iter().filter_map(|mob| {
+fn entries<'a>(
+    kind_of: impl Fn(&str) -> Option<usize> + 'a,
+    mobs: &'a [ListedMob],
+) -> impl Iterator<Item = Entry> + 'a {
+    mobs.iter().filter_map(move |mob| {
         let kind = if mob.kind.is_empty() {
             NOTHING
         } else {
-            data.kinds.iter().position(|k| k.name == strip(&mob.kind))?
+            kind_of(strip(&mob.kind))?
         };
         Some(Entry {
             kind,
@@ -71,6 +74,7 @@ impl Lists {
             biomes: vec![BTreeMap::new(); data.biomes.len()],
             structures: BTreeMap::new(),
         };
+        let kind_of = |name: &str| data.kinds.iter().position(|k| k.name == name);
         for list in said {
             let category = list.category.name();
             match &list.place {
@@ -78,7 +82,7 @@ impl Lists {
                     for (id, biome) in (0..).zip(&mut lists.biomes) {
                         if data.is_biome(id, wanted) {
                             let into = biome.entry(category).or_default();
-                            into.extend(entries(data, &list.mobs));
+                            into.extend(entries(kind_of, &list.mobs));
                         }
                     }
                 }
@@ -100,7 +104,7 @@ impl Lists {
                             piece: *within_pieces,
                             list: Vec::new(),
                         });
-                    over.list.extend(entries(data, &list.mobs));
+                    over.list.extend(entries(kind_of, &list.mobs));
                 }
             }
         }
@@ -127,5 +131,34 @@ impl VanillaSpawning {
         let listed = self.listed.as_ref();
         let lists = listed.and_then(|listed| listed.get(&self.data));
         lists.map_or(&NONE, |l| &l.structures)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::pick::by_weight;
+    use super::*;
+
+    #[test]
+    fn a_listed_mob_of_no_type_keeps_its_share_and_spawns_nothing() {
+        let listed = |kind: &str, weight| ListedMob {
+            kind: kind.to_owned(),
+            weight,
+            group: (4, 4),
+        };
+        let mobs = [
+            listed("minecraft:husk", 2),
+            listed("", 3),
+            listed("unknown", 5),
+            listed("husk", 1),
+        ];
+        let husk = |name: &str| (name == "husk").then_some(7);
+        let list: Vec<Entry> = entries(husk, &mobs).collect();
+        // Every draw below the sum of the weights: the empty type has three of the six.
+        let drawn: Vec<_> = (0..=6)
+            .map(|draw| by_weight(&list, draw).map(|entry| entry.kind))
+            .collect();
+        let (husk, nothing) = (Some(7), Some(NOTHING));
+        assert_eq!(drawn, [husk, husk, nothing, nothing, nothing, husk, None]);
     }
 }

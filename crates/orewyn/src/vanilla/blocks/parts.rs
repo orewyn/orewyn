@@ -16,8 +16,6 @@ pub struct LeftOut {
     pub growth: bool,
     /// Copper ageing by itself.
     pub copper: bool,
-    /// Frames that light and eyes that fill end portal frames.
-    pub portals: bool,
 }
 
 /// The classes whose scheduled tick is growth or decay and not support.

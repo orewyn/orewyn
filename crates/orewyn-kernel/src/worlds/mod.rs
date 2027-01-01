@@ -72,8 +72,8 @@ pub struct Worlds {
     facts: Table<Option<Arc<dyn orewyn_shared::world::facts::Facts>>>,
     /// The templates and generators that temporary worlds can name.
     catalog: Table<Catalog>,
-    /// The operator level that each named permission needs.
-    permissions: Table<BTreeMap<String, u8>>,
+    /// The named permissions, with the operator level that each needs.
+    permissions: Table<BTreeMap<String, Declared>>,
     /// The critical plugins, each with what makes it so.
     critical: Arc<critical::Critical>,
     /// The day clock and the dimension type of each world.
@@ -207,7 +207,7 @@ mod entity_reads;
 mod offers;
 mod owned;
 pub(crate) mod permissions;
-pub use permissions::{Lists, PermissionEntries, PlayerPermissions};
+pub use permissions::{Declared, Lists, PermissionEntries, PlayerPermissions};
 mod placed;
 mod placeholders;
 mod plugin_data;

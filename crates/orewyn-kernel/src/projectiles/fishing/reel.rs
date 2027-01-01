@@ -1,19 +1,17 @@
 //! Reeling in.
 
 use crate::kernel::item_flow::Cause;
-use orewyn_shared::world::behaviour::BlockView as _;
-use orewyn_shared::world::loot::{FishingLoot, LootStack};
 
 use super::{Bobber, Phase, between};
 use crate::kernel::advancements::item as deed_item;
-use crate::kernel::drops::{Loose, block_of};
+use crate::kernel::drops::Loose;
 use crate::kernel::entity_acts::Decided;
 use crate::kernel::events::wire::Change;
 use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::item::{ItemStack, ItemTable};
-use crate::model::{Deed, Effect, SoundCategory};
+use crate::model::item::ItemStack;
+use crate::model::{Deed, SoundCategory};
 
 /// The entity event that has a client pull what the bobber hangs on.
 const PULL: i8 = 31;
@@ -43,12 +41,6 @@ impl State {
         } else if let Some(baited) = bobber.baited.take() {
             (catch, points) = (baited.catch, baited.experience);
             cost = baited.wear;
-        } else if bobber.nibble > 0 {
-            (catch, points) = match decided.drops {
-                Some(_) => (Vec::new(), 0),
-                None => self.haul(player, &world, &mut bobber, position, rod),
-            };
-            cost = 1;
         }
         // What the plugins decided stands, on whatever the line came in.
         if let Some(drops) = decided.drops {
@@ -119,20 +111,6 @@ impl State {
         cost
     }
 
-    /// What bit, with its experience.
-    pub(super) fn haul(
-        &mut self,
-        player: EntityId,
-        world: &str,
-        bobber: &mut Bobber,
-        position: [f64; 3],
-        rod: &ItemStack,
-    ) -> (Vec<ItemStack>, u32) {
-        let catch = self.catch(player, world, bobber, position, rod);
-        let points = catch.iter().map(|_| 1 + bobber.random.next_below(6)).sum();
-        (catch, points)
-    }
-
     /// Flings the catch to its player, with its experience.
     fn bring_up(
         &mut self,
@@ -165,62 +143,5 @@ impl State {
         if points > 0 {
             self.award_experience(world, [at[0], at[1] + 0.5, at[2] + 0.5], points);
         }
-    }
-
-    /// Rolls vanilla's fishing table.
-    fn catch(
-        &mut self,
-        player: EntityId,
-        world: &str,
-        bobber: &Bobber,
-        position: [f64; 3],
-        rod: &ItemStack,
-    ) -> Vec<ItemStack> {
-        let (Some(format), Some(book), Some(chunks)) = (
-            self.inventories.data.format.clone(),
-            self.worlds.loot_book(),
-            self.chunks.get(world),
-        ) else {
-            return Vec::new();
-        };
-        let seed = chunks.seed();
-        let biome = chunks.biome(block_of(position));
-        let biome = biome.and_then(|id| self.commands.biomes.get(id as usize).cloned());
-        let tool = LootStack {
-            item: rod.kind.name.clone(),
-            count: 1,
-            components: "{}".to_owned(),
-        };
-        let effect = |wanted| {
-            let living = self.living_of(player);
-            let mut effects = living.into_iter().flat_map(|l| l.effects.iter());
-            let found = effects.find(|e| e.effect == wanted);
-            found.map_or(0, |e| i32::from(e.amplifier) + 1)
-        };
-        let luck = bobber.luck + effect(Effect::Luck) - effect(Effect::Unluck);
-        #[expect(clippy::cast_precision_loss, reason = "a few levels")]
-        let loot = FishingLoot {
-            table: "minecraft:gameplay/fishing",
-            world,
-            world_seed: seed,
-            plugin: None,
-            tool: &tool,
-            luck: luck as f32,
-            open_water: bobber.open_water,
-            biome: biome.as_deref(),
-        };
-        let rolled = match book.fishing(loot) {
-            Ok(rolled) => rolled,
-            Err(why) => {
-                tracing::warn!(exception.message = %why, "nothing was caught");
-                return Vec::new();
-            }
-        };
-        let items: std::sync::Arc<_> = std::sync::Arc::clone(&self.inventories.data);
-        let table: &ItemTable = &items.table;
-        rolled
-            .into_iter()
-            .filter_map(|s| format.loot_stack(table, &s.item, s.count, &s.components))
-            .collect()
     }
 }

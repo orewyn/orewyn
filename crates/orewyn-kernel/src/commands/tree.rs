@@ -8,14 +8,28 @@ use crate::model::command;
 use super::SpecTables;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::worlds::permissions::operator::GAME_MASTER_BLOCKS;
+
+/// The operator level from which a client opens the screens of the game master blocks.
+const SCREEN_LEVEL: u8 = 2;
 
 impl State {
     /// Sends a player its operator level and the tree of what it may run.
     pub(crate) fn send_tree(&mut self, player: EntityId) {
-        let level = self.level_of(player);
+        let level = self.told_level(player);
         self.send_command(player, PlayerCommand::OperatorLevel(level));
         let tree = self.command_tree(player);
         self.send_command(player, PlayerCommand::CommandTree(tree));
+    }
+
+    /// The operator level that a player's client is told. It gives the player no rights.
+    pub(crate) fn told_level(&self, player: EntityId) -> u8 {
+        let level = self.level_of(player);
+        if self.player_may(player, GAME_MASTER_BLOCKS) {
+            level.max(SCREEN_LEVEL)
+        } else {
+            level
+        }
     }
 
     /// The tree of what a player may run.
@@ -31,7 +45,7 @@ impl State {
         // Kept here, because the plugins are away while their events run.
         self.plugin_commands = self.plugin_specs();
         self.spec_tables = SpecTables::default();
-        self.worlds.set_permissions(self.permission_levels());
+        self.worlds.set_permissions(self.declared_permissions());
         self.worlds.set_access(crate::kernel::Lists {
             access: std::sync::Arc::clone(&self.commands.access),
             offline_id: self.commands.offline_id,

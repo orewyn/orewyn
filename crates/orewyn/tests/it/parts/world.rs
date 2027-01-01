@@ -1,29 +1,22 @@
-//! What the world no longer does by itself: the day, fishing and commands.
+//! What the world no longer does by itself: the day and commands.
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 use orewyn::tools::testclient::{Seen, TestClient};
 
 use super::off;
 use crate::common;
-use crate::fishing::{pool_on, use_rod};
-use common::beds::{bed, said, stand};
-use common::building::{joined, seen_until_ack, start, world};
+use common::beds::stand;
+use common::building::{joined, start, world};
 use common::lists::Lists;
 use common::worlds::{nothing_for, seen, stays, until};
-
-async fn started(mode: &str, part: &str) -> Instance {
-    let config = format!("{}{}", world(mode, 0.5, None), off(&[part]));
-    start(&config, "stone").await
-}
 
 fn day(client: &TestClient) -> i64 {
     client.time().unwrap().1
 }
 
 #[tokio::test]
-async fn without_daylight_the_sun_stands_still() {
-    let instance = started("survival", "vanilla:daylight").await;
+async fn the_sun_stands_still_until_the_time_is_set() {
+    let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = stand(&instance, "Ann", 0.5).await;
     seen(&mut ann, 1_500).await;
     let first = day(&ann);
@@ -37,37 +30,6 @@ async fn without_daylight_the_sun_stands_still() {
         seen(&mut ann, 100).await;
     }
     assert_eq!(day(&ann), 13_000);
-    instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn without_sleep_a_bed_does_nothing() {
-    let instance = started("survival", "vanilla:sleep").await;
-    let mut ann = stand(&instance, "Ann", 0.5).await;
-    instance.command("time set night");
-    bed(&instance, "red_bed");
-    seen(&mut ann, 300).await;
-    ann.use_item_on([1, 63, 0], BlockFace::Up, 1).await.unwrap();
-    let got = seen_until_ack(&mut ann, 1).await;
-    assert!(!said(&got, "block.minecraft.set_spawn"), "{got:?}");
-    assert!(!said(&got, "sleep.skipping_night"), "{got:?}");
-    nothing_for(&mut ann, 1_500, |s| {
-        let got = std::slice::from_ref(s);
-        said(got, "block.minecraft.set_spawn") || said(got, "sleep.skipping_night")
-    })
-    .await;
-    instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn without_fishing_no_fish_bites() {
-    let instance = started("survival", "vanilla:fishing").await;
-    let (instance, mut ann, _bob) = pool_on(instance).await;
-    use_rod(&mut ann, (-90.0, 20.0), 1).await;
-    // With Lure III a bite comes within 20 seconds.
-    let splash = "minecraft:entity.fishing_bobber.splash";
-    let bit = |s: &Seen| matches!(s, Seen::PlayedSound { name, .. } if name == splash);
-    nothing_for(&mut ann.client, 22_000, bit).await;
     instance.shutdown().await;
 }
 

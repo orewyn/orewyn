@@ -56,8 +56,6 @@ pub async fn duel(on: &str) -> Duel {
 
 /// The same on a running instance whose floor is at `y`.
 pub async fn duel_on(instance: Instance, y: f64) -> Duel {
-    // Healing would hide what a hit takes; `hunger` covers it.
-    instance.command("gamerule natural_health_regeneration false");
     let (mut ann, ann_joined) = join(&instance, "Ann").await;
     let (mut bob, bob_joined) = join(&instance, "Bob").await;
     ann.move_to(0.5, y, 0.5).await.unwrap();

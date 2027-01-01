@@ -7,6 +7,7 @@ mod emit;
     reason = "the fields mirror the keys of schema/README.md, read by xtask alone"
 )]
 pub mod schema;
+mod text;
 mod ty;
 mod verify;
 
@@ -15,6 +16,8 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use serde::Deserialize;
+
+pub use text::serverbound_with_text;
 
 #[derive(Deserialize)]
 struct VersionFile {

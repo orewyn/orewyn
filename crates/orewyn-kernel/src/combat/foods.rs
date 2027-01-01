@@ -4,7 +4,7 @@ use super::food::FoodData;
 use super::living::Living;
 use crate::model::{Effect, EffectChange, EffectInstance};
 
-/// What a food does besides feeding.
+/// What a food does to effects.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum FoodEffect {
     /// Gives effects (effect, amplifier, ticks), all or none, with this chance.
@@ -20,10 +20,6 @@ pub enum FoodEffect {
 pub struct Food {
     /// The item ID without `minecraft:`.
     pub name: &'static str,
-    /// Food points.
-    pub nutrition: u32,
-    /// Saturation gained is `nutrition * this * 2`.
-    pub saturation_modifier: f32,
     /// Edible with a full food bar.
     pub always: bool,
     /// Ticks of use before it is consumed.
@@ -33,11 +29,9 @@ pub struct Food {
 }
 
 impl Food {
-    const fn new(name: &'static str, nutrition: u32, saturation_modifier: f32) -> Self {
+    const fn new(name: &'static str) -> Self {
         Self {
             name,
-            nutrition,
-            saturation_modifier,
             always: false,
             ticks: 32,
             effect: None,
@@ -63,14 +57,6 @@ impl Food {
     #[must_use]
     pub fn edible(&self, food: &FoodData, creative: bool) -> bool {
         creative || self.always || food.food < 20
-    }
-
-    /// Finishes consuming. `roll` is a uniform number in `0..1`.
-    pub fn consume(&self, food: &mut FoodData, living: &mut Living, roll: f32) {
-        food.eat(self.nutrition, self.saturation_modifier);
-        for change in self.effect_changes(living, roll) {
-            living.change_effects(change);
-        }
     }
 
     /// Whether it takes every effect, as milk does.
@@ -104,69 +90,67 @@ use Effect::{Absorption, FireResistance, Hunger, Nausea, Poison, Regeneration, R
 use FoodEffect::{Clear, Give, Remove};
 
 const FOODS: &[Food] = &[
-    Food::new("apple", 4, 0.3),
-    Food::new("baked_potato", 5, 0.6),
-    Food::new("beef", 3, 0.3),
-    Food::new("beetroot", 1, 0.6),
-    Food::new("beetroot_soup", 6, 0.6),
-    Food::new("bread", 5, 0.6),
-    Food::new("carrot", 3, 0.6),
-    Food::new("chicken", 2, 0.3).with(Give(0.3, &[(Hunger, 0, 600)])),
+    Food::new("apple"),
+    Food::new("baked_potato"),
+    Food::new("beef"),
+    Food::new("beetroot"),
+    Food::new("beetroot_soup"),
+    Food::new("bread"),
+    Food::new("carrot"),
+    Food::new("chicken").with(Give(0.3, &[(Hunger, 0, 600)])),
     // ponytail: the random teleport is a movement rule; add it with ender pearls.
-    Food::new("chorus_fruit", 4, 0.3).always(),
-    Food::new("cod", 2, 0.1),
-    Food::new("cooked_beef", 8, 0.8),
-    Food::new("cooked_chicken", 6, 0.6),
-    Food::new("cooked_cod", 5, 0.6),
-    Food::new("cooked_mutton", 6, 0.8),
-    Food::new("cooked_porkchop", 8, 0.8),
-    Food::new("cooked_rabbit", 5, 0.6),
-    Food::new("cooked_salmon", 6, 0.8),
-    Food::new("cookie", 2, 0.1),
-    Food::new("dried_kelp", 1, 0.3).ticks(16),
-    Food::new("enchanted_golden_apple", 4, 1.2)
-        .always()
-        .with(Give(
-            1.0,
-            &[
-                (Regeneration, 1, 400),
-                (Resistance, 0, 6000),
-                (FireResistance, 0, 6000),
-                (Absorption, 3, 2400),
-            ],
-        )),
-    Food::new("glow_berries", 2, 0.1),
-    Food::new("golden_apple", 4, 1.2)
+    Food::new("chorus_fruit").always(),
+    Food::new("cod"),
+    Food::new("cooked_beef"),
+    Food::new("cooked_chicken"),
+    Food::new("cooked_cod"),
+    Food::new("cooked_mutton"),
+    Food::new("cooked_porkchop"),
+    Food::new("cooked_rabbit"),
+    Food::new("cooked_salmon"),
+    Food::new("cookie"),
+    Food::new("dried_kelp").ticks(16),
+    Food::new("enchanted_golden_apple").always().with(Give(
+        1.0,
+        &[
+            (Regeneration, 1, 400),
+            (Resistance, 0, 6000),
+            (FireResistance, 0, 6000),
+            (Absorption, 3, 2400),
+        ],
+    )),
+    Food::new("glow_berries"),
+    Food::new("golden_apple")
         .always()
         .with(Give(1.0, &[(Regeneration, 1, 100), (Absorption, 0, 2400)])),
-    Food::new("golden_carrot", 6, 1.2),
-    Food::new("honey_bottle", 6, 0.1)
+    Food::new("golden_carrot"),
+    Food::new("honey_bottle")
         .always()
         .ticks(40)
         .with(Remove(Poison)),
-    Food::new("melon_slice", 2, 0.3),
-    Food::new("milk_bucket", 0, 0.0).always().with(Clear),
-    Food::new("mushroom_stew", 6, 0.6),
-    Food::new("mutton", 2, 0.3),
-    Food::new("poisonous_potato", 2, 0.3).with(Give(0.6, &[(Poison, 0, 100)])),
-    Food::new("porkchop", 3, 0.3),
-    Food::new("potato", 1, 0.3),
+    Food::new("melon_slice"),
+    Food::new("milk_bucket").always().with(Clear),
+    Food::new("mushroom_stew"),
+    Food::new("mutton"),
+    Food::new("poisonous_potato").with(Give(0.6, &[(Poison, 0, 100)])),
+    Food::new("porkchop"),
+    Food::new("potato"),
     // A drink: its effects are the `potion_contents` of the stack, not of the item.
-    Food::new("potion", 0, 0.0).always(),
-    Food::new("pufferfish", 1, 0.1).with(Give(
+    Food::new("potion").always(),
+    Food::new("pufferfish").with(Give(
         1.0,
         &[(Poison, 1, 1200), (Hunger, 2, 300), (Nausea, 0, 300)],
     )),
-    Food::new("pumpkin_pie", 8, 0.3),
-    Food::new("rabbit", 3, 0.3),
-    Food::new("rabbit_stew", 10, 0.6),
-    Food::new("rotten_flesh", 4, 0.1).with(Give(0.8, &[(Hunger, 0, 600)])),
-    Food::new("salmon", 2, 0.1),
-    Food::new("spider_eye", 2, 0.8).with(Give(1.0, &[(Poison, 0, 100)])),
+    Food::new("pumpkin_pie"),
+    Food::new("rabbit"),
+    Food::new("rabbit_stew"),
+    Food::new("rotten_flesh").with(Give(0.8, &[(Hunger, 0, 600)])),
+    Food::new("salmon"),
+    Food::new("spider_eye").with(Give(1.0, &[(Poison, 0, 100)])),
     // ponytail: the stew's effects are an item component; read it when items carry components.
-    Food::new("suspicious_stew", 6, 0.6).always(),
-    Food::new("sweet_berries", 2, 0.1),
-    Food::new("tropical_fish", 1, 0.1),
+    Food::new("suspicious_stew").always(),
+    Food::new("sweet_berries"),
+    Food::new("tropical_fish"),
 ];
 
 /// The food with this item ID, with or without `minecraft:`.

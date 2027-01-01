@@ -243,7 +243,7 @@ pub(crate) fn of_a_player(contract: &str) -> bool {
         "host:players/",
         "host:progress/",
         "host:clients/",
-        "host:permissions/",
+        "host:permissions/write",
     ]
     .iter()
     .any(|family| contract.starts_with(family))

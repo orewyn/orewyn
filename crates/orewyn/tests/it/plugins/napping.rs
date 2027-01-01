@@ -1,5 +1,5 @@
-//! A plugin puts players to bed, sets their respawn points and reads the day clock, with
-//! `vanilla:sleep` and `vanilla:daylight` on or off (ADR-0589).
+//! A plugin puts players to bed, sets their respawn points and reads the day clock
+//! (ADR-0589).
 
 use crate::common::clock::count_ticks;
 use crate::common::clock::hurry;
@@ -8,26 +8,23 @@ use std::path::Path;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
-use orewyn::tools::testclient::{Seen, TestClient};
+use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 use crate::common;
 use common::beds::{SLEEPING, bed, died, poses, said, stand, teleported};
-use common::building::{handled, providers, seen_until_ack, world};
+use common::building::{handled, joined, providers, seen_until_ack, state, world};
 use common::holds::until_holds;
 use common::plugins::{self, Dir};
-use common::worlds::{entity_kind, fought_until, nothing_for, others_until, seen_until, stays};
+use common::worlds::{entity_kind, fought_until, nothing_for, others_until, seen_until};
 
-/// Ann and Bob beside a red bed at night, with the parts in `off` turned off.
-async fn at_night(off: &[&str]) -> (Instance, Dir, TestClient, TestClient) {
-    at_night_in(off, None).await
+/// Ann and Bob beside a bed of `kind` at night.
+async fn at_night(kind: &str) -> (Instance, Dir, TestClient, TestClient) {
+    at_night_in(kind, None).await
 }
 
 /// [`at_night`] with the world saved at `path`.
-async fn at_night_in(off: &[&str], path: Option<&Path>) -> (Instance, Dir, TestClient, TestClient) {
-    let mut dir = plugins::package_of("orewyn_test_napper");
-    for part in off {
-        dir = dir.toggle(part, false);
-    }
+async fn at_night_in(kind: &str, path: Option<&Path>) -> (Instance, Dir, TestClient, TestClient) {
+    let dir = plugins::package_of("orewyn_test_napper");
     let config = plugins::config(&dir, &world("survival", 0.5, path));
     common::logs::capture();
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
@@ -36,7 +33,7 @@ async fn at_night_in(off: &[&str], path: Option<&Path>) -> (Instance, Dir, TestC
         .unwrap();
     let mut ann = stand(&instance, "Ann", 0.5).await;
     let bob = stand(&instance, "Bob", 1.5).await;
-    bed(&instance, "red_bed");
+    bed(&instance, kind);
     instance.command("time set night");
     until_night(&mut ann).await;
     (instance, dir, ann, bob)
@@ -64,9 +61,9 @@ async fn nap(ann: &mut TestClient, what: &str) -> String {
 }
 
 #[tokio::test]
-async fn a_plugin_puts_a_player_to_bed_and_gets_it_up_without_vanillas_sleep() {
+async fn a_plugin_puts_a_player_to_bed_and_gets_it_up() {
     hurry();
-    let (instance, _dir, mut ann, mut bob) = at_night(&["vanilla:sleep"]).await;
+    let (instance, _dir, mut ann, mut bob) = at_night("red_bed").await;
     // A bed does nothing by itself.
     ann.use_item_on([1, 63, 0], BlockFace::Up, 1).await.unwrap();
     let got = seen_until_ack(&mut ann, 1).await;
@@ -94,7 +91,7 @@ async fn a_plugin_puts_a_player_to_bed_and_gets_it_up_without_vanillas_sleep() {
 
 #[tokio::test]
 async fn a_plugin_refuses_a_bed_with_a_summoned_zombie_beside_it() {
-    let (instance, _dir, mut ann, _bob) = at_night(&["vanilla:sleep"]).await;
+    let (instance, _dir, mut ann, _bob) = at_night("red_bed").await;
     instance.command("summon zombie 3.5 63 0.5 {NoAI:1b}");
     let zombie = entity_kind("zombie");
     until_holds(&mut ann, |c| c.entities().any(|e| e.kind == zombie)).await;
@@ -113,24 +110,50 @@ async fn a_plugin_refuses_a_bed_with_a_summoned_zombie_beside_it() {
 }
 
 #[tokio::test]
-async fn beds_work_while_the_day_stands_still() {
-    let (instance, _dir, mut ann, _bob) = at_night(&["vanilla:daylight"]).await;
-    ann.use_item_on([1, 63, 0], BlockFace::Up, 1).await.unwrap();
-    let lines = ["block.minecraft.set_spawn", "sleep.players_sleeping(1,2)"];
-    let got = seen_until(&mut ann, |_, got| lines.iter().all(|l| said(got, l))).await;
-    assert!(said(&got, "block.minecraft.set_spawn"), "{got:?}");
-    assert!(said(&got, "sleep.players_sleeping(1,2)"), "{got:?}");
+async fn a_straw_bed_falls_apart_after_use() {
+    let (instance, _dir, mut ann, _bob) = at_night("straw_bed").await;
+    nap(&mut ann, "sleep").await;
     assert_eq!(nap(&mut ann, "bed").await, "bed 2 63 0");
-    let still = |c: &TestClient| c.time().is_some_and(|(_, day)| day == 13_000);
-    stays(&mut ann, 1_500, still).await;
-    assert_eq!(ann.time().unwrap().1, 13_000);
+    ann.leave_bed().await.unwrap();
+    let air = state("air");
+    until_holds(&mut ann, |c| {
+        c.block_at(2, 63, 0) == air && c.block_at(1, 63, 0) == air
+    })
+    .await;
+    assert_eq!(ann.block_at(2, 63, 0), air);
+    assert_eq!(ann.block_at(1, 63, 0), air);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_sleeper_who_leaves_comes_back_beside_the_bed() {
+    let saved = tempfile::tempdir().unwrap();
+    let path = saved.path().join("world");
+    let (instance, _dir, mut ann, mut bob) = at_night_in("red_bed", Some(&path)).await;
+    nap(&mut ann, "sleep").await;
+    assert_eq!(nap(&mut ann, "bed").await, "bed 2 63 0");
+    drop(ann);
+    let gone = |got: &[Other]| got.iter().any(|o| matches!(o, Other::Removed(_)));
+    others_until(&mut bob, gone).await;
+
+    let _ann = joined(&instance, "Ann").await;
+    let came = |got: &[Other]| got.iter().any(|o| matches!(o, Other::Spawned { .. }));
+    let got = others_until(&mut bob, came).await;
+    let at = got.iter().find_map(|o| match o {
+        Other::Spawned { position, .. } => Some(*position),
+        _ => None,
+    });
+    let at = at.unwrap_or_else(|| panic!("Ann did not come back: {got:?}"));
+    // Beside the bed, on the floor, not in it.
+    assert!((at.1 - 63.0).abs() < 0.01, "{at:?}");
+    assert!(at.2.abs() > 0.9 || at.0 < 1.0 || at.0 > 3.0, "{at:?}");
     instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_plugin_sets_reads_and_clears_a_respawn_point() {
     hurry();
-    let (instance, _dir, mut ann, _bob) = at_night(&[]).await;
+    let (instance, _dir, mut ann, _bob) = at_night("red_bed").await;
     assert_eq!(nap(&mut ann, "point").await, "point none");
     nap(&mut ann, "set").await;
     assert_eq!(
@@ -174,7 +197,7 @@ async fn a_plugin_keeps_the_way_a_player_looks_at_the_respawn_point_over_a_resta
     hurry();
     let saved = tempfile::tempdir().unwrap();
     let path = saved.path().join("world");
-    let (instance, _dir, mut ann, bob) = at_night_in(&[], Some(&path)).await;
+    let (instance, _dir, mut ann, bob) = at_night_in("red_bed", Some(&path)).await;
     ann.look(135.0, 20.0).await.unwrap();
     handled(&mut ann).await;
     nap(&mut ann, "here").await;
@@ -183,7 +206,7 @@ async fn a_plugin_keeps_the_way_a_player_looks_at_the_respawn_point_over_a_resta
     drop((ann, bob));
     instance.shutdown().await;
 
-    let (instance, _dir, mut ann, _bob) = at_night_in(&[], Some(&path)).await;
+    let (instance, _dir, mut ann, _bob) = at_night_in("red_bed", Some(&path)).await;
     assert_eq!(nap(&mut ann, "point").await, POINT);
     assert_eq!(die_and_look(&mut ann).await, Some((135.0, 20.0)));
     instance.shutdown().await;
@@ -191,7 +214,7 @@ async fn a_plugin_keeps_the_way_a_player_looks_at_the_respawn_point_over_a_resta
 
 #[tokio::test]
 async fn a_plugin_reads_the_dimension_and_the_clock_of_a_world() {
-    let (instance, _dir, mut ann, _bob) = at_night(&[]).await;
+    let (instance, _dir, mut ann, _bob) = at_night("red_bed").await;
     assert_eq!(
         nap(&mut ann, "world").await,
         "world minecraft:overworld rate 1 paused false"

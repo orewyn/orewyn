@@ -5,6 +5,7 @@ mod checked;
 mod creative_text;
 mod interact;
 mod items;
+mod moderated;
 mod typed;
 
 use crate::common::clock::{InGame, hurry};

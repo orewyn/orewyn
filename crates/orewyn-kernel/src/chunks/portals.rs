@@ -11,8 +11,7 @@ use crate::kernel::portals::Links;
 pub(crate) const NETHER_PORTAL: &str = "minecraft:nether_portal";
 
 impl WorldChunks {
-    /// Where the portals of this world lead, also with `vanilla:portals` off. Only a travel
-    /// asks this; everything else asks `State::portal_links`.
+    /// Where the portals of this world lead, which plugins hear of.
     pub(crate) const fn links(&self) -> &Links {
         &self.links
     }
@@ -20,11 +19,6 @@ impl WorldChunks {
     /// The extent of the dimension.
     pub(crate) const fn dimension(&self) -> Dimension {
         self.settings.dimension
-    }
-
-    /// Whether a fire lights a portal frame.
-    pub(crate) const fn lights_portals(&self) -> bool {
-        self.settings.lights_portals
     }
 
     /// Sets where the portals of this world lead.

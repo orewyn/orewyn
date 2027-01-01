@@ -15,7 +15,8 @@ mod sends;
 mod stepper;
 mod tap;
 
-pub use file::{ChunkJobs, Header, ReplayError, ReplayFile, TickRecord, read, write_header};
+pub use crate::model::ChunkJobs;
+pub use file::{Header, ReplayError, ReplayFile, TickRecord, read, write_header};
 pub use recorder::{MemorySink, Recorder, RecordingRequest};
 pub use reload_record::{ReloadFile, ReloadRecord};
 pub use rewrite::rewrite;

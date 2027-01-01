@@ -2,6 +2,7 @@
 //! `u32` length and that many bytes of JSON. The first record is the
 //! [`Header`], every other one a [`TickRecord`].
 
+use crate::model::ChunkJobs;
 use std::collections::BTreeMap;
 use std::io::{self, Write};
 
@@ -39,38 +40,6 @@ pub struct Header {
     /// config's `gamemode`; a replay takes it from here.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub default_game_mode: Option<crate::model::GameMode>,
-}
-
-/// The generation and lighting steps of one world and tick, by the position of their chunks.
-#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case", default)]
-pub struct ChunkJobs {
-    /// The steps that the tick handed out, in order. They read the chunks as they were then.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub handed_out: Vec<(i32, i32)>,
-    /// The finished steps whose results the tick applied.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub taken_in: Vec<(i32, i32)>,
-    /// The batches of chunks whose writes the tick took back
-    /// ([ADR-2953](../../../../docs/adr/ADR-2953-chunks-are-saved-beside-the-ticks.md)).
-    #[serde(skip_serializing_if = "is_zero")]
-    pub written: u32,
-    /// The stored chunks whose reads the tick applied, as ADR-3231 decides.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub loaded: Vec<(i32, i32)>,
-    /// The chunks whose packed form the tick took in, as ADR-3367 decides.
-    #[serde(skip_serializing_if = "Vec::is_empty")]
-    pub packed: Vec<(i32, i32)>,
-}
-
-impl ChunkJobs {
-    /// Whether the tick did none of these.
-    #[must_use]
-    pub fn is_empty(&self) -> bool {
-        let steps = self.handed_out.is_empty() && self.taken_in.is_empty();
-        let beside = self.loaded.is_empty() && self.packed.is_empty();
-        steps && self.written == 0 && beside
-    }
 }
 
 /// One tick: what it drained and what it answered.

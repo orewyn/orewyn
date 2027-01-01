@@ -58,7 +58,7 @@ impl State {
             return;
         }
         self.close_screen(player, false);
-        self.count_use_of_block(player, pos);
+        self.tell_use_of_block(player, pos);
         for &half in &at {
             self.unpack_loot(&world, half, kind, Some(player));
         }

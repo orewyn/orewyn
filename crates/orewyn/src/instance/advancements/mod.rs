@@ -1,5 +1,5 @@
-//! The advancements of the players: vanilla's catalogue, each player's progress and
-//! its file ([ADR-0285](../../../docs/adr/ADR-0285-the-kernel-reports-deeds.md)).
+//! The advancements of the players: the catalogue of data packs and plugins, each player's
+//! progress and its file ([ADR-0285](../../../docs/adr/ADR-0285-the-kernel-reports-deeds.md)).
 
 mod book;
 #[cfg(test)]
@@ -21,13 +21,10 @@ use orewyn_shared::world::BiomeRegistry;
 use uuid::Uuid;
 
 use crate::config::Config;
-use crate::instance::prepared;
 use crate::model::item::ItemData;
 use crate::model::{AdvancementBook, Advancements, ListedAdvancement, PlayerAdvancements};
-use crate::plugin::{Part, Parts};
 use crate::vanilla::progress::Progress;
-use crate::vanilla::progress::catalogue::{Files, Source};
-use crate::version::VERSION_NAME;
+use crate::vanilla::progress::catalogue::Source;
 pub(in crate::instance) use files::AdvancementFiles;
 use player::Player;
 
@@ -42,15 +39,15 @@ struct Shared {
     clock: Arc<dyn Clock>,
 }
 
-struct Vanilla(Arc<Shared>);
+struct Book(Arc<Shared>);
 
-impl std::fmt::Debug for Vanilla {
+impl std::fmt::Debug for Book {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("Vanilla advancements")
+        f.write_str("Advancements")
     }
 }
 
-impl AdvancementBook for Vanilla {
+impl AdvancementBook for Book {
     fn add(&self, plugin: &str, id: &str, json: &str) -> Result<(), String> {
         self.0.book.add(plugin, id, json)
     }
@@ -64,7 +61,7 @@ impl AdvancementBook for Vanilla {
     }
 }
 
-impl Advancements for Vanilla {
+impl Advancements for Book {
     fn join(&self, uuid: Uuid) -> Option<Box<dyn PlayerAdvancements>> {
         let shared = Arc::clone(&self.0);
         let kept = shared.memory.as_ref().and_then(|m| {
@@ -116,18 +113,17 @@ impl Reload {
     /// Reads the advancements of `content`, and gives what switches the book to them.
     pub(crate) fn prepare(
         &self,
-        config: &Config,
         content: &orewyn_datapack::Content,
     ) -> Result<impl FnOnce() + use<>, String> {
         let shared = Arc::clone(&self.0);
-        let source = source(config, &shared.items, content).map_err(|e| e.to_string())?;
+        let source = source(&shared.items, content).map_err(|e| e.to_string())?;
         // A source that makes no catalogue keeps the old one.
         source.catalogue([]).map_err(|e| e.to_string())?;
         Ok(move || shared.book.replace(source))
     }
 }
 
-/// The advancements of an instance; `None` when the data has none. A game instance
+/// The advancements of an instance; `None` when they cannot be built. A game instance
 /// of a cluster keeps them with the players it holds.
 pub(crate) fn of(
     config: &Config,
@@ -144,11 +140,11 @@ pub(crate) fn of(
         }
         None => files::local(config),
     };
-    let Some(Vanilla(shared)) = load(config, items, biomes, files, content, clock) else {
+    let Some(Book(shared)) = load(items, biomes, files, content, clock) else {
         return (None, None);
     };
     let reload = Reload(Arc::clone(&shared));
-    (Some(Arc::new(Vanilla(shared))), Some(reload))
+    (Some(Arc::new(Book(shared))), Some(reload))
 }
 
 /// The advancements of a replay: it reads the saved files and writes none.
@@ -161,42 +157,26 @@ pub(crate) fn replayed(
     // A replay writes no file, so the time that it gives a grant is not kept.
     let files = files::local(config);
     let clock = Arc::new(SystemClock);
-    let Vanilla(shared) = load(config, items, biomes, files, content, clock)?;
+    let Book(shared) = load(items, biomes, files, content, clock)?;
     let mut shared = Arc::into_inner(shared)?;
     shared.memory = Some(Mutex::default());
-    Some(Arc::new(Vanilla(Arc::new(shared))))
+    Some(Arc::new(Book(Arc::new(shared))))
 }
 
-/// The advancements of vanilla and the packs of `content`.
-fn source(
-    config: &Config,
-    items: &Arc<ItemData>,
-    content: &orewyn_datapack::Content,
-) -> anyhow::Result<Source> {
-    let parts = Parts::of(&config.plugins.toggles).unwrap_or_default();
-    let files = prepared::keep(&config.data_dir, &prepared::ADVANCEMENTS, || {
-        Ok(Files::read(&config.data_dir.join(VERSION_NAME))?)
-    })?;
-    let source = Source::new(files, &content.tags);
-    Ok(source.map(|s| {
-        let s = if parts.on(Part::Advancements) {
-            s
-        } else {
-            s.without_vanilla()
-        };
-        packs::over(s, items, &content.advancements)
-    })?)
+/// The advancements of the packs of `content`.
+fn source(items: &Arc<ItemData>, content: &orewyn_datapack::Content) -> anyhow::Result<Source> {
+    let source = Source::new(&content.tags)?;
+    Ok(packs::over(source, items, &content.advancements))
 }
 
 fn load(
-    config: &Config,
     items: &Arc<ItemData>,
     biomes: BiomeRegistry,
     files: Option<Box<dyn AdvancementFiles>>,
     content: &orewyn_datapack::Content,
     clock: Arc<dyn Clock>,
-) -> Option<Vanilla> {
-    let source = source(config, items, content);
+) -> Option<Book> {
+    let source = source(items, content);
     let book = match source.and_then(|s| Ok(book::Book::new(s, Arc::clone(items))?)) {
         Ok(book) => book,
         Err(e) => {
@@ -204,7 +184,7 @@ fn load(
             return None;
         }
     };
-    Some(Vanilla(Arc::new(Shared {
+    Some(Book(Arc::new(Shared {
         book,
         items: Arc::clone(items),
         biomes,

@@ -142,7 +142,7 @@ impl State {
         if let Some(there) = inventory.own.get_mut(slot) {
             *there = Some(left);
         }
-        self.count_drop(player, &out);
+        self.tell_drop(player, &out);
         self.throw_item(player, out);
         self.show_window(player);
         Ok(())
