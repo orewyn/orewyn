@@ -1,0 +1,134 @@
+# Every serverbound packet of the configuration and play states that carries a string, a text,
+# bytes, NBT or an item: the events that let a plugin check what a player typed, or why it needs
+# none. `cargo xtask check` fails on a packet that is missing here
+# (docs/design/security.md). Give each entry either `events` or `why`.
+
+[[packet]]
+state = "configuration"
+name = "minecraft:client_information"
+why = "the locale and settings of the client, which the instance shows no other player"
+
+[[packet]]
+state = "configuration"
+name = "minecraft:cookie_response"
+why = "a cookie that the instance or a plugin stored, not typed by the player"
+
+[[packet]]
+state = "configuration"
+name = "minecraft:custom_click_action"
+why = "the instance reads no click before play"
+
+[[packet]]
+state = "configuration"
+name = "minecraft:custom_payload"
+why = "bytes of a mod's channel, shown to no player; the instance reads only the brand"
+
+[[packet]]
+state = "configuration"
+name = "minecraft:select_known_packs"
+why = "names of the data packs that the client has, only compared with those of the instance"
+
+[[packet]]
+state = "play"
+name = "minecraft:chat"
+events = ["orewyn:player/chat"]
+
+[[packet]]
+state = "play"
+name = "minecraft:chat_command"
+events = ["orewyn:player/command"]
+
+[[packet]]
+state = "play"
+name = "minecraft:chat_command_signed"
+events = ["orewyn:player/command"]
+
+[[packet]]
+state = "play"
+name = "minecraft:chat_session_update"
+why = "the public key that signs the chat of the client, with no text"
+
+[[packet]]
+state = "play"
+name = "minecraft:client_information"
+why = "the locale and settings of the client, which the instance shows no other player"
+
+[[packet]]
+state = "play"
+name = "minecraft:command_suggestion"
+why = "a line that is not sent yet: it is completed for its sender and shown to no other player"
+
+[[packet]]
+state = "play"
+name = "minecraft:container_click"
+why = "hashes of items that the instance already holds; a click types no text"
+
+[[packet]]
+state = "play"
+name = "minecraft:cookie_response"
+why = "a cookie that the instance or a plugin stored, not typed by the player"
+
+[[packet]]
+state = "play"
+name = "minecraft:custom_click_action"
+events = ["orewyn:player/dialog-answer", "orewyn:player/custom-click"]
+
+[[packet]]
+state = "play"
+name = "minecraft:custom_payload"
+why = "bytes of a mod's channel, shown to no player; plugins read them as orewyn:player/payload"
+
+[[packet]]
+state = "play"
+name = "minecraft:edit_book"
+events = ["orewyn:player/edit-book"]
+
+[[packet]]
+state = "play"
+name = "minecraft:rename_item"
+events = ["orewyn:player/rename-item"]
+
+[[packet]]
+state = "play"
+name = "minecraft:set_command_block"
+events = ["orewyn:player/set-command"]
+
+[[packet]]
+state = "play"
+name = "minecraft:set_command_minecart"
+events = ["orewyn:player/set-command"]
+
+[[packet]]
+state = "play"
+name = "minecraft:set_creative_mode_slot"
+events = ["orewyn:player/creative-text"]
+
+[[packet]]
+state = "play"
+name = "minecraft:set_game_rule"
+why = "the instance does not read it"
+
+[[packet]]
+state = "play"
+name = "minecraft:set_jigsaw_block"
+why = "only a game master in creative mode sets a jigsaw block, a trusted builder"
+
+[[packet]]
+state = "play"
+name = "minecraft:set_structure_block"
+why = "only a game master in creative mode sets a structure block, a trusted builder"
+
+[[packet]]
+state = "play"
+name = "minecraft:set_test_block"
+why = "only a game master in creative mode sets a test block, a trusted builder"
+
+[[packet]]
+state = "play"
+name = "minecraft:sign_update"
+events = ["orewyn:player/edit-sign"]
+
+[[packet]]
+state = "play"
+name = "minecraft:test_instance_block_action"
+why = "only a game master in creative mode edits a test instance block, a trusted builder"

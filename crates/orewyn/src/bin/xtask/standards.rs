@@ -30,6 +30,7 @@ mod telemetry;
 mod test_layout;
 mod twin_types;
 mod twins;
+mod typed_text;
 mod unused;
 mod waits;
 
@@ -51,7 +52,7 @@ pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
         "check: coding standards (lint inheritance, workspace dependencies, file length, function \
          complexity, copied code, twin functions, twin types, unused code, repeated allows, unreached files, long \
          forms, test layout, fixed waits in tests, direct clock reads, ADR numbers, lock files, recording skips, telemetry names, the rustdoc and the conventions of the SDK, the name, standalone, \
-         the oldest link version, seeded tests, conflict markers, ratchets)"
+         the oldest link version, seeded tests, the events of typed text, conflict markers, ratchets)"
     );
     let mut problems = Vec::new();
     let sources = sources::read(root)?;
@@ -101,6 +102,7 @@ pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
     skips::check(root, members, &mut problems)?;
     seeds::check(root, members, &mut problems)?;
     telemetry::check(root, members, &mut problems)?;
+    typed_text::check(root, &mut problems)?;
     waits::check(root, &sources, &mut problems)?;
     clock::check(root, &sources, &mut problems)?;
     naming::check(root, &mut problems)?;
