@@ -1,13 +1,15 @@
 //! TNT and explosions as a client sees them (issue #202): what lights TNT, what it takes,
 //! whom it hurts, and a plugin that protects blocks from it.
 
-use crate::common::answers::command_seen;
 use crate::common::building::handled;
 use crate::common::clock::count_ticks;
+use crate::common::scene;
 use crate::common::worlds::fought_until;
 
 use crate::common;
-use common::building::{HOTBAR, assert_blocks, item, joined, providers, start, state, world};
+use common::building::{
+    HOTBAR, assert_blocks, item, joined, passes, providers, start, state, world,
+};
 use common::clients::only;
 use common::craters;
 use common::logs;
@@ -68,9 +70,10 @@ fn came_and_went(got: &[Other]) -> usize {
 
 #[tokio::test]
 async fn flint_and_steel_lights_tnt_that_takes_the_ground() {
-    let instance = start(&world("creative", 0.5, None), "dirt").await;
+    let instance = scene::start(&world("creative", 0.5, None), "dirt").await;
     let mut ann = joined(&instance, "Ann").await;
-    command_seen(&instance, &mut ann, "setblock 0 63 4 tnt").await;
+    scene::block(&instance, [0, 63, 4], "tnt");
+    passes(&mut ann, [0, 63, 4], "tnt").await;
     ann.set_creative_slot(HOTBAR, item("flint_and_steel"))
         .await
         .unwrap();
@@ -88,11 +91,11 @@ async fn flint_and_steel_lights_tnt_that_takes_the_ground() {
 
 #[tokio::test]
 async fn redstone_primes_tnt_which_hurts_pushes_and_primes_more() {
-    let instance = start(&world("survival", 0.5, None), "dirt").await;
+    let instance = scene::start(&world("survival", 0.5, None), "dirt").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("setblock 0 63 5 tnt");
-    instance.command("setblock 0 63 7 tnt");
-    instance.command("setblock 1 63 5 redstone_block");
+    scene::block(&instance, [0, 63, 5], "tnt");
+    scene::block(&instance, [0, 63, 7], "tnt");
+    scene::block(&instance, [1, 63, 5], "redstone_block");
     // One stream for the damage and both explosions: the first TNT's, and the shorter
     // fuse of the one it primes.
     let exploding = |f: &Fought| *f == Fought::Exploded;
@@ -119,12 +122,12 @@ async fn redstone_primes_tnt_which_hurts_pushes_and_primes_more() {
 
 #[tokio::test]
 async fn tnt_that_may_not_explode_stays() {
-    let instance = start(&world("creative", 0.5, None), "dirt").await;
-    instance.command("gamerule tnt_explodes false");
+    let instance = scene::start(&world("creative", 0.5, None), "dirt").await;
+    scene::gamerule(&instance, "tnt_explodes", false);
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("setblock 0 63 4 tnt");
-    let powered = "setblock 1 63 4 redstone_block";
-    command_seen(&instance, &mut ann, powered).await;
+    scene::block(&instance, [0, 63, 4], "tnt");
+    scene::block(&instance, [1, 63, 4], "redstone_block");
+    passes(&mut ann, [1, 63, 4], "redstone_block").await;
     let got = told_for(&instance, &mut ann, 160).await;
     assert!(exploded(&got).is_empty(), "{got:?}");
     assert_blocks(&ann, &[([0, 63, 4], state("tnt"))]);
@@ -135,15 +138,15 @@ async fn tnt_that_may_not_explode_stays() {
 async fn a_plugin_keeps_blocks_from_an_explosion() {
     logs::capture();
     // `test:hands` cancels explosions of blocks at x < 0.
-    let dir = only("test:hands");
+    let dir = scene::add(only("test:hands"));
     let config = plugins::config(&dir, &world("creative", 0.5, None));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("dirt"))
         .await
         .inspect(count_ticks)
         .unwrap();
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("setblock 0 63 5 tnt");
-    instance.command("setblock 1 63 5 redstone_block");
+    scene::block(&instance, [0, 63, 5], "tnt");
+    scene::block(&instance, [1, 63, 5], "redstone_block");
     let got = blast(&instance, &mut ann).await;
     assert_eq!(exploded(&got).len(), 1, "{got:?}");
     assert_blocks(&ann, &[([0, 62, 5], Some(0)), ([-1, 62, 5], state("dirt"))]);
@@ -154,10 +157,10 @@ async fn a_plugin_keeps_blocks_from_an_explosion() {
 async fn primed_tnt_is_saved_and_explodes_after_a_restart() {
     let dir = tempfile::tempdir().unwrap();
     let config = world("creative", 0.5, Some(&dir.path().join("world")));
-    let instance = start(&config, "dirt").await;
+    let instance = scene::start(&config, "dirt").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("setblock 0 63 5 tnt");
-    instance.command("setblock 1 63 5 redstone_block");
+    scene::block(&instance, [0, 63, 5], "tnt");
+    scene::block(&instance, [1, 63, 5], "redstone_block");
     let primed = |o: &Other| matches!(o, Other::Spawned { kind: TNT, .. });
     others_until(&mut ann, |got| got.iter().any(primed)).await;
     drop(ann);
@@ -174,12 +177,12 @@ async fn primed_tnt_is_saved_and_explodes_after_a_restart() {
 #[tokio::test]
 async fn the_tnt_decay_rule_decides_whether_loot_is_lost() {
     for decay in [false, true] {
-        let instance = start(&world("creative", 0.5, None), "dirt").await;
-        instance.command(&format!("gamerule tnt_explosion_drop_decay {decay}"));
+        let instance = scene::start(&world("creative", 0.5, None), "dirt").await;
+        scene::gamerule(&instance, "tnt_explosion_drop_decay", decay);
         let mut ann = joined(&instance, "Ann").await;
         let before = craters::ground_around(&ann, [0, 8], "dirt");
-        instance.command("setblock 0 63 8 tnt");
-        instance.command("setblock 1 63 8 redstone_block");
+        scene::block(&instance, [0, 63, 8], "tnt");
+        scene::block(&instance, [1, 63, 8], "redstone_block");
         let got = blast(&instance, &mut ann).await;
         let taken = before - craters::ground_around(&ann, [0, 8], "dirt");
         craters::assert_loot(&got, taken, "dirt", decay);
@@ -190,10 +193,10 @@ async fn the_tnt_decay_rule_decides_whether_loot_is_lost() {
 #[tokio::test]
 async fn breaking_unstable_tnt_primes_it_except_in_creative() {
     for (mode, blasts) in [("survival", 1), ("creative", 0)] {
-        let instance = start(&world(mode, 0.5, None), "dirt").await;
+        let instance = scene::start(&world(mode, 0.5, None), "dirt").await;
         let mut ann = joined(&instance, "Ann").await;
-        let placed = "setblock 0 63 4 tnt[unstable=true]";
-        command_seen(&instance, &mut ann, placed).await;
+        scene::block(&instance, [0, 63, 4], "tnt[unstable=true]");
+        passes(&mut ann, [0, 63, 4], "tnt[unstable=true]").await;
         ann.dig(
             PlayerActionKind::StartDestroyBlock,
             [0, 63, 4],

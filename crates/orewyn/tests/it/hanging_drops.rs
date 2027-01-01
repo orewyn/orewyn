@@ -13,8 +13,9 @@ use orewyn::tools::testclient::{Other, Seen};
 
 use crate::common;
 use crate::common::clock::InGame;
+use crate::common::scene;
 use common::answers::seen_until;
-use common::building::{item, joined, start, world};
+use common::building::{item, joined, world};
 use common::inventory::Player;
 use common::mobs::{dropped, removed};
 use common::worlds::{entity_kind, no_others_for, nothing_for, others_until};
@@ -55,8 +56,8 @@ pub(crate) async fn hang(
     (ann, bob): (&mut Player, &mut Player),
     (name, at): (&str, [i32; 3]),
 ) -> i32 {
-    instance.command(&format!("setblock {} {} {} stone", at[0], at[1], at[2]));
-    instance.command(&format!("give Ann {name}"));
+    scene::block(instance, at, "stone");
+    scene::give(instance, "Ann", name, 1);
     ann.until(|a| a.own.total(item(name)) == 1).await;
     ann.client
         .use_item_on(at, BlockFace::North, 1)
@@ -77,11 +78,11 @@ pub(crate) async fn hang(
 
 #[tokio::test]
 async fn with_entity_drops_off_nothing_that_hangs_leaves_an_item() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     let mut bob = Player::new(joined(&instance, "Bob").await);
     let frame = hang(&instance, (&mut ann, &mut bob), ("item_frame", [0, 63, 2])).await;
-    instance.command("give Ann diamond");
+    scene::give(&instance, "Ann", "diamond", 1);
     ann.until(|a| a.own.total(item("diamond")) == 1).await;
     ann.client
         .use_entity(frame, InteractionHand::MainHand)
@@ -90,7 +91,7 @@ async fn with_entity_drops_off_nothing_that_hangs_leaves_an_item() {
     ann.until(|a| a.own.total(item("diamond")) == 0).await;
     others_until(&mut bob.client, |got| holds(got, frame, true)).await;
     let painting = hang(&instance, (&mut ann, &mut bob), ("painting", [1, 63, 2])).await;
-    instance.command("gamerule entity_drops false");
+    scene::gamerule(&instance, "entity_drops", false);
     ann.client
         .seen_in(Duration::from_millis(500))
         .await

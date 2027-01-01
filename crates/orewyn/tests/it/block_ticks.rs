@@ -3,11 +3,13 @@
 
 use crate::common;
 use crate::common::clock::count_ticks;
+use crate::common::scene;
 
 use std::sync::Arc;
 
 use common::building::{assert_blocks, joined, passes, place, providers, sees, state, world};
 use common::logs;
+use common::plugins;
 use common::worlds::{seen, stays};
 use orewyn::config::Config;
 use orewyn::instance::Instance;
@@ -103,10 +105,12 @@ impl BlockBehaviour for Ticking {
 async fn start(extra: &str) -> Instance {
     logs::capture();
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
+    let scene = scene::line();
     let text = format!(
-        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{extra}"
+        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{scene}{extra}"
     );
-    let config = Config::from_toml(&text).expect("test config");
+    let mut config = Config::from_toml(&text).expect("test config");
+    plugins::patient(&mut config);
     let providers = providers("stone").block_behaviour(ticking());
     Instance::start_full(&config, Vec::new(), None, &providers)
         .await
@@ -179,7 +183,7 @@ async fn steps(instance: &Instance, client: &mut TestClient, n: u32) {
     let [x, y, z] = MARK;
     let glass = client.block_at(x, y, z) == state("glass");
     let mark = if glass { "stone" } else { "glass" };
-    instance.command(&format!("setblock {x} {y} {z} {mark}"));
+    scene::block(instance, MARK, mark);
     passes(client, MARK, mark).await;
 }
 

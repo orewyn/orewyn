@@ -8,6 +8,7 @@ use crate::common;
 use common::building::{item, joined, providers, state_of, world};
 use common::inventory::Player;
 use common::plugins::{Dir, config, stage};
+use common::scene;
 use common::worlds::seen;
 
 const MOVERS: &str = "id = \"test:movers\"\nversion = \"1.0.0\"\n\
@@ -25,7 +26,7 @@ async fn start(dir: &Dir) -> Instance {
 
 #[tokio::test]
 async fn a_plugin_says_what_a_dispenser_does_to_the_block_it_claims() {
-    let dir = stage(&[("orewyn_test_movers", &[MOVERS.to_owned()])]);
+    let dir = scene::add(stage(&[("orewyn_test_movers", &[MOVERS.to_owned()])]));
     let instance = start(&dir).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     // Each dispenser faces north at its pumpkin: what it holds, and the block that it leaves.
@@ -37,15 +38,15 @@ async fn a_plugin_says_what_a_dispenser_does_to_the_block_it_claims() {
     ];
     let x = |i: usize| 2 * i32::try_from(i).unwrap() - 2;
     for (i, (held, count, _)) in cases.iter().enumerate() {
-        instance.command(&format!("setblock {} 63 0 pumpkin", x(i)));
-        instance.command(&format!(
-            "setblock {} 63 1 dispenser[facing=north]{{Items:[{{Slot:0b,id:\"minecraft:{held}\",count:{count}}}]}}",
-            x(i)
-        ));
+        scene::block(&instance, [x(i), 63, 0], "pumpkin");
+        let dispenser = format!(
+            "dispenser[facing=north]{{Items:[{{Slot:0b,id:\"minecraft:{held}\",count:{count}}}]}}"
+        );
+        scene::block(&instance, [x(i), 63, 1], &dispenser);
     }
     seen(&mut ann.client, 500).await;
     for i in 0..cases.len() {
-        instance.command(&format!("setblock {} 63 2 redstone_block", x(i)));
+        scene::block(&instance, [x(i), 63, 2], "redstone_block");
     }
     let wanted: Vec<_> = cases
         .iter()

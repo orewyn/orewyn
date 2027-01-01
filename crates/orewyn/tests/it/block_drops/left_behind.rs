@@ -3,6 +3,7 @@
 use crate::common;
 
 use common::building::{item, seen_until_ack, state_of};
+use common::scene;
 use common::worlds::seen;
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
 use orewyn::tools::testclient::{Seen, TestClient};
@@ -46,9 +47,9 @@ async fn broken_ice_leaves_water_where_vanilla_does() {
     for (mode, held, blocks) in cases {
         let (instance, mut ann) = with(mode, held).await;
         for (nth, &(block, below, want)) in (0..).zip(blocks) {
-            instance.command("setblock 2 63 0 air");
-            instance.command(&format!("setblock 2 62 0 {below}"));
-            instance.command(&format!("setblock 2 63 0 {block}"));
+            scene::block(&instance, [2, 63, 0], "air");
+            scene::block(&instance, [2, 62, 0], below);
+            scene::block(&instance, AT, block);
             seen(&mut ann, 300).await;
             mine(&mut ann, nth).await;
             assert_eq!(at(&ann), want, "{block} {mode} {held:?} on {below}");
@@ -69,8 +70,8 @@ async fn a_dig_takes_one_turtle_egg_of_a_stack() {
     ];
     for (mode, held, eggs, want, drops) in cases {
         let (instance, mut ann) = with(mode, held).await;
-        instance.command("gamerule random_tick_speed 0");
-        instance.command(&format!("setblock 2 63 0 turtle_egg[eggs={eggs}]"));
+        scene::gamerule(&instance, "random_tick_speed", 0);
+        scene::block(&instance, AT, &format!("turtle_egg[eggs={eggs}]"));
         seen(&mut ann, 300).await;
         let got = mine(&mut ann, 0).await;
         assert_eq!(at(&ann), want, "{mode} {held:?} {eggs}");

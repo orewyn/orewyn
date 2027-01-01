@@ -11,6 +11,7 @@ use common::building::{joined, start_plugins, world};
 use common::flat::{Flat, flat};
 use common::inventory::Player;
 use common::plugins::{self, Dir};
+use common::scene;
 use common::worlds::{join, until, watch};
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::protocol::{Encode, Nbt, NbtCompound};
@@ -31,7 +32,7 @@ fn claimant() -> Dir {
 }
 
 async fn start() -> (Instance, Player) {
-    let instance = start_plugins(&claimant(), &world("creative", 0.5, None)).await;
+    let instance = start_plugins(&scene::add(claimant()), &world("creative", 0.5, None)).await;
     let ann = Player::new(joined(&instance, "Ann").await);
     (instance, ann)
 }
@@ -74,7 +75,7 @@ fn items<'a>(stacks: impl IntoIterator<Item = &'a Stack>) -> Vec<i32> {
 #[tokio::test]
 async fn an_opened_chest_gets_what_the_plugin_that_claims_its_loot_says() {
     let (instance, mut ann) = start().await;
-    instance.command(&format!("setblock 2 63 0 chest{DUNGEON}"));
+    scene::block(&instance, CHEST, &format!("chest{DUNGEON}"));
     placed(&mut ann, CHEST, "chest").await;
     ann.use_on(CHEST).await;
     filled(&mut ann).await;
@@ -84,19 +85,21 @@ async fn an_opened_chest_gets_what_the_plugin_that_claims_its_loot_says() {
 #[tokio::test]
 async fn a_destroyed_chest_drops_what_the_plugin_says() {
     let (instance, mut ann) = start().await;
-    instance.command(&format!("setblock 2 63 0 chest{DUNGEON}"));
+    scene::block(&instance, CHEST, &format!("chest{DUNGEON}"));
     placed(&mut ann, CHEST, "chest").await;
     let mut want = items(rolled(IGLOO, 42).iter().flatten());
     // The chest itself drops too.
     want.push(common::building::item("chest"));
     want.sort_unstable();
     want.dedup();
-    instance.command("setblock 2 63 0 air destroy");
+    // No call of a command plugin breaks a block, so this stays a command until they go.
+    let [x, y, z] = CHEST;
+    instance.command(&format!("setblock {x} {y} {z} air destroy"));
     let read = async |c: &mut TestClient, time| c.seen_for(time).await;
     let all = |got: &[Seen]| items(&drops(got)) == want;
     let mut got = until(&mut ann.client, read, all).await;
     // Anything more that dropped is on its way before these words.
-    instance.command("tellraw Ann \"done\"");
+    scene::tell(&instance, "Ann", "done");
     let done = Seen::Message("done".to_owned());
     got.extend(until(&mut ann.client, read, |got| got.contains(&done)).await);
     assert_eq!(items(&drops(&got)), want, "{got:?}");
@@ -106,8 +109,8 @@ async fn a_destroyed_chest_drops_what_the_plugin_says() {
 #[tokio::test]
 async fn a_hopper_takes_what_the_plugin_says() {
     let (instance, mut ann) = start().await;
-    instance.command("setblock 2 62 0 hopper");
-    instance.command(&format!("setblock 2 63 0 chest{DUNGEON}"));
+    scene::block(&instance, HOPPER, "hopper");
+    scene::block(&instance, CHEST, &format!("chest{DUNGEON}"));
     placed(&mut ann, CHEST, "chest").await;
     ann.use_on(HOPPER).await;
     // Three items, as many as it takes in a second or so.
@@ -201,7 +204,7 @@ async fn a_chest_cart_gets_what_the_plugin_says() {
 #[tokio::test]
 async fn a_plugin_fills_a_container_from_the_table_and_seed_that_it_names() {
     let (instance, mut ann) = start().await;
-    instance.command("setblock 2 62 0 chest");
+    scene::block(&instance, HOPPER, "chest");
     placed(&mut ann, HOPPER, "chest").await;
     ann.client.command("fillchest").await.unwrap();
     ann.until_said(|_, said| said.iter().any(|m| m == "filled"))
