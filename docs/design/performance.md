@@ -368,6 +368,15 @@ That is about 0.3 µs of tick time for each changed chunk. A tick can still wait
 
 ### Loading
 
+The kernel takes in finished steps and reads between ticks too ([ADR-2777](../adr/ADR-2777-chunk-steps-are-taken-in-between-ticks.md)), so a chain of steps does not wait a tick for each one. From a `forceload` to the tick that reports the last chunk, with `fallow:world-gen` and vanilla lighting on a 4-core x86-64 cloud machine, release builds, median of 20:
+
+| Request | One tick for each step | Between ticks too |
+|---|---|---|
+| One lone far chunk | 609 ms | 305 ms |
+| 17 chunks beside a loaded 17 by 17 area (a new row at view distance 8) | 439 ms | 190 ms |
+
+Most of what is left is the generation itself: a lone chunk needs the carvers of 81 chunks.
+
 A tick does not read stored chunks. It asks for those that entered memory, nearest to a player first, in batches of 16 on the chunk threads, and the end of a later tick applies the batches that are read, in chunk position order ([ADR-3231](../adr/ADR-3231-stored-chunks-load-beside-the-ticks.md)). A read that meets a write of the same region file waits on its own thread.
 
 One player joins a world that the vanilla server made and saved, read by `vanilla:anvil` with no generator. Release build without link-time optimisation, 4 shared cores, three runs each, from the tick histogram of the metrics endpoint over the 6 seconds after the bot of [gauge](https://github.com/orewyn/gauge) connects (about 120 ticks). "Before" is `main` without this change:
