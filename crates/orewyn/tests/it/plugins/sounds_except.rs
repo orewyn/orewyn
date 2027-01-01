@@ -41,13 +41,9 @@ async fn a_plugin_leaves_one_player_out_of_a_level_event_and_a_sound() {
     .await;
     // Ann hears back from the same call, and gets neither of the two.
     let done = message("predicted");
-    let mut seen = seen_until(&mut ann, |got| got.contains(&done)).await;
-    seen.extend(
-        ann.seen_for(std::time::Duration::from_millis(500))
-            .await
-            .unwrap(),
-    );
+    let seen = seen_until(&mut ann, |got| got.contains(&done)).await;
     assert!(!seen.iter().any(|s| level_event(s) || sound(s)), "{seen:?}");
+    nothing_for(&mut ann, 500, |s| level_event(s) || sound(s)).await;
 
     // Bob does not see Ann any more, so does not hear what Ann does.
     ann.command("unseen").await.unwrap();

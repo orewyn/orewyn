@@ -84,9 +84,9 @@ impl Ctx {
         )?)
     }
 
-    /// As [`Ctx::play_sound_at`], and under its limit, for those near but `player`, whose
-    /// client has played the sound already, such as the sound of a use that it predicted.
-    /// Nor do those who do not see `player` hear it.
+    /// As [`Ctx::play_sound_at`] and under its limit, but without `player`. Use it when their
+    /// client has played the sound already, as for a use that it predicted. Those who do not
+    /// see `player` do not hear it either.
     ///
     /// # Errors
     ///
