@@ -55,6 +55,7 @@ tasks:
   codegen                 check schema/java/; the build generates the codecs from it
   plugins                 build the test and first-party plugins (wasm32-wasip2) into test/plugins/target/
   docs [--check]          generate docs/reference/
+  audit-issues            fail when a row of the vanilla audit names a closed issue (asks GitHub with gh)
   sync-locks              resolve the lock files outside the workspace again from Cargo.lock
   extract-data [options]  download the vanilla server and extract data into data/vanilla/
       --version <id>      the release to extract (default: the latest release)
@@ -99,6 +100,7 @@ fn main() -> Result<()> {
         "fuzz" => fuzz::run(rest),
         "plugins" => plugins::run(rest),
         "docs" => docs::run(rest),
+        "audit-issues" => audit::issues::run(),
         "extract-data" => extract_data::run(rest),
         "locate-record" => locate::run(rest),
         "query-record" => query::run(rest),

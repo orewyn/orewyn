@@ -17,6 +17,7 @@ mod level;
 mod lightning;
 mod meal;
 mod moves;
+mod ordered;
 mod run;
 mod spawns;
 mod station;
@@ -34,6 +35,7 @@ pub(crate) use hold::{BlockHolding, HeldNote};
 pub use lent::Lent;
 pub use level::Level;
 pub use moves::Travelling;
+pub use ordered::Reaction;
 pub use spawns::NaturalSpawn;
 pub use station::{
     Answer, Brewed, Charted, Gift, Nearby, Offered, Question, Reforged, Reground, Smelted,

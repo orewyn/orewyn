@@ -113,8 +113,8 @@ impl State {
         intent: Intent,
     ) {
         let events = &mut self.inventories.asked;
-        events.next += 1;
-        events.new.push(events.next);
+        let ticket = events.next.take();
+        events.new.push(ticket);
         let asked = Asked {
             player,
             item: item.to_owned(),
@@ -122,7 +122,7 @@ impl State {
             act,
             intent,
         };
-        events.held.insert(events.next, asked);
+        events.held.insert(ticket, asked);
     }
 
     fn packed_stack(&self, player: EntityId, slot: usize) -> Vec<u8> {

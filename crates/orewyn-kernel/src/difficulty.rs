@@ -5,12 +5,26 @@ use std::collections::BTreeMap;
 
 use crate::model::{Difficulty, PlayerCommand};
 
+use crate::kernel::split::{Part, Split};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 /// The difficulties that were read or set, by world.
 #[derive(Debug, Default)]
 pub(crate) struct Difficulties(BTreeMap<String, Difficulty>);
+
+/// Kept by world, so the rows move with their worlds.
+impl Split for Difficulties {
+    fn split(&mut self, part: &Part) -> Self {
+        let Self(worlds) = self;
+        Self(worlds.split(part))
+    }
+
+    fn join(&mut self, other: Self) {
+        let Self(worlds) = other;
+        self.0.join(worlds);
+    }
+}
 
 impl Difficulties {
     pub(crate) fn forget(&mut self, world: &str) {

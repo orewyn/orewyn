@@ -6,7 +6,9 @@
 //! away, and a claimed observer pulses as vanilla's does.
 #![no_std]
 
-use orewyn::blocks::{BlockUse, Cause, HeldUse, ItemCost, Level, Side, Strike, StrikeOutcome};
+use orewyn::blocks::{
+    BlockUse, Cause, HeldUse, ItemCost, Level, React, Reaction, Side, Strike, StrikeOutcome,
+};
 use orewyn::events::HitTarget;
 use orewyn::prelude::*;
 
@@ -49,6 +51,30 @@ fn mark(ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos, block: &str) {
     }
 }
 
+/// The block above `at`.
+fn up(at: BlockPos) -> BlockPos {
+    BlockPos::new(at.x, at.y + 1, at.z)
+}
+
+/// The plugin while one of its changes is made.
+struct Inside<'a> {
+    crops: &'a mut Crops,
+    ctx: &'a mut Ctx,
+}
+
+impl React for Inside<'_> {
+    fn react(&mut self, level: &mut Level<'_>, reaction: Reaction) {
+        let (crops, ctx) = (&mut *self.crops, &mut *self.ctx);
+        match reaction {
+            Reaction::NeighbourChanged { at, source } => crops.told(ctx, level, at, source),
+            Reaction::ShapeChanged { at, side } => crops.shaped(ctx, level, at, side),
+            Reaction::Placed { at, old } => crops.set_down(ctx, level, at, old),
+            Reaction::Removed { at, old } => crops.gone(ctx, level, at, old),
+            _ => {}
+        }
+    }
+}
+
 #[orewyn::handlers(id = "test:crops")]
 impl Crops {
     #[orewyn::random_tick]
@@ -78,7 +104,7 @@ impl Crops {
     #[orewyn::scheduled_tick]
     fn due(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) {
         if let Some((facing, powered)) = self.observer(ctx, level, at) {
-            Self::pulse(ctx, level, at, facing, powered);
+            self.pulse(ctx, level, at, facing, powered);
             return;
         }
         mark(ctx, level, at, "minecraft:gold_block");
@@ -111,11 +137,26 @@ impl Crops {
 
     #[orewyn::placed]
     fn set_down(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos, _old: BlockState) {
+        if level.get(at) == ctx.block_state("minecraft:lodestone").ok() {
+            ctx.info(format!("crops placed a lodestone at {}", at.y));
+            if at.y == 71 {
+                self.set_in_order(ctx, level, up(at), "minecraft:lodestone");
+            }
+            return;
+        }
+        if level.get(at) == ctx.block_state("minecraft:target").ok() {
+            self.stack(ctx, level, at);
+            return;
+        }
         mark(ctx, level, at, "minecraft:emerald_block");
     }
 
     #[orewyn::removed]
-    fn gone(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos, _old: BlockState) {
+    fn gone(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos, old: BlockState) {
+        if Some(old) == ctx.block_state("minecraft:lodestone").ok() {
+            ctx.info(format!("crops removed a lodestone at {}", at.y));
+            return;
+        }
         mark(ctx, level, at, "minecraft:lapis_block");
     }
 
@@ -232,10 +273,25 @@ impl Crops {
     }
 
     /// Vanilla's observer: a pulse of 2 ticks, 2 ticks after the block in front changed.
-    fn pulse(ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos, facing: usize, powered: bool) {
+    fn pulse(
+        &mut self,
+        ctx: &mut Ctx,
+        level: &mut Level<'_>,
+        at: BlockPos,
+        facing: usize,
+        powered: bool,
+    ) {
+        // The clock of the ordering test says each turn.
+        if at.y == 72 {
+            ctx.info(format!("crops turns the observer {}", FACINGS[facing]));
+        }
         let done = ctx
             .block_state(&observer_state(FACINGS[facing], !powered))
-            .and_then(|s| level.set_flagged(at, s, 2))
+            .and_then(|s| {
+                // The observer in front hears of it before this one schedules its tick.
+                let mut inside = Inside { crops: self, ctx };
+                level.in_order(&mut inside, |level| level.set_flagged(at, s, 2))
+            })
             .and_then(|()| {
                 if powered {
                     Ok(())
@@ -246,6 +302,25 @@ impl Crops {
         if let Err(e) = done {
             ctx.warn(format!("a clock stopped: {e}"));
         }
+    }
+
+    /// Sets `block` at `at` and runs the hooks of the blocks of the plugin inside.
+    fn set_in_order(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos, block: &str) {
+        let done = ctx.block_state(block).and_then(|s| {
+            let mut inside = Inside { crops: self, ctx };
+            level.in_order(&mut inside, |level| level.set(at, s))
+        });
+        match done {
+            Ok(()) => ctx.info(format!("crops set {block} at {}", at.y)),
+            Err(e) => ctx.warn(format!("could not set {block}: {e}")),
+        }
+    }
+
+    /// A target builds two lodestones on itself, the second from the hook of the first, and
+    /// takes the first away.
+    fn stack(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) {
+        self.set_in_order(ctx, level, up(at), "minecraft:lodestone");
+        self.set_in_order(ctx, level, up(at), "minecraft:air");
     }
 
     /// Changes the block at `at` for `cause`.
