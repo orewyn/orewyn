@@ -139,6 +139,10 @@ sets = ["cancel"]
 closed = true
 sets = ["cancel"]
 
+[plugin.events."orewyn:player/custom-click"]
+closed = true
+sets = ["cancel"]
+
 [plugin.events."orewyn:player/creative-text"]
 closed = true
 sets = ["cancel"]

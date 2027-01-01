@@ -1,6 +1,7 @@
 //! A proxy plugin moves a player between game instances with no loading
 //! screen ([ADR-3215](../../../../docs/adr/ADR-3215-seamless-switches.md)).
 
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::protocol::Packet;
@@ -29,7 +30,8 @@ async fn a_proxy_plugin_moves_a_player_without_a_loading_screen() {
     );
     // `game-4` has a world of another dimension type.
     let nether = "type = \"minecraft:the_nether\"\n";
-    let games = [(&*extra, ""), (&extra, ""), (&extra, ""), (&extra, nether)];
+    let first = offline(&ops, &scene::line());
+    let games = [(&*first, ""), (&extra, ""), (&extra, ""), (&extra, nether)];
     let (games, addresses) = games_with(dir.path(), &games).await;
     let proxy = {
         let extra = format!("{}{plugins}", ops.toml());
@@ -39,7 +41,11 @@ async fn a_proxy_plugin_moves_a_player_without_a_loading_screen() {
     let mut ann = join(proxy.local_addr(), "Ann").await;
     assert!(ann.wait_for_chunks(9, WAIT).await.unwrap(), "no chunks");
     let (x, y, z) = MARK;
-    run(&mut ann, &format!("setblock {x} {y} {z} minecraft:stone")).await;
+    run(
+        &mut ann,
+        &format!("scene fill orewyn:world {x} {y} {z} {x} {y} {z} minecraft:stone"),
+    )
+    .await;
     assert!(has_mark(&ann));
 
     // To `game-2`, which the plugin moves seamlessly.

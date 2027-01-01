@@ -133,6 +133,11 @@ impl Control {
                 let roots = proxy_commands::with(ctx, player, roots);
                 self.relay.tree(io, roots).await
             }
+            PlayerCommand::ProxyTree(roots, said) => {
+                ctx.shared.sessions.say(player, said);
+                let roots = proxy_commands::with(ctx, player, roots);
+                self.relay.tree(io, roots).await
+            }
             PlayerCommand::OperatorLevel(level) => self.set_operator_level(io, level).await,
             PlayerCommand::ReducedDebugInfo(reduced) => self.set_reduced_debug(io, reduced).await,
             PlayerCommand::LimitedCrafting(on) => operator_level::limited_crafting(io, on).await,

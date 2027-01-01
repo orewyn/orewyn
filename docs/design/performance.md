@@ -463,6 +463,15 @@ The block states of features (`StateRegistry`: properties, flags, class chains a
 | Instructions up to the start of the plugin host | 2.46 G | 1.76 G |
 | Time until the instance listens (median of 15 starts, three sittings) | 390 to 405 ms | 315 to 318 ms |
 
+The registries, tags and recipes are in the file too ([issue 2983](https://github.com/orewyn/orewyn/issues/2983)): `network.json`, `reports/registries.json` and the files under `tags/` and `recipe/`, the latter as compact JSON text. Release builds of 184b8cf without and with it, one persistent world, no plugin directory, on another 4-core x86-64 cloud machine, both with the earlier tables in the file. A second start opens none of these files (913 tag and 2,107 recipe files before). The instructions are those up to the end of `running::load::load`, which is before the plugin host, so they do not compare with the rows above.
+
+| | From the JSON files | From `prepared.bin` |
+|---|---|---|
+| Instructions of the tags and recipes (`Content::load_with`, and reading its section) | 183 M | 154 M |
+| Instructions of the registry report (parsing it, or reading its section each time) | 122 M | 75 M |
+| Instructions up to the end of `running::load::load` | 2.21 G | 2.10 G |
+| Time until the instance listens (median of 15 starts, three sittings) | 282 to 288 ms | 248 to 256 ms |
+
 What a format can save, on the same files (median of seven, one thread; "tree" is a generic tree of values, so a typed table is cheaper):
 
 | Files | Open and read | JSON to a tree | MessagePack to a tree | `postcard` to a tree | `postcard`, JSON kept as text |

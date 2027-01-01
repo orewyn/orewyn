@@ -3,10 +3,27 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use serde::{Deserialize, Serialize};
+
 use crate::wire::Nbt;
 
 /// One tag: its name and the IDs of its entries.
 pub type Tag = (String, Vec<i32>);
+
+/// `network.json`: the synchronized registries in vanilla order and the networked tags.
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NetworkData {
+    /// Each synchronized registry with its entry names, in the order the client numbers
+    /// them.
+    pub registries: Vec<(String, Vec<String>)>,
+    /// Each registry with tags, and each tag with its entry IDs.
+    pub tags: Vec<(String, Vec<Tag>)>,
+}
+
+/// `reports/registries.json`: every registry, each with its names and protocol IDs, in the
+/// order of the report.
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RegistryReport(pub Vec<(String, Vec<(String, i32)>)>);
 
 /// The synchronized registries and the networked tags, as the instance
 /// reads them from the vanilla data.

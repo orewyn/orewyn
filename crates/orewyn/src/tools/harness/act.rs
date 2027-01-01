@@ -27,6 +27,7 @@ pub async fn act(
         Action::MoveTo(x, y, z) => client.move_to(x, y, z).await,
         Action::Look(yaw, pitch) => client.look(yaw, pitch).await,
         Action::Sprint(on) => client.sprint(on).await,
+        Action::Sneak(on) => client.sneak(on).await,
         Action::Command(line) => client.command(&line).await,
         Action::ClickMenu(slot) => client.click_menu(slot, 0).await,
         Action::TypeInMenu(text) => client.type_in_menu(&text).await,

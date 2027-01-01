@@ -170,11 +170,11 @@ async fn a_glide_ends_on_the_players_own_client_when_it_lands() {
 
 #[tokio::test]
 async fn an_elytra_put_on_with_a_right_click_glides() {
-    let instance = common::plugins::start(&only(""), WORLDS).await;
+    let instance = common::plugins::start(&common::scene::add(only("")), WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     let (mut bob, joined) = join(&instance, "Bob").await;
     let id = joined.entity_id;
-    instance.command("give Bob elytra");
+    common::scene::give(&instance, "Bob", "elytra", 1);
     wears(&mut ann, id, 0, "elytra").await;
     bob.use_item(InteractionHand::MainHand, (0.0, 0.0), 1)
         .await
