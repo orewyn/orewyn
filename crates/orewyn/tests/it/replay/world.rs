@@ -6,6 +6,7 @@ use crate::common;
 
 use common::building::{state, state_of};
 use common::plugins;
+use common::scene;
 use common::worlds::{join, seen};
 use orewyn::instance::replay::run;
 use orewyn::kernel::replay::read;
@@ -18,11 +19,11 @@ const WHEAT: [i32; 3] = [2, 63, -3];
 
 /// The console lines that start each of the three changes. The floor's top is at y = 62.
 const SCENE: [&str; 5] = [
-    "gamerule random_tick_speed 300",
-    "setblock 3 63 3 water",
-    "setblock -3 70 3 sand",
-    "fill 1 62 -3 3 62 -3 farmland[moisture=7]",
-    "fill 1 63 -3 3 63 -3 wheat",
+    "scene set orewyn:world gamerule random_tick_speed 300",
+    "scene fill orewyn:world 3 63 3 3 63 3 water",
+    "scene fill orewyn:world -3 70 3 -3 70 3 sand",
+    "scene fill orewyn:world 1 62 -3 3 62 -3 farmland[moisture=7]",
+    "scene fill orewyn:world 1 63 -3 3 63 -3 wheat",
 ];
 
 /// Whether the client sees that water flowed, sand landed and wheat grew.
@@ -40,7 +41,7 @@ fn changed(client: &TestClient) -> [bool; 3] {
 
 #[tokio::test]
 async fn a_session_that_floods_and_grows_replays() {
-    let dir = plugins::package_of("orewyn_test_flat");
+    let dir = scene::add(plugins::package_of("orewyn_test_flat"));
     let recording =
         std::env::temp_dir().join(format!("orewyn-replay-{}-world", std::process::id()));
     let extra = format!(

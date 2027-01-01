@@ -80,7 +80,7 @@ visits()
 
 ## Give the world a data pack
 
-`.data_pack(path, contents)` puts a file into a data pack of the default world (the first of `worlds`), at its path inside the pack. The pack holds for the whole instance, so you can assert that your plugin follows what a pack changes, such as an item tag. Call it once for each file; the harness writes `pack.mcmeta`. In the example below, `ADVANCEMENT` is an advancement for an item of the tag `#test:junk`. The default world is then saved in a temporary folder, so the instance also [keeps its players](#keep-the-players).
+`.data_pack(path, contents)` puts a file into a data pack of the default world (the first of `worlds`), at its path inside the pack. The pack holds for the whole instance, so you can assert that your plugin follows what a pack changes, such as an item tag. Call it once for each file; the harness writes `pack.mcmeta`. In the example below, `ADVANCEMENT` is an advancement for an item of the tag `#test:junk`, and `scene give` is a command of a test plugin of this repository that the console runs. In your scenario, use a command of your own plugin. The default world is then saved in a temporary folder, so the instance also [keeps its players](#keep-the-players).
 
 ```rust,ignore
 // crates/orewyn/tests/it/harness/data_packs.rs
@@ -90,7 +90,8 @@ Scenario::new()
     .data_pack("data/test/advancement/junk.json", ADVANCEMENT)
     .arena()
     .player("alice")
-    .console(1, "give alice minecraft:dirt")
+    .plugin(package("orewyn_test_scene"))
+    .console(1, "scene give alice 1 minecraft:dirt")
     .steps(6)
 ```
 
@@ -102,7 +103,11 @@ Scenario::new()
 // crates/orewyn/tests/it/harness/rejoin.rs
 keeper()
     .arena()
-    .console(2, "setblock 2 64 2 minecraft:gold_block")
+    .plugin(package("orewyn_test_scene"))
+    .console(
+        2,
+        "scene fill orewyn:world 2 64 2 2 64 2 minecraft:gold_block",
+    )
     .restart_at(5)
     .observe_block(8, "alice", 2, 64, 2)
 ```

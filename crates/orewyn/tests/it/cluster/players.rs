@@ -4,6 +4,7 @@
 
 use crate::common::clock;
 use crate::common::clock::hurry;
+use crate::common::scene;
 use std::fmt::Write as _;
 use std::path::Path;
 use std::time::Duration;
@@ -92,7 +93,7 @@ pub(super) async fn cluster(dir: &Path, ops: &Lists) -> Cluster {
     certificates(dir);
     let address = reserved().to_string();
     let service = service_at(dir, &address).await;
-    let extra = offline(ops, "");
+    let extra = offline(ops, &scene::line());
     let mut games = Vec::new();
     for name in ["game-1", "game-2"] {
         games.push(start_linked(dir, name, &extra, &address, "").await);
@@ -143,8 +144,8 @@ async fn a_player_keeps_their_inventory_and_position_on_a_switch() {
     let cluster = cluster(dir.path(), &ops).await;
     let mut ann = join(cluster.proxy.local_addr(), "Ann").await;
     assert!(ann.wait_for_chunks(9, WAIT).await.unwrap(), "no chunks");
-    run(&mut ann, "give Ann diamond 5").await;
-    run(&mut ann, "tp Ann 8.5 63 8.5").await;
+    run(&mut ann, "scene give Ann 5 diamond").await;
+    run(&mut ann, "scene teleport orewyn:world Ann 8.5 63 8.5").await;
     // The proxy holds the idle timeout, so a game instance has no command for it.
     assert!(may(&ann, "save-off"), "{:?}", ann.command_tree());
     assert!(!may(&ann, "setidletimeout"));
@@ -153,13 +154,13 @@ async fn a_player_keeps_their_inventory_and_position_on_a_switch() {
     carries(&mut ann, 5).await;
     stands_at(&mut ann, 8.5).await;
     // What happens there comes back, and nothing is there twice.
-    run(&mut ann, "give Ann diamond 2").await;
+    run(&mut ann, "scene give Ann 2 diamond").await;
     for round in 0..3 {
         switch(&mut ann, "instance game-1").await;
         carries(&mut ann, 7 + round).await;
         switch(&mut ann, "instance game-2").await;
         carries(&mut ann, 7 + round).await;
-        run(&mut ann, "give Ann diamond 1").await;
+        run(&mut ann, "scene give Ann 1 diamond").await;
     }
     cluster.stop().await;
 }
@@ -171,7 +172,7 @@ async fn a_stopped_instance_gives_its_players_to_the_others_at_once() {
     let mut cluster = cluster(dir.path(), &ops).await;
     let mut ann = join(cluster.proxy.local_addr(), "Ann").await;
     assert!(ann.wait_for_chunks(9, WAIT).await.unwrap(), "no chunks");
-    run(&mut ann, "give Ann diamond 4").await;
+    run(&mut ann, "scene give Ann 4 diamond").await;
     cluster.games.remove(0).shutdown().await;
     drop(ann);
     let started = clock::now();
@@ -189,7 +190,7 @@ async fn without_the_service_a_join_is_refused_with_the_reason() {
     let mut cluster = cluster(dir.path(), &ops).await;
     let mut ann = join(cluster.proxy.local_addr(), "Ann").await;
     assert!(ann.wait_for_chunks(9, WAIT).await.unwrap(), "no chunks");
-    run(&mut ann, "give Ann diamond 6").await;
+    run(&mut ann, "scene give Ann 6 diamond").await;
     cluster.service.take().unwrap().shutdown().await;
     for game in &cluster.games {
         linked_to_service(game, false).await;

@@ -4,6 +4,7 @@
 use crate::common::clock;
 use crate::common::clock::InGame;
 use crate::common::recipes;
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -16,7 +17,7 @@ use super::off;
 use crate::advancements::Told;
 use crate::common;
 use crate::statistics::Screen;
-use common::building::{dig, item, joined, start, world};
+use common::building::{dig, item, joined, world};
 use common::inventory::{Player, some};
 use common::plugins;
 use common::worlds::{join, seen, until};
@@ -24,7 +25,7 @@ use common::worlds::{join, seen, until};
 /// A survival player on stone with `part` off.
 async fn without(part: &str) -> (Instance, TestClient) {
     let config = format!("{}{}", world("survival", 0.5, None), off(&[part]));
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let ann = joined(&instance, "Ann").await;
     (instance, ann)
 }
@@ -92,7 +93,7 @@ async fn without_hunger_sprinting_takes_no_food() {
 
 #[tokio::test]
 async fn without_hunger_a_plugin_still_hears_exertion_and_eating_feeds_nothing() {
-    let dir = plugins::package_of("orewyn_test_hunger");
+    let dir = scene::add(plugins::package_of("orewyn_test_hunger"));
     let extra = format!(
         "gamemode = \"survival\"\n[worlds]\ndefault = \"orewyn:lobby\"\n\
          [worlds.\"orewyn:lobby\"]\nspawn = [0.5, 64.0, 0.5]\n{}",
@@ -107,7 +108,7 @@ async fn without_hunger_a_plugin_still_hears_exertion_and_eating_feeds_nothing()
     assert!(foods(&got).contains(&13), "{got:?}");
 
     ann.sprint(false).await.unwrap();
-    instance.command("give Ann bread");
+    scene::give(&instance, "Ann", "bread", 1);
     watch(&mut ann, 500).await;
     let got = eat(&mut ann).await;
     assert!(got.contains(&Fought::Consumed), "{got:?}");
@@ -119,9 +120,9 @@ async fn without_hunger_a_plugin_still_hears_exertion_and_eating_feeds_nothing()
 
 #[tokio::test]
 async fn with_no_plugin_a_log_in_the_grid_makes_nothing() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
-    instance.command("give Ann oak_log");
+    scene::give(&instance, "Ann", "oak_log", 1);
     ann.until(|p| p.own.at(36).is_some()).await;
     ann.pick(36).await;
     ann.pick(1).await;
@@ -136,12 +137,12 @@ async fn with_no_plugin_a_log_in_the_grid_makes_nothing() {
 #[tokio::test]
 async fn without_the_recipe_book_nothing_is_unlocked() {
     let (_world, config) = recipes::given(&world("survival", 0.5, None));
-    let instance = start(&(config + &off(&["vanilla:recipe-book"])), "stone").await;
+    let instance = scene::start(&(config + &off(&["vanilla:recipe-book"])), "stone").await;
     let ann = joined(&instance, "Ann").await;
     let mut ann = Player::new(ann);
     ann.wait(1_000).await;
     ann.book.clear();
-    instance.command("give Ann oak_log");
+    scene::give(&instance, "Ann", "oak_log", 1);
     ann.until(|p| p.own.at(36).is_some()).await;
     ann.pick(36).await;
     ann.pick(1).await;
@@ -174,7 +175,7 @@ async fn without_statistics_nothing_is_counted() {
 #[tokio::test]
 async fn without_advancements_a_cobblestone_earns_none() {
     let (instance, mut ann) = without("vanilla:advancements").await;
-    instance.command("give Ann cobblestone");
+    scene::give(&instance, "Ann", "cobblestone", 1);
     // Not `seen`, which leaves advancements out.
     let cobblestone = item("cobblestone");
     let given = |s: &Seen| matches!(s, Seen::Screen(s) if s.total(cobblestone) > 0);

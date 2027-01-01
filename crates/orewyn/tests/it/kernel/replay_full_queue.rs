@@ -8,7 +8,9 @@ use std::time::Duration;
 
 use orewyn_kernel::replay::{Stepper, TickRecord};
 use orewyn_kernel::{EventSettings, PlayerSettings};
-use orewyn_model::model::{EdgeLink, Fed, PlayerCommand, WorldSet};
+use orewyn_model::model::{
+    EdgeLink, Fed, ManagementCall, Message, PlayerCommand, SystemMessage, WorldSet,
+};
 use orewyn_shared::world::ChunkPos;
 
 use tokio::sync::mpsc::Receiver;
@@ -62,6 +64,19 @@ fn change_until_told(stepper: &mut Stepper, link: &EdgeLink, into: &mut Vec<Tick
     }
 }
 
+/// Sends every player a message, which takes a place in their queue.
+fn tell_all(link: &EdgeLink, message: usize) {
+    let message = SystemMessage {
+        message: Message {
+            literal: Some(message.to_string()),
+            ..Message::default()
+        },
+        overlay: false,
+        receiving_players: None,
+    };
+    drop(link.manage(ManagementCall::SystemMessage(message)));
+}
+
 /// Fills the queue, makes a change while it is full, then reads: the command that `told`
 /// matches comes in the next tick, before any chunk, and only once. Returns the ticks.
 fn sent_again(
@@ -73,7 +88,7 @@ fn sent_again(
 ) -> Vec<TickRecord> {
     let mut ticks = Vec::new();
     for message in 0..MORE_THAN_QUEUE {
-        link.console(format!("say {message}"));
+        tell_all(link, message);
         if message % 20 == 19 {
             ticks.push(stepper.step().unwrap());
         }
@@ -108,7 +123,7 @@ fn a_recording_with_a_full_command_queue_replays_the_same_ticks() {
     let mut recorded = Vec::new();
     change_until_told(&mut stepper, &link, &mut recorded);
     for message in 0..MORE_THAN_QUEUE {
-        link.console(format!("say {message}"));
+        tell_all(&link, message);
         if message % 20 == 19 {
             recorded.push(stepper.step().unwrap());
         }
@@ -166,7 +181,7 @@ fn a_chunk_change_that_did_not_fit_is_sent_again_to_a_player_who_stands_still() 
     change_until_told(&mut stepper, &link, &mut ticks);
     assert!(sends_the_origin(&mut queue), "the chunk was never sent");
     for message in 0..MORE_THAN_QUEUE {
-        link.console(format!("say {message}"));
+        tell_all(&link, message);
         if message % 20 == 19 {
             ticks.push(stepper.step().unwrap());
         }
@@ -192,7 +207,7 @@ fn a_view_centre_and_a_forget_that_did_not_fit_are_sent_again() {
     change_until_told(&mut stepper, &link, &mut ticks);
     assert!(sends_the_origin(&mut queue), "the chunk was never sent");
     for message in 0..MORE_THAN_QUEUE {
-        link.console(format!("say {message}"));
+        tell_all(&link, message);
         if message % 20 == 19 {
             ticks.push(stepper.step().unwrap());
         }

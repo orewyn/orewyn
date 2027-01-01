@@ -2,13 +2,13 @@
 
 use orewyn_kernel::PlayerSettings;
 use orewyn_model::model::{
-    Acted, ClientAction, CombatCommand, EffectCommand, Face, Hand, PlayerCommand, UseOnBlock,
-    WorldEffect,
+    Acted, ClientAction, CombatCommand, EffectCommand, Face, Hand, Kick, ManagementCall,
+    PlayerCommand, UseOnBlock, WorldEffect,
 };
 use orewyn_shared::world::behaviour::Effect;
 use tokio::sync::mpsc::error::TryRecvError;
 
-use super::held::held as kept;
+use super::held::{held as kept, managed, slow};
 use super::{
     assert_replays_in, change_until_told, drain, kernel_with, sends_the_origin, sent_again,
 };
@@ -33,7 +33,11 @@ fn a_teleport_that_did_not_fit_is_sent_again() {
 
 #[test]
 fn a_kick_that_did_not_fit_is_sent_again() {
-    kept("kick slow", |c| {
+    let kick = Kick {
+        player: slow(),
+        message: None,
+    };
+    managed(ManagementCall::Kick(vec![kick]), |c| {
         matches!(c, PlayerCommand::Kick(_) | PlayerCommand::Disconnect(_))
     });
 }
