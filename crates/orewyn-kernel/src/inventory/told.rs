@@ -1,10 +1,15 @@
 //! The attributes of a player as its client is told of them: what plugins set and what its
 //! enchantments add.
 
-use crate::model::{ATTRIBUTES, AttributeKind, AttributeModifier, AttributeState};
+use std::collections::BTreeMap;
+
+use crate::model::item::ItemStack;
+use crate::model::{ATTRIBUTES, AttributeKind, AttributeModifier, AttributeState, Modifiers};
 use crate::model::{CombatCommand, EffectCommand, PlayerCommand};
 
+use crate::kernel::inventory::enchantments::SLOTS;
 use crate::kernel::inventory::worn::Worn;
+use crate::kernel::inventory::{Inventories, Inventory};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -22,6 +27,52 @@ fn state_of(
         attribute: name.to_owned(),
         base,
         modifiers,
+    }
+}
+
+/// What the attributes that a client was told were made from. While it holds, a tick
+/// has nothing to tell and makes nothing.
+#[derive(Debug)]
+pub(crate) struct Sources {
+    items: Vec<Option<ItemStack>>,
+    soul: bool,
+    bases: BTreeMap<&'static str, f64>,
+    modifiers: Modifiers,
+}
+
+impl Inventory {
+    fn sources(&self) -> Sources {
+        let items = SLOTS.iter().map(|(slot, _)| self.shown(*slot).cloned());
+        Sources {
+            items: items.collect(),
+            soul: self.footing.soul,
+            bases: self.bases.clone(),
+            modifiers: self.modifiers.clone(),
+        }
+    }
+
+    fn told_is_current(&self) -> bool {
+        self.told_from.as_ref().is_some_and(|from| {
+            let items = SLOTS.iter().map(|(slot, _)| self.shown(*slot));
+            from.soul == self.footing.soul
+                && from.bases == self.bases
+                && from.modifiers == self.modifiers
+                && items.eq(from.items.iter().map(Option::as_ref))
+        })
+    }
+
+    /// Forgets what the client was told: the next tick tells it anew.
+    pub(crate) fn forget_told_attributes(&mut self) {
+        self.attributes.clear();
+        self.told_from = None;
+    }
+}
+
+impl Inventories {
+    /// Looks at the attributes of every player again in the next tick, as after a change of
+    /// the data that items and enchantments are read with.
+    pub(crate) fn check_attributes_again(&mut self) {
+        self.players.values_mut().for_each(|i| i.told_from = None);
     }
 }
 
@@ -55,8 +106,12 @@ impl State {
     pub(crate) fn sync_attributes(&mut self) {
         let players: Vec<EntityId> = self.players.values().copied().collect();
         for player in players {
+            if self.inventory(player).told_is_current() {
+                continue;
+            }
             let now = self.told_attributes(player);
             let inventory = self.inventory(player);
+            inventory.told_from = Some(inventory.sources());
             let (told, bases) = (&inventory.attributes, &inventory.bases);
             let changed: Vec<AttributeState> = now
                 .into_iter()
