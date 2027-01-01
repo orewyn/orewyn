@@ -222,6 +222,7 @@
         { "title": "The command tree", "status": "built" },
         { "title": "Operator levels and permissions", "status": "built" },
         { "title": "Permission plugins allow and deny commands to single players", "status": "built" },
+        { "title": "A function keeps what is denied to the player who calls it", "status": "built" },
         { "title": "A permission for every command", "status": "built" },
         { "title": "Selectors and the other rights of operators as permissions", "status": "built" },
         { "title": "Command block screens for players with the permission", "status": "built" },
