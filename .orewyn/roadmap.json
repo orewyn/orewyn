@@ -15,7 +15,8 @@
         { "title": "Answering a ping during play", "status": "open" },
         { "title": "One write a tick to each client", "status": "built" },
         { "title": "A change is encoded once for all viewers", "status": "built" },
-        { "title": "Chunks queue for a client without a scan, and a batch allocates once", "status": "built" }
+        { "title": "Chunks queue for a client without a scan, and a batch allocates once", "status": "built" },
+        { "title": "A join does not hold the other clients of its thread", "status": "built" }
       ]
     },
     {

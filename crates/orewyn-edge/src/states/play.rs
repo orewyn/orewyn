@@ -177,4 +177,4 @@ async fn first_command(
 }
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;

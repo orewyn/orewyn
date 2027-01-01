@@ -4,7 +4,7 @@ use orewyn_shared::world::{Chunk, ChunkPos, Dimension, Formats, Strategy};
 
 use super::ChunkQueue;
 
-fn chunk(x: i32) -> Arc<Chunk> {
+pub(crate) fn chunk(x: i32) -> Arc<Chunk> {
     let formats = Formats {
         blocks: Strategy::Blocks { global_bits: 15 },
         biomes: Strategy::Biomes { global_bits: 7 },

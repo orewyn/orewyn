@@ -259,6 +259,11 @@ name = "kernel_worlds"
 harness = false
 
 [[bench]]
+name = "join_stall"
+harness = false
+required-features = ["testclient"]
+
+[[bench]]
 name = "load"
 harness = false
 required-features = ["metrics"]
