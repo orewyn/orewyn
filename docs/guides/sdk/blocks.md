@@ -60,6 +60,27 @@ Block states exist once the worlds do, not when the plugin starts: ask `ctx.bloc
 
 A call that runs past its deadline traps as any call does, and what it set stays. Nothing is resent: the starts of that call are lost.
 
+## Hooks of your own blocks
+
+The blocks of the core react to a change before it returns. The hooks of your own claimed blocks run after your running hook returns, unless you make the change in order. Vanilla runs them inside the change, and a circuit can depend on that.
+
+Implement `orewyn::blocks::React` on what runs your hooks, and make one change in `level.in_order`:
+
+```ignore
+impl React for Circuit {
+    fn react(&mut self, level: &mut Level<'_>, reaction: Reaction) {
+        if let Reaction::ShapeChanged { at, side } = reaction {
+            self.shaped(level, at, side);
+        }
+    }
+}
+
+level.in_order(self, |level| level.set(at, powered))?;
+level.schedule(at, 2, 0)?; // after your other blocks have heard of the set
+```
+
+The reactions are the neighbour, shape, placing and removing hooks. A change made inside `react` can go through `in_order` too. Only the first change in the closure is held.
+
 ## Changes that other plugins can cancel
 
 `level.change(cause, from, &[(at, state), ..])` changes blocks as the core's own rules do. The `Cause` names the event that it raises: `Grow`, `Spread`, `Burn`, `Ignite`, `Fade`, `Form` or `Decay` for `orewyn:block/grow` to `orewyn:block/decay` ([events](events.md)). The event carries `from`, the first block of the list as `to`, and its state.

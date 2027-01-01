@@ -9,6 +9,7 @@ use wasmtime::component::{ComponentType, Lift, LinkerInstance, Lower};
 
 mod cause;
 mod moves;
+mod ordered;
 mod pressing;
 mod spawns;
 
@@ -43,6 +44,8 @@ pub(crate) const FUNCTIONS: &[&str] = &[
     "spawn-natural",
     "count-entities",
     "entities-on",
+    "hold-reactions",
+    "next-reaction",
 ];
 
 /// The version of the contract.
@@ -126,6 +129,7 @@ pub(crate) fn link(def: &mut LinkerInstance<'_, Ctx>, function: &str) -> wasmtim
             },
         ),
         "change" => cause::link(def, function),
+        "hold-reactions" | "next-reaction" => ordered::link(def, function),
         "destroy" => def.func_wrap(
             function,
             |store: StoreContextMut<'_, Ctx>,
