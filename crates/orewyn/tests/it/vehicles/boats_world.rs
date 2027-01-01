@@ -3,16 +3,25 @@
 
 use std::time::Duration;
 
+use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, InteractionHand};
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 use super::boats::riders;
-use crate::common::building::{HOTBAR, item};
+use crate::common::building::{HOTBAR, item, joined, world};
+use crate::common::clock::ticks_pass;
 use crate::common::inventory::{Player, some};
 use crate::common::plugins;
+use crate::common::scene::{self, In};
 use crate::common::worlds::{TWO_WORLDS, join, others_until};
-use crate::golems::creative;
 use crate::minecarts::{open, others, removed, spawned};
+
+/// A creative world with Ann in it.
+async fn creative() -> (Instance, TestClient) {
+    let instance = scene::start(&world("creative", 0.5, None), "stone").await;
+    let ann = joined(&instance, "Ann").await;
+    (instance, ann)
+}
 
 /// A boat on the stone floor at x = 3, z = 0, set down by a command of the client.
 async fn set_on_land(ann: &mut TestClient, kind: &str) -> (i32, (f64, f64, f64)) {
@@ -38,7 +47,7 @@ async fn fire_breaks_a_boat() {
     let (instance, mut ann) = creative().await;
     let (boat, at) = set_on_land(&mut ann, "oak_boat").await;
     let [x, y, z] = block([at.0, at.1, at.2]);
-    instance.command(&format!("setblock {x} {y} {z} minecraft:fire"));
+    scene::block(&instance, [x, y, z], "minecraft:fire");
     others_until(&mut ann, |got| removed(got, boat)).await;
     instance.shutdown().await;
 }
@@ -47,7 +56,7 @@ async fn fire_breaks_a_boat() {
 async fn a_mob_that_fits_gets_into_a_boat() {
     let (instance, mut ann) = creative().await;
     let (boat, at) = set_on_land(&mut ann, "oak_boat").await;
-    instance.command(&format!("summon pig {} {} {}", at.0, at.1, at.2));
+    scene::summon(&instance, "pig", [at.0, at.1, at.2], "");
     let got = others_until(&mut ann, |got| {
         got.iter()
             .any(|o| matches!(o, Other::Passengers { vehicle, .. } if *vehicle == boat))
@@ -63,7 +72,7 @@ async fn a_player_who_walks_into_a_boat_pushes_it() {
     let (instance, mut ann) = creative().await;
     let (boat, at) = set_on_land(&mut ann, "oak_boat").await;
     others(&mut ann, 1000).await;
-    instance.command(&format!("tp Ann {} {} {}", at.0 - 0.5, at.1, at.2));
+    scene::teleport(&instance, "Ann", [at.0 - 0.5, at.1, at.2]);
     let got = others_until(&mut ann, |got| {
         got.iter().any(
             |o| matches!(o, Other::Moved { id, position, .. } if *id == boat && position.0 > at.0 + 0.01),
@@ -99,10 +108,8 @@ async fn a_hopper_fills_a_chest_boat() {
     let (instance, mut ann) = creative().await;
     let (boat, at) = set_on_land(&mut ann, "oak_chest_boat").await;
     let [x, y, z] = block([at.0, at.1, at.2]);
-    instance.command(&format!(
-        "setblock {x} {} {z} minecraft:hopper{{Items:[{{Slot:0b,id:\"minecraft:apple\",count:1}}]}}",
-        y + 1
-    ));
+    let hopper = "minecraft:hopper{Items:[{Slot:0b,id:\"minecraft:apple\",count:1}]}";
+    scene::block(&instance, [x, y + 1, z], hopper);
     others(&mut ann, 1500).await;
     ann.sneak(true).await.unwrap();
     let mut ann = Player::new(ann);
@@ -113,7 +120,7 @@ async fn a_hopper_fills_a_chest_boat() {
 
 #[tokio::test]
 async fn a_plugin_hears_of_a_boat() {
-    let dir = plugins::package_of("orewyn_test_entities");
+    let dir = scene::add(plugins::package_of("orewyn_test_entities"));
     // A boat needs physics to be set down, and something to stand on.
     let worlds = TWO_WORLDS.replace(
         "spawn = [0.5, 64.0, 0.5]\n",
@@ -123,8 +130,10 @@ async fn a_plugin_hears_of_a_boat() {
     // The plugin reports to the second player who joins.
     let (_bob, _) = join(&instance, "Bob").await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    instance.command("gamemode creative Ann");
-    instance.command("fill 0 63 0 4 63 0 stone");
+    scene::gamemode(&instance, "Ann", "creative");
+    let lobby = In(&instance, "orewyn:lobby");
+    scene::fill(&lobby, [0, 63, 0], [4, 63, 0], "stone");
+    ticks_pass(&instance, 2).await;
     ann.set_creative_slot(HOTBAR, item("oak_boat"))
         .await
         .unwrap();

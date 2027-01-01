@@ -3,6 +3,7 @@
 
 use crate::common::clock::InGame;
 use crate::common::clock::count_ticks;
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -25,12 +26,13 @@ const HAMLET: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\nse
 async fn hamlet(on: bool) -> [ShownEntity; 2] {
     let dir = plugins::packages_of(&["orewyn_test_landmarks", "orewyn_test_mobs"])
         .toggle("test:mobs", on);
+    let dir = scene::add(dir);
     let instance = Instance::start(&plugins::config(&dir, HAMLET))
         .await
         .inspect(count_ticks)
         .expect("instance starts");
     // A zombie villager that spawns in a cave nearby would be a second one.
-    instance.command("gamerule spawn_mobs false");
+    scene::gamerule(&instance, "spawn_mobs", false);
     let (mut ann, _) = join(&instance, "Ann").await;
     generated_chunks(&mut ann).await;
     // One who joins now is told of every mob that is there.

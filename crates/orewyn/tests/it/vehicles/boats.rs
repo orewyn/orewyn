@@ -9,6 +9,7 @@ use orewyn::tools::testclient::{Other, Seen, TestClient};
 use super::rides::put_back;
 use crate::common::building::{HOTBAR, item, joined, start, world};
 use crate::common::inventory::{Player, some};
+use crate::common::scene;
 use crate::common::worlds::{join, next_seen, no_others_for, others_until, seen};
 use crate::minecarts::{hit_until_gone, open, others, removed, spawned};
 
@@ -17,7 +18,7 @@ const AT_THE_WATER: (f32, f32) = (-90.0, 35.0);
 
 /// A stone shore west of x = 2 and a pool east of it, one block deep.
 pub(super) async fn pool(instance: &Instance, client: &mut TestClient) {
-    instance.command("fill 2 62 -4 14 62 4 minecraft:water");
+    scene::fill(instance, [2, 62, -4], [14, 62, 4], "minecraft:water");
     others(client, 500).await;
 }
 
@@ -56,7 +57,7 @@ fn left_paddle(got: &[Other], boat: i32) -> Option<bool> {
 
 #[tokio::test]
 async fn two_players_sit_in_a_boat_row_it_and_get_out_beside_it() {
-    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let instance = scene::start(&world("creative", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;
     pool(&instance, &mut ann).await;
@@ -120,7 +121,7 @@ async fn two_players_sit_in_a_boat_row_it_and_get_out_beside_it() {
 
 #[tokio::test]
 async fn a_boat_moved_faster_than_vanilla_allows_is_set_back() {
-    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let instance = scene::start(&world("creative", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     pool(&instance, &mut ann).await;
     let (boat, at) = set_on_water(&mut ann, "bamboo_raft").await;
@@ -143,10 +144,10 @@ async fn a_boat_moved_faster_than_vanilla_allows_is_set_back() {
 
 #[tokio::test]
 async fn enough_hits_break_a_boat_into_its_item() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     pool(&instance, &mut ann).await;
-    instance.command("give Ann minecraft:spruce_boat");
+    scene::give(&instance, "Ann", "minecraft:spruce_boat", 1);
     others(&mut ann, 300).await;
     ann.use_item(InteractionHand::MainHand, AT_THE_WATER, 1)
         .await
@@ -164,7 +165,7 @@ async fn enough_hits_break_a_boat_into_its_item() {
 async fn a_chest_boat_keeps_its_items_over_a_restart_and_spills_them() {
     let dir = tempfile::tempdir().unwrap();
     let config = world("creative", 0.5, Some(&dir.path().join("world")));
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     pool(&instance, &mut ann).await;
     let (boat, at) = set_on_water(&mut ann, "oak_chest_boat").await;

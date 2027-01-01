@@ -5,8 +5,10 @@ use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
-use common::building::{joined, rejoined, start};
+use common::building::{joined, rejoined};
 use common::mobs::removed;
+use common::scene::{self, start};
+use common::scene_fight;
 use common::worlds::{no_others_for, watch};
 
 use crate::mobs_hurt::{config, hunt, next, spawned, until};
@@ -52,7 +54,7 @@ async fn above(
     kind: &str,
     data: &str,
 ) -> (i32, Vec<Other>) {
-    instance.command(&format!("summon {kind} 2.5 66 0.5 {data}"));
+    scene::summon(instance, kind, [2.5, 66.0, 0.5], data);
     let seen = next(ann, |s| !spawned(s, kind).is_empty()).await;
     (spawned(&seen, kind)[0], seen)
 }
@@ -82,10 +84,11 @@ async fn a_mob_with_no_ai_hangs_where_it_is_also_after_a_hit_and_a_restart() {
 async fn a_lit_creeper_with_no_ai_still_explodes() {
     let instance = start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("gamemode creative Ann");
-    instance.command("give Ann flint_and_steel");
+    scene::gamemode(&instance, "Ann", "creative");
+    scene::give(&instance, "Ann", "flint_and_steel", 1);
     let (creeper, _) = above(&instance, &mut ann, "creeper", "{NoAI:1b}").await;
-    instance.command("tp Ann 1.5 66 0.5");
+    scene::teleport(&instance, "Ann", [1.5, 66.0, 0.5]);
+    scene_fight::done(&instance, &mut ann).await;
     ann.use_entity(creeper, InteractionHand::MainHand)
         .await
         .unwrap();
@@ -97,9 +100,9 @@ async fn a_lit_creeper_with_no_ai_still_explodes() {
 async fn the_halves_of_a_slime_with_no_ai_have_it_too() {
     let instance = start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("gamerule spawn_mobs false");
-    instance.command("gamemode creative Ann");
-    instance.command("give Ann netherite_sword");
+    scene::gamerule(&instance, "spawn_mobs", false);
+    scene::gamemode(&instance, "Ann", "creative");
+    scene::give(&instance, "Ann", "netherite_sword", 1);
     let (slime, _) = above(&instance, &mut ann, "slime", "{NoAI:1b,Size:1}").await;
     let mut seen = hunt("slime", &instance, &mut ann, slime).await;
     until(&mut ann, &mut seen, |s| !spawned(s, "slime").is_empty()).await;

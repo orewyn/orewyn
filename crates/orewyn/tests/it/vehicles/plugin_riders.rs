@@ -16,7 +16,7 @@ async fn clients_see_what_a_plugin_seats_on_a_minecart_and_a_boat() {
     let instance = start_plugins(&dir, &config(None)).await;
     let (mut ann, ann_own) = enter(&instance, "Ann").await;
     // Ann places the boat from her creative inventory later.
-    instance.command("gamemode creative Ann");
+    scene::gamemode(&instance, "Ann", "creative");
     instance.command("cart");
     let seen = next(&mut ann, |s| !spawned(s, "minecart").is_empty()).await;
     let cart = spawned(&seen, "minecart")[0];

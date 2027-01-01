@@ -3,6 +3,7 @@
 
 use crate::common::clock;
 use crate::common::clock::count_ticks;
+use crate::common::scene;
 use std::fmt::Write as _;
 use std::path::Path;
 use std::time::Duration;
@@ -11,7 +12,7 @@ use crate::common;
 
 use crate::placed_entities::put;
 use crate::placed_entities::shown;
-use common::building::{ack_of, joined, place, providers, start, world};
+use common::building::{ack_of, joined, place, providers, world};
 use common::plugins;
 use common::worlds::{entity_kind, seen};
 use orewyn::instance::Instance;
@@ -31,7 +32,7 @@ fn expected(at: &[(&str, (f64, f64, f64))]) -> Vec<(i32, (f64, f64, f64))> {
 
 /// A world with a wall, an item frame on it, an armour stand and a cow.
 async fn build_scene(path: &Path) {
-    let instance = start(&world("creative", 0.5, Some(path)), "stone").await;
+    let instance = scene::start(&world("creative", 0.5, Some(path)), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     for (sequence, x) in (1..).zip(-1..=0) {
         place(&mut ann, "stone", [x, 62, 3], sequence * 2).await;
@@ -40,7 +41,7 @@ async fn build_scene(path: &Path) {
     assert_eq!(ack_of(&mut ann, 5).await, Some(5));
     put(&mut ann, "item_frame", [-1, 64, 3], BlockFace::North, 20).await;
     put(&mut ann, "armor_stand", [2, 62, 1], BlockFace::Up, 21).await;
-    instance.command("summon cow 0.5 63.0 1.5");
+    scene::summon(&instance, "cow", [0.5, 63.0, 1.5], "");
     shown(&mut ann, 3).await;
     drop(ann);
     instance.shutdown().await;

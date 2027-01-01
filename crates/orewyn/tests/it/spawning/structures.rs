@@ -3,6 +3,7 @@
 
 use crate::common::clock::InGame;
 use crate::common::clock::count_ticks;
+use crate::common::scene;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -18,6 +19,8 @@ use common::building::{hostile, joined, mob_world, registry_id};
 use common::flat::{Flat, flat};
 use common::plugins;
 use common::worlds::others_until;
+
+const MIDNIGHT: u64 = 18_000;
 
 /// The flat world, with one structure over every chunk around the player.
 pub(crate) struct Built {
@@ -75,7 +78,7 @@ impl WorldGenerator for Built {
 /// The types of the mobs that appear in a flat world under `structure` at `time`, with its
 /// start in the chunk at x `start`: those of five seconds, which with `some` begin at the first
 /// mob. A far start loads before anything spawns, so no fixed time is long enough for one.
-async fn spawned(structure: &'static str, start: i32, time: &str, some: bool) -> Vec<i32> {
+async fn spawned(structure: &'static str, start: i32, time: u64, some: bool) -> Vec<i32> {
     let text = mob_world("creative");
     let built = Arc::new(Built {
         flat: flat(),
@@ -84,7 +87,7 @@ async fn spawned(structure: &'static str, start: i32, time: &str, some: bool) ->
     });
     let providers = WorldProviders::default().generator("test:flat", built);
     let instance = Instance::start_full(
-        &plugins::config(&hostile(), &text),
+        &plugins::config(&scene::add(hostile()), &text),
         Vec::new(),
         None,
         &providers,
@@ -92,8 +95,8 @@ async fn spawned(structure: &'static str, start: i32, time: &str, some: bool) ->
     .await
     .inspect(count_ticks)
     .unwrap();
-    instance.command("gamerule advance_time false");
-    instance.command(&format!("time set {time}"));
+    scene::gamerule(&instance, "advance_time", false);
+    scene::time(&instance, time);
     let mut ann: TestClient = joined(&instance, "Ann").await;
     let mut others = Vec::new();
     if some {
@@ -113,7 +116,7 @@ async fn spawned(structure: &'static str, start: i32, time: &str, some: bool) ->
 
 #[tokio::test]
 async fn an_outpost_spawns_its_pillagers_in_place_of_the_monsters_of_the_biome() {
-    let kinds = spawned("minecraft:pillager_outpost", 0, "midnight", true).await;
+    let kinds = spawned("minecraft:pillager_outpost", 0, MIDNIGHT, true).await;
     let pillager = registry_id("entity_type", "pillager");
     assert!(!kinds.is_empty(), "nothing spawned");
     assert!(kinds.iter().all(|&k| k == pillager), "{kinds:?}");
@@ -121,13 +124,13 @@ async fn an_outpost_spawns_its_pillagers_in_place_of_the_monsters_of_the_biome()
 
 #[tokio::test]
 async fn an_ancient_city_spawns_nothing() {
-    let kinds = spawned("minecraft:ancient_city", 0, "midnight", false).await;
+    let kinds = spawned("minecraft:ancient_city", 0, MIDNIGHT, false).await;
     assert!(kinds.is_empty(), "{kinds:?}");
 }
 
 #[tokio::test]
 async fn a_structure_whose_start_is_beyond_the_view_spawns_its_mobs() {
-    let kinds = spawned("minecraft:pillager_outpost", 40, "midnight", true).await;
+    let kinds = spawned("minecraft:pillager_outpost", 40, MIDNIGHT, true).await;
     let pillager = registry_id("entity_type", "pillager");
     assert!(!kinds.is_empty(), "nothing spawned");
     assert!(kinds.iter().all(|&k| k == pillager), "{kinds:?}");

@@ -15,6 +15,7 @@ use crate::common;
 use crate::movement_physics::physics;
 use common::building::{joined, start_plugins, with_mobs, world};
 use common::plugins;
+use common::{scene, scene_fight};
 
 /// The blocks of the flat world, stone up to 63, with the pool that the swim test fills.
 struct Blocks {
@@ -73,12 +74,13 @@ struct Case {
 }
 
 async fn runs_as_native(case: Case) {
-    let dir = plugins::package_of("orewyn_test_flyer");
+    let dir = scene::add(plugins::package_of("orewyn_test_flyer"));
     let extra = with_mobs(&world("creative", 0.5, None));
     let instance = start_plugins(&dir, &extra).await;
     let mut ann = joined(&instance, "Ann").await;
     if case.pool {
-        instance.command("fill 3 58 -8 26 62 8 water");
+        scene::fill(&instance, [3, 58, -8], [26, 62, 8], "water");
+        scene_fight::done(&instance, &mut ann).await;
     }
     ann.command(case.command).await.unwrap();
 

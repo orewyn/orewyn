@@ -8,8 +8,10 @@ use orewyn::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::bows::shoot;
-use crate::common::building::{joined, start};
+use crate::common::building::joined;
 use crate::common::mobs::removed;
+use crate::common::scene::{self, start};
+use crate::common::scene_fight;
 use crate::mobs_hurt::{config, next, spawned, until};
 
 /// Towards positive x and down at the body of the cow, three blocks away.
@@ -19,11 +21,11 @@ const AT_THE_COW: (f32, f32) = (-90.0, 12.0);
 async fn range(held: &str) -> (Instance, TestClient, i32) {
     let instance = start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command(&format!("give Ann {held}"));
+    scene::give(&instance, "Ann", held, 1);
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     // `NoAI` holds the cow in the line of fire. One that wanders up to Ann lets a shot pass
     // over its back.
-    instance.command("summon cow 3.5 63 0.5 {NoAI:1b}");
+    scene::summon(&instance, "cow", [3.5, 63.0, 0.5], "{NoAI:1b}");
     let seen = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
     let cow = spawned(&seen, "cow")[0];
     (instance, ann, cow)
@@ -33,7 +35,8 @@ async fn range(held: &str) -> (Instance, TestClient, i32) {
 async fn arrows_kill_a_cow_which_drops_what_it_has() {
     hurry();
     let (instance, mut ann, cow) = range("bow").await;
-    instance.command("give Ann arrow 8");
+    scene::give(&instance, "Ann", "arrow", 8);
+    scene_fight::done(&instance, &mut ann).await;
     let mut seen = Vec::new();
     // A full draw does 6 to 11 of its 10 health.
     for _ in 0..4 {
@@ -81,9 +84,9 @@ async fn a_thrown_trident_hurts_a_cow() {
 async fn an_explosion_kills_a_cow_that_stands_by_it() {
     let (instance, mut ann, cow) = range("stick").await;
     // Out of reach of the blast, and near enough to watch it.
-    instance.command("tp Ann 12.5 63 0.5");
-    instance.command("setblock 3 63 2 tnt");
-    instance.command("setblock 3 63 3 redstone_block");
+    scene::teleport(&instance, "Ann", [12.5, 63.0, 0.5]);
+    scene::block(&instance, [3, 63, 2], "tnt");
+    scene::block(&instance, [3, 63, 3], "redstone_block");
     let seen = next(&mut ann, |s| removed(s, cow)).await;
     assert!(seen.contains(&Other::Damaged(cow)), "{seen:#?}");
     assert!(!spawned(&seen, "item").is_empty(), "{seen:#?}");

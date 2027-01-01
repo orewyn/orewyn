@@ -5,7 +5,8 @@ use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::Other;
 use orewyn::wire::{Nbt, NbtCompound};
 
-use crate::common::building::{joined, start};
+use crate::common::building::joined;
+use crate::common::scene;
 use crate::saved_entities::{comes_back, config, create, doubles, seen, write};
 use crate::saved_looks::described;
 
@@ -53,7 +54,7 @@ async fn what_is_saved_without_gravity_keeps_its_height() {
 
     // The second start reads what the first one saved.
     for _ in 0..2 {
-        let instance = start(&config, "stone").await;
+        let instance = scene::start(&config, "stone").await;
         let mut ann = joined(&instance, "Ann").await;
         seen(&mut ann).await;
         // By now one that falls has landed, and leaving saves where it is.

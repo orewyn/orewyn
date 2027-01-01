@@ -2,8 +2,9 @@
 //! and drops, a lead holds it, a player rides it, the plugin hears and changes each, and it
 //! is the same after its chunk unloads and after a restart.
 
-use crate::common::clock::{InGame, hurry};
+use crate::common::clock::{InGame, hurry, ticks_pass};
 use crate::common::mobs::health_of;
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -20,6 +21,7 @@ use common::{logs, plugins};
 
 const EAST: f32 = -90.0;
 const HEAD: u8 = 5;
+const COW: &str = "@e[type=cow,limit=1]";
 
 async fn start(dir: &plugins::Dir, config: &str) -> (Instance, TestClient) {
     let instance = start_plugins(dir, config).await;
@@ -67,19 +69,19 @@ fn led(seen: &[Other], mob: i32) -> bool {
 async fn weapons_fire_and_potions_hurt_it_and_it_dies_and_drops() {
     hurry();
     logs::capture();
-    let dir = plugins::package_of("orewyn_test_mob_body");
+    let dir = scene::add(plugins::package_of("orewyn_test_mob_body"));
     let (instance, mut ann) = start(&dir, &config(None)).await;
     let cow = herd(&instance, &mut ann, "strong").await;
-    instance.command("give Ann iron_sword");
+    scene::give(&instance, "Ann", "iron_sword", 1);
     wait(&mut ann, 900).await;
     ann.attack(cow).await.unwrap();
     let seen = next(&mut ann, |s| health_of(s, cow).is_some_and(|h| h < 100.0)).await;
     // The plugin made 3 of the 6 of the sword.
     assert_eq!(health_of(&seen, cow), Some(97.0), "{seen:?}");
 
-    instance.command("clear Ann");
-    instance.command("give Ann bow");
-    instance.command("give Ann arrow");
+    scene::clear(&instance, "Ann");
+    scene::give(&instance, "Ann", "bow", 1);
+    scene::give(&instance, "Ann", "arrow", 1);
     wait(&mut ann, 500).await;
     shoot(&mut ann, (EAST, 15.0), 1300).await;
     logged(&mut ann, &["blow 1 minecraft:arrow"]).await;
@@ -90,18 +92,20 @@ async fn weapons_fire_and_potions_hurt_it_and_it_dies_and_drops() {
     );
 
     // The sword knocked it back.
-    instance.command("tp @e[type=cow,limit=1] 2.5 63 0.5");
-    instance.command("setblock 2 63 0 fire");
+    scene::teleport(&instance, COW, [2.5, 63.0, 0.5]);
+    scene::block(&instance, [2, 63, 0], "fire");
     logged(&mut ann, &["blow 1 minecraft:in_fire"]).await;
-    instance.command("setblock 2 63 0 air");
+    scene::block(&instance, [2, 63, 0], "air");
     assert!(
         logs::has_line(&["blow 1 minecraft:in_fire"]),
         "{:?}",
         logs::lines()
     );
 
-    instance.command("tp @e[type=cow,limit=1] 2.5 63 0.5");
-    instance.command("clear Ann");
+    scene::teleport(&instance, COW, [2.5, 63.0, 0.5]);
+    scene::clear(&instance, "Ann");
+    // A scene takes effect after its tick: it must not take what she holds next.
+    ticks_pass(&instance, 2).await;
     hold(&instance, &mut ann, HOTBAR, "splash_potion", "harming").await;
     throw(&mut ann, (0.0, 90.0)).await;
     logged(&mut ann, &["blow 1 minecraft:indirect_magic"]).await;
@@ -111,9 +115,9 @@ async fn weapons_fire_and_potions_hurt_it_and_it_dies_and_drops() {
         logs::lines()
     );
 
-    instance.command("clear Ann");
+    scene::clear(&instance, "Ann");
     let weak = herd(&instance, &mut ann, "weak").await;
-    instance.command("give Ann iron_sword");
+    scene::give(&instance, "Ann", "iron_sword", 1);
     wait(&mut ann, 900).await;
     ann.attack(weak).await.unwrap();
     let dead = |s: &[Other]| removed(s, weak) && logs::has_line(&["death 3"]);
@@ -127,17 +131,14 @@ async fn weapons_fire_and_potions_hurt_it_and_it_dies_and_drops() {
     assert!(removed(&seen, weak), "{seen:?}");
     // She walks over the drops.
     finds_the_diamond(&instance, &mut ann).await;
-    assert!(logs::has_line(&[
-        "minecraft.command.name=\"clear\"",
-        "Found 1"
-    ]));
+    assert!(logs::has_line(&["Removed 1 item(s)"]));
     instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_lead_holds_it_and_a_player_rides_it_unless_the_plugin_says_no() {
     logs::capture();
-    let dir = plugins::package_of("orewyn_test_mob_body");
+    let dir = scene::add(plugins::package_of("orewyn_test_mob_body"));
     let (instance, mut ann) = start(&dir, &config(None)).await;
     let cow = herd(&instance, &mut ann, "strong").await;
     let stubborn = herd(&instance, &mut ann, "stubborn").await;
@@ -160,8 +161,8 @@ async fn a_lead_holds_it_and_a_player_rides_it_unless_the_plugin_says_no() {
     wait(&mut ann, 500).await;
     ann.sneak(false).await.unwrap();
 
-    instance.command("give Ann lead 2");
-    instance.command("tp Ann 0.5 63 0.5");
+    scene::give(&instance, "Ann", "lead", 2);
+    scene::teleport(&instance, "Ann", [0.5, 63.0, 0.5]);
     wait(&mut ann, 500).await;
     ann.use_entity(stubborn, hand).await.unwrap();
     ann.use_entity(cow, hand).await.unwrap();
@@ -176,12 +177,12 @@ async fn a_lead_holds_it_and_a_player_rides_it_unless_the_plugin_says_no() {
 #[tokio::test]
 async fn its_body_is_the_same_after_its_chunk_unloads_and_after_a_restart() {
     hurry();
-    let dir = plugins::package_of("orewyn_test_mob_body");
+    let dir = scene::add(plugins::package_of("orewyn_test_mob_body"));
     let world_dir = tempfile::tempdir().unwrap();
     let config = config(Some(&world_dir.path().join("world")));
     let (instance, mut ann) = start(&dir, &config).await;
     let cow = herd(&instance, &mut ann, "strong").await;
-    instance.command("give Ann iron_sword");
+    scene::give(&instance, "Ann", "iron_sword", 1);
     wait(&mut ann, 900).await;
     ann.attack(cow).await.unwrap();
     let seen = next(&mut ann, |s| health_of(s, cow).is_some_and(|h| h < 100.0)).await;
@@ -189,18 +190,17 @@ async fn its_body_is_the_same_after_its_chunk_unloads_and_after_a_restart() {
     instance.command("herd guard");
     let seen = next(&mut ann, |s| !spawned(s, "skeleton").is_empty()).await;
     let guard = spawned(&seen, "skeleton")[0];
-    instance.command(
-        "setblock 3 63 3 dispenser[facing=west]{Items:[{Slot:0b,id:\"minecraft:iron_helmet\",count:1}]}",
-    );
-    instance.command("setblock 3 63 2 redstone_block");
+    let loaded = "dispenser[facing=west]{Items:[{Slot:0b,id:\"minecraft:iron_helmet\",count:1}]}";
+    scene::block(&instance, [3, 63, 3], loaded);
+    scene::block(&instance, [3, 63, 2], "redstone_block");
     next(&mut ann, |s| helmeted(s, guard)).await;
 
-    instance.command("tp Ann 1000 63 0");
+    scene::teleport(&instance, "Ann", [1000.0, 63.0, 0.0]);
     wait(&mut ann, 2000).await;
-    instance.command("tp Ann 0.5 63 0.5");
+    scene::teleport(&instance, "Ann", [0.5, 63.0, 0.5]);
     let seen = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
     let back = spawned(&seen, "cow")[0];
-    instance.command("tp Ann @e[type=cow,limit=1]");
+    scene::meet(&instance, "Ann", COW);
     wait(&mut ann, 900).await;
     ann.attack(back).await.unwrap();
     let seen = next(&mut ann, |s| health_of(s, back).is_some_and(|h| h < 97.0)).await;
@@ -208,9 +208,9 @@ async fn its_body_is_the_same_after_its_chunk_unloads_and_after_a_restart() {
     instance.shutdown().await;
 
     let (instance, mut ann) = start(&dir, &config).await;
-    instance.command("tp Ann 1000 63 0");
+    scene::teleport(&instance, "Ann", [1000.0, 63.0, 0.0]);
     wait(&mut ann, 2000).await;
-    instance.command("tp Ann 0.5 63 0.5");
+    scene::teleport(&instance, "Ann", [0.5, 63.0, 0.5]);
     let seen = next(&mut ann, |s| {
         !spawned(s, "cow").is_empty()
             && spawned(s, "skeleton")
@@ -219,7 +219,7 @@ async fn its_body_is_the_same_after_its_chunk_unloads_and_after_a_restart() {
     })
     .await;
     let again = spawned(&seen, "cow")[0];
-    instance.command("tp Ann @e[type=cow,limit=1]");
+    scene::meet(&instance, "Ann", COW);
     wait(&mut ann, 900).await;
     ann.attack(again).await.unwrap();
     let seen = next(&mut ann, |s| health_of(s, again).is_some_and(|h| h < 94.0)).await;

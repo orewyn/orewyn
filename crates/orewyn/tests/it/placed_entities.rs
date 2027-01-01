@@ -16,6 +16,7 @@ mod variants;
 use common::building::{HOTBAR, ack_of, item, joined, place, start, world};
 use common::inventory::{Player, some};
 use common::plugins;
+use common::scene;
 use common::templates::{ANVIL, Format, SLIME};
 use common::worlds::{entity_kind as kind, join, seen, stays};
 use orewyn::instance::{Instance, WorldProviders};
@@ -183,9 +184,9 @@ async fn copies_of_a_slime_template_hold_its_placed_entities() {
 
 #[tokio::test]
 async fn in_survival_a_placed_frame_takes_one_item() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
-    instance.command("give Ann item_frame 2");
+    scene::give(&instance, "Ann", "item_frame", 2);
     ann.until(|p| p.own.at(36) == some("item_frame", 2)).await;
     ann.use_on([1, 62, 2]).await;
     ann.until(|p| p.own.at(36) == some("item_frame", 1)).await;

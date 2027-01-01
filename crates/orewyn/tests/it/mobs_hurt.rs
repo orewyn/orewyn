@@ -15,7 +15,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
 use crate::common::scene;
-use common::building::{joined, registry_id, rejoined, start, with_mobs, world};
+use common::building::{joined, registry_id, rejoined, with_mobs, world};
 use common::mobs::removed;
 use common::worlds::no_others_for;
 
@@ -57,22 +57,16 @@ pub(crate) fn spawned(seen: &[Other], wanted: &str) -> Vec<i32> {
 
 /// Ann in survival with an iron sword, and a cow beside her.
 pub(crate) async fn ranch(config: &str) -> (Instance, TestClient, i32) {
-    ranched(start(config, "stone").await).await
-}
-
-/// [`ranch`] with the scene plugin, which no config line can add beside that of `test:stock`.
-pub(crate) async fn scene_ranch(config: &str) -> (Instance, TestClient, i32) {
-    ranched(scene::start(config, "stone").await).await
-}
-
-async fn ranched(instance: Instance) -> (Instance, TestClient, i32) {
+    let instance = scene::start(config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("give Ann iron_sword");
-    instance.command("summon cow 1.5 63 0.5");
+    scene::give(&instance, "Ann", "iron_sword", 1);
+    scene::summon(&instance, "cow", [1.5, 63.0, 0.5], "");
     let seen = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
     let cow = spawned(&seen, "cow")[0];
     (instance, ann, cow)
 }
+
+pub(crate) use self::ranch as scene_ranch;
 
 /// Swings at the cow once, where it is now, after her cooldown.
 async fn hit(instance: &Instance, ann: &mut TestClient, cow: i32) -> Vec<Other> {
@@ -83,7 +77,7 @@ async fn hit(instance: &Instance, ann: &mut TestClient, cow: i32) -> Vec<Other> 
 async fn hit_a(kind: &str, instance: &Instance, ann: &mut TestClient, id: i32) -> Vec<Other> {
     let mut seen = ann.others_in(BETWEEN_SWINGS).await.unwrap();
     // It runs, so she goes after it.
-    instance.command(&format!("tp Ann @e[type={kind},limit=1]"));
+    scene::meet(instance, "Ann", &format!("@e[type={kind},limit=1]"));
     seen.extend(ann.others_in(Duration::from_millis(200)).await.unwrap());
     ann.attack(id).await.unwrap();
     seen.extend(next(ann, |s| s.contains(&Other::Damaged(id))).await);
@@ -91,7 +85,7 @@ async fn hit_a(kind: &str, instance: &Instance, ann: &mut TestClient, id: i32) -
 }
 
 /// Goes after the only animal of `kind`, one that a single swing kills, until it is gone: it
-/// may walk out of reach before a swing lands.
+/// may walk out of reach before a swing lands. The instance has the scene plugin.
 pub(crate) async fn hunt(
     kind: &str,
     instance: &Instance,
@@ -104,7 +98,7 @@ pub(crate) async fn hunt(
         assert!(clock::now() < deadline, "{seen:#?}");
         seen.extend(ann.others_in(BETWEEN_SWINGS).await.unwrap());
         if !seen.contains(&Other::Signalled(id, 3)) {
-            instance.command(&format!("tp Ann @e[type={kind},limit=1]"));
+            scene::meet(instance, "Ann", &format!("@e[type={kind},limit=1]"));
             seen.extend(ann.others_in(Duration::from_millis(100)).await.unwrap());
             ann.attack(id).await.unwrap();
         }
@@ -138,7 +132,7 @@ async fn a_hit_cow_runs_and_a_dead_one_drops_what_it_has() {
 #[tokio::test]
 async fn a_cow_drops_nothing_while_mob_drops_are_off() {
     let (instance, mut ann, cow) = ranch(&config(None)).await;
-    instance.command("gamerule mob_drops false");
+    scene::gamerule(&instance, "mob_drops", false);
     hit(&instance, &mut ann, cow).await;
     let mut seen = hit(&instance, &mut ann, cow).await;
     seen.extend(next(&mut ann, |s| removed(s, cow)).await);
@@ -169,10 +163,10 @@ async fn a_hurt_cow_is_still_hurt_after_a_restart() {
 
 #[tokio::test]
 async fn a_dead_goat_leaves_experience_and_no_items() {
-    let instance = start(&config(None), "stone").await;
+    let instance = scene::start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("give Ann iron_sword");
-    instance.command("summon goat 1.5 63 0.5");
+    scene::give(&instance, "Ann", "iron_sword", 1);
+    scene::summon(&instance, "goat", [1.5, 63.0, 0.5], "");
     let seen = next(&mut ann, |s| !spawned(s, "goat").is_empty()).await;
     let goat = spawned(&seen, "goat")[0];
     // It has 10 health, as a cow has, so two swings of the sword kill it.
@@ -191,10 +185,10 @@ async fn a_dead_goat_leaves_experience_and_no_items() {
 
 #[tokio::test]
 async fn a_dead_chicken_drops_what_it_has() {
-    let instance = start(&config(None), "stone").await;
+    let instance = scene::start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("give Ann iron_sword");
-    instance.command("summon chicken 1.5 63 0.5");
+    scene::give(&instance, "Ann", "iron_sword", 1);
+    scene::summon(&instance, "chicken", [1.5, 63.0, 0.5], "");
     let seen = next(&mut ann, |s| !spawned(s, "chicken").is_empty()).await;
     let chicken = spawned(&seen, "chicken")[0];
 
@@ -207,10 +201,10 @@ async fn a_dead_chicken_drops_what_it_has() {
 
 #[tokio::test]
 async fn a_bee_dies_of_two_swings_of_a_sword() {
-    let instance = start(&config(None), "stone").await;
+    let instance = scene::start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("give Ann iron_sword");
-    instance.command("summon bee 1.5 63 0.5");
+    scene::give(&instance, "Ann", "iron_sword", 1);
+    scene::summon(&instance, "bee", [1.5, 63.0, 0.5], "");
     let seen = next(&mut ann, |s| !spawned(s, "bee").is_empty()).await;
     let bee = spawned(&seen, "bee")[0];
 
@@ -218,7 +212,7 @@ async fn a_bee_dies_of_two_swings_of_a_sword() {
     let mut seen = Vec::new();
     for _ in 0..2 {
         seen.extend(ann.others_in(BETWEEN_SWINGS).await.unwrap());
-        instance.command("tp Ann @e[type=bee,limit=1]");
+        scene::meet(&instance, "Ann", "@e[type=bee,limit=1]");
         seen.extend(ann.others_in(Duration::from_millis(200)).await.unwrap());
         ann.attack(bee).await.unwrap();
         seen.extend(next(&mut ann, |s| s.contains(&Other::Damaged(bee))).await);

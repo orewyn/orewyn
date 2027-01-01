@@ -12,7 +12,8 @@ use orewyn::storage::anvil::entity::EntityChunk;
 use orewyn::wire::{Nbt, NbtCompound, NbtList};
 use uuid::Uuid;
 
-use crate::common::building::{item, joined, start, state};
+use crate::common::building::{item, joined, state};
+use crate::common::scene;
 use crate::saved_entities::{
     appeared, comes_back, config, create, doubles, uuid_tag, version, write,
 };
@@ -89,7 +90,7 @@ async fn a_client_sees_the_displays_of_a_vanilla_world_and_clicks_its_interactio
 
     // The second start reads what the first one saved.
     for round in 0..2 {
-        let instance = start(&config, "stone").await;
+        let instance = scene::start(&config, "stone").await;
         let mut ann = joined(&instance, "Ann").await;
         let got = comes_back(&instance, &mut ann, "Ann").await;
         let shown = |uuid| {
@@ -141,7 +142,7 @@ async fn a_client_sees_the_displays_of_a_vanilla_world_and_clicks_its_interactio
             assert!(size.contains(&want), "{want:?} in {size:?}");
         }
         // Beyond the range of the client, within what the server allows.
-        instance.command("tp Ann 6 63 3.5");
+        scene::teleport(&instance, "Ann", [6.0, 63.0, 3.5]);
         ann.others_in(Duration::from_secs(1)).await.unwrap();
         if round == 0 {
             ann.use_entity(hit, InteractionHand::MainHand)

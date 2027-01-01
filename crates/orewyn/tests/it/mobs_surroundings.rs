@@ -1,16 +1,17 @@
 //! What the surroundings do to farm animals: a client sees a cow burn and leave cooked meat,
 //! and sees it hurt by a fall, by water over its head and by a block around its eyes.
 
-use crate::common::clock::hurry;
+use crate::common::clock::{hurry, ticks_pass};
+use crate::common::scene;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
 use crate::looting;
-use crate::mobs_hurt::{config, next, ranch, spawned, until};
+use crate::mobs_hurt::{config, next, scene_ranch, spawned, until};
 use crate::mobs_provider_looks::at;
-use common::building::{joined, registry_id, rejoined, start};
+use common::building::{joined, registry_id, rejoined};
 use common::mobs::{byte, dropped};
 use common::worlds::no_others_for;
 
@@ -25,17 +26,17 @@ async fn hurt(ann: &mut TestClient, cow: i32) -> Vec<Other> {
     next(ann, |s| s.contains(&Other::Damaged(cow))).await
 }
 
-async fn ranch_with(commands: &[&str]) -> (Instance, TestClient, i32) {
-    let (instance, ann, cow) = ranch(&config(None)).await;
-    for command in commands {
-        instance.command(command);
-    }
+const SLAB: &str = "oak_slab[type=top,waterlogged=true]";
+
+async fn ranch_with(arrange: impl Fn(&Instance)) -> (Instance, TestClient, i32) {
+    let (instance, ann, cow) = scene_ranch(&config(None)).await;
+    arrange(&instance);
     (instance, ann, cow)
 }
 
 #[tokio::test]
 async fn a_cow_in_lava_burns_and_leaves_cooked_meat() {
-    let (instance, mut ann, cow) = ranch_with(&["setblock 1 63 0 lava"]).await;
+    let (instance, mut ann, cow) = ranch_with(|i| scene::block(i, [1, 63, 0], "lava")).await;
     let mut seen = next(&mut ann, |s| s.contains(&Other::Signalled(cow, DIES))).await;
     let cooked = registry_id("item", "cooked_beef");
     until(&mut ann, &mut seen, |s| {
@@ -55,9 +56,9 @@ async fn a_cow_in_lava_burns_and_leaves_cooked_meat() {
 
 #[tokio::test]
 async fn a_cow_that_falls_far_is_killed_by_the_landing() {
-    let instance = start(&config(None), "stone").await;
+    let instance = scene::start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("summon cow 1.5 80 0.5");
+    scene::summon(&instance, "cow", [1.5, 80.0, 0.5], "");
     let mut seen = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
     let cow = spawned(&seen, "cow")[0];
     seen.extend(next(&mut ann, |s| s.contains(&Other::Signalled(cow, DIES))).await);
@@ -66,10 +67,10 @@ async fn a_cow_that_falls_far_is_killed_by_the_landing() {
 
 #[tokio::test]
 async fn a_goat_is_not_hurt_by_a_fall_that_hurts_a_cow() {
-    let instance = start(&config(None), "stone").await;
+    let instance = scene::start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("summon goat 1.5 75 0.5");
-    instance.command("summon cow 1.5 75 2.5");
+    scene::summon(&instance, "goat", [1.5, 75.0, 0.5], "");
+    scene::summon(&instance, "cow", [1.5, 75.0, 2.5], "");
     let mut seen = next(&mut ann, |s| {
         !spawned(s, "goat").is_empty() && !spawned(s, "cow").is_empty()
     })
@@ -84,18 +85,18 @@ async fn a_goat_is_not_hurt_by_a_fall_that_hurts_a_cow() {
 
 #[tokio::test]
 async fn a_cow_with_its_eyes_in_a_block_suffocates() {
-    let (instance, mut ann, cow) = ranch_with(&["setblock 1 64 0 stone"]).await;
+    let (instance, mut ann, cow) = ranch_with(|i| scene::block(i, [1, 64, 0], "stone")).await;
     hurt(&mut ann, cow).await;
     instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_cow_held_under_water_drowns() {
-    let (instance, mut ann, cow) = ranch_with(&[
-        "fill 0 63 -1 2 66 1 glass",
-        "fill 1 63 0 1 65 0 water",
-        "setblock 1 66 0 oak_slab[type=top,waterlogged=true]",
-    ])
+    let (instance, mut ann, cow) = ranch_with(|i| {
+        scene::fill(i, [0, 63, -1], [2, 66, 1], "glass");
+        scene::fill(i, [1, 63, 0], [1, 65, 0], "water");
+        scene::block(i, [1, 66, 0], SLAB);
+    })
     .await;
     // Its air lasts 15 seconds.
     hurt(&mut ann, cow).await;
@@ -104,14 +105,14 @@ async fn a_cow_held_under_water_drowns() {
 
 #[tokio::test]
 async fn a_zombie_held_under_water_outlasts_a_cow() {
-    let (instance, mut ann, cow) = ranch_with(&[
-        "fill 0 63 -1 4 66 1 glass",
-        "fill 1 63 0 1 65 0 water",
-        "fill 3 63 0 3 65 0 water",
-        "setblock 1 66 0 oak_slab[type=top,waterlogged=true]",
-        "setblock 3 66 0 oak_slab[type=top,waterlogged=true]",
-        "summon zombie 3.5 63 0.5",
-    ])
+    let (instance, mut ann, cow) = ranch_with(|i| {
+        scene::fill(i, [0, 63, -1], [4, 66, 1], "glass");
+        scene::fill(i, [1, 63, 0], [1, 65, 0], "water");
+        scene::fill(i, [3, 63, 0], [3, 65, 0], "water");
+        scene::block(i, [1, 66, 0], SLAB);
+        scene::block(i, [3, 66, 0], SLAB);
+        scene::summon(i, "zombie", [3.5, 63.0, 0.5], "");
+    })
     .await;
     let mut seen = Vec::new();
     until(&mut ann, &mut seen, |s| !spawned(s, "zombie").is_empty()).await;
@@ -129,13 +130,15 @@ async fn a_zombie_held_under_water_outlasts_a_cow() {
 async fn a_cow_that_burned_is_put_out_in_time_after_a_restart() {
     let dir = tempfile::tempdir().unwrap();
     let config = config(Some(&dir.path().join("world")));
-    let (instance, mut ann, cow) = ranch(&config).await;
-    instance.command("setblock 1 63 0 fire");
+    let (instance, mut ann, cow) = scene_ranch(&config).await;
+    scene::block(&instance, [1, 63, 0], "fire");
     let burns = |s: &[Other]| byte(s, cow, FLAGS).is_some_and(|flags| flags & ON_FIRE != 0);
     next(&mut ann, burns).await;
-    instance.command("setblock 1 63 0 air");
+    scene::block(&instance, [1, 63, 0], "air");
     // It must outlive its fire.
-    instance.command("effect give @e[type=cow] fire_resistance 600");
+    scene::effect(&instance, "@e[type=cow]", "fire_resistance", 600, 0);
+    // A scene takes effect after its tick, which the stop must not overtake.
+    ticks_pass(&instance, 2).await;
     instance.shutdown().await;
 
     let (instance, mut ann) = rejoined(&config).await;
@@ -150,9 +153,9 @@ async fn a_cow_that_burned_is_put_out_in_time_after_a_restart() {
 #[tokio::test]
 async fn a_chicken_that_falls_far_is_not_hurt() {
     hurry();
-    let instance = start(&config(None), "stone").await;
+    let instance = scene::start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("summon chicken 1.5 75 0.5");
+    scene::summon(&instance, "chicken", [1.5, 75.0, 0.5], "");
     let mut seen = next(&mut ann, |s| !spawned(s, "chicken").is_empty()).await;
     let chicken = spawned(&seen, "chicken")[0];
     // It flaps down 12 blocks in 6 seconds at most.

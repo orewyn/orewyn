@@ -9,13 +9,17 @@ use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
 use crate::mobs_hurt::{next, spawned};
-use common::building::{joined, passes, world};
-use common::holds::{given, until_holds};
+use common::building::{HOTBAR, joined, passes, until_holds as holds, world};
+use common::holds::until_holds;
 use common::mobs::shown;
 use common::movement::{teleport, walk};
 use common::plugins;
 use common::scene;
 use common::worlds::{others_until, stays, until};
+
+const SPAWNER: [i32; 3] = [4, 63, 0];
+const NOON: u64 = 6_000;
+const MIDNIGHT: u64 = 18_000;
 
 /// An instance with the plugin, and the herd that moves its mobs.
 async fn instance(storage: &Path) -> (Instance, TestClient) {
@@ -24,24 +28,25 @@ async fn instance(storage: &Path) -> (Instance, TestClient) {
         "orewyn_test_herd",
         "orewyn_test_spawner",
     ]);
+    let dir = scene::add(dir);
     let config = format!(
         "{}physics = \"vanilla:physics\"\nmobs = \"test:herd\"\n",
         world("creative", 0.5, Some(storage))
     );
     let instance = plugins::start(&dir, &config).await;
-    instance.command("gamerule spawn_mobs false");
-    instance.command("gamerule advance_time false");
-    instance.command("time set noon");
+    scene::gamerule(&instance, "spawn_mobs", false);
+    scene::gamerule(&instance, "advance_time", false);
+    scene::time(&instance, NOON);
     let ann = joined(&instance, "Ann").await;
     (instance, ann)
 }
 
 /// Places a spawner of one `kind` at a time, with `more` of its spawn data.
 fn place(instance: &Instance, kind: &str, more: &str) {
-    instance.command(&format!(
-        "setblock 4 63 0 spawner{{SpawnData:{{entity:{{id:\"minecraft:{kind}\"}}{more}}},\
-         MaxNearbyEntities:1}}"
-    ));
+    let spawner = format!(
+        "spawner{{SpawnData:{{entity:{{id:\"minecraft:{kind}\"}}{more}}},MaxNearbyEntities:1}}"
+    );
+    scene::block(instance, SPAWNER, &spawner);
 }
 
 fn moved(seen: &[Other], mob: i32) -> bool {
@@ -60,7 +65,7 @@ async fn a_plugins_spawner_brings_a_mob_that_the_world_moves_and_keeps() {
     others_until(&mut ann, |got| moved(got, cow)).await;
     // The limit holds, by the count of the instance.
     stays(&mut ann, 1_000, |c| shown(c, "cow") == 1).await;
-    server.command("setblock 4 63 0 air");
+    scene::block(&server, SPAWNER, "air");
     passes(&mut ann, [4, 63, 0], "air").await;
     let after = others_until(&mut ann, |got| moved(got, cow)).await;
     let [x, y, z] = last_place(&after, cow);
@@ -68,11 +73,11 @@ async fn a_plugins_spawner_brings_a_mob_that_the_world_moves_and_keeps() {
 
     let (server, mut ann) = instance(storage.path()).await;
     // The client is told of the mobs around it anew where it comes.
-    server.command("tp Ann 1000.5 63 0.5");
+    scene::teleport(&server, "Ann", [1000.5, 63.0, 0.5]);
     let read = async |c: &mut TestClient, time| c.seen_for(time).await;
     until(&mut ann, read, |got| got.iter().any(teleport)).await;
     until_holds(&mut ann, |c| shown(c, "cow") == 0).await;
-    server.command(&format!("tp Ann {x} {y} {z}"));
+    scene::teleport(&server, "Ann", [x, y, z]);
     next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
     server.shutdown().await;
 }
@@ -95,7 +100,7 @@ async fn a_plugins_spawn_keeps_the_rules_of_the_type_and_takes_its_data() {
     place(&server, "husk", "");
     passes(&mut ann, [4, 63, 0], "spawner").await;
     stays(&mut ann, 2_000, |c| shown(c, "husk") == 0).await;
-    server.command("time set midnight");
+    scene::time(&server, MIDNIGHT);
     next(&mut ann, |s| !spawned(s, "husk").is_empty()).await;
     server.shutdown().await;
 }
@@ -103,14 +108,15 @@ async fn a_plugins_spawn_keeps_the_rules_of_the_type_and_takes_its_data() {
 #[tokio::test]
 async fn without_a_plugin_a_spawner_spawns_nothing_and_takes_an_egg() {
     let config = world("creative", 0.5, None);
-    let server = common::building::start(&config, "stone").await;
-    server.command("gamerule advance_time false");
-    server.command("time set midnight");
+    let server = scene::start(&config, "stone").await;
+    scene::gamerule(&server, "advance_time", false);
+    scene::time(&server, MIDNIGHT);
     let mut ann = joined(&server, "Ann").await;
     place(&server, "silverfish", "");
     passes(&mut ann, [4, 63, 0], "spawner").await;
     stays(&mut ann, 3_000, |c| shown(c, "silverfish") == 0).await;
-    given(&server, &mut ann, "Ann", "cow_spawn_egg").await;
+    scene::give(&server, "Ann", "cow_spawn_egg", 1);
+    holds(&mut ann, HOTBAR, "cow_spawn_egg").await;
     let up = orewyn::protocol::generated::types::BlockFace::Up;
     ann.use_item_on([4, 63, 0], up, 1).await.unwrap();
     until_holds(&mut ann, |c| {

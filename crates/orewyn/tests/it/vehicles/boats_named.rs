@@ -5,8 +5,9 @@ use orewyn::protocol::{Nbt, TextComponent};
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Other, TestClient};
 
-use crate::common::building::{joined, start, world};
+use crate::common::building::{joined, world};
 use crate::common::inventory::Player;
+use crate::common::scene;
 use crate::common::worlds::others_until;
 use crate::minecarts::{open, others, spawned};
 
@@ -48,11 +49,11 @@ async fn named_boat(client: &mut TestClient) -> i32 {
 
 #[tokio::test]
 async fn a_named_boat_has_its_name_on_the_water_on_its_screen_and_on_its_item() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("fill 2 62 -4 14 62 4 minecraft:water");
+    scene::fill(&instance, [2, 62, -4], [14, 62, 4], "minecraft:water");
     others(&mut ann, 500).await;
-    instance.command("give Ann oak_chest_boat[custom_name=\"Post\"]");
+    scene::give(&instance, "Ann", "oak_chest_boat[custom_name=\"Post\"]", 1);
     others(&mut ann, 300).await;
     // East and down, at the water.
     ann.use_item(InteractionHand::MainHand, (-90.0, 35.0), 1)
@@ -80,15 +81,17 @@ async fn a_named_boat_has_its_name_on_the_water_on_its_screen_and_on_its_item() 
 
 #[tokio::test]
 async fn a_dispenser_keeps_the_name_of_a_boat() {
-    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let instance = scene::start(&world("creative", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("setblock 3 62 1 water");
-    instance.command(
-        "setblock 3 63 0 dispenser[facing=south]{Items:[{Slot:0b,id:\"minecraft:oak_boat\",\
+    scene::block(&instance, [3, 62, 1], "water");
+    scene::block(
+        &instance,
+        [3, 63, 0],
+        "dispenser[facing=south]{Items:[{Slot:0b,id:\"minecraft:oak_boat\",\
          count:1,components:{\"minecraft:custom_name\":\"Post\"}}]}",
     );
     others(&mut ann, 300).await;
-    instance.command("setblock 3 63 -1 redstone_block");
+    scene::block(&instance, [3, 63, -1], "redstone_block");
     named_boat(&mut ann).await;
     instance.shutdown().await;
 }

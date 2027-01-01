@@ -5,7 +5,8 @@ use orewyn::tools::testclient::Other;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 
 use super::boats::{pool, riders, set_on_water};
-use crate::common::building::{joined, passes, start, world};
+use crate::common::building::{joined, passes, world};
+use crate::common::scene;
 use crate::common::worlds::others_until;
 use crate::minecarts::{removed, spawned};
 
@@ -19,7 +20,7 @@ fn block(v: f64) -> i32 {
 
 #[tokio::test]
 async fn a_boat_breaks_the_lily_pads_that_it_reaches_into() {
-    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let instance = scene::start(&world("creative", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     pool(&instance, &mut ann).await;
     let (boat, at) = set_on_water(&mut ann, "oak_boat").await;
@@ -28,7 +29,7 @@ async fn a_boat_breaks_the_lily_pads_that_it_reaches_into() {
 
     // A pad in the boat breaks into its item, though nobody steers.
     let inside = [block(at.0), 63, z];
-    instance.command(&format!("setblock {} 63 {z} lily_pad", inside[0]));
+    scene::block(&instance, inside, "lily_pad");
     let got = others_until(&mut ann, |got| !spawned(got).is_empty()).await;
     assert_eq!(spawned(&got).len(), 1, "{got:?}");
     passes(&mut ann, inside, "air").await;
@@ -39,7 +40,7 @@ async fn a_boat_breaks_the_lily_pads_that_it_reaches_into() {
         .unwrap();
     others_until(&mut ann, |got| riders(got, boat).is_some()).await;
     let ahead = [block(at.0) + 3, 63, z];
-    instance.command(&format!("setblock {} 63 {z} lily_pad", ahead[0]));
+    scene::block(&instance, ahead, "lily_pad");
     passes(&mut ann, ahead, "lily_pad").await;
     let against = f64::from(ahead[0]) - HALF + 0.06;
     ann.move_vehicle((against, at.1, at.2), -90.0)
@@ -51,15 +52,15 @@ async fn a_boat_breaks_the_lily_pads_that_it_reaches_into() {
 
 #[tokio::test]
 async fn neither_a_boat_nor_its_rider_is_harmed_by_a_fall() {
-    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let instance = scene::start(&world("creative", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     pool(&instance, &mut ann).await;
     let (boat, at) = set_on_water(&mut ann, "oak_boat").await;
-    instance.command(&format!("summon pig {} 63 {} {{NoAI:1b}}", at.0, at.2));
+    scene::summon(&instance, "pig", [at.0, 63.0, at.2], "{NoAI:1b}");
     let got = others_until(&mut ann, |got| riders(got, boat).is_some()).await;
     let pig = riders(&got, boat).unwrap()[0];
 
-    instance.command("tp @e[type=oak_boat] -2.5 90 0.5");
+    scene::teleport(&instance, "@e[type=oak_boat]", [-2.5, 90.0, 0.5]);
     let landed = |got: &[Other]| {
         got.iter().any(
             |o| matches!(o, Other::Moved { id, position, .. } if *id == boat && (position.1 - 63.0).abs() < 1.0e-6),
@@ -68,7 +69,7 @@ async fn neither_a_boat_nor_its_rider_is_harmed_by_a_fall() {
     let mut got = others_until(&mut ann, landed).await;
     assert!(landed(&got), "{got:?}");
     // What the landing did comes before what a later command does.
-    instance.command("summon pig -2.5 63 3.5 {NoAI:1b}");
+    scene::summon(&instance, "pig", [-2.5, 63.0, 3.5], "{NoAI:1b}");
     got.extend(others_until(&mut ann, |got| !spawned(got).is_empty()).await);
     let harmed = |o: &Other| matches!(o, Other::Damaged(id) if *id == boat || *id == pig);
     assert!(!got.iter().any(harmed), "{got:?}");

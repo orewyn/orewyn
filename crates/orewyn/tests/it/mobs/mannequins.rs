@@ -10,6 +10,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 use crate::common::building::{joined, start, world};
 use crate::common::clock::InGame;
 use crate::common::mobs::removed;
+use crate::common::scene;
 use crate::common::worlds::{join, no_others_for, watch};
 use crate::mobs_hurt::{next, spawned, until};
 
@@ -24,7 +25,7 @@ const DESCRIPTION: u8 = 19;
 
 /// Summons a mannequin beside Ann and returns its ID with what she is told of it.
 async fn summon(instance: &Instance, ann: &mut TestClient, data: &str) -> (i32, Vec<Other>) {
-    instance.command(&format!("summon mannequin 1.5 63 0.5 {data}"));
+    scene::summon(instance, "mannequin", [1.5, 63.0, 0.5], data);
     appeared(instance, ann).await
 }
 
@@ -102,7 +103,7 @@ fn shows_all(seen: &[Other], id: i32) {
 async fn a_loaded_mannequin_shows_each_of_its_values() {
     let dir = tempfile::tempdir().unwrap();
     let saved = world("creative", 0.5, Some(&dir.path().join("world")));
-    let instance = start(&saved, "stone").await;
+    let instance = scene::start(&saved, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let (id, seen) = summon(&instance, &mut ann, DRESSED).await;
     shows_all(&seen, id);
@@ -118,7 +119,7 @@ async fn a_loaded_mannequin_shows_each_of_its_values() {
 
 #[tokio::test]
 async fn one_without_data_has_every_layer_and_may_hide_its_description() {
-    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let instance = scene::start(&world("creative", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let (id, seen) = summon(&instance, &mut ann, "").await;
     let layers = value(&seen, id, LAYERS);
@@ -152,9 +153,9 @@ fn moved(seen: &[Other], of: i32) -> bool {
 
 #[tokio::test]
 async fn a_sword_hurts_it_pushes_it_and_kills_it_with_nothing_left() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("give Ann iron_sword");
+    scene::give(&instance, "Ann", "iron_sword", 1);
     let (id, _) = summon(&instance, &mut ann, "").await;
     let seen = hit(&mut ann, id, |s| {
         health(s, id) == Some(14.0) && moved(s, id)
@@ -164,7 +165,7 @@ async fn a_sword_hurts_it_pushes_it_and_kills_it_with_nothing_left() {
     assert!(moved(&seen, id), "{seen:#?}");
     let mut all = Vec::new();
     for _ in 0..3 {
-        instance.command("tp @e[type=mannequin] 1.5 63 0.5");
+        scene::teleport(&instance, "@e[type=mannequin]", [1.5, 63.0, 0.5]);
         all.extend(hit(&mut ann, id, |s| s.contains(&Other::Damaged(id))).await);
     }
     // What it leaves would be there when its body goes.
@@ -183,9 +184,9 @@ async fn a_sword_hurts_it_pushes_it_and_kills_it_with_nothing_left() {
 
 #[tokio::test]
 async fn an_immovable_one_is_hurt_and_stays_where_it_is() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("give Ann iron_sword");
+    scene::give(&instance, "Ann", "iron_sword", 1);
     let (id, _) = summon(&instance, &mut ann, "{immovable:1b}").await;
     let mut seen = hit(&mut ann, id, |s| health(s, id) == Some(14.0)).await;
     let pushed = |o: &Other| moved(std::slice::from_ref(o), id);

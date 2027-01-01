@@ -12,6 +12,7 @@ use super::linked;
 use crate::common::building::{HOTBAR, item, joined};
 use crate::common::clock::InGame;
 use crate::common::plugins;
+use crate::common::scene;
 use crate::common::worlds::messages_until;
 use crate::mobs_hurt::{next, spawned};
 
@@ -24,6 +25,7 @@ fn world(storage: Option<&Path>) -> (plugins::Dir, String) {
         "orewyn_test_entity_acts",
     ])
     .toggle("test:entity-acts-stop", false);
+    let dir = scene::add(dir);
     let storage = storage.map_or_else(String::new, |p| {
         format!("storage = \"vanilla:anvil\"\npath = {:?}\n", p.display())
     });
@@ -37,10 +39,11 @@ fn world(storage: Option<&Path>) -> (plugins::Dir, String) {
 
 /// Two cows with the tags `a` and `b`, the first on Ann's lead.
 async fn cows(instance: &Instance, ann: &mut TestClient) -> (i32, i32) {
-    instance.command("summon cow 1.5 63 0.5 {Tags:[\"a\"]}");
+    scene::summon(instance, "cow", [1.5, 63.0, 0.5], "{Tags:[\"a\"]}");
     let seen = next(ann, |s| !spawned(s, "cow").is_empty()).await;
     let a = spawned(&seen, "cow")[0];
-    instance.command("summon cow -0.5 63 0.5 {Tags:[\"b\"],NoAI:1b}");
+    let still = "{Tags:[\"b\"],NoAI:1b}";
+    scene::summon(instance, "cow", [-0.5, 63.0, 0.5], still);
     let seen = next(ann, |s| !spawned(s, "cow").is_empty()).await;
     let b = spawned(&seen, "cow")[0];
     ann.set_creative_slot(HOTBAR, item("lead")).await.unwrap();
@@ -104,9 +107,9 @@ async fn a_cow_that_a_cow_holds_is_still_held_after_a_restart() {
     let instance = plugins::start(&dir, &config).await;
     let mut ann = joined(&instance, "Ann").await;
     // Away and back, so that the cows are shown anew.
-    instance.command("tp Ann 1000.5 63 0.5");
+    scene::teleport(&instance, "Ann", [1000.5, 63.0, 0.5]);
     ann.others_in(Duration::from_secs(2)).await.unwrap();
-    instance.command("tp Ann 0.5 63 0.5");
+    scene::teleport(&instance, "Ann", [0.5, 63.0, 0.5]);
     next(&mut ann, held_again).await;
     instance.shutdown().await;
 }
