@@ -8,6 +8,8 @@ use orewyn::prelude::*;
 const BED: BlockPos = BlockPos { x: 1, y: 63, z: 0 };
 /// The head of that bed, which `/nap mine` makes the respawn point.
 const HEAD: BlockPos = BlockPos { x: 2, y: 63, z: 0 };
+/// The foot of the bed beside a duel, where `/nap lie` puts the player.
+const ASIDE: BlockPos = BlockPos { x: 2, y: 63, z: 1 };
 /// Where `/nap set` puts the respawn point.
 const HOME: BlockPos = BlockPos { x: 4, y: 63, z: 2 };
 
@@ -70,6 +72,7 @@ impl Napper {
         let player = cmd.player()?;
         match what {
             "sleep" => ctx.sleep(player, BED)?,
+            "lie" => ctx.sleep(player, ASIDE)?,
             "careful" => return careful(ctx, player),
             "may" => return may(ctx, player),
             "wake" => ctx.wake(player)?,

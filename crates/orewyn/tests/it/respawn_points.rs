@@ -27,10 +27,11 @@ const RED_BED: &str = "red_bed[facing=east,part=head]";
 const ANCHOR: &str = "respawn_anchor[charges=1]";
 
 /// A world with the plugin `test:napper`, which sets respawn points.
-async fn start_napper(extra: &str) -> Instance {
+async fn start_napper(extra: &str) -> (Instance, plugins::Dir) {
     common::logs::capture();
     let dir = plugins::package_of("orewyn_test_napper");
-    start_plugins(&dir, extra).await
+    // The folder lasts as long as the instance: without its package the plugin goes.
+    (start_plugins(&dir, extra).await, dir)
 }
 
 /// A plugin makes the bed at [`HEAD`] Bob's respawn point.
@@ -41,7 +42,7 @@ async fn takes_the_bed(bob: &mut TestClient) {
 
 #[tokio::test]
 async fn a_player_respawns_at_its_bed_and_at_the_world_spawn_once_the_bed_is_gone() {
-    let instance = start_napper(&world("survival", 8.5, None)).await;
+    let (instance, _napper) = start_napper(&world("survival", 8.5, None)).await;
     let mut ann = killer(&instance).await;
     let mut bob = stand(&instance, "Bob", 0.5).await;
     let id = target(&mut ann).await.unwrap();
@@ -139,7 +140,7 @@ async fn dies_and_leaves(instance: &Instance, block: &str) -> TestClient {
 async fn a_player_who_left_dead_is_told_at_its_join_that_its_bed_is_gone() {
     let dir = tempfile::tempdir().unwrap();
     let config = world("survival", 8.5, Some(&dir.path().join("world")));
-    let instance = start_napper(&config).await;
+    let (instance, _napper) = start_napper(&config).await;
     let _ann = dies_and_leaves(&instance, "red_bed").await;
     instance.command("setblock 2 63 0 air");
 
@@ -179,7 +180,7 @@ async fn the_respawn_point_survives_a_restart() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("world");
     let config = world("survival", 8.5, Some(&path));
-    let instance = start_napper(&config).await;
+    let (instance, _napper) = start_napper(&config).await;
     let mut bob = stand(&instance, "Bob", 0.5).await;
     bed(&instance, "red_bed");
     passes(&mut bob, HEAD, RED_BED).await;
@@ -189,7 +190,7 @@ async fn the_respawn_point_survives_a_restart() {
     drop(bob);
     instance.shutdown().await;
 
-    let instance = start_napper(&config).await;
+    let (instance, _napper) = start_napper(&config).await;
     let mut ann = killer(&instance).await;
     let mut bob = stand(&instance, "Bob", 0.5).await;
     let id = target(&mut ann).await.unwrap();

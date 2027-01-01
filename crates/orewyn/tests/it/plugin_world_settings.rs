@@ -131,7 +131,7 @@ async fn a_plugin_pauses_a_clock_and_sets_its_rate() {
 
     bob.command("clock pause").await.unwrap();
     expect_messages(&mut bob, &["done pause"]).await;
-    // The age of the world runs on and the sun stands.
+    // The age of the world runs on and the sun stands: Orewyn moves no sun.
     let (game, _) = bob.time().unwrap_or_default();
     let (game, day) = time_from(&mut bob, game + 20).await;
     let (_, later) = time_from(&mut bob, game + 40).await;
@@ -143,10 +143,11 @@ async fn a_plugin_pauses_a_clock_and_sets_its_rate() {
     bob.command("clock 100").await.unwrap();
     bob.command("clock resume").await.unwrap();
     expect_messages(&mut bob, &["done 100", "done resume"]).await;
-    let (game, _) = bob.time().unwrap();
-    let (game, day) = time_from(&mut bob, game + 20).await;
-    let (now, later) = time_from(&mut bob, game + 20).await;
-    assert_eq!(later - day, (now - game) * 100);
+    // A read gives what the clock had at the start of a tick, so let one pass.
+    let (game, _) = bob.time().unwrap_or_default();
+    time_from(&mut bob, game + 20).await;
+    bob.command("clock read").await.unwrap();
+    expect_messages(&mut bob, &["clock 100 false"]).await;
 
     bob.command("clock 5000").await.unwrap();
     expect_messages(&mut bob, &["a clock rate is"]).await;

@@ -100,17 +100,18 @@ async fn a_plugin_advancement_is_earned_and_rewarded_and_outlives_the_plugin() {
     let rewarded = |t: &Told| {
         t.earned()
             && t.says("reward: test:cheer")
-            && t.experience == Some(7)
+            && t.experience == Some(14)
             && t.toasted("test:stick")
     };
     let told = heard_until(&mut ann, rewarded).await;
     assert!(told.earned(), "{told:?}");
     assert!(told.toasts.iter().any(|t| t == "test:stick"), "{told:?}");
     assert!(told.says("reward: test:cheer"), "{told:?}");
-    // The experience and the loot of the reward.
-    assert_eq!(told.experience, Some(7), "{told:?}");
+    // The experience and the loot of the reward, once for `test:stick` and once for the
+    // plugin's `minecraft:mine`, which the same stick earns.
+    assert_eq!(told.experience, Some(14), "{told:?}");
     running.instance.command("clear Ann diamond");
-    running.wait_for_log(&["Removed 1 item(s)"]).await;
+    running.wait_for_log(&["Removed 2 item(s)"]).await;
     assert!(common::logs::has_line(&["left out", "test:orphan"]));
 
     // Turned off, its advancement goes from the screen.

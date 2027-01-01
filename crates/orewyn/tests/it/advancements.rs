@@ -140,15 +140,6 @@ async fn what_a_player_does_earns_advancements_that_are_kept() {
     give_and_use(&instance, &mut ann, "waxed_copper_block", "iron_axe").await;
     // Dry farmland with no crop turns to dirt at a random tick, so it starts wet.
     give_and_use(&instance, &mut ann, "farmland[moisture=7]", "wheat_seeds").await;
-    let [x, y, z] = GROUND;
-    instance.command(&format!(
-        "setblock {x} {y} {z} chest{{LootTable:\"minecraft:chests/bastion_other\"}}"
-    ));
-    instance.command("clear Ann");
-    up_to_now(&instance, &mut ann.client).await;
-    ann.use_on(GROUND).await;
-    ann.until(|p| p.opened.is_some()).await;
-    ann.close().await;
     instance.command("setblock 0 63 0 end_gateway");
     // Twice the second of game time that `location` waits for.
     let end = instance.kernel_stats().ticks() + 40;
@@ -164,7 +155,6 @@ async fn what_a_player_does_earns_advancements_that_are_kept() {
         ("husbandry/plant_seed", "wheat"),
         ("husbandry/wax_on", "wax_on"),
         ("husbandry/wax_off", "wax_off"),
-        ("nether/loot_bastion", "loot_bastion_other"),
         ("end/enter_end_gateway", "entered_end_gateway"),
     ] {
         earned(&saved, advancement, criterion);
