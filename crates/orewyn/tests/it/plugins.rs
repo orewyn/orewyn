@@ -110,6 +110,7 @@ mod settings_add;
 mod settings_json;
 mod settings_yaml;
 mod sounds;
+mod sounds_except;
 mod startup;
 mod status;
 mod tab_list;

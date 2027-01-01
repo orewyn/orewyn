@@ -88,7 +88,12 @@ impl State {
                 Op::FillLoot(fill) => self.fill_asked(*fill),
                 Op::Wake(plugin) => self.wake(plugin),
                 Op::Access(call) => self.access_asked(*call),
-                Op::WorldSound { world, at, sound } => self.play_named(&world, at, &sound),
+                Op::WorldSound {
+                    world,
+                    at,
+                    sound,
+                    except,
+                } => self.play_named_except(&world, at, &sound, except),
                 Op::Instance(InstanceOp::Save(ticket)) => {
                     saves.push((self.asked.by.clone(), ticket));
                 }

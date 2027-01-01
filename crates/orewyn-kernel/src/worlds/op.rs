@@ -17,6 +17,8 @@ pub enum Op {
         at: [f64; 3],
         /// What plays.
         sound: crate::model::NamedSound,
+        /// The player who does not hear it, as their client has played it.
+        except: Option<EntityId>,
     },
     /// A change of the scoreboard of the instance, from `host:scoreboard/write`.
     Scoreboard(Box<crate::model::scoreboard::ScoreChange>),

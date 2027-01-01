@@ -51,7 +51,8 @@ impl Worlds {
         self.push_sound(by, listener, op)
     }
 
-    /// Asks to play a sound at a place of a world to every player near enough to hear it.
+    /// Asks to play a sound at a place of a world to every player near enough to hear it,
+    /// but `except`.
     ///
     /// # Errors
     ///
@@ -62,8 +63,10 @@ impl Worlds {
         world: Handle,
         at: [f64; 3],
         sound: NamedSound,
+        except: Option<Handle>,
     ) -> Result<(), String> {
         let world = self.known_world(world)?;
+        let except = except.map(|p| self.player(p)).transpose()?;
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
         if q.share.used(by.plugin, Limit::WorldSounds).0 >= MAX_WORLD_SOUNDS_PER_TICK {
             return Err(format!(
@@ -71,7 +74,13 @@ impl Worlds {
             ));
         }
         q.share.record(by.plugin, Limit::WorldSounds, 1, 0);
-        Self::push_locked(&mut q, by, Op::WorldSound { world, at, sound });
+        let op = Op::WorldSound {
+            world,
+            at,
+            sound,
+            except,
+        };
+        Self::push_locked(&mut q, by, op);
         Ok(())
     }
 

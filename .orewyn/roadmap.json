@@ -166,6 +166,7 @@
         { "title": "Plugin acts and tags on minecarts, boats and placed entities", "status": "built" },
         { "title": "Plugins swing the arm of any living entity", "status": "built" },
         { "title": "Plugins count the entities that press a block", "status": "built" },
+        { "title": "Plugins leave one player out of a sound or a level event", "status": "built" },
         { "title": "Every entity type with its body and mind as in vanilla", "status": "open" },
         { "title": "Boats that break lily pads", "status": "built" },
         { "title": "Shears and buckets take what a sulfur cube or copper golem wears", "status": "built" }

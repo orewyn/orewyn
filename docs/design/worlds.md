@@ -99,7 +99,7 @@ Players hear and see what others do to blocks ([ADR-0252](../adr/ADR-0252-sounds
 | An eyeblossom opens or closes | A `trail` particle and its sound |
 | An end portal opens | Level event 1038 |
 
-Plugins play and stop sounds of their own through `host:display` ([ADR-0338](../adr/ADR-0338-plugin-sounds.md)). These go to the one player the plugin names, whatever the distance, and the client fades a sound from a place as vanilla does. With `world-sound` the plugin names a place of a world instead, and every player who is near enough hears it, as above ([ADR-2547](../adr/ADR-2547-plugins-play-sounds-at-places.md)).
+Plugins play and stop sounds of their own through `host:display` ([ADR-0338](../adr/ADR-0338-plugin-sounds.md)). These go to the one player the plugin names, whatever the distance, and the client fades a sound from a place as vanilla does. With `world-sound` the plugin names a place of a world instead, and every player who is near enough hears it, as above ([ADR-2547](../adr/ADR-2547-plugins-play-sounds-at-places.md)). `world-sound-except`, and `level-event-except` of `host:blocks/write`, leave out one player whose client has played the effect already, and those who do not see that player ([ADR-3576](../adr/ADR-3576-a-plugin-leaves-a-player-out-of-sounds.md)).
 
 A piston plays its sound when it extends or retracts, and the clients move its arm from the block event.
 
