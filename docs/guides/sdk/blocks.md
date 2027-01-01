@@ -147,6 +147,8 @@ A block that claims `grow-tree` answers `ctx.grow_tree` of any plugin, and Orewy
 
 Beside `get` and `set`, a hook has `level.schedule(at, delay, priority)`, `level.event(at, id, param)` for a block event, `level.effect(at, event, data)` for a vanilla level event such as the particles of bone meal, and `level.destroy(at)`, which breaks a block and drops its loot and what it held. Outside a block hook, `ctx.play_level_event(world, at, event, data)` plays a level event ([what a plugin causes](data.md#causing-what-vanilla-causes)).
 
+A client that uses an item on a block often shows and plays what the use does by itself. `ctx.play_level_event_except(world, at, event, data, player)` and `ctx.play_sound_at_except(world, &sound, at, player)` leave that player out, in a block hook too. Players who do not see them get neither, as for what the instance plays itself.
+
 A block that makes a sound plays it with `ctx.play_sound_at`, which every player near hears: closer than 16 blocks, or 16 times a volume above 1. It needs `host:display/write`, and a plugin plays at most 256 sounds a tick this way.
 
 ```rust

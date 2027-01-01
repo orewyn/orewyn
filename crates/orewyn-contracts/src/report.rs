@@ -162,7 +162,7 @@ pub fn conflict_report(
     }
     let clashes = groups
         .into_iter()
-        .filter_map(|(key, ids)| claims::clash(key, ids, rank));
+        .filter_map(|(key, ids)| claims::clash(key, &ids, rank));
     report.errors.extend(clashes);
     let (warnings, errors): (Vec<_>, Vec<_>) =
         report.errors.into_iter().partition(|p| !p.is_error());

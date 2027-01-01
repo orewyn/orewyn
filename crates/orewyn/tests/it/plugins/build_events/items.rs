@@ -96,3 +96,30 @@ async fn a_taken_use_costs_what_the_plugin_says() {
     }
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn two_plugins_of_one_band_take_different_items() {
+    let packages = plugins::packages_of(&["orewyn_test_clients", "orewyn_test_scene"]);
+    let dir = only_in(packages, "test:take-honeycomb").toggle("test:take-axe", true);
+    common::logs::capture();
+    let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
+    let mut ann = standing(&instance, "Ann", 500).await;
+    ann.until(|p| at(&p.client, FLOOR).is_some()).await;
+
+    give(&instance, &mut ann, "honeycomb").await;
+    use_on_floor(&mut ann, 1).await;
+    ann.until(|p| p.own.at(36).is_none()).await;
+    assert_eq!(at(&ann.client, ON_FLOOR), state("air"));
+
+    // Neither names cobblestone, so neither takes it: it is placed.
+    give(&instance, &mut ann, "cobblestone").await;
+    use_on_floor(&mut ann, 2).await;
+    ann.until(|p| at(&p.client, ON_FLOOR) == state("cobblestone"))
+        .await;
+
+    give(&instance, &mut ann, "iron_axe").await;
+    use_on_floor(&mut ann, 3).await;
+    ann.until(|p| p.own.at(36).is_some_and(|tool| tool.damage == 1))
+        .await;
+    instance.shutdown().await;
+}

@@ -2,6 +2,8 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
+mod events;
+
 use orewyn_contracts::{Manifest, ManifestError, manifests_from_section, manifests_from_wasm};
 use orewyn_model::model::permission::NO_LEVEL;
 mod patterns;
@@ -123,12 +125,6 @@ fn queries_need_the_permissions_they_use() {
     let w = "[queries.q]\nwith = [\"host:player/profile\"]\nwrite = [\"other:thing\"]\n\
              [permissions]\nrequest = [\"host:players/read\"]";
     assert!(refused(w).contains("host:components/write:other:thing"));
-}
-
-#[test]
-fn events_and_fields_must_exist() {
-    assert!(refused("[events.\"orewyn:nope/x\"]").contains("unknown event"));
-    assert!(refused("[events.\"orewyn:status/ping\"]\nsets = [\"colour\"]").contains("no field"));
 }
 
 #[test]

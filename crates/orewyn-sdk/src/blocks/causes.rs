@@ -4,7 +4,7 @@
 use crate::answer::Ticket;
 use crate::ctx::Ctx;
 use crate::error::Error;
-use crate::handles::WorldHandle;
+use crate::handles::{PlayerHandle, WorldHandle};
 use crate::world::host::blocks::write;
 use crate::{BlockPos, Vec3};
 
@@ -133,5 +133,32 @@ impl Ctx {
     ) -> Result<(), Error> {
         let BlockPos { x, y, z } = at.into();
         Ok(write::level_event(world.to_wit(), x, y, z, event, data)?)
+    }
+
+    /// As [`Self::play_level_event`], for those near but `player`, whose client has shown it
+    /// already, such as the particles of a use that it predicted. Nor do those who do not see
+    /// `player` get it.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::explode`], and when the handle of `player` is stale.
+    pub fn play_level_event_except(
+        &mut self,
+        world: WorldHandle,
+        at: impl Into<BlockPos>,
+        event: i32,
+        data: i32,
+        player: PlayerHandle,
+    ) -> Result<(), Error> {
+        let BlockPos { x, y, z } = at.into();
+        Ok(write::level_event_except(
+            world.to_wit(),
+            x,
+            y,
+            z,
+            event,
+            data,
+            player.to_wit(),
+        )?)
     }
 }

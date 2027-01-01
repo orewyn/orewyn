@@ -29,6 +29,30 @@ impl Source {
     }
 }
 
+/// Reports each file in which `find` gives lines that break a rule: `what` is there, and
+/// `instead` is what to write.
+pub(super) fn refuse<'a>(
+    sources: impl Iterator<Item = &'a Source>,
+    find: impl Fn(&Source) -> syn::Result<Vec<usize>>,
+    what: &str,
+    instead: &str,
+    problems: &mut Vec<String>,
+) -> Result<()> {
+    for source in sources {
+        let path = &source.path;
+        let lines = find(source).with_context(|| format!("parsing {path}"))?;
+        if !lines.is_empty() {
+            let at: Vec<String> = lines.iter().map(ToString::to_string).collect();
+            problems.push(format!(
+                "{path}: {} {what}, at the lines {}: {instead}",
+                lines.len(),
+                at.join(", ")
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// A file that a test writes out.
 #[cfg(test)]
 pub(super) fn source(path: &str, text: &str) -> Source {
