@@ -102,6 +102,15 @@ impl Consoles {
         found.map(|w| w.level)
     }
 
+    /// Whether a function runs a command of the plugin of `ask` for its sender, whose own
+    /// level is `own`: the command has a higher one that nothing gave.
+    pub(super) fn in_function(&self, ask: &Asked, own: u8) -> bool {
+        self.waiting.iter().any(|w| {
+            let same = w.owner.0.as_deref() == Some(&ask.plugin) && w.owner.1 == ask.sender;
+            same && w.level.0 > own && w.level.1.is_none()
+        })
+    }
+
     /// Whether the command `console` of `plugin` came over RCON.
     pub(super) fn rcon(&self, console: u32, plugin: &str) -> bool {
         self.waiting.iter().any(|w| w.is(console, plugin) && w.rcon)

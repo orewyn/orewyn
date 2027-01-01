@@ -1,6 +1,7 @@
-//! `/permit` allows permissions to a player, `/forbid` denies them, `/as-me` runs a line for
-//! its sender, `/level` tells their operator level, `/may` tells whether they have a permission, `/announce` is heard by operators and `/stash`
-//! is for everyone, with a way for operators.
+//! `/permit` allows permissions to a player, `/forbid` denies them and `/judge` does both,
+//! `/as-me` runs a line for its sender, `/as-me-apart` does so apart from the command,
+//! `/level` tells their operator level, `/may` tells whether they have a permission,
+//! `/announce` is heard by operators and `/stash` is for everyone, with a way for operators.
 #![no_std]
 
 use orewyn::permissions::Permissions;
@@ -61,6 +62,25 @@ impl Permits {
         })
     }
 
+    /// Allows one name and denies another, both at once.
+    #[orewyn::command("judge <who:players> <allowed:word> <denied:word>")]
+    fn judge(
+        &mut self,
+        ctx: &mut Ctx,
+        _cmd: &Command,
+        who: &[PlayerHandle],
+        allowed: &str,
+        denied: &str,
+    ) -> Result<String, Error> {
+        let mut permissions = Permissions::new();
+        permissions.allow(allowed);
+        permissions.deny(denied);
+        for player in who {
+            ctx.set_permissions(*player, &permissions)?;
+        }
+        Ok(format!("set {denied}"))
+    }
+
     /// Says that it changed something, which other operators hear.
     #[orewyn::command("announce")]
     fn announce(&mut self, ctx: &mut Ctx, cmd: &Command) {
@@ -72,6 +92,14 @@ impl Permits {
     fn as_me(&mut self, ctx: &mut Ctx, cmd: &Command, line: &str) -> Result<(), Error> {
         let source = cmd.source().ok_or_else(|| Error::new("no source"))?;
         cmd.run(ctx, source, line, 0)
+    }
+
+    /// Runs a line for its sender at level 2, and not as part of this command.
+    #[orewyn::command("as-me-apart <line:text>")]
+    fn as_me_apart(&mut self, ctx: &mut Ctx, cmd: &Command, line: &str) -> Result<(), Error> {
+        let mut source = cmd.source().ok_or_else(|| Error::new("no source"))?.clone();
+        source.level = 2;
+        ctx.run_command(&source, line, 0)
     }
 
     /// A way for everyone and a way for operators with the same words.
