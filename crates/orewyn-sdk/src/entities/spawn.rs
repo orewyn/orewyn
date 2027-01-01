@@ -23,7 +23,8 @@ fn packed(item: &Item) -> Result<Vec<u8>, Error> {
 
 impl Ctx {
     /// Drops an item with a velocity in blocks per tick. Players pick it up after `delay`
-    /// ticks. Needs `host:entities/write`.
+    /// ticks. From 32767 ticks on, no player ever picks it up and it merges with nothing.
+    /// Needs `host:entities/write`.
     ///
     /// ```
     /// use orewyn::prelude::*;
