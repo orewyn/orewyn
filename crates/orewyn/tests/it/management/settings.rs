@@ -48,7 +48,9 @@ async fn login(addr: SocketAddr, intent: Intent) -> LoginOutcome {
 
 #[tokio::test]
 async fn a_game_rule_is_listed_changed_and_told() {
-    let (instance, addr) = start(&table("")).await;
+    let dir = common::scene::add(common::plugins::stage(&[]));
+    let instance = common::plugins::start(&dir, &table("")).await;
+    let addr = instance.management_addr().expect("the protocol is on");
     let mut client = connect(addr).await;
     let all = client.call("minecraft:gamerules").await["result"].clone();
     let speed = "minecraft:random_tick_speed";
@@ -65,8 +67,8 @@ async fn a_game_rule_is_listed_changed_and_told() {
     assert_eq!(until(&mut client, "gamerules/updated").await, typed);
     let all = client.call("minecraft:gamerules").await["result"].clone();
     assert_eq!(rule(&all, speed), typed);
-    // A command tells of its change too.
-    instance.command("gamerule keep_inventory true");
+    // A change that a plugin makes is told too.
+    common::scene::gamerule(&instance, "keep_inventory", true);
     assert_eq!(
         until(&mut client, "gamerules/updated").await,
         json!({ "key": inventory, "type": "boolean", "value": true })

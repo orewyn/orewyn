@@ -12,6 +12,7 @@ request = [
     "host:blocks/write",
     "host:display/write",
     "host:log/write",
+    "host:clients/read",
     "host:worlds/manage",
     "host:worlds/read",
 ]
@@ -23,4 +24,7 @@ request = [
 react = true
 
 [plugin.events."orewyn:world/gateway"]
+react = true
+
+[plugin.events."orewyn:player/use-item-on-block"]
 react = true
