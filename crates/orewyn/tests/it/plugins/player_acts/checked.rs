@@ -20,7 +20,7 @@ const UNCHECKED: &str = "Your text could not be checked, so it was not used. Try
 /// Ann and Bob on an instance with the check and the scene plugin.
 async fn checked() -> (Instance, Player, Player, Dir) {
     logs::capture();
-    let dir = scene::add(only(CHECKED));
+    let dir = only(CHECKED);
     let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
     let ann = Player::new(joined(&instance, "Ann").await);
     let bob = Player::new(joined(&instance, "Bob").await);

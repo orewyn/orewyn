@@ -10,7 +10,7 @@ request = [
     "host:display/write",
     "host:entities/any",
     "host:entities/write",
-    "host:inventory/write",
+    "host:inventory/read", "host:inventory/write",
     "host:log/write",
     "host:clients/manage",
     "host:players/change",

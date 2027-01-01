@@ -1,6 +1,7 @@
 //! Values through what happens to their owner: an item that is dropped, picked up, split and
 //! stacked, a block that a piston moves, and a read of the wrong kind (ADR-0424).
 
+use crate::common::scene;
 use orewyn::tools::testclient::TestClient;
 use orewyn::tools::testclient::protocol::generated::play::Clientbound;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::SetCreativeModeSlot;
@@ -146,7 +147,7 @@ async fn an_item_that_a_creative_player_moves_keeps_every_value() {
 async fn a_block_that_a_piston_moves_loses_its_values() {
     let save = tempfile::tempdir().unwrap();
     let (instance, mut ann, _dir) = start(&save.path().join("world")).await;
-    instance.command("setblock 4 63 4 gold_block");
+    scene::block(&instance, [4, 63, 4], "gold_block");
     let gold = |at: [i32; 3]| {
         move |c: &TestClient| c.block_at(at[0], at[1], at[2]) == state_of("gold_block")
     };
@@ -154,8 +155,8 @@ async fn a_block_that_a_piston_moves_loses_its_values() {
     order(&mut ann, "gmark").await;
     assert_eq!(say(&mut ann, "gread").await, "[Some(1), None]");
 
-    instance.command("setblock 3 63 4 piston[facing=east]");
-    instance.command("setblock 2 63 4 redstone_block");
+    scene::block(&instance, [3, 63, 4], "piston[facing=east]");
+    scene::block(&instance, [2, 63, 4], "redstone_block");
     until_holds(&mut ann.client, gold([5, 63, 4])).await;
     assert_blocks(&ann.client, &[([5, 63, 4], state_of("gold_block"))]);
     assert_eq!(say(&mut ann, "gread").await, "[None, None]");

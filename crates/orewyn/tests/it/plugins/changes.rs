@@ -3,6 +3,7 @@
 
 use crate::common::barrier::synced;
 use crate::common::clock::hurry;
+use crate::common::scene;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Seen, TestClient};
@@ -56,7 +57,7 @@ async fn hears(ann: &mut TestClient, line: &str) {
 #[tokio::test]
 async fn a_plugin_hears_each_change_once() {
     hurry();
-    let dir = only("test:changes-see");
+    let dir = scene::add(only("test:changes-see"));
     let joined = |got: &[Seen]| !lines(got).is_empty();
     let (instance, mut ann, got) = standing(&dir, "creative", joined).await;
     assert_eq!(lines(&got), ["mode World spectator creative"]);
@@ -108,7 +109,7 @@ async fn a_plugin_hears_each_change_once() {
 
 #[tokio::test]
 async fn a_plugin_teleport_and_game_mode_are_heard_with_their_cause() {
-    let dir = only("test:changes-see")
+    let dir = scene::add(only("test:changes-see"))
         .toggle("test:setback", true)
         .toggle("test:creative", true);
     let both = |got: &[Seen]| {
@@ -129,7 +130,7 @@ async fn a_plugin_teleport_and_game_mode_are_heard_with_their_cause() {
 #[tokio::test]
 async fn a_thrown_ender_pearl_raises_a_teleport() {
     hurry();
-    let dir = only("test:changes-see");
+    let dir = scene::add(only("test:changes-see"));
     let (instance, mut ann, _) = standing(&dir, "creative", |_| true).await;
     ann.set_creative_slot(HOTBAR, item("ender_pearl"))
         .await
@@ -150,7 +151,7 @@ async fn a_thrown_ender_pearl_raises_a_teleport() {
 async fn a_refused_flight_hand_swap_teleport_and_game_mode_change_nothing() {
     hurry();
     // `changes-see` hears nothing of what was refused.
-    let dir = only("test:changes-stop").toggle("test:changes-see", true);
+    let dir = scene::add(only("test:changes-stop")).toggle("test:changes-see", true);
     // The world's own game mode was allowed.
     let allowed = |got: &[Seen]| got.contains(&Seen::GameMode(1));
     let (instance, mut ann, _) = standing(&dir, "creative", allowed).await;
@@ -159,8 +160,8 @@ async fn a_refused_flight_hand_swap_teleport_and_game_mode_change_nothing() {
     let grounded = |s: &Seen| matches!(s, Seen::Abilities { flying: false, .. });
     seen_until(&mut ann, |_, got| got.iter().any(grounded)).await;
 
-    instance.command("gamemode survival Ann");
-    instance.command("tp Ann 5.5 64.0 0.5");
+    scene::gamemode(&instance, "Ann", "survival");
+    scene::teleport(&instance, "Ann", [5.5, 64.0, 0.5]);
     nothing_for(&mut ann, 700, |s| {
         matches!(s, Seen::GameMode(_) | Seen::Teleport { .. })
     })

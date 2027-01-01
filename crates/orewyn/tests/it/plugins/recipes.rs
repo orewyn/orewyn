@@ -4,6 +4,7 @@
 use crate::common;
 use crate::common::clock::hurry;
 use crate::common::recipes;
+use crate::common::scene;
 
 use common::building::{item, joined, state_of};
 use common::inventory::{Player, some};
@@ -22,12 +23,12 @@ pub(super) const WORLD: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:wo
 /// A player at `x`, with these items in the hotbar, in order.
 pub(super) async fn player(running: &Running, name: &str, x: i32, items: &[&str]) -> Player {
     let mut player = Player::new(joined(&running.instance, name).await);
-    running.instance.command(&format!("tp {name} {x}.5 63 0.5"));
+    scene::teleport(&running.instance, name, [f64::from(x) + 0.5, 63.0, 0.5]);
     let moved = |s: &Seen| matches!(s, Seen::Teleport { .. });
     let got = seen_until(&mut player.client, |_, got| got.iter().any(moved)).await;
     player.take(got);
     for (slot, item) in items.iter().enumerate() {
-        running.instance.command(&format!("give {name} {item}"));
+        scene::stack(&running.instance, name, item);
         player.until(|p| p.own.at(36 + slot).is_some()).await;
     }
     player
@@ -58,9 +59,11 @@ pub(super) async fn station(
     if player.open.is_some() {
         player.close().await;
     }
-    running
-        .instance
-        .command(&format!("setblock {} 63 0 minecraft:{block}", x + 1));
+    scene::block(
+        &running.instance,
+        [x + 1, 63, 0],
+        &format!("minecraft:{block}"),
+    );
     let want = state_of(block);
     let there = |p: &Player| p.client.block_at(x + 1, 63, 0) == want;
     player.until(there).await;
@@ -83,7 +86,10 @@ const ITEMS: [&str; 4] = ["oak_log", "dirt 8", "wooden_sword", "stick"];
 async fn a_plugin_adds_and_removes_recipes_and_its_removal_undoes_them() {
     hurry();
     common::logs::capture();
-    let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_recipes"]);
+    let dir = scene::add(plugins::packages_of(&[
+        "orewyn_test_flat",
+        "orewyn_test_recipes",
+    ]));
     let (_world, world) = recipes::given(WORLD);
     let extra = format!("keep-alive-interval-ms = 100\n{}{world}", reload::FAST);
     let mut running = reload::start(dir, &extra).await;
@@ -123,7 +129,7 @@ async fn a_plugin_adds_and_removes_recipes_and_its_removal_undoes_them() {
 
     station(&running, &mut ann, 0, "furnace", &[]).await;
     ann.close().await;
-    running.instance.command("give Ann coal");
+    scene::give(&running.instance, "Ann", "coal", 1);
     let coal = item("coal");
     ann.until(|p| p.own.slots.iter().any(|(_, s)| s.item == coal))
         .await;

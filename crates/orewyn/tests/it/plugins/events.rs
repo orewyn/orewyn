@@ -3,6 +3,7 @@
 
 use crate::common;
 use crate::common::clock;
+use crate::common::scene;
 
 use common::building::until_holds;
 use common::clients::only;
@@ -16,7 +17,7 @@ use orewyn::tools::testclient::{Seen, TestClient};
 
 #[tokio::test]
 async fn a_plugin_sees_moves_and_a_cancelled_one_sets_the_player_back() {
-    let instance = plugins::start(&only("test:moves"), TWO_WORLDS).await;
+    let instance = plugins::start(&scene::add(only("test:moves")), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     ann.move_to(1.0, 64.0, 2.0).await.unwrap();
     hears_only(&mut ann, &message("moved 1 64 2 ground true")).await;
@@ -41,7 +42,7 @@ async fn a_plugin_sees_moves_and_a_cancelled_one_sets_the_player_back() {
 
 #[tokio::test]
 async fn a_pong_is_an_event_that_is_ordered_after_earlier_moves() {
-    let instance = plugins::start(&only("test:pings"), TWO_WORLDS).await;
+    let instance = plugins::start(&scene::add(only("test:pings")), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     assert_eq!(next_seen(&mut ann).await, Seen::Ping(7));
     ann.move_to(1.0, 64.0, 2.0).await.unwrap();
@@ -52,7 +53,7 @@ async fn a_pong_is_an_event_that_is_ordered_after_earlier_moves() {
 
 #[tokio::test]
 async fn a_plugin_sends_a_payload_and_is_told_why_one_is_refused() {
-    let instance = plugins::start(&only("test:payloads"), TWO_WORLDS).await;
+    let instance = plugins::start(&scene::add(only("test:payloads")), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     let hello = Seen::Payload("acme:hello".into(), b"hi".to_vec());
     let said = |s: &&Seen| matches!(s, Seen::Message(_));
@@ -83,11 +84,11 @@ async fn uses(instance: &Instance, ann: &mut TestClient, yaw: f32) -> bool {
 #[tokio::test]
 async fn a_plugin_reads_that_a_player_uses_an_item_until_it_lets_go_or_switches() {
     let survival = TWO_WORLDS.replace("spectator", "survival");
-    let instance = plugins::start(&only("test:moves"), &survival).await;
+    let instance = plugins::start(&scene::add(only("test:moves")), &survival).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     // The hotbar slots 0 to 2, and arrows for the bow.
     for item in ["shield", "golden_apple", "bow", "arrow 8"] {
-        instance.command(&format!("give Ann {item}"));
+        scene::stack(&instance, "Ann", item);
     }
     until_holds(&mut ann, 39, "arrow").await;
     let (mut yaw, mut sequence) = (0.0, 0);

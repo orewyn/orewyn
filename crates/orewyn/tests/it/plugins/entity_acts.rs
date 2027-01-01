@@ -1,6 +1,7 @@
 //! What a player does with entities and projectiles: plugins hear each act, stop it and change
 //! what comes of it (issue #1601).
 
+use crate::common::scene;
 mod blasted;
 mod fish;
 mod mobs;
@@ -28,7 +29,7 @@ fn only(id: &str) -> plugins::Dir {
         "test:entity-acts-keep",
         "test:entity-acts-guard",
     ];
-    let dir = plugins::package_of("orewyn_test_entity_acts");
+    let dir = scene::add(plugins::package_of("orewyn_test_entity_acts"));
     all.iter().fold(dir, |d, one| d.toggle(one, *one == id))
 }
 

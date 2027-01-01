@@ -2,6 +2,7 @@
 //! heeds its speed (ADR-2535).
 
 use crate::common::clock;
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -39,7 +40,7 @@ const PLAYER: &str = "minecraft:player 30 armor 4";
 
 #[tokio::test]
 async fn changed_attributes_are_kept_by_a_chunk_and_a_player_that_leave() {
-    let dir = plugins::package_of("orewyn_test_entities");
+    let dir = scene::add(plugins::package_of("orewyn_test_entities"));
     let world = tempfile::tempdir().unwrap();
     let config = config(Some(world.path())).replace(
         "view-distance = 2\n",
@@ -47,7 +48,7 @@ async fn changed_attributes_are_kept_by_a_chunk_and_a_player_that_leave() {
     );
     let instance = start_plugins(&dir, &config).await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("summon cow 3.5 63 0.5");
+    scene::summon(&instance, "cow", [3.5, 63.0, 0.5], "");
     let seen = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
     let cow = spawned(&seen, "cow")[0];
     instance.command("any keep @e[type=cow]");
@@ -56,10 +57,10 @@ async fn changed_attributes_are_kept_by_a_chunk_and_a_player_that_leave() {
     told(&instance, &mut ann, "kept Ann", PLAYER).await;
 
     // The chunk of the cow unloads and loads again.
-    instance.command("tp Ann 1000.5 63 0.5");
+    scene::teleport(&instance, "Ann", [1000.5, 63.0, 0.5]);
     next(&mut ann, |s| removed(s, cow)).await;
     ann.others_in(Duration::from_secs(2)).await.unwrap();
-    instance.command("tp Ann 0.5 63 0.5");
+    scene::teleport(&instance, "Ann", [0.5, 63.0, 0.5]);
     next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
     told(&instance, &mut ann, "kept @e[type=cow]", COW).await;
 
@@ -74,11 +75,11 @@ async fn changed_attributes_are_kept_by_a_chunk_and_a_player_that_leave() {
 
 #[tokio::test]
 async fn a_cow_heeds_the_movement_speed_that_a_plugin_sets() {
-    let dir = plugins::package_of("orewyn_test_entities");
+    let dir = scene::add(plugins::package_of("orewyn_test_entities"));
     let instance = start_plugins(&dir, &config(None)).await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("gamemode creative Ann");
-    instance.command("summon cow 8.5 63 0.5");
+    scene::gamemode(&instance, "Ann", "creative");
+    scene::summon(&instance, "cow", [8.5, 63.0, 0.5], "");
     let seen = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
     let cow = spawned(&seen, "cow")[0];
     instance.command("any root @e[type=cow]");
