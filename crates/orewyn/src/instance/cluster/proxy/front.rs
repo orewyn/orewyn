@@ -19,6 +19,7 @@ use crate::edge::Shared;
 use crate::instance::java::{self, Java};
 use crate::instance::metrics::Metrics;
 use crate::model::access::Access;
+use crate::model::command::PROXY_COMMANDS;
 use crate::model::{EdgeLink, RegistrySync};
 
 mod added;
@@ -41,26 +42,31 @@ pub(super) struct Front {
     shared: Arc<Shared>,
 }
 
-/// Turns off the proxy's commands that the config names, and takes the level that it gives
-/// them. The proxy has `instance` alone, so another name is a mistake.
-fn set_commands(shared: &Shared, disabled: &[String], levels: &BTreeMap<String, u8>) {
+/// Turns off the proxy's commands that the config names, and takes the levels that it
+/// gives them. The proxy has [`PROXY_COMMANDS`] alone, so another name is a mistake.
+fn set_commands(shared: &Shared, disabled: &[String], permissions: &BTreeMap<String, u8>) {
     shared.set_commands_off(disabled);
-    for name in disabled.iter().filter(|n| *n != "instance") {
-        tracing::warn!(
-            minecraft.command.name = name.as_str(),
-            "commands.disabled names no command"
-        );
-    }
-    for (name, level) in levels {
-        if name == "orewyn:command.instance" {
-            shared.set_instance_level(*level);
-        } else {
+    for name in disabled {
+        if !PROXY_COMMANDS.contains(&name.as_str()) {
             tracing::warn!(
-                minecraft.command.permission = name.as_str(),
-                "commands.permissions names no permission"
+                minecraft.command.name = name.as_str(),
+                "commands.disabled names no command"
             );
         }
     }
+    let mut levels = BTreeMap::new();
+    for (permission, level) in permissions {
+        match permission.strip_prefix("orewyn:command.") {
+            Some(name) if PROXY_COMMANDS.contains(&name) => {
+                levels.insert(name.to_owned(), *level);
+            }
+            _ => tracing::warn!(
+                minecraft.command.permission = permission.as_str(),
+                "commands.permissions names no permission"
+            ),
+        }
+    }
+    shared.set_command_levels(levels);
 }
 
 impl Front {
@@ -76,6 +82,7 @@ impl Front {
         let shared = Arc::new(Shared::new(config.max_logins_per_address_per_minute));
         let commands = &config.commands;
         set_commands(&shared, &commands.disabled, &commands.levels());
+        shared.set_commit(env!("OREWYN_COMMIT"));
         Ok(Self {
             config: config.clone(),
             java: Java::prepare(config, metrics, clock)?,

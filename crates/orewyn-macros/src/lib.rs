@@ -51,6 +51,7 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::react("event")]` | after an event that no plugin cancelled | `reaction: &Reaction<'_, E>` |
 /// | `#[orewyn::on_world("event")]` | after something happened in a world | `event: &WorldEvent` |
 /// | `#[orewyn::interact]` | to decide on a click or a step | `event: &PlayerInteract` `-> Decisions<PlayerInteract>` |
+/// | `#[orewyn::moderate]` | about every text that a player types | `text: &TypedText` `-> Verdict` |
 /// | `#[orewyn::command("pattern")]` | when a line matches the pattern | see `orewyn::cmd` |
 /// | `#[orewyn::suggests("pattern", "argument")]` | to complete an argument | see `orewyn::cmd` |
 /// | `#[orewyn::tick]` | for `orewyn:instance/tick`, which it subscribes to | none |

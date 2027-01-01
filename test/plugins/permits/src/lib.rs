@@ -1,7 +1,8 @@
 //! `/permit` allows permissions to a player, `/forbid` denies them, `/as-me` runs a line for
-//! its sender, `/may` tells whether they have a permission, `/announce` is heard by operators and `/stash`
-//! is for everyone, with a way for operators. `/shout` needs a permission without a level, and
-//! `/listed` says what the list of permissions has for a name.
+//! its sender, `/level` tells their operator level, `/may` tells whether they have a permission,
+//! `/announce` is heard by operators and `/stash` is for everyone, with a way for operators.
+//! `/shout` needs a permission without a level, and `/listed` says what the list of permissions
+//! has for a name.
 #![no_std]
 
 use orewyn::permissions::Permissions;
@@ -101,6 +102,13 @@ impl Permits {
         let level = p.level.map_or_else(|| "none".into(), |l| format!("{l}"));
         let plugin = p.plugin.as_deref().unwrap_or("orewyn");
         Ok(format!("{plugin} level {level}: {}", p.description))
+    }
+
+    /// The sender's operator level, as plugins read it.
+    #[orewyn::command("level", needs_player)]
+    fn level(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<String, Error> {
+        let level = ctx.operator_level(cmd.player()?)?;
+        Ok(format!("level {level}"))
     }
 
     #[orewyn::command("may <name:word>", needs_player)]

@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use orewyn_kernel::replay::{Stepper, TickRecord};
-use orewyn_kernel::{EventSettings, PlayerSettings};
+use orewyn_kernel::{CommandEnv, EventSettings, PlayerSettings};
 use orewyn_model::model::{EdgeLink, Fed, PlayerCommand, WorldSet};
 use orewyn_shared::world::ChunkPos;
 
@@ -29,7 +29,15 @@ fn kernel() -> (Stepper, EdgeLink) {
 }
 
 /// [`kernel`] with these settings of players.
-fn kernel_with(mut players: PlayerSettings) -> (Stepper, EdgeLink) {
+fn kernel_with(players: PlayerSettings) -> (Stepper, EdgeLink) {
+    kernel_of(players, |_| {})
+}
+
+/// [`kernel_with`] and what `admin` sets for the commands.
+fn kernel_of(
+    mut players: PlayerSettings,
+    admin: impl FnOnce(&mut CommandEnv),
+) -> (Stepper, EdgeLink) {
     let worlds = WorldSet::default();
     let id = worlds.default.clone();
     // A spawn is otherwise spread across chunks that generate beside the ticks, and the
@@ -41,6 +49,7 @@ fn kernel_with(mut players: PlayerSettings) -> (Stepper, EdgeLink) {
     chunks.settings.beside_ticks = true;
     parts.chunk_worlds = BTreeMap::from([(id, chunks)]);
     parts.players = players;
+    admin(&mut parts.commands);
     (Stepper::new(parts, true), link)
 }
 
@@ -130,7 +139,11 @@ fn assert_replays(recorded: &[TickRecord]) {
 
 /// [`assert_replays`] in a kernel with these settings of players.
 fn assert_replays_in(players: PlayerSettings, recorded: &[TickRecord]) {
-    let (mut again, link) = kernel_with(players);
+    assert_replays_on(kernel_with(players), recorded);
+}
+
+/// [`assert_replays`] on a kernel that has not stepped yet.
+fn assert_replays_on((mut again, link): (Stepper, EdgeLink), recorded: &[TickRecord]) {
     let mut held = Vec::new();
     for record in recorded {
         for input in &record.inputs {
