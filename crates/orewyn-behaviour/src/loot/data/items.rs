@@ -3,15 +3,16 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::{key, read_folder};
 use crate::vanilla::loot::error::LootError;
-use crate::vanilla::loot::item::{Id, ItemStack};
+use crate::vanilla::loot::item::ItemStack;
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 struct Info {
-    name: Id,
+    name: Box<str>,
     /// The default components, as places in [`Items::components`].
     defaults: Box<[u32]>,
     max_stack: i32,
@@ -20,13 +21,16 @@ struct Info {
 }
 
 /// What loot knows of each item, from the item reports of vanilla.
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Items {
     /// By [`key`] of the name.
-    items: BTreeMap<u64, Info>,
-    /// Each default component that some item has, once: its ID and its value as JSON text.
-    /// As trees of JSON values, one for each item, they took 6 MB.
-    components: Box<[(Id, Box<str>)]>,
+    by_name: BTreeMap<u64, Info>,
+    /// Each default component that some item has, once: the place of its ID in
+    /// [`Items::names`] and its value as JSON text. As trees of JSON values, one for each
+    /// item, they took 6 MB.
+    components: Box<[(u32, Box<str>)]>,
+    /// The IDs of the components.
+    names: Box<[Box<str>]>,
 }
 
 impl Items {
@@ -36,20 +40,23 @@ impl Items {
     /// When the item reports are missing or have an unexpected shape.
     pub fn load(vanilla_dir: &Path) -> Result<Self, LootError> {
         let files = read_folder(&vanilla_dir.join("reports/items"))?;
-        let mut items = BTreeMap::new();
+        let mut by_name = BTreeMap::new();
         let mut pool = Pool::default();
         for (name, file) in files {
-            let info = info(Id::clone(&name), &file, &mut pool)?;
-            if items.insert(key(&name), info).is_some() {
+            let info = info(&name, &file, &mut pool)?;
+            if by_name.insert(key(&name), info).is_some() {
                 return Err(LootError::invalid(&name, "two items share a lookup key"));
             }
         }
-        let components = pool.components.into_boxed_slice();
-        Ok(Self { items, components })
+        Ok(Self {
+            by_name,
+            components: pool.components.into_boxed_slice(),
+            names: pool.names.into_boxed_slice(),
+        })
     }
 
     fn get(&self, item: &str) -> Option<&Info> {
-        let found = self.items.get(&key(item));
+        let found = self.by_name.get(&key(item));
         found.filter(|info| *info.name == *item)
     }
 
@@ -73,7 +80,8 @@ impl Items {
     fn is_default(&self, info: &Info, key: &str, value: &Value) -> bool {
         let defaults = info.defaults.iter();
         let mut defaults = defaults.filter_map(|at| self.components.get(*at as usize));
-        let text = defaults.find(|(id, _)| **id == *key).map(|(_, text)| text);
+        let named = |at: u32| self.names.get(at as usize).is_some_and(|id| **id == *key);
+        let text = defaults.find(|(id, _)| named(*id)).map(|(_, text)| text);
         // Parsed to compare as values: the order of the keys of an object does not matter.
         text.is_some_and(|text| serde_json::from_str::<Value>(text).is_ok_and(|v| v == *value))
     }
@@ -97,17 +105,24 @@ impl Items {
 /// The default components of all items while they load.
 #[derive(Default)]
 struct Pool {
-    components: Vec<(Id, Box<str>)>,
-    places: BTreeMap<(Id, Box<str>), u32>,
-    ids: BTreeMap<String, Id>,
+    components: Vec<(u32, Box<str>)>,
+    places: BTreeMap<(u32, Box<str>), u32>,
+    names: Vec<Box<str>>,
+    ids: BTreeMap<Box<str>, u32>,
 }
 
 impl Pool {
     /// The place of the component `id` with `value`, added when no item had it yet.
     fn place(&mut self, id: &str, value: &Value) -> Option<u32> {
-        let ids = self.ids.entry(id.to_owned());
-        let id = Id::clone(ids.or_insert_with(|| Id::from(id)));
-        let component = (id, Box::<str>::from(value.to_string()));
+        let name = if let Some(&name) = self.ids.get(id) {
+            name
+        } else {
+            let name = u32::try_from(self.names.len()).ok()?;
+            self.names.push(id.into());
+            self.ids.insert(id.into(), name);
+            name
+        };
+        let component = (name, Box::<str>::from(value.to_string()));
         if let Some(&place) = self.places.get(&component) {
             return Some(place);
         }
@@ -118,7 +133,7 @@ impl Pool {
     }
 }
 
-fn info(name: Id, file: &Value, pool: &mut Pool) -> Result<Info, LootError> {
+fn info(name: &str, file: &Value, pool: &mut Pool) -> Result<Info, LootError> {
     let component = |key: &str| file.get("components").and_then(|c| c.get(key));
     let number = |value: Option<&Value>| {
         value
@@ -130,10 +145,10 @@ fn info(name: Id, file: &Value, pool: &mut Pool) -> Result<Info, LootError> {
     let defaults = defaults.into_iter().flatten();
     let defaults: Option<_> = defaults.map(|(k, v)| pool.place(k, v)).collect();
     let Some(defaults) = defaults else {
-        return Err(LootError::invalid(&name, "too many default components"));
+        return Err(LootError::invalid(name, "too many default components"));
     };
     Ok(Info {
-        name,
+        name: name.into(),
         defaults,
         max_stack: number(component("minecraft:max_stack_size")).unwrap_or(1),
         max_damage: number(component("minecraft:max_damage")),

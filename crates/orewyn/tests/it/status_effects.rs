@@ -20,6 +20,7 @@ const HEALTH_BOOST: i32 = 20;
 const ABSORPTION: i32 = 21;
 const SPEED_COLOR: i32 = 0xff33_ebff_u32.cast_signed();
 
+// twin: `game_rules_player::survivor_on_stone` needs the scene plugin, which this start lacks
 async fn ann() -> (Instance, TestClient) {
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let ann = joined(&instance, "Ann").await;
