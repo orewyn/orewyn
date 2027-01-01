@@ -196,7 +196,7 @@ async fn a_later_line_of_a_called_function_keeps_the_denials() {
     let both = format!("judge Bob {function} orewyn:command.say");
     said(&mut ann, &both, "set orewyn:command.say").await;
     forbid(&mut ann, "Ann", "orewyn:command.say").await;
-    let ran = |seen: &[Seen]| seen.iter().any(|s| said_ran(s));
+    let ran = |seen: &[Seen]| seen.iter().any(said_ran);
     for client in [&mut ann, &mut bob] {
         for line in ["function t:later", "function t:later-call"] {
             client.command(line).await.unwrap();
