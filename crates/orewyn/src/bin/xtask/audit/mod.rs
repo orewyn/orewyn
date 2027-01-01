@@ -11,7 +11,8 @@
 //! `entries` is one name, or several split by spaces, where `*` stands for any text, so
 //! that one row covers a family such as `*_wool`. `state` is `done`, with its evidence in
 //! the note, `none` for what nobody builds, with the reason in the note, or the open issue
-//! as `<repository>#<number>`. A row `entries | =class` points at the row of that block class
+//! as `<repository>#<number>`. No row names a closed issue, which `cargo xtask audit-issues`
+//! checks. A row `entries | =class` points at the row of that block class
 //! in `blocks.txt`, for items that place their block. `cargo xtask docs` writes the page from the tables alone;
 //! the tests compare each table with the registry of the extracted vanilla data.
 
@@ -227,5 +228,6 @@ pub fn reference(header: &str, root: &Path) -> Result<String> {
     Ok(out)
 }
 
+pub(crate) mod issues;
 #[cfg(test)]
 mod tests;
