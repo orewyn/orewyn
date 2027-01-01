@@ -119,6 +119,9 @@ pub(super) fn network(data_dir: &Path) -> anyhow::Result<NetworkData> {
 }
 
 /// `reports/registries.json` of the data.
+///
+/// ponytail: each caller reads the section again. Keep one table for all of them, as
+/// `prepared::states` does, when the start is near its budget.
 pub(super) fn report(data_dir: &Path) -> anyhow::Result<RegistryReport> {
     prepared::keep(data_dir, &REPORT, || {
         read_report(&data_dir.join(VERSION_NAME))
