@@ -291,6 +291,19 @@ world = true
 [event."orewyn:player/custom-click"]
 world = true
 
+[event."orewyn:player/custom-click".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"
+
+# What the player is told when the event is cancelled.
+[event."orewyn:player/custom-click".field.reason]
+type    = "text"
+merge   = "value"
+kinds   = ["override", "set"]
+timeout = "open"
+
 [event."orewyn:player/resource-pack"]
 world = true
 

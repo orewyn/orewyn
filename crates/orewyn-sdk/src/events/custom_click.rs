@@ -1,6 +1,6 @@
 //! `orewyn:player/custom-click`.
 
-use super::decl::event;
+use super::decl::{REFUSE_FIELDS, event};
 use alloc::string::String;
 
 use super::Raised;
@@ -20,7 +20,8 @@ pub(super) fn raised(player: PlayerHandle, seq: u64, a: pe::CustomClick) -> Rais
 
 /// `orewyn:player/custom-click`: a `custom` click event of a sign, or of a dialog or a
 /// text that no plugin made with the SDK. React to it, and only to your own IDs. For a
-/// click in the client, the client says the ID and the payload, so trust neither.
+/// click in the client, the client says the ID and the payload, so trust neither. A
+/// moderator can cancel it: then you do not hear it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlayerCustomClick {
     /// The player.
@@ -36,5 +37,5 @@ pub struct PlayerCustomClick {
 }
 
 event! {
-    PlayerCustomClick => "orewyn:player/custom-click";
+    PlayerCustomClick => "orewyn:player/custom-click", REFUSE_FIELDS;
 }

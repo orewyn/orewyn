@@ -235,6 +235,7 @@
         { "title": "Commands without free text still run while a moderation plugin fails", "status": "built" },
         { "title": "Plugins check the texts on items from a creative client", "status": "open" },
         { "title": "Plugins check what players type in menus, dialogs and sign editors", "status": "built" },
+        { "title": "Plugins check the payload of a custom click", "status": "built" },
         { "title": "One handler that checks every text a player types", "status": "built" },
         { "title": "Signatures of /msg and its kin", "status": "built" },
         { "title": "Chat and command spam limits that the admin sets", "status": "built" },
