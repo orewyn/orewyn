@@ -1,7 +1,7 @@
 //! What each block state does to who moves through it.
 
-use std::sync::Arc;
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use orewyn_shared::world::{BlockRegistry, StateInfo};
 

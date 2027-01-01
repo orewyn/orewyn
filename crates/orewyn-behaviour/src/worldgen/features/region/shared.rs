@@ -3,9 +3,9 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use super::super::Tags;
 use super::super::heightmap::HeightPredicates;
 use super::super::registry::StateRegistry;
-use super::super::Tags;
 use crate::vanilla::worldgen::data::DataError;
 
 /// The block states of each data directory. They depend only on the files, not on the tags, so

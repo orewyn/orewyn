@@ -29,11 +29,7 @@ pub(super) enum Food {
     Turf(u32),
 }
 
-pub(super) fn food(
-    chunks: &WorldChunks,
-    tags: &RegistryTags,
-    [x, y, z]: Pos,
-) -> Option<Food> {
+pub(super) fn food(chunks: &WorldChunks, tags: &RegistryTags, [x, y, z]: Pos) -> Option<Food> {
     let registry = chunks.registry()?;
     let name = |pos| {
         let state = chunks.state(pos)?;

@@ -1,7 +1,6 @@
 //! What each block state is to the cycle: the facts of `reports/spawn.json`, with the block
 //! tags of the world's packs on top.
 
-
 use orewyn_datapack::RegistryTags;
 use orewyn_shared::world::BlockRegistry;
 use serde::Deserialize;

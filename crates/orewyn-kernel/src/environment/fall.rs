@@ -52,11 +52,7 @@ impl Cells<'_> {
 
     /// Whether a fall starts again below the block at `to`, as one in vanilla's
     /// `#fall_damage_resetting`: ladders, vines, cobwebs.
-    pub(crate) fn holds_a_fall(
-        &self,
-        to: [f64; 3],
-        block_tags: &RegistryTags,
-    ) -> bool {
+    pub(crate) fn holds_a_fall(&self, to: [f64; 3], block_tags: &RegistryTags) -> bool {
         let resetting = block_tags.get("minecraft:fall_damage_resetting");
         let name = self.name(to.map(floor)).map(|(_, name)| name);
         resetting

@@ -14,7 +14,6 @@ mod rays;
 mod resistance;
 mod wind;
 
-
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::block_of;

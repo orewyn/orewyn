@@ -184,7 +184,11 @@ mod tests {
         for name in ["c:stones", "minecraft:logs", "logs", "z:logs"] {
             let tag = block.get(name).map(Tag::members);
             let found: Option<Vec<&str>> = tag.map(|m| m.iter().map(AsRef::as_ref).collect());
-            assert_eq!(found, Some(vec!["c:z", "minecraft:b", "minecraft:a"]), "{name}");
+            assert_eq!(
+                found,
+                Some(vec!["c:z", "minecraft:b", "minecraft:a"]),
+                "{name}"
+            );
         }
         assert!(block.get("stones").is_none() && block.get("minecraft:log").is_none());
         for member in &members {
@@ -192,6 +196,10 @@ mod tests {
         }
         assert!(!block.contains("logs", "minecraft:c"));
         let sorted = block.get("logs").into_iter().flat_map(Tag::sorted);
-        assert!(sorted.map(AsRef::as_ref).eq(["c:z", "minecraft:a", "minecraft:b"]));
+        assert!(
+            sorted
+                .map(AsRef::as_ref)
+                .eq(["c:z", "minecraft:a", "minecraft:b"])
+        );
     }
 }

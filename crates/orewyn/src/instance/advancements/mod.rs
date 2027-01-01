@@ -116,7 +116,7 @@ impl Reload {
         content: &orewyn_datapack::Content,
     ) -> Result<impl FnOnce() + use<>, String> {
         let shared = Arc::clone(&self.0);
-        let source = source(&shared.items, content).map_err(|e| e.to_string())?;
+        let source = source(&shared.items, content);
         // A source that makes no catalogue keeps the old one.
         source.catalogue([]).map_err(|e| e.to_string())?;
         Ok(move || shared.book.replace(source))
@@ -164,9 +164,9 @@ pub(crate) fn replayed(
 }
 
 /// The advancements of the packs of `content`.
-fn source(items: &Arc<ItemData>, content: &orewyn_datapack::Content) -> anyhow::Result<Source> {
+fn source(items: &Arc<ItemData>, content: &orewyn_datapack::Content) -> Source {
     let source = Source::new(&content.tags);
-    Ok(packs::over(source, items, &content.advancements))
+    packs::over(source, items, &content.advancements)
 }
 
 fn load(
@@ -177,7 +177,7 @@ fn load(
     clock: Arc<dyn Clock>,
 ) -> Option<Book> {
     let source = source(items, content);
-    let book = match source.and_then(|s| Ok(book::Book::new(s, Arc::clone(items))?)) {
+    let book = match book::Book::new(source, Arc::clone(items)) {
         Ok(book) => book,
         Err(e) => {
             tracing::warn!(exception.message = %e, "no advancements");

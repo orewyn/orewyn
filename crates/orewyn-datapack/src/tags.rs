@@ -186,4 +186,3 @@ struct Walk {
     seen: BTreeSet<String>,
     members: Vec<String>,
 }
-

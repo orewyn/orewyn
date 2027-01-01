@@ -2,7 +2,7 @@
 //! also a tag written with `#`. Both may end in the data of a block entity, `{...}`.
 
 use orewyn_datapack::RegistryTags;
-use std::collections::{BTreeSet};
+use std::collections::BTreeSet;
 
 use orewyn_shared::world::BlockRegistry;
 

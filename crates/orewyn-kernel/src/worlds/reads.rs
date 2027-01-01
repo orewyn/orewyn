@@ -57,13 +57,15 @@ impl Worlds {
 
     /// The tags of the point of interest types; none before the kernel gives them.
     pub(super) fn poi_tags(&self) -> RegistryTags {
-        self.names.get().map_or_else(RegistryTags::default, |names| {
-            names
-                .poi_tags
-                .read()
-                .unwrap_or_else(PoisonError::into_inner)
-                .clone()
-        })
+        self.names
+            .get()
+            .map_or_else(RegistryTags::default, |names| {
+                names
+                    .poi_tags
+                    .read()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .clone()
+            })
     }
 
     /// The name of the biome with this ID in the registry.

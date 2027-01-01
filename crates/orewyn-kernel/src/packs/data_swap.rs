@@ -118,8 +118,7 @@ impl State {
         self.commands.entity_tags = entity;
         self.commands.biome_tags = biome;
         self.commands.poi_tags = poi;
-        self.worlds
-            .set_poi_tags(self.commands.poi_tags.clone());
+        self.worlds.set_poi_tags(self.commands.poi_tags.clone());
         self.commands.dialog_tags = dialog;
         if let Some(dialogs) = self.worlds.dialogs() {
             self.worlds.set_dialogs(DialogIds {
