@@ -2,6 +2,7 @@
 //! (issue #1191).
 
 use crate::common::clock::InGame;
+use crate::common::folders::vanilla_advancements;
 use crate::common::recipes;
 use std::path::Path;
 use std::time::Duration;
@@ -47,6 +48,7 @@ async fn slay(instance: &Instance, client: &mut TestClient, target: i32, follow:
 
 /// A survival world in `folder`, where mobs walk.
 async fn arena(folder: &Path) -> (Instance, TestClient) {
+    vanilla_advancements(folder);
     let config = world("survival", 0.5, Some(folder)).replace(
         "generator",
         "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
@@ -98,6 +100,7 @@ async fn a_player_kill_counts_for_the_killer_and_the_killed() {
 async fn building_an_iron_golem_and_the_wither_earns_their_advancements() {
     let dir = tempfile::tempdir().unwrap();
     let folder = dir.path().join("world");
+    vanilla_advancements(&folder);
     let instance = start(&world("creative", 0.5, Some(&folder)), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let set = |[x, y, z]: [i32; 3], block: &str| {
@@ -132,6 +135,7 @@ async fn building_an_iron_golem_and_the_wither_earns_their_advancements() {
 async fn trimming_armour_and_smoked_honey_earn_their_advancements() {
     let dir = tempfile::tempdir().unwrap();
     let folder = dir.path().join("world");
+    vanilla_advancements(&folder);
     recipes::pack(&folder);
     let instance = start(&world("survival", 0.5, Some(&folder)), "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);

@@ -106,7 +106,6 @@ pub(crate) fn world(redstone: bool) -> ChunkWorld {
             unload_delay: 1000,
             save_interval: 0,
             read_only: false,
-            lights_portals: true,
             beside_ticks: false,
             max_chained_neighbor_updates: 1_000_000,
         },

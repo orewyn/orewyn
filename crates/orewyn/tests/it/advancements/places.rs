@@ -1,6 +1,7 @@
 //! Levitating, standing on a block and being in a structure earn advancements
 //! (issue #1341).
 
+use crate::common::folders::vanilla_advancements;
 use std::sync::Arc;
 
 use orewyn::instance::{Instance, WorldProviders};
@@ -20,6 +21,7 @@ const EAST: f32 = -90.0;
 async fn floating_up_far_enough_earns_great_view_from_up_here() {
     let dir = tempfile::tempdir().unwrap();
     let folder = dir.path().join("world");
+    vanilla_advancements(&folder);
     let instance = start(&world("survival", 0.5, Some(&folder)), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command("effect give Ann levitation 60");
@@ -36,6 +38,7 @@ async fn floating_up_far_enough_earns_great_view_from_up_here() {
 async fn standing_on_powder_snow_in_leather_boots_earns_light_as_a_rabbit() {
     let dir = tempfile::tempdir().unwrap();
     let folder = dir.path().join("world");
+    vanilla_advancements(&folder);
     let instance = start(&world("survival", 0.5, Some(&folder)), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command("setblock 0 62 0 powder_snow");
@@ -63,6 +66,7 @@ async fn standing_on_powder_snow_in_leather_boots_earns_light_as_a_rabbit() {
 async fn standing_in_a_fortress_earns_a_terrible_fortress() {
     let dir = tempfile::tempdir().unwrap();
     let folder = dir.path().join("world");
+    vanilla_advancements(&folder);
     let built = Arc::new(Built {
         flat: flat(),
         id: "minecraft:fortress",

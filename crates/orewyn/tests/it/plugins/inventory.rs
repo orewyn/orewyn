@@ -66,12 +66,8 @@ async fn a_plugin_gives_a_kit_reads_it_back_and_clears_it() {
     let mut ann = Player::new(client);
     ann.wait(300).await;
 
-    // The kit's armour earns an advancement, which the chat tells of; the plugin says nothing.
-    let answer = heard(&mut ann, "kit").await;
-    assert!(
-        matches!(&*answer, [only] if only.starts_with("chat.type.advancement.task(Ann,")),
-        "{answer:?}"
-    );
+    // The plugin says nothing of the kit.
+    tell(&mut ann, "kit").await;
     let read = async |c: &mut TestClient, time| c.seen_for(time).await;
     let more = |s: &Seen| matches!(s, Seen::Message(m) if !m.starts_with('<'));
     let got = none_in(&mut ann.client, 500, read, more).await;

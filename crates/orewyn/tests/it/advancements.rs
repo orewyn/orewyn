@@ -11,6 +11,7 @@ mod spyglass;
 
 use crate::common::clock;
 use crate::common::clock::InGame;
+use crate::common::folders::vanilla_advancements;
 use std::path::Path;
 use std::time::Duration;
 
@@ -107,6 +108,7 @@ async fn give_and_use(instance: &Instance, ann: &mut Player, block: &str, held: 
 async fn what_a_player_does_earns_advancements_that_are_kept() {
     let dir = tempfile::tempdir().unwrap();
     let folder = dir.path().join("world");
+    vanilla_advancements(&folder);
     let config = world("survival", 0.5, Some(&folder));
     let instance = start(&config, "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
@@ -138,15 +140,6 @@ async fn what_a_player_does_earns_advancements_that_are_kept() {
     give_and_use(&instance, &mut ann, "waxed_copper_block", "iron_axe").await;
     // Dry farmland with no crop turns to dirt at a random tick, so it starts wet.
     give_and_use(&instance, &mut ann, "farmland[moisture=7]", "wheat_seeds").await;
-    let [x, y, z] = GROUND;
-    instance.command(&format!(
-        "setblock {x} {y} {z} chest{{LootTable:\"minecraft:chests/bastion_other\"}}"
-    ));
-    instance.command("clear Ann");
-    up_to_now(&instance, &mut ann.client).await;
-    ann.use_on(GROUND).await;
-    ann.until(|p| p.opened.is_some()).await;
-    ann.close().await;
     instance.command("setblock 0 63 0 end_gateway");
     // Twice the second of game time that `location` waits for.
     let end = instance.kernel_stats().ticks() + 40;
@@ -162,7 +155,6 @@ async fn what_a_player_does_earns_advancements_that_are_kept() {
         ("husbandry/plant_seed", "wheat"),
         ("husbandry/wax_on", "wax_on"),
         ("husbandry/wax_off", "wax_off"),
-        ("nether/loot_bastion", "loot_bastion_other"),
         ("end/enter_end_gateway", "entered_end_gateway"),
     ] {
         earned(&saved, advancement, criterion);
@@ -190,7 +182,10 @@ pub(crate) fn earned(saved: &serde_json::Value, advancement: &str, criterion: &s
 
 #[tokio::test]
 async fn an_advancement_is_announced_only_while_the_rule_holds() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let dir = tempfile::tempdir().unwrap();
+    let folder = dir.path().join("world");
+    vanilla_advancements(&folder);
+    let instance = start(&world("survival", 0.5, Some(&folder)), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let mut told = Told::default();
     // The table opens the tab, so that the client is shown what follows.

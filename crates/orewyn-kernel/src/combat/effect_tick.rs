@@ -32,8 +32,6 @@ pub enum EffectAction {
     Wither(f32),
     /// Food exhaustion, for players.
     Exhaust(f32),
-    /// Eat this many food points with saturation modifier 1, for players.
-    Feed(u32),
 }
 
 /// What the active effects make of an attribute.
@@ -104,7 +102,7 @@ fn due(effect: Effect, amplifier: u8, count: i32, living: &Living) -> Option<Eff
             let level = f32::from(amplifier) + 1.0;
             Some(EffectAction::Exhaust(0.005 * level))
         }
-        Effect::InstantHealth | Effect::InstantDamage | Effect::Saturation if count >= 1 => {
+        Effect::InstantHealth | Effect::InstantDamage if count >= 1 => {
             Some(instant(effect, amplifier, None, living))
         }
         _ => None,
@@ -114,9 +112,6 @@ fn due(effect: Effect, amplifier: u8, count: i32, living: &Living) -> Option<Eff
 /// An instant effect. `scale` is the distance factor of a splash or lingering
 /// potion; `None` is a drunk potion or an active effect.
 fn instant(effect: Effect, amplifier: u8, scale: Option<f64>, living: &Living) -> EffectAction {
-    if effect == Effect::Saturation {
-        return EffectAction::Feed(u32::from(amplifier) + 1);
-    }
     let harm = effect == Effect::InstantDamage;
     let heals = harm == living.traits.inverted_heal_and_harm;
     let base: i32 = if heals { 4 } else { 6 };
@@ -147,11 +142,8 @@ impl Living {
         amplifier: u8,
         scale: Option<f64>,
     ) -> Option<EffectAction> {
-        matches!(
-            effect,
-            Effect::InstantHealth | Effect::InstantDamage | Effect::Saturation
-        )
-        .then(|| instant(effect, amplifier, scale, self))
+        matches!(effect, Effect::InstantHealth | Effect::InstantDamage)
+            .then(|| instant(effect, amplifier, scale, self))
     }
 
     /// Adds an effect. Absorption fills its hit points each time.

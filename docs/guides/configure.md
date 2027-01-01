@@ -4,7 +4,9 @@ An instance reads `orewyn.toml` from the folder it runs in, or the file given wi
 
 ## The version of the file
 
-`config-version` names the version of the config schema that the file is written for. A new file has it. A file without it is version 0: the instance upgrades it while it reads it, warns at start and leaves the file as it is. To end the warning, set `config-version = 3`, take out `worlds.job-share` (chunks are made beside the ticks, on [`tick.generation-threads`](../reference/config.md) threads) and replace `enforce-secure-chat` with [`chat-signing`](#signed-chat): `false` is read as `"relay"`, `true` as `"require"`. A file of a newer version than the build reads is refused.
+`config-version` names the version of the config schema that the file is written for. It stays 0 until Orewyn 1.0, and a file without it is version 0. Earlier builds wrote 1 to 3. The instance reads such a file as version 0 and leaves it as it is. A higher number is refused.
+
+Two keys of earlier builds are still read: `worlds.job-share` does nothing (chunks are made beside the ticks, on [`tick.generation-threads`](../reference/config.md) threads), and `enforce-secure-chat` is read as [`chat-signing`](#signed-chat): `false` as `"relay"`, `true` as `"require"`.
 
 ## Start from a vanilla server
 
@@ -176,7 +178,7 @@ approve-all-permissions = false
 permissions = { approved = ["host:players/read"] }
 ```
 
-The same table [turns off parts of vanilla survival](plugins.md#turn-off-parts-of-vanilla-survival), such as `"vanilla:hunger" = false`, for an instance that runs no survival game. The day and weather (`vanilla:daylight`) and beds (`vanilla:sleep`) are two parts. A config that set `"vanilla:daylight" = false` to turn beds off now also sets `"vanilla:sleep" = false`.
+The same table [turns off parts of vanilla survival](plugins.md#turn-off-parts-of-vanilla-survival), such as `"vanilla:growth" = false`, for an instance that runs no survival game.
 
 A plugin's own settings are not in `orewyn.toml`. Each plugin has a folder, `<plugins.dir>/<namespace>.<name>/`, whose `config.toml` holds the values it reads. The plugin's defaults are written there, and a change reaches the plugin with no restart. See the [plugin guide](plugins.md).
 

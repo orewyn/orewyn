@@ -18,7 +18,7 @@ use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::{Io, payload};
 use crate::edge::rate::PacketBudget;
-use crate::edge::states::instance;
+use crate::edge::states::proxy_commands;
 use crate::edge::states::switch::{self, Next, Switching};
 use crate::edge::states::{commands, world};
 use crate::model::{ConnectionInfo, Text};
@@ -111,13 +111,15 @@ async fn carry(
                             Pass::when(!switching.as_ref().is_some_and(|s| s.cookie(&c)))
                         }
                         Some(Said::Command(line)) => {
-                            let answer = instance::run(ctx, player.profile.id, &line);
-                            let answer = answer.map(|text| world::system_chat(&text));
+                            let answer = proxy_commands::run(ctx, player.profile.id, &line);
+                            let answer = answer.map(|texts| {
+                                texts.iter().map(world::system_chat).collect::<Result<Vec<_>, _>>()
+                            });
                             Pass::answered(answer, &mut answers)
                         }
                         Some(Said::Suggest { id, line }) => {
-                            let found = instance::complete(ctx, player.profile.id, &line);
-                            let answer = found.map(|f| commands::suggestions_packet(id, &f));
+                            let found = proxy_commands::complete(ctx, player.profile.id, &line);
+                            let answer = found.map(|f| commands::suggestions_packet(id, &f).map(|p| [p]));
                             Pass::answered(answer, &mut answers)
                         }
                         Some(_) => Pass::Stop,
@@ -144,7 +146,7 @@ async fn carry(
                         Pass::Stop
                     }
                     Some(Said::Tree(tree)) => {
-                        match instance::in_tree(ctx, player.profile.id, *tree) {
+                        match proxy_commands::in_tree(ctx, player.profile.id, *tree) {
                             Ok(tree) => tree.map_or(Pass::On, Pass::Instead),
                             Err(e) => Pass::Fail(e),
                         }

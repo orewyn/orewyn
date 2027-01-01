@@ -1,7 +1,6 @@
 use alloc::vec::Vec;
 
 use super::*;
-use crate::world::game_rules::{ADVANCE_WEATHER, GameRules, RuleValue};
 use crate::world::ticks::TickRandom;
 
 fn random() -> TickRandom {
@@ -10,10 +9,11 @@ fn random() -> TickRandom {
 
 fn run(ticks: usize, seed: u64) -> (Weather, WeatherLevels, Vec<(usize, bool)>) {
     let (mut weather, mut levels) = (Weather::default(), WeatherLevels::default());
-    let (rules, mut r) = (GameRules::default(), TickRandom::new(&[seed]));
+    let mut r = TickRandom::new(&[seed]);
     let mut rain = Vec::new();
     for t in 0..ticks {
-        if let Some(on) = tick(&mut weather, &mut levels, &rules, &mut r).raining {
+        weather.advance(&mut r);
+        if let Some(on) = levels.fade(&weather).raining {
             rain.push((t, on));
         }
     }
@@ -79,17 +79,13 @@ fn a_held_clear_sky_stops_rain_and_leaves_short_timers() {
 }
 
 #[test]
-fn without_advance_weather_the_timers_hold_and_levels_still_fade() {
-    let mut rules = GameRules::default();
-    let _ = rules.set(ADVANCE_WEATHER.rule(), RuleValue::Bool(false));
+fn levels_fade_in_to_weather_that_was_set() {
     let mut weather = Weather::default();
     weather.set_thunder(Some(5), &mut random());
-    let before = weather;
     let mut levels = WeatherLevels::default();
     for _ in 0..200 {
-        tick(&mut weather, &mut levels, &rules, &mut random());
+        let _ = levels.fade(&weather);
     }
-    assert_eq!(weather, before);
     assert!(levels.is_raining() && levels.is_thundering());
     assert!((levels.rain() - 1.0).abs() < f32::EPSILON);
 }

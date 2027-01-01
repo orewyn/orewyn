@@ -30,8 +30,8 @@ fn linked<'a>(overworld: &'a WorldDef, dimension: &str, worlds: &'a [WorldDef]) 
     })
 }
 
-/// The links of `world` among `worlds`, those of the config. `vanilla:portals` off keeps them:
-/// plugins hear where a travel would lead, and the kernel does none.
+/// The links of `world` among `worlds`, those of the config: plugins hear where a travel would
+/// lead, and run it.
 pub(crate) fn of(world: &WorldDef, worlds: &[WorldDef]) -> PortalLinks {
     let forward = |dimension| linked(world, dimension, worlds).map(str::to_owned);
     let back = |dimension| {

@@ -83,6 +83,9 @@ impl State {
     pub(crate) fn apply_step(&mut self, step: Step) {
         match step {
             Step::Event(event) => self.take_event(*event),
+            Step::Chunks(recorded) => {
+                self.take_in_chunks(recorded.map(|(world, jobs)| (world, *jobs)));
+            }
             Step::Acts(acts) => {
                 for a in &acts {
                     self.note(|| Input::Acted(a.clone()));
@@ -105,15 +108,20 @@ impl State {
         if self.intake.script.is_some() {
             return self.scripted();
         }
+        let mut steps = Vec::new();
+        if std::mem::take(&mut self.intake.chunks_due) {
+            steps.push(Step::Chunks(None));
+        }
         if !self.edge_waits() {
-            return Vec::new();
+            return steps;
         }
         self.pull_events(HELD.saturating_sub(self.intake.waiting.len()));
         let mut acts = std::mem::take(&mut self.intake.later);
         let arrived = self.arrivals_now(BATCH);
         let more = arrived.len() == BATCH;
         acts.extend(arrived);
-        self.intake.merge(acts, more, Takes::BETWEEN)
+        steps.extend(self.intake.merge(acts, more, Takes::BETWEEN));
+        steps
     }
 
     /// What the recording took at this point. Its player events are taken from the queue,
@@ -133,6 +141,9 @@ impl State {
                 steps.extend(self.intake.next_event(u64::MAX, &mut takes));
             } else if let Input::Acted(acted) = input {
                 run.push(acted);
+            } else if let Input::ChunkSteps { world, jobs } = input {
+                close_run(&mut run, &mut steps);
+                steps.push(Step::Chunks(Some((world, jobs))));
             }
         }
         close_run(&mut run, &mut steps);

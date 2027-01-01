@@ -1,149 +1,142 @@
 //! The chunks around the changes, read through, with a copy of each light section that is
 //! written.
+//!
+//! A [`Cell`] is the place of one block as one number, so that a step to a neighbour is
+//! arithmetic, and the chunk beside a chunk is looked up once for the whole update.
 
-use std::collections::BTreeMap;
+use std::cell::OnceCell;
 
-use orewyn_shared::world::behaviour::Pos;
-use orewyn_shared::world::{Chunk, ChunkPos, Dimension, LightSection, SectionLight};
+use orewyn_shared::world::{Chunk, ChunkPos, Dimension};
 
 use crate::vanilla::light::props::{LightProps, StateLight};
+
+mod cells;
+mod light;
+mod part;
+
+use part::{Part, Section};
+
+/// `chunk << 20 | up << 8 | z << 4 | x`, where `up` is the height above [`Area::floor`].
+pub type Cell = usize;
+
+const CHUNK: u32 = 20;
+const X: usize = 0xF;
+const Z: usize = 0xF0;
+const LEVEL: usize = 256;
+const IN_SECTION: usize = 0xFFF;
+
+/// The chunk that is missing beside another one.
+const NONE: usize = usize::MAX;
 
 /// The chunks of one update. Light heights start one chunk section below the dimension and
 /// end one above it.
 pub struct Area<'a> {
     props: &'a LightProps,
     chunks: Vec<&'a Chunk>,
-    index: BTreeMap<ChunkPos, usize>,
-    /// The written light sections, by [`Area::slot`].
-    written: Vec<Option<SectionLight>>,
+    /// Where each chunk is in `chunks`, by position.
+    index: Vec<(ChunkPos, usize)>,
+    /// What is known of each chunk, once the update reaches it.
+    parts: Vec<OnceCell<Part<'a>>>,
+    /// The sections that were written to, by chunk and place in its [`Part`].
+    touched: Vec<(usize, usize)>,
+    /// Whether a block section holds no block that gives light, by chunk and section, once
+    /// asked.
+    dark: Vec<Option<bool>>,
+    /// Light sections of each layer.
+    layers: usize,
     pub dimension: Dimension,
-}
-
-/// Where the light of one cell is: the chunk, the light section and the place in it.
-struct At {
-    chunk: usize,
-    section: usize,
-    xyz: [usize; 3],
 }
 
 impl<'a> Area<'a> {
     pub fn new(props: &'a LightProps, dimension: Dimension, chunks: &[&'a Chunk]) -> Self {
-        let index = chunks.iter().enumerate().map(|(i, c)| (c.pos, i)).collect();
+        let mut index: Vec<_> = chunks.iter().enumerate().map(|(i, c)| (c.pos, i)).collect();
+        index.sort_unstable();
         Self {
             props,
             chunks: chunks.to_vec(),
             index,
-            written: vec![None; chunks.len() * 2 * (dimension.sections() + 2)],
+            parts: std::iter::repeat_with(OnceCell::new)
+                .take(chunks.len())
+                .collect(),
+            touched: Vec::new(),
+            dark: Vec::new(),
+            layers: dimension.sections() + 2,
             dimension,
         }
     }
 
-    /// The lowest height that has light.
-    pub fn floor(&self) -> i32 {
-        self.dimension.min_y - 16
+    fn find(&self, pos: ChunkPos) -> Option<usize> {
+        let at = self.index.binary_search_by_key(&pos, |(p, _)| *p).ok()?;
+        Some(self.index[at].1)
     }
 
-    /// The height above the highest one that has light.
-    pub fn ceiling(&self) -> i32 {
-        self.dimension.min_y + self.dimension.height + 16
+    #[expect(
+        clippy::inline_always,
+        reason = "every step of an update goes through here"
+    )]
+    #[inline(always)]
+    fn part(&self, chunk: usize) -> &Part<'a> {
+        self.parts[chunk].get_or_init(|| self.found(chunk))
     }
 
-    /// Whether a position is in a chunk of the area, at a height that has light.
-    pub fn holds(&self, pos: Pos) -> bool {
-        self.at(pos).is_some()
-    }
-
-    fn at(&self, [x, y, z]: Pos) -> Option<At> {
-        if y < self.floor() || y >= self.ceiling() {
-            return None;
+    fn found(&self, chunk: usize) -> Part<'a> {
+        let pos = self.chunks[chunk].pos;
+        let beside = [(0, -1), (0, 1), (-1, 0), (1, 0)].map(|(dx, dz)| {
+            let near = ChunkPos {
+                x: pos.x.saturating_add(dx),
+                z: pos.z.saturating_add(dz),
+            };
+            self.find(near).unwrap_or(NONE)
+        });
+        Part {
+            beside,
+            sections: std::iter::repeat_with(Section::default)
+                .take(2 * self.layers)
+                .collect(),
         }
-        let chunk = *self.index.get(&ChunkPos::of_block(x, z))?;
-        let up = usize::try_from(y - self.floor()).ok()?;
-        let local = |v: i32| usize::try_from(v & 15).unwrap_or(0);
-        Some(At {
-            chunk,
-            section: up / 16,
-            xyz: [local(x), up % 16, local(z)],
-        })
     }
 
-    fn slot(&self, chunk: usize, sky: bool, section: usize) -> usize {
-        (chunk * 2 + usize::from(sky)) * (self.dimension.sections() + 2) + section
-    }
-
-    /// The light section as the chunk has it.
-    fn stored(&self, chunk: usize, sky: bool, section: usize) -> Option<&'a SectionLight> {
-        let light = &self.chunks[chunk].light;
-        let layer = if sky { &light.sky } else { &light.block };
-        layer.get(section)
-    }
-
-    /// The level of a cell; `None` outside the area, which is a wall.
-    pub fn light(&self, sky: bool, pos: Pos) -> Option<u8> {
-        let at = self.at(pos)?;
-        let written = self.written[self.slot(at.chunk, sky, at.section)].as_ref();
-        let section = written.or_else(|| self.stored(at.chunk, sky, at.section))?;
-        let [x, y, z] = at.xyz;
-        Some(section.get(x, y, z).unwrap_or(0))
-    }
-
-    pub fn set_light(&mut self, sky: bool, pos: Pos, level: u8) {
-        let Some(at) = self.at(pos) else {
-            return;
+    /// The light that the block in a cell gives. A chunk section whose palette has no such
+    /// block costs one look at the palette.
+    #[expect(
+        clippy::inline_always,
+        reason = "every step of an update goes through here"
+    )]
+    #[inline(always)]
+    pub fn emission(&mut self, cell: Cell) -> u8 {
+        let section = ((cell >> 12) & 0xFF).wrapping_sub(1);
+        let chunk = self.chunks[cell >> CHUNK];
+        let Some(blocks) = chunk.sections.get(section).map(|s| &s.blocks) else {
+            return 0;
         };
-        let slot = self.slot(at.chunk, sky, at.section);
-        let stored = self.stored(at.chunk, sky, at.section);
-        let [x, y, z] = at.xyz;
-        self.written[slot]
-            .get_or_insert_with(|| stored.cloned().unwrap_or_default())
-            .set(x, y, z, level);
+        let props = self.props;
+        let at = (cell >> CHUNK) * self.layers + section;
+        if self.dark.is_empty() {
+            self.dark.resize(self.chunks.len() * self.layers, None);
+        }
+        let dark = *self.dark[at]
+            .get_or_insert_with(|| !blocks.may_hold(|s| props.get(props.class(s)).emission > 0));
+        if dark { 0 } else { self.state(cell).emission }
     }
 
-    /// What light needs to know about the block at a position; air where there is none.
-    pub fn state(&self, [x, y, z]: Pos) -> &'a StateLight {
-        let chunk = self.index.get(&ChunkPos::of_block(x, z));
-        let block = chunk.and_then(|&i| self.chunks[i].block(x, y, z));
-        let class = block.map_or_else(|| self.props.air(), |s| self.props.class(s));
+    /// What light needs to know about the block in a cell; air above and below the dimension.
+    #[expect(
+        clippy::inline_always,
+        reason = "every step of an update goes through here"
+    )]
+    #[inline(always)]
+    pub fn state(&self, cell: Cell) -> &'a StateLight {
+        let section = ((cell >> 12) & 0xFF).wrapping_sub(1);
+        let class = match self.chunks[cell >> CHUNK].sections.get(section) {
+            Some(s) => self.props.class(s.blocks.get(cell & IN_SECTION)),
+            None => self.props.air(),
+        };
         self.props.get(class)
     }
 
-    /// The written sections that differ from what the chunks have.
-    pub fn finish(mut self) -> Vec<LightSection> {
-        let layers = self.dimension.sections() + 2;
-        let written = std::mem::take(&mut self.written);
-        let mut out = Vec::new();
-        for (slot, light) in written.into_iter().enumerate() {
-            let Some(light) = light.map(collapsed) else {
-                continue;
-            };
-            let (layer, index) = (slot / layers, slot % layers);
-            let (chunk, sky) = (layer / 2, layer % 2 == 1);
-            let old = self.stored(chunk, sky, index).cloned();
-            if old.map(collapsed).as_ref() != Some(&light) {
-                out.push(LightSection {
-                    chunk: self.chunks[chunk].pos,
-                    sky,
-                    index,
-                    light,
-                });
-            }
-        }
-        out
-    }
-}
-
-/// A section of one level as [`SectionLight::Uniform`].
-fn collapsed(light: SectionLight) -> SectionLight {
-    match &light {
-        SectionLight::Data(data) => {
-            let first = data.first().copied().unwrap_or(0);
-            let same = first >> 4 == first & 15 && data.iter().all(|b| *b == first);
-            if same {
-                SectionLight::Uniform(first & 15)
-            } else {
-                light
-            }
-        }
-        _ => light,
+    /// As [`Area::state`], at a height of a column that may have no cell: air there.
+    pub fn state_at(&self, column: Cell, y: i32) -> &'a StateLight {
+        self.up(column, y)
+            .map_or_else(|| self.props.get(self.props.air()), |c| self.state(c))
     }
 }

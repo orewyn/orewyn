@@ -116,8 +116,7 @@ interface tables {
   /// table. `none` for `loot` takes the table and seed of the container itself, both halves of
   /// a large chest, and does nothing to one without a table. A `loot` goes into the named
   /// block alone. With an `opener` their luck counts and they get the advancement trigger for
-  /// container loot. A container that is not there is left alone. This works with
-  /// `vanilla:loot` off too.
+  /// container loot. A container that is not there is left alone.
   fill: func(target: world-handle, x: s32, y: s32, z: s32, loot: option<container-loot>, opener: option<player-handle>) -> result<_, string>;
 
   /// As `fill`, for the chest or hopper minecart or the chest boat with `uuid` in `target`.

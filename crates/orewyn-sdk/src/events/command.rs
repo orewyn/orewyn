@@ -3,7 +3,7 @@
 //! command. To add a command, do not handle this event. Write a `#[orewyn::command]` method (see
 //! [`crate::cmd`]).
 
-use super::decl::{CANCEL, event};
+use super::decl::{REFUSE_FIELDS, event};
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -116,7 +116,7 @@ pub enum CommandHeard {
 }
 
 /// The fields of `orewyn:player/command`.
-pub const COMMAND_FIELDS: &[FieldDef] = &[CANCEL];
+pub const COMMAND_FIELDS: &[FieldDef] = REFUSE_FIELDS;
 
 event! {
     PlayerCommand => "orewyn:player/command", COMMAND_FIELDS;

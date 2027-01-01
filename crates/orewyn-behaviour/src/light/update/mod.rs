@@ -25,7 +25,11 @@ pub fn update(props: &LightProps, chunks: &[&Chunk], changed: &[Pos]) -> Vec<Lig
         return Vec::new();
     };
     let mut area = Area::new(props, first.dimension, chunks);
-    let changed: Vec<Pos> = changed.iter().copied().filter(|p| area.holds(*p)).collect();
+    let changed: Vec<Pos> = changed
+        .iter()
+        .copied()
+        .filter(|p| area.cell(*p).is_some())
+        .collect();
     if first.dimension.sky_light {
         let mut sky = Flow::new(true);
         sky::seed(&mut area, &mut sky, &changed);
@@ -33,8 +37,10 @@ pub fn update(props: &LightProps, chunks: &[&Chunk], changed: &[Pos]) -> Vec<Lig
     }
     let mut block = Flow::new(false);
     for &pos in &changed {
-        block.take_away(&mut area, pos);
-        block.emit(&area, pos);
+        if let Some(cell) = area.cell(pos) {
+            block.take_away(&mut area, cell);
+            block.emit(&mut area, cell);
+        }
     }
     block.run(&mut area);
     area.finish()

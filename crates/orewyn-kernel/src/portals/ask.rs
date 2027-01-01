@@ -1,8 +1,7 @@
-//! What plugins decide before a travel starts: `orewyn:player/portal`
-//! ([ADR-0244](../../../../docs/adr/ADR-0244-plugins-decide-portal-travel.md)). A travel that no
-//! plugin watches starts at once; a watched one waits for the next tick.
+//! What plugins hear of a player ready to travel: `orewyn:player/portal`
+//! ([ADR-0244](../../../../docs/adr/ADR-0244-plugins-decide-portal-travel.md)), which the next
+//! tick raises. A plugin runs the travel.
 
-use orewyn_contracts::Part;
 use orewyn_shared::world::Dimension;
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::game_rules::ALLOW_ENTERING_NETHER_USING_PORTALS;
@@ -29,8 +28,7 @@ pub struct Asked {
 
 impl State {
     /// A player is ready to travel through the portal at `block`. A portal with no linked
-    /// world leads nowhere; plugins hear of it with an empty `to`. With `vanilla:portals` off
-    /// no portal travels, and plugins still hear of the linked world, and can run the travel
+    /// world leads nowhere; plugins hear of it with an empty `to`, and can run the travel
     /// ([ADR-3139](../../../../docs/adr/ADR-3139-portals-off-keeps-the-destination.md)).
     pub(super) fn ask(&mut self, player: EntityId, portal: Kind, block: Pos) {
         let Some(world) = self.members.get(&player).cloned() else {
@@ -52,9 +50,6 @@ impl State {
             return;
         }
         if !self.watched(PORTAL) {
-            if let Some(to) = to {
-                self.travel(player, portal, block, &to);
-            }
             return;
         }
         let to = to.unwrap_or_default();
@@ -101,7 +96,7 @@ impl State {
         events
     }
 
-    /// Starts a travel that nothing cancelled, to the world that the plugins settled on.
+    /// Checks a travel that nothing cancelled, to the world that the plugins settled on.
     pub(crate) fn apply_portal(
         &mut self,
         world: &str,
@@ -134,14 +129,6 @@ impl State {
         if self.barred(player, to) {
             return Applied::Refused("the game rules bar the Nether".to_owned());
         }
-        self.travel(player, travel.portal, travel.block, to);
         Applied::Ok(Vec::new())
-    }
-
-    /// Starts the travel to the world `to`, unless `vanilla:portals` is off.
-    fn travel(&mut self, player: EntityId, portal: Kind, block: Pos, to: &str) {
-        if self.cfg.parts.on(Part::Portals) {
-            self.depart(player, portal, block, to);
-        }
     }
 }

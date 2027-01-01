@@ -86,10 +86,11 @@ pub(crate) async fn join(instance: &Instance) -> (Player, Configured) {
 }
 
 /// Puts one `from` into the grid, waits for what it makes, takes it, and waits until the
-/// book has a recipe of it. Vanilla's advancement for a log rewards it when the log arrives.
+/// book, which a command fills, has a recipe of it.
 async fn craft(instance: &Instance, ann: &mut Player, from: &str, made: (&str, i32)) {
     instance.command("clear Ann");
     instance.command(&format!("give Ann {from}"));
+    instance.command("recipe give Ann *");
     ann.until(|p| p.own.at(36) == some(from, 1)).await;
     ann.pick(36).await;
     ann.pick(1).await;

@@ -265,6 +265,10 @@ The proxy provides `/instance`. An operator whom the **proxy's** `ops.json` list
 
 The client completes the names. The second form takes a player's name or UUID, `@s` or `@p` for the sender, or `@a` for everyone on the sender's instance. The game instance never gets the line, and its `ops.json` does not count. `commands.disabled = ["instance"]` on the proxy turns the command off ([ADR-3424](../adr/ADR-3424-the-proxy-provides-the-instance-command.md)). A plugin on a game instance moves a player with `ctx.send_to_instance(player, "game-2")` and the permission `host:clients/manage` ([cookies and transfers](sdk/events.md#cookies-and-transfers)). The connection stays: the client shows its loading screen and enters the new world, unless a proxy plugin [skips the screen](#move-with-no-loading-screen). The new instance checks the player as at a login, so its bans, whitelist, player limit and plugins hold; a player that it refuses is told why and stays. The new instance gets the cookies that its plugins list, and without a [service instance](#players-across-instances) each instance keeps its own player data, so a player has another inventory on each.
 
+### See what the proxy runs
+
+`/proxy-version` shows the Minecraft version, the Orewyn version and the commit of the proxy, in the lines of `/version`. Every player may run it, on a game instance and on an external instance. `/version` still answers for the instance that the player is on. To restrict the command, set `"orewyn:command.proxy-version" = 2` in `commands.permissions` of the proxy; to turn it off, add `proxy-version` to its `commands.disabled`. A standalone instance and a game instance do not have the command ([ADR-3426](../adr/ADR-3426-the-proxy-provides-the-proxy-version-command.md)).
+
 ### Move with no loading screen
 
 A plugin of the proxy can keep the client in play on a move between two game instances. The player sees the new instance take the place of the old one, which works best when both hold the same world and put the player at the same spot:

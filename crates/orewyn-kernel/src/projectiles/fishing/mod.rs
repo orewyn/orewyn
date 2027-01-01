@@ -1,5 +1,5 @@
-//! Fishing, as in vanilla: a cast rod throws a bobber that floats, a fish bites after a wait, and
-//! reeling in brings up loot or pulls what the bobber hangs on.
+//! The fishing rod: a cast throws a bobber that floats, a plugin may put a fish on it, and
+//! reeling in brings that up or pulls what the bobber hangs on.
 
 mod answers;
 mod bait;
@@ -57,17 +57,6 @@ pub(super) struct Bobber {
     left_owner: bool,
     /// Ticks that it has lain on the ground.
     lying: u32,
-    /// Ticks that it has been out of the water while bobbing.
-    out_of_water: u32,
-    open_water: bool,
-    /// Ticks left of a bite.
-    nibble: i32,
-    /// Ticks until a fish appears.
-    until_lured: i32,
-    /// Ticks until that fish bites.
-    until_hooked: i32,
-    /// Degrees from which it comes.
-    fish_angle: f32,
     random: TickRandom,
     /// The step that waits for the plugins.
     pending: Option<plugins::Pending>,
@@ -96,7 +85,7 @@ impl State {
             return;
         }
         if self.projectiles.bobbers.contains_key(&player) {
-            let Some(decided) = self.ask_reel(player, (hand, hotbar), rod) else {
+            let Some(decided) = self.ask_reel(player, (hand, hotbar)) else {
                 return;
             };
             let cost = self.reel_in(player, rod, decided);
@@ -145,12 +134,6 @@ impl State {
             on_ground: false,
             left_owner: false,
             lying: 0,
-            out_of_water: 0,
-            open_water: true,
-            nibble: 0,
-            until_lured: 0,
-            until_hooked: 0,
-            fish_angle: 0.0,
             random,
             pending: None,
             passed: Vec::new(),

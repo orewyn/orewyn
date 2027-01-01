@@ -26,11 +26,8 @@ const HOPPER: [i32; 3] = [2, 62, 0];
 const IGLOO: &str = "minecraft:chests/igloo_chest";
 const DUNGEON: &str = "{LootTable:\"minecraft:chests/simple_dungeon\",LootTableSeed:42L}";
 
-/// The plugin, without the loot of the core.
 fn claimant() -> Dir {
-    let mut dir = plugins::package_of("orewyn_test_loot_fill");
-    dir.toggles.push(("vanilla:loot".to_owned(), false));
-    dir
+    plugins::package_of("orewyn_test_loot_fill")
 }
 
 async fn start() -> (Instance, Player) {

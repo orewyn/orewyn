@@ -97,7 +97,6 @@ fn world(registry: BlockRegistry) -> WorldChunks {
         unload_delay: 5,
         save_interval: 0,
         read_only: true,
-        lights_portals: true,
         beside_ticks: false,
         max_chained_neighbor_updates: 1_000_000,
     };
