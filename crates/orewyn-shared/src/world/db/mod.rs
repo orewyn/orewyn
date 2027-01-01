@@ -4,6 +4,7 @@
 
 mod codec;
 mod records;
+mod rows;
 
 pub use codec::{Wire, decode, encode};
 pub(crate) use records::records;

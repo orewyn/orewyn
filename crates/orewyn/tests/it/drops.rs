@@ -5,11 +5,13 @@ mod water;
 
 use crate::common;
 use crate::common::clock;
+use crate::common::scene;
+use crate::common::scene::start;
 
 use std::time::Duration;
 
 use common::answers::seen_until;
-use common::building::{dig, item, joined, start, world};
+use common::building::{dig, item, joined, world};
 use common::inventory::{Player, some};
 use common::worlds::{nothing_for, seen};
 use orewyn::instance::Instance;
@@ -38,7 +40,7 @@ async fn with_diamonds(mode: &str) -> (Instance, TestClient) {
     let instance = start(&world(mode, 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
-    instance.command("give Ann diamond 5");
+    scene::give(&instance, "Ann", "diamond", 5);
     seen_until(&mut ann, |got| carried(got) == Some(5)).await;
     (instance, ann)
 }
@@ -87,9 +89,9 @@ async fn dropped_diamonds_merge_and_are_picked_up_again() {
 async fn a_spectator_throws_nothing_by_a_click() {
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
-    instance.command("give Ann diamond 5");
+    scene::give(&instance, "Ann", "diamond", 5);
     ann.until(|p| p.own.total(item("diamond")) == 5).await;
-    instance.command("gamemode spectator Ann");
+    scene::gamemode(&instance, "Ann", "spectator");
     ann.until(|p| p.heard.mode == Some(3)).await;
     // Takes the stack of the first hotbar slot, then clicks outside the window.
     ann.click(0, 36, 0, ContainerInput::Pickup).await;
@@ -114,10 +116,10 @@ async fn a_spectator_throws_nothing_by_a_click() {
 async fn a_spectator_swaps_nothing_between_hands() {
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
-    instance.command("give Ann diamond 5");
+    scene::give(&instance, "Ann", "diamond", 5);
     let diamonds = some("diamond", 5);
     ann.until(|p| p.own.at(36) == diamonds).await;
-    instance.command("gamemode spectator Ann");
+    scene::gamemode(&instance, "Ann", "spectator");
     ann.until(|p| p.heard.mode == Some(3)).await;
     ann.client.swap_hands().await.unwrap();
     ann.synced().await;

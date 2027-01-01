@@ -20,6 +20,7 @@ mod commands;
 mod cookies;
 mod crafting;
 mod engine;
+mod expression;
 mod items;
 mod parts;
 mod pattern;
@@ -31,6 +32,7 @@ pub use crate::model::is_identifier;
 pub use blocks::BlockHook;
 pub use commands::{CodeCommand, CommandDecl, CommandSyntax, NamedPermission, declare};
 pub use engine::ENGINE_CONTRACTS;
+pub use expression::Expression;
 pub use items::ItemClaim;
 pub use parts::{
     CallLimits, ComponentDef, DatabaseRequest, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB, Permissions,
