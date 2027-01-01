@@ -127,13 +127,13 @@ pub enum Body {
 }
 
 impl Body {
-    /// The item that a subscription can choose the event by.
-    pub(crate) fn item_used(&self) -> Option<&str> {
+    /// The item and the block that a subscription can choose the event by.
+    pub(crate) fn item_use(&self) -> Option<(&str, &str)> {
         match self {
             Self::Build(BuildCall {
-                act: BuildAct::ItemOnBlock { item, .. },
+                act: BuildAct::ItemOnBlock { item, block_id, .. },
                 ..
-            }) => Some(item),
+            }) => Some((item, block_id)),
             _ => None,
         }
     }

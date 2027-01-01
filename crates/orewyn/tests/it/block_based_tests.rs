@@ -2,6 +2,7 @@
 //! structure that an operator saves is what the next run places.
 
 use crate::common::folders::pack_meta;
+use crate::common::scene;
 use std::path::{Path, PathBuf};
 
 use crate::common;
@@ -9,7 +10,7 @@ use crate::common;
 pub(crate) mod screen;
 
 use common::answers::until_client;
-use common::building::{joined, passes, place, seen_until_ack, start, state, state_of, world};
+use common::building::{joined, passes, place, seen_until_ack, state, state_of, world};
 use common::lists::Lists;
 use common::worlds::message;
 use orewyn::instance::Instance;
@@ -94,7 +95,7 @@ pub(crate) async fn placed(
     prepare(&folder);
     let lists = Lists::new(name);
     let extra = lists.toml() + &world("creative", 0.5, Some(&folder));
-    let instance = start(&extra, "stone").await;
+    let instance = scene::start(&extra, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     place(&mut ann, "test_instance_block", [1, 62, 2], 1).await;
     seen_until_ack(&mut ann, 1).await;

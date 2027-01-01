@@ -1,6 +1,6 @@
 //! A small length-prefixed encoding, little endian.
 
-use crate::world::{BlockPos, CartRow, LooseItemRow, NearMobRow, Rotation, Vec3};
+use crate::world::{BlockPos, Rotation, Vec3};
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -222,9 +222,6 @@ records! {
     Sql { any, sqlite, mysql, postgres }
     Migration { version, name, sql }
     Output { columns, rows, affected }
-    LooseItemRow { uuid, position, item }
-    CartRow { uuid, kind, position, velocity }
-    NearMobRow { uuid, kind, position, items }
 }
 
 impl Wire for Request {

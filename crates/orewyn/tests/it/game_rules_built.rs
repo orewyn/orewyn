@@ -2,6 +2,8 @@
 //! client sees them (issue #1070).
 
 use crate::common::recipes;
+use crate::common::scene;
+use orewyn::config::Config;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, ContainerInput};
 use orewyn::tools::testclient::{BookSeen, Seen};
 
@@ -11,7 +13,7 @@ use common::answers::{answered, seen_until, up_to_now};
 use common::building::{item, joined, start, world};
 use common::inventory::{Player, some};
 use common::lists::Lists;
-use common::portals::{click, save};
+use common::portals::{click, worlds};
 use common::worlds::{message, seen};
 
 /// The level event of an end portal that opens.
@@ -30,18 +32,18 @@ fn unlocked(ann: &Player) -> usize {
 #[tokio::test]
 async fn limited_crafting_makes_only_unlocked_recipes_and_tells_the_client() {
     let (_world, config) = recipes::given(&world("survival", 0.5, None));
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut client = joined(&instance, "Ann").await;
-    instance.command("gamerule limited_crafting true");
+    scene::gamerule(&instance, "limited_crafting", true);
     let limited = Seen::LimitedCrafting(true);
     seen_until(&mut client, |got| got.contains(&limited)).await;
     let mut ann = Player::new(client);
-    instance.command("give Ann oak_log 2");
+    scene::give(&instance, "Ann", "oak_log", 2);
     // Unlock the planks, and lock them again.
-    instance.command("recipe give Ann oak_planks");
+    scene::recipe(&instance, "Ann", "give", "oak_planks");
     ann.until(|p| p.own.at(36) == some("oak_log", 2) && unlocked(p) > 0)
         .await;
-    instance.command("recipe take Ann *");
+    scene::recipe(&instance, "Ann", "take", "*");
     ann.until(|p| p.book.iter().any(|b| matches!(b, BookSeen::Removed(_))))
         .await;
     ann.pick(36).await;
@@ -53,13 +55,13 @@ async fn limited_crafting_makes_only_unlocked_recipes_and_tells_the_client() {
     ann.stays(400, |p| p.own.at(1) == some("oak_log", 2)).await;
 
     let before = unlocked(&ann);
-    instance.command("recipe give Ann oak_planks");
+    scene::recipe(&instance, "Ann", "give", "oak_planks");
     ann.until(|p| unlocked(p) > before).await;
     // Any change of the grid shows what it makes now.
     ann.click(0, 1, 1, ContainerInput::Pickup).await;
     ann.until(|p| p.own.at(0) == some("oak_planks", 4)).await;
 
-    instance.command("gamerule limited_crafting false");
+    scene::gamerule(&instance, "limited_crafting", false);
     let free = Seen::LimitedCrafting(false);
     seen_until(&mut ann.client, |got| got.contains(&free)).await;
     instance.shutdown().await;
@@ -90,12 +92,19 @@ async fn max_command_forks_bounds_the_sources_of_a_line() {
 /// heard it as a global event.
 async fn open_portal(rule: bool) -> (Option<bool>, Option<bool>) {
     let dir = tempfile::tempdir().unwrap();
-    let config = save(&dir.path().join("world"), "creative");
+    // The config of `portals::save`, with the scene plugin.
+    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
+    let text = format!(
+        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{}{}",
+        scene::line(),
+        worlds(&dir.path().join("world"), "creative")
+    );
+    let config = common::clock::fast(Config::from_toml(&text).expect("test config"));
     let instance = common::portals::start(&config).await;
-    instance.command(&format!("gamerule global_sound_events {rule}"));
+    scene::gamerule(&instance, "global_sound_events", rule);
     let mut ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;
-    instance.command("tp Bob 500 70 500");
+    scene::teleport(&instance, "Bob", [500.0, 70.0, 500.0]);
     let far_away = |s: &Seen| matches!(s, Seen::Teleport { position, .. } if position.0 > 499.0);
     seen_until(&mut bob, |got| got.iter().any(far_away)).await;
     // The block opens the portal; its events are the caller's to read.

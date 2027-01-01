@@ -104,7 +104,7 @@ pub use preset::Preset;
 pub use range::Range;
 pub use registry::{BiomeRegistry, BlockRegistry, Properties, StateInfo};
 pub use rotation::Rotation;
-pub use rows::{CartRow, LooseItemRow, NearMobRow};
+pub use rows::{CartRow, CloudRow, LooseItemRow, NearMobRow};
 pub use saved_effect::SavedEffect;
 pub use score::Score;
 pub use section::{ChunkSection, biome_index, block_index};

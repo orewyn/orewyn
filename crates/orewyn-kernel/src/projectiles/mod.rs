@@ -22,6 +22,7 @@ mod bullet;
 mod channeling;
 mod climb;
 mod cloud;
+mod cloud_plugins;
 mod crossbow;
 mod deflect;
 mod dispensed;

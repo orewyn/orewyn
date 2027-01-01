@@ -91,11 +91,11 @@ impl PluginSlot {
             .unwrap_or_default()
     }
 
-    /// Whether the `items` of the plugin's subscription let it hear an event about this
-    /// body. An event that is about no item passes.
+    /// Whether the `items` and `blocks` of the plugin's subscription let it hear an event
+    /// about this body. An event that is about no use of an item passes.
     pub(crate) fn hears(&self, event: &str, body: &Body) -> bool {
-        body.item_used()
-            .is_none_or(|item| self.hears_item(event, item))
+        body.item_use()
+            .is_none_or(|(item, block)| self.hears_use(event, item, block))
     }
 
     /// The places of the events that the plugin hears, among those of one type.
@@ -105,9 +105,9 @@ impl PluginSlot {
         heard.map(|(at, _)| at).collect()
     }
 
-    pub(crate) fn hears_item(&self, event: &str, item: &str) -> bool {
+    pub(crate) fn hears_use(&self, event: &str, item: &str, block: &str) -> bool {
         let sub = self.manifest.events.get(event);
-        sub.is_none_or(|sub| sub.hears_item(item))
+        sub.is_none_or(|sub| sub.hears_use(item, block))
     }
 
     /// Whether the plugin gets this event to decide: the event has fields and
