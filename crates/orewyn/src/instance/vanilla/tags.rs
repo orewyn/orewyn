@@ -175,7 +175,7 @@ fn content(
     };
     let version = data_dir.join(VERSION_NAME);
     let (mut content, tags) = Content::load_with(&version, packs, &known, &plugins.tags())
-        .context("reading the tags and recipes: run `cargo xtask extract-data`")?;
+        .context("reading the tags and recipes: run `orewyn extract-data`")?;
     for (at, why) in tags {
         plugins.tag_refused(at, why);
     }

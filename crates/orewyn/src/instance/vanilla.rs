@@ -1,4 +1,4 @@
-//! Reads the vanilla data that `cargo xtask extract-data` writes.
+//! Reads the vanilla data that `orewyn extract-data` writes.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -23,7 +23,7 @@ pub(crate) fn load(data_dir: &Path, blocks: &BlockRegistry) -> anyhow::Result<Re
     let path = version.join("network.json");
     let text = std::fs::read_to_string(&path).with_context(|| {
         format!(
-            "reading {}: run `cargo xtask extract-data` first, or set `data-dir`",
+            "reading {}: run `orewyn extract-data` first, or set `data-dir`",
             path.display()
         )
     })?;
@@ -144,13 +144,13 @@ fn report(data_dir: &Path) -> anyhow::Result<Value> {
     json(&data_dir.join(VERSION_NAME).join("reports/registries.json"))
 }
 
-/// Reads a file that `cargo xtask extract-data` wrote.
+/// Reads a file that `orewyn extract-data` wrote.
 pub(crate) fn extracted(path: &Path) -> anyhow::Result<String> {
     std::fs::read_to_string(path)
-        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))
+        .with_context(|| format!("reading {}: run `orewyn extract-data`", path.display()))
 }
 
-/// Reads a JSON file that `cargo xtask extract-data` wrote.
+/// Reads a JSON file that `orewyn extract-data` wrote.
 pub(crate) fn json(path: &Path) -> anyhow::Result<Value> {
     serde_json::from_str(&extracted(path)?).with_context(|| path.display().to_string())
 }

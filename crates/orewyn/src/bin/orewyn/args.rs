@@ -42,7 +42,7 @@ pub(crate) fn parse_args() -> anyhow::Result<Args> {
                 out.upgrade = Some(args.next().context("--world needs a world ID")?);
             }
             _ => bail!(
-                "usage: orewyn [--config <file>] [--check-plugins] [--metrics-out <file>] [--record <file>]\n       orewyn replay <file> [--config <file>] [--full]\n       orewyn upgrade [--config <file>] --world <id>\n       orewyn compile [--config <file>]\n       orewyn restore <backup> [--config <file>]\n       orewyn import <vanilla server folder> [--config <file>]"
+                "usage: orewyn [--config <file>] [--check-plugins] [--metrics-out <file>] [--record <file>]\n       orewyn replay <file> [--config <file>] [--full]\n       orewyn upgrade [--config <file>] --world <id>\n       orewyn compile [--config <file>]\n       orewyn restore <backup> [--config <file>]\n       orewyn import <vanilla server folder> [--config <file>]\n       orewyn extract-data [--config <file>] [--java <path>] [--accept-eula]"
             ),
         }
     }

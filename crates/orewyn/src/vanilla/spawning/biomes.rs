@@ -21,7 +21,7 @@ pub(super) fn tag(
     let members = members.ok_or_else(|| {
         wrong(
             Path::new(registry),
-            format!("there is no tag `{name}`: run `cargo xtask extract-data`"),
+            format!("there is no tag `{name}`: run `orewyn extract-data`"),
         )
     })?;
     Ok(members

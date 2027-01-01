@@ -1,23 +1,29 @@
-//! `cargo xtask extract-data`: download the official vanilla server, run its
-//! data generator and copy what Orewyn needs into `data/vanilla/<version>/`.
-//! Nothing it writes is committed (ADR-0011).
+//! Makes `data/vanilla/<version>/`: downloads the official vanilla server, runs its
+//! data generator and copies what Orewyn needs. `orewyn extract-data` and
+//! `cargo xtask extract-data` both call [`extract`]. Nothing it writes is
+//! committed (ADR-0011).
+#![forbid(unsafe_code)]
+#![deny(missing_docs)]
 
-pub(crate) mod copy;
-pub(crate) mod generator;
-pub(crate) mod light;
-pub(crate) mod mojang;
+mod copy;
+mod files;
+mod java;
+mod light;
+mod mojang;
 mod network;
 mod structures;
 
 use std::collections::BTreeMap;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use serde_json::Value;
 
-use crate::files::copy_dir;
-use crate::{flag_value, workspace_root};
+pub use files::copy_dir;
+pub use java::{java_command, java_major};
+pub use mojang::{Download, Downloads, JavaVersion, VersionInfo};
+pub use mojang::{download_checked, find_release, previous_release};
 
 /// Written next to the data, which is Mojang's and in no licence of Orewyn.
 const NOTICE: &str = include_str!("NOTICE");
@@ -33,41 +39,53 @@ const REPORTS: [&str; 5] = [
     "json-rpc-api-schema.json",
 ];
 
-pub fn run(args: &[String]) -> Result<()> {
-    let root = workspace_root();
-    let cache = root.join(".cache");
-    fs::create_dir_all(&cache)?;
+/// What [`extract`] reads and writes.
+pub struct Request<'a> {
+    /// The release of the vanilla server, or `None` for the latest one.
+    pub version: Option<&'a str>,
+    /// The `java` program, of a JDK.
+    pub java: &'a str,
+    /// Where the server jar and what it unpacks are kept.
+    pub cache: &'a Path,
+    /// The data folder (`data-dir`), which gets a folder for the version.
+    pub data: &'a Path,
+    /// Told what runs, as each step of some minutes starts.
+    pub progress: &'a dyn Fn(&str),
+}
 
-    let (id, info) = mojang::find_release(flag_value(args, "--version"))?;
+/// Writes the data of one release into `<data>/<version>/` and gives that folder.
+///
+/// # Errors
+///
+/// A download that fails or has the wrong SHA-1, a Java that is too old, a Java
+/// program that fails, or a file that cannot be written.
+pub fn extract(request: &Request<'_>) -> Result<PathBuf> {
+    // The Java programs run in the cache, so no path may be relative.
+    let cache = std::path::absolute(request.cache)?;
+    let data = std::path::absolute(request.data)?;
+    fs::create_dir_all(&cache).with_context(|| format!("creating {}", cache.display()))?;
+
+    let (id, info) = find_release(request.version)?;
     let jar = cache.join(format!("server-{id}.jar"));
-    mojang::download_checked(
-        &info.downloads.server.url,
-        &info.downloads.server.sha1,
-        &jar,
-    )?;
+    let server = &info.downloads.server;
+    (request.progress)(&format!("downloading {}", server.url));
+    download_checked(&server.url, &server.sha1, &jar)?;
 
-    let java = flag_value(args, "--java")
-        .map(String::from)
-        .or_else(|| std::env::var("JAVA").ok())
-        .unwrap_or_else(|| "java".to_owned());
-    generator::check_java(&java, info.java_version.major_version)?;
+    let java = request.java;
+    java::check(java, info.java_version.major_version)?;
     let generated = cache.join(format!("generated-{id}"));
-    if generated.exists() {
-        fs::remove_dir_all(&generated)?;
-    }
-    generator::run(&java, &jar, &generated)?;
+    files::remove_dir(&generated)?;
+    (request.progress)(&format!("running the data generator with {java}"));
+    java::run_generator(java, &jar, &generated)?;
 
-    let out = root.join("data/vanilla").join(&id);
-    if out.exists() {
-        fs::remove_dir_all(&out)?;
-    }
-    write_output(&root, &jar, &generated, &out)?;
-    fs::write(root.join("data/vanilla/NOTICE"), NOTICE)?;
-    light::run(&java, &cache, &id, &out)?;
+    let out = data.join(&id);
+    files::remove_dir(&out)?;
+    write_output(&jar, &generated, &out)?;
+    fs::write(data.join("NOTICE"), NOTICE)?;
+    light::run(java, &cache, &id, &out, request.progress)?;
     structures::run(&cache, &id, &out)?;
-    orewyn::extraction::record(&out)?;
-    eprintln!("wrote {}", out.display());
-    Ok(())
+    orewyn_model::extraction::record(&out)?;
+    Ok(out)
 }
 
 /// Worldgen registries that only the generator reads, relative to `data/minecraft`. The tags
@@ -111,7 +129,7 @@ const TRADE_DATA: [&str; 3] = ["trade_set", "villager_trade", "tags/villager_tra
 
 /// Copies the reports, the synchronized registries and their tags, and
 /// writes `version.json` and `network.json`.
-fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result<()> {
+fn write_output(jar: &Path, generated: &Path, out: &Path) -> Result<()> {
     fs::create_dir_all(out.join("reports"))?;
     for report in REPORTS {
         fs::copy(
@@ -130,7 +148,7 @@ fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result
     if items.exists() {
         copy_dir(&items, &out.join("reports/items"))?;
     }
-    let version_json = generator::read_version_json(jar)?;
+    let version_json = structures::version_json(jar)?;
     let protocol = version_json["protocol_version"]
         .as_u64()
         .and_then(|v| u32::try_from(v).ok())
@@ -140,7 +158,7 @@ fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result
         serde_json::to_string_pretty(&version_json)? + "\n",
     )?;
 
-    let synced = copy::synchronized_registries(root, protocol)?;
+    let synced = copy::synchronized_registries(protocol)?;
     let data = generated.join("data/minecraft");
     for registry in &synced {
         let path = copy::strip_ns(registry);

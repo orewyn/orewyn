@@ -1,16 +1,24 @@
 # Vanilla data
 
-`data/vanilla/` holds data from Minecraft, owned by Mojang. Nothing in it is in git: the folder exists once you create the data with:
+`data/vanilla/` holds data from Minecraft, owned by Mojang. Nothing in it is in git and no release holds it: the folder exists once you create the data. With a released program, in the folder that the instance runs in:
+
+```sh
+orewyn extract-data
+```
+
+In a checkout:
 
 ```sh
 cargo xtask extract-data
 ```
 
-The task needs Java 25 or newer and network access. It downloads the official server jar, checks its SHA-1, runs the vanilla data generator and writes `data/vanilla/<version>/`, with a `NOTICE` beside it that says the data is Mojang's. See [ADR-0011](../adr/ADR-0011-vanilla-data-not-committed.md) and [ADR-0238](../adr/ADR-0238-nothing-under-data-vanilla-is-tracked.md).
+Both need a JDK 25 or newer and network access. They download the official server jar, check its SHA-1, run the vanilla data generator and write `data/vanilla/<version>/`, with a `NOTICE` beside it that says the data is Mojang's. The server jar and what it unpacks stay in `.cache/`, which you can delete. See [ADR-0011](../adr/ADR-0011-vanilla-data-not-committed.md), [ADR-0238](../adr/ADR-0238-nothing-under-data-vanilla-is-tracked.md) and [ADR-3470](../adr/ADR-3470-a-released-program-extracts-its-own-vanilla-data.md).
+
+`orewyn extract-data` takes the release of Minecraft that the program is made for, and writes into the `data-dir` of `orewyn.toml` when there is one (`--config <file>` names another file). It needs the [Minecraft EULA](https://aka.ms/MinecraftEULA): `--accept-eula` accepts it, so does `eula=true` in `./eula.txt`, and at a terminal it asks. `--java <path>` or `JAVA` names the Java. `cargo xtask extract-data` takes the latest release, or `--version <id>`.
 
 ## Stale data
 
-`extract-data` records which extraction wrote the data, in `data/vanilla/<version>/extraction.sha256`. When a later change to the extraction makes the data old, an instance and the tests that load it fail with a message that says to run `cargo xtask extract-data` again ([ADR-0411](../adr/ADR-0411-stale-vanilla-data-is-refused.md)).
+`extract-data` records which extraction wrote the data, in `data/vanilla/<version>/extraction.sha256`. When a later change to the extraction makes the data old, an instance and the tests that load it fail with a message that says to run `orewyn extract-data` again ([ADR-0411](../adr/ADR-0411-stale-vanilla-data-is-refused.md)).
 
 ## Prepared data
 

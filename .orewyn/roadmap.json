@@ -309,7 +309,7 @@
         { "title": "Plugins write JSON and YAML settings", "status": "built" },
         { "title": "The time of each tick step", "status": "built" },
         { "title": "A release each week for Linux, Windows and macOS", "status": "built" },
-        { "title": "A release that fetches the vanilla data itself", "status": "open" },
+        { "title": "A release that fetches the vanilla data itself", "status": "built" },
         { "title": "A container image", "status": "open" },
         { "title": "Signed releases", "status": "open" }
       ]
