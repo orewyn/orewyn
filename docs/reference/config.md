@@ -6,7 +6,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 
 | Key | Default | What it does |
 |---|---|---|
-| `config-version` | `3` | The version of the config schema that the file is written for. A file without it is version 0 and is upgraded while it is read; the file itself is not changed. A newer version than the build reads is refused. |
+| `config-version` | `0` | The version of the config schema that the file is written for. It stays 0 until Orewyn 1.0, and a file without it is version 0. The versions 1 to 3 of earlier builds are read as 0. A higher number is refused. |
 | `mode` | `"standalone"` | What this instance is: `standalone` (players join it), `proxy` (holds the players of a cluster), `game` (runs worlds and plugins behind a proxy) or `service` (keeps the data that a cluster shares). `bind` and `port`, where players connect, are used by `standalone` and `proxy`. |
 | `bind` | `"0.0.0.0"` | IP address to listen on. |
 | `port` | `25565` | TCP port. |
