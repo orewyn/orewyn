@@ -24,6 +24,18 @@ pub(crate) fn orbs(ctx: &mut Ctx, player: PlayerHandle, at: Vec3) -> Result<(), 
     ctx.tell(player, &format!("dropped, refused {refused}"))
 }
 
+/// The same drop, arrow and bolt in the lobby and in the arena, all in one tick.
+pub(crate) fn twice(ctx: &mut Ctx) -> Result<(), Error> {
+    for (name, height) in [("orewyn:lobby", 64.0), ("orewyn:arena", 100.0)] {
+        let world = ctx.world(name)?;
+        let at = [2.5, height, 2.5];
+        ctx.spawn_item(world, at, [0.0; 3], &Item::new("stick"), 32_767)?;
+        ctx.spawn_projectile(world, at, [0.0; 3], &Item::new("snowball"), None)?;
+        ctx.strike_lightning(world, at, true)?;
+    }
+    Ok(())
+}
+
 /// A rail and a chest.
 pub(crate) fn build(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
     let world = ctx.world("orewyn:world")?;

@@ -307,6 +307,11 @@ impl Stand {
         placed::reached(ctx, r.event.player, "use", &r.event.target);
     }
 
+    #[orewyn::command("made twice")]
+    fn twice(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
+        made::twice(ctx)
+    }
+
     #[orewyn::command("clouds list")]
     fn clouds(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
         clouds::list(ctx, cmd.player()?)

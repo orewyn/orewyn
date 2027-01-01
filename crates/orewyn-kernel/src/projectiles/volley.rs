@@ -118,7 +118,7 @@ impl State {
             }
         }
         self.entities.shots.insert(id, self.tick);
-        let (made, mut random) = self.next_shot(SALT);
+        let (made, mut random) = self.next_shot(&world, SALT);
         let mut velocity = scattered(way.map(|v| v / length), shot, &mut random);
         if seek.is_some() {
             velocity = [0.0; 3];

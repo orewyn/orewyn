@@ -205,7 +205,8 @@ impl State {
         let kind = self.inventories.data.table.get(ROCKET)?;
         let mut stack = ItemStack::new(kind, 1)?;
         stack.components = Arc::clone(&loaded.components);
-        let (rocket, metadata) = self.angled_rocket(&stack);
+        let world = self.members.get(&player)?.clone();
+        let (rocket, metadata) = self.angled_rocket(&world, &stack);
         let launch = Launch {
             kind: Thrown::Rocket,
             entity: Thrown::Rocket.entity(),
