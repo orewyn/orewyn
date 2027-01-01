@@ -122,7 +122,7 @@ mod calls {
             Ok(write::give(player.to_wit(), &bytes)?)
         }
 
-        /// As [`Ctx::give_items`], but what does not fit belongs to the player: nobody else
+        /// As [`Ctx::give_items`], but what does not fit belongs to the player. Nobody else
         /// picks it up, and the player can at once, as with vanilla's `/give`.
         ///
         /// # Errors
