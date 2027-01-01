@@ -52,8 +52,8 @@ pub(crate) struct State {
     pub worlds: Arc<Worlds>,
     /// The workers, the threads of the chunks and those of the plugins.
     pub pool: pool::Pool,
-    /// Which plugin hears what, and its lane.
-    pub(crate) routes: crate::kernel::routes::Routes,
+    /// What is known about the loaded plugins without asking them.
+    pub(crate) routes: Arc<crate::kernel::routes::Routes>,
     /// Raised by a plugin that trapped.
     pub(crate) trapped: crate::kernel::TrapSignal,
     /// Player positions and the sections of each world that are active.

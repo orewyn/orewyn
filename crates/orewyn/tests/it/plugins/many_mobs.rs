@@ -129,6 +129,51 @@ async fn natural(structure: Option<&'static str>, wanted: &[i32]) -> BTreeSet<i3
     kinds
 }
 
+/// Whether a mob of the type `kind` appears within `ticks` half seconds.
+async fn appears(client: &mut TestClient, kind: i32, ticks: u32) -> bool {
+    for _ in 0..ticks {
+        let seen = client.others_in(Duration::from_millis(500)).await.unwrap();
+        let spawned = |o: &Other| matches!(o, Other::Spawned { kind: k, .. } if *k == kind);
+        if seen.iter().any(spawned) {
+            return true;
+        }
+    }
+    false
+}
+
+#[tokio::test]
+async fn the_spawn_rules_of_a_plugin_stop_when_it_is_turned_off_after_traps() {
+    common::logs::capture();
+    let limits = "[plugin-limits]\ntraps-before-pause = 1\n";
+    let (instance, dir) = start(providers("stone"), limits).await;
+    scene::gamerule(&instance, "advance_time", false);
+    scene::time(&instance, 18000);
+    // Vanilla's cycle never spawns villagers.
+    let [villager] = kinds(["villager"]);
+    let (mut ann, _) = join(&instance, "Ann").await;
+    assert!(appears(&mut ann, villager, 60).await);
+    ann.command("horde trap").await.unwrap();
+    let stats = instance.kernel_stats();
+    while stats.pauses().is_empty() {
+        ann.others_in(Duration::from_millis(100)).await.unwrap();
+    }
+    assert_eq!(stats.pauses()[0].0, "test:horde");
+    // Only the admin turns a plugin off: its package goes.
+    for entry in std::fs::read_dir(&dir.path).unwrap() {
+        let path = entry.unwrap().path();
+        if path.to_string_lossy().contains("orewyn_test_horde") {
+            std::fs::remove_file(path).unwrap();
+        }
+    }
+    while !common::logs::has_line(&["plugin removed by a reload", "test:horde"]) {
+        ann.others_in(Duration::from_millis(100)).await.unwrap();
+    }
+    // What was on its way to the client arrives first.
+    ann.others_in(Duration::from_secs(1)).await.unwrap();
+    assert!(!appears(&mut ann, villager, 10).await);
+    instance.shutdown().await;
+}
+
 fn kinds<const N: usize>(names: [&str; N]) -> [i32; N] {
     names.map(|name| registry_id("entity_type", name))
 }

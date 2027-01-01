@@ -1,13 +1,19 @@
-//! The table of the loaded plugins: who hears each event, the tick among them.
-//! Building it also gives the plugins of a lane one inbox. It is built at start and at a reload, so that no tick looks at a plugin
-//! that has nothing to do
-//! ([ADR-0573](../../../docs/adr/ADR-0573-one-table-says-which-plugin-hears-an-event.md)).
+//! The table of the loaded plugins: who hears each event, the tick among them, which
+//! plugins run, which version each of their components has and their spawn rules.
+//! Building it also gives the plugins of a lane one inbox. It is built at start and at a
+//! reload, so that no tick looks at a plugin that has nothing to do
+//! ([ADR-0573](../../../docs/adr/ADR-0573-one-table-says-which-plugin-hears-an-event.md))
+//! and no step of the simulation reads the plugins to ask about them
+//! ([ADR-1647](../../../docs/adr/ADR-1647-the-steps-ask-one-table-about-plugins.md)).
 //!
 //! A plugin is its place in the schedule. The table says nothing about a plugin that is
 //! paused: the caller looks.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
+
+use orewyn_contracts::PluginId;
+use orewyn_shared::world::spawning::SpawnRule;
 
 use crate::kernel::events::Catalog;
 use crate::kernel::slot::PluginSlot;
@@ -31,9 +37,11 @@ pub(crate) struct Routes {
     events: Vec<Listeners>,
     /// The plugins that hear the tick: they subscribe to [`TICK`] or have a tick system.
     tick: Vec<usize>,
-    /// The plugins that claim blocks.
-    claimants: Vec<usize>,
     ids: BTreeMap<String, usize>,
+    /// The schema version of each component that a plugin defines.
+    components: BTreeMap<String, u32>,
+    /// Each spawn rule with its plugin.
+    spawns: Vec<(PluginId, SpawnRule)>,
 }
 
 impl Routes {
@@ -59,9 +67,6 @@ impl Routes {
             if slot.ticks || slot.manifest.events.contains_key(TICK) {
                 routes.tick.push(i);
             }
-            if !slot.manifest.blocks.is_empty() || !slot.manifest.items.is_empty() {
-                routes.claimants.push(i);
-            }
             let lane = components.get(slot.id()).copied().unwrap_or(usize::MAX);
             slot.lane = Arc::clone(
                 inboxes
@@ -69,8 +74,20 @@ impl Routes {
                     .or_insert_with(|| Arc::clone(&slot.lane)),
             );
             routes.ids.insert(slot.id().to_string(), i);
+            routes.declare(slot);
         }
         routes
+    }
+
+    fn declare(&mut self, slot: &PluginSlot) {
+        for (name, def) in &slot.manifest.components {
+            // The first plugin of the schedule that defines a name wins.
+            let version = self.components.entry(name.clone());
+            version.or_insert(def.version);
+        }
+        let spawns = slot.manifest.spawns.iter();
+        self.spawns
+            .extend(spawns.map(|rule| (slot.id().clone(), rule.clone())));
     }
 
     fn listen(&mut self, catalog: &Catalog, i: usize, slot: &PluginSlot) {
@@ -115,8 +132,14 @@ impl Routes {
         &self.tick
     }
 
-    pub(crate) fn claimants(&self) -> &[usize] {
-        &self.claimants
+    /// The schema version of a component that a loaded plugin defines.
+    pub(crate) fn component_version(&self, name: &str) -> Option<u32> {
+        self.components.get(name).copied()
+    }
+
+    /// The spawn rules of the loaded plugins, in the order of the schedule.
+    pub(crate) fn spawns(&self) -> &[(PluginId, SpawnRule)] {
+        &self.spawns
     }
 
     /// The place of a plugin in the schedule, by its ID.
