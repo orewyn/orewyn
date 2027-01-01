@@ -73,6 +73,7 @@
         { "title": "Combat by the attributes that plugins set", "status": "built" },
         { "title": "Movement checks", "status": "built" },
         { "title": "Plugins list and message the players online", "status": "built" },
+        { "title": "Plugins ask which players are listed to a viewer", "status": "built" },
         { "title": "Riding mounts, boats and minecarts", "status": "open" },
         { "title": "Fall damage of a ridden mount and its riders", "status": "built" },
         { "title": "Camels that sit and dash", "status": "built" }

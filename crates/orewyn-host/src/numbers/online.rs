@@ -2,7 +2,7 @@
 
 use wasmtime::component::{ComponentType, Lift, Lower};
 
-use super::{Id, Import, id};
+use super::{Id, Import, handle, id};
 use crate::kernel::Worlds;
 use crate::plugin::contracts::Handle;
 
@@ -28,13 +28,23 @@ pub(super) fn players(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     Some(match import.function {
         "online" => import.answer(|call, ()| {
             let (worlds, _) = call.by();
-            let online = worlds.online().into_iter();
-            let mut rows: Vec<PlayerRow> = online.filter_map(|h| player_row(worlds, h)).collect();
-            rows.sort_by(|a, b| a.name.cmp(&b.name));
-            Ok(rows)
+            Ok(player_rows(worlds, worlds.online()))
+        }),
+        "listed-to" => import.answer(|call, (viewer,): (Option<Id>,)| {
+            let (worlds, _) = call.by();
+            let listed = worlds.listed_to(viewer.map(handle))?;
+            Ok(player_rows(worlds, listed))
         }),
         _ => return None,
     })
+}
+
+/// The rows of the players, ordered by name.
+fn player_rows(worlds: &Worlds, players: Vec<Handle>) -> Vec<PlayerRow> {
+    let players = players.into_iter();
+    let mut rows: Vec<PlayerRow> = players.filter_map(|h| player_row(worlds, h)).collect();
+    rows.sort_by(|a, b| a.name.cmp(&b.name));
+    rows
 }
 
 /// The row of a player, or `None` for one who is in no world.

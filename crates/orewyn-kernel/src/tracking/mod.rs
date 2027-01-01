@@ -19,7 +19,7 @@ mod outbox;
 mod outline;
 mod placed;
 mod redescribed;
-mod rules;
+pub(crate) mod rules;
 mod scene;
 mod seats;
 mod source;
@@ -90,13 +90,13 @@ impl Tracking {
     /// what it outlined.
     pub(crate) fn drop_plugin(&mut self, plugin: &str) {
         self.tab.drop_plugin(plugin);
-        self.hidden.rules.drop_plugin(plugin);
+        Arc::make_mut(&mut self.hidden.rules).drop_plugin(plugin);
         self.outlines.drop_plugin(plugin);
     }
 
     /// Forgets the hidden and outlined NPCs and entities of a world that goes.
     pub(crate) fn unload(&mut self, world: &str) {
-        self.hidden.rules.unload(world);
+        Arc::make_mut(&mut self.hidden.rules).unload(world);
         self.outlines.unload(world);
     }
 
