@@ -38,6 +38,14 @@ pub(super) fn block_entity(kind: &str, data: &[u8]) -> Vec<u8> {
     encode_to_vec(&entity)
 }
 
+/// The `TileEntityData` of the falling block entity `nbt`.
+pub(super) fn fallen(nbt: &[u8]) -> Option<Vec<u8>> {
+    match stored(nbt).get("TileEntityData") {
+        Some(data @ Nbt::Compound(_)) => data.as_compound().map(encode_to_vec),
+        _ => None,
+    }
+}
+
 /// Whether a block entity holds all that `data` names.
 pub(super) fn matches(block_entity: &[u8], data: &[u8]) -> bool {
     stored(block_entity).holds(&stored(data))

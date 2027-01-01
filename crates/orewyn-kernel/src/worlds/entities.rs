@@ -5,6 +5,8 @@ use crate::model::SchematicEntity;
 use orewyn_contracts::contracts::Handle;
 
 use super::share::Limit;
+
+mod restored;
 use super::{Op, Sender, Worlds, lock_err};
 
 /// The most bytes of block entities that one plugin writes in one tick, and of saved
@@ -80,11 +82,16 @@ impl Worlds {
         if size > MAX_WRITE || entities.len() > MAX_RESTORED {
             return Err(too_many());
         }
+        let blocks = self
+            .block_registry()
+            .ok_or("this instance keeps no entities")?;
+        let table = &self.item_data()?.table;
         let mut count = 0;
         let mut read = Vec::with_capacity(entities.len());
         for entity in entities {
             let (entity, with_riders) = format
                 .schematic_entity(entity, mark.as_deref())
+                .filter(|(read, _)| restored::usable(&*format, table, &blocks, &entity.id, read))
                 .ok_or_else(|| format!("the data of a `{}` cannot be placed", entity.id))?;
             count += with_riders;
             read.push(entity);

@@ -160,6 +160,7 @@ mod pack_plugin;
 mod parts;
 mod pick_block;
 mod placed_entities;
+mod placed_with_data;
 mod placeholders;
 mod play;
 mod players;

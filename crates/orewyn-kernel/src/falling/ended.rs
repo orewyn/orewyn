@@ -1,9 +1,11 @@
 //! What the falling blocks that ended do to the world around them: the heavy ones hurt who is
 //! there, and those that could not land drop their items.
 
+use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::physics::Aabb;
 
 use super::Struck;
+use crate::kernel::chunks::WorldChunks;
 use crate::kernel::entities::wounds::mob_size;
 use crate::kernel::item_flow::Cause;
 use crate::kernel::store::EntityId;
@@ -14,12 +16,17 @@ use crate::model::item::ItemStack;
 impl State {
     /// Follows up the blocks that ended in this tick.
     pub(crate) fn end_falls(&mut self) {
-        let (mut struck, mut dropped) = (Vec::new(), Vec::new());
+        let (mut struck, mut dropped, mut placed) = (Vec::new(), Vec::new(), Vec::new());
         for (world, chunks) in &mut self.chunks {
             let hits = std::mem::take(&mut chunks.falls.struck);
             struck.extend(hits.into_iter().map(|s| (world.clone(), s)));
             let items = std::mem::take(&mut chunks.falls.dropped);
             dropped.extend(items.into_iter().map(|d| (world.clone(), d)));
+            let blocks = std::mem::take(&mut chunks.falls.placed);
+            placed.extend(blocks.into_iter().map(|b| (world.clone(), b)));
+        }
+        for (world, (pos, state, nbt)) in placed {
+            self.fill_fallen(&world, pos, state, &nbt);
         }
         for (world, struck) in struck {
             self.hit_players(&world, &struck);
@@ -65,6 +72,25 @@ impl State {
         for id in hit {
             self.hurt_mob(&data, id, struck.kind, struck.damage);
         }
+    }
+
+    /// Gives the block that landed at `pos` the block entity data that fell with it, as
+    /// vanilla's `TileEntityData`.
+    fn fill_fallen(&mut self, world: &str, pos: Pos, state: u32, nbt: &[u8]) {
+        let Some(format) = self.container_format(world) else {
+            return;
+        };
+        let Some(registry) = self.chunks.get(world).and_then(WorldChunks::registry) else {
+            return;
+        };
+        let kind = registry
+            .block_name(state)
+            .and_then(|name| registry.block_entity_of(name));
+        let Some((kind, data)) = kind.zip(format.fallen_data(nbt)) else {
+            return;
+        };
+        let entity = format.with_data(kind, &data);
+        self.write_block_entities(world, vec![(pos, entity)]);
     }
 
     /// The item of the block of `state`, at `at`.
