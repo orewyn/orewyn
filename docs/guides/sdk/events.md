@@ -803,18 +803,20 @@ fn wax(e: &PlayerUseItemOnBlock) -> Decisions<PlayerUseItemOnBlock> {
 
 The manifest asks with `sets = ["cancel", "cost"]` under `[plugin.events."orewyn:player/use-item-on-block"]`. While a plugin watches it, the use happens one tick later than in vanilla.
 
-Name the items that your plugin is about with `items`:
+Name the items that your plugin is about with `items`, and the blocks with `blocks`:
 
 ```toml
 # orewyn.toml
 [plugin.events."orewyn:player/use-item-on-block"]
 sets = ["cost"]
 items = ["minecraft:honeycomb"]
+blocks = ["minecraft:copper_block"]
 ```
 
-- Your handlers, `decide` and `react`, then hear only of a use of one of these items. Other items are not held back for you.
-- Two plugins of one band can both set `cost`, or both set `cancel` with `closed = true`, without `events.rank`, if no item is in both lists. A plugin with no `items` hears of every item, so it meets every other plugin.
-- Each item is a full ID. A tag such as `#minecraft:axes` is refused.
+- Your handlers, `decide` and `react`, then hear only of a use of one of these items on one of these blocks. Other uses are not held back for you.
+- Leave `items` out to hear of every item, and `blocks` out to hear of every block.
+- Two plugins of one band can both set `cost`, or both set `cancel` with `closed = true`, without `events.rank`, if no item is in both `items` lists or no block is in both `blocks` lists. A list that you leave out holds everything.
+- Each entry is a full ID. A tag such as `#minecraft:axes` is refused. A block is named without its states.
 
 ### Entities and projectiles
 

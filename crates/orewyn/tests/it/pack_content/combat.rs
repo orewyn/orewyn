@@ -1,6 +1,7 @@
 //! The enchantments and damage types that a data pack adds, in a fight (issue #2620).
 
 use crate::common::clock;
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::tools::testclient::Fought;
@@ -114,11 +115,14 @@ async fn an_added_enchantment_adds_damage_and_protects() {
 async fn a_plugin_deals_damage_with_an_added_types_data() {
     let folder = tempfile::tempdir().unwrap();
     pack(folder.path());
-    let dir = plugins::packages_of(&["orewyn_test_entities", "orewyn_test_hunger"]);
+    let dir = scene::add(plugins::packages_of(&[
+        "orewyn_test_entities",
+        "orewyn_test_hunger",
+    ]));
     let config = world("survival", 0.5, Some(folder.path()));
     let instance = start_plugins(&dir, &config).await;
     let mut d = duel_on(instance, 63.0).await;
-    d.instance.command("difficulty hard");
+    scene::difficulty(&d.instance, "hard");
     equip(&mut d, "Bob", CHEST, "diamond_chestplate", WARD, 0).await;
     fought(&mut d.bob).await;
     d.instance.command("any zap Bob");

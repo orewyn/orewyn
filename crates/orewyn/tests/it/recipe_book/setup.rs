@@ -2,6 +2,7 @@
 
 use crate::common::building::item;
 use crate::common::inventory::{Player, some};
+use crate::common::scene;
 use crate::common::worlds::join;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::BookSeen;
@@ -14,10 +15,10 @@ pub(super) async fn with_book(instance: &Instance, name: &str, entries: usize) -
     player
 }
 
-/// Unlocks a recipe by command and returns the ID that the client clicks it by.
+/// Unlocks a recipe and returns the ID that the client clicks it by.
 pub(super) async fn unlock(instance: &Instance, ann: &mut Player, recipe: &str) -> i32 {
     ann.book.clear();
-    instance.command(&format!("recipe give Ann {recipe}"));
+    scene::recipe(instance, "Ann", "give", recipe);
     // A join sends an empty book, which may still be on its way.
     let given = |b: &BookSeen| match b {
         BookSeen::Added { recipes, .. } => recipes.first().map(|r| r.id),
@@ -31,7 +32,7 @@ pub(super) async fn unlock(instance: &Instance, ann: &mut Player, recipe: &str) 
 
 /// Places `block`, which Ann does not hold yet, and opens it with an empty hand.
 pub(super) async fn open(instance: &Instance, ann: &mut Player, block: &str, at: [i32; 3]) {
-    instance.command(&format!("give Ann {block}"));
+    scene::give(instance, "Ann", block, 1);
     let held = item(block);
     ann.until(|p| p.own.total(held) == 1).await;
     ann.use_on([at[0], at[1] - 1, at[2]]).await;
@@ -43,7 +44,7 @@ pub(super) async fn open(instance: &Instance, ann: &mut Player, block: &str, at:
 /// Gives Ann the recipe of planks, crafts planks of the first logs, and returns its ID.
 pub(super) async fn craft_planks(instance: &Instance, ann: &mut Player) -> i32 {
     ann.book.clear();
-    instance.command("recipe give Ann oak_planks");
+    scene::recipe(instance, "Ann", "give", "oak_planks");
     let made = Some((item("oak_planks"), 4));
     let found = |b: &BookSeen| match b {
         BookSeen::Added { recipes, .. } => recipes.iter().find(|r| r.result == made).cloned(),
@@ -58,7 +59,7 @@ pub(super) async fn craft_planks(instance: &Instance, ann: &mut Player) -> i32 {
         .expect("planks are in the book");
     // With a toast and a highlight, as a recipe that is new.
     assert_eq!(planks.flags, 3);
-    instance.command("give Ann oak_log 4");
+    scene::give(instance, "Ann", "oak_log", 4);
     let logs = some("oak_log", 4);
     ann.until(|p| p.own.at(36) == logs).await;
     ann.pick(36).await;

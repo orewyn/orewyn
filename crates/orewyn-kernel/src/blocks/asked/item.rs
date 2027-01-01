@@ -37,16 +37,14 @@ impl State {
         player: EntityId,
         used: &UseOnBlock,
         (hotbar, creative): (u8, bool),
-        held: ItemStack,
+        (held, block_id): (ItemStack, String),
     ) -> Result<(), String> {
         let act = BuildAct::ItemOnBlock {
             block: used.block,
             face: used.face,
             cursor: used.cursor.map(f32::to_bits),
             item: held.kind.name.clone(),
-            block_id: self
-                .block_name_at(player, used.block)
-                .ok_or("the chunk is not loaded")?,
+            block_id,
         };
         let intent = Intent::ItemOnBlock(Box::new(ItemOnBlock {
             used: *used,

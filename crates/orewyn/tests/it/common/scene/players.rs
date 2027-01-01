@@ -36,6 +36,16 @@ pub fn gamemode(instance: &Instance, who: &str, mode: &str) {
     instance.command(&format!("scene gamemode {who} {mode}"));
 }
 
+/// Unlocks a recipe for `who` with `give`, or locks it with `take`; `*` is every recipe.
+pub fn recipe(instance: &Instance, who: &str, change: &str, id: &str) {
+    instance.command(&format!("scene recipe {who} {change} {id}"));
+}
+
+/// Shows `who` a dialog of a data pack or of vanilla.
+pub fn dialog(instance: &Instance, who: &str, id: &str) {
+    instance.command(&format!("scene dialog {who} {id}"));
+}
+
 /// Adds experience points to `who`, or with `levels` whole levels.
 pub fn experience(instance: &Instance, who: &str, amount: i32, levels: bool) {
     let unit = if levels { "levels" } else { "points" };

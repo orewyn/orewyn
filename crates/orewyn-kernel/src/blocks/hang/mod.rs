@@ -1,16 +1,14 @@
 //! Placing an armour stand, an item frame, a painting or an end crystal from its item
 //! ([ADR-0262](../../../../../docs/adr/ADR-0262-placed-entities-live-in-their-chunk.md)).
 //!
-//! What is placed takes the custom name of its item, and gives it back when it breaks. A stand
+//! What is placed takes the custom name of its item, and gives it back when it breaks. It
 //! also takes the `entity_data` of its item, and a painting its `painting/variant`.
-//!
-//! `ponytail:` frames and paintings do not take the `entity_data` of their item. Upgrade path:
-//! as for stands.
 
 mod asking;
 mod crystal;
 mod frame;
 mod geometry;
+mod hung;
 mod id;
 mod painting;
 mod stand;
@@ -24,7 +22,7 @@ use crate::kernel::entity_acts::PLACE_HANGING;
 use crate::model::item::PaintingKind;
 use id::uuid;
 
-use crate::model::{Hand, NamedSound, SoundCategory, UseOnBlock};
+use crate::model::{NamedSound, SoundCategory, UseOnBlock};
 
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::store::EntityId;
@@ -63,7 +61,7 @@ impl State {
             return Ok(false);
         }
         let held = self.held_in(player, used.hand, hotbar);
-        let named = held.and_then(|s| s.painting_variant());
+        let named = held.and_then(|s| self.named_painting(&s));
         let world = self.members.get(&player).ok_or("the player is nowhere")?;
         let chunks = self.chunks.get(world).ok_or("this world has no blocks")?;
         let [x, y, z] = used.block.map(i32::cast_unsigned);
@@ -110,23 +108,6 @@ impl State {
             self.show_window(player);
         }
         Ok(true)
-    }
-
-    /// The frame or painting under the custom name of its item. A named one has its whole
-    /// compound, so that its `id` and `UUID` are saved with the name.
-    fn hanging_of_item(
-        &mut self,
-        player: EntityId,
-        (hand, hotbar): (Hand, u8),
-        entity: SavedPlaced,
-    ) -> SavedPlaced {
-        let held = self.held_in(player, hand, hotbar);
-        let name = held.and_then(|s| s.custom_name());
-        let data = name.and_then(|n| n.on_entity(&[]));
-        let format = self.player_settings.items.format.as_ref();
-        data.zip(format)
-            .and_then(|(data, format)| format.stand_with(&entity, &data))
-            .unwrap_or(entity)
     }
 
     fn add_entity(&mut self, player: EntityId, planned: Planned) -> Result<(), String> {
