@@ -199,6 +199,7 @@ Plugins depend on contracts, not on other plugins. Plugins communicate through t
 Dependencies:
 
 - A contract has the namespace of the plugin that defines it. Any plugin can implement it.
+- A contract of Orewyn keeps its version when it changes, until the [API freeze](../milestones/api-freeze.md). Until then, a package is supported only on the build of Orewyn that it was built with. After the freeze, each change raises the version, and a contract breaks only in a new major version of Orewyn ([ADR-3593](../adr/ADR-3593-a-contract-keeps-its-version-until-the-api-freeze.md)). The author of a plugin-defined contract chooses its version.
 - The contract author sets the contract as exclusive (one provider) or shared (all providers).
 - The host resolves the dependency graph at start and at each reload. A missing contract, a version conflict or a cycle stops the load with an error.
 - The graph has no cycles. Thus two plugins cannot wait on each other.

@@ -285,6 +285,8 @@ The instance does not start, and names the plugins and the contract, when:
 
 Any other plugin that only fails to load (it imports something its manifest does not declare, or its code reads more than the manifest declares) is left out, with its hard dependents, and the instance starts without it.
 
+A package works with the build of Orewyn that it was built with. A contract can change and keep its version. A package of another build can then fail to load, and the log names the version and the commit of the Orewyn to build it with.
+
 ## The plugins in this repository
 
 The crates in `test/plugins/` are fixtures of the tests, not plugins to install.

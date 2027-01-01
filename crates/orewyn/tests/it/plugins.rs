@@ -82,6 +82,7 @@ mod npc_forms;
 mod npcs;
 mod operate;
 mod operations;
+mod other_build;
 mod particles;
 mod permits;
 mod permits_rights;

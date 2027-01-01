@@ -10,6 +10,7 @@ use common::building::{HOTBAR, handled, until_holds};
 use common::clients::only;
 use common::inventory::Player;
 use common::lists::Lists;
+use common::scene;
 use common::worlds::join;
 
 /// An adventure world, void.
@@ -23,9 +24,9 @@ const CHEST: usize = 6;
 async fn wearer(name: &str, elytra: &str) -> (Instance, TestClient, Lists) {
     let lists = Lists::new(name);
     let config = format!("{}{WORLD}", lists.toml());
-    let instance = common::plugins::start(&only(""), &config).await;
+    let instance = common::plugins::start(&scene::add(only("")), &config).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    instance.command(&format!("give Ann {elytra}"));
+    scene::give(&instance, "Ann", elytra, 1);
     until_holds(&mut ann, HOTBAR, "elytra").await;
     ann.click(0, HOTBAR, 0, ContainerInput::QuickMove)
         .await

@@ -1,5 +1,6 @@
 //! What the world no longer does by itself: the day and commands.
 
+use crate::common::scene;
 use orewyn::tools::testclient::{Seen, TestClient};
 
 use super::off;
@@ -15,13 +16,13 @@ fn day(client: &TestClient) -> i64 {
 
 #[tokio::test]
 async fn the_sun_stands_still_until_the_time_is_set() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = stand(&instance, "Ann", 0.5).await;
     seen(&mut ann, 1_500).await;
     let first = day(&ann);
     stays(&mut ann, 1_500, |c| day(c) == first).await;
     // The time is still a value that is set and shown.
-    instance.command("time set night");
+    scene::time(&instance, 13_000);
     for _ in 0..600 {
         if day(&ann) == 13_000 {
             break;

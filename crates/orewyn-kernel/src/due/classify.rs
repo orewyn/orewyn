@@ -28,7 +28,7 @@ pub(super) const fn if_full(command: &PlayerCommand) -> IfFull {
         C::GameMode(..) => Held::GameMode,
         C::Abilities(_) => Held::Abilities,
         C::OperatorLevel(_) => Held::OperatorLevel,
-        C::CommandTree(_) => Held::CommandTree,
+        C::CommandTree(_) | C::ProxyTree(..) => Held::CommandTree,
         C::ReducedDebugInfo(_) => Held::ReducedDebugInfo,
         C::LimitedCrafting(_) => Held::LimitedCrafting,
         C::Difficulty(_) => Held::Difficulty,

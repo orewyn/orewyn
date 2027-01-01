@@ -1,5 +1,5 @@
 //! What the kernel tells the edge about a player.
-use crate::model::{Abilities, ChunkChange, GameMode, TestDescription, Text, WorldInfo};
+use crate::model::{Abilities, ChunkChange, GameMode, TestDescription, Text, WorldInfo, command};
 /// What the kernel asks the edge to do for one player.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum PlayerCommand {
@@ -48,7 +48,9 @@ pub enum PlayerCommand {
     /// This kernel tick is over, for a test harness that asks ([ADR-0105](../../docs/adr/ADR-0105-the-harness-files-observations-by-tick.md)).
     TickEnd(u64),
     /// The tree of the commands that the player may run.
-    CommandTree(Vec<crate::model::command::Node>),
+    CommandTree(Vec<command::Node>),
+    /// [`Self::CommandTree`] for a proxy, with what plugins say of its commands, by name.
+    ProxyTree(Vec<command::Node>, command::ProxySaid),
     /// The operator level, 0 to 4, for the client's own shortcuts, such as F3+F4.
     OperatorLevel(u8),
     /// Whether the debug screen hides coordinates and the like (`reduced_debug_info`).
@@ -60,7 +62,7 @@ pub enum PlayerCommand {
         /// The ID of the request.
         id: i32,
         /// The completions.
-        found: crate::model::command::Suggestions,
+        found: command::Suggestions,
     },
     /// The screen of a block.
     BlockScreen(crate::model::BlockScreen),

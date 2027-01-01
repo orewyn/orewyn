@@ -33,6 +33,9 @@ pub const PROXY_VERSION: &str = "proxy-version";
 /// ([ADR-3413](../../../../../docs/adr/ADR-3413-the-commands-that-orewyn-provides.md)).
 pub const PROXY_COMMANDS: [&str; 2] = ["instance", PROXY_VERSION];
 
+/// What plugins say of the proxy's commands to one player, by name.
+pub type ProxySaid = std::collections::BTreeMap<String, bool>;
+
 /// The names of the commands that operate an instance, which stay when `vanilla:commands`
 /// turns off the commands that change a game. A plugin may take each of them, as it may
 /// take any other name ([ADR-3414](../../../../docs/adr/ADR-3414-a-plugin-takes-any-name.md)).

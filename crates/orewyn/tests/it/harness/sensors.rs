@@ -10,6 +10,7 @@ fn scenario() -> Scenario {
     Scenario::new()
         .plugin(package("orewyn_test_flat"))
         .plugin(package("orewyn_test_sensors"))
+        .plugin(package("orewyn_test_scene"))
         .generator("test:flat")
         .player("alice")
         .operator("alice", 2)
@@ -20,9 +21,9 @@ fn each_mob_sees_what_is_in_range_from_the_nearest_and_not_through_a_wall() {
     scenario()
         .steps(50)
         .at(5, "alice", Action::Command("mobs".into()))
-        .at(8, "alice", Action::Command("gamemode survival".into()))
+        .console(8, "scene gamemode alice survival")
         .at(15, "alice", Action::Command("look".into()))
-        .at(25, "alice", Action::Command("gamemode creative".into()))
+        .console(25, "scene gamemode alice creative")
         .at(35, "alice", Action::Command("look".into()))
         .assert(|view| {
             let seen: Vec<_> = view
@@ -54,8 +55,8 @@ fn a_dead_player_is_neither_seen_nor_attacked() {
         .player("bob")
         .steps(50)
         .at(5, "alice", Action::Command("mobs".into()))
-        .at(8, "alice", Action::Command("gamemode survival".into()))
-        .at(9, "alice", Action::Command("gamemode survival bob".into()))
+        .console(8, "scene gamemode alice survival")
+        .console(9, "scene gamemode bob survival")
         // Bob falls from high up and dies on the ground.
         .at(12, "bob", Action::MoveTo(0.5, 100.0, 0.5))
         .at(14, "bob", Action::MoveTo(0.5, 63.0, 0.5))
