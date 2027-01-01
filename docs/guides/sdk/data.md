@@ -1260,7 +1260,7 @@ fn post(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 }
 ```
 
-`summon(world, "zombie", position, yaw, data)` summons a mob as `/summon` does. `data` is its NBT, an `orewyn::nbt_data::Compound` of at most 64 KiB as network NBT, or `None`. Build it yourself or read it from SNBT with `ctx.parse_snbt`. The mob has what `/summon` gives it: its name, looks, gear, `Age`, and the owner or love of an animal. The rest of the NBT is kept and saved with it. The mob is not your plugin's, so it has no number and does not despawn. `kind` must be a type that lives. The call counts with the 256 changes above.
+`summon(world, "zombie", position, yaw, data)` summons a mob as `/summon` does. `data` is its NBT, an `orewyn::nbt_data::Compound` of at most 64 KiB as network NBT, or `None`. Build it yourself or read it from SNBT with `ctx.parse_snbt`. The mob has what `/summon` gives it: its name, looks, gear, `Age`, and the owner or love of an animal. The rest of the NBT is kept and saved with it. The mob is not your plugin's, so it has no number and does not despawn. `kind` must be a type that lives. The chunk at `position` need not be loaded: as with `/summon`, it loads for the mob. The call counts with the 256 changes above.
 
 ```rust
 use orewyn::nbt_data::{Compound, Tag};
