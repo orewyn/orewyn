@@ -4,8 +4,7 @@
 use orewyn_shared::world::physics::Aabb;
 
 use crate::kernel::boat;
-use crate::kernel::entities::sizes::living_size;
-use crate::kernel::entities::{Entity, target_size};
+use crate::kernel::entities::{Entity, living_eyes, target_size};
 use crate::kernel::events::wire::HitTarget;
 use crate::kernel::minecart::{HEIGHT, WIDTH};
 use crate::kernel::projectiles::Blocks;
@@ -94,9 +93,7 @@ impl State {
 fn shape(entity: &Entity) -> Option<(Aabb, f64)> {
     let kind = entity.kind.info()?.name;
     let (width, height) = target_size(kind, entity)?;
-    let eyes = living_size(kind).map_or(height * EYES, |(.., eyes)| {
-        f64::from(eyes) * f64::from(entity.scale())
-    });
+    let eyes = living_eyes(entity).map_or(height * EYES, f64::from);
     let body = entity.opened(Aabb::of_entity(entity.position.into(), width, height));
     Some((body, eyes))
 }

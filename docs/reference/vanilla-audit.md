@@ -126,7 +126,7 @@ The commands of `reports/commands.json`, aliases included. Rows: 22 done in Fall
 
 ## Entity types: bodies
 
-The registry `minecraft:entity_type`. Rows: 2 done in Fallow, 9 open in Fallow, 63 done in Orewyn, 3 open in Orewyn.
+The registry `minecraft:entity_type`. Rows: 2 done in Fallow, 9 open in Fallow, 64 done in Orewyn, 2 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -143,7 +143,7 @@ The registry `minecraft:entity_type`. Rows: 2 done in Fallow, 9 open in Fallow, 
 | `block_display`, `item_display`, `text_display`, `interaction` | Orewyn | done | `crates/orewyn/tests/it/loaded_displays.rs` |
 | `skeleton`, `stray`, `bogged`, `parched`, `zombie`, `husk`, `drowned`, `zombie_villager`, `zombified_piglin`, `wither_skeleton`, `piglin`, `piglin_brute`, `pillager`, `vindicator`, `evoker`, `illusioner`, `witch` | Orewyn | done | `crates/orewyn/tests/it/mobs_provider_looks/combat.rs`, and the body walks: `crates/orewyn-kernel/src/entities/walkers.rs` |
 | `breeze_wind_charge` | Orewyn | done | `crates/orewyn/tests/it/mobs_provider_fight/breeze.rs` |
-| `camel`, `camel_husk` | Orewyn | open: [orewyn#3630](https://github.com/orewyn/orewyn/issues/3630) | A sitting camel keeps the box of a standing one (`crates/orewyn-kernel/src/entities/camel.rs`). Built: it walks, is hurt, drops, is saved, sits and dashes: `crates/orewyn/tests/it/mobs_body.rs`, `crates/orewyn/tests/it/mobs_provider_mounts/camel.rs` |
+| `camel`, `camel_husk` | Orewyn | done | It walks, is hurt, drops and is saved: `crates/orewyn/tests/it/mobs_body.rs`. It sits, dashes and is lower while it sits: `crates/orewyn/tests/it/mobs_provider_mounts/camel.rs` |
 | `spider`, `cave_spider` | Orewyn | done | Climbs and shows it: `crates/orewyn/tests/it/mobs_provider_looks/climber.rs` |
 | `chest_minecart`, `hopper_minecart`, `furnace_minecart`, `tnt_minecart` | Fallow | open: [fallow#543](https://github.com/orewyn/fallow/issues/543) | Water, lava, cobweb and slime do not act on a cart, and it waits at the edge of the loaded chunks. Built in the core: `crates/orewyn/tests/it/vehicles/minecarts.rs`, `crates/orewyn/tests/it/vehicles/minecarts_tnt.rs`. The move to Fallow is fallow#13 |
 | `chicken` | Orewyn | done | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Lays: `crates/orewyn-kernel/src/entities/laying.rs`. Takes no fall damage: `crates/orewyn/tests/it/mobs_surroundings.rs` |
