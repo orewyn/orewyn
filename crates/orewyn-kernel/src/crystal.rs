@@ -70,7 +70,7 @@ impl State {
             spares_rails: false,
             to_blocks: ToBlocks::default(),
         };
-        self.blocks.blasts.push_back((world.to_owned(), blast));
+        self.blocks.queue_blast(world, blast);
         true
     }
 

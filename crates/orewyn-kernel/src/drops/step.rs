@@ -28,7 +28,7 @@ pub(crate) fn size_of(loose: &Loose) -> f64 {
 }
 const ORB: f64 = 0.5;
 /// Ticks after which a loose entity goes.
-const LIFE: u32 = 6000;
+const LIFE: i32 = 6000;
 /// Vanilla's gravity, and drag in the air.
 const ITEM_GRAVITY: f64 = 0.04;
 const ORB_GRAVITY: f64 = 0.03;
@@ -173,7 +173,7 @@ impl State {
             return;
         };
         let Some(loose) = &mut e.loose else { return };
-        loose.age += 1;
+        loose.grow_older();
         loose.delay = loose.delay.saturating_sub(1);
         let (age, orb) = (loose.age, matches!(loose.content, Content::Orb(_)));
         let chunks = self.chunks.get(e.world());

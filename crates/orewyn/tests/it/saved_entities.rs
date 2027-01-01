@@ -18,6 +18,7 @@ use crate::common::building::{item, joined, start, world};
 use crate::common::inventory::Player;
 use crate::common::worlds::others_until;
 
+mod item_age;
 mod unloaded;
 
 pub(super) const DIMENSION: &str = "minecraft:overworld";

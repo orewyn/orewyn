@@ -4,7 +4,7 @@
 //! [ADR-0717](../../../../../docs/adr/ADR-0717-plugins-run-grindstones-and-the-core-runs-looms.md)).
 
 use super::super::anvil::Forge;
-use super::super::click::{AnyCount, Claimed, Ground};
+use super::super::click::{AnyCount, Claimed, Grid, Ground, Slot};
 use super::super::container::Kind;
 use super::super::layout::Open;
 use super::packed;
@@ -48,8 +48,11 @@ impl State {
         &mut self,
         player: EntityId,
         open: Option<&Open>,
+        grid: Option<&Grid>,
+        slots: &[Slot],
     ) -> Claimed {
         Claimed {
+            crafted: self.claimed_crafting(player, grid, slots),
             smithed: self.claimed_smithing(player, open),
             ground: self.claimed_grinding(player, open),
             woven: self.claimed_weaving(player, open),
