@@ -1,11 +1,15 @@
 //! Framing with compression, on a payload shaped like chunk data: long runs
-//! of repeated bytes with some noise.
+//! of repeated bytes with some noise. The group `join` is the queueing and the writing of the
+//! chunks of a join.
 
 #![allow(missing_docs, clippy::unwrap_used, reason = "benchmark harness")]
 
 use bytes::BytesMut;
 use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
 use orewyn::net::frame;
+
+#[path = "compression/join.rs"]
+mod join;
 
 const THRESHOLD: Option<usize> = Some(256);
 
@@ -56,5 +60,5 @@ fn compression(c: &mut Criterion) {
     group.finish();
 }
 
-criterion_group!(benches, compression);
+criterion_group!(benches, compression, join::queueing, join::writing);
 criterion_main!(benches);

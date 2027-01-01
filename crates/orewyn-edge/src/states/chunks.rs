@@ -4,16 +4,15 @@
 //! `chunk_batch_start` and `chunk_batch_finished`, one batch at a time: the client answers each
 //! batch with the rate it can take, as it does for a vanilla server.
 
-use std::collections::{BTreeSet, VecDeque};
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use crate::model::{ChunkChange, PlayerCommand};
 use crate::protocol::generated::play::clientbound::{
-    ChunkBatchFinished, ChunkBatchStart, ForgetLevelChunk, SetChunkCacheCenter,
-    SetChunkCacheRadius, SetSimulationDistance,
+    ForgetLevelChunk, SetChunkCacheCenter, SetChunkCacheRadius, SetSimulationDistance,
 };
 use crate::protocol::{VarInt, marker};
-use orewyn_shared::world::Chunk;
+use orewyn_shared::world::{Chunk, ChunkPos};
 
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
@@ -24,8 +23,10 @@ use crate::edge::states::fakes::{self, Fakes};
 mod frame;
 mod keep;
 mod overlay;
+mod pump;
+pub(crate) mod queue;
 
-use frame::chunk_frame;
+use queue::ChunkQueue;
 
 /// Chunks per tick that a client is asked to take until it says otherwise, as in vanilla.
 const START_RATE: f32 = 9.0;
@@ -35,7 +36,7 @@ const MAX_BATCH: f32 = 64.0;
 /// What is waiting to be sent to one client, and how fast it may go.
 #[derive(Debug)]
 pub(crate) struct ChunkOut {
-    outbox: VecDeque<Arc<Chunk>>,
+    outbox: ChunkQueue,
     /// The chunks that the client holds.
     held: BTreeSet<(i32, i32)>,
     /// A batch was sent and the client has not answered.
@@ -51,7 +52,7 @@ pub(crate) struct ChunkOut {
 impl Default for ChunkOut {
     fn default() -> Self {
         Self {
-            outbox: VecDeque::new(),
+            outbox: ChunkQueue::default(),
             held: BTreeSet::new(),
             unacked: false,
             rate: START_RATE,
@@ -104,8 +105,7 @@ impl ChunkOut {
     /// Queues chunks. A chunk that is queued already is replaced by the new one.
     pub(crate) fn queue(&mut self, chunks: Vec<Arc<Chunk>>) {
         for c in chunks {
-            self.outbox.retain(|q| q.pos != c.pos);
-            self.outbox.push_back(c);
+            self.outbox.push(c);
         }
     }
 
@@ -153,7 +153,7 @@ impl ChunkOut {
         gone: &[(i32, i32)],
     ) -> Result<(), EdgeError> {
         for (x, z) in gone {
-            self.outbox.retain(|c| (c.pos.x, c.pos.z) != (*x, *z));
+            self.outbox.remove(ChunkPos { x: *x, z: *z });
             if self.held.remove(&(*x, *z)) {
                 io.queue(&ForgetLevelChunk { pos: pos(*x, *z) });
             }
@@ -169,8 +169,7 @@ impl ChunkOut {
         ctx: &EdgeContext,
         change: &Arc<ChunkChange>,
     ) -> Result<(), EdgeError> {
-        let queued = self.outbox.iter_mut().find(|c| c.pos == change.chunk.pos);
-        if let Some(c) = queued {
+        if let Some(c) = self.outbox.get_mut(change.chunk.pos) {
             *c = Arc::clone(&change.chunk);
             return Ok(());
         }
@@ -193,55 +192,6 @@ impl ChunkOut {
     /// takes a chunk a tick or more.
     pub(crate) fn is_due(&self) -> bool {
         !self.unacked && !self.outbox.is_empty()
-    }
-
-    /// Once a tick: sends a batch if the client has answered the last and there is room.
-    pub(crate) async fn pump(
-        &mut self,
-        io: &mut Io<marker::Play>,
-        ctx: &EdgeContext,
-    ) -> Result<(), EdgeError> {
-        self.quota = (self.quota + self.rate).min(self.rate.max(1.0));
-        if self.unacked || self.outbox.is_empty() || self.quota < 1.0 {
-            return Ok(());
-        }
-        #[allow(
-            clippy::cast_possible_truncation,
-            clippy::cast_sign_loss,
-            reason = "the quota is below `MAX_BATCH`, so the cast cannot lose a chunk"
-        )]
-        let n = (self.quota.floor() as usize).min(self.outbox.len());
-        io.queue(&ChunkBatchStart);
-        let batch: Vec<_> = self.outbox.drain(..n).collect();
-        let mut shown = Vec::new();
-        for chunk in batch {
-            // A chunk packet leaves out the open sky, and a client keeps the light it holds
-            // for a layer that is left out: a chunk that is sent again starts from nothing.
-            if self.holds(chunk.pos.x, chunk.pos.z) {
-                io.queue(&ForgetLevelChunk {
-                    pos: pos(chunk.pos.x, chunk.pos.z),
-                });
-            }
-            io.queue_frame(&chunk_frame(ctx, &chunk)?);
-            shown.extend(self.fakes.in_chunk(chunk.pos));
-        }
-        fakes::show(io, ctx.settings.blocks.as_deref(), &shown).await?;
-        if let Some((pos, front)) = self.editor.take() {
-            self.editor(io, pos, front).await?;
-        }
-        io.queue(&ChunkBatchFinished {
-            batch_size: VarInt(i32::try_from(n).unwrap_or(0)),
-        });
-        io.flush().await?;
-        #[allow(
-            clippy::cast_precision_loss,
-            reason = "a batch is far below 2^24 chunks"
-        )]
-        {
-            self.quota -= n as f32;
-        }
-        self.unacked = true;
-        Ok(())
     }
 }
 
