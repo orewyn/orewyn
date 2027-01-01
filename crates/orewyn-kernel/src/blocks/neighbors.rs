@@ -62,6 +62,12 @@ impl NeighbourQueue {
         !std::mem::replace(&mut self.running, true)
     }
 
+    /// Whether a chain runs or is stopped before its end.
+    #[must_use]
+    pub fn is_running(&self) -> bool {
+        self.running
+    }
+
     /// The next update to run, or `None` when the chain ends.
     pub fn take(&mut self) -> Option<Update> {
         while let Some(u) = self.added.pop() {

@@ -179,11 +179,11 @@ fn owners(chunks: &WorldChunks, claimants: &[(u16, &Claimant)]) -> Vec<Owners> {
 /// One thing that happened to a claimed block and waits for its plugin.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Start {
-    pub(super) owner: u16,
-    pub(super) hook: BlockHook,
+    pub(crate) owner: u16,
+    pub(crate) hook: BlockHook,
     pub(crate) at: u64,
     /// The second word of the hooks that have one.
-    pub(super) data: Option<u64>,
+    pub(crate) data: Option<u64>,
 }
 
 impl Claimed {
