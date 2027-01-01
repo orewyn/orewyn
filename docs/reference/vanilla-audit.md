@@ -126,7 +126,7 @@ The commands of `reports/commands.json`, aliases included. Rows: 22 done in Fall
 
 ## Entity types: bodies
 
-The registry `minecraft:entity_type`. Rows: 2 done in Fallow, 9 open in Fallow, 64 done in Orewyn, 2 open in Orewyn.
+The registry `minecraft:entity_type`. Rows: 2 done in Fallow, 9 open in Fallow, 65 done in Orewyn, 1 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -332,7 +332,7 @@ The block classes of `reports/block_classes.json`. Rows: 59 done in Fallow, 26 o
 | `ComposterBlock` | Fallow | open: [fallow#624](https://github.com/orewyn/fallow/issues/624) | Orewyn still runs it. `crates/orewyn/tests/it/composters.rs` |
 | `ConduitBlock` | Fallow | open: [fallow#297](https://github.com/orewyn/fallow/issues/297) | Gives its effect; does not attack hostile mobs |
 | `CopperBulbBlock`, `WeatheringCopperBulbBlock` | Fallow | done | `crates/orewyn/tests/vanilla/redstone/cases/copper_bulbs.json`; ageing: Fallow `plugins/fallow-copper` |
-| `CopperGolemStatueBlock` | Fallow | done | Fallow `plugins/fallow-copper/tests/it/statues.rs`; placing: `crates/orewyn/tests/vanilla/blocks/cases/hives_statues_ghasts.json`, waxing and scraping: `crates/orewyn/tests/it/tools_by_hand.rs` |
+| `CopperGolemStatueBlock` | Fallow | done | Fallow `plugins/fallow-copper/tests/it/statues.rs`; placing: `crates/orewyn/tests/vanilla/blocks/cases/hives_statues_ghasts.json`, waxing and scraping: Fallow `plugins/fallow-copper` |
 | `CrafterBlock` | Fallow | done | `crates/orewyn/tests/it/crafter.rs` and `crates/orewyn/tests/vanilla/transfer/cases/crafter.json` |
 | `CraftingTableBlock`, `StonecutterBlock` | Fallow | done | Fallow `plugins/fallow-crafting/src/plugin.rs` and Fallow `plugins/fallow-crafting/tests/it/grid.rs` |
 | `CreakingHeartBlock` | Fallow | open: [fallow#296](https://github.com/orewyn/fallow/issues/296) |  |
@@ -416,14 +416,14 @@ The block classes of `reports/block_classes.json`. Rows: 59 done in Fallow, 26 o
 | `VineBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/vine.rs` and `crates/orewyn/tests/it/vanilla/blocks/growth/columns.rs` |
 | `WallBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/walls.json` |
 | `WaterloggedTransparentBlock` | Orewyn | done | `crates/orewyn/tests/it/tools_by_hand.rs` and `crates/orewyn/tests/vanilla/blocks/cases/plain.json` |
-| `WeatheringCopperFullBlock`, `WeatheringCopperSlabBlock`, `WeatheringCopperStairBlock`, `WeatheringCopperGrateBlock`, `WeatheringCopperBarsBlock`, `WeatheringCopperChainBlock`, `WeatheringLanternBlock`, `WeatheringCopperDoorBlock`, `WeatheringCopperTrapDoorBlock`, `WeatheringCopperGolemStatueBlock` | Fallow | done | Fallow `plugins/fallow-copper/tests/it/instance.rs`; by hand: `crates/orewyn/tests/it/tools_by_hand.rs` |
+| `WeatheringCopperFullBlock`, `WeatheringCopperSlabBlock`, `WeatheringCopperStairBlock`, `WeatheringCopperGrateBlock`, `WeatheringCopperBarsBlock`, `WeatheringCopperChainBlock`, `WeatheringLanternBlock`, `WeatheringCopperDoorBlock`, `WeatheringCopperTrapDoorBlock`, `WeatheringCopperGolemStatueBlock` | Fallow | done | Fallow `plugins/fallow-copper/tests/it/instance.rs` |
 | `WebBlock` | Orewyn | done | `crates/orewyn-behaviour/src/physics/block.rs` slows who is in it |
 | `WitherRoseBlock` | Orewyn | done | Gives Wither: `crates/orewyn/tests/it/environment/inside.rs` |
 | `WitherSkullBlock`, `WitherWallSkullBlock` | Orewyn | done | `crates/orewyn/tests/it/golems.rs`; the fight of the wither is an entity |
 
 ## Items
 
-The registry `minecraft:item`. Rows: 124 done in Fallow, 87 open in Fallow, 139 done in Orewyn.
+The registry `minecraft:item`. Rows: 125 done in Fallow, 86 open in Fallow, 139 done in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -479,7 +479,7 @@ The registry `minecraft:item`. Rows: 124 done in Fallow, 87 open in Fallow, 139 
 | `*_sword` | Orewyn | done | Melee, wear, enchantments, cobwebs: `crates/orewyn/tests/it/melee/gear.rs` and `crates/orewyn/tests/it/melee_enchanted.rs`. The sweep hurts players and mobs: `crates/orewyn/tests/it/melee/around.rs` |
 | `mace` | Orewyn | done | Smash, density and wind burst: `crates/orewyn/tests/it/melee_weapons.rs`. The shockwave of a smash throws players and mobs: `crates/orewyn/tests/it/melee/around.rs` |
 | `*_spear` | Orewyn | done | Jab and lunge: `crates/orewyn/tests/it/melee_weapons.rs`. The charge while held up, and the jab against mobs: `crates/orewyn/tests/it/melee_weapons/spear.rs`. Neither meets boats, minecarts, end crystals or placed entities (`crates/orewyn-kernel/src/melee/spear/mod.rs`) |
-| `*_axe` | Fallow | open: [fallow#648](https://github.com/orewyn/fallow/issues/648) | Mines and hits. Orewyn still strips, scrapes and unwaxes blocks (`crates/orewyn/tests/it/tools_by_hand.rs`); scraping and unwaxing copper is fallow#24. A copper golem is scraped and unwaxed by Fallow `plugins/fallow-mobs/src/porters/weather.rs`, but the axe does not wear: fallow#694 |
+| `*_axe` | Fallow | open: [fallow#648](https://github.com/orewyn/fallow/issues/648) | Mines and hits. Orewyn still strips blocks (`crates/orewyn/tests/it/tools_by_hand.rs`). Scrapes and unwaxes copper: Fallow `plugins/fallow-copper`. A copper golem is scraped and unwaxed by Fallow `plugins/fallow-mobs/src/porters/weather.rs`, but the axe does not wear: fallow#694 |
 | `wooden_pickaxe`, `stone_pickaxe`, `copper_pickaxe`, `iron_pickaxe`, `diamond_pickaxe`, `netherite_pickaxe` | Orewyn | done | Mines by tier and wears; wooden ones are fuel: `crates/orewyn/tests/it/items.rs` and `crates/orewyn/tests/it/block_drops.rs` and `crates/orewyn/src/instance/item_data/items.rs` |
 | `wooden_shovel`, `stone_shovel`, `copper_shovel`, `iron_shovel`, `diamond_shovel`, `netherite_shovel`, `wooden_hoe`, `stone_hoe`, `copper_hoe`, `iron_hoe`, `diamond_hoe`, `netherite_hoe` | Fallow | open: [fallow#624](https://github.com/orewyn/fallow/issues/624) | Orewyn still runs it. Mines; a shovel makes paths and puts out campfires, a hoe tills and uproots: `crates/orewyn/tests/it/tools_by_hand.rs` and `crates/orewyn/src/vanilla/blocks/families/campfire.rs` |
 | `golden_pickaxe`, `golden_shovel`, `golden_hoe`, `golden_helmet`, `golden_chestplate`, `golden_leggings`, `golden_boots` | Fallow | open: [fallow#252](https://github.com/orewyn/fallow/issues/252) | Mines or is worn as other gear: `crates/orewyn/tests/it/tools_by_hand.rs` and `crates/orewyn/tests/it/dispensers/equipment.rs`. Piglins neither spare who wears gold nor admire golden items |
@@ -520,7 +520,7 @@ The registry `minecraft:item`. Rows: 124 done in Fallow, 87 open in Fallow, 139 
 | `redstone` | Fallow | done | Placed as wire, trims armour, brewed and crafted: `crates/orewyn/tests/it/redstone.rs` and Fallow `plugins/fallow-crafting/src/smithing.rs` and Fallow `plugins/fallow-crafting/src/brewing.rs` |
 | `string` | Fallow | done | Placed as tripwire and crafted: Fallow `plugins/fallow-redstone/src/redstone/blocks/tripwire.rs` and Fallow `plugins/fallow-crafting/src/plugin.rs` |
 | `ink_sac`, `glow_ink_sac` | Orewyn | done | Takes or gives the glow of a sign and is crafted: `crates/orewyn/tests/it/signs.rs` and `crates/orewyn-kernel/src/blocks/sign/face.rs` |
-| `honeycomb` | Fallow | open: [fallow#24](https://github.com/orewyn/fallow/issues/24) | Orewyn still waxes blocks by hand and dispenser (`crates/orewyn/src/vanilla/blocks/transform.rs`); signs are waxed (`crates/orewyn/tests/it/signs.rs`), and it is crafted. Waxes a copper golem: Fallow `plugins/fallow-mobs/src/porters/weather.rs`, Fallow `plugins/fallow-mobs/tests/it/golems.rs` |
+| `honeycomb` | Fallow | done | Waxes copper by hand and from a dispenser: Fallow `plugins/fallow-copper`; signs are waxed (`crates/orewyn/tests/it/signs.rs`), and it is crafted. Waxes a copper golem: Fallow `plugins/fallow-mobs/src/porters/weather.rs`, Fallow `plugins/fallow-mobs/tests/it/golems.rs` |
 | `glass_bottle` | Fallow | open: [fallow#581](https://github.com/orewyn/fallow/issues/581) | Fills at water and hives, by hand and dispenser (cauldrons are Fallow's): `crates/orewyn/tests/it/brewing.rs`. Missing: scooping dragon's breath from its cloud. A dispenser takes honey from a plugin's hives: Fallow `plugins/fallow-mobs/src/hives/harvest.rs` |
 | `*_bundle`, `bundle` | Orewyn | done | Holds stacks in the inventory, empties when used, spills when destroyed, dyed by crafting: `crates/orewyn/tests/it/containers/bundles.rs` and `crates/orewyn/src/instance/item_data/special.rs` |
 | `*_pottery_sherd`, `brick` | Fallow | done | Crafted into a decorated pot that shows it; brick also into blocks: `crates/orewyn-anvil/src/crafting/copies.rs` and Fallow `plugins/fallow-crafting/src/plugin.rs` |

@@ -4,20 +4,22 @@ use orewyn_contracts::BlockHook;
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::packed;
 
-use crate::kernel::slot::port::{Ask, Done};
+use crate::kernel::slot::port::Ask;
 use crate::kernel::tick::State;
 
 impl State {
-    /// Tells the plugin that claims `lightning-strike` of the block at `pos`: whether it took
-    /// the strike. A plugin that failed took it: the claim holds.
-    pub(crate) fn strike_claimed(&mut self, world: &str, pos: Pos) -> bool {
+    /// Tells the plugin that claims `lightning-strike` of the block at `pos`.
+    ///
+    /// `ponytail:` the answer of the plugin is not read, as the core does nothing of its own
+    /// that it could stop. Upgrade path: take the `bool` off the hook in the next break of
+    /// the plugin contract.
+    pub(crate) fn strike_claimed(&mut self, world: &str, pos: Pos) {
         let hook = BlockHook::LightningStrike;
         let Some(owner) = self.station(world, pos, hook) else {
-            return false;
+            return;
         };
         let at = packed::block(pos.into());
-        let answer = self.lend(world, owner, Ask::Grow { hook, at });
+        self.lend(world, owner, Ask::Grow { hook, at });
         self.run_claimed();
-        !matches!(answer, Some(Done::Taken(false)))
     }
 }
