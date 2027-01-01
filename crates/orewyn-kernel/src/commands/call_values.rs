@@ -13,12 +13,14 @@ use crate::kernel::tick::State;
 impl State {
     /// An entity or a player as a plugin command names it.
     fn command_entity(&self, id: EntityId) -> Option<CommandEntity> {
-        let position = self.feet_of(id)?;
+        let (world, position, rotation) = self.place_of(id)?;
         if let Some(uuid) = self.player_id(id) {
             return Some(CommandEntity {
                 uuid: uuid.to_string(),
                 kind: "minecraft:player".to_owned(),
                 position,
+                world,
+                rotation,
                 player: Some(self.handles.ensure(id)),
             });
         }
@@ -30,6 +32,8 @@ impl State {
             uuid: uuid.to_string(),
             kind: format!("minecraft:{kind}"),
             position,
+            world,
+            rotation,
             player: None,
         })
     }
@@ -42,6 +46,7 @@ impl State {
             world: by.world.clone(),
             position: by.position,
             rotation: by.rotation,
+            eyes: by.eyes,
             level: by.level,
             origin: by.origin(),
             heard: by.heard,

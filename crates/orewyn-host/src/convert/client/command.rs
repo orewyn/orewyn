@@ -58,6 +58,7 @@ fn command_source(s: &CommandSource) -> pe::CommandSource {
         world: s.world.clone(),
         position: (x, y, z),
         rotation: (s.rotation[0], s.rotation[1]),
+        eyes: s.eyes,
         level: s.level,
         origin: s.origin,
         heard: match s.heard {
@@ -74,6 +75,8 @@ fn command_entity(e: &CommandEntity) -> pe::CommandEntity {
         uuid: e.uuid.clone(),
         kind: e.kind.clone(),
         position: (x, y, z),
+        world: e.world.clone(),
+        rotation: (e.rotation[0], e.rotation[1]),
         player: e.player.map(handle_to_wit),
     }
 }

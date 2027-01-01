@@ -246,6 +246,7 @@
         { "title": "Giving, setting and asking experience with a command", "status": "built" },
         { "title": "Plugin commands", "status": "built" },
         { "title": "A plugin takes the name of any command and lists the commands of a sender", "status": "built" },
+        { "title": "A plugin runs lines as other entities, at their place and from their eyes", "status": "built" },
         { "title": "Plugins run command blocks and command block minecarts", "status": "built" },
         { "title": "Plugins take /title, /recipe, /dialog, /test, /function and /return", "status": "built" },
         { "title": "The versions an instance runs, from /version, which plugins may replace", "status": "built" },

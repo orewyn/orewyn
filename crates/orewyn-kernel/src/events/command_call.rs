@@ -28,6 +28,8 @@ pub struct CommandSource {
     pub position: [f64; 3],
     /// `[yaw, pitch]`.
     pub rotation: [f32; 2],
+    /// Whether `^` and `facing` count from the eyes of the executor.
+    pub eyes: bool,
     /// The operator level.
     pub level: u8,
     /// What the instance issued the source with: opaque to the plugin, which passes it back.
@@ -92,6 +94,10 @@ pub struct CommandEntity {
     pub kind: String,
     /// Where it stands.
     pub position: [f64; 3],
+    /// The world it is in.
+    pub world: String,
+    /// `[yaw, pitch]`.
+    pub rotation: [f32; 2],
     /// Its handle, when it is a player.
     pub player: Option<Handle>,
 }
