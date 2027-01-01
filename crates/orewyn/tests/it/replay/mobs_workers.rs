@@ -11,6 +11,7 @@ mod scene;
 use crate::common;
 
 use common::plugins::{self, Dir};
+use common::scene::{self as arrange, In};
 use common::worlds::join;
 use orewyn::config::Config;
 use orewyn::instance::replay::{request, run};
@@ -24,6 +25,8 @@ const TICKS: usize = 400;
 /// players join the overworld.
 const DIMENSIONS: [(&str, i32); 2] = [("overworld", 63), ("the_nether", 127)];
 const PLAYERS: [&str; 2] = ["Ann", "Bob"];
+/// The world of each of [`DIMENSIONS`].
+const WORLDS: [&str; 2] = ["orewyn:world", "orewyn:other"];
 type Dimension = (&'static str, i32);
 
 fn config(dir: &Dir, workers: usize, recording: &str) -> Config {
@@ -38,8 +41,8 @@ fn config(dir: &Dir, workers: usize, recording: &str) -> Config {
     let extra = format!(
         "[replay]\nrecord = true\npath = {recording:?}\nfull-outputs = true\n\
          [tick]\nworkers = {workers}\n[worlds]\ndefault = \"orewyn:world\"\nview-distance = 2\n{}{}",
-        world("orewyn:world", DIMENSIONS[0]),
-        world("orewyn:other", DIMENSIONS[1])
+        world(WORLDS[0], DIMENSIONS[0]),
+        world(WORLDS[1], DIMENSIONS[1])
     );
     let mut config = plugins::config(dir, &extra);
     config.regions.share_small_phases = true;
@@ -67,10 +70,8 @@ async fn record(dir: &Dir, workers: usize, recording: &str) -> ReplayFile {
         .inspect(count_ticks)
         .unwrap();
     // Only the summoned mobs, so that every run has the same scene.
-    for (dimension, _) in DIMENSIONS {
-        instance.command(&format!(
-            "execute in {dimension} run gamerule spawn_mobs false"
-        ));
+    for world in WORLDS {
+        arrange::gamerule(&In(&instance, world), "spawn_mobs", false);
     }
     let start = clock::now();
     let (ann, _) = join(&instance, "Ann").await;
@@ -82,10 +83,10 @@ async fn record(dir: &Dir, workers: usize, recording: &str) -> ReplayFile {
     for v in &mut viewers {
         common::worlds::generated_chunks(&mut v.client).await;
     }
-    instance.command("execute in the_nether run tp Bob 0.5 127 0.5");
+    arrange::teleport(&In(&instance, WORLDS[1]), "Bob", [0.5, 127.0, 0.5]);
     idle(&mut viewers, Duration::from_secs(4)).await;
-    for (dimension, player) in DIMENSIONS.into_iter().zip(PLAYERS) {
-        set_the_scene(&instance, dimension, player);
+    for ((world, (_, floor)), player) in WORLDS.into_iter().zip(DIMENSIONS).zip(PLAYERS) {
+        set_the_scene(&instance, (world, floor), player);
     }
     play(&instance, &mut viewers).await;
     let whole = Duration::from_millis(50) * u32::try_from(TICKS + 40).unwrap();
@@ -111,7 +112,7 @@ async fn record(dir: &Dir, workers: usize, recording: &str) -> ReplayFile {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn mobs_give_the_same_ticks_on_1_2_and_4_workers() {
-    let dir = plugins::package_of("orewyn_test_flat");
+    let dir = arrange::add(plugins::package_of("orewyn_test_flat"));
     for (recorded, replayed) in [(1, [1, 2, 4]), (4, [4, 2, 1])] {
         let recording = std::env::temp_dir().join(format!(
             "orewyn-test-{}-mobs-{recorded}.orewynrpl",

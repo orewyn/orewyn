@@ -6,7 +6,7 @@
 //! link version that it still speaks, `OLDEST`, so that each link of a half
 //! upgraded cluster agrees on it.
 
-use crate::common::clock::InGame;
+use crate::common::{clock::InGame, scene};
 use orewyn::clock::SystemClock;
 use std::net::SocketAddr;
 use std::path::PathBuf;
@@ -102,7 +102,7 @@ impl Running {
 
     async fn start_game(&mut self, n: usize, old: bool) {
         let name = GAMES[n];
-        let extra = offline(&self.ops, "");
+        let extra = offline(&self.ops, &scene::line());
         let lines = served(&self.dir, name, &self.service_address);
         let mut config = game_config(&self.links[n], &self.dir, name, &extra, &lines, "");
         release(&mut config, old);
@@ -194,8 +194,8 @@ impl Running {
 
 /// One more diamond for each of `Ann` and `Bob`, who then carry `had`.
 async fn give(ann: &mut TestClient, had: &mut u32) {
-    run(ann, "give Ann diamond 1").await;
-    run(ann, "give Bob diamond 1").await;
+    run(ann, "scene give Ann 1 diamond").await;
+    run(ann, "scene give Bob 1 diamond").await;
     *had += 1;
 }
 

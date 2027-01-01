@@ -2,6 +2,7 @@
 //! ([ADR-0294](../../../../docs/adr/ADR-0294-switching-instances.md)).
 
 use crate::common::clock;
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::tools::testclient::{Joined, Seen, TestClient};
@@ -63,14 +64,14 @@ pub(super) fn has_mark(client: &TestClient) -> bool {
 async fn a_player_switches_instances_and_keeps_the_connection() {
     let dir = tempfile::tempdir().unwrap();
     let ops = Lists::new("switch");
-    let extra = offline(&ops, "");
+    let extra = offline(&ops, &scene::line());
     let (games, proxy) = cluster_with(dir.path(), &[&extra, &extra], &ops.toml()).await;
     // `Ann` is an operator, `Bob` stays on the first instance and watches.
     let mut bob = join(proxy.local_addr(), "Bob").await;
     let mut ann = join(proxy.local_addr(), "Ann").await;
     assert!(ann.wait_for_chunks(9, WAIT).await.unwrap(), "no chunks");
     let (x, y, z) = MARK;
-    let set = format!("setblock {x} {y} {z} minecraft:stone");
+    let set = format!("scene fill orewyn:world {x} {y} {z} {x} {y} {z} minecraft:stone");
     ann.command(&set).await.unwrap();
     passes(&mut ann, [x, y, z], "stone").await;
 
