@@ -208,7 +208,7 @@ crafting = ["minecraft:paper"]
 request = ["host:recipes/write"]
 ```
 
-```rust,ignore
+```rust
 /// Paper and a named item make an emerald of that name. The named item stays.
 #[orewyn::craft]
 fn craft(&mut self, _: &mut Ctx, _: &mut Level<'_>, grid: &[Option<Item>]) -> Option<Crafted> {
