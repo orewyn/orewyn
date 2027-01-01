@@ -18,6 +18,28 @@ const MAX_OTHER: usize = 256;
 const MAX_POWER: u32 = 1600;
 
 impl Worlds {
+    /// A level event that the player `except` does not get ([`Deed::LevelEvent`]).
+    ///
+    /// # Errors
+    ///
+    /// A stale handle, and as for [`Self::cause`].
+    pub fn level_event_except(
+        &self,
+        by: &Sender<'_>,
+        world: Handle,
+        (pos, event, data): ([i32; 3], i32, i32),
+        except: Handle,
+    ) -> Result<(), String> {
+        let except = Some(self.player(except)?);
+        let deed = Deed::LevelEvent {
+            pos,
+            event,
+            data,
+            except,
+        };
+        self.cause(by, world, deed)
+    }
+
     /// Asks to cause `deed` in a world at the end of the tick.
     ///
     /// # Errors

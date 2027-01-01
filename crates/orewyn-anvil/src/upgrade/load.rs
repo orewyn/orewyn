@@ -99,7 +99,10 @@ impl Source<'_> {
 /// chunk does: the heightmaps, and the light, which the kernel makes for a chunk below `full`.
 fn finish(chunk: &mut Chunk, codec: &ChunkCodec) {
     if chunk.status >= Status::Features
-        && chunk.heightmaps.map(HeightmapKind::WorldSurface).is_none()
+        && chunk
+            .heightmaps
+            .get(HeightmapKind::WorldSurface, 0, 0)
+            .is_none()
     {
         chunk.prime_heightmaps(&codec.registries.blocks);
     }

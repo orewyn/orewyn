@@ -1,8 +1,5 @@
-use std::collections::BTreeMap;
-use std::fs;
-
 use super::*;
-use crate::standards::counts::{Counts, read};
+use crate::standards::sources::source;
 
 /// The lines of the refused waits in the body of a test, which starts at line 1.
 fn refused(body: &str) -> Vec<usize> {
@@ -79,77 +76,17 @@ fn only_the_shared_window_helpers_may_assert_after_a_fixed_wait() {
     assert_eq!(waits(shared, &helper.replace("stays", "lasts")), [2]);
 }
 
-fn counts(all: &[(&str, usize)]) -> Counts {
-    all.iter().map(|&(path, n)| (path.to_owned(), n)).collect()
-}
-
 #[test]
-fn a_file_has_exactly_what_its_list_says() {
-    let found = BTreeMap::from([
-        ("a.rs".to_owned(), vec![3, 9]),
-        ("b.rs".to_owned(), vec![4]),
-        ("c.rs".to_owned(), vec![5]),
-    ]);
-    let mut problems = Vec::new();
-    let listed = counts(&[("a.rs", 1), ("b.rs", 1), ("c.rs", 2), ("gone.rs", 1)]);
-    RULE.compare(&found, &listed, &mut problems);
-    assert_eq!(problems.len(), 3, "{problems:?}");
-    assert!(problems[0].starts_with("a.rs: 2 fixed waits before an assertion, at the lines 3, 9"));
-    assert!(problems[1].starts_with("c.rs: 1 fixed waits before an assertion are left"));
-    assert!(problems[2].starts_with("gone.rs: 0 fixed waits before an assertion are left"));
-}
-
-#[test]
-fn a_list_never_grows_but_a_moved_file_keeps_its_count() {
-    let main = counts(&[("a.rs", 2), ("moved.rs", 3)]);
-    let growths = |listed: &[(&str, usize)]| {
-        let mut problems = Vec::new();
-        RULE.grown(&main, &counts(listed), |p| p != "moved.rs", &mut problems);
-        problems.len()
-    };
-    assert_eq!(growths(&[("a.rs", 1), ("new.rs", 3)]), 0);
-    assert_eq!(growths(&[("a.rs", 3)]), 1);
-    assert_eq!(growths(&[("new.rs", 4)]), 1);
-    assert_eq!(growths(&[("new.rs", 2), ("newer.rs", 2)]), 1);
-}
-
-#[test]
-fn a_line_that_is_no_entry_or_comes_twice_is_a_problem() {
-    let mut problems = Vec::new();
-    let mut listed = Counts::new();
-    read(
-        RULE.old,
-        "x",
-        "a.rs 2\nb.rs\nc.rs 0\na.rs 1\n",
-        &mut listed,
-        &mut problems,
-    );
-    assert_eq!(problems.len(), 3, "{problems:?}");
-}
-
-/// Two pull requests that merged at the same time leave main with a wait that no list has.
-#[test]
-fn a_wait_that_the_code_of_main_has_may_be_listed() {
-    let repository = tempfile::tempdir().unwrap();
-    let root = repository.path();
-    let git = |args: &[&str]| {
-        let done = crate::standards::git(root).args(args).output().unwrap();
-        assert!(done.status.success(), "{done:?}");
-    };
+fn each_wait_in_the_tests_of_a_crate_is_a_problem() {
     let wait = "seen(&mut ann, 500).await;\nassert!(ann.has());\n";
-    fs::write(root.join("a.rs"), format!("async fn a() {{\n{wait}}}")).unwrap();
-    git(&["init", "-q"]);
-    git(&["add", "."]);
-    let who = ["-c", "user.name=a", "-c", "user.email=a@example.com"];
-    git(&[&who[..], &["commit", "-q", "--no-verify", "-m", "a"]].concat());
-
-    let listed = counts(&[("a.rs", 1), ("new.rs", 1)]);
-    let main = RULE
-        .with_code_of_main(root, "HEAD", counts(&[("b.rs", 2)]), &listed)
-        .unwrap();
-    assert_eq!(main, counts(&[("a.rs", 1), ("b.rs", 2)]));
+    let text = format!("async fn a() {{\n{wait}{wait}}}");
+    let files = [
+        source("crates/a/tests/it/chat.rs", &text),
+        source("crates/a/src/lib.rs", &text),
+    ];
     let mut problems = Vec::new();
-    RULE.grown(&main, &listed, |_| true, &mut problems);
+    check(&files, &mut problems).unwrap();
     assert_eq!(problems.len(), 1, "{problems:?}");
-    assert!(problems[0].starts_with("new.rs: "));
+    let start = "crates/a/tests/it/chat.rs: 2 fixed waits before an assertion, at the lines 2, 4: ";
+    assert!(problems[0].starts_with(start), "{problems:?}");
 }
