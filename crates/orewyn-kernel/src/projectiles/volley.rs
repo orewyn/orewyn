@@ -34,6 +34,16 @@ const fn volume(kind: Thrown) -> f32 {
     }
 }
 
+/// The sound of a mob's shot of `kind`: a trident sounds of the drowned that throws it, and
+/// an ice ball of the frostbite, not of a player's.
+const fn sound_of(kind: Thrown) -> &'static str {
+    match kind {
+        Thrown::Trident => "entity.drowned.shoot",
+        Thrown::IceBall => "entity.frostbite.throw",
+        _ => kind.throw_sound(),
+    }
+}
+
 /// What flies for what a mob shoots.
 const fn kind_of(projectile: MobProjectile) -> Thrown {
     match projectile {
@@ -127,13 +137,6 @@ impl State {
         let potion = (kind == Thrown::Arrow)
             .then(|| Potion::asked(&shot.effects))
             .flatten();
-        // A trident sounds of the drowned that throws it, and an ice ball of the frostbite,
-        // not of a player's.
-        let sound = match kind {
-            Thrown::Trident => "entity.drowned.shoot",
-            Thrown::IceBall => "entity.frostbite.throw",
-            _ => kind.throw_sound(),
-        };
         let metadata = look(kind, potion.as_deref());
         let new = NewShot {
             kind,
@@ -153,7 +156,7 @@ impl State {
         self.sound_near(
             &world,
             feet,
-            sound,
+            sound_of(kind),
             SoundCategory::Hostile,
             (volume(kind), 1.0),
         );
