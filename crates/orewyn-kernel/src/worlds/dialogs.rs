@@ -1,6 +1,6 @@
 //! The dialogs that `host:dialogs` shows by their ID.
 
-use std::collections::BTreeMap;
+use orewyn_datapack::RegistryTags;
 use std::sync::Arc;
 
 use orewyn_datapack::Packs;
@@ -16,7 +16,7 @@ pub struct DialogIds {
     /// The dialogs that the client has.
     pub registry: Arc<[String]>,
     /// The dialogs of each dialog tag.
-    pub tags: Arc<BTreeMap<String, Vec<String>>>,
+    pub tags: RegistryTags,
 }
 
 impl Worlds {
