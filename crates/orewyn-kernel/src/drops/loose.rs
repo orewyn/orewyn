@@ -21,6 +21,8 @@ pub(crate) struct Loose {
     pub age: i32,
     /// Ticks until a player can pick it up.
     pub delay: u32,
+    /// The only player who may pick up an item; `None` for any.
+    pub owner: Option<uuid::Uuid>,
     /// The damage it can still take.
     // ponytail: not saved, so a reload heals it. Upgrade path: `Health` in `SavedLoose`.
     pub health: i32,

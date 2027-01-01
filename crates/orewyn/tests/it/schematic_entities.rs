@@ -80,12 +80,16 @@ async fn export(path: &Path, out: &str) -> Vec<u8> {
 
 /// The test plugin that pastes the schematic `bytes` when a player says `paste`.
 pub(crate) fn paster(bytes: &[u8]) -> plugins::Dir {
+    pasting(plugins::package_of("orewyn_test_templates"), bytes)
+}
+
+/// [`paster`] in a folder that already holds `test:templates`.
+pub(crate) fn pasting(dir: plugins::Dir, bytes: &[u8]) -> plugins::Dir {
     let mut hex = String::new();
     for byte in bytes {
         write!(hex, "{byte:02x}").unwrap();
     }
-    plugins::package_of("orewyn_test_templates")
-        .settings("test:templates", &format!("paste = \"{hex}\""))
+    dir.settings("test:templates", &format!("paste = \"{hex}\""))
 }
 
 #[tokio::test]

@@ -31,6 +31,7 @@ impl State {
             content: Content::Item(stack),
             age: 0,
             delay,
+            owner: None,
             health: HEALTH,
         };
         self.spawn_loose(world, position, velocity, loose);
