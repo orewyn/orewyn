@@ -4,10 +4,11 @@
 use std::collections::BTreeMap;
 
 use orewyn::protocol::generated::types::{BlockFace, EntityDataValue, InteractionHand, ItemStack};
+use orewyn::tools::testclient::auth::offline_uuid;
 use orewyn::tools::testclient::{ShownEntity, TestClient};
 
 use super::{read, start};
-use crate::common::building::{HOTBAR, item, joined};
+use crate::common::building::{HOTBAR, item, joined, place};
 use crate::common::plugins;
 use crate::common::worlds::{entity_kind, seen};
 use crate::placed_entities::put;
@@ -70,16 +71,21 @@ async fn run(ann: &mut TestClient, line: &str) {
 async fn a_plugin_changes_the_data_of_an_armour_stand_a_frame_and_a_boat() {
     let dir = plugins::package_of("orewyn_test_nbt_data");
     let world = dir.path.join("world");
+    // Ann is an operator, which the commands of the test plugin ask for.
+    let ops = format!(
+        r#"[{{"uuid":"{}","name":"Ann","level":4}}]"#,
+        offline_uuid("Ann")
+    );
+    std::fs::write(world.with_file_name("ops.json"), ops).unwrap();
     let instance = start(&dir, &world).await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("op Ann");
-    instance.command("setblock -2 63 2 stone");
-    put(&mut ann, "armor_stand", [2, 62, 1], BlockFace::Up, 1).await;
-    put(&mut ann, "item_frame", [-2, 63, 2], BlockFace::North, 2).await;
+    place(&mut ann, "stone", [-2, 62, 2], 1).await;
+    put(&mut ann, "armor_stand", [2, 62, 1], BlockFace::Up, 2).await;
+    put(&mut ann, "item_frame", [-2, 63, 2], BlockFace::North, 3).await;
     ann.set_creative_slot(HOTBAR, item("oak_boat"))
         .await
         .unwrap();
-    ann.use_item(InteractionHand::MainHand, (90.0, 45.0), 3)
+    ann.use_item(InteractionHand::MainHand, (90.0, 45.0), 4)
         .await
         .unwrap();
     shows(&mut ann, "armor_stand", |_| true).await;
@@ -144,7 +150,6 @@ async fn a_plugin_changes_the_data_of_an_armour_stand_a_frame_and_a_boat() {
     .await;
     shows(&mut ann, "item_frame", holds).await;
     shows(&mut ann, "oak_boat", named).await;
-    instance.command("op Ann");
     read(
         &mut ann,
         "nbt-get @e[type=oak_boat,limit=1] note",

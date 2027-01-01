@@ -40,7 +40,11 @@ impl DataFormat for VanillaContainers {
     fn placed_of_data(&self, old: &SavedPlaced, data: &[u8]) -> Option<SavedPlaced> {
         let whole = placed_compound(old)?;
         let mut new = crate::model::compound(data).ok()?;
-        keep(&mut new, &whole, &["id", "UUID", PLUGIN_VALUES, "Passengers"]);
+        keep(
+            &mut new,
+            &whole,
+            &["id", "UUID", PLUGIN_VALUES, "Passengers"],
+        );
         placed_of(&new)
     }
 

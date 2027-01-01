@@ -87,10 +87,7 @@ impl State {
         let told = changed_looks(crate::kernel::placed::kind(&new.body), &before, after);
         let chunks = self.chunks.get_mut(world);
         let chunks = chunks.ok_or("the world of the entity is gone")?;
-        let (from, to) = (
-            chunk_at(old.position.into()),
-            chunk_at(new.position.into()),
-        );
+        let (from, to) = (chunk_at(old.position.into()), chunk_at(new.position.into()));
         let uuid = new.uuid;
         let worn = match (&old.body, &new.body) {
             (PlacedBody::Stand(was), PlacedBody::Stand(is)) => {
