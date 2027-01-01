@@ -16,6 +16,7 @@ mod loot;
 mod online;
 mod operate;
 mod operations;
+mod permissions;
 mod players;
 mod recipes;
 mod rest;
@@ -157,6 +158,7 @@ pub(crate) fn link(
         "host:instance/pregeneration" => operations::pregeneration(import),
         "host:instance/profiler" => operations::profiler(import),
         "host:mobs/ground" => ground::link(import),
+        "host:permissions/read" => permissions::link(import),
         _ => None,
     }
 }

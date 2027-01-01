@@ -76,7 +76,7 @@ impl State {
     /// Whether a line has a right of operators, by its sender or by what the instance gives it.
     pub(super) fn source_may(&self, by: &Source, right: Right) -> bool {
         let rights = Rights {
-            level: by.level,
+            level: by.rank(),
             given: by.given,
             entries: by.player.and_then(|p| self.entries_of(p)),
         };
@@ -103,7 +103,7 @@ impl State {
             // The lines of a function share the commands of their level.
             return match &self.functions.specs {
                 Some((level, specs)) if *level == by.level => Arc::clone(specs),
-                _ => self.specs(by.level),
+                _ => self.specs(by.rank()),
             };
         };
         let rights = Rights {

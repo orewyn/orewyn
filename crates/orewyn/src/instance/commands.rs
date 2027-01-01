@@ -216,7 +216,7 @@ pub(crate) fn env(
         disabled: config.commands.disabled.iter().cloned().collect(),
         absent,
         function_level: Some(config.function_permission_level),
-        permissions: config.commands.permissions.clone(),
+        permissions: config.commands.levels(),
         access,
         clocks: clocks(config),
         rules: rules(config),

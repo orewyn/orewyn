@@ -20,3 +20,25 @@ interface write {
   /// plugin set it. Where no entry covers a permission, the operator level decides.
   set: func(player: player-handle, allow: string, deny: string) -> result<_, string>;
 }
+
+/// Lists the named permissions. Needs the permission `host:permissions/read`. It may be
+/// called in decide.
+///
+/// orewyn:contract host
+interface read {
+  /// One named permission.
+  record permission-row {
+    name: string,
+    /// The operator level that has it by default, after `[commands.permissions]`; none
+    /// means that no operator level has it.
+    level: option<u8>,
+    /// One line about it; empty if there is none.
+    description: string,
+    /// The plugin that declares it; none for one of Orewyn.
+    plugin: option<string>,
+  }
+
+  /// Every permission that a plugin declares, those of its commands included, and those of
+  /// Orewyn's commands and rights of operators, sorted by name.
+  declared: func() -> result<list<permission-row>, string>;
+}

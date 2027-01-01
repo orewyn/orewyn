@@ -3,7 +3,7 @@
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
 use orewyn_contracts::{
-    COMMANDS_SECTION, GraphError, Manifest, field_conflicts, manifests_from_wasm,
+    COMMANDS_SECTION, GraphError, Manifest, NamedPermission, field_conflicts, manifests_from_wasm,
     wasm_with_manifests,
 };
 
@@ -58,8 +58,8 @@ fn the_forms_of_a_command_are_ordered_by_how_specific_they_are() {
             ("kit <name:word>", "x:command.kit", true),
         ]
     );
-    assert_eq!(m.named_permissions["x:command.kit.give"], 3);
-    assert_eq!(m.named_permissions["x:command.kit"], 0);
+    assert_eq!(m.named_permissions["x:command.kit.give"].level, 3);
+    assert_eq!(m.named_permissions["x:command.kit"].level, 0);
     assert_eq!(m.commands["warp"].syntaxes[0].permission, "x:warp");
     assert!(m.events["orewyn:player/command"].react);
 }
@@ -76,7 +76,7 @@ fn forms_and_aliases_of_a_command_share_its_permission() {
     let ways = m.commands.values().flat_map(|c| &c.syntaxes);
     assert!(ways.clone().all(|s| s.permission == "x:command.base"));
     assert_eq!(ways.filter(|s| s.open).count(), 2);
-    assert_eq!(m.named_permissions["x:command.base"], 2);
+    assert_eq!(m.named_permissions["x:command.base"].level, 2);
 }
 
 #[test]
@@ -125,7 +125,7 @@ fn a_plugin_cannot_declare_the_permission_of_another() {
         let mut other = bank.clone();
         other.id = "x:zzz".parse().unwrap();
         other.commands.clear();
-        other.named_permissions = [(taken.to_owned(), 0)].into();
+        other.named_permissions = [(taken.to_owned(), NamedPermission::of_level(0))].into();
         for set in [[&bank, &other], [&other, &bank]] {
             let err = field_conflicts(&set).unwrap_err().to_string();
             assert_eq!(

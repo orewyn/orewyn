@@ -331,6 +331,11 @@ A plugin with `host:permissions/write` allows and denies named permissions to si
 - **test** (`plugins/permits_rights.rs`, `kernel/replay_full_queue/held.rs` in `crates/orewyn/tests/it`, [ADR-3557](../adr/ADR-3557-clients-of-game-master-block-holders-are-told-level-2.md)): the client of a holder below level 2 is told level 2, to open the block screens. The instance gives the player nothing for it, and plugins read the player's own level.
 - **test** (`plugins/permits/waiting.rs` in `crates/orewyn/tests/it`, [ADR-3531](../adr/ADR-3531-a-player-waits-for-the-permission-plugin.md)): a player runs no command until the permission plugins have answered about them, also while one traps or says nothing; such a plugin is never paused, and the start stops without it.
 
+`host:permissions/read` lists the names, levels, descriptions and declaring plugins of the named permissions ([ADR-3532](../adr/ADR-3532-a-permission-needs-no-operator-level.md)). The [six questions](#before-you-merge-a-change):
+
+- **test** (`plugins/permits.rs`): a permission without a level is no operator's.
+- **review**: the list holds no player data, and the admin approves the permission that reads it. It is built from manifests, so its size is bounded by theirs. No listener, file reader, queue or config key is added.
+
 ### Profiles for plugins
 
 A plugin with `host:profiles/read` asks for the profile of a name or a UUID ([ADR-0375](../adr/ADR-0375-plugins-look-up-profiles.md)). The [six questions](#before-you-merge-a-change):

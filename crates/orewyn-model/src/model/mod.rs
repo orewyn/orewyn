@@ -60,6 +60,7 @@ mod npc;
 pub mod operations;
 pub mod packed_chunk;
 pub mod particles;
+pub mod permission;
 mod player_data;
 mod plugin_folder;
 pub mod window;

@@ -56,7 +56,7 @@ pub use imports::import_problems;
 pub use manifest::{
     BlockHook, CallLimits, CommandDecl, CommandSyntax, ComponentDef, DatabaseRequest,
     ENGINE_CONTRACTS, EventSub, ItemClaim, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB, Manifest,
-    Permissions, Query, Role, is_identifier, parse_version_loose,
+    NamedPermission, Permissions, Query, Role, is_identifier, parse_version_loose,
 };
 pub use parts::{Part, Parts};
 pub use permissions::{Approvals, WRITE_PREFIX, missing_approvals};
