@@ -10,6 +10,7 @@ publish.workspace = true
 
 [dependencies]
 regex = { workspace = true }
+serde = { workspace = true, features = ["derive", "std"] }
 serde_json = { workspace = true, features = ["std"] }
 tracing = { workspace = true }
 zip = { workspace = true }
