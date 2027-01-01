@@ -4,6 +4,7 @@
 use std::collections::VecDeque;
 
 use super::Taken;
+use crate::model::ChunkJobs;
 use crate::model::{Acted, EdgeEvent, Input};
 
 /// What the kernel keeps for its intakes.
@@ -21,6 +22,8 @@ pub(crate) struct Intake {
     pub(super) waiting: VecDeque<(u64, EdgeEvent)>,
     /// How many events were ever pulled.
     pub(super) pulled: u64,
+    /// The chunk steps are taken in with the next batch.
+    pub(crate) chunks_due: bool,
 }
 
 /// One thing to apply.
@@ -29,6 +32,8 @@ pub(crate) enum Step {
     Event(Box<EdgeEvent>),
     /// Actions with no player event between them.
     Acts(Vec<Acted>),
+    /// A round of chunk steps between two ticks; a replay says which world did what.
+    Chunks(Option<(String, Box<ChunkJobs>)>),
 }
 
 /// Which waiting events may be applied now.

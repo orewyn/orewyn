@@ -1,4 +1,4 @@
-//! Weather: a player sees rain and thunder come and go, snow and ice form where it is cold,
+//! Weather: a player sees the rain and thunder that a command sets, snow and ice form where it is cold,
 //! rain puts fire out, and the weather survives a restart (milestone 0.5.2).
 
 use crate::common;

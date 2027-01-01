@@ -1,15 +1,14 @@
-//! The day cycle: each clock runs one tick for each tick, players hear of
-//! their world's every second and when they enter it, and saved worlds keep
+//! The clocks of the worlds: the age of each counts up, players hear the time of
+//! day of theirs every second and when they enter it, and saved worlds keep
 //! it ([ADR-0221](../../../docs/adr/ADR-0221-world-time-in-vanillas-files.md)).
+//! The time of day stands until a command or a plugin sets it.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::model::PlayerCommand;
 use crate::model::time::{TimeShown, WorldTime};
-use orewyn_contracts::Part;
 use orewyn_shared::world::DimensionType;
 use orewyn_shared::world::behaviour::BlockView as _;
-use orewyn_shared::world::game_rules::ADVANCE_TIME;
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -47,14 +46,9 @@ impl State {
         let moves = !self.ticking.stands();
         for world in self.worlds.list() {
             let id = self.clock_id(&world);
-            let advance = self.day_advances(&world);
             let time = self.time_of(&world);
             if ticked.insert(id) && moves {
-                if advance {
-                    time.tick();
-                } else {
-                    time.game += 1;
-                }
+                time.game += 1;
             }
             let time = *time;
             let chunks = self.chunks.get(&world);
@@ -70,12 +64,12 @@ impl State {
             .map(|(p, w)| (*p, w.clone()))
             .collect();
         for (player, world) in due {
-            let advance = self.day_advances(&world);
             let time = *self.time_of(&world);
             let command = PlayerCommand::Time(TimeShown::World {
                 game: time.game,
                 day: time.day,
-                rate: if advance { time.shown_rate() } else { 0.0 },
+                // The client does not count the day on by itself.
+                rate: 0.0,
             });
             self.send_unrecorded(player, command);
             self.clocks.shown.insert(player, world);
@@ -83,11 +77,6 @@ impl State {
         if self.autosaves() && self.tick.is_multiple_of(SAVE_EVERY) {
             self.save_clocks();
         }
-    }
-
-    /// Whether the day of a world passes: its rule, unless `vanilla:daylight` is off.
-    fn day_advances(&mut self, world: &str) -> bool {
-        self.cfg.parts.on(Part::Daylight) && self.rules_of(world).bool(ADVANCE_TIME)
     }
 
     fn clock_id(&self, world: &str) -> String {

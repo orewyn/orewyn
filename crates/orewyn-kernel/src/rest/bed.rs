@@ -1,149 +1,20 @@
-//! Lying down in a bed and getting up, as vanilla does it.
+//! Lying in a bed, which a plugin puts a player into, and the respawn point.
 
-use orewyn_shared::world::Dimension;
-use orewyn_shared::world::behaviour::{BlockView as _, Pos, Side};
+use orewyn_shared::world::behaviour::{Pos, Side};
 
 use crate::model::Deed;
-use crate::model::{GameMode, RespawnPoint};
+use crate::model::RespawnPoint;
 
 use super::Asleep;
-use crate::kernel::chunks::WorldChunks;
-use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
-/// How dim the sky must be to lie down and to stay in bed.
-pub(super) const DARK: u8 = 4;
 /// How high a sleeper lies above the floor of the bed's block.
 const LYING: f64 = 0.6875;
 /// A bed of straw keeps no respawn point and falls apart when its sleeper gets up.
 pub(super) const STRAW: &str = "minecraft:straw_bed";
-/// The mobs that keep a survival player awake when near: vanilla's `Monster`s. A zombified
-/// piglin only does so when angry, which mobs cannot be yet.
-const MONSTERS: &[&str] = &[
-    "blaze",
-    "bogged",
-    "breeze",
-    "cave_spider",
-    "creaking",
-    "creeper",
-    "drowned",
-    "elder_guardian",
-    "enderman",
-    "endermite",
-    "evoker",
-    "giant",
-    "guardian",
-    "hoglin",
-    "husk",
-    "illusioner",
-    "parched",
-    "piglin",
-    "piglin_brute",
-    "pillager",
-    "ravager",
-    "silverfish",
-    "skeleton",
-    "spider",
-    "stray",
-    "vex",
-    "vindicator",
-    "warden",
-    "witch",
-    "wither",
-    "wither_skeleton",
-    "zoglin",
-    "zombie",
-    "zombie_villager",
-];
 
 impl State {
-    /// A click on a bed. Returns whether the block is one.
-    pub(crate) fn use_bed(&mut self, player: EntityId, clicked: Pos) -> bool {
-        let Some(world) = self.members.get(&player).cloned() else {
-            return false;
-        };
-        // Without `vanilla:sleep` a bed is a block that does nothing.
-        if !self.cfg.parts.on(orewyn_contracts::Part::Sleep) || !self.is_bed(&world, clicked) {
-            return false;
-        }
-        let Some((head, facing)) = self.bed_head(&world, clicked) else {
-            return true;
-        };
-        let dimension = self.chunks.get(&world).map(WorldChunks::dimension);
-        if matches!(dimension, Some(d) if d == Dimension::NETHER || d == Dimension::END) {
-            self.remove_block(&world, head);
-            self.remove_block(&world, facing.opposite().from(head));
-            self.blast(&world, head);
-            return true;
-        }
-        if let Err(key) = self.lie_down(player, &world, head) {
-            self.tell_line(player, key, &[], true);
-        }
-        true
-    }
-
-    fn lie_down(&mut self, player: EntityId, world: &str, head: Pos) -> Result<(), &'static str> {
-        if self.rest.is_asleep(player) || self.deaths.is_dead(player) {
-            return Ok(());
-        }
-        self.may_lie(player, world, head)?;
-        if self.name_of_block(world, head) != Some(STRAW) {
-            let point = self.point_here(player, world, head);
-            self.ask_respawn_point(player, point);
-        }
-        self.may_sleep(player, world, head)?;
-        self.ask_sleep(player, world, head);
-        Ok(())
-    }
-
-    /// Whether the player reaches the bed and finds it free.
-    pub(super) fn may_lie(
-        &self,
-        player: EntityId,
-        world: &str,
-        head: Pos,
-    ) -> Result<(), &'static str> {
-        if self.rest.is_taken(world, head) {
-            return Err("block.minecraft.bed.occupied");
-        }
-        let facing = self.facing_at(world, head).unwrap_or(Side::North);
-        let foot = facing.opposite().from(head);
-        let Some(at) = self.activity.positions.get(&player).map(Position::block) else {
-            return Ok(());
-        };
-        if ![head, foot].iter().any(|&b| in_reach(at, b)) {
-            return Err("block.minecraft.bed.too_far_away");
-        }
-        if [head, foot]
-            .iter()
-            .any(|&b| self.smothers(world, Side::Up.from(b)))
-        {
-            return Err("block.minecraft.bed.obstructed");
-        }
-        Ok(())
-    }
-
-    /// Whether it is dark and safe enough to sleep.
-    pub(super) fn may_sleep(
-        &mut self,
-        player: EntityId,
-        world: &str,
-        head: Pos,
-    ) -> Result<(), &'static str> {
-        let dark = self
-            .chunks
-            .get(world)
-            .is_some_and(|c| c.sky_darken() >= DARK);
-        if !dark {
-            return Err("block.minecraft.bed.no_sleep");
-        }
-        if self.game_mode(player) != GameMode::Creative && self.monsters_near(world, head) {
-            return Err("block.minecraft.bed.not_safe");
-        }
-        Ok(())
-    }
-
     /// Keeps a respawn point, and says so when it is another than before.
     pub(super) fn set_respawn_point(&mut self, player: EntityId, point: RespawnPoint) {
         let same = self.rest.is_point(player, &point);
@@ -157,25 +28,6 @@ impl State {
             }
             self.tell_line(player, "block.minecraft.set_spawn", &[], false);
         }
-    }
-
-    fn smothers(&self, world: &str, pos: Pos) -> bool {
-        self.chunks.get(world).is_some_and(|c| {
-            c.state(pos)
-                .and_then(|s| c.traits(s))
-                .is_some_and(|t| t.full_cube && t.blocks_motion)
-        })
-    }
-
-    fn monsters_near(&self, world: &str, bed: Pos) -> bool {
-        let [x, y, z] = bed.map(f64::from);
-        self.entities.all.of(world).any(|(_, e)| {
-            let [ex, ey, ez] = e.position;
-            (ex - x - 0.5).abs() <= 8.0
-                && (ey - y).abs() <= 5.0
-                && (ez - z - 0.5).abs() <= 8.0
-                && e.kind.info().is_some_and(|k| MONSTERS.contains(&k.name))
-        })
     }
 
     /// The head of the bed that has a half at `pos`, and the way it faces.
@@ -193,7 +45,6 @@ impl State {
         let asleep = Asleep {
             world: world.to_owned(),
             bed: head,
-            since: self.tick,
             health: self.fighter(player).living.health,
             facing,
         };

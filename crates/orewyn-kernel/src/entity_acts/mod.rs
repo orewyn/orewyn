@@ -46,10 +46,8 @@ pub(crate) enum Intent {
     Reel {
         held: Held,
     },
-    Bite,
     /// The bobber hooks an entity.
     Hook,
-    Miss,
     Throw {
         held: Held,
         look: [f32; 2],

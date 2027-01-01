@@ -38,7 +38,7 @@ impl State {
         if let Some(attacker) = blow.attacker.filter(|_| blow.exhausts && outcome.success) {
             self.exhaust(attacker, Exertion::Attack, combat::ATTACK_EXHAUSTION);
         }
-        self.count_damage(blow, &hit, &outcome, lost);
+        self.tell_damage(blow, &hit, &outcome, lost);
         self.send_vitals(blow.target);
         self.show_hurt(blow, kind.unwrap_or_default());
         self.react_to(blow, &hit, &outcome);

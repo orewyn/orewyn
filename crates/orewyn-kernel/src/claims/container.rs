@@ -10,8 +10,7 @@ use orewyn_shared::world::packed;
 use super::level::Level;
 use super::table::Start;
 use crate::kernel::blocks::write::Editor;
-use crate::kernel::inventory::explore::Explorer;
-use crate::kernel::inventory::{Active, Emptied, Kind, Stand, unpack_loot};
+use crate::kernel::inventory::{Active, Emptied, Kind, Stand};
 use crate::model::item::{ContainerData, ItemData};
 use orewyn_contracts::BlockHook;
 
@@ -40,8 +39,8 @@ impl Level {
             .ok_or_else(|| "no container is there, or its chunk is not loaded".to_owned())
     }
 
-    /// What one block of a container holds now, after it got its loot.
-    fn contents(&mut self, pos: Pos, kind: Kind, size: u8) -> Result<ContainerData, String> {
+    /// What one block of a container holds now.
+    fn contents(&mut self, pos: Pos, kind: Kind) -> Result<ContainerData, String> {
         let items = self.items()?;
         let format = items
             .format
@@ -49,31 +48,14 @@ impl Level {
             .ok_or("this instance keeps no block entities")?;
         // The plugin that claims the loot of this container cannot be called while another
         // call runs, so it is asked right after it.
-        let claimed = self.loot_claim(pos);
-        let stock = &mut self.stock;
-        // Rolling loot writes the container.
-        if let Some(owner) = claimed {
+        if let Some(owner) = self.loot_claim(pos) {
             let has_loot = self
                 .chunks
                 .block_entity(pos)
                 .and_then(|n| format.take_loot(n));
-            if stock.writes && has_loot.is_some() {
+            // Rolling loot writes the container.
+            if self.stock.writes && has_loot.is_some() {
                 self.wait_for_loot(owner, pos);
-            }
-        } else if stock.writes
-            && let Some(book) = &stock.loot
-        {
-            let explorer = Explorer::new(&self.chunks, stock.maps.as_ref(), pos);
-            let explorer = explorer.as_ref().map(Explorer::lend);
-            if let Some(unpacked) = unpack_loot(
-                &mut self.chunks,
-                &**format,
-                &**book,
-                &items.table,
-                (&stock.world, pos, size),
-                (None, None, explorer),
-            ) {
-                self.store(pos, kind, &unpacked.1)?;
             }
         }
         // An active furnace or stand holds its timers, which its block entity has late. One
@@ -117,9 +99,9 @@ impl Level {
         let (Some((kind, _)), Some(state)) = (found, chunks.state(pos)) else {
             return Ok(());
         };
-        let Some((_, size)) = kind.entity() else {
+        if kind.entity().is_none() {
             return Ok(());
-        };
+        }
         if self.items().map_or(true, |i| i.format.is_none()) {
             return Ok(());
         }
@@ -133,7 +115,7 @@ impl Level {
             let read = |n| items.format.as_ref().map(|f| f.read(&items.table, n));
             nbt.and_then(read).unwrap_or_default()
         } else {
-            self.contents(pos, kind, size)?
+            self.contents(pos, kind)?
         };
         let nbt = self.chunks.block_entity(pos).map(<[u8]>::to_vec);
         // A container that is put here in the same call starts anew.

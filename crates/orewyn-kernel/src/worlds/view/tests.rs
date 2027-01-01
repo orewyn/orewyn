@@ -1,11 +1,12 @@
 use std::sync::Arc;
 
-use orewyn_shared::world::{Chunk, ChunkPos, Dimension, Formats, Strategy};
+use orewyn_shared::world::{Chunk, ChunkPos, Dimension, DimensionType, Formats, Strategy};
 
 use crate::kernel::handles::SharedHandles;
 use crate::kernel::store::EntityId;
 use crate::kernel::worlds::{Reading, WorldLimits, Worlds};
 use crate::model::statistics::StatType;
+use crate::model::time::WorldTime;
 
 const AT: ChunkPos = ChunkPos { x: 0, z: 0 };
 
@@ -54,13 +55,17 @@ fn nothing_is_published_when_nothing_changed() {
 fn a_step_that_changes_nothing_publishes_nothing() {
     let worlds = worlds();
     worlds.publish_chunks("w", [chunk(1)], &[]);
-    worlds.set_day_time("w", 5);
+    let time = WorldTime {
+        day: 5,
+        ..WorldTime::default()
+    };
+    worlds.publish_clock("w", &time, DimensionType::OVERWORLD);
     worlds.publish_view();
     let first = worlds.latest_view();
     // What the kernel does every tick, with nothing to do.
     worlds.publish_chunks("w", [], &[]);
     worlds.drop_fetched();
-    worlds.set_day_time("w", 5);
+    worlds.publish_clock("w", &time, DimensionType::OVERWORLD);
     assert!(worlds.take_changed_values().is_empty());
     worlds.publish_carried(std::iter::empty::<(EntityId, u8, std::iter::Empty<_>)>());
     worlds.publish_view();

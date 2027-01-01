@@ -15,7 +15,7 @@ fn run(living: &mut Living, ticks: u32) -> Vec<EffectAction> {
             match action {
                 EffectAction::Heal(x) => l.heal(x),
                 EffectAction::Magic(x) | EffectAction::Wither(x) => l.health -= x,
-                EffectAction::Exhaust(_) | EffectAction::Feed(_) => {}
+                EffectAction::Exhaust(_) => {}
             }
             actions.push(action);
         });

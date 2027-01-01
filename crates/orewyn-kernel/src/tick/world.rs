@@ -134,7 +134,6 @@ impl State {
         ("projectiles", Self::tick_projectiles, Goes),
         ("hoppers", Self::tick_hoppers, Stands),
         ("claimed_entities", Self::tick_claimed_entities, Stands),
-        ("count_time", Self::count_time, Goes),
         ("contacts", Self::tick_contacts, Goes),
         ("sunburn", Self::tick_sunburn, Goes),
         ("environment", Self::tick_environment, Goes),

@@ -1,10 +1,10 @@
-//! Vanilla's files, from which catalogues with the advancements of plugins are built.
+//! The files of the data packs, from which catalogues with the advancements of plugins are built.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
-use super::files::{File, Files, parent_of};
+use super::files::{File, parent_of};
 use super::{Catalogue, parse};
 use crate::vanilla::progress::predicate::Compiler;
 use crate::vanilla::progress::{Error, Id, Tags};
@@ -12,13 +12,11 @@ use crate::vanilla::progress::{Error, Id, Tags};
 /// Deepest tree accepted, so that walks over it cannot exhaust the stack.
 pub(super) const MAX_DEPTH: usize = 256;
 
-/// The advancement files and tags of an extraction, with what data packs change.
+/// The advancement files of the data packs, and the tags that advancements name.
 #[derive(Debug)]
 pub struct Source {
     files: BTreeMap<Id, File>,
     tags: Tags,
-    /// How many of vanilla's [`without_vanilla`](Self::without_vanilla) took away.
-    dropped: usize,
     /// The names that data packs give or take away.
     packs: BTreeSet<Id>,
 }
@@ -43,30 +41,21 @@ impl Body<'_> {
 }
 
 impl Source {
-    /// Takes vanilla's `files`, and the tags of `tags`.
+    /// A source with no advancement, which takes the tags of `tags`.
     ///
     /// # Errors
     ///
     /// Fails when a tag or a member is no identifier.
-    pub fn new(files: Files, tags: &orewyn_datapack::Tags) -> Result<Self, Error> {
+    pub fn new(tags: &orewyn_datapack::Tags) -> Result<Self, Error> {
         Ok(Self {
-            files: files.0,
+            files: BTreeMap::new(),
             tags: Tags::of(tags)?,
-            dropped: 0,
             packs: BTreeSet::new(),
         })
     }
 
-    /// Drops vanilla's advancements and keeps its tags, which plugins' ones name.
-    #[must_use]
-    pub fn without_vanilla(mut self) -> Self {
-        self.dropped += self.files.len();
-        self.files.clear();
-        self
-    }
-
-    /// Takes what data packs change: each advancement replaces vanilla's of its name, and
-    /// `None` takes it away.
+    /// Takes what the data packs say of each name: the advancement, or `None` when they take
+    /// it away.
     #[must_use]
     pub fn replaced<'a>(
         mut self,
@@ -80,12 +69,6 @@ impl Source {
             };
         }
         self
-    }
-
-    /// How many advancements of vanilla's were dropped: none while they are there.
-    #[must_use]
-    pub fn dropped(&self) -> usize {
-        self.dropped
     }
 
     /// Whether a data pack gives the advancement `id` or takes it away.
@@ -181,7 +164,6 @@ mod tests {
         let source = Source {
             files: BTreeMap::new(),
             tags: Tags::default(),
-            dropped: 0,
             packs: BTreeSet::new(),
         };
         let at = |parent: Option<&str>| {

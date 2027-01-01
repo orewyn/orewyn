@@ -1,4 +1,5 @@
-//! The recipe book: unlocking, its settings, placing a recipe by a click, and keeping it all
+//! The recipe book: unlocking by command, its settings, placing a recipe by a click, and
+//! keeping it all
 //! (milestone 0.5.1).
 
 mod setup;
@@ -6,7 +7,7 @@ mod setup;
 use crate::common;
 use crate::common::clock::count_ticks;
 use crate::common::recipes;
-use setup::{added, adds, craft_planks, open, place_planks, unlock, with_book};
+use setup::{craft_planks, open, place_planks, unlock, with_book};
 
 use common::building::{item, joined, providers, start, world};
 use common::clients::only;
@@ -19,22 +20,18 @@ use orewyn::tools::testclient::{BookSeen, Recipe};
 const PLACED: [i32; 3] = [2, 63, 0];
 
 #[tokio::test]
-async fn a_crafted_recipe_is_unlocked_placed_from_the_book_and_kept_over_a_restart() {
+async fn a_given_recipe_is_placed_from_the_book_and_kept_over_a_restart() {
     let dir = tempfile::tempdir().unwrap();
     recipes::pack(&dir.path().join("world"));
     let config = world("survival", 0.5, Some(&dir.path().join("world")));
     let instance = start(&config, "stone").await;
-    let mut ann = with_book(&instance, "Ann", 3).await;
-    // As in vanilla, the first tick rewards the recipe of the crafting table.
+    let mut ann = with_book(&instance, "Ann", 2).await;
     let empty = BookSeen::Added {
         replace: true,
         recipes: Vec::new(),
     };
     let settings = BookSeen::Settings([(false, false); 4]);
     assert_eq!(ann.book[..2], [settings, empty]);
-    let table = added(&mut ann).pop().unwrap().1;
-    assert_eq!(table[0].result, Some((item("crafting_table"), 1)));
-    ann.book.clear();
     let planks = craft_planks(&instance, &mut ann).await;
     place_planks(&mut ann, planks).await;
 
@@ -130,7 +127,7 @@ async fn a_table_takes_the_pattern_of_a_recipe_and_shows_a_ghost_without_the_ite
 }
 
 #[tokio::test]
-async fn a_furnace_takes_the_input_of_a_recipe_and_unlocks_what_it_cooked() {
+async fn a_furnace_takes_the_input_of_a_recipe_from_the_book() {
     let (_world, config) = recipes::given(&world("survival", 0.5, None));
     let instance = start(&config, "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
@@ -146,14 +143,13 @@ async fn a_furnace_takes_the_input_of_a_recipe_and_unlocks_what_it_cooked() {
     ann.client.place_recipe(window, iron, true).await.unwrap();
     ann.until_shows(&[(0, some("raw_iron", 3))]).await;
 
-    // Forgotten, the recipe does nothing; taking what the furnace made unlocks it again.
+    // Forgotten, and then given again.
     instance.command("recipe take Ann *");
     ann.until(|p| matches!(p.book.last(), Some(BookSeen::Removed(ids)) if ids.contains(&iron)))
         .await;
-    let taken = ann.book.last();
-    assert!(
-        matches!(taken, Some(BookSeen::Removed(ids)) if ids.contains(&iron)),
-        "{taken:?}"
+    assert_eq!(
+        unlock(&instance, &mut ann, "iron_ingot_from_smelting_raw_iron").await,
+        iron
     );
     instance.command("give Ann coal");
     let fuel = item("coal");
@@ -164,20 +160,14 @@ async fn a_furnace_takes_the_input_of_a_recipe_and_unlocks_what_it_cooked() {
     ann.click(window, coal, 0, ContainerInput::QuickMove).await;
     let ingot = some("iron_ingot", 1);
     ann.until_shows(&[(2, ingot)]).await;
-    ann.book.clear();
     ann.click(window, 2, 0, ContainerInput::QuickMove).await;
-    let unlocks = |b: &BookSeen| adds(b, |r| r.id == iron);
     let ingots = item("iron_ingot");
     ann.until(|p| {
         let mut slots = p.open.iter().flat_map(|s| &s.slots);
         // The ingot is in the inventory, below the slots of the furnace.
-        slots.any(|s| s.0 > 2 && s.1.item == ingots) && p.book.iter().any(unlocks)
+        slots.any(|s| s.0 > 2 && s.1.item == ingots)
     })
     .await;
-    let got = added(&mut ann);
-    // The first ingot also earns the advancements that reward recipes of iron.
-    let mut unlocked = got.iter().flat_map(|(_, recipes)| recipes);
-    assert!(unlocked.any(|r| r.id == iron), "{got:?}");
     // A click in the book takes what has cooked since out of the output.
     ann.until_shows(&[(2, ingot)]).await;
     ann.client.place_recipe(window, iron, false).await.unwrap();

@@ -1,12 +1,52 @@
-//! Getting out of a bed.
+//! Who has to get up, and getting out of a bed.
 
 use orewyn_shared::world::behaviour::Pos;
 
+use super::Asleep;
 use super::bed::{STRAW, in_reach};
+use crate::kernel::events::wire::WakeReason;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 impl State {
+    pub(super) fn tick_sleep(&mut self) {
+        let ended: Vec<(EntityId, WakeReason)> = self
+            .rest
+            .asleep
+            .iter()
+            .filter_map(|(&p, a)| Some((p, self.must_wake(p, a)?)))
+            .collect();
+        for (player, reason) in ended {
+            self.get_up(player, reason);
+        }
+        let asleep: Vec<EntityId> = self.rest.asleep.keys().copied().collect();
+        for player in asleep {
+            // Against the last tick: healing in bed does not make up for a hit.
+            let health = self.fighter(player).living.health;
+            let asleep = self.rest.asleep.get_mut(&player);
+            let before = asleep.map(|a| std::mem::replace(&mut a.health, health));
+            if before.is_some_and(|b| health < b) {
+                self.get_up(player, WakeReason::Hurt);
+            }
+        }
+    }
+
+    /// Why a sleeper cannot stay in its bed, if it cannot.
+    fn must_wake(&self, player: EntityId, asleep: &Asleep) -> Option<WakeReason> {
+        if self.deaths.is_dead(player) {
+            return Some(WakeReason::Hurt);
+        }
+        let moved = self.activity.positions.get(&player).is_some_and(|at| {
+            let [x, _, z] = asleep.bed.map(f64::from);
+            let [px, _, pz] = at.block();
+            (px - x - 0.5).abs() > 1.0 || (pz - z - 0.5).abs() > 1.0
+        });
+        if moved || self.members.get(&player) != Some(&asleep.world) {
+            return Some(WakeReason::Moved);
+        }
+        (!self.is_bed(&asleep.world, asleep.bed)).then_some(WakeReason::BedGone)
+    }
+
     /// Where a sleeper is saved: beside its bed, as it would get up.
     pub(crate) fn bedside(&self, player: EntityId) -> Option<[f64; 3]> {
         let asleep = self.rest.asleep.get(&player)?;

@@ -59,7 +59,7 @@ impl State {
                 return self.drop_from_bundle(player, slot, Some((item, count)));
             }
             DropFrom::Creative(stack) => {
-                self.count_drop(player, &stack);
+                self.tell_drop(player, &stack);
                 let cause = crate::kernel::item_flow::Cause::Creative;
                 self.making(cause, |st| st.throw_item(player, stack));
             }

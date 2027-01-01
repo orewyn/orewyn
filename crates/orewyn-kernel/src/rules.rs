@@ -145,8 +145,6 @@ impl State {
             }
         }
         self.rules.0.insert(id, rules);
-        // `advance_time` changes how fast a client counts.
-        self.clocks.show_again();
         self.settings_changed(world, "rule");
         Ok(())
     }

@@ -1,6 +1,6 @@
 //! The memory budgets of `docs/design/performance.md`, counted by the allocator, so they do
 //! not depend on the machine or its load: what the vanilla tables, the block states of
-//! features, the advancement files, the recipe files and a lit chunk keep, and what a change
+//! features, the recipe files and a lit chunk keep, and what a change
 //! of one block allocates in a chunk that readers hold. When a change lowers a figure, lower
 //! its budget.
 //!
@@ -11,7 +11,6 @@ use std::path::Path;
 use std::sync::Arc;
 
 use orewyn::vanilla::light::{LightProps, VanillaLighting};
-use orewyn::vanilla::progress::catalogue::{Files, Source};
 use orewyn::vanilla::worldgen::features::StateRegistry;
 use orewyn_model::model::packed_chunk::PackedChunk;
 use orewyn_shared::world::{
@@ -135,10 +134,10 @@ fn kept<T>(work: impl FnOnce() -> T) -> (usize, T) {
     (bytes.saturating_sub(change.bytes_deallocated), made)
 }
 
-/// What the block registry and the light table, the block states of features, the advancement
-/// files, the recipe files and one lit chunk keep. All but the chunk are read from an
+/// What the block registry and the light table, the block states of features, the recipe files
+/// and one lit chunk keep. All but the chunk are read from an
 /// extraction.
-fn what_stays(version: &Path) -> anyhow::Result<[usize; 5]> {
+fn what_stays(version: &Path) -> anyhow::Result<[usize; 4]> {
     let (states, registry) = kept(|| StateRegistry::load(version));
     anyhow::ensure!(registry?.len() > 20_000, "the block states are missing");
     let report = |name: &str| std::fs::read_to_string(version.join("reports").join(name));
@@ -149,8 +148,6 @@ fn what_stays(version: &Path) -> anyhow::Result<[usize; 5]> {
     });
     let (_blocks, light) = read?;
     let mut content = orewyn_datapack::Content::vanilla(version)?;
-    let (advancements, source) = kept(|| Source::new(Files::read(version)?, &content.tags));
-    let _source = source?;
     // What dropping them gives back is what they kept.
     let files = std::mem::take(&mut content.recipes);
     anyhow::ensure!(files.len() > 1000, "the recipe files are missing");
@@ -171,7 +168,7 @@ fn what_stays(version: &Path) -> anyhow::Result<[usize; 5]> {
     drop(lit()?);
     let (chunk, held) = kept(lit);
     let _held = held?;
-    Ok([tables, states, advancements, recipes, chunk])
+    Ok([tables, states, recipes, chunk])
 }
 
 #[test]
@@ -194,18 +191,14 @@ fn memory_stays_within_the_documented_budgets() {
     assert!(held * 20 < more, "{held} bytes kept for {more} of packages");
 
     let version = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla/26.4.1");
-    let [tables, states, advancements, recipes, chunk] =
+    let [tables, states, recipes, chunk] =
         what_stays(&version).expect("run `cargo xtask extract-data`");
     println!(
-        "tables {tables} bytes, block states of features {states}, advancements \
-         {advancements}, recipe files {recipes}, a lit chunk {chunk}"
+        "tables {tables} bytes, block states of features {states}, recipe files {recipes}, \
+         a lit chunk {chunk}"
     );
     assert!(tables <= 2_700_000, "the tables keep {tables} bytes");
     assert!(states <= 3_350_000, "{states} bytes for the block states");
-    assert!(
-        advancements <= 2_700_000,
-        "the advancement files keep {advancements} bytes"
-    );
     assert!(
         recipes <= 1_000_000,
         "the recipe files keep {recipes} bytes"

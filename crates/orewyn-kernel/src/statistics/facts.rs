@@ -1,11 +1,9 @@
-//! What a player did, told to the plugins that listen after it happened, whether or not
-//! `vanilla:statistics` counts it. Nothing waits for an answer, so listening holds nothing
-//! back.
+//! What a player did, told to the plugins that listen after it happened. Nothing waits for
+//! an answer, so listening holds nothing back.
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
-use crate::model::statistics::StatType;
 
 /// Who killed a player.
 #[derive(Debug, Clone, Copy)]
@@ -93,43 +91,33 @@ impl State {
     /// The player used an item and it did something.
     pub(crate) fn used(&mut self, player: EntityId, item: &str) {
         self.tell_fact(player, Fact::Used(item));
-        self.count(player, StatType::Used, item, 1);
     }
 
     /// The player did what vanilla counts under `minecraft:<act>`.
     pub(crate) fn interacted(&mut self, player: EntityId, act: &str) {
         self.tell_fact(player, Fact::Interacted(act));
-        self.custom(player, &format!("minecraft:{act}"), 1);
     }
 
     /// The items of `stack` that the player threw away, or that fell from them.
-    pub(crate) fn count_drop(&mut self, player: EntityId, stack: &ItemStack) {
+    pub(crate) fn tell_drop(&mut self, player: EntityId, stack: &ItemStack) {
         let count = u32::from(stack.count);
         self.tell_fact(player, Fact::Dropped(&stack.kind.name, count));
-        let count = i32::from(stack.count);
-        self.count(player, StatType::Dropped, &stack.kind.name, count);
-        self.custom(player, "minecraft:drop", 1);
     }
 
     /// What a click took out of a crafting or other output slot.
-    pub(crate) fn count_crafted(&mut self, player: EntityId, made: Option<&ItemStack>, count: u32) {
+    pub(crate) fn tell_crafted(&mut self, player: EntityId, made: Option<&ItemStack>, count: u32) {
         if let Some(made) = made.filter(|_| count > 0) {
             self.tell_fact(player, Fact::Crafted(&made.kind.name, count));
-            let count = i32::try_from(count).unwrap_or(i32::MAX);
-            self.count(player, StatType::Crafted, &made.kind.name, count);
         }
     }
 
     /// An item entity's stack went into the inventory.
     pub(crate) fn picked_up(&mut self, player: EntityId, item: &str, count: u32) {
         self.tell_fact(player, Fact::PickedUp(item, count));
-        let count = i32::try_from(count).unwrap_or(i32::MAX);
-        self.count(player, StatType::PickedUp, item, count);
     }
 
     /// The player left, or is about to: plugins hear of it while its handle still works.
     pub(crate) fn say_goodbye(&mut self, uuid: uuid::Uuid) {
-        self.count_leave(uuid);
         if let Some(&player) = self.players.get(&uuid)
             && self.watched(Fact::Quit.event())
         {
@@ -141,9 +129,8 @@ impl State {
     /// The instance stops, which disconnects everyone: each leaves as [`Self::say_goodbye`]
     /// tells it, all in one post.
     pub(crate) fn say_goodbyes(&mut self) {
-        let online: Vec<_> = self.players.iter().map(|(&u, &e)| (u, e)).collect();
-        for (uuid, player) in online {
-            self.count_leave(uuid);
+        let online: Vec<_> = self.players.values().copied().collect();
+        for player in online {
             self.tell_fact(player, Fact::Quit);
         }
         self.post_raised();

@@ -1,11 +1,10 @@
-//! Nether portals, end portals and end gateways: a fire lights a frame, a player who stays in a portal travels to the
-//! linked world, and the Nether portal that leads back is found or built there
-//! ([ADR-0228](../../../../docs/adr/ADR-0228-portals-travel-in-the-kernel.md)).
+//! Nether portals, end portals and end gateways: plugins hear of a player who stayed in a portal, with
+//! the linked world, and run the travel ([ADR-3139](../../../../docs/adr/ADR-3139-portals-off-keeps-the-destination.md)).
+//! An end gateway with an exit carries what enters it.
 
 use std::collections::BTreeMap;
 
 use crate::model::GameMode;
-use orewyn_contracts::Part;
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::game_rules::{
@@ -18,11 +17,8 @@ use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
-mod arrive;
 mod ask;
-mod forcer;
 mod gateway;
-pub(crate) mod light;
 mod travel;
 
 pub(crate) use gateway::{Gate, Opened, Traveller, exit_position};
@@ -30,8 +26,8 @@ pub(crate) use gateway::{Gate, Opened, Traveller, exit_position};
 /// The ticks outside a portal before a player that travelled can travel again.
 const COOLDOWN: u32 = 10;
 /// The half width and the height of a standing player.
-pub(crate) const HALF_WIDTH: f64 = 0.3;
-pub(crate) const HEIGHT: f64 = 1.8;
+const HALF_WIDTH: f64 = 0.3;
+const HEIGHT: f64 = 1.8;
 
 /// The worlds that the portals of one world lead to.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -40,16 +36,6 @@ pub struct Links {
     pub nether: Option<String>,
     /// Where an end portal leads: the End of an overworld, and back.
     pub end: Option<String>,
-}
-
-impl Links {
-    /// The linked worlds.
-    pub(crate) fn worlds(&self) -> impl Iterator<Item = &str> {
-        [&self.nether, &self.end]
-            .into_iter()
-            .flatten()
-            .map(String::as_str)
-    }
 }
 
 #[derive(Debug, Default)]
@@ -152,18 +138,8 @@ fn touched(chunks: &WorldChunks, at: Position) -> Option<(Kind, Pos)> {
 }
 
 impl State {
-    /// The linked worlds of `world` for what the kernel does by itself: none with
-    /// `vanilla:portals` off.
-    pub(crate) fn portal_links(&self, world: &str) -> Option<&Links> {
-        let on = self.cfg.parts.on(Part::Portals);
-        self.chunks
-            .get(world)
-            .map(WorldChunks::links)
-            .filter(|_| on)
-    }
-
-    /// Counts the ticks of the players in portals, sends the ones that waited long enough on
-    /// their way, and moves the travellers whose destination is loaded.
+    /// Counts the ticks of the players in portals, tells the plugins of the ones that waited
+    /// long enough, and moves the travellers through gateways.
     pub(crate) fn tick_portals(&mut self) {
         if self.chunks.is_empty() {
             return;

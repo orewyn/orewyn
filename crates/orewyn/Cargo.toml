@@ -243,10 +243,6 @@ name = "entity_boxes"
 harness = false
 
 [[bench]]
-name = "dispatch"
-harness = false
-
-[[bench]]
 name = "ai"
 harness = false
 
