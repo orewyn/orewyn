@@ -35,9 +35,12 @@ fn packs(world: &Path) {
     pack_meta(world, "base");
     for (name, lines) in [
         ("value", "return 7"),
-        ("stop", "return 3\nsay after"),
-        ("chain", "return run say last\nsay after"),
-        ("outer", "function t:value\nsay next"),
+        ("stop", "return 3\nscene tell @a after"),
+        (
+            "chain",
+            "return run scene tell @a last\nscene tell @a after",
+        ),
+        ("outer", "function t:value\nscene tell @a next"),
         ("asks", "port-test acme:none"),
     ] {
         put(
@@ -55,7 +58,6 @@ async fn ports(name: &str) -> (Instance, TestClient, impl Sized) {
 #[tokio::test]
 async fn a_plugin_that_takes_function_and_return_runs_functions_and_ends_them() {
     let (instance, mut ann, _folders) = ports("ports-function").await;
-    let chat = |text: &str| message(&format!("[Ann] {text}"));
 
     for (line, told) in [
         ("function t:value", "ran 7"),
@@ -64,12 +66,12 @@ async fn a_plugin_that_takes_function_and_return_runs_functions_and_ends_them() 
     ] {
         says(&mut ann, &format!("port-run {line}"), &message(told)).await;
     }
-    let heard = says(&mut ann, "function t:chain", &chat("last")).await;
+    let heard = says(&mut ann, "function t:chain", &message("last")).await;
     // A `return` in a function that another calls ends the called one alone.
-    let next = says(&mut ann, "function t:outer", &chat("next")).await;
+    let next = says(&mut ann, "function t:outer", &message("next")).await;
     let ended = says(&mut ann, "port-run function t:stop", &message("ran 3")).await;
     for got in [heard, next, ended] {
-        assert!(!got.contains(&chat("after")), "{got:?}");
+        assert!(!got.contains(&message("after")), "{got:?}");
     }
     instance.shutdown().await;
 }

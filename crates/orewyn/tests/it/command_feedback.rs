@@ -1,6 +1,7 @@
 //! The grey line that operators and the console see for another's command, as in vanilla.
 
 use crate::common;
+use crate::common::scene;
 
 use super::commands::replies::reply;
 use common::answers::{answered, up_to_now};
@@ -39,7 +40,7 @@ fn messages(mut got: Vec<Seen>) -> Vec<Seen> {
 #[tokio::test]
 async fn other_operators_hear_what_changed_until_the_rule_is_off() {
     let lists = two_operators("feedback");
-    let instance = common::start(&offline(&lists, rcon::CONFIG)).await;
+    let instance = common::start(&(scene::line() + &offline(&lists, rcon::CONFIG))).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     let (mut bob, _) = join(&instance, "Bob").await;
     let (mut cat, _) = join(&instance, "Cat").await;
@@ -85,7 +86,9 @@ async fn other_operators_hear_what_changed_until_the_rule_is_off() {
 async fn the_console_and_rcon_keys_keep_operators_uninformed() {
     let lists = two_operators("feedback-keys");
     let keys = "broadcast-console-to-ops = false\nbroadcast-rcon-to-ops = false\n";
-    let instance = common::start(&offline(&lists, &format!("{keys}{}", rcon::CONFIG))).await;
+    let instance =
+        common::start(&(scene::line() + &offline(&lists, &format!("{keys}{}", rcon::CONFIG))))
+            .await;
     let (mut ann, _) = join(&instance, "Ann").await;
     heard(&instance, &mut ann).await;
     instance.command("time set night");
@@ -99,7 +102,7 @@ async fn the_console_and_rcon_keys_keep_operators_uninformed() {
 async fn the_console_logs_what_players_and_rcon_changed_while_the_rule_is_on() {
     logs::capture();
     let lists = two_operators("feedback-log");
-    let instance = common::start(&offline(&lists, rcon::CONFIG)).await;
+    let instance = common::start(&(scene::line() + &offline(&lists, rcon::CONFIG))).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     heard(&instance, &mut ann).await;
     let logged = |line: &str| logs::has_line(&["orewyn::console", line]);
@@ -135,7 +138,7 @@ async fn the_console_logs_what_players_and_rcon_changed_while_the_rule_is_on() {
 async fn a_plugin_command_is_heard_as_a_built_in_one_is() {
     logs::capture();
     let lists = two_operators("feedback-plugin");
-    let dir = only("test:commands");
+    let dir = scene::add(only("test:commands"));
     let instance = plugins::start(&dir, &format!("{}{}", lists.toml(), rcon::CONFIG)).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     let (mut bob, _) = join(&instance, "Bob").await;

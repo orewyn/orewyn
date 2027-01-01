@@ -2,6 +2,7 @@
 //! world keeps it (milestone 0.2.4).
 
 use crate::common;
+use crate::common::scene;
 
 use std::path::Path;
 
@@ -21,7 +22,11 @@ async fn day_when(client: &mut TestClient, holds: impl Fn(i64) -> bool) -> i64 {
 
 #[tokio::test]
 async fn time_changes_the_day_of_a_world() {
-    let instance = common::start(&format!("online-mode = false\n{TWO_WORLDS}")).await;
+    let instance = common::start(&format!(
+        "{}online-mode = false\n{TWO_WORLDS}",
+        scene::line()
+    ))
+    .await;
     let (mut ann, _) = join(&instance, "Ann").await;
     instance.command("time set night");
     let night = day_when(&mut ann, |day| day >= 13_000).await;
@@ -59,7 +64,7 @@ async fn the_time_of_a_saved_world_survives_a_restart() {
 
 #[tokio::test]
 async fn a_plugin_reads_the_time_of_a_world() {
-    let dir = only("test:commands");
+    let dir = scene::add(only("test:commands"));
     let instance = plugins::start(&dir, TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     instance.command("time set 48000");
