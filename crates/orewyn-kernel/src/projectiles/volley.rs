@@ -48,6 +48,7 @@ const fn kind_of(projectile: MobProjectile) -> Thrown {
         MobProjectile::DragonFireball => Thrown::DragonFireball,
         MobProjectile::BreezeWindCharge => Thrown::BreezeWindCharge,
         MobProjectile::ShulkerBullet => Thrown::ShulkerBullet,
+        MobProjectile::IceBall => Thrown::IceBall,
     }
 }
 
@@ -126,9 +127,11 @@ impl State {
         let potion = (kind == Thrown::Arrow)
             .then(|| Potion::asked(&shot.effects))
             .flatten();
-        // A thrown trident sounds of the drowned that throws it, not of a player's.
+        // A trident sounds of the drowned that throws it, and an ice ball of the frostbite,
+        // not of a player's.
         let sound = match kind {
             Thrown::Trident => "entity.drowned.shoot",
+            Thrown::IceBall => "entity.frostbite.throw",
             _ => kind.throw_sound(),
         };
         let metadata = look(kind, potion.as_deref());

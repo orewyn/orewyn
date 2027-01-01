@@ -188,6 +188,7 @@
         { "title": "Dragon fireballs and their clouds of breath", "status": "built" },
         { "title": "Breeze wind charges", "status": "built" },
         { "title": "Shulker bullets that follow and lift", "status": "built" },
+        { "title": "Ice balls that plugin mobs throw", "status": "built" },
         { "title": "Arrows and blasts take down shulker bullets", "status": "open" },
         { "title": "Blocks that answer a projectile, such as TNT, candles and bells", "status": "built" },
         { "title": "Plugins decide what a projectile does to a block they claim", "status": "built" },
