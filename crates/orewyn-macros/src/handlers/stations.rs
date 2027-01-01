@@ -15,6 +15,9 @@ pub(super) fn station(role: &str, name: &syn::Ident) -> TokenStream {
         "enchant_offers" => {
             quote! { fn enchant_offers(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, player: ::orewyn::handles::PlayerHandle, item: &::orewyn::items::Item, seed: u32) -> [::core::option::Option<::orewyn::blocks::EnchantOffer>; 3] { self.#name(ctx, level, at, player, item, seed) } }
         }
+        "craft" => {
+            quote! { fn craft(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, grid: &[::core::option::Option<::orewyn::items::Item>]) -> ::core::option::Option<::orewyn::recipe::Crafted> { self.#name(ctx, level, grid) } }
+        }
         "smith" => {
             quote! { fn smith(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, items: &[::core::option::Option<::orewyn::items::Item>; 3]) -> ::core::option::Option<::orewyn::items::Item> { self.#name(ctx, level, at, items) } }
         }

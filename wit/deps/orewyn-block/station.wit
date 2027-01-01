@@ -2,7 +2,8 @@ package orewyn:block@0.1.0;
 
 /// The work of the station blocks that a plugin claims in `[plugin.blocks]` with the hooks
 /// `smelt`, `brew`, `enchant`, `smith`,
-/// `forge`, `grind`, `weave`, `chart`, `beacon`, `conduit` and `loot`
+/// `forge`, `grind`, `weave`, `chart`, `beacon`, `conduit` and `loot`, and of the crafting grids
+/// of `crafting`
 /// ([ADR-0563](../../../docs/adr/ADR-0563-plugins-run-station-blocks.md),
 /// [ADR-0675](../../../docs/adr/ADR-0675-plugins-run-smithing-tables-and-anvils.md),
 /// [ADR-0669](../../../docs/adr/ADR-0669-plugins-give-the-effects-of-beacons-and-conduits.md),
@@ -92,6 +93,26 @@ interface station {
   /// input. Asked again at each click and each change of the screen, so the same arguments
   /// must give the same answer.
   forge: func(target: world-handle, seed: u64, at: u64, player: player-handle, creative: bool, input: list<u8>, addition: list<u8>, name: string) -> result<option<forged>, string>;
+
+  /// What a crafting grid makes of items that no recipe takes.
+  record crafted {
+    /// One entry: the stack that one craft makes.
+    becomes: list<u8>,
+    /// What stays in the grid after the craft, by cell, at most one entry for each filled
+    /// cell. A craft takes one item of every filled cell first, and only these stay: the
+    /// instance adds no bucket or bottle of its own.
+    remainders: list<u8>,
+  }
+
+  /// Asked for what a crafting grid of `width` by `width` cells, 2 or 3, makes: the grid of
+  /// a player, a crafting table or a crafter, in the world `target`. Asked of the plugins
+  /// that name an item of the grid in `crafting`, only when no recipe takes the items.
+  /// `grid` holds one item of each filled cell, with the cell as slot, row by row from the
+  /// top left. `none` if they make nothing. A take uses up one item of each filled cell.
+  /// Asked again at each click and each change of the screen, so the same items must give
+  /// the same answer
+  /// ([ADR-3623](../../../docs/adr/ADR-3623-a-plugin-answers-a-crafting-grid-that-no-recipe-takes.md)).
+  craft: func(target: world-handle, seed: u64, grid: list<u8>, width: u8) -> result<option<crafted>, string>;
 
   /// What a grindstone makes.
   record ground {

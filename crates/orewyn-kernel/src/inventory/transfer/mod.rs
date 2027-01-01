@@ -26,7 +26,7 @@ use super::Holding;
 use super::container::Kind;
 use crate::kernel::chunks::WorldChunks;
 use crate::model::item::ItemEntity;
-use crate::model::item::{ContainerData, ItemData, ItemStack};
+use crate::model::item::{ContainerData, ItemData, ItemStack, Made};
 
 pub(crate) use hopper::Hoppers;
 pub(crate) use jukebox::Playing;
@@ -52,6 +52,11 @@ pub(crate) trait Store {
     /// Whether a plugin runs the station at `pos`.
     fn claimed(&mut self, _pos: Pos) -> bool {
         false
+    }
+
+    /// What plugins make of the slots of a crafter that no recipe takes.
+    fn plugin_craft(&mut self, _slots: &[Option<ItemStack>]) -> Option<Made> {
+        None
     }
 
     /// What the block entity at `pos` holds.

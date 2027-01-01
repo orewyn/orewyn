@@ -40,7 +40,12 @@ impl Board<'_> {
                     let known = self.unlocked.as_ref();
                     known.is_some_and(|k| book.locks(&items, made.stack.kind.id, k))
                 };
-                self.recipes.make(&inputs, width).filter(|m| !locked(m))
+                // A plugin answers only where no recipe takes the items, and the recipe book
+                // locks nothing of that.
+                match self.recipes.make(&inputs, width) {
+                    Some(made) => Some(made).filter(|m| !locked(m)),
+                    None => self.claimed.crafted.as_ref()?.made(&inputs),
+                }
             }
             Make::Cut(choice) => {
                 let input = inputs.first().copied().flatten()?;
@@ -105,7 +110,7 @@ impl Board<'_> {
             .taken
             .take()
             .or_else(|| made.as_ref().map(|m| m.stack.clone()));
-        let keep = made.map(|m| m.keep).unwrap_or_default();
+        let (keep, given) = made.map(|m| (m.keep, m.left)).unwrap_or_default();
         let inputs = self.slots.iter_mut().skip(first).take(make.inputs());
         for (i, slot) in inputs.enumerate() {
             let Some(stack) = slot.stack.take() else {
@@ -120,12 +125,15 @@ impl Board<'_> {
                 continue;
             }
             slot.stack = stack.with_count(stack.count - 1);
-            let left = stack
-                .kind
-                .remainder
-                .as_deref()
-                .and_then(|r| self.items.get(r))
-                .and_then(|k| ItemStack::new(k, 1));
+            let left = match &given {
+                Some(given) => given.iter().find(|g| g.0 == i).map(|g| g.1.clone()),
+                None => stack
+                    .kind
+                    .remainder
+                    .as_deref()
+                    .and_then(|r| self.items.get(r))
+                    .and_then(|k| ItemStack::new(k, 1)),
+            };
             if let Some(left) = left {
                 if slot.stack.is_none() {
                     slot.stack = Some(left);
