@@ -11,6 +11,7 @@ mod creeper;
 mod curl;
 mod eggs;
 mod family;
+mod fish;
 mod graze;
 mod hare;
 mod hover;
