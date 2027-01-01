@@ -26,7 +26,8 @@ async fn a_permission_plugin_decides_who_of_a_proxy_may_run_instance() {
     let packages = packages_of(&["orewyn_test_permits"]);
     // A game instance gets its plugins and their approvals in dotted keys of its top level.
     let approved = r#"["host:clients/read", "host:commands/run", "host:display/write",
-        "host:permissions/read", "host:permissions/write", "host:players/read"]"#;
+        "host:permissions/read", "host:permissions/write", "host:players/read",
+        "host:schedule/timers"]"#;
     let plugins = format!(
         "plugins.dir = {:?}\nplugins.cache-dir = \"\"\n\
          plugins.\"test:permits\".permissions.approved = {}\n",

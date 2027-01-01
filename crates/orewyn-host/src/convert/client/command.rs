@@ -59,6 +59,7 @@ fn command_source(s: &CommandSource) -> pe::CommandSource {
         position: (x, y, z),
         rotation: (s.rotation[0], s.rotation[1]),
         level: s.level,
+        origin: s.origin,
         heard: match s.heard {
             Heard::All => pe::CommandHeard::All,
             Heard::NoFailures => pe::CommandHeard::NoFailures,

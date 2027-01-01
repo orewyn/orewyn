@@ -43,6 +43,7 @@ impl State {
             position: by.position,
             rotation: by.rotation,
             level: by.level,
+            origin: by.origin(),
             heard: by.heard,
         }
     }

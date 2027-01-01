@@ -30,6 +30,8 @@ pub struct CommandSource {
     pub rotation: [f32; 2],
     /// The operator level.
     pub level: u8,
+    /// What the instance issued the source with: opaque to the plugin, which passes it back.
+    pub origin: u32,
     /// Who hears what the command says.
     pub heard: Heard,
 }
