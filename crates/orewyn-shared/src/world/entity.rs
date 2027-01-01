@@ -71,8 +71,8 @@ pub struct SavedLoose {
     pub item: Vec<u8>,
     /// The experience of an orb.
     pub value: u32,
-    /// Ticks that it has been simulated.
-    pub age: u32,
+    /// Ticks that it has been simulated, as vanilla's `Age`.
+    pub age: i32,
     /// Ticks until a player can pick it up.
     pub delay: u32,
 }

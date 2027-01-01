@@ -4,6 +4,7 @@
 
 mod experience;
 mod harm;
+mod loose;
 mod merge;
 mod pickup;
 mod step;
@@ -11,6 +12,8 @@ mod thrown;
 pub(crate) use step::block_of;
 
 pub(crate) use harm::{Danger, HEALTH};
+use loose::AGELESS;
+pub(crate) use loose::{Content, Loose};
 pub(crate) use step::size_of;
 
 use crate::kernel::numbered::Numbered;
@@ -34,36 +37,6 @@ const BLOCK_DELAY: u32 = 10;
 const EYES: f64 = 1.62;
 /// Keeps the random source of drops apart from those of the ticks.
 const SALT: u64 = 0xD809;
-
-/// What a loose entity is.
-#[derive(Debug, Clone)]
-pub(crate) enum Content {
-    Item(ItemStack),
-    Orb(u32),
-}
-
-/// The part of an entity that the kernel moves, and lets players pick up.
-#[derive(Debug, Clone)]
-pub(crate) struct Loose {
-    pub content: Content,
-    /// Ticks that it has been simulated.
-    pub age: u32,
-    /// Ticks until a player can pick it up.
-    pub delay: u32,
-    /// The damage it can still take.
-    // ponytail: not saved, so a reload heals it. Upgrade path: `Health` in `SavedLoose`.
-    pub health: i32,
-}
-
-impl Loose {
-    /// The stack of an item entity; `None` for an orb.
-    pub(crate) fn item(&self) -> Option<&ItemStack> {
-        match &self.content {
-            Content::Item(stack) => Some(stack),
-            Content::Orb(_) => None,
-        }
-    }
-}
 
 /// What the kernel keeps about loose entities between ticks.
 #[derive(Debug, Default)]
