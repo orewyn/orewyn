@@ -5,6 +5,8 @@ mod geometry;
 mod met;
 mod nbt;
 mod push;
+mod shape;
+mod stands;
 mod watched;
 
 use orewyn_contracts::BlockHook;
