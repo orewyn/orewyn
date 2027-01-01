@@ -18,9 +18,11 @@ use crate::model::{StructureEntity, StructureThing, each_rider};
 /// Keeps the random source of the new UUIDs apart from the others.
 const COPY: u64 = 0x57E;
 
-/// A new random UUID.
-fn new_uuid(random: &mut TickRandom) -> [u8; 16] {
-    Uuid::from_u64_pair(random.next_u64(), random.next_u64()).into_bytes()
+/// A new random UUID of an entity of `world`. The world is part of it: two worlds with one
+/// seed and one clock draw the same numbers.
+fn new_uuid(world: &str, random: &mut TickRandom) -> [u8; 16] {
+    let world = crate::model::hash_bytes(world.as_bytes());
+    Uuid::from_u64_pair(world ^ random.next_u64(), random.next_u64()).into_bytes()
 }
 
 /// Whether it, and what rides it, is somewhere and goes somewhere.
@@ -85,8 +87,7 @@ impl State {
                 continue;
             }
             // Two loads in one tick, or after a restart, must not give one UUID twice.
-            self.blocks.copied_entities += 1;
-            let copy = self.blocks.copied_entities;
+            let copy = self.blocks.copied_entities.next(world);
             let mut random = TickRandom::new(&[seed, COPY, now, copy, index]);
             thing.moved(|p| {
                 let at = turned_point(p, how);
@@ -110,7 +111,7 @@ impl State {
             let block = [0, 1, 2].map(|i| origin[i].saturating_add(turned[i]));
             match thing {
                 StructureThing::Placed(mut placed) => {
-                    placed.uuid = new_uuid(&mut random);
+                    placed.uuid = new_uuid(world, &mut random);
                     self.stamp_placed(world, block, placed, how);
                 }
                 StructureThing::Cart(mut cart) => {
@@ -138,7 +139,7 @@ impl State {
                 }
                 StructureThing::Entity(mut entity) => {
                     each_rider(&mut entity, &mut |e| {
-                        e.uuid = new_uuid(&mut random);
+                        e.uuid = new_uuid(world, &mut random);
                         e.rotation.yaw = turned_yaw(e.rotation.yaw, how);
                     });
                     self.stamp_saved(world, *entity, &mut random);

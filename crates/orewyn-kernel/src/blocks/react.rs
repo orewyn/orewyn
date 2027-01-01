@@ -167,7 +167,7 @@ impl Editor<'_> {
 impl Blocks {
     /// Drops the explosions and the held back changes of a world that starts over.
     pub(crate) fn forget_explosions(&mut self, world: &str) {
-        self.blasts.retain(|(w, _)| w != world);
+        self.blasts.remove(world);
         self.deferred.retain(|d| d.world != world);
     }
 }

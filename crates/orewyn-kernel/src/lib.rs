@@ -82,6 +82,7 @@ pub use nbt_data::NbtTarget;
 mod minecart;
 mod movement;
 mod npcs;
+mod numbered;
 mod pace;
 pub mod path;
 mod paths;

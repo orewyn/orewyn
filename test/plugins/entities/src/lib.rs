@@ -306,6 +306,11 @@ impl Stand {
         placed::reached(ctx, r.event.player, "use", &r.event.target);
     }
 
+    #[orewyn::command("made twice")]
+    fn twice(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
+        made::twice(ctx)
+    }
+
     #[orewyn::command("made build")]
     fn build(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
         made::build(ctx, cmd.player()?)
