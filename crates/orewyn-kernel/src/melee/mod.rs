@@ -187,12 +187,13 @@ impl State {
 
     /// A changed item in the main hand resets the cooldown and lowers its shield.
     pub(crate) fn sync_held(&mut self, player: EntityId) {
-        let held = self.item_in(player, EquipmentSlot::MainHand);
-        let held = held.unwrap_or_default();
+        let inventory = self.inventories.players.get(&player);
+        let item = inventory.and_then(|i| i.shown(EquipmentSlot::MainHand));
+        let held = item.map_or("", |s| s.kind.name.as_str());
         let tick = self.tick;
-        let fighter = self.fighter(player);
+        let fighter = self.melee.fighters.entry(player).or_default();
         if fighter.held != held {
-            fighter.held = held;
+            held.clone_into(&mut fighter.held);
             fighter.reset = Some(tick);
             fighter.raised = fighter.raised.filter(|(_, hand)| *hand == Hand::Off);
         }

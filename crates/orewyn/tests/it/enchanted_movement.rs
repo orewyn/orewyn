@@ -4,6 +4,7 @@ use crate::common::answers::command_seen;
 use crate::common::fights::fought_for_ticks;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::Fought;
+use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
 use crate::common;
 use crate::enchanted_tools::{ann, equip};
@@ -73,6 +74,19 @@ async fn depth_strider_and_swift_sneak_are_told_to_the_client() {
     assert!(near(&water, 1.0), "{water:?}");
     let sneak = told(&ann, SNEAKING_SPEED);
     assert!(near(&sneak, 0.45), "{sneak:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn an_item_that_is_taken_off_takes_its_attributes_with_it() {
+    let (instance, mut ann) = standing().await;
+    let strider = (DEPTH_STRIDER, 3);
+    equip(&instance, &mut ann, FEET, "diamond_boots", strider, 0).await;
+    ann.until(|a| near(&told(a, WATER_MOVEMENT_EFFICIENCY), 1.0))
+        .await;
+    ann.click(0, FEET, 0, ContainerInput::Pickup).await;
+    ann.until(|a| told(a, WATER_MOVEMENT_EFFICIENCY).is_empty())
+        .await;
     instance.shutdown().await;
 }
 
