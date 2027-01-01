@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use crate::plugin::error::ManifestError;
 use crate::plugin::id::PluginId;
-use crate::plugin::manifest::Permissions;
+use crate::plugin::manifest::{NamedPermission, Permissions};
 
 /// Refuses a permission or cluster service name with a character that an admin cannot see.
 /// Such a name reaches the reason that a plugin stays off, where it could add a false line
@@ -13,7 +13,7 @@ use crate::plugin::manifest::Permissions;
 pub(in crate::manifest) fn visible(
     id: &PluginId,
     asked: &Permissions,
-    named: &BTreeMap<String, u8>,
+    named: &BTreeMap<String, NamedPermission>,
 ) -> Result<(), ManifestError> {
     let bad = asked
         .request

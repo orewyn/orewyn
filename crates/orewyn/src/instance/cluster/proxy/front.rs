@@ -75,7 +75,7 @@ impl Front {
         let (blocks, _) = crate::instance::vanilla::registries(data, &report, &registries)?;
         let shared = Arc::new(Shared::new(config.max_logins_per_address_per_minute));
         let commands = &config.commands;
-        set_commands(&shared, &commands.disabled, &commands.permissions);
+        set_commands(&shared, &commands.disabled, &commands.levels());
         Ok(Self {
             config: config.clone(),
             java: Java::prepare(config, metrics, clock)?,

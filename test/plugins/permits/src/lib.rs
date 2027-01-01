@@ -1,6 +1,7 @@
 //! `/permit` allows permissions to a player, `/forbid` denies them, `/as-me` runs a line for
 //! its sender, `/may` tells whether they have a permission, `/announce` is heard by operators and `/stash`
-//! is for everyone, with a way for operators.
+//! is for everyone, with a way for operators. `/shout` needs a permission without a level, and
+//! `/listed` says what the list of permissions has for a name.
 #![no_std]
 
 use orewyn::permissions::Permissions;
@@ -83,6 +84,23 @@ impl Permits {
     #[orewyn::command("stash <item:word> <count:int(1..64)>", level = 2)]
     fn stash_many(&mut self, _ctx: &mut Ctx, _cmd: &Command, item: &str, count: i32) -> String {
         format!("stashed {count} {item}")
+    }
+
+    /// For those who are allowed to, and no operator by itself.
+    #[orewyn::command("shout", permission = "test:shout")]
+    fn shout(&mut self, _ctx: &mut Ctx, _cmd: &Command) -> &'static str {
+        "shouted"
+    }
+
+    #[orewyn::command("listed <name:word>")]
+    fn listed(&mut self, ctx: &mut Ctx, _cmd: &Command, name: &str) -> Result<String, Error> {
+        let all = ctx.declared_permissions()?;
+        let Some(p) = all.iter().find(|p| p.name == name) else {
+            return Ok(format!("{name} is not listed"));
+        };
+        let level = p.level.map_or_else(|| "none".into(), |l| format!("{l}"));
+        let plugin = p.plugin.as_deref().unwrap_or("orewyn");
+        Ok(format!("{plugin} level {level}: {}", p.description))
     }
 
     #[orewyn::command("may <name:word>", needs_player)]

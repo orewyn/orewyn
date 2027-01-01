@@ -1,5 +1,6 @@
 //! What commands and the day cycle keep in the directory.
 
+mod declared;
 mod entries;
 pub(crate) mod operator;
 
@@ -13,6 +14,7 @@ use crate::model::ManagementCall;
 use crate::model::access::Access;
 use uuid::Uuid;
 
+pub use declared::Declared;
 pub use entries::{PermissionEntries, PlayerPermissions};
 
 /// What `host:access` reads.
@@ -25,9 +27,9 @@ pub struct Lists {
 }
 
 impl Worlds {
-    /// Publishes the level of each named permission.
-    pub(crate) fn set_permissions(&self, levels: BTreeMap<String, u8>) {
-        self.permissions.set(levels);
+    /// Publishes the named permissions.
+    pub(crate) fn set_permissions(&self, declared: BTreeMap<String, Declared>) {
+        self.permissions.set(declared);
     }
 
     /// Publishes the access lists for `host:access`.
@@ -73,8 +75,8 @@ impl Worlds {
     }
 
     fn published_level(&self, name: &str) -> Result<Option<u8>, String> {
-        let levels = self.permissions.read().map_err(|_| lock_err())?;
-        Ok(levels.get(name).copied())
+        let declared = self.permissions.read().map_err(|_| lock_err())?;
+        Ok(declared.get(name).map(|p| p.level))
     }
 
     fn reaches(&self, player: Handle, name: &str, needed: u8) -> Result<bool, String> {

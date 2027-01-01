@@ -7,6 +7,7 @@ use super::rights::{PluginCommand, Rights};
 use super::{CONSOLE_LEVEL, Source, builtin};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::worlds::Declared;
 use crate::kernel::worlds::permissions::operator;
 use crate::model::command::CommandSpec;
 use orewyn_contracts::Manifest;
@@ -63,21 +64,31 @@ impl State {
         self.slots.iter().map(|s| &*s.manifest)
     }
 
-    /// The level that each named permission needs: what the config says, or
-    /// else the default of the plugin or of the built-in command.
-    pub(crate) fn permission_levels(&self) -> BTreeMap<String, u8> {
-        let mut out: BTreeMap<String, u8> = self
+    /// Every named permission: those of the plugins, of the built-in commands and the
+    /// rights of operators, each with the level that the config gives it or else its default.
+    pub(crate) fn declared_permissions(&self) -> BTreeMap<String, Declared> {
+        let mut out: BTreeMap<String, Declared> = self
             .manifests()
-            .flat_map(|m| m.named_permissions.clone())
+            .flat_map(|m| {
+                let plugin = m.id.to_string();
+                m.named_permissions.iter().map(move |(name, p)| {
+                    let declared = Declared {
+                        level: p.level,
+                        description: p.description.clone(),
+                        plugin: Some(plugin.clone()),
+                    };
+                    (name.clone(), declared)
+                })
+            })
             .collect();
         let built_in = builtin::ALL
             .iter()
             .filter(|b| !self.commands.absent.contains(b.name) && !self.takes_name(b.name));
-        out.extend(built_in.map(|b| (b.permission(), b.level)));
-        out.extend(operator::ALL.map(|r| (r.name.to_owned(), r.level)));
+        out.extend(built_in.map(|b| (b.permission(), of_orewyn(b.level, b.description))));
+        out.extend(operator::ALL.map(|r| (r.name.to_owned(), of_orewyn(r.level, r.description))));
         for (name, level) in &self.commands.permissions {
-            if let Some(l) = out.get_mut(name) {
-                *l = *level;
+            if let Some(p) = out.get_mut(name) {
+                p.level = *level;
             }
         }
         out
@@ -122,7 +133,7 @@ impl State {
                 "commands.disabled names no command"
             );
         }
-        let known = self.permission_levels();
+        let known = self.declared_permissions();
         let set = self.commands.permissions.keys();
         for name in set.filter(|n| !known.contains_key(*n)) {
             tracing::warn!(
@@ -135,7 +146,7 @@ impl State {
     /// The commands that plugins add: one spec for each syntax, with the
     /// level that its sender needs now.
     pub(super) fn plugin_specs(&self) -> Vec<PluginCommand> {
-        let levels = self.permission_levels();
+        let declared = self.declared_permissions();
         let mut out = Vec::new();
         for m in self.manifests() {
             for (name, c) in &m.commands {
@@ -148,7 +159,7 @@ impl State {
                     let needed = if s.open {
                         self.commands.permissions.get(&s.permission).copied()
                     } else {
-                        levels.get(&s.permission).copied()
+                        declared.get(&s.permission).map(|p| p.level)
                     };
                     let needed = needed.unwrap_or(if s.open { 0 } else { CONSOLE_LEVEL });
                     out.push(PluginCommand {
@@ -224,6 +235,15 @@ impl State {
             same
         });
         out
+    }
+}
+
+/// A permission that no plugin declares.
+fn of_orewyn(level: u8, description: &str) -> Declared {
+    Declared {
+        level,
+        description: description.to_owned(),
+        plugin: None,
     }
 }
 
