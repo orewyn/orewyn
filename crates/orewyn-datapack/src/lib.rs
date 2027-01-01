@@ -11,7 +11,7 @@ pub use content::{Content, Document};
 pub use dialog::Showing;
 pub use extra::ExtraTag;
 pub use source::{Found, read_file};
-pub use tags::Tags;
+pub use tags::{RegistryTags, Tag, Tags};
 pub use vanilla::VanillaFiles;
 
 mod changes;
