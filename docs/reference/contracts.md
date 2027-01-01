@@ -84,6 +84,7 @@ Version 0.2.0; implemented by the host.
 - `bone-meal(target: Handle, x: i32, y: i32, z: i32) -> u64`
 - `grow-tree(target: Handle, x: i32, y: i32, z: i32) -> u64`
 - `level-event(target: Handle, x: i32, y: i32, z: i32, event: i32, data: i32) -> ()`
+- `level-event-except(target: Handle, x: i32, y: i32, z: i32, event: i32, data: i32, except: Handle) -> ()`
 
 ## `host:cache/shared`
 
@@ -242,6 +243,7 @@ Version 0.1.0; implemented by the host.
 - `particle-burst(player: Handle, kind: Vec<u8>, dx: f32, dy: f32, dz: f32, speed: f32, count: u32) -> ()`
 - `sound(player: Handle, sound: String, category: String, x: f64, y: f64, z: f64, volume: u32, pitch: u32, seed: i64) -> ()`
 - `world-sound(target: Handle, sound: String, category: String, x: f64, y: f64, z: f64, volume: u32, pitch: u32, seed: i64) -> ()`
+- `world-sound-except(target: Handle, sound: String, category: String, x: f64, y: f64, z: f64, volume: u32, pitch: u32, seed: i64, except: Handle) -> ()`
 - `player-sound(player: Handle, source: Handle, sound: String, category: String, volume: u32, pitch: u32, seed: i64) -> ()`
 - `npc-sound(player: Handle, npc: u32, sound: String, category: String, volume: u32, pitch: u32, seed: i64) -> ()`
 - `stop-sound(player: Handle, sound: String, category: String) -> ()`
@@ -585,6 +587,7 @@ Version 0.1.0; implemented by the host.
 Version 0.1.0; implemented by the host.
 
 - `declared() -> Vec<permission-row>`
+- `values(player: Handle, expression: String) -> permission-values`
 
 ## `host:permissions/write`
 

@@ -2,7 +2,8 @@
 //! its sender, `/level` tells their operator level, `/may` tells whether they have a permission,
 //! `/announce` is heard by operators and `/stash` is for everyone, with a way for operators.
 //! `/shout` needs a permission without a level, and `/listed` says what the list of permissions
-//! has for a name.
+//! has for a name. `/values` tells what the sender has of a family, `/knows` also says why a
+//! name is refused, and `/day-ban` needs a name of a family.
 #![no_std]
 
 use orewyn::permissions::Permissions;
@@ -93,7 +94,7 @@ impl Permits {
         "shouted"
     }
 
-    #[orewyn::command("listed <name:word>")]
+    #[orewyn::command("listed <name:text>")]
     fn listed(&mut self, ctx: &mut Ctx, _cmd: &Command, name: &str) -> Result<String, Error> {
         let all = ctx.declared_permissions()?;
         let Some(p) = all.iter().find(|p| p.name == name) else {
@@ -101,7 +102,32 @@ impl Permits {
         };
         let level = p.level.map_or_else(|| "none".into(), |l| format!("{l}"));
         let plugin = p.plugin.as_deref().unwrap_or("orewyn");
-        Ok(format!("{plugin} level {level}: {}", p.description))
+        let family = if p.pattern { " family" } else { "" };
+        Ok(format!("{plugin}{family} level {level}: {}", p.description))
+    }
+
+    /// For those who are allowed one name of a family.
+    #[orewyn::command("day-ban", permission = "test:ban.1d")]
+    fn day_ban(&mut self, _ctx: &mut Ctx, _cmd: &Command) -> &'static str {
+        "banned for a day"
+    }
+
+    #[orewyn::command("values <expression:text>", needs_player)]
+    fn values(&mut self, ctx: &mut Ctx, cmd: &Command, expression: &str) -> Result<String, Error> {
+        let v = ctx.permission_values(cmd.player()?, expression)?;
+        let (allowed, denied) = (v.allowed.join(" "), v.denied.join(" "));
+        Ok(format!(
+            "all {}, allowed [{allowed}], denied [{denied}]",
+            v.all
+        ))
+    }
+
+    #[orewyn::command("knows <name:word>", needs_player)]
+    fn knows(&mut self, ctx: &mut Ctx, cmd: &Command, name: &str) -> Result<String, Error> {
+        Ok(match ctx.has_permission(cmd.player()?, name) {
+            Ok(may) => format!("knows {name}: {may}"),
+            Err(_) => format!("{name} is not registered"),
+        })
     }
 
     /// The sender's operator level, as plugins read it.

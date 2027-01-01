@@ -34,6 +34,7 @@ mod game_master;
 mod golem;
 mod handout;
 mod hang;
+mod hearing;
 mod held;
 pub(crate) mod held_back;
 pub(crate) mod held_item;

@@ -73,7 +73,7 @@ pub struct Worlds {
     /// The templates and generators that temporary worlds can name.
     catalog: Table<Catalog>,
     /// The named permissions, with the operator level that each needs.
-    permissions: Table<BTreeMap<String, Declared>>,
+    permissions: Table<Registry>,
     /// The critical plugins, each with what makes it so.
     critical: Arc<critical::Critical>,
     /// The day clock and the dimension type of each world.
@@ -208,7 +208,7 @@ mod entity_reads;
 mod offers;
 mod owned;
 pub(crate) mod permissions;
-pub use permissions::{Declared, Lists, PermissionEntries, PlayerPermissions};
+pub use permissions::{Declared, Family, Lists, PermissionEntries, PlayerPermissions, Registry};
 mod placed;
 mod placeholders;
 mod plugin_data;
@@ -233,7 +233,7 @@ pub use collide::BoxMove;
 pub use jobs::{Awaited, Job};
 pub use npcs::{NpcChange, NpcGesture, NpcKey};
 pub use scene::Scene;
-pub use sounds::{MAX_SOUNDS_PER_TICK, SoundOrigin};
+pub use sounds::{MAX_SOUNDS_PER_TICK, SoundOrigin, WorldSound};
 pub use structures::Searchable;
 mod hidden;
 mod kernel_side;

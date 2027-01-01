@@ -6,10 +6,12 @@ use super::Problem;
 use crate::plugin::band::Band;
 use crate::plugin::events::{DecisionKind, EventDef, MergeRule};
 use crate::plugin::id::PluginId;
-use crate::plugin::manifest::Manifest;
+use crate::plugin::manifest::{EventSub, Manifest};
 
-/// The plugins that use one kind on one field of an event, in one band.
-pub(super) type Groups = BTreeMap<(String, String, DecisionKind, Band), Vec<PluginId>>;
+/// The plugins that use one kind on one field of an event, in one band, each with its
+/// subscription.
+pub(super) type Groups<'a> =
+    BTreeMap<(String, String, DecisionKind, Band), Vec<(PluginId, &'a EventSub)>>;
 
 fn find<'a>(id: &str, defs: &'a [&'a EventDef]) -> Option<&'a EventDef> {
     defs.iter().copied().find(|e| e.id == id)
@@ -17,12 +19,12 @@ fn find<'a>(id: &str, defs: &'a [&'a EventDef]) -> Option<&'a EventDef> {
 
 /// Adds the claims of `m`, which is in `band`, to `groups`, and what is wrong with them
 /// alone to `errors`.
-pub(super) fn gather(
-    m: &Manifest,
+pub(super) fn gather<'a>(
+    m: &'a Manifest,
     band: Band,
     defs: &[&EventDef],
     errors: &mut Vec<Problem>,
-    groups: &mut Groups,
+    groups: &mut Groups<'a>,
 ) {
     for (event, sub) in &m.events {
         let Some(def) = find(event, defs) else {
@@ -53,22 +55,33 @@ pub(super) fn gather(
                     groups
                         .entry((event.clone(), field.clone(), kind, band))
                         .or_default()
-                        .push(m.id.clone());
+                        .push((m.id.clone(), sub));
                 }
             }
         }
     }
 }
 
-/// The problem of one group, when it has two plugins or more that are not all ranked.
+/// The problem of one group: its plugins that can decide the same event as another one of
+/// them, where the rank does not order the two.
 pub(super) fn clash(
     (event, field, kind, band): (String, String, DecisionKind, Band),
-    mut ids: Vec<PluginId>,
+    claims: &[(PluginId, &EventSub)],
     rank: &[PluginId],
 ) -> Option<Problem> {
+    let meets = |(id, sub): &(PluginId, &EventSub)| {
+        claims.iter().any(|(other, theirs)| {
+            other != id && sub.shares_items(theirs) && !(rank.contains(id) && rank.contains(other))
+        })
+    };
+    let mut ids: Vec<PluginId> = claims
+        .iter()
+        .filter(|claim| meets(claim))
+        .map(|(id, _)| id.clone())
+        .collect();
     ids.sort();
     ids.dedup();
-    if ids.len() < 2 || ids.iter().all(|i| rank.contains(i)) {
+    if ids.is_empty() {
         return None;
     }
     Some(if kind == DecisionKind::Transform {

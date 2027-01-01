@@ -39,7 +39,7 @@ impl State {
             let Some(slot) = self.slots.get(i).filter(|s| !s.pause.is_paused()) else {
                 continue;
             };
-            let seen: Vec<usize> = items.iter().enumerate().map(|(k, _)| k).collect();
+            let seen = slot.heard(&def.id, items);
             if seen.is_empty() {
                 continue;
             }
