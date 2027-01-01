@@ -5,7 +5,7 @@ use orewyn_shared::world::{Chunk, ChunkPos, SavedBoat};
 use super::{Boat, HEIGHT, WIDTH};
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::entities::Gravity;
-use crate::kernel::vehicle::{Vehicle, chunk_at};
+use crate::kernel::vehicle::{ShownName, Vehicle, chunk_at};
 use crate::model::item::{ContainerData, ItemData};
 
 impl Vehicle for Boat {
@@ -75,5 +75,18 @@ impl WorldChunks {
         boat.set_contents(items, data);
         let chunk = chunk_at(boat.position);
         self.touch(chunk);
+    }
+}
+
+impl Boat {
+    /// Takes what is saved of it after a plugin changed it. Its leash stays.
+    pub(crate) fn load(&mut self, saved: &SavedBoat) {
+        let [yaw, pitch] = <[f32; 2]>::from(saved.rotation);
+        self.position = saved.position.into();
+        self.velocity = saved.motion.into();
+        (self.yaw, self.pitch) = (yaw, pitch);
+        self.nbt.clone_from(&saved.nbt);
+        self.gravity = Gravity::stored(&saved.nbt);
+        self.name = ShownName::default();
     }
 }

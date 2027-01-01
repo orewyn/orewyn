@@ -22,7 +22,7 @@ const CRYSTAL: &str = "minecraft:end_crystal";
 const CUSHION: &str = "minecraft:cushion";
 /// The key of what plugins store on one. Not the `orewyn` compound, which marks the entities
 /// that the kernel runs.
-const VALUES: &str = "orewyn:data";
+pub(crate) const PLUGIN_VALUES: &str = "orewyn:data";
 
 /// The keys of `Pose`, in the order of [`Stand::pose`].
 const LIMBS: [&str; 6] = ["Head", "Body", "LeftArm", "RightArm", "LeftLeg", "RightLeg"];
@@ -42,7 +42,7 @@ fn bytes(nbt: Option<&NbtCompound>) -> Vec<u8> {
 /// The compound of one entity: what it was loaded with, or what it is, under the
 /// position, rotation, UUID and, where it hangs, the block and face that `placed` has now.
 #[must_use]
-pub(super) fn saved_entity(placed: &SavedPlaced) -> Option<NbtCompound> {
+pub(crate) fn saved_entity(placed: &SavedPlaced) -> Option<NbtCompound> {
     let mut entity = Entity::decode(&compound(placed, "a structure").ok()?);
     entity.base.uuid = Some(uuid_ints(placed.uuid));
     entity.base.pos = Some(placed.position.into());
@@ -77,7 +77,7 @@ pub(crate) fn stand_with(placed: &SavedPlaced, data: &NbtCompound) -> Option<Sav
     one(&entity)
 }
 
-pub(super) fn one(nbt: &NbtCompound) -> Option<SavedPlaced> {
+pub(crate) fn one(nbt: &NbtCompound) -> Option<SavedPlaced> {
     let entity = Entity::decode(nbt);
     let glowing = entity.id.as_deref() == Some(GLOW_FRAME);
     let body = match &entity.family {
@@ -119,7 +119,7 @@ pub(super) fn one(nbt: &NbtCompound) -> Option<SavedPlaced> {
         rotation: entity.base.rotation.unwrap_or_default().into(),
         body,
         nbt: encode_to_vec(nbt),
-        values: match nbt.get(VALUES) {
+        values: match nbt.get(PLUGIN_VALUES) {
             Some(Nbt::ByteArray(v)) => v.iter().map(|b| b.cast_unsigned()).collect(),
             _ => Vec::new(),
         },
