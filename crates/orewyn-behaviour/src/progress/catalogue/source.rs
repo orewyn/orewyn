@@ -42,16 +42,13 @@ impl Body<'_> {
 
 impl Source {
     /// A source with no advancement, which takes the tags of `tags`.
-    ///
-    /// # Errors
-    ///
-    /// Fails when a tag or a member is no identifier.
-    pub fn new(tags: &orewyn_datapack::Tags) -> Result<Self, Error> {
-        Ok(Self {
+    #[must_use]
+    pub fn new(tags: &orewyn_datapack::Tags) -> Self {
+        Self {
             files: BTreeMap::new(),
-            tags: Tags::of(tags)?,
+            tags: Tags::of(tags),
             packs: BTreeSet::new(),
-        })
+        }
     }
 
     /// Takes what the data packs say of each name: the advancement, or `None` when they take

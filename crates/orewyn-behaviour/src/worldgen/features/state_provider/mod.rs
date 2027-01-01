@@ -86,7 +86,10 @@ fn states(lib: &Library, v: &Value) -> Result<Vec<State>, DataError> {
 fn block_states(lib: &Library, v: &Value) -> Result<Vec<State>, DataError> {
     let names: Vec<&str> = match v {
         Value::String(s) => match s.strip_prefix('#') {
-            Some(tag) => lib.shared.blocks.members(tag),
+            Some(tag) => {
+                let members = lib.shared.blocks.members(tag);
+                members.iter().map(AsRef::as_ref).collect()
+            }
             None => vec![s],
         },
         _ => v
