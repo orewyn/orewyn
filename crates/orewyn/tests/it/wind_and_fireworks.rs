@@ -3,6 +3,7 @@
 
 use crate::common::fights::no_fight_for;
 use crate::common::recipes;
+use crate::common::scene;
 use crate::common::worlds::{fought_until, no_others_for};
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::BlockFace;
@@ -13,8 +14,7 @@ use crate::bows::health;
 use crate::common;
 use crate::projectiles::{thing, throw};
 use common::building::{
-    HOTBAR, assert_blocks, handled, joined, passes, seen_until_ack, start, state_of, until_holds,
-    world,
+    HOTBAR, assert_blocks, handled, joined, passes, seen_until_ack, state_of, until_holds, world,
 };
 use common::inventory::wear_elytra;
 use common::worlds::{others_until, seen};
@@ -30,14 +30,14 @@ async fn pair(held: &str, east: f64) -> (Instance, TestClient, TestClient) {
 }
 
 async fn pair_in(config: &str, held: &str, east: f64) -> (Instance, TestClient, TestClient) {
-    let instance = start(config, "stone").await;
+    let instance = scene::start(config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     bob.move_to(0.5 + east, 63.0, 0.5).await.unwrap();
     handled(&mut bob).await;
     if !held.is_empty() {
-        instance.command(&format!("give Ann {held}"));
+        scene::stack(&instance, "Ann", held);
         let name = held.split(' ').next().unwrap_or(held);
         until_holds(&mut ann, HOTBAR, name).await;
     }
@@ -85,7 +85,7 @@ async fn a_wind_charge_opens_what_a_hand_could() {
         ([0, 63, -1], "candle[lit=true]"),
     ] {
         let [x, y, z] = at;
-        instance.command(&format!("setblock {x} {y} {z} {block}"));
+        scene::block(&instance, [x, y, z], block);
     }
     passes(&mut ann, [0, 63, -1], "candle[lit=true]").await;
     throw(&mut ann, (0.0, 90.0), 1).await;
@@ -132,7 +132,7 @@ async fn a_rocket_with_stars_hurts_as_vanillas_does() {
     let (instance, mut ann, mut bob) = pair_in(&config, "", 2.0).await;
     craft_starred(&instance, &mut ann, 36, 36).await;
     ann.move_to(-2.5, 63.0, 0.5).await.unwrap();
-    instance.command("setblock 0 66 0 stone");
+    scene::block(&instance, [0, 66, 0], "stone");
     passes(&mut ann, [0, 66, 0], "stone").await;
     ann.use_item_on([0, 62, 0], BlockFace::Up, 1).await.unwrap();
     let got = fought_until(&mut bob, |got| health(got).is_some()).await;
@@ -160,7 +160,7 @@ async fn a_rocket_without_stars_rises_and_is_gone() {
 async fn a_glider_takes_the_rocket_along() {
     let (instance, mut ann, mut bob) = pair("", 3.0).await;
     wear_elytra(&instance, &mut ann, "Ann").await;
-    instance.command("give Ann firework_rocket 4");
+    scene::stack(&instance, "Ann", "firework_rocket 4");
     until_holds(&mut ann, HOTBAR, "firework_rocket").await;
     ann.move_to(0.5, 70.0, 0.5).await.unwrap();
     // In the air, a use lights nothing until she glides.

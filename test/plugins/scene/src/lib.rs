@@ -92,6 +92,22 @@ impl Scene {
             .try_for_each(|&p| ctx.give_items(p, core::slice::from_ref(&item)))
     }
 
+    /// Replaces what one slot of a player holds: 45 is the off hand.
+    #[orewyn::command("scene slot <who:players> <slot:int(0..45)> <item:text>")]
+    fn slot(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        who: &[PlayerHandle],
+        slot: i32,
+        item: &str,
+    ) -> Result<(), Error> {
+        let item = items::parse(ctx, item)?;
+        let slot = u8::try_from(slot).unwrap_or(0);
+        who.iter()
+            .try_for_each(|&p| ctx.set_slot(p, slot, Some(&item)))
+    }
+
     #[orewyn::command("scene take <who:players> <item:id>")]
     fn take(
         &mut self,
@@ -168,7 +184,11 @@ impl Scene {
         who: &[PlayerHandle],
         message: &str,
     ) -> Result<(), Error> {
-        who.iter().try_for_each(|&p| ctx.tell(p, message))
+        let text = match message.strip_prefix("translate:") {
+            Some(key) => Text::translate(key, []),
+            None => Text::plain(message),
+        };
+        who.iter().try_for_each(|&p| ctx.tell(p, text.clone()))
     }
 
     #[orewyn::command("scene summon <in:world> <kind:id> <at:position> [data:nbt]")]
@@ -223,7 +243,7 @@ impl Scene {
     }
 
     #[orewyn::command(
-        "scene effect <who:entities> <effect:resource(mob_effect)> <seconds:int(-1..1000000)> <amplifier:int(0..255)>"
+        "scene effect <who:entities> <effect:resource(mob_effect)> <seconds:int(-1..1000000)> <amplifier:int(0..255)> [particles:word]"
     )]
     fn effect(
         &mut self,
@@ -233,8 +253,9 @@ impl Scene {
         effect: &str,
         seconds: i32,
         amplifier: i32,
+        hidden: Option<&str>,
     ) -> Result<(), Error> {
-        entities::effect(ctx, who, effect, seconds, amplifier)
+        entities::effect(ctx, who, effect, seconds, amplifier, hidden.is_none())
     }
 
     #[orewyn::command("scene cure <who:entities> [effect:resource(mob_effect)]")]
@@ -251,6 +272,22 @@ impl Scene {
         })
     }
 
+    #[orewyn::command("scene operator <who:entity> <state:on|off>")]
+    fn operator(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        who: Entity,
+        state: &str,
+    ) -> Result<(), Error> {
+        let player = who.player.ok_or_else(|| Error::new("no player"))?;
+        let name = ctx.player_name(player)?;
+        match state {
+            "on" => ctx.add_operator(who.uuid, &name, None),
+            _ => ctx.remove_operator(&name),
+        }
+    }
+
     #[orewyn::command("scene tag <who:entities> <tag:word>")]
     fn tag(&mut self, ctx: &mut Ctx, _: &Command, who: &[Entity], tag: &str) -> Result<(), Error> {
         who.iter().try_for_each(|e| ctx.add_tag_any(e.uuid, tag))
@@ -262,7 +299,7 @@ impl Scene {
     }
 
     #[orewyn::command(
-        "scene set <in:world> <setting:gamerule|time|weather|difficulty|border|forceload> <value:text>"
+        "scene set <in:world> <setting:gamerule|time|weather|difficulty|border|forceload|freeze> <value:text>"
     )]
     fn set(
         &mut self,

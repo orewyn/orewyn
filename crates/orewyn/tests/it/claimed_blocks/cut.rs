@@ -18,6 +18,7 @@ use orewyn::tools::testclient::TestClient;
 use crate::common::building::{joined, providers, state_of, world};
 use crate::common::logs;
 use crate::common::plugins::{Dir, config, stage};
+use crate::common::scene;
 use crate::common::worlds::seen;
 
 fn still() -> String {
@@ -43,9 +44,9 @@ pub(super) async fn start(
 #[tokio::test]
 async fn a_long_batch_is_cut_into_calls_of_one_tick() {
     let calls = Calls::default();
-    let dir = stage(&[]).approve("test:notes", &["host:blocks/behaviour"]);
+    let dir = scene::add(stage(&[]).approve("test:notes", &["host:blocks/behaviour"]));
     let (instance, mut ann) = start(&dir, vec![Box::new(Notes(Arc::clone(&calls)))]).await;
-    instance.command("fill -15 70 -10 14 70 9 sponge");
+    scene::fill(&instance, [-15, 70, -10], [14, 70, 9], "sponge");
     for _ in 0..600 {
         let total: usize = calls.lock().unwrap().iter().map(|c| c.1.len() / 2).sum();
         if total >= 600 {
@@ -89,17 +90,20 @@ pub(super) fn crops(claimed: bool) -> Dir {
          [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:blocks/write\", \"host:log/write\", \"host:players/state\"]\n\
          [events.\"orewyn:block/grow\"]\nsets = [\"cancel\"]\n{blocks}"
     );
-    stage(&[("orewyn_test_crops", &[manifest])])
+    scene::add(stage(&[("orewyn_test_crops", &[manifest])]))
 }
 
 /// Builds the clocks while the ticks are frozen, so that all of them start in one tick.
 fn build(instance: &Instance, clocks: &[[[i32; 3]; 2]]) {
-    instance.command("tick freeze");
-    for [[x, y, z], [bx, by, bz]] in clocks {
-        instance.command(&format!("setblock {x} {y} {z} observer[facing=south]"));
-        instance.command(&format!("setblock {bx} {by} {bz} observer[facing=north]"));
+    scene::freeze(instance, true);
+    for &[at, facing] in clocks {
+        let pair = [
+            (at, "observer[facing=south]"),
+            (facing, "observer[facing=north]"),
+        ];
+        scene::blocks(instance, pair);
     }
-    instance.command("tick unfreeze");
+    scene::freeze(instance, false);
 }
 
 #[tokio::test]

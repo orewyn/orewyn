@@ -3,9 +3,10 @@
 
 use crate::common;
 use crate::common::clock::ticks_pass;
+use crate::common::scene;
 use crate::drops::carried;
 use common::beds::{died, kill, player};
-use common::building::{item, joined, start, world};
+use common::building::{item, joined, world};
 use common::status::online;
 use common::worlds::{fought_until, others_until, seen_until};
 use orewyn::instance::Instance;
@@ -27,9 +28,10 @@ async fn fight(rules: &[&str]) -> Fight {
 }
 
 async fn fight_in(config: &str, rules: &[&str]) -> Fight {
-    let instance = start(config, "stone").await;
+    let instance = scene::start(config, "stone").await;
     for rule in rules {
-        instance.command(&format!("gamerule {rule}"));
+        let (rule, value) = rule.split_once(' ').unwrap();
+        scene::gamerule(&instance, rule, value);
     }
     let mut ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;
@@ -38,8 +40,8 @@ async fn fight_in(config: &str, rules: &[&str]) -> Fight {
     // Ann sees Bob before she has the sword, so that neither is read past.
     let got = others_until(&mut ann, |got| player(got).is_some()).await;
     let bob_seen = player(&got).unwrap_or_else(|| panic!("Ann does not see Bob: {got:?}"));
-    instance.command("give Ann netherite_sword");
-    instance.command("give Bob diamond 5");
+    scene::stack(&instance, "Ann", "netherite_sword");
+    scene::stack(&instance, "Bob", "diamond 5");
     let armed = |got: &[Seen]| held(got, "netherite_sword") == Some(1);
     seen_until(&mut ann, |_, got| armed(got)).await;
     let rich = |got: &[Seen]| carried(got) == Some(5);
@@ -164,7 +166,7 @@ async fn keep_inventory_immediate_respawn_and_silent_deaths_follow_the_rules() {
     let immediate = Fought::ImmediateRespawn(true);
     let mut got = f.kill(|got| died(got) && got.contains(&immediate)).await;
     // What this says comes after anything that the death had to say.
-    f.instance.command("tellraw Bob {translate:\"test.done\"}");
+    scene::tell(&f.instance, "Bob", "translate:test.done");
     let done = Fought::Translated("test.done()".to_owned());
     got.extend(fought_until(&mut f.bob, |got| got.contains(&done)).await);
     assert!(got.contains(&done), "{got:?}");

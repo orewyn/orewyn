@@ -18,6 +18,7 @@ use orewyn::tools::testclient::protocol::{Delimited, Patch, VarInt};
 use super::{BLOCK, FLOOR, start_plugins, stations};
 use crate::containers::maps::write_map;
 use common::building::{item, joined, world};
+use common::scene;
 
 /// Writes the map `id` of a save, as vanilla does, and takes its ID.
 fn saved_map(save: &Path, id: i32) {
@@ -56,7 +57,7 @@ fn map_in_hotbar(slot: i16, id: i32) -> SetCreativeModeSlot {
 /// Gives Ann one `name` and waits for it in the slot `at` of her own window. A command and
 /// her packets come in no order, so nothing that depends on the item may be sent before.
 async fn give(instance: &Instance, ann: &mut Player, name: &str, at: usize) {
-    instance.command(&format!("give Ann {name}"));
+    scene::give(instance, "Ann", name, 1);
     ann.until(|p| p.own.at(at) == some(name, 1)).await;
 }
 
