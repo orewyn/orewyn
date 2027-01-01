@@ -151,17 +151,17 @@ fn start(
                 config,
                 Arc::clone(&packs),
                 players.tests.clone(),
+                env!("OREWYN_COMMIT"),
             ),
             // A replay writes no list and no time.
             commands: crate::kernel::CommandEnv {
                 replaying: true,
                 clocks: std::collections::BTreeMap::new(),
-                // ponytail: a replay starts from the default rules, borders and weather.
-                // Upgrade path: record them for each world in the header of the replay.
+                // ponytail: a replay starts from the default rules, borders, weather, chunk tickets
+                // and world values. Upgrade path: record them for each world in its header.
                 rules: std::collections::BTreeMap::new(),
                 borders: std::collections::BTreeMap::new(),
                 weather: std::collections::BTreeMap::new(),
-                // ponytail: nor chunk tickets and world values; the header could record them.
                 tickets: std::collections::BTreeMap::new(),
                 world_values: std::collections::BTreeMap::new(),
                 pregeneration: None,

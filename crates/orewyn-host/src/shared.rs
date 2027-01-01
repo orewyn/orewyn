@@ -18,6 +18,8 @@ use crate::plugin::host::traps::Traps;
 pub struct Shared {
     /// The engine.
     pub engine: Engine,
+    /// The commit that the instance was built from.
+    pub(crate) commit: &'static str,
     /// The compiled package.
     pub component: Component,
     /// The imports, already checked.
@@ -52,6 +54,7 @@ impl Shared {
         limits.hang_deadline = limits.job_deadline;
         Arc::new(Self {
             engine: self.engine.clone(),
+            commit: self.commit,
             component: self.component.clone(),
             linker,
             manifest: Arc::clone(&self.manifest),
