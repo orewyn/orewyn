@@ -2,6 +2,7 @@
 
 use crate::common::answers::up_to_now;
 use crate::common::fights::no_fight_for;
+use crate::common::scene;
 use crate::common::worlds::fought_until;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Fought, TestClient};
@@ -9,7 +10,7 @@ use orewyn::tools::testclient::{Fought, TestClient};
 use crate::bows::shoot;
 use crate::common;
 use crate::enchanted_tools::{UNBREAKING, ann, equip};
-use common::building::{handled, joined, passes, start, world};
+use common::building::{handled, joined, passes, world};
 use common::inventory::Player;
 use common::worlds::next_seen;
 
@@ -21,7 +22,7 @@ const RIPTIDE: i32 = 32;
 const HAND: i16 = 36;
 
 async fn pair(enchantment: (i32, i32), bob_at: f64) -> (Instance, Player, TestClient) {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = ann(&instance).await;
     let mut bob = joined(&instance, "Bob").await;
     ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();
@@ -76,7 +77,7 @@ async fn a_riptide_trident_carries_its_thrower_into_others_in_water_only() {
     handled(&mut ann.client).await;
     no_fight_for(&mut bob, 600, |f| matches!(f, Fought::Health(_))).await;
 
-    instance.command("setblock 0 63 0 water");
+    scene::block(&instance, [0, 63, 0], "water");
     passes(&mut ann.client, [0, 63, 0], "water").await;
     shoot(&mut ann.client, (-90.0, 0.0), 700).await;
     let hit = Fought::Health(12.0);

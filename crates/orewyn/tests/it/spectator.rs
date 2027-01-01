@@ -2,15 +2,20 @@
 //! entities with the spectator menu and `/spectate` (ADR-0323).
 
 use crate::common;
+use crate::common::scene;
 
 use crate::entity_tracking::put;
 use common::lists::{Lists, offline};
-use common::worlds::{join, message, nothing_for, others_until, seen_until};
+use common::worlds::{join, message, nothing_for, seen_until};
 use orewyn::instance::Instance;
 use orewyn::kernel::EntityOp;
 use orewyn::tools::testclient::auth::offline_uuid;
-use orewyn::tools::testclient::{Other, Seen, TestClient};
+use orewyn::tools::testclient::{Seen, TestClient};
 use uuid::Uuid;
+
+mod shown;
+
+use shown::{reaches, shown};
 
 const WORLD: &str = "orewyn:lobby";
 /// A void world of spectators, whose regions reach 2 chunks around a player, and another one.
@@ -20,6 +25,15 @@ const WORLDS: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 6000
     [worlds]\ndefault = \"orewyn:lobby\"\nview-distance = 4\n\
     [worlds.\"orewyn:lobby\"]\nspawn = [0.5, 64.0, 0.5]\ngame-mode = \"spectator\"\n\
     [worlds.\"orewyn:other\"]\nspawn = [0.5, 80.0, 0.5]\ngame-mode = \"survival\"\n";
+
+/// Where a scene of the spectators is set.
+fn lobby(instance: &Instance) -> scene::In<'_> {
+    scene::In(instance, WORLD)
+}
+
+async fn started(lists: &Lists) -> Instance {
+    common::start(&(scene::line() + &offline(lists, WORLDS))).await
+}
 
 fn stand(instance: &Instance, number: u128, x: f64) -> Uuid {
     let uuid = Uuid::from_u128(number);
@@ -31,28 +45,6 @@ fn stand(instance: &Instance, number: u128, x: f64) -> Uuid {
         position: [x, 64.0, 0.5],
     });
     uuid
-}
-
-/// The entity ID that the client is shown the UUID with, once it is.
-async fn shown(client: &mut TestClient, uuid: Uuid) -> i32 {
-    let id = |of: &[Other]| {
-        of.iter().find_map(|o| match o {
-            Other::Spawned { id, uuid: u, .. } if *u == uuid => Some(*id),
-            _ => None,
-        })
-    };
-    let got = others_until(client, |got| id(got).is_some()).await;
-    id(&got).unwrap_or_else(|| panic!("{uuid} was not shown: {got:?}"))
-}
-
-/// Waits until the client sees an entity at `x`.
-async fn reaches(client: &mut TestClient, x: f64) {
-    let there = |o: &Other| {
-        matches!(o, Other::Moved { position, .. } | Other::Spawned { position, .. }
-            if (position.0 - x).abs() < 0.01)
-    };
-    let got = others_until(client, |got| got.iter().any(there)).await;
-    assert!(got.iter().any(there), "{got:?}");
 }
 
 fn camera(s: &Seen) -> bool {
@@ -104,7 +96,7 @@ fn teleports(of: &[Seen]) -> Vec<(f64, f64, f64)> {
 #[tokio::test]
 async fn a_click_views_through_a_far_entity_until_sneak() {
     let lists = Lists::new("spectate-click");
-    let instance = common::start(&offline(&lists, WORLDS)).await;
+    let instance = started(&lists).await;
     let (mut ann, joined) = join(&instance, "Ann").await;
     let (_bob, _) = join(&instance, "Bob").await;
     let near = stand(&instance, 1, 2.5);
@@ -133,7 +125,7 @@ async fn a_click_views_through_a_far_entity_until_sneak() {
 #[tokio::test]
 async fn a_far_click_and_a_player_who_is_no_spectator_change_nothing() {
     let lists = Lists::new("spectate-far");
-    let instance = common::start(&offline(&lists, WORLDS)).await;
+    let instance = started(&lists).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     let far = stand(&instance, 1, 20.5);
     let far = shown(&mut ann, far).await;
@@ -144,7 +136,7 @@ async fn a_far_click_and_a_player_who_is_no_spectator_change_nothing() {
 
     let near = stand(&instance, 2, 2.5);
     let near = shown(&mut ann, near).await;
-    instance.command("gamemode adventure Ann");
+    scene::gamemode(&instance, "Ann", "adventure");
     seen_until(&mut ann, |_, got| got.contains(&Seen::GameMode(2))).await;
     ann.spectate(near).await.unwrap();
     ann.teleport_to_entity(Uuid::from_u128(1)).await.unwrap();
@@ -190,10 +182,10 @@ async fn to_another_world(instance: &Instance, ann: &mut TestClient) {
 #[tokio::test]
 async fn the_menu_goes_to_a_player_and_spectate_views_from_another_world() {
     let lists = Lists::new("spectate-menu");
-    let instance = common::start(&offline(&lists, WORLDS)).await;
+    let instance = started(&lists).await;
     let (mut ann, joined) = join(&instance, "Ann").await;
     let (mut bob, bobs) = join(&instance, "Bob").await;
-    instance.command("tp Bob 200 70 4");
+    scene::teleport(&lobby(&instance), "Bob", [200.0, 70.0, 4.0]);
     let bob_at = (200.5, 70.0, 4.5);
     seen_until(&mut bob, |_, got| teleports(got).contains(&bob_at)).await;
 
@@ -203,12 +195,17 @@ async fn the_menu_goes_to_a_player_and_spectate_views_from_another_world() {
     let teleport = |s: &Seen| matches!(s, Seen::Teleport { .. });
     nothing_for(&mut ann, 600, teleport).await;
 
-    instance.command("tp Ann 0 64 0");
+    scene::teleport(&lobby(&instance), "Ann", [0.0, 64.0, 0.0]);
+    // The scene takes effect after its tick, and the command at once.
+    seen_until(&mut ann, |_, got| {
+        teleports(got).contains(&(0.5, 64.0, 0.5))
+    })
+    .await;
     instance.command("spectate Bob Ann");
     views(&mut ann, bobs.entity_id, |_| true, camera).await;
 
     // A teleport gives the view back.
-    instance.command("tp Ann 0 64 0");
+    scene::teleport(&lobby(&instance), "Ann", [0.0, 64.0, 0.0]);
     let moved = |got: &[Seen]| !teleports(got).is_empty();
     views(&mut ann, joined.entity_id, moved, camera).await;
 
@@ -241,7 +238,7 @@ async fn the_menu_goes_to_a_player_and_spectate_views_from_another_world() {
     ann.command("spectate Bob").await.unwrap();
     let viewed = Seen::Camera(bobs.entity_id);
     seen_until(&mut ann, |_, got| got.contains(&viewed)).await;
-    instance.command("gamemode survival Ann");
+    scene::gamemode(&instance, "Ann", "survival");
     views(&mut ann, joined.entity_id, |_| true, camera).await;
     instance.shutdown().await;
 }

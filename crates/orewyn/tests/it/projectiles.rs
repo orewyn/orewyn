@@ -1,7 +1,9 @@
 //! Players throw snowballs and ender pearls, and both clients see what they do (issue #642).
 
-use crate::common::answers::{seen_until, up_to_now};
+use crate::common::answers::seen_until;
 use crate::common::fights::no_fight_for;
+use crate::common::scene;
+use crate::common::scene_fight;
 use crate::common::worlds::{fought_until, no_others_for};
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::InteractionHand;
@@ -14,7 +16,7 @@ mod wind_charge_hits;
 use crate::bows::health;
 use crate::common;
 use common::building::{
-    HOTBAR, handled, joined, passes, seen_until_ack, start, state, until_holds, world,
+    HOTBAR, handled, joined, passes, seen_until_ack, state, until_holds, world,
 };
 use common::worlds::{others_until, stays, until};
 
@@ -23,13 +25,13 @@ const EAST: f32 = -90.0;
 
 /// Ann with `held` in her hand and Bob a step to the east, both on the ground.
 async fn pair(held: &str) -> (Instance, TestClient, TestClient) {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     bob.move_to(2.0, 63.0, 0.5).await.unwrap();
     handled(&mut bob).await;
-    instance.command(&format!("give Ann {held}"));
+    scene::stack(&instance, "Ann", held);
     let name = held.split(' ').next().unwrap_or(held);
     until_holds(&mut ann, HOTBAR, name).await;
     (instance, ann, bob)
@@ -134,8 +136,8 @@ async fn a_pearl_lands_after_its_thrower_is_taken_far_away() {
     throw(&mut ann, (180.0, -85.0), 1).await;
     seen_until_ack(&mut ann, 1).await;
     // Far from the pearl, with no other player near it but Bob.
-    instance.command("tp Ann 5000 63 5000");
-    instance.command("tp Bob 5000 63 5000");
+    scene::teleport(&instance, "Ann", [5000.0, 63.0, 5000.0]);
+    scene::teleport(&instance, "Bob", [5000.0, 63.0, 5000.0]);
     let back = |s: &Seen| landing(s).is_some_and(|(x, _, z)| x.abs() < 100.0 && z.abs() < 100.0);
     let got = seen_until(&mut ann, |got| got.iter().any(back)).await;
     assert!(got.iter().any(back), "the pearl did not land: {got:?}");
@@ -145,8 +147,8 @@ async fn a_pearl_lands_after_its_thrower_is_taken_far_away() {
 #[tokio::test]
 async fn pvp_off_spares_a_player_the_knockback_of_a_snowball() {
     let (instance, mut ann, mut bob) = pair("snowball 16").await;
-    instance.command("gamerule pvp false");
-    up_to_now(&instance, &mut ann).await;
+    scene::gamerule(&instance, "pvp", false);
+    scene_fight::done(&instance, &mut ann).await;
     throw(&mut ann, (EAST, 0.0), 1).await;
     // It may hit him in the tick that throws it, so that nobody sees it fly.
     seen_until_ack(&mut ann, 1).await;
@@ -159,17 +161,17 @@ async fn pvp_off_spares_a_player_the_knockback_of_a_snowball() {
 
 #[tokio::test]
 async fn projectiles_break_a_decorated_pot_only_while_the_rule_holds() {
-    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let instance = scene::start(&world("creative", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
-    instance.command("setblock 0 64 3 decorated_pot");
-    instance.command("give Ann snowball 2");
+    scene::block(&instance, [0, 64, 3], "decorated_pot");
+    scene::stack(&instance, "Ann", "snowball 2");
     until_holds(&mut ann, HOTBAR, "snowball").await;
     passes(&mut ann, [0, 64, 3], "decorated_pot").await;
     let pot = ann.block_at(0, 64, 3);
     for (sequence, breaks) in [(1, false), (2, true)] {
-        instance.command(&format!("gamerule projectiles_can_break_blocks {breaks}"));
-        up_to_now(&instance, &mut ann).await;
+        scene::gamerule(&instance, "projectiles_can_break_blocks", breaks);
+        scene_fight::done(&instance, &mut ann).await;
         // Due south, level: it falls little over two and a half blocks.
         throw(&mut ann, (0.0, 0.0), sequence).await;
         if breaks {

@@ -52,7 +52,7 @@ pub fn experience(instance: &Instance, who: &str, amount: i32, levels: bool) {
     instance.command(&format!("scene experience {who} {amount} {unit}"));
 }
 
-/// Sends `who` a chat message.
+/// Sends `who` a chat message, or after `translate:` a text that its client translates.
 pub fn tell(instance: &Instance, who: &str, message: &str) {
     instance.command(&format!("scene tell {who} {message}"));
 }

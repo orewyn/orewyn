@@ -1,9 +1,10 @@
 //! Magma, campfires, berry bushes, falling stalactites and stalagmites hurt a player, and
 //! fire and air stay with it between visits (issues #631 and #759).
 
+use crate::common::scene;
 use orewyn::tools::testclient::{Fought, TestClient};
 
-use crate::common::building::{joined, start, world};
+use crate::common::building::{joined, world};
 use crate::environment::{hurt, in_block, stand_at, standing, teleported, watch};
 
 /// Whether nothing took health in a second.
@@ -15,7 +16,7 @@ async fn unhurt(client: &mut TestClient) -> bool {
 #[tokio::test]
 async fn magma_burns_the_feet_of_a_player_who_does_not_sneak() {
     let (instance, mut ann) = standing("survival").await;
-    instance.command("setblock 0 62 0 magma_block");
+    scene::block(&instance, [0, 62, 0], "magma_block");
     ann.sneak(true).await.unwrap();
     stand_at(&mut ann, 63.0, true).await;
     assert!(unhurt(&mut ann).await);
@@ -26,16 +27,16 @@ async fn magma_burns_the_feet_of_a_player_who_does_not_sneak() {
 
 #[tokio::test]
 async fn a_lit_campfire_burns_and_a_soul_campfire_twice_as_much() {
-    let lit = in_block("setblock 0 63 0 campfire", 2).await;
+    let lit = in_block("campfire", 2).await;
     assert_eq!(lit, [19.0, 18.0]);
-    let soul = in_block("setblock 0 63 0 soul_campfire", 1).await;
+    let soul = in_block("soul_campfire", 1).await;
     assert_eq!(soul, [18.0]);
 }
 
 #[tokio::test]
 async fn an_unlit_campfire_is_harmless() {
     let (instance, mut ann) = standing("survival").await;
-    instance.command("setblock 0 63 0 campfire[lit=false]");
+    scene::block(&instance, [0, 63, 0], "campfire[lit=false]");
     assert!(unhurt(&mut ann).await);
     instance.shutdown().await;
 }
@@ -43,8 +44,8 @@ async fn an_unlit_campfire_is_harmless() {
 #[tokio::test]
 async fn a_berry_bush_scratches_only_who_moves_in_it() {
     let (instance, mut ann) = standing("survival").await;
-    instance.command("setblock 0 62 0 grass_block");
-    instance.command("setblock 0 63 0 sweet_berry_bush[age=3]");
+    scene::block(&instance, [0, 62, 0], "grass_block");
+    scene::block(&instance, [0, 63, 0], "sweet_berry_bush[age=3]");
     assert!(unhurt(&mut ann).await);
     ann.move_to(0.6, 63.0, 0.5).await.unwrap();
     assert_eq!(hurt(&mut ann, 1).await, [19.0]);
@@ -55,14 +56,13 @@ async fn a_berry_bush_scratches_only_who_moves_in_it() {
 async fn stalactite(length: i32) -> Vec<f32> {
     let (instance, mut ann) = standing("survival").await;
     let ceiling = 65 + length;
-    instance.command(&format!("setblock 0 {ceiling} 0 stone"));
+    scene::block(&instance, [0, ceiling, 0], "stone");
     for y in (65..ceiling).rev() {
         let thickness = if y == 65 { "tip" } else { "frustum" };
-        instance.command(&format!(
-            "setblock 0 {y} 0 pointed_dripstone[vertical_direction=down,thickness={thickness}]"
-        ));
+        let tip = format!("pointed_dripstone[vertical_direction=down,thickness={thickness}]");
+        scene::block(&instance, [0, y, 0], &tip);
     }
-    instance.command(&format!("setblock 0 {ceiling} 0 air"));
+    scene::block(&instance, [0, ceiling, 0], "air");
     let health = hurt(&mut ann, 1).await;
     instance.shutdown().await;
     health
@@ -78,9 +78,9 @@ async fn a_falling_stalactite_hurts_with_its_tip() {
 #[tokio::test]
 async fn water_breathing_keeps_a_player_from_drowning() {
     let (instance, mut ann) = standing("survival").await;
-    instance.command("effect give Ann water_breathing 60");
+    scene::effect(&instance, "Ann", "water_breathing", 60, 0);
     watch(&mut ann, 200).await;
-    instance.command("fill -2 63 -2 2 64 2 water");
+    scene::fill(&instance, [-2, 63, -2], [2, 64, 2], "water");
     let got = watch(&mut ann, 1500).await;
     assert!(
         !got.iter()
@@ -94,9 +94,9 @@ async fn water_breathing_keeps_a_player_from_drowning() {
 async fn a_player_who_rejoins_still_lacks_the_air_it_lost() {
     let dir = tempfile::tempdir().unwrap();
     let config = world("survival", 0.5, Some(dir.path()));
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("fill -2 63 -2 2 64 2 water");
+    scene::fill(&instance, [-2, 63, -2], [2, 64, 2], "water");
     let mut air = 300;
     for _ in 0..100 {
         for seen in watch(&mut ann, 100).await {
@@ -112,7 +112,7 @@ async fn a_player_who_rejoins_still_lacks_the_air_it_lost() {
     drop(ann);
     instance.shutdown().await;
 
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let got = watch(&mut ann, 500).await;
     let back = got.iter().find_map(|f| match f {
@@ -129,7 +129,7 @@ async fn dropped_on(block: &str, blocks: f64) -> Vec<Fought> {
     // The top of a tip is 11 sixteenths above the floor.
     let tip = 63.6875;
     teleported(&instance, &mut ann, tip + blocks).await;
-    instance.command(&format!("setblock 0 63 0 {block}"));
+    scene::block(&instance, [0, 63, 0], block);
     stand_at(&mut ann, tip + 1.0, false).await;
     watch(&mut ann, 100).await;
     stand_at(&mut ann, tip, true).await;

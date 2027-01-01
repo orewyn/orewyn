@@ -1,14 +1,15 @@
 //! What the enchantments on armour do for moving and breathing (issue #665).
 
-use crate::common::answers::command_seen;
 use crate::common::fights::fought_for_ticks;
+use crate::common::scene;
+use crate::common::scene_fight;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::Fought;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
 use crate::common;
 use crate::enchanted_tools::{ann, equip};
-use common::building::{passes, start, world};
+use common::building::{passes, world};
 use common::inventory::Player;
 
 /// Numbers in the enchantment and attribute registries.
@@ -40,7 +41,7 @@ fn near(amounts: &[f64], wanted: f64) -> bool {
 }
 
 async fn standing() -> (Instance, Player) {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let player = ann(&instance).await;
     (instance, player)
 }
@@ -93,7 +94,7 @@ async fn an_item_that_is_taken_off_takes_its_attributes_with_it() {
 #[tokio::test]
 async fn soul_speed_is_there_on_soul_sand_and_gone_on_stone() {
     let (instance, mut ann) = standing().await;
-    instance.command("setblock 0 62 2 soul_sand");
+    scene::block(&instance, [0, 62, 2], "soul_sand");
     equip(
         &instance,
         &mut ann,
@@ -120,7 +121,7 @@ async fn soul_speed_is_there_on_soul_sand_and_gone_on_stone() {
 #[tokio::test]
 async fn frost_walker_freezes_the_water_beside_a_walker() {
     let (instance, mut ann) = standing().await;
-    instance.command("setblock 2 62 2 water");
+    scene::block(&instance, [2, 62, 2], "water");
     equip(
         &instance,
         &mut ann,
@@ -147,8 +148,8 @@ async fn respiration_keeps_most_of_the_air_under_water() {
         0,
     )
     .await;
-    let fill = "fill -2 63 -2 2 64 2 water";
-    command_seen(&instance, &mut ann.client, fill).await;
+    scene::fill(&instance, [-2, 63, -2], [2, 64, 2], "water");
+    scene_fight::done(&instance, &mut ann.client).await;
     let got = fought_for_ticks(&instance, &mut ann.client, 60).await;
     let air: Vec<i32> = got
         .iter()
