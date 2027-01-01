@@ -121,7 +121,7 @@ The commands of `reports/commands.json`, aliases included. Rows: 13 done in Fall
 
 ## Entity types: bodies
 
-The registry `minecraft:entity_type`. Rows: 1 done in Fallow, 10 open in Fallow, 21 done in Orewyn, 45 open in Orewyn.
+The registry `minecraft:entity_type`. Rows: 1 done in Fallow, 10 open in Fallow, 22 done in Orewyn, 44 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -129,7 +129,7 @@ The registry `minecraft:entity_type`. Rows: 1 done in Fallow, 10 open in Fallow,
 | `allay` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Items and dance: `crates/orewyn/tests/it/mobs_provider_items/allay.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
 | `area_effect_cloud`, `firework_rocket` | Orewyn | open: [orewyn#2866](https://github.com/orewyn/orewyn/issues/2866) | Not saved with the chunk (`crates/orewyn-kernel/src/entities/saving/record.rs`, `crates/orewyn-kernel/src/entities/saving.rs`). Otherwise built: `crates/orewyn/tests/it/potions.rs`, `crates/orewyn/tests/it/wind_and_fireworks.rs` |
 | `armadillo` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Rolls up and sheds: `crates/orewyn/tests/it/mobs/curl.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
-| `armor_stand` | Orewyn | open: [orewyn#2868](https://github.com/orewyn/orewyn/issues/2868) | No hit breaks it, it does not fall, a click swaps nothing, and the data and name of its item are lost (`crates/orewyn-kernel/src/placed/mod.rs`, `crates/orewyn-kernel/src/blocks/hang/stand.rs`). Placed, dressed and saved: `crates/orewyn/tests/it/placed_entities.rs` |
+| `armor_stand` | Orewyn | done | Placed, dressed, saved, broken, and moved by currents, pistons and minecarts: `crates/orewyn/tests/it/placed_entities.rs`, `crates/orewyn/tests/it/placed_entities/stands.rs`, `crates/orewyn/tests/it/placed_entities/moved.rs` |
 | `arrow`, `spectral_arrow` | Orewyn | done | `crates/orewyn/tests/it/projectiles.rs`, `crates/orewyn/tests/it/arrow_effects.rs`, `crates/orewyn/tests/it/bows.rs` |
 | `axolotl` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Swims and plays dead: `crates/orewyn/tests/it/mobs_provider_looks/axolotl.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
 | `bat` | Orewyn | open: [orewyn#2861](https://github.com/orewyn/orewyn/issues/2861) | Is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Flies, hangs and is heard taking off: `crates/orewyn/tests/it/mobs_provider_looks/bat.rs`. Missing as for every body: the death effects of wind charged, weaving, oozing and infested, and saved fire, air and fall |
@@ -416,7 +416,7 @@ The block classes of `reports/block_classes.json`. Rows: 54 done in Fallow, 31 o
 
 ## Items
 
-The registry `minecraft:item`. Rows: 111 done in Fallow, 99 open in Fallow, 136 done in Orewyn, 4 open in Orewyn.
+The registry `minecraft:item`. Rows: 111 done in Fallow, 99 open in Fallow, 137 done in Orewyn, 3 open in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -432,7 +432,7 @@ The registry `minecraft:item`. Rows: 111 done in Fallow, 99 open in Fallow, 136 
 | `powder_snow_bucket` | Orewyn | done | Places powder snow by hand and dispenser: `crates/orewyn-kernel/src/blocks/place.rs`, `crates/orewyn/tests/it/dispensers.rs`, `crates/orewyn/tests/it/sounds_items.rs` |
 | `cod_bucket`, `salmon_bucket`, `pufferfish_bucket`, `tropical_fish_bucket`, `axolotl_bucket`, `tadpole_bucket` | Fallow | open: [fallow#627](https://github.com/orewyn/fallow/issues/627) | Orewyn still runs it. Pours water and lets the same mob out, by hand and dispenser: `crates/orewyn/tests/it/buckets.rs`. Tropical fish feeds axolotls: Fallow `plugins/fallow-mobs/src/animals/axolotl.rs` |
 | `milk_bucket` | Fallow | open: [fallow#618](https://github.com/orewyn/fallow/issues/618) | Orewyn still runs it. Drunk, it clears effects and leaves the bucket, which a cake recipe also leaves: `crates/orewyn-kernel/src/combat/foods.rs`, `crates/orewyn-kernel/src/inventory/consume.rs`, `crates/orewyn/src/instance/item_data/items.rs` |
-| `armor_stand` | Orewyn | open: [orewyn#2868](https://github.com/orewyn/orewyn/issues/2868) | Placed by hand and dispenser and dressed (`crates/orewyn/tests/it/placed_entities.rs`, `crates/orewyn/tests/it/dispensers.rs`); no hit breaks it, it does not fall or swap, and the data and name of its item are lost |
+| `armor_stand` | Orewyn | done | `crates/orewyn/tests/it/placed_entities.rs`, `crates/orewyn/tests/it/placed_entities/stands.rs`, `crates/orewyn/tests/it/dispensers.rs` |
 | `item_frame`, `glow_item_frame` | Fallow | open: [fallow#552](https://github.com/orewyn/fallow/issues/552) | Hung, filled, turned, emptied and broken, and a map in it is marked (`crates/orewyn/tests/it/placed_entities.rs`, `crates/orewyn/tests/it/hanging_drops/breaks.rs`, `crates/orewyn/tests/it/containers/maps.rs`); no comparator reads its rotation |
 | `painting` | Orewyn | done | Hung and broken (`crates/orewyn/tests/it/hanging_drops/breaks.rs`), and the variant of the item is hung where it fits (`crates/orewyn/tests/it/placed_entities/variants.rs`) |
 | `end_crystal` | Fallow | open: [fallow#313](https://github.com/orewyn/fallow/issues/313) | Placed on obsidian or bedrock and explodes (`crates/orewyn/tests/it/end_crystals.rs`); four on the exit portal do not respawn the dragon |

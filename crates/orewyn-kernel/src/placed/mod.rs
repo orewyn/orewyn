@@ -2,12 +2,12 @@
 //! it, turn it, take it or swap it, name a stand, and break what is placed; what a shot, a
 //! blast or a lost support breaks of it ([ADR-2869](../../../../docs/adr/ADR-2869-hanging-entities-break-as-in-vanilla.md),
 //! [ADR-2868](../../../../docs/adr/ADR-2868-armour-stands-break-and-fall.md)); and how stands
-//! fall.
+//! move.
 
 mod apply;
 mod broken;
 mod change;
-mod falling;
+mod moving;
 mod plugins;
 mod stand;
 mod swap;
@@ -23,7 +23,7 @@ use crate::model::item::{Equip, index_of};
 use crate::model::{GameMode, Hand};
 
 pub(crate) use change::{Change, PlacedChange};
-pub(crate) use falling::StandState;
+pub(crate) use moving::{StandState, has_body};
 pub use plugins::PlacedEdit;
 pub(crate) use stand::breakable;
 pub(crate) use unprompted::Unprompted;
