@@ -12,12 +12,13 @@ use orewyn_shared::world::loot::LootBook;
 use serde_json::{Value, json};
 
 use crate::common;
-use crate::loot_chests::{open, start_with};
 use crate::pack_content::put;
 use common::answers::{seen_until, up_to_now};
-use common::building::{item, joined};
+use common::building::{item, joined, start_plugins, world};
 use common::folders::pack_meta;
+use common::inventory::Player;
 use common::logs;
+use common::plugins;
 use common::templates::expect;
 use common::worlds::nothing_for;
 
@@ -30,7 +31,7 @@ fn one(name: &str) -> String {
     table(&json!({ "type": "item", "name": name }))
 }
 
-/// Replaces the loot of dirt and of the dungeon chest, which names a new table with a named
+/// Replaces the loot of dirt and of the shipwreck's map chest, which names a new table with a named
 /// predicate and item modifier, and has files that are wrong.
 fn pack(folder: &Path) {
     pack_meta(folder, "p");
@@ -42,7 +43,7 @@ fn pack(folder: &Path) {
     let gift = json!({ "type": "loot_table", "value": "t:gift" });
     put(
         folder,
-        "minecraft/loot_table/chests/simple_dungeon.json",
+        "minecraft/loot_table/chests/shipwreck_map.json",
         &table(&gift),
     );
     let sticks = json!({ "pools": [
@@ -97,8 +98,18 @@ async fn a_broken_block_and_a_chest_give_what_the_pack_says() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("world");
     pack(&path);
-    let instance = start_with(&path, "").await;
-    let ann = open(&instance).await;
+    logs::capture();
+    // The plugin that claims chests keeps the table of a map chest.
+    let claimant = plugins::package_of("orewyn_test_loot_fill");
+    let instance = start_plugins(&claimant, &world("survival", 0.5, Some(&path))).await;
+    let mut ann = Player::new(joined(&instance, "Ann").await);
+    instance.command(
+        "setblock 2 63 0 chest{LootTable:\"minecraft:chests/shipwreck_map\",LootTableSeed:42L}",
+    );
+    ann.wait(500).await;
+    ann.use_on([2, 63, 0]).await;
+    ann.until(|p| p.open.is_some() && (0..27).any(|slot| p.screen().at(slot).is_some()))
+        .await;
     let held: Vec<_> = (0..27).filter_map(|slot| ann.screen().at(slot)).collect();
     // Vanilla splits a stack over the free slots.
     assert!(held.iter().all(|s| s.item == item("stick")), "{held:?}");

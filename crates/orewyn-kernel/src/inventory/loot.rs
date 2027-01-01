@@ -6,7 +6,7 @@ use crate::kernel::store::EntityId;
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 use orewyn_shared::world::loot::{ContainerLoot, Explore, LootBook};
 
-use orewyn_contracts::{BlockHook, Part};
+use orewyn_contracts::BlockHook;
 
 use super::container::Kind;
 use super::explore::Explorer;
@@ -16,9 +16,9 @@ use crate::model::item::{ContainerData, ContainerFormat, ItemTable};
 use crate::model::{Deed, Effect};
 
 impl State {
-    /// A block entity with a `LootTable` gets its items and loses the table. On an error it keeps
-    /// the table, so nothing is lost. A plugin that claims the block's loot says what fills it.
-    /// Gives the table that filled it.
+    /// A block entity with a `LootTable` gets what the plugin that claims the block's loot
+    /// says, and loses the table. Without a claim, or on an error, it keeps the table, so
+    /// nothing is lost. Gives the table that filled it.
     pub(crate) fn unpack_loot(
         &mut self,
         world: &str,
@@ -27,18 +27,12 @@ impl State {
         opener: Option<EntityId>,
     ) -> Option<String> {
         kind.entity()?;
-        let choice = match self.station(world, pos, BlockHook::Loot) {
-            Some(owner) => {
-                let format = self.inventories.data.format.clone()?;
-                let nbt = self.chunks.get(world)?.block_entity(pos)?;
-                let (table, seed, _) = format.take_loot(nbt)?;
-                Some(self.ask_loot(world, pos, (None, owner), (table, seed), opener)?)
-            }
-            // The table stays on the block, so that the loot is there when the part is on again.
-            None if !self.cfg.parts.on(Part::Loot) => return None,
-            None => None,
-        };
-        self.fill_block(world, pos, kind, choice.as_ref(), opener)
+        let owner = self.station(world, pos, BlockHook::Loot)?;
+        let format = self.inventories.data.format.clone()?;
+        let nbt = self.chunks.get(world)?.block_entity(pos)?;
+        let (table, seed, _) = format.take_loot(nbt)?;
+        let choice = self.ask_loot(world, pos, (None, owner), (table, seed), opener)?;
+        self.fill_block(world, pos, kind, Some(&choice), opener)
     }
 
     /// Asks the plugin of the number `owner` what fills the container at `pos`, or the
@@ -123,7 +117,7 @@ impl State {
 /// Rolls the loot of the container at `pos` of `size` slots and takes the table off its block
 /// entity. `choice` replaces the block entity's table, and fills one without a table too.
 /// Gives the table and the contents, which the caller writes.
-pub(crate) fn unpack_loot(
+fn unpack_loot(
     chunks: &mut WorldChunks,
     format: &dyn ContainerFormat,
     book: &dyn LootBook,

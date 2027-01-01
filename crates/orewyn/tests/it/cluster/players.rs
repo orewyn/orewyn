@@ -87,6 +87,11 @@ pub(super) async fn proxy_with(dir: &Path, games: &[(&str, &Instance)], extra: &
 
 /// A service, `game-1`, `game-2` and a proxy, on which `Ann` is an operator.
 pub(super) async fn cluster(dir: &Path, ops: &Lists) -> Cluster {
+    cluster_of_worlds(dir, ops, ["", ""]).await
+}
+
+/// [`cluster`], with more lines of the world table of each game instance.
+pub(super) async fn cluster_of_worlds(dir: &Path, ops: &Lists, worlds: [&str; 2]) -> Cluster {
     // A switch that fails closes the connection, and only the log says why.
     logs::capture();
     certificates(dir);
@@ -94,8 +99,8 @@ pub(super) async fn cluster(dir: &Path, ops: &Lists) -> Cluster {
     let service = service_at(dir, &address).await;
     let extra = offline(ops, "");
     let mut games = Vec::new();
-    for name in ["game-1", "game-2"] {
-        games.push(start_linked(dir, name, &extra, &address, "").await);
+    for (name, world) in ["game-1", "game-2"].into_iter().zip(worlds) {
+        games.push(start_linked(dir, name, &extra, &address, world).await);
     }
     // The proxy screens chat for spam and goes by its own list of operators.
     let linked = [("game-1", &games[0]), ("game-2", &games[1])];

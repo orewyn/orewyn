@@ -23,7 +23,6 @@ use crate::kernel::tick::State;
 mod ask;
 mod bodies;
 mod count;
-mod place;
 mod point;
 mod respawn;
 mod saved;
@@ -136,7 +135,7 @@ impl State {
         if rules.bool(ENDER_PEARLS_VANISH_ON_DEATH) {
             self.vanish_pearls(player);
         }
-        self.count_death(player, killer, last);
+        self.note_death(player, killer, last);
         // They act when the body goes, which is after the effects end.
         let effects = self.living(player).effects.clone();
         self.deaths.lingering.insert(player, effects);
@@ -221,7 +220,7 @@ impl State {
         // What has the curse of vanishing is not thrown: it is gone.
         dropped.retain(|stack| !self.vanishes(stack));
         for stack in dropped {
-            self.count_drop(player, &stack);
+            self.tell_drop(player, &stack);
             self.scatter_item(player, stack);
         }
         self.award_at_player(player, death_experience(level, keep, spectator));

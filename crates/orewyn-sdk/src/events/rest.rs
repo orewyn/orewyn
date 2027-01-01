@@ -14,7 +14,7 @@ use crate::world::orewyn::player::events as pe;
 pub enum WakeReason {
     /// The player asked to. Only this can be cancelled.
     Asked,
-    /// The night is over.
+    /// The night is over. The instance does not give this reason.
     Day,
     /// It was hurt or died.
     Hurt,
@@ -24,7 +24,8 @@ pub enum WakeReason {
     BedGone,
 }
 
-/// `orewyn:player/sleep`: a player is about to lie down. A cancel keeps them standing.
+/// `orewyn:player/sleep`: a player is about to lie down. The instance runs no vanilla beds,
+/// so it does not raise it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlayerSleep {
     /// The player.

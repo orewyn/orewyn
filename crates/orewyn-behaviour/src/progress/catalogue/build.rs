@@ -1,34 +1,17 @@
 //! Assembling a catalogue from advancement files.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
 
 use serde_json::Value;
 
 use super::parse::{self, Parsed};
-use super::source::{MAX_DEPTH, Source};
-use super::{AdvIdx, Advancement, Catalogue, CritIdx, Criterion, Files, index, layout};
+use super::source::MAX_DEPTH;
+use super::{AdvIdx, Advancement, Catalogue, CritIdx, Criterion, index, layout};
 use crate::vanilla::progress::predicate::Compiler;
 use crate::vanilla::progress::{Error, Id, Tags};
 
 impl Catalogue {
-    /// Loads the advancements and tags of an extraction
-    /// (`data/vanilla/<version>`).
-    ///
-    /// # Errors
-    ///
-    /// Fails when there is no `advancement` directory or a file is not an
-    /// advancement.
-    pub fn load(vanilla_dir: &Path) -> Result<Self, Error> {
-        let content =
-            orewyn_datapack::Content::vanilla(vanilla_dir).map_err(|source| Error::Io {
-                path: vanilla_dir.to_owned(),
-                source,
-            })?;
-        Source::new(Files::read(vanilla_dir)?, &content.tags)?.catalogue([])
-    }
-
-    /// Builds a catalogue from advancement JSON, vanilla's and a plugin's alike.
+    /// Builds a catalogue from advancement JSON, a data pack's and a plugin's alike.
     ///
     /// # Errors
     ///

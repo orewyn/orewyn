@@ -3,11 +3,10 @@
 
 use crate::common::recipes;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, ContainerInput};
-use orewyn::tools::testclient::{BookSeen, Seen, TestClient};
+use orewyn::tools::testclient::{BookSeen, Seen};
 
 use crate::common;
 use crate::game_rules::answers;
-use crate::portals::ring;
 use common::answers::{answered, seen_until, up_to_now};
 use common::building::{item, joined, start, world};
 use common::inventory::{Player, some};
@@ -38,7 +37,8 @@ async fn limited_crafting_makes_only_unlocked_recipes_and_tells_the_client() {
     seen_until(&mut client, |got| got.contains(&limited)).await;
     let mut ann = Player::new(client);
     instance.command("give Ann oak_log 2");
-    // The log unlocks the planks, as their advancement rewards them: lock them again.
+    // Unlock the planks, and lock them again.
+    instance.command("recipe give Ann oak_planks");
     ann.until(|p| p.own.at(36) == some("oak_log", 2) && unlocked(p) > 0)
         .await;
     instance.command("recipe take Ann *");
@@ -98,7 +98,9 @@ async fn open_portal(rule: bool) -> (Option<bool>, Option<bool>) {
     instance.command("tp Bob 500 70 500");
     let far_away = |s: &Seen| matches!(s, Seen::Teleport { position, .. } if position.0 > 499.0);
     seen_until(&mut bob, |got| got.iter().any(far_away)).await;
-    open(&mut ann).await;
+    // The block opens the portal; its events are the caller's to read.
+    seen(&mut ann, 500).await;
+    click(&mut ann, "blaze_rod", [0, 62, 4], BlockFace::Up).await;
     let heard = |got: &[Seen]| {
         got.iter().find_map(|s| match s {
             Seen::LevelEvent(END_PORTAL, _, _, global) => Some(*global),
@@ -110,21 +112,6 @@ async fn open_portal(rule: bool) -> (Option<bool>, Option<bool>) {
     let far = up_to_now(&instance, &mut bob).await;
     instance.shutdown().await;
     (heard(&near), heard(&far))
-}
-
-async fn open(ann: &mut TestClient) {
-    for ([x, y, z], yaw) in ring() {
-        ann.look(yaw, 45.0).await.unwrap();
-        click(ann, "end_portal_frame", [x, y - 1, z], BlockFace::Up).await;
-    }
-    let eyes = ring();
-    let ((last, _), first) = eyes.split_last().unwrap();
-    for (at, _) in first {
-        click(ann, "ender_eye", *at, BlockFace::Up).await;
-    }
-    seen(ann, 500).await;
-    // The last eye opens the portal; its events are the caller's to read.
-    click(ann, "ender_eye", *last, BlockFace::Up).await;
 }
 
 #[tokio::test]

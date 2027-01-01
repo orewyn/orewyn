@@ -157,7 +157,7 @@ impl State {
         match grid.make {
             Make::Craft(_) => {
                 let items: Vec<i32> = inputs.iter().flatten().map(|s| s.kind.id).collect();
-                self.award_crafted(player, made.kind.id, &items);
+                self.tell_recipe_used(player, made.kind.id, &items);
             }
             // A plugin's result is of no recipe.
             Make::Smith if block.is_none_or(|o| self.works(o, BlockHook::Smith).is_none()) => {

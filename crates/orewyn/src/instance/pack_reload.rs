@@ -105,7 +105,7 @@ impl Reload {
         let loot = self.0.loot.reload(&content).map_err(anyhow::Error::msg)?;
         let advancements = self.0.advancements.as_ref();
         let advancements = advancements
-            .map(|a| a.prepare(config, &content))
+            .map(|a| a.prepare(&content))
             .transpose()
             .map_err(anyhow::Error::msg)?;
         let tagged = self.tagged().clone();

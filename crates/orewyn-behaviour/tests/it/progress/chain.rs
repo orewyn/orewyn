@@ -1,4 +1,4 @@
-//! A player earns a chain of vanilla advancements and hears about it.
+//! A player earns a chain of advancements and hears about it.
 
 use crate::progress::common;
 
@@ -30,9 +30,7 @@ fn adv(c: &Catalogue, name: &str) -> AdvIdx {
 
 #[test]
 fn a_story_chain_is_earned_and_sent() {
-    let Some(c) = common::vanilla() else {
-        return;
-    };
+    let c = common::tree();
     let mut p = Progress::new(&c);
     let first = p.take_update(&c).unwrap();
     assert!(first.reset && first.added.is_empty());
@@ -90,12 +88,10 @@ fn a_story_chain_is_earned_and_sent() {
 
 #[test]
 fn a_tick_completes_a_recipe_advancement_once() {
-    let Some(c) = common::vanilla() else {
-        return;
-    };
+    let c = common::tree();
     let mut p = Progress::new(&c);
     p.take_update(&c);
-    let table = adv(&c, "recipes/decorations/crafting_table");
+    let table = adv(&c, "recipes/table");
     let waiting = p.listening(Trigger::Tick);
     let tick = TriggerEvent::new(Trigger::Tick);
     let outcome = p.handle(&c, &tick, at(0), &NoExternal);
@@ -111,9 +107,7 @@ fn a_tick_completes_a_recipe_advancement_once() {
 
 #[test]
 fn an_unknown_fact_is_undecided_and_never_granted() {
-    let Some(c) = common::vanilla() else {
-        return;
-    };
+    let c = common::tree();
     let mut p = Progress::new(&c);
     let nether = adv(&c, "story/enter_the_nether");
     let bare = TriggerEvent::new(Trigger::ChangedDimension);

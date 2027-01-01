@@ -1,5 +1,4 @@
-//! Sleep and respawn points, for a plugin that runs them itself, with
-//! `vanilla:sleep` off or beside it.
+//! Sleep and respawn points, for a plugin that runs them.
 //!
 //! ```
 //! use orewyn::prelude::*;

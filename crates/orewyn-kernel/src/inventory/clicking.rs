@@ -134,7 +134,7 @@ impl State {
         before: &[Slot],
         board: Board<'_>,
     ) {
-        self.count_crafted(player, board.taken.as_ref(), board.crafted);
+        self.tell_crafted(player, board.taken.as_ref(), board.crafted);
         self.crafted_flow(player, board.taken.as_ref(), layout.grid.as_ref(), before);
         let paid = board.anvil.as_ref().and_then(Anvil::payment);
         let ground = board.claimed.ground.as_ref().map(|g| g.experience);
@@ -208,7 +208,7 @@ impl State {
             self.store_or_drop(player, stack);
         }
         for stack in thrown {
-            self.count_drop(player, &stack);
+            self.tell_drop(player, &stack);
             self.throw_item(player, stack);
         }
     }

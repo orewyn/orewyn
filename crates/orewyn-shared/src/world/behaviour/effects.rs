@@ -115,12 +115,8 @@ pub const JUKEBOX_STOP: i32 = 1011;
 pub const BONE_MEAL: i32 = 1505;
 /// Level event: lava turns to stone or washes a block away.
 pub const FIZZ: i32 = 1501;
-/// Level event: an eye of ender goes into an end portal frame.
-pub const EYE: i32 = 1503;
 /// Level event: an end portal opens. It is heard everywhere.
 pub const END_PORTAL: i32 = 1038;
-/// Level event: the listener goes through a portal.
-pub const TRAVEL: i32 = 1032;
 
 /// The sounds of note blocks, bells, copper bulbs and big dripleaves, and the block IDs of their block
 /// events.

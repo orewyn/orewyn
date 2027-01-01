@@ -368,6 +368,15 @@ That is about 0.3 µs of tick time for each changed chunk. A tick can still wait
 
 ### Loading
 
+The kernel takes in finished steps and reads between ticks too ([ADR-2777](../adr/ADR-2777-chunk-steps-are-taken-in-between-ticks.md)), so a chain of steps does not wait a tick for each one. From a `forceload` to the tick that reports the last chunk, with `fallow:world-gen` and vanilla lighting on a 4-core x86-64 cloud machine, release builds, median of 20:
+
+| Request | One tick for each step | Between ticks too |
+|---|---|---|
+| One lone far chunk | 609 ms | 305 ms |
+| 17 chunks beside a loaded 17 by 17 area (a new row at view distance 8) | 439 ms | 190 ms |
+
+Most of what is left is the generation itself: a lone chunk needs the carvers of 81 chunks.
+
 A tick does not read stored chunks. It asks for those that entered memory, nearest to a player first, in batches of 16 on the chunk threads, and the end of a later tick applies the batches that are read, in chunk position order ([ADR-3231](../adr/ADR-3231-stored-chunks-load-beside-the-ticks.md)). A read that meets a write of the same region file waits on its own thread.
 
 One player joins a world that the vanilla server made and saved, read by `vanilla:anvil` with no generator. Release build without link-time optimisation, 4 shared cores, three runs each, from the tick histogram of the metrics endpoint over the 6 seconds after the bot of [gauge](https://github.com/orewyn/gauge) connects (about 120 ticks). "Before" is `main` without this change:
@@ -502,7 +511,6 @@ What [ADR-0186](../adr/ADR-0186-tables-are-shared-and-chunks-are-packed.md) chan
 | Block registry and light table | 12.4 MB, and the instance held the registry three times | 2.5 MB, once | 2.7 MB |
 | A lit overworld chunk with ground in eight sections | | 25 KB | 28 KB |
 | The block states of features, which block behaviour and the facts of `host:registry` read too, once for the instance ([ADR-2688](../adr/ADR-2688-one-block-state-table-for-a-data-directory.md)) | 3.3 MB for each copy, two copies | 3.3 MB, once | 3.35 MB |
-| Vanilla's advancement files and tags, kept for the advancements of plugins | 12.0 MB, as trees of JSON values | 2.4 MB, the files as text | 2.7 MB |
 | Vanilla's recipe files, kept for the recipe edits of plugins ([ADR-2690](../adr/ADR-2690-recipe-files-are-kept-as-text.md)) | 4.5 MB, as trees of JSON values | 0.86 MB, the files as text | 1 MB |
 | Plugin packages after the start, for each byte of them | 1 byte | 0 bytes: a reload reads them again | 0.05 bytes |
 
