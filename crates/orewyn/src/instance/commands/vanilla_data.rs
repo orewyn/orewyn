@@ -1,21 +1,7 @@
 //! What the commands read from the vanilla data.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::Path;
-
-/// The members of each tag of a registry, such as `block`.
-fn tags(all: &orewyn_datapack::Tags, registry: &str) -> BTreeMap<String, BTreeSet<String>> {
-    all.of(registry)
-        .map(|(tag, members)| (tag.to_owned(), members.iter().cloned().collect()))
-        .collect()
-}
-
-/// The members of each tag of a registry in the order of the files.
-fn ordered_tags(all: &orewyn_datapack::Tags, registry: &str) -> BTreeMap<String, Vec<String>> {
-    all.of(registry)
-        .map(|(tag, members)| (tag.to_owned(), members.to_vec()))
-        .collect()
-}
 
 /// The block entity type of each block that has one, empty without the vanilla data.
 pub(crate) fn block_entities(data_dir: &Path) -> BTreeMap<String, String> {
@@ -34,10 +20,10 @@ pub(crate) fn block_entities(data_dir: &Path) -> BTreeMap<String, String> {
 /// The tags that commands read.
 pub(crate) fn command_tags(all: &orewyn_datapack::Tags) -> crate::kernel::CommandTags {
     crate::kernel::CommandTags {
-        dialog: ordered_tags(all, "dialog"),
-        block: tags(all, "block"),
-        entity: tags(all, "entity_type"),
-        biome: tags(all, "worldgen/biome"),
-        poi: tags(all, "point_of_interest_type"),
+        dialog: all.registry("dialog"),
+        block: all.registry("block"),
+        entity: all.registry("entity_type"),
+        biome: all.registry("worldgen/biome"),
+        poi: all.registry("point_of_interest_type"),
     }
 }

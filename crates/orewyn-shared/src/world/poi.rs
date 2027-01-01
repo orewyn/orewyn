@@ -1,8 +1,5 @@
 //! The point of interest types of vanilla 26.4.1. Their tags come from the data packs.
 
-use alloc::collections::{BTreeMap, BTreeSet};
-use alloc::format;
-
 use crate::world::chunk::Chunk;
 use crate::world::pos::BlockPos;
 use crate::world::prelude::*;
@@ -150,16 +147,14 @@ pub fn poi_type(id: &str) -> Option<&'static PoiType> {
 /// `tags` are those of `minecraft:point_of_interest_type` as the world's packs leave them,
 /// by their full IDs.
 #[must_use]
-pub fn poi_types(
+pub fn poi_types<'a, I: IntoIterator<Item = &'a str>>(
     name: &str,
-    tags: &BTreeMap<String, BTreeSet<String>>,
+    members: impl FnOnce(&str) -> Option<I>,
 ) -> Option<Vec<&'static PoiType>> {
     let Some(tag) = name.strip_prefix('#') else {
         return poi_type(name).map(|t| vec![t]);
     };
-    let namespace = if tag.contains(':') { "" } else { "minecraft:" };
-    let members = tags.get(&format!("{namespace}{tag}"))?;
-    Some(members.iter().filter_map(|m| poi_type(m)).collect())
+    Some(members(tag)?.into_iter().filter_map(poi_type).collect())
 }
 
 /// The type of point that a block state is.
