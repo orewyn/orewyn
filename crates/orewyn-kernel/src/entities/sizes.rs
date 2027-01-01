@@ -4,7 +4,10 @@
 //! `ponytail:` adults of the smallest size only, held in the source, so a version change means
 //! updating them; let `cargo xtask extract-data` write them as a report.
 
+use std::sync::LazyLock;
+
 use crate::kernel::entities::{Entity, camel};
+use crate::kernel::entity_tracking::EntityKind;
 use crate::model::MetadataValue;
 
 /// Name, width, height and eye height, in the order of the names.
@@ -114,10 +117,20 @@ pub fn living_size(name: &str) -> Option<(f32, f32, f32)> {
         .map(|&(_, width, height, eyes)| (width, height, eyes))
 }
 
+/// [`living_size`] of each kind, by its number. It searches by name, and each change of an
+/// entity and each tick asks for it.
+static BY_KIND: LazyLock<Vec<Option<(f32, f32, f32)>>> =
+    LazyLock::new(|| EntityKind::all().map(|(_, k)| living_size(k.name)).collect());
+
+/// [`living_size`] of the entity type `kind`, without a search.
+pub(crate) fn body_of(kind: EntityKind) -> Option<(f32, f32, f32)> {
+    BY_KIND.get(usize::from(kind.0)).copied().flatten()
+}
+
 /// How high above its feet the eyes of a living entity that is no player are, as it is now;
 /// `None` for an entity that lives not and for a player.
 pub(crate) fn living_eyes(entity: &Entity) -> Option<f32> {
-    let (.., eyes) = living_size(entity.kind.info()?.name)?;
+    let (.., eyes) = body_of(entity.kind)?;
     let eyes = camel::sitting_size(entity).map_or(eyes, |(_, eyes)| eyes);
     Some(eyes * entity.scale())
 }
