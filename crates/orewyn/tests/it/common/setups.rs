@@ -45,10 +45,11 @@ fn stock_tables() -> String {
 /// `config` without what [`stocked`] added, for a config that loads the plugins of `dir`: the
 /// package of `test:stock` goes there, and the second value is its tables.
 pub fn restocked(config: &str, dir: &Dir) -> (String, String) {
-    let tables = stock_tables();
-    if !config.contains(&tables) {
+    // Only a test that called `stocked` needs the package: looking must not load it.
+    let tables = LazyLock::get(&STOCK).map(|_| stock_tables());
+    let Some(tables) = tables.filter(|tables| config.contains(tables)) else {
         return (config.to_owned(), String::new());
-    }
+    };
     let package = "orewyn_test_stock.wasm";
     let target = dir.path.join(package);
     if !target.exists() {
