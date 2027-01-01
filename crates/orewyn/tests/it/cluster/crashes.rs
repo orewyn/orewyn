@@ -1,6 +1,7 @@
 //! Players of a cluster when an instance is killed, restarted or new to the
 //! service ([ADR-0458](../../../../docs/adr/ADR-0458-a-game-instance-holds-its-players.md)).
 
+use crate::common::scene;
 use std::path::Path;
 use std::time::Duration;
 
@@ -40,7 +41,7 @@ async fn a_killed_instance_loses_and_doubles_nothing_that_was_saved() {
     certificates(dir.path());
     let service = service_at(dir.path(), "127.0.0.1:0").await;
     let address = service.local_addr().to_string();
-    let extra = offline(&ops, "");
+    let extra = offline(&ops, &scene::line());
     let (killed, first) = killable(dir.path(), "game-1", &extra, &address).await;
     let second = start_linked(dir.path(), "game-2", &extra, &address, "").await;
     let proxy = proxy_with(
@@ -52,11 +53,11 @@ async fn a_killed_instance_loses_and_doubles_nothing_that_was_saved() {
 
     let mut ann = join(proxy.local_addr(), "Ann").await;
     assert!(ann.wait_for_chunks(9, WAIT).await.unwrap(), "no chunks");
-    run(&mut ann, "give Ann diamond 5").await;
+    run(&mut ann, "scene give Ann 5 diamond").await;
     switch(&mut ann, "instance game-2").await;
     switch(&mut ann, "instance game-1").await;
     // Not saved before the kill.
-    run(&mut ann, "give Ann diamond 3").await;
+    run(&mut ann, "scene give Ann 3 diamond").await;
     carries(&mut ann, 8).await;
     killed.shutdown_background();
     drop(ann);
@@ -103,7 +104,7 @@ async fn a_restarted_instance_gives_back_what_it_held_when_it_was_killed() {
 async fn a_player_new_to_the_service_brings_the_local_player_file() {
     let dir = tempfile::tempdir().unwrap();
     let ops = Lists::new("players-adopt");
-    let extra = offline(&ops, "");
+    let extra = offline(&ops, &scene::line());
     let world = format!(
         "storage = \"vanilla:anvil\"\npath = '{}'\n",
         dir.path().join("world").display()
@@ -114,7 +115,7 @@ async fn a_player_new_to_the_service_brings_the_local_player_file() {
     let proxy = proxy_of(dir.path(), &[("game-1", &alone)]).await;
     let mut ann = join(proxy.local_addr(), "Ann").await;
     assert!(ann.wait_for_chunks(9, WAIT).await.unwrap(), "no chunks");
-    run(&mut ann, "give Ann diamond 9").await;
+    run(&mut ann, "scene give Ann 9 diamond").await;
     proxy.shutdown().await;
     alone.shutdown().await;
 

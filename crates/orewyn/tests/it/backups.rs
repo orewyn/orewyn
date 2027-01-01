@@ -17,6 +17,7 @@ use common::answers::seen_until;
 use common::building::{joined, start, world};
 use common::logs;
 use common::plugins;
+use common::scene;
 use common::templates::expect;
 use common::worlds::{join, seen};
 use orewyn::tools::testclient::Seen;
@@ -52,13 +53,15 @@ async fn waits_for(from: usize, answer: &str) {
 async fn a_restored_backup_holds_the_blocks_of_its_time() {
     let dir = tempfile::tempdir().unwrap();
     let text = config(dir.path(), "");
-    let instance = start(&text, "stone").await;
+    // The test reads the log, which `scene::start` does not capture.
+    logs::capture();
+    let instance = scene::start(&text, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     answers(&instance, "backup list", "There are no backups").await;
-    instance.command("setblock 1 70 1 gold_block");
+    scene::block(&instance, [1, 70, 1], "gold_block");
     expect(&mut ann, [1, 70, 1], "minecraft:gold_block").await;
     answers(&instance, "backup", "Made the backup ").await;
-    instance.command("setblock 1 70 1 diamond_block");
+    scene::block(&instance, [1, 70, 1], "diamond_block");
     expect(&mut ann, [1, 70, 1], "minecraft:diamond_block").await;
     answers(&instance, "backup list", "Backups: ").await;
     instance.shutdown().await;

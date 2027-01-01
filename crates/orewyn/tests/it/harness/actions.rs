@@ -11,7 +11,8 @@ fn a_player_casts_the_rod_it_holds() {
         .arena()
         .player("alice")
         .watch_entities("alice")
-        .console(1, "give alice minecraft:fishing_rod")
+        .plugin(package("orewyn_test_scene"))
+        .console(1, "scene give alice 1 minecraft:fishing_rod")
         .at(3, "alice", Action::UseItem(0.0, 0.0))
         .steps(8)
         .assert(|view| {
@@ -45,7 +46,8 @@ fn a_player_clicks_the_trade_screen() {
         .plugin(packages.join("orewyn_test_trades.wasm"))
         .generator("test:flat")
         .player("alice")
-        .console(1, "give alice minecraft:wheat 4")
+        .plugin(package("orewyn_test_scene"))
+        .console(1, "scene give alice 4 minecraft:wheat")
         .at(3, "alice", Action::UseEntity("villager".into()))
         // The wheat from the hotbar into the first payment slot, then the result.
         .at(7, "alice", Action::ClickMenu(30))
@@ -105,11 +107,15 @@ fn a_player_takes_an_offer_of_an_enchanting_table() {
         .arena()
         .player("alice")
         .plugin(package("orewyn_test_stations"))
-        .console(1, "setblock 2 64 0 minecraft:enchanting_table")
+        .plugin(package("orewyn_test_scene"))
+        .console(
+            1,
+            "scene fill orewyn:world 2 64 0 2 64 0 minecraft:enchanting_table",
+        )
         // A creative player needs no levels.
-        .console(1, "gamemode creative alice")
-        .console(1, "give alice minecraft:stick")
-        .console(1, "give alice minecraft:lapis_lazuli 5")
+        .console(1, "scene gamemode alice creative")
+        .console(1, "scene give alice 1 minecraft:stick")
+        .console(1, "scene give alice 5 minecraft:lapis_lazuli")
         .at(3, "alice", Action::Use(2, 64, 0, Face::Up))
         // The stick and the lapis lazuli from the hotbar into the table.
         .at(5, "alice", Action::ClickMenu(29))
@@ -131,10 +137,14 @@ fn a_player_chooses_the_power_of_a_beacon() {
     Scenario::new()
         .arena()
         .player("alice")
-        .console(1, "fill 1 63 -1 3 63 1 minecraft:iron_block")
+        .plugin(package("orewyn_test_scene"))
+        .console(
+            1,
+            "scene fill orewyn:world 1 63 -1 3 63 1 minecraft:iron_block",
+        )
         .plugin(package("orewyn_test_stations"))
-        .console(1, "setblock 2 64 0 minecraft:beacon")
-        .console(1, "give alice minecraft:iron_ingot")
+        .console(1, "scene fill orewyn:world 2 64 0 2 64 0 minecraft:beacon")
+        .console(1, "scene give alice 1 minecraft:iron_ingot")
         // A beacon looks at its pyramid every 80 ticks.
         .at(32, "alice", Action::Use(2, 64, 0, Face::Up))
         .at(34, "alice", Action::ClickMenu(28))

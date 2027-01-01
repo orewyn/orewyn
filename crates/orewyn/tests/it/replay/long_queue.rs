@@ -10,6 +10,7 @@ use crate::common;
 
 use common::building::passes;
 use common::plugins;
+use common::scene;
 use common::worlds::join;
 use orewyn::instance::replay::{request, run};
 use orewyn::instance::{Instance, WorldProviders};
@@ -23,7 +24,7 @@ use super::{recording_path, replay_table};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_replay_sends_more_than_a_command_queue_holds() {
-    let dir = plugins::package_of("orewyn_test_flat");
+    let dir = scene::add(plugins::package_of("orewyn_test_flat"));
     let path = recording_path("long-queue");
     let extra = format!(
         "{}[worlds]\ndefault = \"orewyn:world\"\nview-distance = 2\n\
@@ -40,17 +41,17 @@ async fn a_replay_sends_more_than_a_command_queue_holds() {
         .unwrap();
     let (mut ann, _) = join(&instance, "Ann").await;
     common::worlds::generated_chunks(&mut ann).await;
-    instance.command("summon cow 3.5 63 3.5");
+    scene::summon(&instance, "cow", [3.5, 63.0, 3.5], "");
     // Each round changes nine chunks in view, so Ann is told of each.
     for round in 0..QUEUE / 9 + 8 {
         let block = ["stone", "air"][round % 2];
         for (x, z) in (-1..=1).flat_map(|x| (-1..=1).map(move |z| (x, z))) {
-            instance.command(&format!("setblock {} 70 {} {block}", x * 16, z * 16));
+            scene::block(&instance, [x * 16, 70, z * 16], block);
         }
         // The last command of the round: the next round is a later tick, not the same change.
         passes(&mut ann, [16, 70, 16], block).await;
     }
-    instance.command("summon creeper 5.5 63 5.5 {ignited:1b}");
+    scene::summon(&instance, "creeper", [5.5, 63.0, 5.5], "{ignited:1b}");
     let deadline = clock::now() + Duration::from_mins(2);
     let mut exploded = false;
     while !exploded {
