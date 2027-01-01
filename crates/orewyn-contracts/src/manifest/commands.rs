@@ -6,9 +6,12 @@ use crate::model::command::{Part, Syntax, parse_optional, parse_syntax};
 use serde::Deserialize;
 
 mod named;
+mod pattern;
 mod permissions;
 
 pub use named::NamedPermission;
+pub use pattern::PermissionPattern;
+pub(super) use pattern::patterns;
 
 pub(super) use permissions::check_permissions;
 use permissions::permission;

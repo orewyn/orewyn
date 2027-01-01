@@ -4,7 +4,6 @@ mod declared;
 mod entries;
 pub(crate) mod operator;
 
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use orewyn_contracts::contracts::Handle;
@@ -14,7 +13,7 @@ use crate::model::ManagementCall;
 use crate::model::access::Access;
 use uuid::Uuid;
 
-pub use declared::Declared;
+pub use declared::{Declared, Family, Registry};
 pub use entries::{PermissionEntries, PlayerPermissions};
 
 /// What `host:access` reads.
@@ -28,7 +27,7 @@ pub struct Lists {
 
 impl Worlds {
     /// Publishes the named permissions.
-    pub(crate) fn set_permissions(&self, declared: BTreeMap<String, Declared>) {
+    pub(crate) fn set_permissions(&self, declared: Registry) {
         self.permissions.set(declared);
     }
 
@@ -75,13 +74,13 @@ impl Worlds {
     }
 
     fn published_level(&self, name: &str) -> Result<Option<u8>, String> {
-        self.published(|declared| declared.get(name).map(|p| p.level))
+        self.published(|registry| registry.level(name))
     }
 
     /// Reads the published named permissions.
     fn published<T>(
         &self,
-        read: impl FnOnce(&BTreeMap<String, Declared>) -> T,
+        read: impl FnOnce(&Registry) -> T,
     ) -> Result<T, String> {
         let declared = self.permissions.read().map_err(|_| lock_err())?;
         Ok(read(&declared))

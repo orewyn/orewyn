@@ -26,7 +26,7 @@ mod subscription;
 
 pub use crate::model::is_identifier;
 pub use blocks::BlockHook;
-pub use commands::{CodeCommand, NamedPermission, declare};
+pub use commands::{CodeCommand, NamedPermission, PermissionPattern, declare};
 pub use commands::{CommandDecl, CommandSyntax};
 pub use engine::ENGINE_CONTRACTS;
 pub use items::ItemClaim;
@@ -76,6 +76,8 @@ struct Raw {
     band: Band,
     #[serde(default, rename = "named-permissions")]
     named_permissions: BTreeMap<String, NamedPermission>,
+    #[serde(default, rename = "named-permission-patterns")]
+    patterns: BTreeMap<String, NamedPermission>,
     #[serde(default)]
     files: BTreeMap<String, String>,
     #[serde(default)]
@@ -131,6 +133,8 @@ pub struct Manifest {
     pub commands: BTreeMap<String, CommandDecl>,
     /// Its named permissions, those of its commands included.
     pub named_permissions: BTreeMap<String, NamedPermission>,
+    /// Its permissions by regular expression (`[plugin.named-permission-patterns]`).
+    pub permission_patterns: BTreeMap<String, PermissionPattern>,
     /// The files that the instance writes into the plugin's folder when they
     /// are missing, by relative path (`[plugin.files]`).
     pub files: BTreeMap<String, String>,
@@ -152,6 +156,13 @@ impl Manifest {
     #[must_use]
     pub fn has_required_check(&self) -> bool {
         self.events.values().any(|sub| sub.closed)
+    }
+
+    /// Whether it declares the permission `name`, also by a regular expression.
+    #[must_use]
+    pub fn declares_permission(&self, name: &str) -> bool {
+        self.named_permissions.contains_key(name)
+            || self.permission_patterns.values().any(|p| p.matches(name))
     }
 
     /// Whether it sets the permissions of players. A player who joins then runs no command
@@ -219,10 +230,12 @@ impl Manifest {
             .collect::<Result<BTreeMap<_, _>, _>>()?;
         check::visible_names(&id, &raw.permissions, &raw.named_permissions)?;
         commands::check_permissions(&id, &raw.named_permissions)?;
+        let permission_patterns = commands::patterns(&id, raw.patterns)?;
         let spawns = spawns::rules(&plugin, raw.spawns)?;
         Ok(Self {
             commands: BTreeMap::new(),
             named_permissions: raw.named_permissions,
+            permission_patterns,
             files: raw.files,
             cookies: raw.cookies,
             id,

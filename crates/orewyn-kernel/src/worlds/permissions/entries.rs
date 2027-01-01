@@ -111,6 +111,14 @@ impl PlayerPermissions {
         before != self.said.len() + self.waits.len()
     }
 
+    /// The names of the entries of every plugin that start with `prefix`.
+    pub(crate) fn names_under<'a>(&'a self, prefix: &'a str) -> impl Iterator<Item = &'a str> {
+        self.said.values().flat_map(move |e| {
+            let from = e.0.range(prefix.to_owned()..).map(|(name, _)| name.as_str());
+            from.take_while(move |name| name.starts_with(prefix))
+        })
+    }
+
     /// Whether nothing differs from what the operator level says.
     pub(crate) fn is_empty(&self) -> bool {
         self.said.is_empty() && self.waits.is_empty()

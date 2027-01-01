@@ -2071,6 +2071,8 @@ dependencies = [
  "orewyn-model",
  "orewyn-shared",
  "orewyn-witgen",
+ "regex",
+ "regex-syntax",
  "semver",
  "serde",
  "serde_json",
