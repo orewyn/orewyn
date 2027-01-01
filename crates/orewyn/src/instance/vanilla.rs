@@ -7,9 +7,9 @@ use std::sync::Arc;
 use crate::instance::world_providers::biome_registry;
 use crate::model::RegistrySync;
 use crate::version::VERSION_NAME;
-use anyhow::{Context as _, bail};
+use anyhow::Context as _;
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry, DimensionType};
-use serde_json::{Map, Value};
+use serde_json::Value;
 
 /// Reads `<data_dir>/<version>/network.json`: the synchronized registries
 /// in vanilla order and the networked tags. `blocks` is the block report, which a start reads
@@ -20,35 +20,11 @@ use serde_json::{Map, Value};
 pub(crate) fn load(data_dir: &Path, blocks: &BlockRegistry) -> anyhow::Result<RegistrySync> {
     let version = data_dir.join(VERSION_NAME);
     crate::extraction::check(&version)?;
-    let path = version.join("network.json");
-    let text = std::fs::read_to_string(&path).with_context(|| {
-        format!(
-            "reading {}: run `orewyn extract-data` first, or set `data-dir`",
-            path.display()
-        )
-    })?;
-    let doc: Value = serde_json::from_str(&text).with_context(|| path.display().to_string())?;
-    let registries = object(&doc, "registries")?
-        .iter()
-        .map(|(name, entries)| Ok((name.clone(), strings(entries)?)))
-        .collect::<anyhow::Result<_>>()?;
-    let tags = object(&doc, "tags")?
-        .iter()
-        .map(|(registry, tags)| {
-            let tags = tags
-                .as_object()
-                .context("tags of a registry must be an object")?
-                .iter()
-                .map(|(tag, ids)| Ok((tag.clone(), ids_of(ids)?)))
-                .collect::<anyhow::Result<_>>()?;
-            Ok((registry.clone(), tags))
-        })
-        .collect::<anyhow::Result<_>>()
-        .with_context(|| path.display().to_string())?;
+    let network = files::network(data_dir)?;
     Ok(RegistrySync {
-        registries,
+        registries: network.registries,
         builtin: builtin(data_dir)?,
-        tags,
+        tags: network.tags,
         block_properties: block_properties(blocks)?,
         data: BTreeMap::new(),
     })
@@ -56,21 +32,12 @@ pub(crate) fn load(data_dir: &Path, blocks: &BlockRegistry) -> anyhow::Result<Re
 
 /// Every registry of the report, each with its names in the order of their IDs.
 fn builtin(data_dir: &Path) -> anyhow::Result<Vec<(String, Vec<String>)>> {
-    let report = report(data_dir)?;
-    let registries = report
-        .as_object()
-        .context("the registry report is no object")?;
-    registries
-        .keys()
-        .map(|registry| {
-            let mut entries: Vec<_> = entries(&report, registry)?.into_iter().collect();
-            entries.sort_by_key(|(_, id)| *id);
-            Ok((
-                registry.clone(),
-                entries.into_iter().map(|(n, _)| n).collect(),
-            ))
-        })
-        .collect()
+    let report = files::report(data_dir)?;
+    let registries = report.0.into_iter().map(|(registry, mut entries)| {
+        entries.sort_by_key(|(_, id)| *id);
+        (registry, entries.into_iter().map(|(n, _)| n).collect())
+    });
+    Ok(registries.collect())
 }
 
 /// The property names of each block of the block report.
@@ -96,6 +63,7 @@ pub(crate) fn items(data_dir: &Path) -> anyhow::Result<BTreeMap<String, i32>> {
 }
 
 mod added;
+pub(crate) mod files;
 mod plugins;
 mod statistics;
 mod tags;
@@ -139,11 +107,6 @@ fn player_type(data_dir: &Path) -> anyhow::Result<i32> {
         .context("the registry report has no `minecraft:player` entity type")
 }
 
-/// `reports/registries.json`.
-fn report(data_dir: &Path) -> anyhow::Result<Value> {
-    json(&data_dir.join(VERSION_NAME).join("reports/registries.json"))
-}
-
 /// Reads a file that `orewyn extract-data` wrote.
 pub(crate) fn extracted(path: &Path) -> anyhow::Result<String> {
     std::fs::read_to_string(path)
@@ -156,61 +119,12 @@ pub(crate) fn json(path: &Path) -> anyhow::Result<Value> {
 }
 
 /// The protocol ID of each entry of one registry of the report.
-fn entries(report: &Value, registry: &str) -> anyhow::Result<BTreeMap<String, i32>> {
-    let entries = report
-        .get(registry)
-        .and_then(|r| r.get("entries"))
-        .and_then(Value::as_object)
-        .with_context(|| format!("the registry report has no {registry} registry"))?;
-    entries
-        .iter()
-        .map(|(name, entry)| {
-            let id = entry
-                .get("protocol_id")
-                .and_then(Value::as_i64)
-                .and_then(|id| i32::try_from(id).ok())
-                .with_context(|| format!("{name} has no protocol_id"))?;
-            Ok((name.clone(), id))
-        })
-        .collect()
-}
-
 fn registry_ids(data_dir: &Path, registry: &str) -> anyhow::Result<BTreeMap<String, i32>> {
-    entries(&report(data_dir)?, registry)
-}
-
-fn object<'a>(doc: &'a Value, key: &str) -> anyhow::Result<&'a Map<String, Value>> {
-    doc.get(key)
-        .and_then(Value::as_object)
-        .with_context(|| format!("network.json has no {key:?} object"))
-}
-
-fn strings(v: &Value) -> anyhow::Result<Vec<String>> {
-    let Some(items) = v.as_array() else {
-        bail!("registry entries must be an array");
-    };
-    items
+    let report = files::report(data_dir)?;
+    Ok(files::entries_of(&report, registry)?
         .iter()
-        .map(|e| {
-            e.as_str()
-                .map(str::to_owned)
-                .context("entry must be a string")
-        })
-        .collect()
-}
-
-fn ids_of(v: &Value) -> anyhow::Result<Vec<i32>> {
-    let Some(items) = v.as_array() else {
-        bail!("tag entries must be an array");
-    };
-    items
-        .iter()
-        .map(|e| {
-            e.as_i64()
-                .and_then(|n| i32::try_from(n).ok())
-                .context("tag entry must be a registry ID")
-        })
-        .collect()
+        .cloned()
+        .collect())
 }
 
 /// The dimension type `id` of the data.

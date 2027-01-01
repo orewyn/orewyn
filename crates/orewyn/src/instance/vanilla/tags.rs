@@ -174,7 +174,11 @@ fn content(
             || (registry == "dialog" && packs.has_dialog(id))
     };
     let version = data_dir.join(VERSION_NAME);
-    let (mut content, tags) = Content::load_with(&version, packs, &known, &plugins.tags())
+    let (mut content, tags) = super::files::recipes_and_tags(data_dir)
+        .and_then(|files| {
+            let tags = plugins.tags();
+            Ok(Content::load_with(&version, &files, packs, &known, &tags)?)
+        })
         .context("reading the tags and recipes: run `orewyn extract-data`")?;
     for (at, why) in tags {
         plugins.tag_refused(at, why);
