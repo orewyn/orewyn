@@ -88,6 +88,11 @@ impl CheckedActs {
         answer(&ev.lines.join("|"))
     }
 
+    #[orewyn::on("orewyn:player/custom-click")]
+    fn click(&mut self, _: &mut Ctx, ev: &PlayerCustomClick) -> Decisions<PlayerCustomClick> {
+        answer(ev.payload.as_deref().unwrap_or_default())
+    }
+
     #[orewyn::on("orewyn:player/edit-book")]
     fn book(&mut self, _: &mut Ctx, ev: &PlayerEditBook) -> Decisions<PlayerEditBook> {
         answer(ev.title.as_deref().unwrap_or_default())

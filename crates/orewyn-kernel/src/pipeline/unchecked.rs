@@ -16,7 +16,7 @@ use crate::model::{ClientAction, PlayerCommand};
 /// 1 minute.
 const CALM: u64 = 60 * 20;
 
-/// The ticks between two notices about anvil text: 5 seconds.
+/// The ticks between two notices about anvil text or a custom click: 5 seconds.
 const NOTICE: u64 = 5 * 20;
 
 /// The event of a command.
@@ -81,13 +81,22 @@ impl State {
             {
                 self.tell_refused(e.player, work);
             }
+            // A click with no payload, as on a sign, holds nothing that the player typed.
+            ClientAction::CustomClick(c)
+                if text(&work.resolution, "reason").is_some()
+                    || c.sign.is_none()
+                        && c.payload.is_some()
+                        && !self.was_told_lately(e.player, work) =>
+            {
+                self.tell_refused(e.player, work);
+            }
             _ => {}
         }
         self.refuse_answer(e);
         self.cancel_action(e);
     }
 
-    /// Whether `player` got this notice for anvil text within the last [`NOTICE`] ticks. If
+    /// Whether `player` got this notice for anvil text or a custom click within the last [`NOTICE`] ticks. If
     /// not, and it gets one now, this remembers it.
     fn was_told_lately(&mut self, player: Handle, work: &Work) -> bool {
         if work.closed_by.is_empty() {
