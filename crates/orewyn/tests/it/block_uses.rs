@@ -3,6 +3,7 @@
 
 use crate::common;
 use crate::common::clock::count_ticks;
+use crate::common::scene;
 
 use std::sync::Arc;
 
@@ -173,10 +174,12 @@ async fn use_bucket(client: &mut TestClient, pitch: f32) {
 
 #[tokio::test]
 async fn a_bucket_changes_the_world_and_in_survival_the_item() {
-    let instance = start(&plain(&world("creative", 0.5, None))).await;
+    let mut config = plain(&(scene::line() + &world("creative", 0.5, None)));
+    plugins::patient(&mut config);
+    let instance = start(&config).await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("gamemode survival Ann");
-    instance.command("give Ann bucket");
+    scene::gamemode(&instance, "Ann", "survival");
+    scene::give(&instance, "Ann", "bucket", 1);
     let bucket = common::building::item("bucket");
     seen_until(&mut ann, |_, got| {
         let held = inventory(got).and_then(|s| s.at(36));

@@ -15,10 +15,10 @@ use crate::common::worlds::{entity_kind, others_until, stays, watch};
 
 const HAND: InteractionHand = InteractionHand::MainHand;
 
-struct Scene {
-    instance: Instance,
-    ann: Player,
-    bob: Player,
+pub(super) struct Scene {
+    pub(super) instance: Instance,
+    pub(super) ann: Player,
+    pub(super) bob: Player,
     stand: i32,
 }
 
@@ -33,6 +33,11 @@ async fn give(instance: &Instance, ann: &mut Player, name: &str) {
 async fn scene(given: &str) -> (Scene, Vec<Other>) {
     hurry();
     let instance = start(&world("survival", 0.5, None), "stone").await;
+    scene_on(instance, given).await
+}
+
+/// [`scene`] on an instance that has started.
+pub(super) async fn scene_on(instance: Instance, given: &str) -> (Scene, Vec<Other>) {
     let mut ann = Player::new(joined(&instance, "Ann").await);
     let mut bob = Player::new(joined(&instance, "Bob").await);
     instance.command("setblock 0 63 2 stone");

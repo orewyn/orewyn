@@ -4,6 +4,7 @@
 
 use crate::common;
 use crate::common::clock::count_ticks;
+use crate::common::scene;
 
 use common::building::{assert_blocks, joined, providers, state_of, world};
 use common::clients::only;
@@ -43,7 +44,7 @@ async fn becomes(client: &mut TestClient, [x, y, z]: [i32; 3], want: &str) {
 #[tokio::test]
 async fn a_plugin_keeps_blocks_as_they_are() {
     logs::capture();
-    let dir = only("test:hands");
+    let dir = scene::add(only("test:hands"));
     let text = format!(
         "{}[tick]\nrandom-tick-speed = 1000\n",
         world("creative", 0.5, None)
@@ -56,8 +57,8 @@ async fn a_plugin_keeps_blocks_as_they_are() {
     let mut ann = joined(&instance, "Ann").await;
     for (z, beside, before, _) in PAIRS {
         for x in [-4, 4] {
-            instance.command(&format!("setblock {x} 63 {z} {before}"));
-            instance.command(&format!("setblock {x} 63 {} {beside}", z + 1));
+            scene::block(&instance, [x, 63, z], before);
+            scene::block(&instance, [x, 63, z + 1], beside);
         }
     }
     // This piston stands east of x = 0, and would push the stone west of it.
@@ -66,7 +67,7 @@ async fn a_plugin_keeps_blocks_as_they_are() {
         (1, "piston[facing=west]"),
         (2, "redstone_block"),
     ] {
-        instance.command(&format!("setblock {x} 63 -10 {block}"));
+        scene::block(&instance, [x, 63, -10], block);
     }
     // And a sticky piston that would pull a stone from west of it.
     for (x, block) in [
@@ -74,7 +75,7 @@ async fn a_plugin_keeps_blocks_as_they_are() {
         (0, "piston_head[facing=west,type=sticky]"),
         (1, "sticky_piston[extended=true,facing=west]"),
     ] {
-        instance.command(&format!("setblock {x} 63 -13 {block}"));
+        scene::block(&instance, [x, 63, -13], block);
     }
     for (z, _, _, after) in PAIRS {
         becomes(&mut ann, [4, 63, z], after).await;
@@ -100,16 +101,14 @@ async fn a_plugin_keeps_blocks_as_they_are() {
 #[tokio::test]
 async fn a_plugin_keeps_concrete_powder_that_falls_or_is_moved_into_water() {
     logs::capture();
-    let dir = only("test:hands");
+    let dir = scene::add(only("test:hands"));
     let config = plugins::config(&dir, &world("creative", 0.5, None));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
         .inspect(count_ticks)
         .expect("instance starts");
     let mut ann = joined(&instance, "Ann").await;
-    let set = |x: i32, y: i32, z: i32, block: &str| {
-        instance.command(&format!("setblock {x} {y} {z} {block}"));
-    };
+    let set = |x: i32, y: i32, z: i32, block: &str| scene::block(&instance, [x, y, z], block);
     for x in [-4, 4] {
         set(x, 62, 12, "water");
         set(x, 66, 12, "white_concrete_powder");
