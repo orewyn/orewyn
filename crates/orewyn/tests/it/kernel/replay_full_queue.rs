@@ -7,9 +7,9 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use orewyn_kernel::replay::{Stepper, TickRecord};
-use orewyn_kernel::{EventSettings, PlayerSettings};
+use orewyn_kernel::{CommandEnv, EventSettings, PlayerSettings};
 use orewyn_model::model::{
-    EdgeLink, Fed, ManagementCall, Message, PlayerCommand, SystemMessage, WorldSet,
+    EdgeLink, ManagementCall, Message, PlayerCommand, SystemMessage, WorldSet,
 };
 use orewyn_shared::world::ChunkPos;
 
@@ -20,7 +20,10 @@ use crate::kernel::common::{join_rx, parts_full};
 
 mod held;
 mod kept;
+mod replays;
 mod settings;
+
+use replays::{assert_replays, assert_replays_in, assert_replays_on};
 
 /// More than a player's command queue holds.
 const MORE_THAN_QUEUE: usize = 300;
@@ -31,7 +34,15 @@ fn kernel() -> (Stepper, EdgeLink) {
 }
 
 /// [`kernel`] with these settings of players.
-fn kernel_with(mut players: PlayerSettings) -> (Stepper, EdgeLink) {
+fn kernel_with(players: PlayerSettings) -> (Stepper, EdgeLink) {
+    kernel_of(players, |_| {})
+}
+
+/// [`kernel_with`] and what `admin` sets for the commands.
+fn kernel_of(
+    mut players: PlayerSettings,
+    admin: impl FnOnce(&mut CommandEnv),
+) -> (Stepper, EdgeLink) {
     let worlds = WorldSet::default();
     let id = worlds.default.clone();
     // A spawn is otherwise spread across chunks that generate beside the ticks, and the
@@ -43,6 +54,7 @@ fn kernel_with(mut players: PlayerSettings) -> (Stepper, EdgeLink) {
     chunks.settings.beside_ticks = true;
     parts.chunk_worlds = BTreeMap::from([(id, chunks)]);
     parts.players = players;
+    admin(&mut parts.commands);
     (Stepper::new(parts, true), link)
 }
 
@@ -136,27 +148,6 @@ fn a_recording_with_a_full_command_queue_replays_the_same_ticks() {
     }
 
     assert_replays(&recorded);
-}
-
-/// Runs the recorded inputs in a new kernel, which has no client, and compares each tick.
-fn assert_replays(recorded: &[TickRecord]) {
-    assert_replays_in(PlayerSettings::default(), recorded);
-}
-
-/// [`assert_replays`] in a kernel with these settings of players.
-fn assert_replays_in(players: PlayerSettings, recorded: &[TickRecord]) {
-    let (mut again, link) = kernel_with(players);
-    let mut held = Vec::new();
-    for record in recorded {
-        for input in &record.inputs {
-            if let fed @ Fed::Commands(_) = link.feed(input.clone()) {
-                held.push(fed);
-            }
-        }
-        again.follow(record);
-        let replayed = again.step().unwrap();
-        assert_eq!(replayed.outputs, record.outputs, "tick {}", record.tick);
-    }
 }
 
 /// Reads all that waits in the queue, so that it is empty afterwards.

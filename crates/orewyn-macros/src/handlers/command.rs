@@ -180,6 +180,11 @@ fn section_line(plugin: &str, c: &CommandMethod, pattern: &str) -> TokenStream {
     })
     .to_string();
     line.push('\n');
+    section("orewyn:commands", &line)
+}
+
+/// A static that puts `line` into a custom section of the plugin's module.
+pub(super) fn section(name: &str, line: &str) -> TokenStream {
     let len = line.len();
     let bytes = Literal::byte_string(line.as_bytes());
     quote! {
@@ -187,8 +192,8 @@ fn section_line(plugin: &str, c: &CommandMethod, pattern: &str) -> TokenStream {
         #[cfg(target_arch = "wasm32")]
         const _: () = {
             #[used]
-            #[unsafe(link_section = "orewyn:commands")]
-            static COMMAND: [u8; #len] = *#bytes;
+            #[unsafe(link_section = #name)]
+            static LINE: [u8; #len] = *#bytes;
         };
     }
 }

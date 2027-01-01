@@ -12,7 +12,7 @@ use orewyn::protocol::{Decode, Encode, Packet, State};
 use orewyn::tools::testclient::{Captured, LoginOutcome, Seen, TestClient};
 
 use super::external::external;
-use super::messages::{WAIT, cluster, start_game, start_proxy};
+use super::messages::{WAIT, cluster, cluster_with, start_game, start_proxy};
 use crate::common;
 use crate::common::answers::heard;
 use crate::common::folders::pack_meta;
@@ -113,10 +113,12 @@ async fn a_client_of_a_proxy_sees_what_a_client_of_a_standalone_instance_sees() 
     alone.shutdown().await;
 
     let dir = tempfile::tempdir().unwrap();
-    let (game, proxy, _) = cluster(dir.path(), "").await;
+    // Without the command that only a proxy has, its command tree is the instance's.
+    let off = "commands.disabled = [\"proxy-version\"]\n";
+    let (mut games, proxy) = cluster_with(dir.path(), &[""], off).await;
     let seen = session(proxy.local_addr()).await;
     proxy.shutdown().await;
-    game.shutdown().await;
+    games.remove(0).shutdown().await;
 
     let only = |a: &[(u8, Vec<u8>)], b: &[(u8, Vec<u8>)]| {
         let mut left = b.to_vec();

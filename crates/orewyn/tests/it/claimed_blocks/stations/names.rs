@@ -148,3 +148,25 @@ async fn a_name_is_the_one_that_the_check_gives_and_none_when_it_crashes_or_stal
     assert!(item.contains("ours"), "{item}");
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_moderator_of_one_handler_checks_names_too() {
+    let manifest = "id = \"test:moderated\"\nversion = \"1.0.0\"\n";
+    let dir = stations_and(&[("orewyn_test_moderated", &[manifest.to_owned()])]);
+    let temp = tempfile::tempdir().unwrap();
+    let save = temp.path().join("world");
+    let instance = start_in(&dir, &save).await;
+    let mut ann = Player::new(joined(&instance, "Ann").await);
+    open(&instance, &mut ann, "anvil", &["stick", "diamond 5"]).await;
+    put(&mut ann, 30, 2).await;
+    ann.until(|p| p.screen().at(2).is_some()).await;
+    for (name, said) in [("bad", "No ItemName"), ("crash", UNCHECKED)] {
+        type_name(&mut ann, name).await;
+        ann.until_said(|_, heard| heard.iter().any(|s| s == said))
+            .await;
+        assert!(!offered(&ann).contains(name), "{}", offered(&ann));
+    }
+    type_name(&mut ann, "meh").await;
+    ann.until(|p| offered(p).contains("***")).await;
+    instance.shutdown().await;
+}

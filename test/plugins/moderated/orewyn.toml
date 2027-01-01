@@ -1,0 +1,5 @@
+# `#[orewyn::moderate]` adds the subscriptions.
+[[plugin]]
+id = "test:moderated"
+version = "1.0.0"
+roles = ["game"]

@@ -2,7 +2,7 @@
 //! ([ADR-0580](../../../../docs/adr/ADR-0580-interact-and-more-player-acts.md)). Each can be
 //! cancelled, and nothing happens until the answer.
 
-use super::decl::{CANCEL, NUMBER, TEXT, event, value};
+use super::decl::{CANCEL, NUMBER, REASON, REFUSE_FIELDS, TEXT, event, value};
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -122,11 +122,11 @@ pub struct PlayerCreativeText {
 /// The fields of the acts that have only `cancel`.
 pub const ACT_FIELDS: &[FieldDef] = &[CANCEL];
 /// The fields of `orewyn:player/edit-sign`.
-pub const SIGN_FIELDS: &[FieldDef] = &[CANCEL, value("lines", TEXT)];
+pub const SIGN_FIELDS: &[FieldDef] = &[CANCEL, REASON, value("lines", TEXT)];
 /// The fields of `orewyn:player/edit-book`.
-pub const BOOK_FIELDS: &[FieldDef] = &[CANCEL, value("pages", TEXT), value("title", TEXT)];
+pub const BOOK_FIELDS: &[FieldDef] = &[CANCEL, REASON, value("pages", TEXT), value("title", TEXT)];
 /// The fields of `orewyn:player/rename-item`.
-pub const RENAME_FIELDS: &[FieldDef] = &[CANCEL, value("name", TEXT)];
+pub const RENAME_FIELDS: &[FieldDef] = &[CANCEL, REASON, value("name", TEXT)];
 /// The fields of `orewyn:player/enchant-item`.
 pub const ENCHANT_FIELDS: &[FieldDef] = &[CANCEL, value("cost", NUMBER)];
 /// The fields of `orewyn:player/experience`.
@@ -140,7 +140,7 @@ event! {
     PlayerTakeLecternBook => "orewyn:player/take-lectern-book", ACT_FIELDS;
     PlayerEnchantItem => "orewyn:player/enchant-item", ENCHANT_FIELDS;
     PlayerExperience => "orewyn:player/experience", EXPERIENCE_FIELDS;
-    PlayerCreativeText => "orewyn:player/creative-text", ACT_FIELDS;
+    PlayerCreativeText => "orewyn:player/creative-text", REFUSE_FIELDS;
 }
 
 fn strings(lines: impl IntoIterator<Item = impl Into<String>>) -> Value {
