@@ -115,7 +115,7 @@ async fn a_plugin_turns_on_vanilla_crafting_and_stonecutting() {
     let mut bob = player(&running, "Bob", 8, &["purpur_block"]).await;
     assert_eq!(cut(&running, &mut bob, 8).await, some("purpur_pillar", 1));
 
-    let error = "`smelting` is no kind of vanilla recipes: `crafting` or `stonecutting`";
+    let error = "`smithing` is no kind of vanilla recipes";
     let lines = common::logs::lines();
     assert!(lines.iter().any(|l| l.contains(error)), "{lines:?}");
 

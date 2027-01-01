@@ -62,7 +62,7 @@ impl StateRegistry {
         // water. Refuse it rather than generate a different world.
         if !flags.iter().any(|f| f & flag::LAVA != 0) {
             return Err(DataError::invalid(
-                "block_flags.json marks no lava: run `cargo xtask extract-data` again",
+                "block_flags.json marks no lava: run `orewyn extract-data` again",
             ));
         }
         Ok(Self {

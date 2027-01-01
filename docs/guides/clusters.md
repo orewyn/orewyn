@@ -116,7 +116,7 @@ Every server that has the secret can log in as any player on the others, so give
 
 There the proxy only carries the packets: the player list, `ban` in play and the plugins of game instances do not reach them.
 
-A player moves to and from an external instance on the same connection, as between game instances ([ADR-0298](../adr/ADR-0298-switching-to-external-instances.md)). `/instance <name>` or a plugin's [move](#move-players) names an external instance as it names a game instance, and `/instance` works on an external instance too. Without level 2 in the proxy's `ops.json`, the line goes to the external instance. A plugin of the external server moves a player as it would behind BungeeCord or Velocity, operator or not: it sends `Connect` and the instance's name on the `BungeeCord` channel ([ADR-0484](../adr/ADR-0484-moves-on-the-bungeecord-channel.md)). No setting is needed on the server, and `bungeecord: false` can stay. No other message of that channel, such as `GetServers` or `ConnectOther`, is answered.
+A player moves to and from an external instance on the same connection, as between game instances ([ADR-0298](../adr/ADR-0298-switching-to-external-instances.md)). `/instance <name>` or a plugin's [move](#move-players) names an external instance as it names a game instance, and `/instance` works on an external instance too. For a player who [may not run it](#allow-or-deny-a-proxy-command-to-a-player), the line goes to the external instance. A plugin of the external server moves a player as it would behind BungeeCord or Velocity, operator or not: it sends `Connect` and the instance's name on the `BungeeCord` channel ([ADR-0484](../adr/ADR-0484-moves-on-the-bungeecord-channel.md)). No setting is needed on the server, and `bungeecord: false` can stay. No other message of that channel, such as `GetServers` or `ConnectOther`, is answered.
 
 ```java
 ByteArrayDataOutput out = ByteStreams.newDataOutput();
@@ -256,7 +256,7 @@ Each connection to the game port must then come from a listed address and start 
 
 ## Move players
 
-The proxy provides `/instance`. An operator whom the **proxy's** `ops.json` lists with level 2 or higher moves players to another instance, by its name in `cluster.games` or `cluster.external`:
+The proxy provides `/instance`. An operator whom the **proxy's** `ops.json` lists with level 2 or higher, or whom a [permission plugin allows](#allow-or-deny-a-proxy-command-to-a-player), moves players to another instance, by its name in `cluster.games` or `cluster.external`:
 
 ```text
 /instance game-2
@@ -264,6 +264,17 @@ The proxy provides `/instance`. An operator whom the **proxy's** `ops.json` list
 ```
 
 The client completes the names. The second form takes a player's name or UUID, `@s` or `@p` for the sender, or `@a` for everyone on the sender's instance. The game instance never gets the line, and its `ops.json` does not count. `commands.disabled = ["instance"]` on the proxy turns the command off ([ADR-3424](../adr/ADR-3424-the-proxy-provides-the-instance-command.md)). A plugin on a game instance moves a player with `ctx.send_to_instance(player, "game-2")` and the permission `host:clients/manage` ([cookies and transfers](sdk/events.md#cookies-and-transfers)). The connection stays: the client shows its loading screen and enters the new world, unless a proxy plugin [skips the screen](#move-with-no-loading-screen). The new instance checks the player as at a login, so its bans, whitelist, player limit and plugins hold; a player that it refuses is told why and stays. The new instance gets the cookies that its plugins list, and without a [service instance](#players-across-instances) each instance keeps its own player data, so a player has another inventory on each.
+
+### Allow or deny a proxy command to a player
+
+A permission plugin on a game instance decides who of its players runs `/instance` (`orewyn:command.instance`) and `/proxy-version` (`orewyn:command.proxy-version`), as for [any other command](commands.md#permissions-of-single-players) ([ADR-3548](../adr/ADR-3548-a-game-instance-tells-the-proxy-who-may-run-its-commands.md)):
+
+- An allowed player sees and runs the command without a level in the proxy's `ops.json`. An allowed `/instance` also moves other players.
+- A denied player neither sees nor runs it, operators included.
+- Where the plugin says nothing, the level of the proxy decides.
+- The plugin goes in the `plugins.dir` of each game instance, not of the proxy. After a move, the new instance decides.
+- On an [external instance](#external-instances), what the last game instance said still holds. A player who goes to an external instance at login has the level of the proxy.
+- `commands.disabled` of the proxy turns a command off for everyone.
 
 ### See what the proxy runs
 

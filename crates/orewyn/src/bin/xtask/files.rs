@@ -3,25 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::{fs, io};
 
-use anyhow::{Context, Result};
-
-/// Copies the folder `src` and everything in it to `dst`, in name order.
-pub fn copy_dir(src: &Path, dst: &Path) -> Result<()> {
-    fs::create_dir_all(dst)?;
-    let mut entries: Vec<PathBuf> = fs::read_dir(src)?
-        .map(|e| e.map(|e| e.path()))
-        .collect::<Result<_, _>>()?;
-    entries.sort();
-    for path in entries {
-        let target = dst.join(path.file_name().context("no file name")?);
-        if path.is_dir() {
-            copy_dir(&path, &target)?;
-        } else {
-            fs::copy(&path, &target)?;
-        }
-    }
-    Ok(())
-}
+pub use orewyn::extract::copy_dir;
 
 /// Every file below `dir`, sorted by path, without the folders named in `skip`.
 pub fn walk(dir: &Path, skip: &[&str]) -> io::Result<Vec<PathBuf>> {

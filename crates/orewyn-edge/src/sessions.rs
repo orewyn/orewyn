@@ -9,9 +9,12 @@
 use std::collections::BTreeMap;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
+use crate::model::command::ProxySaid;
 use crate::protocol::Uuid;
 use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
+
+mod proxy_said;
 
 /// The connection of each player in play. A proxy has one table for the edges
 /// of all its game instances, so a connection is also known by the game that it
@@ -31,6 +34,9 @@ struct Current {
     at: Option<(String, String)>,
     /// Takes where the connection is asked to move to.
     ask: mpsc::Sender<String>,
+    /// On a proxy, what plugins say of the proxy's commands, by name, as the last game
+    /// instance that sent a tree told it; `None` before the first tree.
+    said: Option<ProxySaid>,
 }
 
 /// A player of a proxy, and the instance that they are on.
@@ -77,6 +83,7 @@ impl Sessions {
             replaced: replaced.clone(),
             at: None,
             ask,
+            said: None,
         };
         if let Some(old) = current.insert(player, new) {
             old.replaced.cancel();

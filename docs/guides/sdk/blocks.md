@@ -101,7 +101,7 @@ A call holds at most 256 starts of one hook. When more wait, the host calls agai
 | Claim in `[plugin.blocks]` | Attribute | Arguments after `at` |
 |---|---|---|
 | `scheduled-tick` | `#[orewyn::scheduled_tick]` | |
-| `neighbour-change` | `#[orewyn::neighbour_changed]` | `source: BlockState`, the default state of the block that caused the update; as in vanilla, after a block was set it is the one that was there before |
+| `neighbour-change` | `#[orewyn::neighbour_changed]` | `source: BlockState`, the default state of the block that caused the update; as in vanilla, a set with updates names the block that was there before, while `setblock` and `fill` name the block they put there (air when they clear one) unless their `destroy` mode broke the old one |
 | `shape` | `#[orewyn::shape_changed]` | `side: Side`, the side of the claimed block where the neighbour changed |
 | `placing` | `#[orewyn::placed]` | `old: BlockState` |
 | `removing` | `#[orewyn::removed]` | `old: BlockState` |

@@ -83,7 +83,8 @@ pub trait RecipeEdits: Debug + Send + Sync {
     ///
     /// # Errors
     ///
-    /// The kind is not `crafting` or `stonecutting`.
+    /// The kind is not `crafting`, `stonecutting`, `smelting`, `blasting`, `smoking` or
+    /// `campfire_cooking`.
     fn turn_on_vanilla(&self, plugin: &str, kind: &str) -> Result<(), String>;
 
     /// Drops the edits of `plugin`.

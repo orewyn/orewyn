@@ -15,7 +15,8 @@ fn walled() -> Scenario {
         .arena()
         .player("alice")
         .watch_entities("alice")
-        .console(1, "fill 4 64 -3 4 65 3 minecraft:stone")
+        .plugin(package("orewyn_test_scene"))
+        .console(1, "scene fill orewyn:world 4 64 -3 4 65 3 minecraft:stone")
 }
 
 /// The mob got to the player, and never stood in the wall on its way.
@@ -35,8 +36,8 @@ fn walked_around(view: &View, kind: &str) {
 #[test]
 fn a_native_mob_follows_its_food_around_a_wall() {
     walled()
-        .console(2, "give alice minecraft:carrot")
-        .console(3, "summon minecraft:pig 8.5 64 0.5")
+        .console(2, "scene give alice 1 minecraft:carrot")
+        .console(3, "scene summon orewyn:world minecraft:pig 8.5 64 0.5")
         .steps(80)
         .assert(|view| walked_around(view, "pig"));
 }
@@ -59,7 +60,8 @@ fn a_provider_runs_the_mobs_of_the_arena() {
         .player("alice")
         .watch_entities("alice")
         // The cows of the herd walk ahead and look at no player; vanilla's would stroll.
-        .console(1, "summon minecraft:cow 8.5 64 0.5")
+        .plugin(package("orewyn_test_scene"))
+        .console(1, "scene summon orewyn:world minecraft:cow 8.5 64 0.5")
         .steps(20)
         .assert(|view| {
             let cows = view.entities("alice");
@@ -90,8 +92,16 @@ fn bats_and_glow_squid_spawn_in_the_dark_of_the_arena() {
         .player("alice")
         .watch_entities("alice")
         // A closed room and a lake under the floor, each within what one fill may change.
-        .console(1, "fill -22 10 -22 22 25 22 minecraft:air")
-        .console(1, "fill -22 -20 -22 22 -5 22 minecraft:water")
+        .plugin(package("orewyn_test_scene"))
+        .console(
+            1,
+            "scene fill orewyn:world -22 10 -22 22 25 22 minecraft:air",
+        )
+        // A step of its own: a plugin writes that many blocks once in a tick.
+        .console(
+            2,
+            "scene fill orewyn:world -22 -20 -22 22 -5 22 minecraft:water",
+        )
         .steps(200)
         .assert(|view| {
             let seen = view.entities("alice");

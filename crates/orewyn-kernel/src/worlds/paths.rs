@@ -126,9 +126,7 @@ impl Worlds {
         }
         let mut books = self.paths.lock().map_err(|_| lock_err())?;
         if books.states.is_none() {
-            return Err(
-                "this instance has no path data: run `cargo xtask extract-data`".to_owned(),
-            );
+            return Err("this instance has no path data: run `orewyn extract-data`".to_owned());
         }
         let waiting = books.waiting.get(by.plugin).copied().unwrap_or_default();
         if waiting + requests.len() > MAX_WAITING_PATHS {

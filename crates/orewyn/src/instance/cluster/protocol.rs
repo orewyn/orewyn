@@ -29,7 +29,7 @@ pub use identity::PlayerIdentity;
 pub(crate) use identity::{Gate, Voucher};
 pub(crate) use versions::{
     ADDED_ENTRIES, CALLS, CHATTING, CLAIMS, COMMAND_CHAT, DRAINING, OPEN_CALLS, OTHER_PROXIES,
-    PLAYER_LIST, SHARING, SIGNED_CHAT, TAKEOVER, WHISPERS, WRITES, has_command,
+    PLAYER_LIST, PROXY_TREES, SHARING, SIGNED_CHAT, TAKEOVER, WHISPERS, WRITES, has_command,
 };
 pub use versions::{OLDEST, VERSION};
 pub use view::{GameView, ViewedWorld};
