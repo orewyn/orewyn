@@ -14,8 +14,8 @@ use flate2::read::GzDecoder;
 use std::io::Read;
 
 use crate::compression::MAX_DECOMPRESSED;
+use crate::dimensions::SaveWorlds;
 use crate::error::AnvilError;
-use crate::players::SaveWorlds;
 pub use regions::Regions;
 
 /// A world folder.

@@ -5,7 +5,7 @@ use crate::common::barrier::synced;
 use crate::common::clock::hurry;
 use crate::common::scene;
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
+use orewyn::tools::testclient::protocol::generated::types::{InteractionHand, PlayerInputFlags};
 use orewyn::tools::testclient::{Seen, TestClient};
 
 use crate::common;
@@ -52,6 +52,42 @@ async fn says(ann: &mut TestClient, want: &[&str]) {
 /// Waits until a plugin says `line`.
 async fn hears(ann: &mut TestClient, line: &str) {
     seen_until(ann, |_, got| lines(got).contains(&line)).await;
+}
+
+/// The keys of the protocol with these held, by the letters that the test plugin says.
+fn keys(held: &str) -> PlayerInputFlags {
+    let has = |key| held.contains(key);
+    PlayerInputFlags {
+        forward: has('w'),
+        backward: has('s'),
+        left: has('a'),
+        right: has('d'),
+        jump: has('j'),
+        shift: has('n'),
+        sprint: has('r'),
+    }
+}
+
+#[tokio::test]
+async fn a_plugin_hears_and_reads_the_held_keys_when_they_change() {
+    hurry();
+    let dir = scene::add(only("test:changes-keys"));
+    let heard = |_: &[Seen]| true;
+    let (instance, mut ann, _) = standing(&dir, "creative", heard).await;
+
+    // Standing still, and each key by itself.
+    for held in ["w", "s", "a", "d", "j", "n", "r", "wajr", ""] {
+        ann.hold_keys(keys(held)).await.unwrap();
+        // The same keys again raise nothing.
+        ann.hold_keys(keys(held)).await.unwrap();
+        says(&mut ann, &[&format!("keys [{held}] read true")]).await;
+    }
+
+    // Held in place: a setback that the client has not confirmed drops its moves, not its keys.
+    scene::teleport(&instance, "Ann", [3.5, 63.0, 0.5]);
+    ann.hold_keys(keys("d")).await.unwrap();
+    hears(&mut ann, "keys [d] read true").await;
+    instance.shutdown().await;
 }
 
 #[tokio::test]

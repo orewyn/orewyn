@@ -16,18 +16,14 @@ const THUNDER_VOLUME: f32 = 5.0;
 /// What brings a bolt down, with what comes with it.
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum Cause {
-    /// The storm, which now and then leaves a skeleton trap.
-    Weather {
-        trap: bool,
-    },
+    /// The storm.
+    Weather,
     /// A trident of `by`, which thunders.
     Channeling {
         by: Option<EntityId>,
         category: SoundCategory,
     },
     Command,
-    /// The harmless bolt of a trap that springs.
-    Spring,
     /// `host:blocks/write`. Plugins hear it as a command's.
     Plugin {
         harmless: bool,
@@ -62,9 +58,7 @@ impl State {
     /// `harmless` is what the plugins decided; without a decision, the cause does.
     fn bring_down(&mut self, world: &str, at: [f64; 3], cause: Cause, harmless: Option<bool>) {
         let of_cause = match cause {
-            Cause::Weather { trap } => trap,
-            Cause::Channeling { .. } | Cause::Command => false,
-            Cause::Spring => true,
+            Cause::Weather | Cause::Channeling { .. } | Cause::Command => false,
             Cause::Plugin { harmless } => harmless,
         };
         let visual_only = harmless.unwrap_or(of_cause);
@@ -72,9 +66,6 @@ impl State {
             Cause::Channeling { by, .. } => by,
             _ => None,
         };
-        if matches!(cause, Cause::Weather { trap: true }) {
-            self.set_trap(world, at.map(f64::floor));
-        }
         self.summon_lightning(world, at, visual_only, by);
         if let Cause::Channeling { category, .. } = cause {
             let sound = "item.trident.thunder";
@@ -93,10 +84,9 @@ impl State {
             .map(|a| {
                 let position = block_at(a.at);
                 let cause = match a.cause {
-                    Cause::Weather { .. } => LightningCause::Weather,
+                    Cause::Weather => LightningCause::Weather,
                     Cause::Channeling { .. } => LightningCause::Channeling,
                     Cause::Command | Cause::Plugin { .. } => LightningCause::Command,
-                    Cause::Spring => LightningCause::Trap,
                 };
                 New {
                     event: STRIKE.into(),

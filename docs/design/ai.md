@@ -167,7 +167,7 @@ The mobs that structure templates hold are a second source, such as the villager
 
 ## Monster spawners
 
-The instance runs no monster spawners: a plugin claims their `block-entity-tick`, as Fallow's `fallow:mobs/spawners` does ([ADR-3479](../adr/ADR-3479-plugins-alone-run-monster-spawners.md)). The instance keeps what the plugin needs ([guide](../guides/sdk/blocks.md#spawners)): the block entity, `spawn-natural` with the spawn rules of each type, `count-entities`, and the mob that a spawn egg gives a spawner. Without a plugin, a spawner keeps its settings and spawns nothing.
+The instance runs no monster spawners: a plugin claims their `block-entity-tick`, as Fallow's `fallow:mobs/spawners` does ([ADR-3479](../adr/ADR-3479-plugins-alone-run-monster-spawners.md)). The instance keeps what the plugin needs ([guide](../guides/sdk/blocks.md#spawners)): the block entity, `spawn-natural` with the spawn rules of each type, `count-entities`, and the mob that a spawn egg gives a spawner. For a spawner minecart the plugin asks for the same `level` with `visit` ([ADR-3642](../adr/ADR-3642-a-plugin-asks-for-a-call-with-the-blocks-of-a-world.md)). Without a plugin, a spawner keeps its settings and spawns nothing.
 
 ## Mobs of plugins
 
@@ -348,7 +348,7 @@ Not as in vanilla:
 
 - The wait for an egg is not saved, so it starts anew after a restart.
 - A goat born or summoned here saves its voice and horns for Orewyn, not as `IsScreamingGoat` and `HasLeftHorn` for vanilla.
-- A baby has half the box of its type and takes its variant or colour from one parent, so a lamb gets no mix of dyes. The name of a parent and its shorn wool are not taken.
+- A baby has the box and eye height of vanilla (half the grown one for the types that vanilla gives no size of their own) and takes its variant or colour from one parent, so a lamb gets no mix of dyes. The name of a parent and its shorn wool are not taken.
 - A leash that a player or a boat holds is not saved, so it is gone after a crash; a tie to a fence or a mob is saved with the animal, as `leash`.
 - A taut leash pulls straight towards its holder, without the springs that also turn the animal. Spawn eggs and `/summon` give grown animals only.
 - Minds are not saved, and the movement is in no replay.

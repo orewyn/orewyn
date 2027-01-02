@@ -21,6 +21,8 @@ mod hidden;
 mod links;
 mod outline;
 mod particles;
+#[cfg(orewyn_worlds)]
+mod picture;
 mod sound;
 mod tab;
 #[cfg(orewyn_worlds)]

@@ -53,7 +53,7 @@ pillager vindicator | Fallow | fallow#259 | Not run: Fallow `plugins/fallow-mobs
 rabbit | Fallow | fallow#536 | Hops and flees players; raids no carrots and flees no wolf or monster
 sheep | Fallow | fallow#535 | Grazes and breeds; no dyeing by hand and a lamb gets no mix of its parents' colours
 silverfish | Fallow | fallow#281 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
-skeleton_horse | Fallow | fallow#540 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`. The core springs the trap, but the horse has no mind and nobody rides it
+skeleton_horse | Fallow | fallow#540 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`. Fallow leaves and springs the trap (fallow#690), but the horse has no mind and nobody rides it
 sniffer | Fallow | fallow#697 | Digs up seeds and lays an egg: Fallow `plugins/fallow-mobs/src/behaviour/dig.rs`, Fallow `plugins/fallow-mobs/src/animals/sniffer.rs`. Shows no sniffing or digging pose, forgets the places it dug at on a restart, and an egg counts no statistic and drops without its sound
 strider | Fallow | fallow#290 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`
 sulfur_cube | Fallow | fallow#245 | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`

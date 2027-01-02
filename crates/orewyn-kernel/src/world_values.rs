@@ -3,6 +3,7 @@
 //! ([ADR-0440](../../../docs/adr/ADR-0440-data-that-a-world-stores.md)).
 
 use orewyn_shared::world::plugin_data;
+use std::sync::Arc;
 
 use crate::kernel::tick::State;
 use crate::kernel::worlds::WorldWrite;
@@ -25,7 +26,7 @@ impl State {
                     exception.message = %e,
                     "the plugin values were not read"
                 );
-                self.commands.world_values.remove(world);
+                Arc::make_mut(&mut self.commands).world_values.remove(world);
             }
         }
     }

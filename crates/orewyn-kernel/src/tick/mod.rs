@@ -15,8 +15,7 @@ mod world;
 
 pub use names::{JOIN, LOGIN, LOOT_LOAD, PING, RECIPE_LOAD, SWITCH, TICK};
 
-use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 use crate::model::{EdgeEvents, PlayerCommand};
 use orewyn_contracts::contracts::Registry;
@@ -29,10 +28,9 @@ use crate::kernel::events::chain::New;
 use crate::kernel::events::inspector::Inspector;
 use crate::kernel::events::wire::JoinInfo;
 use crate::kernel::events::{Catalog, Origin, WorldNames};
-use crate::kernel::handles::SharedHandles;
 use crate::kernel::plugin::{HostMessage, WorldEvent};
 use crate::kernel::store::{EntityId, Store};
-use crate::kernel::worlds::Worlds;
+use crate::kernel::{handles::SharedHandles, worlds::Worlds};
 use crate::kernel::{slot::PluginSlot, stats::KernelStats};
 
 /// Everything the tick loop owns.
@@ -51,13 +49,15 @@ pub(crate) struct State {
     pub clients: BTreeMap<EntityId, mpsc::Sender<PlayerCommand>>,
     pub worlds: Arc<Worlds>,
     /// The workers, the threads of the chunks and those of the plugins.
-    pub pool: pool::Pool,
+    pub pool: Arc<pool::Pool>,
     /// What is known about the loaded plugins without asking them.
     pub(crate) routes: Arc<crate::kernel::routes::Routes>,
     /// Raised by a plugin that trapped.
     pub(crate) trapped: crate::kernel::TrapSignal,
     /// Player positions and the sections of each world that are active.
     pub activity: crate::kernel::region::Activity,
+    /// What the spawn cycle keeps from one tick to the next.
+    pub spawning: crate::kernel::entities::spawning::Scratch,
     /// The partition: the world of each player entity.
     pub members: BTreeMap<EntityId, String>,
     /// The world names that events share.
@@ -78,7 +78,7 @@ pub(crate) struct State {
     pub data_load: bool,
     pub pending_joins: Vec<JoinInfo>,
     /// The rules of players, from the config.
-    pub player_settings: crate::kernel::PlayerSettings,
+    pub player_settings: Arc<crate::kernel::PlayerSettings>,
     /// The moves of each player in this tick.
     pub moves: crate::kernel::movement::Moves,
     /// What each player has done, counted.
@@ -131,7 +131,7 @@ pub(crate) struct State {
     /// What the settings of the worlds keep between ticks.
     pub play: crate::kernel::pause::PlayState,
     /// The tick rate, and whether the game stands still.
-    pub(crate) ticking: crate::kernel::ticking::Ticking,
+    pub(crate) ticking: Arc<crate::kernel::ticking::Ticking>,
     /// The sends of this tick, by player, for the recording.
     pub sends: BTreeMap<EntityId, crate::kernel::replay::Sends>,
     pub cfg: KernelConfig,
@@ -148,13 +148,13 @@ pub(crate) struct State {
     pub bands: BTreeMap<PluginId, Band>,
     pub max_child_depth: u32,
     /// The settings of the commands and what they act on.
-    pub commands: crate::kernel::CommandEnv,
+    pub commands: Arc<crate::kernel::CommandEnv>,
     /// The address each player connected from.
     pub addresses: BTreeMap<EntityId, std::net::IpAddr>,
     /// The commands that plugins add, as of the last load.
-    pub(crate) plugin_commands: Vec<crate::kernel::commands::PluginCommand>,
+    pub(crate) plugin_commands: Arc<[crate::kernel::commands::PluginCommand]>,
     /// The command tables made of the built-in and plugin commands.
-    pub(crate) spec_tables: crate::kernel::commands::SpecTables,
+    pub(crate) spec_tables: Arc<crate::kernel::commands::SpecTables>,
     /// The plugin commands of the console and RCON that are not answered yet.
     pub consoles: crate::kernel::commands::Consoles,
     pub asked: crate::kernel::commands::Runs,

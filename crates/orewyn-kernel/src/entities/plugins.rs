@@ -1,6 +1,7 @@
 //! The entities that plugins spawn, and the events of every entity
 //! ([ADR-0265](../../../../docs/adr/ADR-0265-plugin-entities.md)).
 
+use crate::kernel::blocks::sweeps::{Mover, forget};
 use orewyn_contracts::logs::{self, Quote};
 use orewyn_shared::world::MobBody;
 use uuid::Uuid;
@@ -8,6 +9,7 @@ use uuid::Uuid;
 use super::Entity;
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::plugin_input::{EventEntity, WorldEvent};
+use crate::kernel::reads::Spawned;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::{EntityChange, EntityKey};
@@ -39,7 +41,9 @@ impl State {
             return;
         }
         if event == SPAWNED {
-            self.reads.name_spawned(&self.worlds, id, e);
+            self.entities
+                .spawned
+                .extend(Spawned::of(&self.worlds, id, e));
         }
         self.pending_events.push(WorldEvent {
             event,
@@ -100,6 +104,7 @@ impl State {
                 if let Some(e) = self.entities.all.get_mut(&id) {
                     e.position = position;
                     e.rotation = rotation;
+                    forget(self.chunks.values_mut(), Mover::Entity(id));
                     // It may be in another region now, which queries see.
                     self.store.touch_layout();
                 }

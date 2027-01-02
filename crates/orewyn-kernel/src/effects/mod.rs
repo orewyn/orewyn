@@ -101,18 +101,24 @@ impl State {
         }
     }
 
-    fn effects_deed(&mut self, player: EntityId) {
+    fn effects_deed(&mut self, player: EntityId, source: Option<&str>) {
         let living = self.living_of(player);
         let active: Vec<_> = living
             .into_iter()
             .flat_map(|living| living.effects.iter())
             .map(|e| (e.effect.name().to_owned(), e.amplifier, e.duration))
             .collect();
-        self.deed(player, || Deed::EffectsChanged(active));
+        let source = source.map(str::to_owned);
+        self.deed(player, || Deed::EffectsChanged(active, source));
     }
 
     /// Sends what changed about the effects of a player since the last call.
     fn sync_effects(&mut self, player: EntityId) {
+        self.sync_effects_from(player, None);
+    }
+
+    /// As [`Self::sync_effects`], where what is new is from an entity of the type `source`.
+    fn sync_effects_from(&mut self, player: EntityId, source: Option<&str>) {
         let sprinting = self.body(player).stance.sprinting;
         let (living, shown) = self.living_and_shown(player);
         let now: BTreeMap<Effect, EffectInstance> = living
@@ -139,7 +145,7 @@ impl State {
         shown.effects = now;
         let look = look(living);
         if changed_effects {
-            self.effects_deed(player);
+            self.effects_deed(player, source);
         }
         if !states.is_empty() {
             // An update replaces all modifiers, also those of the items.

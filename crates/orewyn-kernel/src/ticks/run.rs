@@ -54,7 +54,6 @@ impl State {
         if self.blocks.stand {
             return;
         }
-        self.stats.pace().take_block_step();
         let distance = i32::try_from(self.cfg.simulation_distance).unwrap_or(i32::MAX);
         let mut viewers = self.viewer_chunks();
         let watched = self.watched_changes();

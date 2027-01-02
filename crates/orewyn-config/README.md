@@ -32,7 +32,7 @@ The `[regions]` table (`simulation-distance-chunks`) and the `[tick]` table (`wo
 
 `max-tick-time-ms` is the watchdog's limit ([ADR-0330](../../docs/adr/ADR-0330-end-a-process-that-no-longer-ticks.md)).
 
-The `[metrics]`, `[otlp]` and `[rcon]` tables (`RconSettings`, never printed with its password) and `crash-report-dir`.
+The `[health]`, `[metrics]`, `[otlp]` and `[rcon]` tables (`RconSettings`, never printed with its password) and `crash-report-dir`.
 
 Also: the `[log]` table (`LogSettings`, `LogLevel`) and `log-level` in a plugin's table, see [the operations guide](../../docs/guides/operations.md#logs).
 

@@ -12,6 +12,7 @@ use super::lane::Posted;
 use super::port::{Ask, Done, PluginAnswer, PluginCall};
 use super::seat::Seat;
 use crate::kernel::claims::{Lent, Level};
+use crate::kernel::handles;
 use crate::kernel::plugin::{PluginFault, TrapSignal};
 use crate::kernel::reload::{Code, Prepared};
 
@@ -29,7 +30,8 @@ impl PluginSlot {
         work: impl FnOnce(&Seat) -> R + Send + 'static,
     ) -> Posted<R> {
         let Some(threads) = &self.threads else {
-            return Posted::Ran(work(&self.seat));
+            // The plugin may ask for what issues a handle, such as a new world.
+            return Posted::Ran(handles::sealed(false, || work(&self.seat)));
         };
         if limit.is_some() && self.lane.stalled() {
             return Posted::Late;

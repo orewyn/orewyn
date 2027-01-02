@@ -442,6 +442,8 @@ Two costs of those ticks are gone since: a chunk's `InhabitedTime` is found with
 
 The median tick of that world is about 10 ms there, so the count over 10 ms swings widely between runs (33 to 97 after). The target of at most 1 of the 120 is not met.
 
+Stored chunks are inflated with libdeflate into a buffer of each thread, not with a streaming decoder into a vector that grows ([ADR-3932](../adr/ADR-3932-stored-chunks-are-read-with-libdeflate.md)). For 1025 full chunks around a plains village of seed 1 that vanilla 26.4.1 saved (49 KB of NBT each), one thread of a 4-core 2.1 GHz Xeon, best of 30 runs: 71 µs a chunk before, 41 µs after.
+
 ### CPU and memory of the tick
 
 What [ADR-0118](../adr/ADR-0118-ticks-cost-what-changed.md) and typed contract calls changed. Release build with the system allocator, 4 cores, 20 TPS, view distance 10, `test:flat` where the row says world, one run of 200 to 240 ticks each. CPU is of the whole process for each 50 ms tick; memory is the peak.
@@ -752,6 +754,13 @@ A tick then reads only the entities that a step has work for: tracking takes tho
 | 10,000 | 0 | 10.2 ms | 0.11 ms |
 | 10,000 | 100 | 11.4 ms | 0.73 ms |
 
+A living mob that no player keeps active, or one with `NoAI` that stands still, is not marked as changed, so the tick does not index or publish it again ([issue 3820](https://github.com/orewyn/orewyn/issues/3820)). 10,000 living mobs with no player, in a kernel with no plugin, median of 400 ticks, three runs, release build, 4 shared cores, with a temporary timing case that is not committed:
+
+| Each tick | Before | After |
+|---|---|---|
+| `living` step | 2.2 to 2.3 ms | 1.5 to 1.7 ms |
+| Publishing | 5.1 to 5.6 ms | 1 µs |
+
 ### A plugin that follows blocks
 
 `cargo bench -p orewyn --bench calls` (after `cargo xtask plugins`) also reads 4,096 blocks of one section in one call of `test:sections`, a plugin on the SDK: with `ctx.block`, which copies the section once through `host:blocks/read.section` and keeps it until the call ends ([ADR-0575](../adr/ADR-0575-a-plugin-reads-a-section-in-one-call.md)), and with `ctx.blocks` of one position for each block, which is what `ctx.block` did before. Measured on 4 shared cores under a load of 9 to 12, five runs, median and range:
@@ -822,6 +831,31 @@ CPU for each tick, whole instance:
 - Eight areas are not measured: the workers were still making terrain after four minutes, and meanwhile the median tick was 0.75 to 1.3 seconds. The measurement stops at 4 players.
 - Vanilla is not measured under this load.
 
+### Steps that call a plugin for its blocks
+
+Measured for issue [3991](https://github.com/orewyn/orewyn/issues/3991) on 2027-01-02: all of Fallow 0.1.1 on Orewyn `f3b664fb5`, an overworld, a Nether and an End that it generates, with two survival players who stand still in each. In the overworld, 8 smelting furnaces with 16 hoppers, a pair of observers that face each other and 24 mobs stand near a player. One run of 400 ticks, 4 shared cores, release build without link-time optimisation, with counters that are not committed.
+
+| Step | Time for each tick, all worlds | Of it, calls for claimed blocks | Calls for each tick |
+|---|---|---|---|
+| `blocks` | 16.2 ms | 10.3 ms | 7.7 |
+| `claimed_entities` | 1.4 ms | 1.0 ms | 2.0 |
+| The other steps from `push_carts` to `flight` | 1.0 ms | none | none |
+
+- The overworld and the Nether called a plugin in these two steps in every tick, and in no other step. The End called none.
+- Random ticks of lava in the Nether (`fallow:fire`) were 7.3 ms of the calls.
+- So worlds on the workers call their plugins from there, in turn ([ADR-3991](../adr/ADR-3991-worlds-call-their-plugins-in-turn.md)): left to the tick thread, the two steps would leave 5 % of the time to share. All of these calls are hooks that [ADR-0651](../adr/ADR-0651-block-hooks-post-their-changes-at-the-end.md) takes out of the tick.
+
+### The spawn cycle
+
+The spawn step keeps what it can from one tick to the next ([ADR-1519](../adr/ADR-1519-the-spawn-cycle-keeps-its-lists.md)). Measured with 8 players who stand at the spawn of a flat survival world on hard with `vanilla:physics` and view distance 8, release build with `metrics`, 4 cores, clients on the same machine, three runs of 400 ticks. The mobs of no plugin spawn there, so the figures are the step without new mobs.
+
+| µs a tick | Before | After |
+|---|---|---|
+| Step `spawning` | 566 to 584 | 238 to 263 |
+| Whole tick | 1,130 to 1,141 | 798 to 811 |
+
+A sample of the allocations in the step found none; the whole tick went from 456 to 288.
+
 ### Speedup per core
 
 `core:cores` runs eight flat survival worlds with two players and 100 cows each, and ten plugins of which two are heavy, on 1, 2 and 4 workers ([ADR-0579](../adr/ADR-0579-speedup-per-core-is-measured-per-step.md)). The targets for 4 cores are:
@@ -844,7 +878,20 @@ Neither is met yet. Measured on 4 cores of a 2.1 GHz x86-64 machine, the clients
 | `environment` | 1.04 | 0.95 | 0.95 |
 | `find_touching` | 0.79 | 0.96 | 0.94 |
 
-The other steps run on one thread. In `living` and `native_mobs`, what each mob needs is still gathered and applied on the tick thread. Numbers from before 2026-12-26 put all players and mobs in one world: the plugin that spreads them did not start.
+The other steps run on one thread. In `living` and `native_mobs`, what each mob needs was still gathered and applied on the tick thread (the senses of mobs are made on the workers since [ADR-1655](../adr/ADR-1655-mobs-sense-on-the-workers.md)). Numbers from before 2026-12-26 put all players and mobs in one world: the plugin that spreads them did not start.
+
+### What mobs sense
+
+800 animals in a pen with `test:herd` on 1 and 4 workers, milliseconds a tick, one run each on 4 cores (`mobs` benchmark changed to set `tick.workers`), before and after [ADR-1655](../adr/ADR-1655-mobs-sense-on-the-workers.md):
+
+| Herd | Step | Before, 1 worker | Before, 4 | After, 1 worker | After, 4 |
+|---|---|---|---|---|---|
+| 800 cows | `native_mobs` | 7.0 | 7.3 | 5.2 | 5.5 |
+| 800 cows | `living` | 1.5 | 1.5 | 1.4 | 1.4 |
+| 400 cows, 400 sheep | `native_mobs` | not measured | not measured | 11.8 | 9.9 |
+| 50 cows | `native_mobs` | 0.56 | 0.53 | 0.57 | 0.56 |
+
+The target of 4 workers at 40% of 1 is not reached. At 800 cows the rest of `native_mobs` is about 2.7 ms in the call of the plugin, which is one thread, about 1 ms that gathers what the world has in common, and the senses (about 0.5 ms), the list of mobs that act and what they do, each under 0.3 ms. `living` moves each body in about 1 µs, which the workers hardly speed up.
 
 ### Temporary worlds from templates
 

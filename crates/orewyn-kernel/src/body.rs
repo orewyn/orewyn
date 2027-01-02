@@ -38,8 +38,8 @@ impl State {
                 let cause = ExperienceCause::Plugin;
                 self.change_experience(player, amount, levels, cause);
             }
-            BodyChange::AddEffect(effect) => {
-                self.give_effect_to(player, effect);
+            BodyChange::AddEffect(effect, source) => {
+                self.give_effect_from(player, effect, source);
             }
             BodyChange::RemoveEffect(effect) => {
                 self.take_effects(player, Some(effect));

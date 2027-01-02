@@ -17,32 +17,6 @@ use super::shape::Shape;
 use super::world::WorldChunks;
 
 impl WorldChunks {
-    /// Moves the tickets to these viewers.
-    pub(super) fn set_viewers(&mut self, viewers: &[ChunkPos]) {
-        let mut now = viewers.to_vec();
-        now.sort_unstable();
-        now.dedup();
-        if now == self.viewers {
-            return;
-        }
-        let before = std::mem::replace(&mut self.viewers, now);
-        // The new tickets first: a chunk that both views hold never looks unwanted.
-        for i in 0..self.viewers.len() {
-            if let Some(v) = self.viewers.get(i).copied()
-                && before.binary_search(&v).is_err()
-            {
-                self.add_viewer(v);
-            }
-        }
-        for &v in &before {
-            if self.viewers.binary_search(&v).is_err() {
-                self.remove_viewer(v);
-            }
-        }
-        // Last: what a viewer wants now is placed before what is only looked ahead at.
-        self.look_ahead(&before);
-    }
-
     /// The chunks around a player that it holds tickets for.
     #[must_use]
     pub fn view_distance(&self) -> u32 {
@@ -59,19 +33,12 @@ impl WorldChunks {
         let after = Arc::clone(&self.shape);
         // The new tickets first: a chunk that both views hold never looks unwanted.
         for viewer in self.viewers.clone() {
+            if self.radii.other.contains_key(&viewer) {
+                continue;
+            }
             self.add_shape(viewer, &after);
             self.remove_shape(viewer, &before);
         }
-    }
-
-    fn add_viewer(&mut self, viewer: ChunkPos) {
-        let shape = Arc::clone(&self.shape);
-        self.add_shape(viewer, &shape);
-    }
-
-    fn remove_viewer(&mut self, viewer: ChunkPos) {
-        let shape = Arc::clone(&self.shape);
-        self.remove_shape(viewer, &shape);
     }
 
     /// Counts the chunks of `shape` around `viewer` as wanted, as one request.

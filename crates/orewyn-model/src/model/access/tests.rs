@@ -56,6 +56,30 @@ fn vanilla_files_are_read_and_changes_are_written_back() {
 }
 
 #[test]
+fn a_list_is_synced_before_it_replaces_the_old_one() {
+    use crate::files::trace::{Step, take};
+    let dir = tempfile::tempdir().unwrap();
+    let access = Access::load(files(dir.path()), Arc::default()).unwrap();
+    let _ = take();
+    access.ban_address(
+        IpAddr::from([10, 0, 0, 1]),
+        BanBy {
+            source: "Server",
+            reason: "x",
+        },
+    );
+    let list = dir.path().join("banned-ips.json");
+    assert_eq!(
+        take(),
+        [
+            Step::SyncFile(dir.path().join("banned-ips.json.tmp")),
+            Step::Rename(list),
+            Step::SyncFolder(dir.path().to_owned()),
+        ]
+    );
+}
+
+#[test]
 fn a_level_over_four_is_refused() {
     let dir = std::env::temp_dir().join(format!("orewyn-access-bad-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();

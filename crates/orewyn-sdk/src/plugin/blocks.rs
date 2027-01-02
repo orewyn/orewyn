@@ -44,7 +44,8 @@ pub trait BlockHandlers: CompostHandlers + StationHandlers + StrikeHandlers {
     #[cfg(orewyn_blocks)]
     fn block_entity_tick(&mut self, _ctx: &mut Ctx, _level: &mut Level<'_>, _at: BlockPos) {}
 
-    /// An entity is in a claimed block (`#[orewyn::entity_inside]`).
+    /// An entity is in a claimed block, or passed through it within the tick
+    /// (`#[orewyn::entity_inside]`).
     #[cfg(orewyn_blocks)]
     fn entity_inside(&mut self, _ctx: &mut Ctx, _level: &mut Level<'_>, _at: BlockPos) {}
 
@@ -121,6 +122,11 @@ pub trait BlockHandlers: CompostHandlers + StationHandlers + StrikeHandlers {
         _param: u8,
     ) {
     }
+
+    /// The call that the plugin asked for with [`Ctx::visit`] (`#[orewyn::visited]`). `at`
+    /// is the position that it named, which need not hold a claimed block.
+    #[cfg(orewyn_blocks)]
+    fn visited(&mut self, _ctx: &mut Ctx, _level: &mut Level<'_>, _at: BlockPos) {}
 
     /// A moving block at a claimed block goes on (`#[orewyn::moving_tick]`).
     #[cfg(orewyn_blocks)]

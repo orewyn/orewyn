@@ -71,13 +71,12 @@ pub struct PlayerData {
 
 mod attributes;
 mod bytes;
-mod dimensions;
 mod from_saved;
 mod inventory;
-mod last_death;
+pub(crate) mod last_death;
 mod plugin_data;
 mod post_effects;
-mod respawn;
+pub(crate) mod respawn;
 mod shoulders;
 mod tags;
 
@@ -85,7 +84,6 @@ pub use bytes::{
     ProgressFile, decode_player, encode_player, player_nbt, player_of_nbt, player_values,
     progress_text, with_player_values, with_progress_text,
 };
-pub(crate) use dimensions::SaveWorlds;
 use inventory::{read_items, write_items};
 use tags::{read_tags, write_tags};
 
@@ -177,7 +175,8 @@ impl WorldFolder {
         Ok(read(&root, items))
     }
 
-    /// Writes the data of a player into its file.
+    /// Writes the data of a player into its file. A file that already holds it is not
+    /// written.
     ///
     /// # Errors
     ///
@@ -190,13 +189,13 @@ impl WorldFolder {
         data_version: i32,
     ) -> Result<(), AnvilError> {
         let path = self.player_dat(uuid);
-        let mut root = if path.exists() {
-            read_gzip_nbt(&path)?
-        } else {
-            NbtCompound::new()
-        };
+        let before = path.exists().then(|| read_gzip_nbt(&path)).transpose()?;
+        let mut root = before.clone().unwrap_or_default();
         write(&mut root, data, data_version);
         self.worlds.to_dimensions(&mut root);
+        if before.as_ref() == Some(&root) {
+            return Ok(());
+        }
         write_gzip_nbt(&path, &root)
     }
 }

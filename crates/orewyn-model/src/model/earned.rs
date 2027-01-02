@@ -109,4 +109,26 @@ pub trait AdvancementBook: std::fmt::Debug + Send + Sync {
 pub trait Advancements: AdvancementBook {
     /// The progress of a player who joins. `None` when it cannot be read.
     fn join(&self, player: uuid::Uuid) -> Option<Box<dyn PlayerAdvancements>>;
+
+    /// As [`crate::model::PlayerStore::coming`].
+    fn coming(&self, _player: uuid::Uuid) {}
+
+    /// As [`crate::model::PlayerStore::not_coming`].
+    fn not_coming(&self, _player: uuid::Uuid) {}
+
+    /// As [`crate::model::PlayerStore::flush`].
+    fn flush(&self) {}
+
+    /// As [`crate::model::PlayerStore::retry`].
+    fn retry(&self) {}
+
+    /// As [`crate::model::PlayerStore::take_failures`].
+    fn take_failures(&self) -> u64 {
+        0
+    }
+
+    /// As [`crate::model::PlayerStore::unwritten`].
+    fn unwritten(&self) -> Vec<uuid::Uuid> {
+        Vec::new()
+    }
 }

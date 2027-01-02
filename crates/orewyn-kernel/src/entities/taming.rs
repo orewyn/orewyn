@@ -116,11 +116,8 @@ impl State {
         });
         e.natural = None;
         let world = e.world().clone();
-        let kind = e.kind.info().map(|k| format!("minecraft:{}", k.name));
         self.tracking.status(world, id, HEARTS);
-        if let Some(kind) = kind {
-            self.deed(rider, || Deed::TamedAnimal(kind));
-        }
+        self.deed_about(rider, id, Deed::TamedAnimal);
     }
 
     /// Shows the smoke of a wild mount that throws off its rider.
@@ -205,8 +202,7 @@ impl State {
             }
             // Vanilla counts no ocelot as tamed.
             if !taming.trusts {
-                let kind = format!("minecraft:{}", used.kind);
-                self.deed(player, || Deed::TamedAnimal(kind));
+                self.deed_about(player, target, Deed::TamedAnimal);
             }
         }
         let status = match (tamed, taming.trusts) {

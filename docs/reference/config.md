@@ -113,6 +113,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `plugin-limits.memory-mib` | `64` | Memory for each plugin copy, in MiB, over all its linear memories. A copy that grows past it traps, and so does a call that would make the host copy more than it. A plugin whose manifest asks for more gets it only with `raise-limits = true`. |
 | `plugin-limits.shared-cache-mib` | `256` | Most memory, in MiB, that the values of `host:cache/shared` of one plugin take: what the copies of a generator plugin share, so that they compute it once. The value used longest ago goes first, and a reload empties it. 0 keeps none. The chunks do not depend on this number. 0 to 4096. |
 | `plugin-limits.view-memory-mib` | `64` | Most MiB of chunks that a view which a plugin keeps (`host:views`) may alone hold. A plugin over it is moved to the newest view and told. 1 to 4096. |
+| `plugin-limits.view-distance` | `16` | Most chunks of view distance that a plugin can give one player (`host:clients`): 2 to 32. A longer ask is cut to it. A view distance of `n` loads (2n+1)² chunks for a player, so raise it only for a plugin that needs it. It does not limit `worlds.view-distance`. |
 | `plugin-limits.job-deadline-ms` | `10000` | A job that a plugin started (`host:jobs`) and that runs for more than this many milliseconds is stopped. It is also the deadline of a call to `generate` of a generator plugin, which no tick waits for. 1 to 60000. |
 | `plugin-limits.traps-before-pause` | `3` | Traps within a minute that pause a plugin that no world uses: 1 second at first, double for each further trap, up to 30 seconds. It loses nothing that it made. |
 | `plugin-limits.entities` | `1024` | Most entities that one plugin has, over all worlds, the mobs of its spawn rules included: 1 to 1000000. A spawn over it is refused, and a spawn rule spawns no more. Raise it for a plugin that runs the mobs of a busy world, as each entity costs tick time and memory. |
@@ -137,6 +138,10 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `rcon.bind` | `"127.0.0.1"` | IP address of RCON. |
 | `rcon.port` | `25575` | TCP port of RCON (vanilla: 25575). |
 | `rcon.password` | `""` | The RCON password. It is required when RCON is enabled, has at least 8 characters, and is redacted from logs and crash reports. |
+| `health.enabled` | `false` | Answer health checks over HTTP at `http://<bind>:<port>/live` and `/ready`, with 200 or 503 and a short reason. There is no password: keep it on localhost or behind a firewall. See [the operations guide](../guides/operations.md#health-checks). |
+| `health.bind` | `"127.0.0.1"` | IP address of the health listener. |
+| `health.port` | `9226` | TCP port of the health listener. |
+| `health.hung-after-ms` | `15000` | Milliseconds that a tick may run before `/live` answers 503. At least 1000. |
 | `otlp.metrics` | `false` | Push the metrics to an OpenTelemetry collector. The Prometheus endpoint (`metrics.enabled`) can be on at the same time. See [the telemetry guide](../guides/telemetry.md). |
 | `otlp.endpoint` | `""` | URL of the collector, such as `https://collector.example:4318`; `/v1/metrics` is added for `http`. Empty takes the variable `OTEL_EXPORTER_OTLP_ENDPOINT`, or else `http://localhost:4318` (`http`) or `http://localhost:4317` (`grpc`). Credentials go into the variable `OTEL_EXPORTER_OTLP_HEADERS`, never here. |
 | `otlp.protocol` | `"http"` | `http` (protobuf over HTTP) or `grpc`. |

@@ -1,8 +1,12 @@
 //! What players do, as the kernel tells their advancements.
 
+mod blow;
+mod entity;
 mod item;
 mod place;
 
+pub use blow::DeedBlow;
+pub use entity::DeedEntity;
 pub use item::DeedItem;
 pub use place::{DeedBlock, Whereabouts};
 
@@ -15,17 +19,6 @@ pub struct Doer {
     pub equipment: [Option<DeedItem>; 6],
     /// The block that the player stands on, `None` in the air.
     pub stepping_on: Option<(DeedBlock, Whereabouts)>,
-}
-
-/// What a blow that hurt or killed was made of.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub struct DeedBlow {
-    /// The damage type, such as `minecraft:arrow`.
-    pub kind: String,
-    /// The type of the entity behind it, if any.
-    pub source: Option<String>,
-    /// The type of the entity that struck: an arrow, or the attacker itself.
-    pub direct: Option<String>,
 }
 
 /// How a block was used.
@@ -102,8 +95,8 @@ pub enum Deed {
     },
     /// The player killed an entity.
     Killed {
-        /// Its type, with its namespace.
-        kind: String,
+        /// What it was, as it died.
+        victim: Box<DeedEntity>,
         /// The blow that killed it.
         blow: DeedBlow,
     },
@@ -199,8 +192,8 @@ pub enum Deed {
     SleptInBed,
     /// Two animals that the player fed had a baby: their type, with its namespace.
     BredAnimals(String),
-    /// They tamed an animal of this type.
-    TamedAnimal(String),
+    /// They tamed this animal.
+    TamedAnimal(Box<DeedEntity>),
     /// The player enchanted an item at an enchanting table.
     Enchanted {
         /// The item with its enchantments.
@@ -212,7 +205,7 @@ pub enum Deed {
     BrewedPotion(String),
     /// The player got, kept longer or lost a status effect: those it has now, each with
     /// its name, amplifier and ticks left.
-    EffectsChanged(Vec<(String, u8, i32)>),
+    EffectsChanged(Vec<(String, u8, i32)>, Option<String>),
     /// The player shot the crossbow.
     ShotCrossbow(DeedItem),
     /// A totem of undying saved the player.

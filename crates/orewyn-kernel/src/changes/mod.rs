@@ -155,7 +155,8 @@ impl State {
                     self.apply_client(player, ClientOp::Abilities(*abilities));
                 }
             }
-            Change::Sneak(_)
+            Change::Input(_)
+            | Change::Sneak(_)
             | Change::Sprint(_)
             | Change::Jump
             | Change::Mount(_)

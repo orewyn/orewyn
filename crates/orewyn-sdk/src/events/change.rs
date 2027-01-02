@@ -1,4 +1,4 @@
-//! What a player changes: sneaking, sprinting, gliding, flying, jumping, the hands, the
+//! What a player changes: held keys, sneaking, sprinting, gliding, flying, jumping, the hands, the
 //! client's settings, teleports and game mode
 //! ([ADR-0360](../../../../docs/adr/ADR-0360-player-change-events.md)).
 
@@ -7,7 +7,7 @@ use alloc::string::String;
 
 use super::Raised;
 use super::player::MOVE_FIELDS;
-use crate::clients::GameMode;
+use crate::clients::{GameMode, HeldKeys};
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
 use crate::{Rotation, Vec3};
@@ -36,6 +36,15 @@ pub enum GameModeCause {
     Plugin,
     /// The world that the player enters sets it.
     World,
+}
+
+/// `orewyn:player/input`: a player pressed or released a movement key.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlayerInput {
+    /// The player.
+    pub player: PlayerHandle,
+    /// The keys that the player holds now.
+    pub keys: HeldKeys,
 }
 
 /// `orewyn:player/toggle-sneak`: a player started or stopped sneaking.
@@ -144,6 +153,7 @@ pub struct PlayerGameMode {
 }
 
 event! {
+    PlayerInput => "orewyn:player/input";
     PlayerToggleSneak => "orewyn:player/toggle-sneak";
     PlayerToggleSprint => "orewyn:player/toggle-sprint";
     PlayerToggleGlide => "orewyn:player/toggle-glide", MOVE_FIELDS;
@@ -169,6 +179,18 @@ fn mode(mode: pe::GameModeKind) -> GameMode {
 pub(super) fn change(r: pe::ChangeRequest) -> Raised {
     let player = PlayerHandle::from_wit(r.player);
     match r.change {
+        pe::PlayerChange::Input(k) => Raised::PlayerInput(PlayerInput {
+            player,
+            keys: HeldKeys {
+                forward: k.forward,
+                backward: k.backward,
+                left: k.left,
+                right: k.right,
+                jump: k.jump,
+                sneak: k.sneak,
+                sprint: k.sprint,
+            },
+        }),
         pe::PlayerChange::Sneak(sneaking) => {
             Raised::PlayerToggleSneak(PlayerToggleSneak { player, sneaking })
         }

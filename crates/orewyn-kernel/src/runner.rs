@@ -15,13 +15,12 @@ use crate::kernel::EventSettings;
 use crate::kernel::config::KernelConfig;
 use crate::kernel::events::inspector::Inspector;
 use crate::kernel::handles::SharedHandles;
-use crate::kernel::replay::Recorder;
-use crate::kernel::slot::PluginSlot;
 use crate::kernel::stats::KernelStats;
 use crate::kernel::store::Store;
 use crate::kernel::tick::{State, pool};
 use crate::kernel::worlds::Worlds;
 use crate::kernel::{actions, blocks, chunks, portals};
+use crate::kernel::{replay::Recorder, slot::PluginSlot};
 
 /// What the kernel needs to start.
 pub struct KernelParts {
@@ -158,7 +157,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         acts: crate::kernel::acts::Acts::default(),
         entity_acts: crate::kernel::entity_acts::EntityActs::default(),
         inspector: inspector(&parts, stats),
-        pool: declared::pool(&parts.config),
+        pool: Arc::new(declared::pool(&parts.config)),
         tick_times: crate::kernel::instance_facts::TickTimes::default(),
         routes: Arc::default(),
         trapped: crate::kernel::TrapSignal::default(),
@@ -177,9 +176,9 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         blocks: blocks::Blocks::default(),
         inventories: inventories(&parts.players),
         charts: crate::kernel::maps::Charts::default(),
-        player_settings: parts.players,
+        player_settings: Arc::new(parts.players),
         play: crate::kernel::pause::PlayState::default(),
-        ticking: crate::kernel::ticking::Ticking::default(),
+        ticking: Arc::default(),
         sends: BTreeMap::new(),
         statistics: BTreeMap::new(),
         news: crate::kernel::plugin_progress::News::default(),
@@ -209,6 +208,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         clients: BTreeMap::new(),
         worlds: Arc::clone(&parts.worlds),
         activity: crate::kernel::region::Activity::new(parts.config.simulation_distance),
+        spawning: crate::kernel::entities::spawning::Scratch::default(),
         members: BTreeMap::new(),
         world_names: crate::kernel::events::WorldNames::default(),
         chunks: chunks::build(parts.chunk_worlds, &parts.worlds),
@@ -216,10 +216,10 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         streams: BTreeMap::new(),
         portals: portals::Portals::default(),
         reload: parts.reload,
-        commands: parts.commands,
+        commands: Arc::new(parts.commands),
         addresses: BTreeMap::new(),
-        plugin_commands: Vec::new(),
-        spec_tables: crate::kernel::commands::SpecTables::default(),
+        plugin_commands: Arc::default(),
+        spec_tables: Arc::default(),
         consoles: crate::kernel::commands::Consoles::default(),
         asked: crate::kernel::commands::Runs::default(),
         locating: None,

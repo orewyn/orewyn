@@ -536,6 +536,25 @@ The instance runs no monster spawners. A plugin runs them with `"minecraft:spawn
 
 The mob is vanilla's, not your plugin's. The provider of the world's mobs moves it, and the world saves it. `test/plugins/spawner` is a small example.
 
+### Spawner minecarts
+
+A [spawner minecart](data.md#loose-items-and-minecarts) is no block, so no hook runs its spawner. Call `ctx.visit(world, pos)` from your tick or a command to get the same `level` at the end of the tick, in `#[orewyn::visited]`:
+
+```rust,ignore
+use orewyn::blocks::Level;
+use orewyn::prelude::*;
+
+#[orewyn::handlers(id = "acme:carts")]
+impl Carts {
+    #[orewyn::visited]
+    fn visited(&mut self, _: &mut Ctx, level: &mut Level<'_>, at: BlockPos) {
+        // Count and spawn here, as in `block_entity_tick`.
+    }
+}
+```
+
+Your plugin must claim a block hook, such as `"minecraft:spawner" = ["block-entity-tick"]`, and needs the permissions `host:blocks/behaviour` and `host:blocks/write`. The position need not hold a claimed block. When a mob appeared, call `ctx.restart_spawner(world, &cart)` so that the mob in the cage of the cart spins from the start. `test/plugins/spawner` runs a cart in `src/cart.rs`.
+
 ### Entities on a block
 
 `level.entities_on(at, which, min, max)` counts the entities that press the block at `at`, as a pressure plate, a button or a tripwire reads them. The box is in blocks from the lowest corner of the block. `which` is `Pressing::All`, `Living`, `Arrows`, `Minecarts` or `Standing`. It needs `host:entities/read`.
@@ -549,7 +568,7 @@ fn weight(level: &mut Level<'_>, at: BlockPos) -> Result<u32, Error> {
 }
 ```
 
-Only a block that you claim with `entity-contact` has entities to count. Ask in that hook or in a scheduled tick of the block.
+Only a block that you claim with `entity-contact` has entities to count. Ask in that hook or in a scheduled tick of the block. The hook also runs for an entity that passed through the block within one tick, which counts until the next tick. Pressure plates, buttons and detector rails hear only of what is in them.
 
 ### Containers
 

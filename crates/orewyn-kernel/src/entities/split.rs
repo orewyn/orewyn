@@ -22,6 +22,7 @@ impl Split for Entities {
             awaited,
             doors,
             drops,
+            spawned,
         } = self;
         Self {
             all: super::table::Tables::default(),
@@ -38,6 +39,7 @@ impl Split for Entities {
             awaited: awaited.split(part),
             doors: doors.split(part),
             drops: drops.split(part),
+            spawned: spawned.split(part),
         }
     }
 
@@ -58,6 +60,7 @@ impl Split for Entities {
             awaited,
             doors,
             drops,
+            spawned,
         } = other;
         self.all.join(all);
         self.tags.join(tags);
@@ -72,5 +75,6 @@ impl Split for Entities {
         self.awaited.join(awaited);
         self.doors.join(doors);
         self.drops.join(drops);
+        self.spawned.join(spawned);
     }
 }

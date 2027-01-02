@@ -108,7 +108,7 @@ async fn a_summoned_entity_has_the_tags_of_its_data_at_once() {
     let _ann = joined(&instance, "Ann").await;
     console.run("summon pig 2 63 2 {Tags:[\"keeper\"]}").await;
     console
-        .run("summon skeleton_horse 4 63 2 {SkeletonTrap:1b,Tags:[\"trap\"]}")
+        .run("summon skeleton_horse 4 63 2 {Tags:[\"trap\"]}")
         .await;
     clock::sleep(Duration::from_millis(500)).await;
     answers(

@@ -18,6 +18,8 @@ use crate::storage::anvil::{
 use orewyn_shared::world::physics::Physics;
 use uuid::Uuid;
 
+mod queued;
+
 struct AnvilPlayers {
     folder: WorldFolder,
     data_version: i32,
@@ -123,8 +125,8 @@ pub(crate) fn saved_world(config: &Config) -> Option<&crate::config::WorldDef> {
         })
 }
 
-/// The folder of `world`, the default one, for its player files: they name the worlds that
-/// share the save by dimension, as vanilla does.
+/// The folder of `world`, the default one, for its player files and maps: they name the
+/// worlds that share the save by dimension, as vanilla does.
 pub(crate) fn player_folder(config: &Config, world: &crate::config::WorldDef) -> WorldFolder {
     let own = save(world);
     let worlds = config.worlds.worlds.iter();
@@ -136,7 +138,10 @@ pub(crate) fn player_folder(config: &Config, world: &crate::config::WorldDef) ->
 fn maps(config: &Config) -> anyhow::Result<Option<Arc<dyn MapStore>>> {
     let version = crate::instance::first_party::data_version(&config.data_dir)?;
     let maps = match saved_world(config) {
-        Some(world) => AnvilMaps::new(&world.path, version).read_only(world.read_only),
+        Some(world) => {
+            let folder = player_folder(config, world);
+            AnvilMaps::of(folder, version).read_only(world.read_only)
+        }
         None => AnvilMaps::unsaved(version),
     };
     Ok(Some(Arc::new(maps)))
@@ -181,7 +186,7 @@ fn of(config: &Config, items: &Arc<ItemData>) -> anyhow::Result<Option<Arc<dyn P
     Ok(Some(if world.read_only {
         crate::instance::replay::detached::players(store)
     } else {
-        store
+        Arc::new(queued::Queued::start(store)?)
     }))
 }
 
