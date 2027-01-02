@@ -1,5 +1,5 @@
 //! `orewyn:world/lightning-strike`: a plugin sees a strike, and its cancel leaves no bolt
-//! (issue #926) or its bolt harmless (issue #3708).
+//! (issue #926), and its `harmless` leaves a bolt that only shows (issue #3708).
 
 use std::time::Duration;
 
@@ -78,9 +78,7 @@ async fn a_cancelled_channeled_strike_has_no_bolt_and_no_thunder() {
     let stats = instance.kernel_stats();
     let end = stats.ticks() + 30;
     let seen = others_until(&mut bob, |_| stats.ticks() >= end).await;
-    // The storm strikes where it likes: the trident's bolt would come down on Bob (#3138).
-    let on_bob = |o: &Other| matches!(o, Other::Spawned { position, .. } if bolt(o) && (position.0 - 4.5).abs() < 1.0 && (position.2 - 0.5).abs() < 1.0);
-    assert!(!seen.iter().any(on_bob), "{seen:?}");
+    assert!(!seen.iter().any(bolt), "{seen:?}");
     let got = up_to_now(&instance, &mut ann.client).await;
     let thunder = got.iter().any(
         |s| matches!(s, Seen::PlayedSound { name, .. } if name == "minecraft:item.trident.thunder"),
@@ -92,7 +90,7 @@ async fn a_cancelled_channeled_strike_has_no_bolt_and_no_thunder() {
 #[tokio::test]
 async fn a_storm_strike_that_a_plugin_makes_harmless_is_seen_and_lights_no_fire() {
     common::logs::capture();
-    let dir = scene::add(only("test:lightning-stop"));
+    let dir = scene::add(only("test:lightning-harmless"));
     // A chunk gets a strike in one of 100,000 ticks, so many of them have to tick.
     let far = world("creative", 0.5, None).replace("view-distance = 2", "view-distance = 16");
     let extra = format!("{far}\n[regions]\nsimulation-distance-chunks = 16\n");
