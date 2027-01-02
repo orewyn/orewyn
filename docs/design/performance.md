@@ -716,6 +716,8 @@ An event carries its type and its world as shared names ([issue 340](https://git
 
 The tick time of these rows did not change beyond the noise. What is left for a watched move is the box of the event and the two names that each plugin copy gets as owned strings, because the WIT records hold strings.
 
+The first targets of the issue, half the allocations and a quarter less tick time, were dropped ([issue 3706](https://github.com/orewyn/orewyn/issues/3706)). The allocations over target are a few microseconds of a 50 ms tick, so reaching them would not show in the tick time, and most of what is left of a move is the plugin contract.
+
 ### A walking player with vanilla physics
 
 `world:player-walk`: players who walk in a flat world (`test:flat`), with and without the `physics` line, which turns the movement check of [ADR-0214](../adr/ADR-0214-player-movement-in-vanilla-physics.md) on. Release build, 4 shared cores, clients on the same machine, both runs on the same schedules.
