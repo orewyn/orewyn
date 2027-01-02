@@ -155,7 +155,18 @@ To restore, stop the instance and run:
 orewyn restore <name> --config orewyn.toml
 ```
 
-Each world path, the saved-worlds folder and the database files get what the backup holds. What was there is renamed to `<path>.before-restore-<name>`, not removed; delete it once the world is as you want it. On Unix only the instance user can read a database in a backup, and a restored one. A world is found by its ID, so it may have another `path` than when the backup was made. A running instance on the same worlds is refused; a `slime` or `polar` world is one file with no lock, and nor does a database have one, so nothing can check them. A `path` that is a link is followed, but a link inside a world folder fails the backup.
+To bring back single worlds and keep the others as they are, name them:
+
+```sh
+orewyn restore <name> --config orewyn.toml --world orewyn:arena --world orewyn:lobby
+```
+
+- `--saved-worlds` adds the saved worlds of plugins, and `--database` the plugin database. Either also works without `--world`. With one of the three, nothing else is restored.
+- Worlds that share a folder, or whose folder is inside another's, are restored together. The command names them before it changes anything.
+- The player data is in the folder of the default world. A restore of that world also takes back inventories.
+- A world that the backup does not hold is refused, and so is a folder that now holds a world which it did not hold at the backup. Nothing is changed then ([ADR-3752](../adr/ADR-3752-a-restore-can-name-single-worlds.md)).
+
+Without these options, each world path, the saved-worlds folder and the database files get what the backup holds. What was there is renamed to `<path>.before-restore-<name>`, not removed; delete it once the world is as you want it. On Unix only the instance user can read a database in a backup, and a restored one. A world is found by its ID, so it may have another `path` than when the backup was made. A running instance on the same worlds is refused; a `slime` or `polar` world is one file with no lock, and nor does a database have one, so nothing can check them. A `path` that is a link is followed, but a link inside a world folder fails the backup.
 
 ## Hardcore worlds
 
