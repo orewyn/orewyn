@@ -56,6 +56,9 @@ pub(crate) struct State {
     pub(crate) routes: crate::kernel::routes::Routes,
     /// Raised by a plugin that trapped.
     pub(crate) trapped: crate::kernel::TrapSignal,
+    /// Whether a plugin is paused or has events from its pause to get. A tick without one
+    /// looks at no plugin for it.
+    pub(crate) pausing: bool,
     /// Player positions and the sections of each world that are active.
     pub activity: crate::kernel::region::Activity,
     /// The partition: the world of each player entity.

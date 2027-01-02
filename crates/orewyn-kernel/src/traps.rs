@@ -42,7 +42,9 @@ impl State {
         }
         if self.tick.is_multiple_of(EACH) {
             self.publish_failing();
-            self.publish_paused();
+            if self.pausing {
+                self.publish_paused();
+            }
         }
     }
 
@@ -106,6 +108,7 @@ impl State {
             }
         }
         if paused {
+            self.pausing = true;
             self.publish_paused();
         }
     }
@@ -114,6 +117,9 @@ impl State {
     /// waited for it.
     pub(crate) fn resume_paused(&mut self) {
         self.release_held_chat();
+        if !self.pausing {
+            return;
+        }
         let tick = self.tick;
         let mut ended = false;
         let mut waiting = Vec::new();
@@ -131,7 +137,9 @@ impl State {
                 waiting.push((i, held));
             }
         }
-        if ended {
+        self.pausing = self.slots.iter().any(|s| s.pause.holds());
+        // The last look also drops a plugin that a reload removed while it was paused.
+        if ended || !self.pausing {
             self.publish_paused();
         }
         for (i, (reactions, events)) in waiting {
