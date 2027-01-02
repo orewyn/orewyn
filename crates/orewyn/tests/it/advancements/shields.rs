@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use super::shots::{has_of_pack, pack};
 use crate::bows::shoot;
-use crate::common::building::{joined, start, world};
+use crate::common::building::{joined, world};
 use crate::common::folders::vanilla_advancements;
 use crate::common::scene;
 use crate::common::worlds::seen;
@@ -31,7 +31,7 @@ fn deflected(folder: &Path) -> bool {
 async fn shot_at_a_shield(folder: &Path, raised: bool) {
     vanilla_advancements(folder);
     pack(folder, &[("hurt", "entity_hurt_player", json!({}))]);
-    let instance = start(&world("survival", 0.5, Some(folder)), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, Some(folder)), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
