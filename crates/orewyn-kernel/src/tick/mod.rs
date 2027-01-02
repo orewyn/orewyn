@@ -15,8 +15,7 @@ mod world;
 
 pub use names::{JOIN, LOGIN, LOOT_LOAD, PING, RECIPE_LOAD, SWITCH, TICK};
 
-use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 use crate::model::{EdgeEvents, PlayerCommand};
 use orewyn_contracts::contracts::Registry;
@@ -29,10 +28,9 @@ use crate::kernel::events::chain::New;
 use crate::kernel::events::inspector::Inspector;
 use crate::kernel::events::wire::JoinInfo;
 use crate::kernel::events::{Catalog, Origin, WorldNames};
-use crate::kernel::handles::SharedHandles;
 use crate::kernel::plugin::{HostMessage, WorldEvent};
 use crate::kernel::store::{EntityId, Store};
-use crate::kernel::worlds::Worlds;
+use crate::kernel::{handles::SharedHandles, worlds::Worlds};
 use crate::kernel::{slot::PluginSlot, stats::KernelStats};
 
 /// Everything the tick loop owns.
@@ -52,12 +50,14 @@ pub(crate) struct State {
     pub worlds: Arc<Worlds>,
     /// The workers, the threads of the chunks and those of the plugins.
     pub pool: pool::Pool,
-    /// Which plugin hears what, and its lane.
-    pub(crate) routes: crate::kernel::routes::Routes,
+    /// What is known about the loaded plugins without asking them.
+    pub(crate) routes: Arc<crate::kernel::routes::Routes>,
     /// Raised by a plugin that trapped.
     pub(crate) trapped: crate::kernel::TrapSignal,
     /// Player positions and the sections of each world that are active.
     pub activity: crate::kernel::region::Activity,
+    /// What the spawn cycle keeps from one tick to the next.
+    pub spawning: crate::kernel::entities::spawning::Scratch,
     /// The partition: the world of each player entity.
     pub members: BTreeMap<EntityId, String>,
     /// The world names that events share.

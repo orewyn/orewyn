@@ -139,7 +139,7 @@ impl Spares {
     /// Takes the code of the plugin's own copy, at the start and after a reload, and drops the
     /// spares of the old code.
     pub(crate) fn follow(&self, own: &mut Copy) {
-        let code = (!own.has_state()).then(|| own.shared.for_job(own.shared.linker.clone()));
+        let code = (!own.has_state()).then(|| own.shared.for_job(own.shared.pre.clone()));
         let old = std::mem::replace(
             &mut *self.lock(),
             State {
