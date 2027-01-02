@@ -177,7 +177,12 @@ async fn a_cow_that_walks_through_a_berry_bush_is_scratched() {
     next(&mut ann, walks).await;
     // A cow sets out around bushes, so they grow up around it on its way.
     scene::fill(&instance, [2, 62, -2], [10, 62, 2], "grass_block");
-    scene::fill(&instance, [2, 63, -2], [10, 63, 2], "sweet_berry_bush[age=3]");
+    scene::fill(
+        &instance,
+        [2, 63, -2],
+        [10, 63, 2],
+        "sweet_berry_bush[age=3]",
+    );
     hurt(&mut ann, cow).await;
     instance.shutdown().await;
 }
