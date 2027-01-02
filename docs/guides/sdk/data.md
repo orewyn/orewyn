@@ -193,6 +193,26 @@ A `Skin` is the signed `textures` property of a Mojang profile. Get it from a [p
 
 The player keeps their UUID, names, teams and outlines. Their own client still shows their own skin, so tell them that the change worked. `ctx.skin(player)` reads the skin that a plugin gave, and `ctx.client_info(player)?.skin` the one that they joined with.
 
+## Words in chat suggestions
+
+With `host:display/write`, a plugin gives a player words that Tab suggests in the chat, such as emotes, channel names or mentions. Command suggestions do not change.
+
+| Call | Does |
+|---|---|
+| `ctx.add_chat_words(player, &words)` | Adds the words |
+| `ctx.remove_chat_words(player, &words)` | Takes the words away |
+| `ctx.set_chat_words(player, &words)` | Replaces all words of this plugin. No words takes them away |
+
+```rust
+# use orewyn::prelude::*;
+# fn f(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+ctx.add_chat_words(player, &[":wave:", "#trade"])?;
+# Ok(())
+# }
+```
+
+A word is 1 to 64 characters without spaces. A plugin has at most 1024 words at a player. A call over a limit fails with the reason and changes nothing. Each plugin has its own words: removing a word does not remove it for another plugin that added it. The words go when the plugin stops or the player leaves, so add them again when the player joins ([ADR-3734](../../adr/ADR-3734-plugins-add-chat-suggestion-words.md)).
+
 ## Hurt tilt and totem animation
 
 Two calls show a player the picture of a hit or of a totem, without either. They need `host:display/write`, and only the named player sees or hears them.

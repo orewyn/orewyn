@@ -84,6 +84,7 @@ impl State {
         for &(name, step, _) in self.due(Self::CROSSING) {
             self.step(name, step);
         }
+        self.note_players();
         self.staged.fill(&mut self.store, self.chunks.keys());
         for &(name, step, _) in self.due(Self::EACH_WORLD) {
             self.world_step(name, step);

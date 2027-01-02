@@ -85,6 +85,10 @@ pub struct Level {
     pub(super) frames: Vec<Frame>,
     /// Whether the next change is the one of the newest frame.
     pub(super) hold: bool,
+    /// What the call asked of the claims of other plugins.
+    pub(super) wanted: Vec<super::asks::Wanted>,
+    /// How many answers led to this call.
+    pub(super) asking: u8,
 }
 
 /// The blocks of a section of a loaded chunk.
@@ -112,6 +116,8 @@ impl Level {
             queue: NeighbourQueue::new(limit),
             frames: Vec::new(),
             hold: false,
+            wanted: Vec::new(),
+            asking: 0,
             world,
             stock,
             chunks,

@@ -60,7 +60,7 @@ impl State {
         ids.iter()
             .filter_map(|&id| {
                 let by = self.entities.all.get(&id)?.wounds.hurt_by()?;
-                Some((id, self.activity.positions.get(&by)?.block().into()))
+                Some((id, self.position_of(by)?.block().into()))
             })
             .collect()
     }

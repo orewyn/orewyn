@@ -117,8 +117,7 @@ impl State {
     /// The player who causes it, when they sneak.
     fn sneaker(&self, by: Option<EntityId>) -> Option<EntityId> {
         let id = by.filter(|id| self.roster.has(*id))?;
-        let body = self.bodies.get(&id)?;
-        body.stance.sneaking.then_some(id)
+        self.sneaks(id).then_some(id)
     }
 
     /// `player` made no vibration by sneaking. Their advancements hear of it when a

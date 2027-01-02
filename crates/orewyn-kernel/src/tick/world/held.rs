@@ -5,10 +5,11 @@
 
 use uuid::Uuid;
 
+use crate::kernel::melee::Blow;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::EntityKey;
-use crate::model::{CombatCommand, DeathMessage, PlayerCommand, WorldEffect};
+use crate::model::{CombatCommand, DeathMessage, Deed, PlayerCommand, WorldEffect};
 
 /// One thing for outside the world. Who it is for is looked up when it is carried out.
 #[derive(Debug)]
@@ -28,6 +29,12 @@ pub(crate) enum Held {
     ForgetScores(String),
     /// An entity that its plugin no longer has.
     ForgetEntity(EntityKey),
+    /// A blow on a player or mob of another world.
+    Strike(Box<Blow>),
+    /// What a player of another world did, for their advancements.
+    Deed(EntityId, Box<Deed>),
+    /// A sound at a player of another world, which they alone hear.
+    SoundTo(EntityId, String),
 }
 
 impl State {
@@ -51,7 +58,7 @@ impl State {
     }
 
     /// Carries out what the step that ended held, in the order of the worlds.
-    pub(super) fn apply_held(&mut self) {
+    pub(crate) fn apply_held(&mut self) {
         for (world, held) in self.staged.take_held() {
             self.carry_out(&world, held);
         }
@@ -86,6 +93,9 @@ impl State {
             }
             Held::ForgetScores(holder) => self.end_scores(holder),
             Held::ForgetEntity(key) => self.worlds.forget_entities(|k| *k == key),
+            Held::Strike(blow) => self.strike(*blow),
+            Held::Deed(player, deed) => self.tell_deed(player, || *deed),
+            Held::SoundTo(player, name) => self.ring(player, &name),
         }
     }
 }
