@@ -201,6 +201,11 @@ interface behaviour {
   /// `orewyn:player/damage-item` apply. None to let the click go on as for any block.
   use-block: func(target: world-handle, seed: u64, at: u64, player: player-handle, face: u8, cursor: tuple<f32, f32, f32>, off-hand: bool, item: string) -> result<option<item-cost>, string>;
 
+  /// A player in survival or adventure mode hits a claimed block: the start of a dig that
+  /// the instance accepts. The block is still there, also when the hit then breaks it at
+  /// once. The core runs no rule of its own for the hit and counts nothing for it.
+  hit-block: func(target: world-handle, seed: u64, at: u64, player: player-handle) -> result<_, string>;
+
   /// A dispenser that faces the claimed block gives out `item`. `facing` is the way it faces
   /// (down, up, north, south, west, east), so it is one block from `at` the other way. None to
   /// let the dispenser go on as for any block.

@@ -97,6 +97,9 @@ fn claimed(
         } => plugin
             .block_use(level, seed, at, player, click, &item)
             .map(Done::Used),
+        Ask::Hit { at, player } => plugin
+            .block_hit(level, seed, at, player)
+            .map(|()| Done::Hook),
         Ask::Dispense { at, facing, item } => plugin
             .block_dispense(level, seed, at, facing, &item)
             .map(Done::Dispense),

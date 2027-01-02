@@ -46,12 +46,14 @@ impl State {
                 _ => Ok(()),
             };
         }
+        let (tool_speed, correct) = self.mining(player, dig.block);
+        let speed = per_tick(traits, tool_speed, correct).ok_or("this block cannot be broken")?;
         if dig.stage == DigStage::Start {
             self.attack_block(player, dig.block);
         }
-        let (tool_speed, correct) = self.mining(player, dig.block);
-        let speed = per_tick(traits, tool_speed, correct).ok_or("this block cannot be broken")?;
         match dig.stage {
+            // The plugin of a claimed block took it away when it was hit.
+            DigStage::Start if speed >= 1.0 && self.breakable(player, dig.block).is_err() => Ok(()),
             DigStage::Start if speed >= 1.0 => self.break_with_tool(player, dig.block, traits),
             DigStage::Start => {
                 self.blocks.digging.insert(player, (dig.block, self.tick));

@@ -6,6 +6,7 @@ mod commands;
 mod doused;
 mod growth;
 mod held;
+mod hit;
 mod lightning;
 mod neighbours;
 mod projectiles;
@@ -56,7 +57,7 @@ fn claiming(block: &str, hooks: &str) -> Dir {
 fn crops(block: &str, hooks: &str) -> String {
     format!(
         "id = \"test:crops\"\nversion = \"1.0.0\"\n\
-         [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:blocks/write\", \"host:log/write\", \"host:players/state\"]\n\
+         [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:blocks/write\", \"host:log/write\", \"host:players/state\", \"host:display/write\", \"host:progress/write\"]\n\
          [blocks]\n\"minecraft:{block}\" = [{hooks}]\n\
          [events.\"orewyn:block/grow\"]\nsets = [\"cancel\"]\n"
     )

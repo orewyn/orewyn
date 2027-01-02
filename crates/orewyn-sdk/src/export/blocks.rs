@@ -117,6 +117,14 @@ macro_rules! __export_blocks {
                 let click = (player, face, cursor, off_hand);
                 $crate::rt::blocks::use_block(target, seed, at, click, &item)
             }
+            fn hit_block(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                at: u64,
+                player: $crate::world::host::types::handles::PlayerHandle,
+            ) -> Result<(), $crate::__private::String> {
+                $crate::rt::blocks::hit_block(target, seed, at, player)
+            }
             fn dispense(
                 target: $crate::world::host::types::handles::WorldHandle,
                 seed: u64,

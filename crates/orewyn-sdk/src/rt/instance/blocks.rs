@@ -129,6 +129,14 @@ forwarded! {
         used: crate::blocks::BlockUse,
         item: &str,
     ) -> Option<crate::blocks::ItemCost>;
+    /// See [`BlockHandlers::hit_block`].
+    #[cfg(orewyn_blocks)]
+    fn hit_block(
+        ctx: &mut Ctx,
+        level: &mut crate::blocks::Level<'_>,
+        at: crate::BlockPos,
+        player: crate::handles::PlayerHandle,
+    );
     /// See [`BlockHandlers::dispensed`].
     #[cfg(orewyn_blocks)]
     fn dispensed(

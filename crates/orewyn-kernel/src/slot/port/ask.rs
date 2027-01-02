@@ -39,6 +39,13 @@ pub enum Ask {
         /// The item in the hand.
         item: String,
     },
+    /// A player hits a claimed block.
+    Hit {
+        /// Where the block is.
+        at: u64,
+        /// The player.
+        player: Handle,
+    },
     /// A dispenser uses an item on a claimed block.
     Dispense {
         /// Where the block is.

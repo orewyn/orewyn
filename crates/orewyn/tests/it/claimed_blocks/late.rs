@@ -122,6 +122,10 @@ impl ClaimedBlocks for Sleeper {
         Ok(Some(Held::Keep))
     }
 
+    fn block_hit(&mut self, _: &Lent, _: u64, _: u64, _: Handle) -> Result<(), PluginFault> {
+        Ok(())
+    }
+
     fn block_compost(&mut self, _: &Lent, _: u64, _: u64, _: &str) -> Result<bool, PluginFault> {
         Ok(false)
     }

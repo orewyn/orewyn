@@ -62,6 +62,9 @@ impl State {
 
     /// Hits a block that answers to it, as the start of a survival dig does.
     pub(super) fn attack_block(&mut self, player: EntityId, pos: Pos) {
+        if self.hit_claimed(player, pos) {
+            return;
+        }
         let Some(mut editor) = self.editor_of(player) else {
             return;
         };

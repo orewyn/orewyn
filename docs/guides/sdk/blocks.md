@@ -145,6 +145,7 @@ A call holds at most 256 starts of one hook. When more wait, the host calls agai
 | `placing` | `#[orewyn::placed]` | `old: BlockState` |
 | `removing` | `#[orewyn::removed]` | `old: BlockState` |
 | `use` | `#[orewyn::use_block]`, returns `Option<ItemCost>`: the cost takes the use ([using a block](#using-a-block)) | `used: BlockUse, item: &str` |
+| `hit` | `#[orewyn::hit_block]` ([hitting a block](#hitting-a-block)) | `player: PlayerHandle` |
 | `held-use` | `#[orewyn::hold_use]`, `#[orewyn::held_use]` and `#[orewyn::held_use_ended]` ([held use](#hold-an-item-on-a-block)) | |
 | `block-event` | `#[orewyn::block_event]` | `id: u8, param: u8` |
 | `bone-meal` | `#[orewyn::bone_meal]`, returns `true` to take the bone meal | |
@@ -255,6 +256,19 @@ fn fill(used: BlockUse, item: &str) -> Option<ItemCost> {
     fills.then(|| ItemCost::Becomes("minecraft:water_bucket".into()))
 }
 ```
+
+## Hitting a block
+
+Claim `hit` to hear that a player hit a block, as for the note that a left click plays ([ADR-4087](../../adr/ADR-4087-plugins-hear-hits-on-claimed-blocks.md)):
+
+```toml
+[plugin.blocks]
+"minecraft:note_block" = ["hit"]
+```
+
+`#[orewyn::hit_block]` runs once for each start of a dig that the instance accepts, by a player in survival or adventure mode. A creative player's click breaks the block and is no hit. The block is still there when the hook runs, also when the hit then breaks it at once. If the hook takes the block away, nothing more is broken.
+
+The instance runs no rule of its own for a claimed hit and counts no statistic for it. Count it yourself with [`ctx.add_statistic`](events.md#a-players-progress-and-toasts), such as `minecraft:play_noteblock` for a note block.
 
 ## Move blocks over ticks
 

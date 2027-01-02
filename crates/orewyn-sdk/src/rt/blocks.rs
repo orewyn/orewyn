@@ -199,6 +199,18 @@ pub fn use_block(
     })
 }
 
+/// `hit-block` of the behaviour export.
+///
+/// # Errors
+///
+/// When the plugin has not been initialised.
+pub fn hit_block(world: WitWorld, seed: u64, at: u64, player: WitPlayer) -> Result<(), String> {
+    let player = PlayerHandle::from_wit(player);
+    with_level(world, seed, |inst, ctx, level| {
+        inst.hit_block(ctx, level, pos(at), player);
+    })
+}
+
 /// The click as the handlers get it.
 fn block_use(
     (player, face, (x, y, z), off_hand): (WitPlayer, u8, (f32, f32, f32), bool),
