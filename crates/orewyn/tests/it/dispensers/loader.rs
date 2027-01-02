@@ -37,6 +37,7 @@ async fn a_plugin_puts_a_chest_on_a_tamed_donkey_and_learns_whether_it_took_it()
     passes(&mut bob, [2, 64, 2], "gold_block").await;
     // It has one now.
     power(2, "air");
+    scene::block(&instance, [2, 64, 2], "air");
     power(2, "redstone_block");
     passes(&mut bob, [2, 64, 2], "iron_block").await;
     // A wild one takes none.
