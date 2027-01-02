@@ -74,13 +74,13 @@ async fn a_plugin_hears_when_a_view_starts_and_why_it_ends() {
     let second = started(&got);
     assert_eq!(got[0], format!("view ends {first} Switched"));
 
-    admin.run("tp Ann 0.5 63 0.5").await;
+    scene::teleport(&instance, "Ann", [0.5, 63.0, 0.5]);
     let teleported = format!("view ends {second} Teleport");
     assert_eq!(heard(&mut ann, 1).await, [teleported]);
 
     admin.run(&format!("view Ann {a}")).await;
     started(&heard(&mut ann, 1).await);
-    admin.run("gamemode survival Ann").await;
+    scene::gamemode(&instance, "Ann", "survival");
     let changed = format!("view ends {first} GameMode");
     assert_eq!(heard(&mut ann, 1).await, [changed]);
 
