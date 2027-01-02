@@ -18,7 +18,7 @@ impl State {
         // The old connection of the same player is saved before it is read.
         self.stow(profile.uuid);
         self.say_goodbye(profile.uuid);
-        self.save_uuid(profile.uuid);
+        self.save_leaving(profile.uuid);
         let saved = saved.or_else(|| self.load_player(profile.uuid));
         self.note(|| Input::Joined {
             profile: profile.clone(),
@@ -59,6 +59,9 @@ impl State {
             self.restore_player(entity, saved);
         }
         self.join_game_mode(entity, saved.is_some());
+        if let Some(saved) = &saved {
+            self.join_vehicle(entity, saved);
+        }
         self.send_post_effects(entity);
         if saved.is_none() {
             self.spread_joined(entity);
