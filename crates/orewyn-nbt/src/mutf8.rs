@@ -19,6 +19,10 @@ pub(super) fn read_mutf8(input: &mut &[u8]) -> DecodeResult<String> {
 /// UTF-8 also reads, which orewyn wrote into files before. An unpaired surrogate never reads.
 #[must_use]
 pub fn decode_string(bytes: &[u8], canonical: bool) -> Option<String> {
+    // Most names and strings are plain, and read the same as UTF-8.
+    if is_plain(bytes) {
+        return core::str::from_utf8(bytes).ok().map(String::from);
+    }
     let mut units = Vec::with_capacity(bytes.len());
     let mut i = 0;
     while let Some(&b) = bytes.get(i) {
@@ -69,6 +73,13 @@ pub fn decode_string(bytes: &[u8], canonical: bool) -> Option<String> {
 // a caller ever needs to know.
 #[allow(clippy::indexing_slicing, reason = "the two bytes are pushed first")]
 pub fn write_string(s: &str, out: &mut Vec<u8>) {
+    if is_plain(s.as_bytes())
+        && let Ok(len) = u16::try_from(s.len())
+    {
+        out.extend(len.to_be_bytes());
+        out.extend_from_slice(s.as_bytes());
+        return;
+    }
     let start = out.len();
     out.extend([0, 0]);
     let mut len = 0u16;
@@ -84,6 +95,14 @@ pub fn write_string(s: &str, out: &mut Vec<u8>) {
         len = fits;
     }
     out[start..start + 2].copy_from_slice(&len.to_be_bytes());
+}
+
+/// Whether the bytes are ASCII without a zero byte, which modified UTF-8 holds as they are.
+fn is_plain(bytes: &[u8]) -> bool {
+    // No early exit, so that the compiler checks many bytes at once.
+    bytes
+        .iter()
+        .fold(true, |plain, &b| plain & matches!(b, 0x01..=0x7f))
 }
 
 /// One UTF-16 code unit in modified UTF-8.

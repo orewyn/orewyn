@@ -5,6 +5,10 @@ use alloc::collections::BTreeSet;
 use alloc::string::String;
 use alloc::vec::Vec;
 
+mod budget;
+
+use budget::{Budget, NETWORK_BUDGET, STORED_BUDGET};
+
 use super::mutf8::read_mutf8;
 use super::{MAX_DEPTH, Nbt, NbtCompound, NbtList, reserve_for, tag, take, take_array};
 use crate::error::{DecodeError, DecodeErrorKind, DecodeResult};
@@ -52,44 +56,6 @@ enum Started {
     Opened(Open),
 }
 
-/// The memory that one NBT value from the network may take, as vanilla counts it.
-pub(super) const NETWORK_BUDGET: usize = 2 * 1024 * 1024;
-
-/// The memory that one NBT value from a file or from bytes the instance holds may take,
-/// counted the same way. It is the quota of vanilla's `level.dat` reader
-/// ([ADR-0527](../../../docs/adr/ADR-0527-stored-nbt-has-a-memory-budget.md)).
-const STORED_BUDGET: usize = 100 * 1024 * 1024;
-
-/// What is left of a budget. The costs are those of vanilla's `NbtAccounter`:
-/// an estimate of the memory that a value takes once it is decoded.
-struct Budget(usize);
-
-impl Budget {
-    fn charge(&mut self, cost: usize) -> DecodeResult<()> {
-        self.0 = self
-            .0
-            .checked_sub(cost)
-            .ok_or_else(|| DecodeError::new(DecodeErrorKind::NbtTooBig))?;
-        Ok(())
-    }
-
-    fn value(&mut self, value: &Nbt) -> DecodeResult<()> {
-        let array = |each: usize, len: usize| 24usize.saturating_add(each.saturating_mul(len));
-        self.charge(match value {
-            Nbt::Byte(_) => 9,
-            Nbt::Short(_) => 10,
-            Nbt::Int(_) | Nbt::Float(_) => 12,
-            Nbt::Long(_) | Nbt::Double(_) => 16,
-            Nbt::ByteArray(a) => array(1, a.len()),
-            Nbt::IntArray(a) => array(4, a.len()),
-            Nbt::LongArray(a) => array(8, a.len()),
-            Nbt::String(s) => 36usize.saturating_add(s.len().saturating_mul(2)),
-            // Charged when they open.
-            Nbt::List(_) | Nbt::Compound(_) => 0,
-        })
-    }
-}
-
 /// Reads the payload of a tag from the network, within its memory budget.
 ///
 /// # Errors
@@ -135,13 +101,17 @@ fn read_payload(id: u8, input: &mut &[u8], mut budget: Budget) -> DecodeResult<N
                 *remaining = remaining.saturating_sub(1);
                 start(*element, input, &mut budget)?
             }
-            Open::Compound { names, pending, .. } => {
+            Open::Compound {
+                entries,
+                names,
+                pending,
+            } => {
                 let [child] = take_array::<1>(input)?;
                 if child == tag::END {
                     close_top(&mut stack)?
                 } else {
                     let name = read_mutf8(input)?;
-                    if !names.insert(name.clone()) {
+                    if !is_new(&name, entries, names) {
                         return Err(DecodeError::malformed("NBT compound", "duplicate name"));
                     }
                     budget.charge(64usize.saturating_add(name.len().saturating_mul(2)))?;
@@ -152,6 +122,22 @@ fn read_payload(id: u8, input: &mut &[u8], mut budget: Budget) -> DecodeResult<N
             Open::List { .. } => close_top(&mut stack)?,
         };
     }
+}
+
+/// The entries from which a compound keeps a set of its names. Most hold fewer, and a search
+/// along them costs less than a copy of each name.
+const NAMES_IN_SET: usize = 32;
+
+/// Whether no entry has `name`. A large compound keeps a set, so that a hostile one of many
+/// names takes no quadratic time.
+fn is_new(name: &str, entries: &[(String, Nbt)], names: &mut BTreeSet<String>) -> bool {
+    if entries.len() < NAMES_IN_SET {
+        return entries.iter().all(|(earlier, _)| earlier != name);
+    }
+    if names.is_empty() {
+        names.extend(entries.iter().map(|(earlier, _)| earlier.clone()));
+    }
+    names.insert(name.into())
 }
 
 fn close_top(stack: &mut Vec<Open>) -> DecodeResult<Started> {
@@ -233,4 +219,30 @@ fn read_array_len(input: &mut &[u8], element_size: usize) -> DecodeResult<usize>
         ));
     }
     Ok(len)
+}
+
+#[cfg(test)]
+mod tests {
+    use alloc::string::ToString;
+
+    use super::*;
+    use crate::write_string;
+
+    /// A duplicate is found on both sides of the size where the set of names starts.
+    #[test]
+    fn a_duplicate_name_is_refused_in_a_compound_of_any_size() {
+        for size in [1, NAMES_IN_SET - 1, NAMES_IN_SET, NAMES_IN_SET + 8] {
+            for again in [0, size - 1] {
+                let mut bytes = Vec::new();
+                for name in (0..size).chain([again]) {
+                    bytes.push(tag::BYTE);
+                    write_string(&name.to_string(), &mut bytes);
+                    bytes.push(0);
+                }
+                bytes.push(tag::END);
+                let read = read_network(tag::COMPOUND, &mut bytes.as_slice());
+                assert!(read.is_err(), "{size} entries, then {again} again");
+            }
+        }
+    }
 }
