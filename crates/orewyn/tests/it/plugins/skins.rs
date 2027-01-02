@@ -3,8 +3,9 @@
 
 use crate::common;
 
+use common::answers::told;
 use common::plugins;
-use common::worlds::{message, others_until, seen_until};
+use common::worlds::others_until;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::Uuid;
 use orewyn::tools::testclient::{LoginOutcome, Other, StubSessionService, TestClient};
@@ -34,12 +35,6 @@ async fn sees(client: &mut TestClient, name: &str, skin: &str) {
     assert!(appeared(&got, BOB, name, skin), "{name} in {skin}: {got:?}");
 }
 
-async fn told(client: &mut TestClient, command: &str, answer: &str) {
-    client.command(command).await.unwrap();
-    let answer = message(answer);
-    seen_until(client, |_, got| got.contains(&answer)).await;
-}
-
 async fn join(instance: &Instance, stub: &StubSessionService, name: &str, id: Uuid) -> TestClient {
     stub.register(name, id);
     let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
@@ -57,7 +52,11 @@ async fn join(instance: &Instance, stub: &StubSessionService, name: &str, id: Uu
 async fn others_see_a_given_skin_until_it_ends() {
     let stub = StubSessionService::start().await.unwrap();
     let dir = common::packages::packages_of(&["orewyn_test_nick"]);
-    let services = format!("services-discovery-url = {:?}\n", stub.discovery_url());
+    let services = format!(
+        "services-discovery-url = {:?}\nuser-cache-file = {:?}\n",
+        stub.discovery_url(),
+        dir.path.join("usercache.json"),
+    );
     let instance = plugins::start(&dir, &services).await;
     let mut ann = join(&instance, &stub, "Ann", ANN).await;
     let mut bob = join(&instance, &stub, "Bob", BOB).await;

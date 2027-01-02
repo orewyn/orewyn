@@ -2,6 +2,7 @@
 //! waits for its answer and not for a time.
 
 use crate::common::clock;
+use crate::common::worlds::message;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 use orewyn::instance::Instance;
@@ -112,4 +113,11 @@ async fn before(client: &mut TestClient, mark: &str) -> Vec<Seen> {
 /// client sees.
 fn unmarked(got: &mut Vec<Seen>) {
     got.retain(|s| !matches!(s, Seen::Message(m) if m.contains(MARK)));
+}
+
+/// Runs `command` and waits for the message `answer`.
+pub async fn told(client: &mut TestClient, command: &str, answer: &str) {
+    client.command(command).await.unwrap();
+    let answer = message(answer);
+    seen_until(client, |got| got.contains(&answer)).await;
 }
