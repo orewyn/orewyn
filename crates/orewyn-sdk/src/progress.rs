@@ -20,6 +20,8 @@
 
 use alloc::string::String;
 
+use crate::handles::PlayerHandle;
+
 use alloc::vec::Vec;
 
 /// What a statistic counts.
@@ -79,6 +81,37 @@ impl StatKind {
             Self::Custom => "custom",
         }
     }
+}
+
+/// One change of [`Ctx::add_statistics`](crate::Ctx::add_statistics): what
+/// [`Ctx::add_statistic`](crate::Ctx::add_statistic) takes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StatisticAdd<'a> {
+    /// Whose counter.
+    pub player: PlayerHandle,
+    /// What it counts.
+    pub kind: StatKind,
+    /// The counter, such as `minecraft:jump`.
+    pub key: &'a str,
+    /// How much to add, which may be negative.
+    pub amount: i32,
+}
+
+/// `changes` as the host reads them. A key is cut at 65535 bytes, and the host knows none
+/// that long.
+#[cfg(orewyn_worlds)]
+fn pack_changes(changes: &[StatisticAdd<'_>]) -> Vec<u8> {
+    let mut out = Vec::new();
+    for change in changes {
+        let key = change.key.as_bytes();
+        let length = u16::try_from(key.len()).unwrap_or(u16::MAX);
+        out.extend_from_slice(&change.player.to_bytes());
+        out.push(change.kind as u8);
+        out.extend_from_slice(&length.to_le_bytes());
+        out.extend_from_slice(&key[..usize::from(length)]);
+        out.extend_from_slice(&change.amount.to_le_bytes());
+    }
+    out
 }
 
 /// The frame of a toast, which picks its first line and sound.
