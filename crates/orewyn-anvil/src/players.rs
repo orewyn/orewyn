@@ -71,13 +71,12 @@ pub struct PlayerData {
 
 mod attributes;
 mod bytes;
-mod dimensions;
 mod from_saved;
 mod inventory;
-mod last_death;
+pub(crate) mod last_death;
 mod plugin_data;
 mod post_effects;
-mod respawn;
+pub(crate) mod respawn;
 mod shoulders;
 mod tags;
 
@@ -85,7 +84,6 @@ pub use bytes::{
     ProgressFile, decode_player, encode_player, player_nbt, player_of_nbt, player_values,
     progress_text, with_player_values, with_progress_text,
 };
-pub(crate) use dimensions::SaveWorlds;
 use inventory::{read_items, write_items};
 use tags::{read_tags, write_tags};
 

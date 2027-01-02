@@ -13,6 +13,7 @@ Public API:
 - [`wire`](src/wire/README.md): the binary primitives, and NBT from [`orewyn-nbt`](../orewyn-nbt/README.md).
 - `version`: the game and protocol version, written by the build from `schema/java/version.toml`.
 - `extraction`: which extraction wrote the vanilla data. It hashes the sources of the extractor in `orewyn`.
+- `files`: writes and renames that a crash or a power loss cannot cut short; `files::trace`, with the feature `trace`, is what they did, for tests.
 - `secret` and `toml_error`: text that `Debug` never shows, and how a broken TOML file is told.
 - `clock`: the `Clock` that gives the time, which a test controls.
 

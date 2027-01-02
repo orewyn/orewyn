@@ -27,7 +27,7 @@ pub(super) struct Run<'a> {
     pub(super) spawning: &'a VanillaSpawning,
     pub(super) view: &'a dyn SpawnView,
     pub(super) cycle: &'a Cycle<'a>,
-    pub(super) tally: Tally,
+    pub(super) tally: &'a mut Tally,
     pub(super) random: LegacyRandom,
     pub(super) spawned: Vec<NewMob>,
     /// The bodies of the mobs of this cycle.
@@ -39,35 +39,61 @@ fn feet_of([x, y, z]: [i32; 3]) -> [f64; 3] {
     [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5]
 }
 
+/// The lists of a cycle, which keep their room for the next one.
+#[derive(Default)]
+pub(super) struct Buffers {
+    tally: Tally,
+    /// The chunks of the cycle in the order they are tried.
+    order: Vec<ChunkPos>,
+}
+
 pub(super) fn run(
     spawning: &VanillaSpawning,
     view: &dyn SpawnView,
     cycle: &Cycle<'_>,
 ) -> Vec<NewMob> {
+    // Taken out, so that no lock is held while the cycle runs: a second cycle at the same
+    // time starts with empty lists.
+    let kept = spawning.buffers.lock().map(|mut b| std::mem::take(&mut *b));
+    let mut buffers = kept.unwrap_or_default();
+    let spawned = run_with(spawning, view, cycle, &mut buffers);
+    if let Ok(mut kept) = spawning.buffers.lock() {
+        *kept = buffers;
+    }
+    spawned
+}
+
+fn run_with(
+    spawning: &VanillaSpawning,
+    view: &dyn SpawnView,
+    cycle: &Cycle<'_>,
+    Buffers { tally, order }: &mut Buffers,
+) -> Vec<NewMob> {
+    tally.count_all(spawning, view, cycle);
     let mut run = Run {
         spawning,
         view,
         cycle,
-        tally: Tally::new(spawning, view, cycle),
+        tally,
         random: LegacyRandom::new(0),
         spawned: Vec::new(),
         fresh: Vec::new(),
     };
-    let open: Vec<Category> = Category::ALL
-        .into_iter()
-        .filter(|&c| cycle.monsters || c.friendly())
-        .filter(|&c| !c.persistent() || cycle.tick.is_multiple_of(ANIMAL_PERIOD))
-        .filter(|&c| run.tally.below_global_cap(c))
-        .collect();
-    if open.is_empty() {
+    let open = Category::ALL.map(|c| {
+        let open = (cycle.monsters || c.friendly())
+            && (!c.persistent() || cycle.tick.is_multiple_of(ANIMAL_PERIOD))
+            && run.tally.below_global_cap(c);
+        open.then_some(c)
+    });
+    if open.iter().all(Option::is_none) {
         return Vec::new();
     }
-    let mut chunks: Vec<ChunkPos> = cycle.chunks.to_vec();
-    let mut order = run.stream([0, 0]);
-    order.shuffle(&mut chunks);
-    for chunk in chunks {
+    order.clear();
+    order.extend_from_slice(cycle.chunks);
+    run.stream([0, 0]).shuffle(order);
+    for &chunk in order.iter() {
         run.random = run.stream([chunk.x, chunk.z]);
-        for &category in &open {
+        for category in open.into_iter().flatten() {
             if run.tally.below_local_cap(category, chunk) {
                 run.spawn_in(category, chunk);
             }
