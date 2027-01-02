@@ -646,6 +646,14 @@ fn built(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos, head: Bl
 
 `ctx.summon` takes the data of the mob, such as the `weather_state` of a copper golem. It needs `host:entities/write`. The claim does not ask for commands, pistons or plugins that set a head: claim `placing` for those.
 
+`ctx.summon` tells no advancement of the mob. So that a `minecraft:summoned_entity` advancement of a data pack counts it, call `ctx.raise_summoned_entity(player, "iron_golem")` for each player near the mob. It needs `host:progress/write`. The core's own golem tells the players at most 5 blocks from its box, and its wither those at most 50 blocks away. `ctx.players_near` finds them and needs `host:players/read`:
+
+```rust,ignore
+for player in ctx.players_near(level.world(), feet, 5.0)? {
+    ctx.raise_summoned_entity(player.handle, "iron_golem")?;
+}
+```
+
 ## Beds, job blocks and bells
 
 A mob can hold a bed, a job block or a bell, so that no other mob takes it ([ADR-0734](../../adr/ADR-0734-plugins-claim-points-of-interest.md)). Name the mob by its UUID and the block by its position. Both need `host:blocks/write`. A bed is its head.

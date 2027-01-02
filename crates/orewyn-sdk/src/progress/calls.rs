@@ -167,6 +167,18 @@ impl Ctx {
         Ok(write::villager_trade(player.to_wit(), &villager, &stack)?)
     }
 
+    /// Raises the `minecraft:summoned_entity` trigger. Call it for each player near a mob
+    /// that your plugin built for them, such as a golem in `#[orewyn::built]`. `kind` is
+    /// the type of the mob, such as `iron_golem`, which a criterion sees.
+    /// [`Ctx::summon`] raises no trigger by itself.
+    ///
+    /// # Errors
+    ///
+    /// A stale handle, a `kind` that is no mob, or the permission is missing.
+    pub fn raise_summoned_entity(&mut self, player: PlayerHandle, kind: &str) -> Result<(), Error> {
+        Ok(write::summoned_entity(player.to_wit(), kind)?)
+    }
+
     /// The value of a statistic.
     ///
     /// # Errors

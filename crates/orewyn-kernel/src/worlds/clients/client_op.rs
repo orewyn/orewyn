@@ -134,6 +134,9 @@ pub enum ClientOp {
     },
     /// Tell the player's advancements that they sheared this gear off the mob of this UUID.
     Sheared(Uuid, DeedItem),
+    /// Tell the player's advancements that a mob of this type, without `minecraft:`, was
+    /// built near them.
+    Summoned(String),
     /// Start a bite on the player's line, with what the reel brings up; `None` ends it.
     Bite(Option<Box<crate::model::Baited>>),
 }

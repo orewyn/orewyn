@@ -14,7 +14,7 @@ use crate::model::{
 };
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_api::{bad, failed};
-use crate::plugin::host::host_entities::any::uuid;
+use crate::plugin::host::host_entities::{any::uuid, living_kind};
 use crate::plugin::host::host_items;
 
 /// The advancement that a toast is shown as, and taken away again.
@@ -97,6 +97,9 @@ pub(crate) fn call(
         }
         ("host:progress/write", "used-ender-eye", [Value::S32(x), Value::S32(z)]) => {
             send(ClientOp::EnderEye([*x, *z]))
+        }
+        ("host:progress/write", "summoned-entity", [Value::Str(kind)]) => {
+            send(ClientOp::Summoned(living_kind(kind)?))
         }
         (
             "host:progress/write",
