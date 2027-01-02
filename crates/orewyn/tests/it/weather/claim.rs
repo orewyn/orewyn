@@ -1,7 +1,7 @@
 //! A plugin that holds the weather ticks decides what the weather leaves on blocks: `test:crops`
 //! marks the ground of each column with what falls there, and the core forms no ice or snow
 //! and fills no cauldron
-//! ([ADR-3980](../../../../docs/adr/ADR-3980-plugins-do-what-the-weather-leaves-on-blocks.md)).
+//! ([ADR-3980](../../../../../docs/adr/ADR-3980-plugins-do-what-the-weather-leaves-on-blocks.md)).
 
 use std::time::Duration;
 
@@ -54,7 +54,7 @@ async fn the_plugin_of_the_weather_ticks_alone_says_what_the_cold_leaves() {
     scene::block(&instance, [6, -60, 6], "cauldron");
     // Dry columns come too, with nothing that falls.
     marked(&mut ann, "iron_block").await;
-    instance.command("weather rain 1000s");
+    scene::weather(&instance, "rain");
     marked(&mut ann, "gold_block").await;
     let water = state("water");
     let empty = state_of("cauldron");
@@ -71,10 +71,10 @@ async fn the_plugin_of_the_weather_ticks_alone_says_what_the_cold_leaves() {
 #[tokio::test]
 async fn rain_reaches_the_plugin_as_rain_and_a_failure_keeps_the_claim() {
     let (_dir, instance, mut ann) = start("minecraft:plains").await;
-    instance.command("weather rain 1000s");
+    scene::weather(&instance, "rain");
     marked(&mut ann, "diamond_block").await;
-    instance.command("fill 0 -61 0 15 -61 15 obsidian");
-    instance.command("fill 0 -60 0 15 -60 7 cauldron");
+    scene::fill(&instance, [0, -61, 0], [15, -61, 15], "obsidian");
+    scene::fill(&instance, [0, -60, 0], [15, -60, 7], "cauldron");
     // The plugin fails on the obsidian, and the core still fills no cauldron.
     let empty = state_of("cauldron");
     until_holds(&mut ann, |c| c.block_at(0, -60, 0) == empty).await;

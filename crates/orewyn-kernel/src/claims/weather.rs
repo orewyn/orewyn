@@ -1,6 +1,7 @@
 //! The weather ticks that a plugin holds: what each column is, and the call that gets them.
 
-use orewyn_shared::world::behaviour::Falls;
+use orewyn_shared::world::behaviour::{Falls, Pos};
+use orewyn_shared::world::packed;
 
 use super::table::Claimed;
 use crate::kernel::slot::port::Ask;
@@ -13,6 +14,24 @@ pub struct WeatherColumn {
     pub at: u64,
     /// What falls there now.
     pub falls: Falls,
+}
+
+impl Claimed {
+    /// Whether a plugin holds the weather ticks, so that the core runs none.
+    pub(crate) fn weather(&self) -> bool {
+        self.weather.is_some()
+    }
+
+    /// The plugin that holds the weather ticks.
+    pub(super) fn weather_owner(&self) -> Option<u16> {
+        self.weather
+    }
+
+    /// Notes a column for the plugin that holds the weather ticks.
+    pub(crate) fn note_column(&mut self, [x, y, z]: Pos, falls: Falls) {
+        let at = packed::block([x, y, z].into());
+        self.columns.push(WeatherColumn { at, falls });
+    }
 }
 
 impl State {

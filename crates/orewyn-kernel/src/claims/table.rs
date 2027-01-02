@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use orewyn_shared::world::behaviour::{Falls, Pos};
+use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::packed;
 
 use orewyn_contracts::{BlockHook, ItemClaim, PluginId};
@@ -206,28 +206,12 @@ pub(crate) struct Claimed {
     /// The steps and ends of held uses that wait for the plugins.
     pub(super) holds: Vec<HeldNote>,
     /// The plugin that holds the weather ticks.
-    weather: Option<u16>,
+    pub(super) weather: Option<u16>,
     /// The columns of weather ticks that wait for it, in the order of the picks.
     pub(super) columns: Vec<WeatherColumn>,
 }
 
 impl Claimed {
-    /// Whether a plugin holds the weather ticks, so that the core runs none.
-    pub(crate) fn weather(&self) -> bool {
-        self.weather.is_some()
-    }
-
-    /// The plugin that holds the weather ticks.
-    pub(super) fn weather_owner(&self) -> Option<u16> {
-        self.weather
-    }
-
-    /// Notes a column for the plugin that holds the weather ticks.
-    pub(crate) fn note_column(&mut self, [x, y, z]: Pos, falls: Falls) {
-        let at = packed::block([x, y, z].into());
-        self.columns.push(WeatherColumn { at, falls });
-    }
-
     /// Another number after the claims changed.
     pub(crate) fn stamp(&self) -> u64 {
         self.stamp

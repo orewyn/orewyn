@@ -67,7 +67,7 @@ Where Orewyn differs: minecarts neither push nor crowd, boats push but do not cr
 
 A player is told of rain and thunder when they change, and on entering a world where it rains, as vanilla does. A new world starts clear on the client, so a clear one says nothing. [`/weather`](../guides/commands.md#weather) sets them. They dim the sky light of the day as vanilla does: rain takes 3 and thunder 5 from noon, so a thunderstorm darkens the day.
 
-Each chunk within the simulation distance gets a weather tick of one column with one chance in 48, `random_tick_speed` times a tick. There, where the biome is cold and the block light low, water freezes from the edges, snow falls into layers up to `max_snow_accumulation_height` while it rains, and rain or snow fills cauldrons. These three leave for a plugin ([ADR-3980](../adr/ADR-3980-plugins-do-what-the-weather-leaves-on-blocks.md)). Snow and ice melt by random ticks in block light. Rain puts out fire and burning players, and wets farmland.
+Each chunk within the simulation distance gets a weather tick of one column with one chance in 48, `random_tick_speed` times a tick. There, where the biome is cold and the block light low, water freezes from the edges, snow falls into layers up to `max_snow_accumulation_height` while it rains, and rain or snow fills cauldrons. These three leave for a plugin ([ADR-3980](../adr/ADR-3980-plugins-do-what-the-weather-leaves-on-blocks.md)): one plugin can claim the weather ticks of every world (`weather-ticks`, [guide](../guides/sdk/blocks.md#weather-ticks)). It then gets the columns of each world and tick, and the core changes no block by the weather. Snow and ice melt by random ticks in block light. Rain puts out fire and burning players, and wets farmland.
 
 Vanilla draws these from unseeded generators, so there is no seed to match.
 
@@ -75,7 +75,7 @@ In a thunderstorm the sky is as dark to monsters as at night, riptide and condui
 
 A plugin hears of a strike before it happens and can cancel it (`orewyn:world/lightning-strike`, [ADR-0433](../adr/ADR-0433-plugins-decide-lightning-strikes.md)) or make its bolt harmless ([ADR-3708](../adr/ADR-3708-plugins-make-lightning-harmless.md)). A villager that a bolt spares without fire, within sight of a player, earns that player `lightning_rod_with_villager_no_fire`, and a channeled bolt on a villager earns its thrower `very_very_frightening`.
 
-Not built yet: bolts are not saved. The ice and snow of the weather raise no plugin event.
+Not built yet: bolts are not saved. The ice and snow that the core forms by the weather raise no plugin event; a plugin that holds the weather ticks raises them with its changes.
 
 ## Local difficulty
 

@@ -1,10 +1,11 @@
 //! What rain, snow and cold do to blocks: ice on water, snow layers and filling cauldrons, and
 //! whether rain falls on a block.
 
-use orewyn_shared::world::behaviour::{Falls, Pos, Side};
+use orewyn_shared::world::behaviour::{BlockView, Falls, Pos, Side, Weathers};
 use orewyn_shared::world::game_rules::MAX_SNOW_ACCUMULATION_HEIGHT;
 use orewyn_shared::world::ticks::{Cause, Change, Reaction, TickRandom};
 
+use super::VanillaBlocks;
 use super::biomes::Climate;
 #[cfg(feature = "instance")]
 use super::data::Data;
@@ -18,6 +19,20 @@ use crate::vanilla::worldgen::features::flag;
 /// The sea level of the dimensions that have weather.
 // ponytail: the overworld's, also for a custom generator. Upgrade path: ask the generator.
 const SEA_LEVEL: i32 = 63;
+
+impl Weathers for VanillaBlocks {
+    fn rains_at(&self, view: &dyn BlockView, pos: Pos) -> bool {
+        self.world(view).rains_at(pos)
+    }
+
+    fn falls_at(&self, view: &dyn BlockView, pos: Pos) -> Falls {
+        self.world(view).falls_now(pos)
+    }
+
+    fn weather_tick(&self, view: &dyn BlockView, top: Pos, random: &mut TickRandom) -> Reaction {
+        self.weathered(view, top, random)
+    }
+}
 
 impl Climate {
     /// What falls from the sky at `pos`.

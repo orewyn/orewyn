@@ -5,23 +5,11 @@ use crate::world::ticks::{Reaction, TickPriority, TickRandom};
 
 use super::{
     BlockUse, BlockView, Builds, Dispensed, Effect, Fall, ItemUse, Landing, Lid, Lightning,
-    LiveBlocks, Placed, Placement, Pos, Side, Sound, Stamps, TakesHits, Traits, Used,
+    LiveBlocks, Placed, Placement, Pos, Side, Sound, Stamps, TakesHits, Traits, Used, Weathers,
 };
 
-/// What the sky drops on a block.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum Falls {
-    /// Nothing: it is dry, or the biome has neither rain nor snow.
-    #[default]
-    Nothing,
-    /// Rain.
-    Rain,
-    /// Snow.
-    Snow,
-}
-
 /// The typed form of `orewyn:block-behaviour/api`.
-pub trait BlockBehaviour: Builds + Stamps + TakesHits + Send + Sync {
+pub trait BlockBehaviour: Builds + Stamps + TakesHits + Weathers + Send + Sync {
     /// Whether this provider answers for the block, such as `minecraft:oak_stairs`.
     fn claims(&self, block: &str) -> bool;
 
@@ -150,22 +138,6 @@ pub trait BlockBehaviour: Builds + Stamps + TakesHits + Send + Sync {
     /// Whether random ticks can reach this state. The kernel asks once for each state.
     fn ticks_randomly(&self, _state: u32) -> bool {
         false
-    }
-
-    /// Whether rain falls on the block at a position.
-    fn rains_at(&self, _view: &dyn BlockView, _pos: Pos) -> bool {
-        false
-    }
-
-    /// What the sky drops on the block at a position now.
-    fn falls_at(&self, _view: &dyn BlockView, _pos: Pos) -> Falls {
-        Falls::Nothing
-    }
-
-    /// One weather tick of a column, at the first block above everything that
-    /// blocks motion or holds a fluid: ice, snow and what rain fills.
-    fn weather_tick(&self, _view: &dyn BlockView, _top: Pos, _random: &mut TickRandom) -> Reaction {
-        Reaction::default()
     }
 
     /// What a lightning bolt does at `pos`.

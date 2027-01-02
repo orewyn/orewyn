@@ -170,7 +170,7 @@ pub(super) fn check(m: &Manifest) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use crate::plugin::Manifest;
+    use crate::plugin::{Manifest, weather_conflicts};
 
     fn parse(permission: &str, blocks: &str) -> Result<Manifest, String> {
         let text = format!(
@@ -201,6 +201,10 @@ mod tests {
         assert!(parse("\"host:blocks/behaviour\"").is_ok_and(|m| m.claims()));
         let error = parse("").expect_err("no permission");
         assert!(error.contains("needs the permission"), "{error}");
+        let one = parse("\"host:blocks/behaviour\"").expect("a claim");
+        assert!(weather_conflicts(&[&one]).is_ok());
+        let error = weather_conflicts(&[&one, &one]).expect_err("two claims");
+        assert!(error.to_string().contains("both claim the weather ticks"));
     }
 
     #[test]

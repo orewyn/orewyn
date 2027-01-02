@@ -247,7 +247,7 @@
         { "title": "Plugins decide what a projectile does to a block they claim", "status": "built" },
         { "title": "Plugins decide what hoppers and droppers put into a composter they claim", "status": "built" },
         { "title": "Plugins decide what a lightning strike does to a block they claim", "status": "built" },
-        { "title": "Plugins decide what rain, snow and cold do to blocks", "status": "open" },
+        { "title": "Plugins decide what rain, snow and cold do to blocks", "status": "built" },
         { "title": "Plugins decide what powder snow loses to what it puts out", "status": "built" },
         { "title": "Plugins make a lightning bolt harmless", "status": "built" },
         { "title": "Potions and effects", "status": "built" },
