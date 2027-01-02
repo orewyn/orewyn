@@ -37,6 +37,7 @@ impl PlayerData {
             exposure: p.exposure,
             shoulders: p.shoulders.clone(),
             attributes: p.attributes.clone(),
+            root_vehicle: p.root_vehicle.as_deref().cloned(),
         }
     }
 }

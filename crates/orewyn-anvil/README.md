@@ -16,7 +16,7 @@ What it handles:
 - A dimension without sky light saves no `SkyLight`, as vanilla does; its chunks load lit, with a zero sky layer.
 - A lit chunk with sky light reads the layers above its highest `SkyLight` array as 15, because vanilla writes none for the open sky.
 - Chunks of 256 sectors or more in the external `c.<x>.<z>.mcc` file, as vanilla does.
-- Writes go to free sectors first, then one header entry swaps to them, then the old sectors are freed. A crash leaves the old chunk or the new one, never a half-written chunk ([ADR-0081](../../docs/adr/ADR-0081-the-anvil-crate-and-the-region-write-order.md)). A batch shares two syncs ([ADR-0184](../../docs/adr/ADR-0184-region-saves-share-syncs-and-loads-keep-palettes.md)).
+- Writes go to free sectors first, then one header entry swaps to them, then the old sectors are freed. A crash leaves the old chunk or the new one, never a half-written chunk ([ADR-0081](../../docs/adr/ADR-0081-the-anvil-crate-and-the-region-write-order.md)). A save stages the terrain, entity and POI entries of a region and then commits each file with two syncs ([ADR-3933](../../docs/adr/ADR-3933-a-save-syncs-each-region-file-once.md)).
 - A header entry that points outside the file is an error for that chunk only.
 - `AnvilStorage` carries the entities and POI of a chunk (`entities/` and `poi/` region files) in `Chunk::opaque`, under `ENTITIES_KEY` and `POI_KEY`, and writes them back ([ADR-0144](../../docs/adr/ADR-0144-the-slime-format.md)). Falling blocks, armour stands, item frames and paintings are taken out of that list into `Chunk::falling` and `Chunk::placed` ([ADR-0262](../../docs/adr/ADR-0262-placed-entities-live-in-their-chunk.md)).
 

@@ -17,6 +17,7 @@ use crate::compression::MAX_DECOMPRESSED;
 use crate::dimensions::SaveWorlds;
 use crate::error::AnvilError;
 pub use regions::Regions;
+pub(crate) use regions::Staged;
 
 /// A world folder.
 #[derive(Debug, Clone)]

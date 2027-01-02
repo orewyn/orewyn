@@ -97,6 +97,7 @@ impl State {
         self.forget_rest(entity);
         self.vibrations.forget(entity);
         self.entities.riding.dismount(entity);
+        self.entities.riding.forget_unspawned(entity);
         self.forget_spread(entity);
         self.rules.forget_player(entity);
         self.play.views.forget(entity);

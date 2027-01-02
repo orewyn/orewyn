@@ -21,6 +21,10 @@ impl Vehicle for Boat {
         &mut self.crew
     }
 
+    fn carried(&self) -> bool {
+        self.crew.carried
+    }
+
     fn nbt(&self) -> &[u8] {
         &self.nbt
     }
