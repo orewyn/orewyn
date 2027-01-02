@@ -225,7 +225,9 @@ interface level {
   /// to `max`, as a pressure plate counts them. The corners are in blocks from the lowest
   /// corner of the block, and a box that only touches does not count. These are players who
   /// are no spectators, mobs but bats, items, experience orbs, minecarts, falling blocks
-  /// and arrows. Only a block that the plugin claims with `entity-contact` has them: for
+  /// and arrows, and those of them that passed through the block since the last tick, but for
+  /// pressure plates, buttons and detector rails. Only a block that the plugin claims with
+  /// `entity-contact` has them: for
   /// another the answer is 0. Needs the permission `host:entities/read` too.
   entities-on: func(target: world-handle, at: u64, which: pressing, min: tuple<f64, f64, f64>, max: tuple<f64, f64, f64>) -> result<u32, string>;
 }

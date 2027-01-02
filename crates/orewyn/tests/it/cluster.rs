@@ -12,6 +12,7 @@ mod entries;
 mod external;
 mod failover;
 mod fences;
+mod health;
 mod identity;
 mod instance_command;
 mod instance_permits;

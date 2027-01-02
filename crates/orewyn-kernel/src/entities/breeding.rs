@@ -1,8 +1,7 @@
 //! The age of animals and their babies. How they age and love is [`Life`].
 //!
-//! `ponytail:` a baby is half the box of its type, and takes the values of one parent, so a
-//! lamb gets no mix of the dyes of both. Upgrade path: the baby dimensions with the report of the
-//! sizes.
+//! `ponytail:` a baby takes the values of one parent, so a lamb gets no mix of the dyes of
+//! both. Upgrade path: the dye that the recipes give for the two.
 
 use crate::kernel::entities::Role;
 use crate::kernel::entity_tracking::EntityKind;

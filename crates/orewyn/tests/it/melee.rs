@@ -140,7 +140,9 @@ async fn a_hit_hurts_knocks_back_and_is_shown_to_both() {
     let hurts = |f: &Fought| matches!(f, Fought::Damaged { id, .. } if *id == bob);
     let got = fought_until(&mut d.bob, |got| {
         !health(got).is_empty()
-            && got.contains(&Fought::Flinched(bob))
+            && got
+                .iter()
+                .any(|f| matches!(f, Fought::Flinched(id, _) if *id == bob))
             && got.iter().any(knocks)
             && got.iter().any(hurts)
     })
@@ -152,7 +154,11 @@ async fn a_hit_hurts_knocks_back_and_is_shown_to_both() {
         _ => None,
     });
     assert!(ann.is_some_and(|id| id != d.bob_id), "{got:?} {}", d.ann_id);
-    assert!(got.contains(&Fought::Flinched(d.bob_id)), "{got:?}");
+    assert!(
+        got.iter()
+            .any(|f| matches!(f, Fought::Flinched(id, _) if *id == d.bob_id)),
+        "{got:?}"
+    );
     let pushed = got.iter().find_map(|f| match f {
         Fought::Velocity { id, velocity } if *id == d.bob_id => Some(*velocity),
         _ => None,

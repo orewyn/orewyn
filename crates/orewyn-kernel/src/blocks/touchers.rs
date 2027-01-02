@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use orewyn_shared::world::behaviour::Pos;
 
 use super::contacts::blocks_in;
+use super::sweeps::Mover;
 use super::toucher::Toucher;
 use crate::kernel::drops::size_of;
 use crate::kernel::entities::wounds::mob_size;
@@ -31,6 +32,7 @@ fn toucher([x, y, z]: [f64; 3], half: f64, height: f64, living: bool, on_ground:
         signal: None,
         arrow: false,
         on_ground,
+        back: [0.0; 3],
     }
 }
 
@@ -64,7 +66,20 @@ pub(super) enum Of {
     Player(EntityId),
     /// The number of a minecart, for its signal.
     Cart(u64),
-    Other,
+    /// A mob, an item, an orb or an arrow.
+    Entity(EntityId),
+    /// A falling block of a world.
+    Fall(u64),
+}
+
+impl Of {
+    pub(super) const fn mover(&self) -> Mover {
+        match *self {
+            Self::Player(id) | Self::Entity(id) => Mover::Entity(id),
+            Self::Cart(number) => Mover::Cart(number),
+            Self::Fall(number) => Mover::Fall(number),
+        }
+    }
 }
 
 impl State {
@@ -90,21 +105,28 @@ impl State {
                 .or_default()
                 .push((found, Of::Player(player)));
         }
-        for e in entities.iter().filter_map(|id| self.entities.all.get(id)) {
+        let listed = entities.iter();
+        for (id, e) in listed.filter_map(|&id| Some((id, self.entities.all.get(&id)?))) {
             // An entity that does not tick touches nothing.
             if !self.simulates(e) {
                 continue;
             }
             if let Some(arrow) = e.shot.as_ref().and_then(|s| s.toucher()) {
-                all.entry(e.world()).or_default().push((arrow, Of::Other));
+                all.entry(e.world())
+                    .or_default()
+                    .push((arrow, Of::Entity(id)));
             }
             if let Some(mob) = mob_toucher(e) {
-                all.entry(e.world()).or_default().push((mob, Of::Other));
+                all.entry(e.world())
+                    .or_default()
+                    .push((mob, Of::Entity(id)));
             }
             let Some(loose) = &e.loose else { continue };
             let size = size_of(loose);
             let found = toucher(e.position, size / 2.0, size, false, e.on_ground);
-            all.entry(e.world()).or_default().push((found, Of::Other));
+            all.entry(e.world())
+                .or_default()
+                .push((found, Of::Entity(id)));
         }
         for (world, chunks) in &self.chunks {
             all.entry(world)
@@ -120,9 +142,9 @@ impl State {
             });
             all.entry(world)
                 .or_default()
-                .extend(simulated.map(|(_, f)| {
+                .extend(simulated.map(|(number, f)| {
                     let found = toucher(f.position, FALLING / 2.0, FALLING, false, false);
-                    (found, Of::Other)
+                    (found, Of::Fall(number))
                 }));
         }
         all

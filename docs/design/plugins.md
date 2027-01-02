@@ -110,7 +110,7 @@ What runs in parallel:
 
 The kernel reaches a plugin only with a message that gets an answer: the tick and its events, the calls of claimed blocks, the mobs and the calls of a reload. Each call into a plugin has a number that rises, and a change that the plugin queues carries it ([ADR-0661](../adr/ADR-0661-a-call-to-a-plugin-is-a-message.md)). The messages run on the thread that sends them.
 
-One plugin handles its calls one at a time, so a plugin with heavy work for many worlds does it on one core. Generators and jobs are the exception: they run in copies of their own beside the ticks.
+One plugin handles its calls one at a time, so a plugin with heavy work for many worlds does it on one core. Generators and jobs are the exception: they run in copies of their own beside the ticks. Once worlds tick on the workers ([#1653](https://github.com/orewyn/orewyn/issues/1653)), they call plugins for claimed blocks in turn, in the order of the worlds ([ADR-3991](../adr/ADR-3991-worlds-call-their-plugins-in-turn.md)).
 
 Tick phases. A barrier separates each phase: prepare (on the tick thread: positions, active sections), decide, apply (on the tick thread) and react. A phase posts all its calls and then waits for the answers. Each call reads the snapshot of its phase. A write or a raised event leaves the plugin when the handler makes it ([ADR-1989](../adr/ADR-1989-plugins-send-changes-when-made.md)), and the writes of a phase are applied after it, in plugin-ID order, so a phase gives the same result on one thread and on many. A replay recorded with one `tick.workers` or `plugins.threads` plays back with any other. A replay and the test harness run plugins in step: the tick waits for every call, however long it takes.
 

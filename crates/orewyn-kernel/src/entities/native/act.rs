@@ -1,5 +1,6 @@
 //! What a mob does with what its mind chose.
 
+use crate::kernel::blocks::sweeps::{Mover, forget};
 use orewyn_shared::world::mobs::{Jet, MobAction, MobGesture};
 
 use crate::kernel::store::EntityId;
@@ -54,6 +55,7 @@ impl State {
         }
         if let Some(to) = action.teleport {
             (e.position, e.velocity) = (to.into(), [0.0; 3]);
+            forget(self.chunks.values_mut(), Mover::Entity(id));
         }
         e.rotation = [action.yaw, action.head.pitch];
         e.head = Some(action.head.yaw);

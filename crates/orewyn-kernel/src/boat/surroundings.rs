@@ -4,6 +4,8 @@
 use orewyn_shared::world::behaviour::{BlockView as _, Pos};
 
 use super::{Boat, HEIGHT, WIDTH};
+use crate::kernel::blocks::contacts::blocks_in;
+use crate::kernel::blocks::sweeps::{passed, way_back};
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::tick::State;
@@ -15,9 +17,6 @@ const BUBBLE_TICKS: i32 = 60;
 const DOWN: f64 = 0.7;
 const UP: f64 = 0.6;
 const UP_WITH_PLAYER: f64 = 2.7;
-/// What vanilla shrinks a box by before it looks for the blocks in it.
-const DEFLATE: f64 = 1.0e-5;
-
 /// The bubble column that a boat is over.
 #[derive(Debug, Clone, Copy, Default)]
 pub(super) struct Bubble {
@@ -51,29 +50,24 @@ impl Bubble {
     }
 }
 
-/// The lily pads that the box of a boat at `position` reaches into.
-///
-/// `ponytail:` where the boat is at the end of the tick, not along its path; a pad stops a
-/// boat, which then still reaches into it. Upgrade path: sweep the box of the move (#3716).
-fn pads_in(chunks: &WorldChunks, [x, y, z]: [f64; 3]) -> Vec<Pos> {
-    let half = WIDTH / 2.0 - DEFLATE;
-    let low = block_of([x - half, y + DEFLATE, z - half]);
-    let high = block_of([x + half, y + HEIGHT - DEFLATE, z + half]);
+/// The lily pads that the box of a boat at `position` reaches into, or passed through on its
+/// way from `from`.
+fn pads_in(chunks: &WorldChunks, [x, y, z]: [f64; 3], from: Option<[f64; 3]>) -> Vec<Pos> {
+    let half = WIDTH / 2.0;
+    let min = [x - half, y, z - half];
+    let max = [x + half, y + HEIGHT, z + half];
     let Some(registry) = chunks.registry() else {
         return Vec::new();
     };
-    let mut pads = Vec::new();
-    for bx in low[0]..=high[0] {
-        for by in low[1]..=high[1] {
-            for bz in low[2]..=high[2] {
-                let state = chunks.state([bx, by, bz]);
-                if state.and_then(|s| registry.block_name(s)) == Some("minecraft:lily_pad") {
-                    pads.push([bx, by, bz]);
-                }
-            }
-        }
-    }
-    pads
+    let way = from.and_then(|from| way_back(from, [x, y, z]));
+    let behind = way.into_iter().flat_map(|back| passed(min, max, back));
+    blocks_in(min, max)
+        .chain(behind)
+        .filter(|&pos| {
+            let state = chunks.state(pos);
+            state.and_then(|s| registry.block_name(s)) == Some("minecraft:lily_pad")
+        })
+        .collect()
 }
 
 /// Whether the column that the box of a boat at `position` reaches the top of pulls down.
@@ -113,7 +107,8 @@ impl State {
         };
         let touched = hazards(chunks, boat.position, WIDTH, HEIGHT);
         let thrown = boat.bubble(column_under(chunks, boat.position), carries);
-        let pads = pads_in(chunks, boat.position);
+        let pads = pads_in(chunks, boat.position, boat.felt);
+        boat.felt = Some(boat.position);
         chunks.boats.put(number, boat);
         if !pads.is_empty() {
             let changed = self.blocks.changed.entry(world.to_owned()).or_default();

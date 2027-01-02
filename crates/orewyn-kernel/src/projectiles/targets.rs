@@ -4,7 +4,7 @@ use orewyn_shared::world::physics::Aabb;
 
 use super::Shot;
 use crate::kernel::boat;
-use crate::kernel::entities::{Entity, dragon, living_size};
+use crate::kernel::entities::{Entity, dragon};
 use crate::kernel::minecart::{HEIGHT, WIDTH};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -128,10 +128,11 @@ fn mob_box(e: &Entity) -> Option<Aabb> {
     } else {
         // One that does not walk, such as a blaze, has the size of its type.
         // `ponytail:` an armor stand is flown past. Upgrade path: arrows that break it.
-        let kind = e.kind.info();
-        let kind = kind.filter(|k| e.has_body() && k.name != "armor_stand")?;
-        let (width, height, _) = living_size(kind.name)?;
-        (width * e.scale(), height * e.scale())
+        e.kind
+            .info()
+            .filter(|k| e.has_body() && k.name != "armor_stand")?;
+        let (width, height, _) = e.size_now()?;
+        (width, height)
     };
     Some(e.opened(Aabb::of_entity(
         e.position.into(),

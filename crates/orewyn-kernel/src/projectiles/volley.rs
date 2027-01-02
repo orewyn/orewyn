@@ -9,7 +9,6 @@ use super::launch::{SCATTER, unit};
 use super::spawn::NewShot;
 use super::{Arrow, Enchanted, Thrown};
 use crate::kernel::combat::Potion;
-use crate::kernel::entities::sizes::living_size;
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -90,12 +89,12 @@ impl State {
         let Some(e) = self.entities.all.get(&id) else {
             return;
         };
-        let Some((_, height, eyes)) = e.kind.info().and_then(|k| living_size(k.name)) else {
+        let Some((_, height, eyes)) = e.size_now() else {
             return;
         };
         let (world, feet) = (e.world().clone(), e.position);
-        let height = f64::from(height * e.scale());
-        let eyes = f64::from(eyes * e.scale()) - BELOW_EYES;
+        let height = f64::from(height);
+        let eyes = f64::from(eyes) - BELOW_EYES;
         let mut start = [feet[0], feet[1] + eyes, feet[2]];
         let goes_for = e.anger.map(|a| a.at);
         let aim = <[f64; 3]>::from(shot.at);

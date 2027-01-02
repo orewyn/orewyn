@@ -38,7 +38,7 @@ An engine without a plugin does nothing: the spawn cycle spawns no mob, the craf
 | Registries of the client | Reading, checking and sending the entries that plugins and data packs add, such as enchantments, damage types and biomes ([ADR-2615](../adr/ADR-2615-plugins-add-registry-entries-as-data.md)) | The entries; what an added enchantment does beyond the effects that the core runs |
 | Loot | The loot engine, what a broken block drops | What structure chests, fishing, vaults and brushing give |
 | Progress | The engine for advancements, storing and showing statistics, the recipe book | The vanilla advancements, counting the vanilla statistics, recipe unlocks |
-| Time and weather | The time and weather of a world as values that are set and shown, game rules, the border | The day cycle, weather that changes by itself, sleeping through the night |
+| Time and weather | The time and weather of a world as values that are set and shown, where rain and snow fall, game rules, the border | The day cycle, weather that changes by itself, what the weather leaves on blocks: ice, snow layers and filled cauldrons ([ADR-3980](../adr/ADR-3980-plugins-do-what-the-weather-leaves-on-blocks.md)); sleeping through the night |
 | Travel | Moving a player between worlds, the portal event | Building, lighting and linking portals |
 | Commands | The registry, permissions, argument types and selectors, the console and RCON; `version`, which a plugin may replace, and on the proxy `instance` and `proxy-version`; an admin can turn off any command ([ADR-3413](../adr/ADR-3413-the-commands-that-orewyn-provides.md)) | Every other command: the vanilla ones, also those that operate the instance, such as `stop`, `op`, `ban` and `whitelist`; functions and command blocks |
 
