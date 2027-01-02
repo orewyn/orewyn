@@ -114,22 +114,23 @@ impl State {
             poi,
             dialog,
         } = data.command_tags;
-        self.commands.block_tags = block;
-        self.commands.entity_tags = entity;
-        self.commands.biome_tags = biome;
-        self.commands.poi_tags = poi;
+        let commands = Arc::make_mut(&mut self.commands);
+        commands.block_tags = block;
+        commands.entity_tags = entity;
+        commands.biome_tags = biome;
+        commands.poi_tags = poi;
+        commands.dialog_tags = dialog;
+        commands.functions = data.functions;
         self.worlds.set_poi_tags(self.commands.poi_tags.clone());
-        self.commands.dialog_tags = dialog;
         if let Some(dialogs) = self.worlds.dialogs() {
             self.worlds.set_dialogs(DialogIds {
                 tags: self.commands.dialog_tags.clone(),
                 ..dialogs
             });
         }
-        self.commands.functions = data.functions;
         // Vanilla runs `minecraft:load` again after a reload.
         self.functions.reload();
-        self.player_settings.combat = Some(data.combat);
+        Arc::make_mut(&mut self.player_settings).combat = Some(data.combat);
         self.worlds.set_facts(data.facts);
         if let Some(paths) = data.paths {
             self.worlds.set_path_states(paths);
@@ -162,7 +163,11 @@ impl State {
             replace(blocks, &new.blocks);
         }
         let physics = self.templates.physics.iter_mut();
-        for physics in physics.chain(self.player_settings.physics.values_mut()) {
+        for physics in physics.chain(
+            Arc::make_mut(&mut self.player_settings)
+                .physics
+                .values_mut(),
+        ) {
             replace(physics, &new.physics);
         }
         self.worlds
