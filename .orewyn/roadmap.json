@@ -98,8 +98,10 @@
         { "title": "Combat by the attributes that plugins set", "status": "built" },
         { "title": "Movement checks", "status": "built" },
         { "title": "Plugins list and message the players online", "status": "built" },
+        { "title": "Plugins turn a player's view without moving them", "status": "built" },
         { "title": "Plugins set the view distance of one player", "status": "built" },
         { "title": "Plugins ask which players are listed to a viewer", "status": "built" },
+        { "title": "Plugins show chosen viewers other gear on a player", "status": "built" },
         { "title": "Riding mounts and boats, with checked moves", "status": "built" },
         { "title": "Plugins seat riders on minecarts", "status": "built" },
         { "title": "Plugins hear and read the movement keys that a player holds", "status": "built" },
@@ -236,6 +238,7 @@
         { "title": "Boats that break lily pads", "status": "built" },
         { "title": "Shears and buckets take what a sulfur cube or copper golem wears", "status": "built" },
         { "title": "Plugin-built golems that count for data pack advancements", "status": "built" },
+        { "title": "Advancements for the raids, cures, bee nests, sculk catalysts and crafters that plugins run", "status": "built" },
         { "title": "The advancement for sneaking past a plugin's listener", "status": "built" },
         { "title": "Blocks hear of what passes through them within a tick", "status": "built" }
       ]
@@ -379,6 +382,7 @@
         { "title": "Query and management protocols", "status": "built" },
         { "title": "Panels see the plugins and their state", "status": "built" },
         { "title": "Panels run and follow pregeneration", "status": "built" },
+        { "title": "Panels profile the plugins", "status": "built" },
         { "title": "Backups", "status": "built" },
         { "title": "Plugins run backups, pregeneration and the profiler", "status": "built" },
         { "title": "Panels start and follow backups", "status": "built" },

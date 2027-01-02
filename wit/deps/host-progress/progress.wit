@@ -96,6 +96,36 @@ interface write {
   /// type. Nothing else summons or changes an entity. It fails for a type that does not live.
   summoned-entity: func(player: player-handle, kind: string) -> result<_, string>;
 
+  /// Tells the player's advancements that a raid ended with them as a hero of the village.
+  /// A `minecraft:hero_of_the_village` criterion takes it.
+  hero-of-the-village: func(player: player-handle) -> result<_, string>;
+
+  /// Tells the player's advancements that they killed a raid captain, for the
+  /// `minecraft:voluntary_exile` trigger.
+  voluntary-exile: func(player: player-handle) -> result<_, string>;
+
+  /// Tells the player's advancements that they cured a zombie villager: `zombie` and
+  /// `villager` are the UUIDs of the two entities in the player's world, so call it while
+  /// both are there. A `minecraft:cured_zombie_villager` criterion sees them. Nothing
+  /// happens when either is missing.
+  cured-zombie-villager: func(player: player-handle, zombie: string, villager: string) -> result<_, string>;
+
+  /// Tells the player's advancements that they destroyed a bee nest or beehive: `state` is
+  /// the block as it was, written as for `host:blocks` `state-id`, `tool` the stack that
+  /// broke it, as `host:inventory` packs it, or nothing for a bare hand, and `bees` how
+  /// many were inside.
+  bee-nest-destroyed: func(player: player-handle, state: string, tool: list<u8>, bees: u32) -> result<_, string>;
+
+  /// Tells the player's advancements that a sculk catalyst bloomed where the mob with the
+  /// UUID `mob` died. A `minecraft:kill_mob_near_sculk_catalyst` criterion sees that mob and
+  /// the blow that killed it, as they were at its death. Call it while the body is there,
+  /// which is for a second. Nothing happens unless a player killed the mob.
+  kill-mob-near-sculk-catalyst: func(player: player-handle, mob: string) -> result<_, string>;
+
+  /// Tells the player's advancements that a crafter near them made the recipe `recipe` of
+  /// `ingredients`, at most 9 stacks as `host:inventory` packs them.
+  crafter-recipe-crafted: func(player: player-handle, recipe: string, ingredients: list<u8>) -> result<_, string>;
+
   /// Shows a toast, as of a completed advancement. `icon` is an item ID, `title` the text
   /// of its second line, and `frame` `task`, `goal` or `challenge`, which picks the first
   /// line and the sound.

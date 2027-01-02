@@ -3,18 +3,24 @@
 //! ([ADR-0379](../../../docs/adr/ADR-0379-plugins-change-progress.md),
 //! [ADR-0821](../../../docs/adr/ADR-0821-plugins-give-and-take-recipes.md)).
 
-mod deeds;
 mod toast;
+mod told;
 
 use crate::plugin::host::host_worlds::done;
 use std::fmt::Write as _;
 
 use crate::kernel::{ClientOp, ClientRow, Sender, Worlds};
-use crate::model::AdvancementState;
+use crate::model::item::ItemStack;
 use crate::model::statistics::StatType;
+use crate::model::{AdvancementState, DeedItem};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_api::{bad, failed};
+use crate::plugin::host::host_entities::any::uuid;
+use crate::plugin::host::host_items;
 use toast::toast;
+
+/// The largest stack of an item.
+const MAX_COUNT: u8 = 99;
 
 /// Answers one call; the player handle is the first argument of every function.
 pub(crate) fn call(
@@ -87,12 +93,19 @@ pub(crate) fn call(
                 give: function == "give-recipe",
             })
         }
+        (
+            "host:progress/write",
+            "villager-trade" | "sheared-equipment",
+            [Value::Str(entity), Value::Bytes(item)],
+        ) => send(of_entity(worlds, function, entity, item)?),
+        ("host:progress/write", function, args) if told::is(function) => {
+            send(told::change(worlds, function, args)?)
+        }
         ("host:progress/write", "toast", [Value::Str(i), Value::Str(t), Value::Str(f)]) => {
             let [shown, gone] = toast(worlds, i, t, f)?;
             send(ClientOp::Show(shown))?;
             send(ClientOp::Show(gone))
         }
-        ("host:progress/write", ..) => send(deeds::op(worlds, function, rest)?),
         _ => Err(bad(function)),
     }
 }
@@ -114,6 +127,41 @@ fn recipe_changes(
     Ok(Value::U32(
         u32::try_from(changes.count()).unwrap_or(u32::MAX),
     ))
+}
+
+/// The change that `villager-trade` or `sheared-equipment` asks for: `item` is the one stack
+/// that was traded or sheared off.
+fn of_entity(
+    worlds: &Worlds,
+    function: &str,
+    entity: &str,
+    item: &[u8],
+) -> Result<ClientOp, ContractError> {
+    let item = one_stack(worlds, item)?;
+    let entity = uuid(entity)?;
+    Ok(match function {
+        "villager-trade" => ClientOp::VillagerTrade(entity, item),
+        _ => ClientOp::Sheared(entity, item),
+    })
+}
+
+/// The one stack that packed items hold, as a deed tells of it.
+fn one_stack(worlds: &Worlds, item: &[u8]) -> Result<DeedItem, ContractError> {
+    let data = worlds.item_data().map_err(failed)?;
+    let mut stacks = host_items::read(&data, item, Some(MAX_COUNT))?.into_iter();
+    let (Some((_, Some(stack))), None) = (stacks.next(), stacks.next()) else {
+        return Err(failed("the item is one stack"));
+    };
+    Ok(stack_item(stack))
+}
+
+fn stack_item(stack: ItemStack) -> DeedItem {
+    DeedItem {
+        name: stack.kind.name.clone(),
+        count: stack.count,
+        damage: stack.damage,
+        components: stack.components,
+    }
 }
 
 fn lines(state: &AdvancementState) -> String {

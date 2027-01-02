@@ -149,12 +149,13 @@ impl State {
                 rules.set(plugin, viewer, &subject, sight)
             }
             Look::Outline(color) => self.tracking.outlines.set(plugin, viewer, &subject, color),
+            Look::Gear(items) => self.tracking.gear.set(plugin, viewer, &subject, items),
         };
         if !room {
             tracing::warn!(
                 plugin.id = plugin,
                 minecraft.operation.limit = MAX_SUBJECTS,
-                "too many hidden or outlined"
+                "too many hidden, outlined or dressed"
             );
         }
     }

@@ -77,6 +77,7 @@ pub(crate) use completion::Completions;
 pub(crate) use console::Consoles;
 pub use env::game_commands;
 pub use env::{CommandEnv, Connections};
+pub(crate) use execute::toward;
 pub(crate) use locate::Locating;
 pub(crate) use lookup::Lookups;
 pub(crate) use moderation::REASON;

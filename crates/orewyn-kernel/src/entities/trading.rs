@@ -34,7 +34,7 @@ impl State {
         other: Uuid,
         item: DeedItem,
     ) {
-        let Some(other) = self.id_beside(player, other) else {
+        let Some(other) = self.entity_beside(player, other) else {
             return;
         };
         self.deed_about(player, other, |entity| Deed::Handover { how, entity, item });
@@ -58,19 +58,9 @@ impl State {
         });
     }
 
-    /// The entity `uuid` in the player's world.
-    fn id_beside(&self, player: EntityId, uuid: Uuid) -> Option<EntityId> {
-        let world = self.members.get(&player);
-        self.any_by_uuid(uuid).filter(|id| {
-            let found = self.entities.all.get(id);
-            found.is_some_and(|e| Some(e.world()) == world)
-        })
-    }
-
     /// The type, with its namespace, of the entity `uuid` in the player's world.
     fn type_beside(&self, player: EntityId, uuid: Uuid) -> Option<String> {
-        let found = self.entities.all.get(&self.id_beside(player, uuid)?);
-        let kind = found.and_then(|e| e.kind.info());
-        kind.map(|k| format!("minecraft:{}", k.name))
+        let entity = self.entities.all.get(&self.entity_beside(player, uuid)?)?;
+        entity.kind.info().map(|k| format!("minecraft:{}", k.name))
     }
 }

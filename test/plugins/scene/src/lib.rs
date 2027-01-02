@@ -10,6 +10,7 @@ use orewyn::prelude::*;
 mod blocks;
 mod entities;
 mod items;
+mod view;
 mod world;
 
 #[orewyn::plugin]
@@ -180,6 +181,42 @@ impl Scene {
         item: &str,
     ) -> Result<(), Error> {
         who.iter().try_for_each(|&p| items::take(ctx, p, item))
+    }
+
+    #[orewyn::command("scene turn <who:players> <angles:text>")]
+    fn turn(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        who: &[PlayerHandle],
+        angles: &str,
+    ) -> Result<(), Error> {
+        view::turn(ctx, who, angles)
+    }
+
+    #[orewyn::command("scene face <who:players> <from:feet|eyes> <at:position>")]
+    fn face(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        who: &[PlayerHandle],
+        from: &str,
+        at: Vec3,
+    ) -> Result<(), Error> {
+        view::face(ctx, who, from, at)
+    }
+
+    #[orewyn::command("scene face-entity <who:players> <from:feet|eyes> <target:entity> <to:feet|eyes>")]
+    fn face_entity(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        who: &[PlayerHandle],
+        from: &str,
+        target: Entity,
+        to: &str,
+    ) -> Result<(), Error> {
+        view::face_entity(ctx, who, from, &target, to)
     }
 
     #[orewyn::command("scene clear <who:players>")]

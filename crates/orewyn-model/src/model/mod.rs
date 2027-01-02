@@ -125,7 +125,7 @@ pub use action::{Acted, ClientAction, CommandSuggest, CreativeItem, CustomClick,
 pub use advancement::{
     AdvancementCommand, AdvancementDisplay, AdvancementFrame, AdvancementNode, AdvancementScreen,
     BlockDeed, Deed, DeedBlock, DeedBlow, DeedEntity, DeedItem, DeedVehicle, Doer, Handover,
-    Whereabouts,
+    ToldDeed, Whereabouts,
 };
 pub use attribute::{
     ATTRIBUTES, AttributeKind, AttributesRead, SavedAttribute, loaded_attributes, saved_attributes,
@@ -193,7 +193,7 @@ pub use menu::{
     MENU_ROWS, MENU_TEXT, Menu, MenuClick, MenuId, MenuItem, MenuScreen, MenuText, MenuTrade,
     OpenSlots, Station, TradeMenu, Trader,
 };
-pub use movement::Movement;
+pub use movement::{Movement, ViewTurn};
 pub use npc::{Disguise, Npc, NpcForm, NpcLook, SignedSkin};
 pub use player_data::{
     BlockPlace, RespawnPoint, RootVehicle, SavedExposure, SavedFood, SavedItems, SavedPlayer,

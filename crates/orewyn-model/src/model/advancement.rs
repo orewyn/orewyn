@@ -6,7 +6,7 @@ mod deed;
 
 pub use deed::{
     BlockDeed, Deed, DeedBlock, DeedBlow, DeedEntity, DeedItem, DeedVehicle, Doer, Handover,
-    Whereabouts,
+    ToldDeed, Whereabouts,
 };
 
 /// The frame around an icon, which also names the toast.

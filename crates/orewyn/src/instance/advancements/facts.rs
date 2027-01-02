@@ -11,12 +11,12 @@ mod items;
 mod moves;
 mod stack;
 mod strikes;
+mod told;
 
 use entity::{creatures, vehicle};
 use stack::{held, inventory, item};
 
-/// The names of the slots of [`Doer::equipment`], and of the body that only a
-/// [`DeedEntity`](crate::model::DeedEntity) tells.
+/// The slots of [`Doer::equipment`], then the body, which only an entity tells.
 const SLOTS: [&str; 7] = [
     "mainhand", "offhand", "head", "chest", "legs", "feet", "body",
 ];
@@ -235,6 +235,7 @@ pub(super) fn events(
         | Deed::Summoned(_)
         | Deed::LightningStrike { .. }
         | Deed::ChanneledLightning { .. } => strikes::events(biomes, data, &event, doer, deed),
+        Deed::Told(_) => told::events(biomes, data, &event, doer, deed),
         Deed::ConsumedItem(_)
         | Deed::FilledBucket(_)
         | Deed::Fished { .. }
