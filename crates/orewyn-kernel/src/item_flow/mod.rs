@@ -88,7 +88,7 @@ pub(crate) struct ItemFlow {
     spawning: Option<Cause>,
     last: census::Census,
     /// The events of the last count, for the next tick.
-    out: Vec<New>,
+    pub(crate) out: Vec<New>,
 }
 
 impl ItemFlow {

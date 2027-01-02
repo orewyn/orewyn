@@ -27,9 +27,14 @@ impl State {
     /// lists all of.
     pub(crate) fn report_boats(&mut self, now: Seen) {
         let before = std::mem::replace(&mut self.tracking.boats_seen, now);
+        let (appears, goes) = (self.watched(SPAWNED), self.watched(REMOVED));
         let now = &self.tracking.boats_seen;
-        let gone = before.iter().filter(|(key, _)| !now.contains_key(*key));
-        let new = now.iter().filter(|(key, _)| !before.contains_key(*key));
+        let gone = before
+            .iter()
+            .filter(|(key, _)| goes && !now.contains_key(*key));
+        let new = now
+            .iter()
+            .filter(|(key, _)| appears && !before.contains_key(*key));
         let events: Vec<WorldEvent> = gone
             .map(|boat| event(REMOVED, boat))
             .chain(new.map(|boat| event(SPAWNED, boat)))

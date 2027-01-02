@@ -72,7 +72,7 @@ struct Asked {
 #[derive(Debug, Default)]
 pub(crate) struct ItemEvents {
     /// Held back and not yet raised, by ticket.
-    new: Vec<u64>,
+    pub(crate) new: Vec<u64>,
     held: BTreeMap<u64, Asked>,
     next: Numbers,
     /// The item entities that a pickup event is about.
