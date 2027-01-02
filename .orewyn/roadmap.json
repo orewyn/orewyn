@@ -58,6 +58,8 @@
         { "title": "A mob that a plugin runs allocates about as much as a built-in one", "status": "built" },
         { "title": "A block change costs under 1 µs in the kernel", "status": "open" },
         { "title": "A block change passes over the updates of air", "status": "built" },
+        { "title": "A container that the tick reads is decoded once", "status": "built" },
+        { "title": "Container minecarts and chest boats are decoded once", "status": "open" },
         { "title": "Worlds from before 1.18", "status": "open" }
       ]
     },

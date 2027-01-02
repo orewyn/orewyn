@@ -446,6 +446,18 @@ What [ADR-0118](../adr/ADR-0118-ticks-cost-what-changed.md) and typed contract c
 
 The walking row was measured with the `metrics` feature, and both sides sent the same bytes. What is left of it is making, compressing and sending chunk packets.
 
+### Containers that the tick reads
+
+A hopper reads containers in every tick in which it is not cooling down. Reading the saved bytes of a chest against taking its kept contents ([ADR-1518](../adr/ADR-1518-containers-are-decoded-once.md): a comparison of the bytes and a clone), release build, 4-core x86-64 cloud machine, mean of 100,000 reads:
+
+| Stacks | Bytes | Decoded each time | Kept |
+|---|---|---|---|
+| 0 | 37 | 0.37 µs | 0.01 µs |
+| 5 | 252 | 3.3 µs | 0.12 µs |
+| 27 | 1,198 | 17 µs | 0.68 µs |
+
+100 empty hoppers under 100 empty chests used 217 ms of CPU in 10 s before and 206 ms after, whole process, one run each, which is within what one run can tell apart.
+
 ### The start of an instance
 
 One void world, no plugin, release build of 4a4ef3d, 4-core x86-64 cloud machine, files in the page cache. The instance listens after 703 ms (median of nine starts) and uses 700 ms of processor time, so it runs on one thread. The instructions up to the start of the plugin host, under callgrind (5.27 G in all; the rows do not overlap):
