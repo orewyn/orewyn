@@ -43,12 +43,23 @@ async fn every_method_and_notification_of_vanilla_is_served_as_vanillas() {
     assert_eq!(ours["info"], vanilla["info"]);
     let missing: Vec<&str> = names(&vanilla).difference(&names(&ours)).copied().collect();
     assert_eq!(missing, NOT_SERVED);
+    // Orewyn's own methods are outside vanilla's report, and only they are.
+    let own = |name: &str| name.starts_with("orewyn:");
     let theirs = vanilla["methods"].as_array().unwrap();
     for method in ours["methods"].as_array().unwrap() {
-        assert!(theirs.contains(method), "not as vanilla: {method}");
+        if !own(method["name"].as_str().unwrap()) {
+            assert!(theirs.contains(method), "not as vanilla: {method}");
+        }
     }
+    let added: Vec<&str> = names(&ours).into_iter().filter(|n| own(n)).collect();
+    assert_eq!(
+        added,
+        ["orewyn:notification/plugins/changed", "orewyn:plugins"]
+    );
     for (name, schema) in ours["components"]["schemas"].as_object().unwrap() {
-        assert_eq!(schema, &vanilla["components"]["schemas"][name], "{name}");
+        if !own(name) {
+            assert_eq!(schema, &vanilla["components"]["schemas"][name], "{name}");
+        }
     }
     instance.shutdown().await;
 }
