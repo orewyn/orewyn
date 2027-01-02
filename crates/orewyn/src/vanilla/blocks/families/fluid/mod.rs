@@ -61,7 +61,7 @@ impl Kind {
         }
     }
 
-    /// The block of the fluid.
+    /// The block of the fluid, and the ID by which its scheduled ticks name it.
     pub(crate) const fn block(self) -> &'static str {
         match self {
             Self::Water => "minecraft:water",
@@ -115,16 +115,6 @@ impl Fluid {
             falling: flags & flag::FLUID_FALLING != 0,
             source: flags & flag::FLUID_SOURCE != 0,
         })
-    }
-
-    /// The ID of the fluid, which its scheduled ticks name.
-    pub(crate) const fn id(self) -> &'static str {
-        match (self.kind, self.source) {
-            (Kind::Water, true) => "minecraft:water",
-            (Kind::Water, false) => "minecraft:flowing_water",
-            (Kind::Lava, true) => "minecraft:lava",
-            (Kind::Lava, false) => "minecraft:flowing_lava",
-        }
     }
 
     /// The state of the fluid's own block.
