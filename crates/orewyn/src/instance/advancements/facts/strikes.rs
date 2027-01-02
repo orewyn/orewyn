@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use orewyn_shared::world::BiomeRegistry;
 
 use super::entity::described;
-use super::{distance, id};
+use super::{distance, id, worn};
 use crate::model::item::ItemData;
 use crate::model::{Deed, DeedBlow, Doer};
 use crate::vanilla::progress::{Fact, Trigger, TriggerEvent};
@@ -24,14 +24,24 @@ fn damage_source(blow: &DeedBlow) -> Fact {
     ])
 }
 
-/// A blow between players, for the one who struck it or the one who was hit.
+/// The blow that the player struck: one that the player is the direct entity of also
+/// tells what the player holds and wears.
+fn own_blow(items: &ItemData, doer: &Doer, blow: &DeedBlow) -> Fact {
+    let source = damage_source(blow);
+    if blow.direct.as_deref() != Some("minecraft:player") {
+        return source;
+    }
+    let me = entity("minecraft:player").with("equipment", worn(items, &doer.equipment));
+    source.with("direct_entity", me)
+}
+
+/// A blow for the one who struck `struck` with it, or for the one who was hit.
 fn hit(
     event: impl Fn(Trigger) -> TriggerEvent,
-    struck: bool,
+    source: Fact,
+    struck: Option<Fact>,
     (dealt, taken): (f32, f32),
-    blow: &DeedBlow,
 ) -> TriggerEvent {
-    let source = damage_source(blow);
     let by = source.get("source_entity").cloned();
     let damage = Fact::record([
         ("dealt", Fact::Number(dealt.into())),
@@ -39,12 +49,11 @@ fn hit(
         ("source_entity", by.unwrap_or(Fact::Absent)),
         ("type", source),
     ]);
-    if struck {
-        event(Trigger::PlayerHurtEntity)
+    match struck {
+        Some(struck) => event(Trigger::PlayerHurtEntity)
             .with("damage", damage)
-            .with("entity", entity("minecraft:player"))
-    } else {
-        event(Trigger::EntityHurtPlayer).with("damage", damage)
+            .with("entity", struck),
+        None => event(Trigger::EntityHurtPlayer).with("damage", damage),
     }
 }
 
@@ -117,11 +126,18 @@ pub(super) fn events(
             dealt,
             taken,
             blow,
-        } => vec![hit(event, *struck, (*dealt, *taken), blow)],
+        } => {
+            let source = match struck {
+                Some(_) => own_blow(items, doer, blow),
+                None => damage_source(blow),
+            };
+            let struck = struck.as_ref().map(|s| described(biomes, items, doer, s));
+            vec![hit(event, source, struck, (*dealt, *taken))]
+        }
         Deed::Killed { victim, blow } => vec![
             event(Trigger::PlayerKilledEntity)
                 .with("entity", described(biomes, items, doer, victim))
-                .with("killing_blow", damage_source(blow)),
+                .with("killing_blow", own_blow(items, doer, blow)),
         ],
         Deed::KilledByPlayer(blow) => vec![
             event(Trigger::EntityKilledPlayer)
