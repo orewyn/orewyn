@@ -36,6 +36,10 @@ pub(super) fn change_to_wit(call: &ChangeCall) -> wit::Body {
         Change::Dismount(from, why) => {
             pe::PlayerChange::Dismount(super::ride::dismount(from, *why))
         }
+        Change::SpectateStart(target) => pe::PlayerChange::SpectateStart(target.to_string()),
+        Change::SpectateEnd(target, why) => {
+            pe::PlayerChange::SpectateEnd(super::spectate::end(*target, *why))
+        }
         Change::Settings => pe::PlayerChange::Settings,
         Change::Push { velocity, adds } => {
             let [x, y, z] = *velocity;

@@ -46,6 +46,8 @@ pub(crate) const FUNCTIONS: &[&str] = &[
     "entities-on",
     "hold-reactions",
     "next-reaction",
+    "ask-dispense",
+    "ask-build",
 ];
 
 /// The version of the contract.

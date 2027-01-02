@@ -134,9 +134,11 @@ Version 0.1.0; implemented by the host.
 - `latency(player: Handle) -> i32`
 - `view-distance(player: Handle) -> u32`
 - `stance(player: Handle) -> stance-row`
+- `stances(players: Vec<u8>) -> Vec<u8>`
 - `held-keys(player: Handle) -> keys-row`
 - `rotation(player: Handle) -> (f32, f32)`
 - `riding(player: Handle) -> String`
+- `spectating(player: Handle) -> String`
 - `operator-level(player: Handle) -> u32`
 - `has-permission(player: Handle, permission: String) -> bool`
 
@@ -716,6 +718,7 @@ Version 0.3.0; implemented by the host.
 - `name(player: Handle) -> String`
 - `respawn-point(player: Handle) -> Option<respawn-point-row>`
 - `bed(player: Handle) -> Option<(i32, i32, i32)>`
+- `beds(players: Vec<u8>) -> Vec<u8>`
 - `shoulder(player: Handle, left: bool) -> Option<Vec<u8>>`
 - `vitals(player: Handle) -> vitals-row`
 - `cooldown(player: Handle, group: String) -> u32`
@@ -750,6 +753,7 @@ Version 0.1.0; implemented by the host.
 - `revoke(player: Handle, name: String, criterion: String) -> ()`
 - `set-statistic(player: Handle, kind: String, key: String, value: i32) -> ()`
 - `add-statistic(player: Handle, kind: String, key: String, amount: i32) -> ()`
+- `add-statistics(changes: Vec<u8>) -> ()`
 - `give-recipe(player: Handle, name: String) -> ()`
 - `take-recipe(player: Handle, name: String) -> ()`
 - `used-ender-eye(player: Handle, x: i32, z: i32) -> ()`

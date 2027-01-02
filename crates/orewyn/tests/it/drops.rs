@@ -2,6 +2,7 @@
 
 mod harm;
 mod never;
+mod shared;
 mod water;
 
 use crate::common;

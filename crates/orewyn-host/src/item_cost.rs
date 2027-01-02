@@ -2,10 +2,10 @@
 //! would shadow the trait that the derive asks for.
 
 use orewyn_shared::world::behaviour::{DispenseAnswer, Held};
-use wasmtime::component::{ComponentType, Lift};
+use wasmtime::component::{ComponentType, Lift, Lower};
 
 /// What the use costs.
-#[derive(ComponentType, Lift)]
+#[derive(ComponentType, Lift, Lower)]
 #[component(variant)]
 pub(super) enum WitCost {
     #[component(name = "keep")]
@@ -30,7 +30,7 @@ impl From<WitCost> for Held {
 }
 
 /// `dispense-answer` of `orewyn:block/behaviour`.
-#[derive(ComponentType, Lift)]
+#[derive(ComponentType, Lift, Lower)]
 #[component(variant)]
 pub(super) enum WitDispense {
     #[component(name = "used")]
@@ -44,6 +44,29 @@ impl From<WitDispense> for DispenseAnswer {
         match answer {
             WitDispense::Used(cost) => Self::Used(cost.into()),
             WitDispense::Refused => Self::Refused,
+        }
+    }
+}
+
+impl WitCost {
+    fn of(held: &Held) -> Option<Self> {
+        Some(match held {
+            Held::Keep => Self::Keep,
+            Held::UseOne => Self::UseOne,
+            Held::Damage(by) => Self::Damage(*by),
+            Held::Becomes(item) => Self::Becomes(item.clone()),
+            // Only the providers of the core edit an item.
+            Held::Edited(_) => return None,
+        })
+    }
+}
+
+impl WitDispense {
+    /// The answer as the plugin that asked gets it.
+    pub(super) fn of(answer: &DispenseAnswer) -> Option<Self> {
+        match answer {
+            DispenseAnswer::Used(held) => WitCost::of(held).map(Self::Used),
+            DispenseAnswer::Refused => Some(Self::Refused),
         }
     }
 }

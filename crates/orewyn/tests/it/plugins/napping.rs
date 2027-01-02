@@ -19,7 +19,7 @@ use common::plugins::{self, Dir};
 use common::worlds::{entity_kind, fought_until, nothing_for, others_until, seen_until};
 
 /// Ann and Bob beside a bed of `kind` at night.
-async fn at_night(kind: &str) -> (Instance, Dir, TestClient, TestClient) {
+pub(super) async fn at_night(kind: &str) -> (Instance, Dir, TestClient, TestClient) {
     at_night_in(kind, None).await
 }
 
@@ -46,10 +46,10 @@ async fn until_night(ann: &mut TestClient) {
 }
 
 /// The reply to `/nap what`.
-async fn nap(ann: &mut TestClient, what: &str) -> String {
+pub(super) async fn nap(ann: &mut TestClient, what: &str) -> String {
     ann.command(&format!("nap {what}")).await.unwrap();
     let answers = |m: &str| match what {
-        "bed" | "point" | "world" | "may" => m.starts_with(what),
+        "bed" | "point" | "world" | "may" | "all" | "jumps" => m.starts_with(what),
         "careful" => m == "not safe" || m == "lay down",
         _ => m.strip_prefix("done ") == Some(what),
     };
