@@ -20,26 +20,24 @@ pub(crate) enum To {
     Job,
 }
 
-/// Whether the import `name` is one that asks the manifest for nothing, and links it: one of
-/// types only, or this interface.
-pub(super) fn needs_no_permission<F>(
+/// Whether an import asks the manifest for nothing: one of types only, or this interface.
+pub(super) fn needs_no_permission(contract: &str, types_only: bool) -> bool {
+    types_only || contract == SEND
+}
+
+/// Links the import `name` of this interface to the queue of the kernel.
+pub(super) fn link_kernel<F>(
     linker: &mut Linker<Ctx>,
     name: &str,
     funcs: &[(&str, F)],
     worlds: &Arc<Worlds>,
-) -> Result<bool, String> {
-    if funcs.is_empty() {
-        return Ok(true); // types only
-    }
-    if name.split_once('@').map_or(name, |(c, _)| c) != SEND {
-        return Ok(false);
-    }
+) -> Result<(), String> {
     let failed = |e| format!("linking `{name}`: {e}");
     let mut def = linker.instance(name).map_err(failed)?;
     for (f, _) in funcs {
         link(&mut def, f, To::Kernel(Arc::clone(worlds))).map_err(failed)?;
     }
-    Ok(true)
+    Ok(())
 }
 
 /// Defines `function` of the interface.
