@@ -96,21 +96,26 @@ impl WorldChunks {
         if had == now {
             return;
         }
-        // The new tickets first: a chunk that both hold never looks unwanted.
-        for &(to, radius) in now.difference(&had) {
-            let shape = self.capped_shape(radius);
-            let needed = self.count(to, &shape, true);
-            self.place(needed);
-        }
-        for &(to, radius) in had.difference(&now) {
-            let shape = self.capped_shape(radius);
-            self.uncount(to, &shape, true);
-        }
+        let mut shapes = |targets: Vec<&(ChunkPos, u32)>| {
+            let shapes = targets.into_iter();
+            shapes
+                .map(|&(to, radius)| (to, self.capped_shape(radius)))
+                .collect::<Vec<_>>()
+        };
+        let added = shapes(now.difference(&had).collect());
+        let removed = shapes(had.difference(&now).collect());
+        self.retarget(&added, &removed, true);
     }
 
     fn capped_shape(&mut self, radius: u32) -> Shape {
         let shape = self.shape_of(radius);
         shape.capped(self.pipeline.generated())
+    }
+
+    /// Where each viewer that looks ahead is expected, and its view distance.
+    #[cfg(test)]
+    pub(super) fn targets(&self) -> BTreeSet<(ChunkPos, u32)> {
+        self.ahead.iter().map(|m| (m.to, m.radius)).collect()
     }
 
     /// Takes back every look ahead, as before a change of the view distance.

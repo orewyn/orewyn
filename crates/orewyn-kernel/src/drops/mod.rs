@@ -7,6 +7,7 @@ mod harm;
 mod loose;
 mod merge;
 mod pickup;
+mod reach;
 mod step;
 mod thrown;
 pub(crate) use step::block_of;

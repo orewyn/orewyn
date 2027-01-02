@@ -17,6 +17,7 @@ use crate::kernel::melee::Blow;
 use crate::kernel::portals::Links;
 use crate::kernel::region::Position;
 use crate::kernel::runner::build_state;
+use crate::kernel::split::{EntityTables, PlayerTables, WorldTables};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::tick::world::Held;
@@ -27,8 +28,8 @@ use crate::kernel::{
 use crate::model::item::{ItemKind, ItemStack};
 use crate::model::{WorldSet, edge_channel};
 
-const HERE: EntityId = EntityId(1);
-const AWAY: EntityId = EntityId(2);
+pub(crate) const HERE: EntityId = EntityId(1);
+pub(crate) const AWAY: EntityId = EntityId(2);
 
 fn chunk_world() -> ChunkWorld {
     let generator = Arc::new(Test { calls: 0.into() });
@@ -43,7 +44,7 @@ fn chunk_world() -> ChunkWorld {
 }
 
 /// A kernel with the worlds `a` and `b`, and in each a player who sneaks and holds a sword.
-fn two_worlds() -> State {
+pub(crate) fn two_worlds() -> State {
     let handles = SharedHandles::new();
     let limits = WorldLimits {
         max_worlds: 2,
@@ -96,9 +97,9 @@ fn sword() -> ItemStack {
 }
 
 /// Takes the tables of world `b` out, as a part of world `a` does not hold them.
-fn leave(st: &mut State) {
+pub(crate) fn leave(st: &mut State) -> (PlayerTables, WorldTables, EntityTables) {
     let mut part = st.part(BTreeSet::from(["b".to_owned()]), 0, 2);
-    let _tables = st.split_tables(&mut part);
+    st.split_tables(&mut part)
 }
 
 #[test]

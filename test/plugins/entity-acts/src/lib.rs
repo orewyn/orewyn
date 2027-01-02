@@ -110,9 +110,7 @@ impl SeeActs {
         let e = &r.event;
         let state = match e.state {
             FishState::Cast => "cast",
-            FishState::Bite => "bite",
             FishState::ReelIn => "reel",
-            FishState::Miss => "miss",
         };
         let _ = ctx.tell(e.player, &format!("fish {state} {}", e.catch.len()));
     }
@@ -201,18 +199,18 @@ impl ChangeActs {
     }
 }
 
-/// Lets a line be cast and takes its bites away.
+/// Lets a line be cast and stops its reel.
 #[orewyn::plugin(id = "test:entity-acts-slack")]
 #[derive(Default)]
-struct NoBites;
+struct NoReel;
 
 #[orewyn::handlers(id = "test:entity-acts-slack")]
-impl NoBites {
+impl NoReel {
     #[orewyn::on("orewyn:player/fish")]
     fn fish(&mut self, _: &mut Ctx, e: &PlayerFish) -> Decisions<PlayerFish> {
         match e.state {
-            FishState::Bite | FishState::ReelIn => Decisions::new().cancel(),
-            FishState::Cast | FishState::Miss => Decisions::new(),
+            FishState::ReelIn => Decisions::new().cancel(),
+            FishState::Cast => Decisions::new(),
         }
     }
 }
@@ -291,4 +289,4 @@ impl GuardActs {
     }
 }
 
-orewyn::export!(StopActs, SeeActs, ChangeActs, NoBites, KeepActs, GuardActs);
+orewyn::export!(StopActs, SeeActs, ChangeActs, NoReel, KeepActs, GuardActs);

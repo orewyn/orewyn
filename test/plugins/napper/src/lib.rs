@@ -55,6 +55,47 @@ fn world(ctx: &mut Ctx) -> Result<String, Error> {
     ))
 }
 
+/// A jump for each player, in one call.
+fn jumps(players: &[PlayerHandle]) -> Vec<StatisticAdd<'static>> {
+    players
+        .iter()
+        .map(|&player| StatisticAdd {
+            player,
+            kind: StatKind::Custom,
+            key: "minecraft:jump",
+            amount: 1,
+        })
+        .collect()
+}
+
+/// Asks about every player at once, and adds two jumps to each of them. Between the two is
+/// a counter that the game does not have. Answers with each bed and sneak key, whether the
+/// calls about one player say the same, and what the host refused.
+fn all(ctx: &mut Ctx) -> Result<String, Error> {
+    let players = ctx.online_players()?;
+    let beds = ctx.beds(&players)?;
+    let stances = ctx.stances(&players)?;
+    let mut answer = String::from("all");
+    let mut same = beds.len() == players.len() && stances.len() == players.len();
+    for ((&player, bed), stance) in players.iter().zip(&beds).zip(&stances) {
+        same &= ctx.bed(player)? == *bed && ctx.stance(player)? == *stance;
+        let lies = if bed.is_some() { "bed" } else { "up" };
+        let sneaks = if stance.sneaking { "sneaks" } else { "stands" };
+        answer.push_str(&format!(" {lies}/{sneaks}"));
+    }
+    let mut changes = jumps(&players);
+    changes.extend(players.first().map(|&player| StatisticAdd {
+        player,
+        kind: StatKind::Custom,
+        key: "test:made_up",
+        amount: 1,
+    }));
+    changes.extend(jumps(&players));
+    let refused = ctx.add_statistics(&changes).err();
+    let why = refused.as_ref().map_or("nothing", |e| e.message());
+    Ok(format!("{answer} same={same} refused: {why}"))
+}
+
 /// What a hand may change: near the spawn, beside it, and out of reach.
 fn may(ctx: &mut Ctx, player: PlayerHandle) -> Result<String, Error> {
     let mut answers = String::from("may");
@@ -98,6 +139,11 @@ impl Napper {
             "die" => ctx.set_health(player, 0.0)?,
             "clear" => ctx.clear_respawn_point(player)?,
             "point" => return point(ctx, player),
+            "all" => return all(ctx),
+            "jumps" => {
+                let jumps = ctx.statistic(player, StatKind::Custom, "minecraft:jump")?;
+                return Ok(format!("jumps {jumps}"));
+            }
             "world" => return world(ctx),
             _ => return Ok("unknown".to_string()),
         }

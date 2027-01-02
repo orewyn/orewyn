@@ -13,6 +13,7 @@
 //! ```
 
 use alloc::string::String;
+use alloc::vec::Vec;
 
 use crate::ctx::Ctx;
 use crate::error::Error;
@@ -108,6 +109,22 @@ impl Ctx {
         Ok(state::bed(player.to_wit())?.map(|(x, y, z)| BlockPos { x, y, z }))
     }
 
+    /// [`Ctx::bed`] of many players in one host call, in their order. Use it in a system
+    /// that looks at every player.
+    ///
+    /// # Errors
+    ///
+    /// When a handle is stale or the permission is missing.
+    pub fn beds(&self, players: &[PlayerHandle]) -> Result<Vec<Option<BlockPos>>, Error> {
+        let packed = crate::handles::pack_players(players);
+        Ok(state::beds(&packed)?
+            .as_chunks::<13>()
+            .0
+            .iter()
+            .map(|row| (row[0] != 0).then(|| bed_head(row)))
+            .collect())
+    }
+
     /// Lays a player in the bed with a half at `bed`, in the player's world.
     /// Light, monsters and reach are not asked. Does nothing when there is no
     /// free bed, or the player sleeps already, is dead or is a spectator.
@@ -126,5 +143,15 @@ impl Ctx {
     /// When the handle is stale.
     pub fn wake(&mut self, player: PlayerHandle) -> Result<(), Error> {
         Ok(change::wake(player.to_wit())?)
+    }
+}
+
+/// The head of the bed in one row of `beds`.
+fn bed_head(row: &[u8; 13]) -> BlockPos {
+    let at = |i: usize| i32::from_le_bytes([row[i], row[i + 1], row[i + 2], row[i + 3]]);
+    BlockPos {
+        x: at(1),
+        y: at(5),
+        z: at(9),
     }
 }

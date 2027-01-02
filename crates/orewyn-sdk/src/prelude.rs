@@ -52,9 +52,9 @@ pub use crate::events::{
     PlayerMined, PlayerMount, PlayerMove, PlayerPayload, PlayerPickedUp, PlayerPickupItem,
     PlayerPlaceBlock, PlayerPlaceHanging, PlayerPong, PlayerPortal, PlayerPush, PlayerQuit,
     PlayerRenameItem, PlayerResourcePack, PlayerRespawn, PlayerRespawnPoint, PlayerSetCommand,
-    PlayerSettings, PlayerShearEntity, PlayerShoot, PlayerSignAnswer, PlayerSleep,
-    PlayerStepOnBlock, PlayerSwapHands, PlayerSwing, PlayerSwitch, PlayerTakeLecternBook,
-    PlayerTeleport, PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint,
+    PlayerSettings, PlayerShearEntity, PlayerShoot, PlayerSignAnswer, PlayerStepOnBlock,
+    PlayerSwapHands, PlayerSwing, PlayerSwitch, PlayerTakeLecternBook, PlayerTeleport,
+    PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint,
     PlayerUnleashEntity, PlayerUseBucket, PlayerUseItem, PlayerUseItemOnBlock, PlayerUseOnBlock,
     PlayerUsed, PlayerUsedRecipe, PlayerVehicleMove, PlayerWake, PortalKind, ProjectileHit,
     Reaction, RecipeLoad, SampleEntry, StandAction, StatisticChange, StatusPing, StatusView, Step,
@@ -72,7 +72,7 @@ pub use crate::npcs::{Npc, NpcAnimation};
 #[cfg(orewyn_worlds)]
 pub use crate::players::{OnlinePlayer, RespawnPoint, StatusEffect, Vitals};
 pub use crate::plugin::{Handlers, Plugin};
-pub use crate::progress::{Advancement, Frame, StatKind};
+pub use crate::progress::{Advancement, Frame, StatKind, StatisticAdd};
 pub use crate::random::Random;
 pub use crate::registry::{BiomeClimate, BlockProperties, ItemProperties, TagRegistry};
 pub use crate::resource_packs::ResourcePack;

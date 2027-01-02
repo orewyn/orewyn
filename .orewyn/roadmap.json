@@ -53,8 +53,10 @@
         { "title": "Worlds tick side by side", "status": "open" },
         { "title": "A player who stands still costs the tick less", "status": "built" },
         { "title": "A player who crosses a chunk border costs the tick a few microseconds", "status": "built" },
+        { "title": "A crossing changes tickets only at the edges of the view", "status": "built" },
         { "title": "A mob that stands still far from every player is not indexed or published again", "status": "built" },
         { "title": "A border crossing costs about the same however many players there are", "status": "built" },
+        { "title": "Picking up items costs what lies near players, not items times players", "status": "built" },
         { "title": "A tick without carts or acting blocks does not look at every player for them", "status": "built" },
         { "title": "Chunk threads do not wait for each other in the allocator", "status": "built" },
         { "title": "The allocator setting is measured on 16 cores and more", "status": "open" },
@@ -132,6 +134,8 @@
         { "title": "A plugin's own blocks react inside its block change, in vanilla's order", "status": "built" },
         { "title": "Falling blocks", "status": "built" },
         { "title": "Plugins build mobs of blocks", "status": "built" },
+        { "title": "A plugin that runs a dispenser asks what other plugins claim of the block in front", "status": "built" },
+        { "title": "A plugin's dispenser shears and brushes mobs and puts a chest on a mount", "status": "open" },
         { "title": "Plugins grow the trees of the saplings they claim", "status": "built" },
         { "title": "A plugin that takes a click on a claimed block wears or uses up the held item", "status": "built" },
         { "title": "Falling blocks drop their items and hurt mobs", "status": "built" },
@@ -285,6 +289,7 @@
       "summary": "Talking, and running commands.",
       "items": [
         { "title": "Chat", "status": "built" },
+        { "title": "Plugins add words that Tab suggests in a player's chat", "status": "built" },
         { "title": "Chat that waits for a plugin that does not answer", "status": "built" },
         { "title": "Plugins check the texts on items from creative players", "status": "built" },
         { "title": "Plugins check the name that a player types at an anvil", "status": "built" },
@@ -436,6 +441,7 @@
         { "title": "Predicates written out by a plugin", "status": "built" },
         { "title": "A styled reason when a plugin kicks a player", "status": "built" },
         { "title": "Plugins stop and save the instance and set the idle timeout", "status": "built" },
+        { "title": "One host call counts for or asks about many players", "status": "built" },
         { "title": "Plugin tests can shoot a bow", "status": "built" }
       ]
     }

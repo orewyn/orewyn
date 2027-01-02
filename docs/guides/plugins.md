@@ -331,7 +331,7 @@ The instance refuses `worlds` and `scope` in a plugin's table (`the plugin now r
 | `orewyn:player/ignite` | none | A player is about to light a fire, a campfire, a candle or TNT. Cancel it and the blocks and the item stay as they were |
 | `orewyn:player/leash-entity`, `unleash-entity` | none | A player is about to tie a lead to an entity or take it off. Cancel it and the leash stays as it was |
 | `orewyn:player/shear-entity` | none | A player is about to shear an entity. Cancel it and nothing comes off; `drops` changes what does |
-| `orewyn:player/fish` | none | A line is about to be cast, get a bite, lose it or be reeled in (`state`). Cancel it, or change the `catch` and the `experience` |
+| `orewyn:player/fish` | none | A line is about to be cast or reeled in (`state`). Cancel it, or change the `catch` and the `experience` |
 | `orewyn:player/shoot` | none | A player is about to shoot or throw. Cancel it and nothing leaves; `speed` changes how fast |
 | `orewyn:world/projectile-hit` | none | A projectile is about to hit a block or an entity. Cancel it and the hit has no effects |
 | `orewyn:player/edit-stand` | none | A player is about to put an item on an armour stand or item frame, take one or turn it, or to name a stand. Cancel it and both stay as they were |
