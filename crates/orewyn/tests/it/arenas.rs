@@ -47,6 +47,6 @@ fn arenas(operators: Option<&str>) -> String {
 #[test]
 fn the_instance_caps_the_arenas_unless_the_operator_set_them() {
     let cores = std::thread::available_parallelism().unwrap().get();
-    assert_eq!(arenas(None), (cores / 2).max(2).to_string());
+    assert_eq!(arenas(None), (cores + 1).to_string());
     assert_eq!(arenas(Some("7")), "7");
 }
