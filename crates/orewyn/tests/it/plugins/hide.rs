@@ -1,5 +1,6 @@
 //! Hiding players, NPCs and entities from chosen viewers (ADR-0363).
 
+mod gear;
 mod outline;
 
 use crate::common;

@@ -17,6 +17,7 @@
 pub mod board;
 mod environment;
 mod fakes;
+mod gear;
 mod hidden;
 mod links;
 mod outline;

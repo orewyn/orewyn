@@ -276,6 +276,10 @@ Version 0.1.0; implemented by the host.
 - `clear-player-outline(viewer: Handle, player: Handle) -> ()`
 - `outline-player-for-all(player: Handle, color: String) -> ()`
 - `clear-player-outline-for-all(player: Handle) -> ()`
+- `show-player-gear(viewer: Handle, player: Handle, items: Vec<u8>) -> ()`
+- `show-player-gear-for-all(player: Handle, items: Vec<u8>) -> ()`
+- `clear-player-gear(viewer: Handle, player: Handle) -> ()`
+- `clear-player-gear-for-all(player: Handle) -> ()`
 
 ## `host:entities/any`
 

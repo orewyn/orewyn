@@ -102,6 +102,43 @@ impl Hiding {
             .try_for_each(|&p| ctx.clear_player_outline(cmd.player()?, p))
     }
 
+    /// Shows the sender a helmet of `item` on `who`, and nothing on its chest.
+    #[orewyn::command("vis dress <who:players> <item:word>", needs_player)]
+    fn dress(
+        &mut self,
+        ctx: &mut Ctx,
+        cmd: &Command,
+        who: &[PlayerHandle],
+        item: &str,
+    ) -> Result<(), Error> {
+        let worn = [
+            (EquipmentSlot::Head, Some(Item::new(item))),
+            (EquipmentSlot::Chest, None),
+        ];
+        who.iter()
+            .try_for_each(|&p| ctx.show_player_gear(cmd.player()?, p, &worn))
+    }
+
+    /// Shows everyone a `item` in the main hand of `who`.
+    #[orewyn::command("vis arm <who:players> <item:word>", needs_player)]
+    fn arm(
+        &mut self,
+        ctx: &mut Ctx,
+        _cmd: &Command,
+        who: &[PlayerHandle],
+        item: &str,
+    ) -> Result<(), Error> {
+        let held = [(EquipmentSlot::MainHand, Some(Item::new(item)))];
+        who.iter()
+            .try_for_each(|&p| ctx.show_player_gear_for_all(p, &held))
+    }
+
+    #[orewyn::command("vis undress <who:players>", needs_player)]
+    fn undress(&mut self, ctx: &mut Ctx, cmd: &Command, who: &[PlayerHandle]) -> Result<(), Error> {
+        who.iter()
+            .try_for_each(|&p| ctx.clear_player_gear(cmd.player()?, p))
+    }
+
     /// Outlines NPC 1 and entity 1 for everyone.
     #[orewyn::command("vis glow-things <color:word>", needs_player)]
     fn glow_things(&mut self, ctx: &mut Ctx, _cmd: &Command, color: &str) -> Result<(), Error> {

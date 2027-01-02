@@ -476,6 +476,8 @@ Plugins hide players, NPCs and entities from chosen viewers ([ADR-0363](../adr/A
 
 Outlines ([ADR-0383](../adr/ADR-0383-plugins-outline-entities-for-viewers.md)) follow the same rules: at most 4096 for each plugin, only of what the plugin may already show, a colour from a fixed list, and no new listener, file or key.
 
+Other gear on a player ([ADR-3727](../adr/ADR-3727-plugins-show-viewers-other-gear-on-a-player.md)) too: at most 4096 players for each plugin and slot, packed items within their limits, and no new listener, file or key.
+
 ### Cookies and transfers
 
 A plugin stores cookies, reads them at login and transfers players ([ADR-0343](../adr/ADR-0343-cookies-and-transfers.md)). The [six questions](#before-you-merge-a-change):

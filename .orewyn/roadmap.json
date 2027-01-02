@@ -98,6 +98,7 @@
         { "title": "Plugins list and message the players online", "status": "built" },
         { "title": "Plugins set the view distance of one player", "status": "built" },
         { "title": "Plugins ask which players are listed to a viewer", "status": "built" },
+        { "title": "Plugins show chosen viewers other gear on a player", "status": "built" },
         { "title": "Riding mounts and boats, with checked moves", "status": "built" },
         { "title": "Plugins seat riders on minecarts", "status": "built" },
         { "title": "Plugins hear and read the movement keys that a player holds", "status": "built" },
