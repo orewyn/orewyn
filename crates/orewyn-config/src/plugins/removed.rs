@@ -7,6 +7,16 @@ use crate::ConfigError;
 /// Each switch, and what to say to a config that has it.
 const SWITCHES: &[(&str, &str, &str)] = &[
     (
+        "vanilla:growth",
+        "plugins.\"vanilla:growth\"",
+        "Orewyn grows and decays nothing: install the plugin `fallow:growth` for that, and delete this key",
+    ),
+    (
+        "vanilla:copper",
+        "plugins.\"vanilla:copper\"",
+        "Orewyn ages no copper: install the plugin `fallow:copper` for that, and delete this key",
+    ),
+    (
         "vanilla:crafting",
         "plugins.\"vanilla:crafting\"",
         "Orewyn holds no crafting stations or vanilla recipes: install the plugin \

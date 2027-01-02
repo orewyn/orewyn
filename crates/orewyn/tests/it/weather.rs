@@ -155,21 +155,13 @@ async fn cold_water_freezes_and_snow_falls_while_it_snows() {
 }
 
 #[tokio::test]
-async fn rain_fills_cauldrons_and_wets_farmland() {
+async fn rain_fills_cauldrons() {
     let instance = flat("minecraft:plains").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command("gamerule random_tick_speed 1000");
     // Many cauldrons, so that one of them is soon picked.
     instance.command("fill 0 -60 0 15 -60 7 cauldron");
     instance.command("weather rain 1000s");
-    // Dry farmland turns to dirt at once, so the rain has to be falling first.
-    seen(&mut ann, 3000).await;
-    instance.command("setblock 4 -61 12 farmland");
-    shows(
-        &mut ann,
-        &[([4, -61, 12], &[state_of("farmland[moisture=7]")])],
-    )
-    .await;
     let filled = [1, 2, 3].map(|l| state_of(&format!("water_cauldron[level={l}]")));
     let deadline = clock::now() + Duration::from_secs(90);
     while !(0..16).any(|x| (0..8).any(|z| filled.contains(&ann.block_at(x, -60, z)))) {

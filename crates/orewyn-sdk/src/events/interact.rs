@@ -23,7 +23,7 @@ pub enum InteractAction {
     RightClickBlock,
     /// The use key with no block in reach.
     RightClickAir,
-    /// A step onto a pressure plate or a tripwire, or a landing that tramples farmland.
+    /// A step onto a pressure plate or a tripwire.
     StepOn,
 }
 

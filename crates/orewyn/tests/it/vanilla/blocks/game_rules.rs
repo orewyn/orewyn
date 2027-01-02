@@ -2,9 +2,9 @@
 
 use orewyn_shared::world::behaviour::{BlockBehaviour, Pos};
 use orewyn_shared::world::game_rules::{
-    GameRule, LAVA_SOURCE_CONVERSION, RuleValue, SPREAD_VINES, WATER_SOURCE_CONVERSION,
+    GameRule, LAVA_SOURCE_CONVERSION, RuleValue, WATER_SOURCE_CONVERSION,
 };
-use orewyn_shared::world::ticks::{Reaction, TickRandom};
+use orewyn_shared::world::ticks::TickRandom;
 
 use crate::vanilla::blocks::world::{Flat, Rules};
 
@@ -43,32 +43,4 @@ fn the_conversion_rules_decide_whether_a_flow_becomes_a_source() {
         let off = flow_between_sources(&rules, fluid, (rule.rule(), false));
         assert_ne!(off, rules.state(fluid), "{fluid}");
     }
-}
-
-/// Whether any of many random ticks of the block at `at` changes something.
-fn changes(
-    rules: &Rules,
-    world: &Flat,
-    at: Pos,
-    tick: impl Fn(&Rules, &Flat, u32, u64) -> Reaction,
-) -> bool {
-    let state = world.set[&at];
-    (0..4000).any(|seed| {
-        let reaction = tick(rules, world, state, seed);
-        !reaction.blocks.is_empty() || !reaction.changes.is_empty()
-    })
-}
-
-#[test]
-fn vines_stop_spreading_without_spread_vines() {
-    let rules = Rules::load();
-    let at = [0, 68, 0];
-    let mut world = rules.world(&[(at, "vine[north=true]"), ([0, 68, -1], "stone")]);
-    let tick = |r: &Rules, w: &Flat, state, seed| {
-        r.blocks
-            .random_tick(w, at, state, &mut TickRandom::new(&[seed]))
-    };
-    assert!(changes(&rules, &world, at, tick));
-    set(&mut world, SPREAD_VINES.rule(), RuleValue::Bool(false));
-    assert!(!changes(&rules, &world, at, tick));
 }

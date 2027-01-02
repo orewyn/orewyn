@@ -5,6 +5,7 @@ mod axis;
 mod bed;
 pub(crate) mod beehive;
 mod bell;
+pub(crate) mod by_tick;
 pub(crate) mod cake;
 pub(crate) mod campfire;
 pub(crate) mod cauldron;
@@ -15,7 +16,6 @@ mod connect;
 pub(crate) mod creaking;
 mod door;
 mod double;
-pub(crate) mod eyeblossom;
 mod facing;
 pub(crate) mod falling;
 pub(crate) mod fire;
@@ -23,7 +23,6 @@ pub(crate) mod fluid;
 mod gate;
 pub(crate) mod ghast;
 mod grass;
-pub(crate) mod growth;
 pub(crate) mod hand;
 mod hanging;
 mod multiface;
@@ -75,10 +74,13 @@ pub(crate) const TABLE: &[(&str, &dyn Family)] = &[
     ("WallSignBlock", &torch::Sign),
     ("AbstractBannerBlock", &torch::Sign),
     ("AbstractSkullBlock", &torch::Skull),
-    ("EyeblossomBlock", &eyeblossom::Eyeblossom),
     ("DecoratedPotBlock", &pots::DecoratedPot),
     ("BaseCoralPlantTypeBlock", &plants::Coral),
     ("CoralBlock", &plants::Coral),
+    ("SugarCaneBlock", &by_tick::Column),
+    ("CactusBlock", &by_tick::Column),
+    ("FarmlandBlock", &by_tick::FARMLAND),
+    ("PathBlock", &by_tick::PATH),
     ("BambooStalkBlock", &plants::BambooStalk),
     ("BambooSaplingBlock", &plants::BambooSapling),
     ("BigDripleafBlock", &plants::BigDripleaf),
@@ -146,7 +148,6 @@ pub(crate) const TABLE: &[(&str, &dyn Family)] = &[
     ("ComposterBlock", &composter::Composter),
     ("SpeleothemBlock", &speleothem::Speleothem),
     ("PotentSulfurBlock", &sulfur::PotentSulfur),
-    ("AbstractCauldronBlock", &cauldron::Cauldron),
     ("CakeBlock", &cake::Cake),
 ];
 
