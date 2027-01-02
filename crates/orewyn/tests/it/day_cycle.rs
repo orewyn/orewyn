@@ -2,7 +2,6 @@
 //! world keeps it (milestone 0.2.4).
 
 use crate::common;
-use crate::common::scene;
 
 use std::path::Path;
 
