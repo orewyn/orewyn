@@ -104,6 +104,17 @@
     "Test failed",
     "Test passed. Count: 1",
     "Test failed",
-    "Teleported Dot to 30.500000, 101.300000, 0.500000"
+    "Teleported Dot to 30.500000, 101.300000, 0.500000",
+    "Summoned new Cow",
+    "Teleported Dot to 38.500000, 100.690000, 0.500000",
+    "Summoned new Horse",
+    "Teleported Dot to 42.500000, 101.064000, 0.500000",
+    "Summoned new Villager",
+    "Teleported Dot to 46.500000, 100.630000, 0.500000",
+    "Summoned new Donkey",
+    "Teleported Dot to 50.500000, 100.712500, 0.500000",
+    "Test passed. Count: 1",
+    "Test failed",
+    "Test passed. Count: 1"
   ]
 }

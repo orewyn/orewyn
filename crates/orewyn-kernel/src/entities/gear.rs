@@ -31,20 +31,6 @@ impl State {
         }
     }
 
-    /// Puts `items` on a mob that has nothing in those slots, and shows it.
-    pub(crate) fn arm(&mut self, id: EntityId, items: &[&str]) {
-        let table = &self.player_settings.items.table;
-        let stacks: Vec<ItemStack> = items
-            .iter()
-            .filter_map(|name| ItemStack::new(table.get(name)?, 1))
-            .collect();
-        for stack in stacks {
-            self.made_flow(&stack, crate::kernel::item_flow::Cause::Loot);
-            let slot = crate::model::item::slot_for(stack.kind.equip);
-            self.set_gear(id, slot, Some(stack));
-        }
-    }
-
     /// Changes one slot of a mob, and shows it.
     pub(crate) fn set_gear(&mut self, id: EntityId, slot: EquipmentSlot, stack: Option<ItemStack>) {
         let Some(e) = self.entities.all.get_mut(&id) else {

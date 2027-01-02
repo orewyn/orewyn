@@ -2,6 +2,7 @@
 
 mod cluster_traces;
 mod collector;
+pub(crate) mod health;
 mod of_plugins;
 mod otlp;
 mod tick_steps;

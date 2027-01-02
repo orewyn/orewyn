@@ -78,6 +78,7 @@ impl State {
 
     /// What happened in the worlds, each with its region.
     fn world_events(&mut self) -> Vec<New> {
+        self.publish_spawned_names();
         let pending = std::mem::take(&mut self.pending_events).into_iter();
         let events = pending.map(|w| New {
             event: w.event.into(),

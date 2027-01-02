@@ -132,12 +132,3 @@ fn a_chunk_is_struck_about_once_in_100_000_thunder_ticks() {
     assert!((8..=35).contains(&strikes), "{strikes}");
     assert!(!is_lightning_tick(&WeatherLevels::default(), &mut r));
 }
-
-#[test]
-fn a_skeleton_trap_needs_mob_spawning_difficulty_and_no_rod() {
-    let mut r = random();
-    assert!(!skeleton_trap(false, 100.0, false, &mut r));
-    assert!(skeleton_trap(true, 100.0, false, &mut r));
-    assert!(!skeleton_trap(true, 100.0, true, &mut r));
-    assert!(!skeleton_trap(true, 0.0, false, &mut r));
-}

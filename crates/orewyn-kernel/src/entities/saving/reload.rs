@@ -1,5 +1,6 @@
 //! A live entity takes up a changed copy of what is saved of it, as vanilla loads it again.
 
+use crate::kernel::blocks::sweeps::{Mover, forget};
 use orewyn_shared::world::SavedEntity;
 
 use super::restore::restore;
@@ -31,6 +32,7 @@ impl State {
         entity.wounds.effects = Effects::default();
         let loose = loose.or_else(|| entity.loose.take());
         entity.position = new.position.into();
+        forget(self.chunks.values_mut(), Mover::Entity(id));
         restore(&mut entity, new, loose);
         // A value that is gone goes back to its default, which players must be told.
         let gone = before.iter().filter(|b| !after.iter().any(|a| a.0 == b.0));

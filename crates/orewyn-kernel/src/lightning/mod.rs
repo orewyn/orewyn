@@ -1,13 +1,12 @@
-//! Lightning: where it strikes in a thunderstorm, what a bolt does to blocks and to what
-//! stands by it, and the skeleton traps that strikes bring ([ADR-0427](../../../../docs/adr/ADR-0427-the-kernel-runs-lightning.md)).
+//! Lightning: where it strikes in a thunderstorm and what a bolt does to blocks and to what
+//! stands by it ([ADR-0427](../../../../docs/adr/ADR-0427-the-kernel-runs-lightning.md)).
 //!
-//! `ponytail:` bolts and traps are not saved; upgrade path: the fields of `LightningBolt`.
+//! `ponytail:` bolts are not saved; upgrade path: the fields of `LightningBolt`.
 
 mod ask;
 mod bolt;
 mod hit;
 mod strike;
-mod trap;
 
 pub(crate) use ask::Cause;
 
@@ -26,12 +25,10 @@ use crate::kernel::tick::State;
 /// Keeps the draws and UUIDs of bolts apart from those of other things.
 const SALT: u64 = 0xB017;
 
-/// The bolts and the traps that wait.
+/// The bolts and the strikes that wait.
 #[derive(Debug, Default)]
 pub(crate) struct Lightning {
     bolts: BTreeMap<EntityId, Bolt>,
-    /// The age of each skeleton horse that is still a trap.
-    traps: BTreeMap<EntityId, u32>,
     made: Numbered,
     /// The strikes that wait for the next tick, when plugins hear of them.
     pub(crate) asked: Vec<ask::Asked>,
@@ -87,7 +84,7 @@ impl State {
         self.weather.lightning.bolts.insert(id, bolt);
     }
 
-    /// Ticks every bolt and trap.
+    /// Ticks every bolt.
     pub(crate) fn tick_lightning(&mut self) {
         let bolts: Vec<EntityId> = self.weather.lightning.bolts.keys().copied().collect();
         for id in bolts {
@@ -109,6 +106,5 @@ impl State {
                 self.remove_entity(id);
             }
         }
-        self.tick_traps();
     }
 }

@@ -5,9 +5,9 @@ mod equip;
 mod origin;
 pub use origin::Origin;
 
+use crate::kernel::blocks::sweeps::{Mover, forget};
 use uuid::Uuid;
 
-use crate::kernel::entities::Entity;
 use crate::kernel::entities::sizes::living_size;
 use crate::kernel::events::wire::{Teleport, TeleportCause};
 use crate::kernel::store::EntityId;
@@ -157,6 +157,7 @@ impl State {
         if let Some(e) = self.entities.all.get_mut(&id) {
             (e.position, e.rotation) = (position, rotation);
             e.velocity = [0.0; 3];
+            forget(self.chunks.values_mut(), Mover::Entity(id));
         } else {
             let to = Teleport {
                 moves: world != own,
@@ -179,11 +180,6 @@ impl State {
             self.set_position(id, old.moved(None, Some(rotation)));
             self.send_command(id, PlayerCommand::Turn(rotation));
         }
-    }
-
-    /// Whether it is a mob with a body, which takes damage and wears gear.
-    fn can_be_hurt(&self, id: EntityId) -> bool {
-        self.entities.all.get(&id).is_some_and(Entity::has_body)
     }
 
     /// Whether a mob has no health left: its death plays, or waits for the plugins.
@@ -216,7 +212,7 @@ impl State {
                     (e.velocity, e.pushed) = (velocity, true);
                 }
             }
-            BodyChange::AddEffect(effect) => {
+            BodyChange::AddEffect(effect, _) => {
                 self.give_mob_effect(id, effect);
             }
             BodyChange::RemoveEffect(effect) => {

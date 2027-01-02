@@ -3,6 +3,7 @@
 
 mod dripleaves;
 mod mobs;
+mod passing;
 
 use crate::bows::shoot;
 use crate::common;

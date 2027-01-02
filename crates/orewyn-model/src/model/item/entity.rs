@@ -20,8 +20,6 @@ pub struct ItemEntity {
 pub struct SummonData {
     /// The data as network NBT.
     pub nbt: Vec<u8>,
-    /// It is a skeleton horse that waits for a player, as `SkeletonTrap`.
-    pub trap: bool,
     /// The ticks of its life, as `Age`: below 0 it is a baby.
     pub age: Option<i32>,
     /// It is a baby zombie, as `IsBaby`.
@@ -53,7 +51,6 @@ impl SummonData {
     #[must_use]
     pub fn of(data: &NbtCompound) -> Self {
         Self {
-            trap: data.get("SkeletonTrap") == Some(&Nbt::Byte(1)),
             age: match data.get("Age") {
                 Some(&Nbt::Int(age)) => Some(age),
                 _ => None,

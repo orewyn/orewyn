@@ -3,13 +3,16 @@
 
 use crate::kernel::{ClientOp, PostEffectChange, Sender, Worlds};
 use crate::model::{
-    AttributeKind, AttributeModifier, BodyChange, Effect, EffectInstance, MAX_VELOCITY, Operation,
-    Text, Vitals, WaypointIcon, full_id, is_identifier,
+    AttributeKind, AttributeModifier, BodyChange, MAX_VELOCITY, Operation, Text, Vitals,
+    WaypointIcon, full_id, is_identifier,
 };
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_api::{bad, failed};
 use crate::plugin::host::host_worlds::done;
 
+pub(crate) use effects::{add_effect, effect};
+
+mod effects;
 mod fishing;
 mod relay;
 pub(super) mod vitals;
@@ -64,14 +67,15 @@ pub(crate) fn call(
         }
         (
             "host:players/change",
-            "add-effect",
+            "add-effect" | "add-effect-from",
             [
                 Value::Str(name),
                 Value::U32(amplifier),
                 Value::S32(duration),
                 Value::Bool(particles),
+                source @ ..,
             ],
-        ) => add_effect(name, *amplifier, *duration, *particles)?,
+        ) => effects::from(add_effect(name, *amplifier, *duration, *particles)?, source)?,
         ("host:players/change", "remove-effect", [Value::Str(name)]) => {
             BodyChange::RemoveEffect(effect(name)?)
         }
@@ -94,29 +98,6 @@ fn effects(vitals: &Vitals) -> String {
     let lines =
         lines.map(|(e, amplifier, duration)| format!("{} {amplifier} {duration}", e.name()));
     lines.collect::<Vec<_>>().join("\n")
-}
-
-pub(super) fn effect(name: &str) -> Result<Effect, ContractError> {
-    Effect::from_name(name).ok_or_else(|| failed(format!("no effect `{name}`")))
-}
-
-pub(super) fn add_effect(
-    name: &str,
-    amplifier: u32,
-    duration: i32,
-    particles: bool,
-) -> Result<BodyChange, ContractError> {
-    let effect = effect(name)?;
-    let amplifier = u8::try_from(amplifier)
-        .map_err(|_| failed(format!("an amplifier is at most 255, not {amplifier}")))?;
-    if duration != -1 && duration < 1 {
-        return Err(failed(format!(
-            "a duration is at least 1 tick, or -1 for one that never ends, not {duration}"
-        )));
-    }
-    let mut new = EffectInstance::new(effect, amplifier, duration);
-    new.particles = particles;
-    Ok(BodyChange::AddEffect(new))
 }
 
 pub(super) fn attribute(name: &str) -> Result<&'static AttributeKind, ContractError> {

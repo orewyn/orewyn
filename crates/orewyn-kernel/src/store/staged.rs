@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, VecDeque};
 use crate::kernel::handles::SharedHandles;
 use crate::kernel::store::{EntityId, Store, StoreError};
 
+mod split;
 #[cfg(test)]
 mod tests;
 

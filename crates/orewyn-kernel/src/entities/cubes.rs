@@ -93,11 +93,10 @@ impl Entity {
         }
     }
 
-    /// How many times the box of its type this one's is.
+    /// How many times the box of its type its size or puff makes this one's.
     pub(crate) fn scale(&self) -> f32 {
         match Cube::of(self) {
             Some(cube) => f32::from(cube.size),
-            None if self.life.is_baby() => 0.5,
             None => puffed(self),
         }
     }
@@ -105,17 +104,14 @@ impl Entity {
     /// Gives the body of a walker the size that it has now.
     pub(super) fn fit_body(&mut self) {
         let adult = self.kind.info().and_then(|k| walker(k.name, self.position));
-        let (scale, cube) = (self.scale(), Cube::of(self));
-        let sitting = camel::sitting_size(self);
-        if let (Some(body), Some(adult)) = (&mut self.living, adult) {
+        let (size, cube) = (self.size_now(), Cube::of(self));
+        if let (Some(body), Some(adult), Some((width, height, eyes))) =
+            (&mut self.living, adult, size)
+        {
             body.build = adult.build;
-            if let Some((height, eyes)) = sitting {
-                body.build.heights = [height; 3];
-                body.build.eyes = [eyes; 3];
-            }
-            body.build.width *= scale;
-            body.build.heights = body.build.heights.map(|h| h * scale);
-            body.build.eyes = body.build.eyes.map(|h| h * scale);
+            body.build.width = width;
+            body.build.heights = [height; 3];
+            body.build.eyes = [eyes; 3];
             if let Some(cube) = cube.filter(|c| c.magma) {
                 body.build.jump = MAGMA_JUMP + MAGMA_JUMP_PER_SIZE * f32::from(cube.size);
             }
