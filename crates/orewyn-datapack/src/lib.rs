@@ -7,8 +7,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock, PoisonError, RwLock};
 
 pub use changes::{Changes, Loot};
-pub use content::{Content, Document};
+pub use content::Content;
 pub use dialog::Showing;
+pub use document::Document;
 pub use extra::ExtraTag;
 pub use source::{Found, read_file};
 pub use tags::{RegistryTags, Tag, Tags};
@@ -18,6 +19,7 @@ mod changes;
 mod classify;
 mod content;
 mod dialog;
+mod document;
 mod extra;
 mod index;
 mod meta;

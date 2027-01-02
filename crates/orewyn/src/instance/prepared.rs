@@ -94,8 +94,7 @@ fn store<T: Serialize>(
 ) -> io::Result<()> {
     let mut sections = Vec::new();
     if let Some(file) = other {
-        let names: Vec<String> = file.names().map(str::to_owned).collect();
-        for kept in names.into_iter().filter(|kept| kept != name) {
+        for kept in file.names().into_iter().filter(|kept| kept != name) {
             if let Ok(Some(bytes)) = file.section(&kept) {
                 sections.push((kept, bytes));
             }

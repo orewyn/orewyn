@@ -21,7 +21,7 @@ fn what_is_written_is_read() {
     let path = dir.path().join("prepared.bin");
     written(&path).unwrap();
     let mut file = read(&path, &OURS).unwrap();
-    assert_eq!(file.names().collect::<Vec<_>>(), ["a", "b"]);
+    assert_eq!(file.names(), ["a", "b"]);
     assert_eq!(file.section("b").unwrap(), Some(b"second".to_vec()));
     assert_eq!(file.section("c").unwrap(), None);
     // No temporary file stays.
@@ -59,11 +59,17 @@ fn a_missing_cut_or_altered_file_is_refused() {
     assert!(matches!(read(&path, &OURS), Err(Refused::Io(_))));
     let bytes = written(&path).unwrap();
     for length in 0..bytes.len() {
-        assert!(parse(Cursor::new(&bytes[..length]), &OURS).is_err(), "{length}");
+        assert!(
+            parse(Cursor::new(&bytes[..length]), &OURS).is_err(),
+            "{length}"
+        );
     }
     let mut longer = bytes.clone();
     longer.push(0);
-    assert!(matches!(parse(Cursor::new(longer), &OURS), Err(Refused::Cut)));
+    assert!(matches!(
+        parse(Cursor::new(longer), &OURS),
+        Err(Refused::Cut)
+    ));
     let mut altered = bytes;
     *altered.last_mut().unwrap() ^= 1;
     let mut file = parse(Cursor::new(altered), &OURS).unwrap();
@@ -95,8 +101,7 @@ proptest! {
         behind.extend_from_slice(&bytes);
         for file in [altered, behind] {
             if let Ok(mut file) = parse(Cursor::new(file), &OURS) {
-                let names: Vec<String> = file.names().map(str::to_owned).collect();
-                for name in names {
+                for name in file.names() {
                     let _ = file.section(&name);
                 }
             }

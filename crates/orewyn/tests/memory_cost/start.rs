@@ -14,13 +14,15 @@ use super::ALLOC;
 /// `data`. An earlier start made the prepared file.
 pub(crate) fn of_a_start(data: &Path) -> anyhow::Result<[usize; 2]> {
     let dir = tempfile::tempdir()?;
-    let cache = dir.path().join("users.json");
+    let path = |name: &str| dir.path().join(name).to_string_lossy().into_owned();
     let text = format!(
-        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n\
-         user-cache-file = {cache:?}\nplugins.dir = {:?}\n\
+        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {:?}\n\
+         user-cache-file = {:?}\nplugins.dir = {:?}\n\
          [worlds.\"orewyn:world\"]\nstorage = \"vanilla:anvil\"\npath = {:?}\n",
-        dir.path().join("plugins"),
-        dir.path().join("world"),
+        data.to_string_lossy(),
+        path("users.json"),
+        path("plugins"),
+        path("world"),
     );
     let config = Config::from_toml(&text)?;
     let runtime = tokio::runtime::Runtime::new()?;

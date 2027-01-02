@@ -68,7 +68,8 @@ impl<S: Read + Seek> Prepared<S> {
         };
         self.source.seek(SeekFrom::Start(found.start))?;
         // The source was as long as its header says, which is within the limit.
-        let mut bytes = Vec::with_capacity(usize::try_from(found.length).unwrap_or(0));
+        let length = usize::try_from(found.length).map_err(io::Error::other)?;
+        let mut bytes = Vec::with_capacity(length);
         let mut section = self.source.by_ref().take(found.length);
         section.read_to_end(&mut bytes)?;
         if Sha256::digest(&bytes).as_slice() != found.hash {
@@ -78,8 +79,9 @@ impl<S: Read + Seek> Prepared<S> {
     }
 
     /// The names of the sections, in file order.
-    pub fn names(&self) -> impl Iterator<Item = &str> {
-        self.sections.iter().map(|s| s.name.as_str())
+    #[must_use]
+    pub fn names(&self) -> Vec<String> {
+        self.sections.iter().map(|s| s.name.clone()).collect()
     }
 }
 
@@ -98,10 +100,7 @@ pub fn read(path: &Path, identity: &Identity<'_>) -> Result<Prepared, Refused> {
 /// # Errors
 ///
 /// The [`Refused`] that says why the file is not used.
-pub fn parse<S: Read + Seek>(
-    source: S,
-    identity: &Identity<'_>,
-) -> Result<Prepared<S>, Refused> {
+pub fn parse<S: Read + Seek>(source: S, identity: &Identity<'_>) -> Result<Prepared<S>, Refused> {
     let mut source = BufReader::new(source);
     let size = source.seek(SeekFrom::End(0))?;
     check_size(size, MAX_FILE)?;
@@ -151,7 +150,12 @@ fn take(source: &mut impl Read, length: u64) -> io::Result<Vec<u8>> {
 }
 
 fn array<const N: usize>(source: &mut impl Read) -> Result<[u8; N], Refused> {
-    take(source, N as u64)?.try_into().map_err(|_| Refused::Cut)
+    let mut taken = [0; N];
+    match source.read_exact(&mut taken) {
+        Ok(()) => Ok(taken),
+        Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => Err(Refused::Cut),
+        Err(e) => Err(e.into()),
+    }
 }
 
 fn text(source: &mut impl Read) -> Result<Vec<u8>, Refused> {

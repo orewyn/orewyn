@@ -219,6 +219,9 @@ fn memory_stays_within_the_documented_budgets() {
     let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla");
     let [allocations, bytes] = start::of_a_start(&data).expect("an instance starts");
     println!("a start allocates {bytes} bytes in {allocations} allocations");
-    assert!(allocations <= 850_000, "{allocations} allocations for a start");
+    assert!(
+        allocations <= 850_000,
+        "{allocations} allocations for a start"
+    );
     assert!(bytes <= 90_000_000, "a start allocates {bytes} bytes");
 }

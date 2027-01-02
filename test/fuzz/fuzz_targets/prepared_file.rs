@@ -21,8 +21,7 @@ fuzz_target!(|data: &[u8]| {
         file.extend_from_slice(data);
     }
     if let Ok(mut prepared) = parse(Cursor::new(file), &IDENTITY) {
-        let names: Vec<String> = prepared.names().map(str::to_owned).collect();
-        for name in names {
+        for name in prepared.names() {
             let _ = prepared.section(&name);
         }
     }
