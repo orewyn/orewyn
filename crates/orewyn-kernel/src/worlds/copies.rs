@@ -154,6 +154,12 @@ impl Worlds {
         }
     }
 
+    /// The world ID of a world handle.
+    pub(super) fn world_id(&self, world: Handle) -> Result<String, String> {
+        let id = self.handles.resolve_world(world);
+        id.ok_or_else(|| "not a live world handle".to_owned())
+    }
+
     /// The ID of the world that a handle names, also one that this tick creates.
     pub(super) fn known(&self, world: Handle) -> Result<String, String> {
         let id = self

@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use uuid::Uuid;
 
+use super::super::mark::Mark;
 use super::super::published::Wanted;
 use super::super::table::{Table, Writer};
 use super::super::{Worlds, lock_err};
@@ -50,14 +51,34 @@ impl NamedEntities {
         }
     }
 
-    pub(in super::super) fn same(&self, view: &Self) -> bool {
-        let tags = self.tags.same(&view.tags);
-        self.values.same(&view.values)
-            && tags
-            && self.chunked_tags.same(&view.chunked_tags)
-            && self.eyes.same(&view.eyes)
-            && self.attributes.same(&view.attributes)
-            && self.seatings.same(&view.seatings)
+    /// [`NamedEntities::freeze`] for a publication.
+    pub(in super::super) fn publish(&self) -> Self {
+        Self {
+            values: self.values.publish(),
+            tags: self.tags.publish(),
+            chunked_tags: self.chunked_tags.publish(),
+            eyes: self.eyes.publish(),
+            attributes: self.attributes.publish(),
+            seatings: self.seatings.publish(),
+        }
+    }
+
+    pub(in super::super) fn changed(&self) -> bool {
+        self.values.changed()
+            || self.tags.changed()
+            || self.chunked_tags.changed()
+            || self.eyes.changed()
+            || self.attributes.changed()
+            || self.seatings.changed()
+    }
+
+    pub(in super::super) fn connect(&mut self, mark: &Mark) {
+        self.values.connect(mark);
+        self.tags.connect(mark);
+        self.chunked_tags.connect(mark);
+        self.eyes.connect(mark);
+        self.attributes.connect(mark);
+        self.seatings.connect(mark);
     }
 }
 

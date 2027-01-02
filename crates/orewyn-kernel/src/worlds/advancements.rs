@@ -3,7 +3,9 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock, RwLock};
 
-use super::{Sender, Worlds};
+use super::clients::Changes;
+use super::mark::Mark;
+use super::{ClientRow, Sender, Worlds};
 use crate::model::statistics::{StatIds, Statistics};
 use crate::model::{AdvancementBook, AdvancementReads, ListedAdvancement};
 use orewyn_contracts::contracts::Handle;
@@ -15,6 +17,22 @@ pub(super) struct Progress {
     statistics: OnceLock<Arc<StatIds>>,
     /// Whether a plugin imports `host:progress/read`: nothing is copied for views before.
     wanted: AtomicBool,
+    /// Whether the next publication looks at every player: progress was just asked for.
+    all: AtomicBool,
+    /// The players that the next publication looks at.
+    pub(super) changes: Arc<Changes>,
+    mark: Mark,
+}
+
+impl Progress {
+    /// Marks `mark` at each change of a player's progress.
+    pub(super) fn marking(mark: &Mark) -> Self {
+        Self {
+            changes: Arc::new(Changes::marking(mark)),
+            mark: mark.clone(),
+            ..Self::default()
+        }
+    }
 }
 
 /// One player's progress as a view holds it.
@@ -58,7 +76,10 @@ impl Worlds {
 
     /// Says that a plugin reads progress, so that views hold it from the next one on.
     pub fn want_progress(&self) {
-        self.progress.wanted.store(true, Ordering::Relaxed);
+        if !self.progress.wanted.swap(true, Ordering::AcqRel) {
+            self.progress.all.store(true, Ordering::Release);
+            self.progress.mark.set();
+        }
     }
 
     /// The progress of a player as it was last published; `None` before a plugin asked for
@@ -69,40 +90,36 @@ impl Worlds {
     }
 
     /// Copies what changed of the players' progress, for the next view. The tick changes it
-    /// behind a lock of each player, so a view cannot share it.
-    ///
-    /// `ponytail:` looks at every player at each publication; upgrade path: the tick names
-    /// the players whose progress changed.
+    /// behind a lock of each player, so a view cannot share it. It looks only at the players
+    /// that a change named.
     pub(super) fn publish_progress(&self) {
-        if !self.progress.wanted.load(Ordering::Relaxed) {
+        let mut players = self.progress.changes.take();
+        if !self.progress.wanted.load(Ordering::Acquire) {
             return;
         }
-        let held = self.progressed.share();
-        let mut changed = false;
-        let mut now = imbl::OrdMap::new();
         let Ok(dir) = self.dir.read() else { return };
-        for (&player, row) in &dir.player_client {
-            let last = held.get(&player);
-            let advancements = row.advancements.as_ref().map(|a| a.lock().frozen());
-            let statistics = row.statistics.lock();
-            let same = last.filter(|l| {
-                statistics.unchanged_since(&l.statistics)
-                    && match (&l.advancements, &advancements) {
-                        (Some(a), Some(b)) => Arc::ptr_eq(a, b),
-                        (a, b) => a.is_none() && b.is_none(),
-                    }
-            });
-            changed |= same.is_none();
-            let entry = same.cloned().unwrap_or_else(|| Progressed {
-                statistics: statistics.frozen(),
-                advancements,
-            });
-            now.insert(player, entry);
+        if self.progress.all.swap(false, Ordering::AcqRel) {
+            players.extend(dir.player_client.keys().copied());
         }
-        if (changed || now.len() != held.len())
-            && let Ok(mut table) = self.progressed.write()
-        {
-            *table = now;
+        let held = self.progressed.share();
+        let mut now = None;
+        for player in players {
+            let last = held.get(&player);
+            match dir.player_client.get(&player) {
+                Some(row) => {
+                    if let Some(next) = progressed(row, last) {
+                        now.get_or_insert_with(|| (*held).clone())
+                            .insert(player, next);
+                    }
+                }
+                None if last.is_some() => {
+                    now.get_or_insert_with(|| (*held).clone()).remove(&player);
+                }
+                None => {}
+            }
+        }
+        if let Some(now) = now {
+            self.progressed.set(now);
         }
     }
 
@@ -126,4 +143,25 @@ impl Worlds {
         let book = book.ok_or("this instance has no advancements")?;
         book.add(by.plugin, id, json)
     }
+}
+
+/// The progress of a row, when it is not what `last` holds.
+fn progressed(row: &ClientRow, last: Option<&Progressed>) -> Option<Progressed> {
+    let advancements = row
+        .advancements
+        .as_ref()
+        .map(|a| a.lock().publication().frozen());
+    let mut statistics = row.statistics.lock();
+    let statistics = statistics.publication();
+    let same = last.is_some_and(|l| {
+        statistics.unchanged_since(&l.statistics)
+            && match (&l.advancements, &advancements) {
+                (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+                (a, b) => a.is_none() && b.is_none(),
+            }
+    });
+    (!same).then(|| Progressed {
+        statistics: statistics.frozen(),
+        advancements,
+    })
 }

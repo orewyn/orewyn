@@ -16,7 +16,6 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
-use orewyn_contracts::contracts::Handle;
 use orewyn_shared::world::ChunkPos;
 
 use row::Directory;
@@ -128,6 +127,8 @@ pub struct Worlds {
     /// The stored values that are taken and that the tables do not show yet.
     flight: flight::Layer,
     ticks: published::Wanted<BTreeMap<String, blocks::Waiting>>,
+    /// Set by every change of what a view shows.
+    mark: mark::Mark,
     /// The number of this view; 0 for the worlds that the kernel changes.
     number: u64,
     /// The newest view, the views that plugins keep and who waits for one.
@@ -145,12 +146,7 @@ impl Worlds {
             ..Self::default()
         }
         .with_signal()
-    }
-
-    /// The world ID of a world handle.
-    fn world_id(&self, world: Handle) -> Result<String, String> {
-        let id = self.handles.resolve_world(world);
-        id.ok_or_else(|| "not a live world handle".to_owned())
+        .with_mark()
     }
 }
 
@@ -199,6 +195,7 @@ mod inventory;
 mod jobs;
 mod limits;
 mod maps;
+mod mark;
 pub use limits::WorldLimits;
 mod entity_reads;
 mod offers;
@@ -245,6 +242,6 @@ pub use storage::{ExportRequest, MAX_STORED_CHUNKS};
 pub(crate) use tab::ProfileChange;
 pub use tab::TabChange;
 pub(crate) use testing::IN_ENVIRONMENT;
-pub use view::Reading;
+pub use view::{IdleView, Reading};
 mod world_settings;
 pub use world_settings::{Setting, WeatherKind, WorldState};

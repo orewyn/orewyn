@@ -4,14 +4,16 @@
 //! kernel publishes a kind only once a plugin imports its read.
 
 use std::collections::BTreeMap;
-use std::sync::atomic::{AtomicBool, Ordering};
 
 use uuid::Uuid;
 
-use super::table::Table;
+use super::mark::Mark;
 use super::{Worlds, lock_err};
 use crate::model::item::ItemStack;
 use orewyn_contracts::contracts::Handle;
+
+mod wanted;
+pub use wanted::Wanted;
 
 /// One placed entity, cart or boat as the last tick left it.
 #[derive(Debug, Clone, PartialEq)]
@@ -106,12 +108,31 @@ impl Reads {
         }
     }
 
-    pub(super) fn same(&self, frozen: &Self) -> bool {
-        self.placed.same(&frozen.placed)
-            && self.mobs.same(&frozen.mobs)
-            && self.loose.same(&frozen.loose)
-            && self.carts.same(&frozen.carts)
-            && self.clouds.same(&frozen.clouds)
+    /// [`Reads::freeze`] for a publication.
+    pub(super) fn publish(&self) -> Self {
+        Self {
+            placed: self.placed.publish(),
+            mobs: self.mobs.publish(),
+            loose: self.loose.publish(),
+            carts: self.carts.publish(),
+            clouds: self.clouds.publish(),
+        }
+    }
+
+    pub(super) fn changed(&self) -> bool {
+        self.placed.changed()
+            || self.mobs.changed()
+            || self.loose.changed()
+            || self.carts.changed()
+            || self.clouds.changed()
+    }
+
+    pub(super) fn connect(&mut self, mark: &Mark) {
+        self.placed.connect(mark);
+        self.mobs.connect(mark);
+        self.loose.connect(mark);
+        self.carts.connect(mark);
+        self.clouds.connect(mark);
     }
 }
 
@@ -151,35 +172,6 @@ spots! {
 
 /// The things of one kind of each world.
 pub type Lists<T> = BTreeMap<String, Vec<T>>;
-
-/// What the kernel publishes once a plugin wants it.
-#[derive(Debug, Default)]
-pub struct Wanted<T> {
-    wanted: AtomicBool,
-    pub(super) of: Table<T>,
-}
-
-impl<T> Wanted<T> {
-    pub(super) fn want(&self) {
-        self.wanted.store(true, Ordering::Relaxed);
-    }
-
-    pub(super) fn is_wanted(&self) -> bool {
-        self.wanted.load(Ordering::Relaxed)
-    }
-
-    /// A copy for a view.
-    pub(super) fn freeze(&self) -> Self {
-        Self {
-            wanted: AtomicBool::new(self.is_wanted()),
-            of: self.of.freeze(),
-        }
-    }
-
-    pub(super) fn same(&self, frozen: &Self) -> bool {
-        self.of.same(&frozen.of)
-    }
-}
 
 impl Worlds {
     /// Says that a plugin imports `read` of `host:entities/read`, so that the kernel publishes
