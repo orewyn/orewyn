@@ -11,9 +11,11 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 use orewyn::tools::testclient::{Other, TestClient};
 
-use super::{GROUND, earned, saved};
-use crate::common::building::{give_ann, joined, place, with_mobs, world};
+use super::{GROUND, Told, earned, saved};
+use crate::common::building::{give_ann, joined, place, start_plugins, with_mobs, world};
+use crate::common::clients::only;
 use crate::common::inventory::Player;
+use crate::common::scene;
 use crate::common::scene::start;
 
 /// On top of the ground.
@@ -164,4 +166,51 @@ async fn trimming_armour_earns_its_advancement() {
         "adventure/trim_with_any_armor_pattern",
         "armor_trimmed_minecraft:bolt_armor_trim_smithing_template_smithing_trim",
     );
+}
+
+/// An axolotl's help earns its advancement, and the same effect from nobody does not, also
+/// while plugins are asked about the effect first.
+async fn gifts_from_an_axolotl(instance: &Instance, mut ann: Player) {
+    const EARNED: (&str, &str) = ("husbandry/kill_axolotl_target", "kill_axolotl_target");
+    let mut told = Told::default();
+    instance.command("summon axolotl 2.5 63 0.5");
+    appeared(&mut ann.client).await;
+
+    scene::effect(instance, "Ann", "regeneration", 10, 0);
+    ann.wait(500).await;
+    scene::cure(instance, "Ann", "");
+    ann.wait(500).await;
+    told.take(
+        ann.client
+            .seen_in(Duration::from_millis(500))
+            .await
+            .unwrap(),
+    );
+    assert!(!told.has(EARNED.0, EARNED.1), "earned without a source");
+
+    instance.command("scene gift Ann @e[type=axolotl,limit=1] regeneration");
+    told.hear(&mut ann.client, EARNED.0, EARNED.1).await;
+}
+
+#[tokio::test]
+async fn an_effect_from_a_mob_earns_what_asks_for_its_source() {
+    let dir = tempfile::tempdir().unwrap();
+    let folder = dir.path().join("world");
+    vanilla_advancements(&folder);
+    let instance = start(&world("survival", 0.5, Some(&folder)), "stone").await;
+    let ann = Player::new(joined(&instance, "Ann").await);
+    gifts_from_an_axolotl(&instance, ann).await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn the_source_of_an_effect_is_kept_while_plugins_are_asked() {
+    let dir = tempfile::tempdir().unwrap();
+    let folder = dir.path().join("world");
+    vanilla_advancements(&folder);
+    let plugins = scene::add(only("test:effects-see"));
+    let instance = start_plugins(&plugins, &world("survival", 0.5, Some(&folder))).await;
+    let ann = Player::new(joined(&instance, "Ann").await);
+    gifts_from_an_axolotl(&instance, ann).await;
+    instance.shutdown().await;
 }

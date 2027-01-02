@@ -3,6 +3,8 @@
 //! ([ADR-0437](../../../../docs/adr/ADR-0437-effect-changes-wait-for-plugins.md)). What no
 //! plugin watches happens at once.
 
+use uuid::Uuid;
+
 use crate::model::{Effect, EffectChange, EffectInstance, INFINITE};
 
 use crate::kernel::events::chain::{Applied, New};
@@ -20,6 +22,18 @@ impl State {
         self.change_effect(player, EffectChange::Give(effect))
     }
 
+    /// As [`Self::give_effect_to`], from the player or mob with the UUID `source`.
+    pub(crate) fn give_effect_from(
+        &mut self,
+        player: EntityId,
+        effect: EffectInstance,
+        source: Option<Uuid>,
+    ) -> bool {
+        let source = source.and_then(|uuid| self.any_by_uuid(uuid));
+        let source = source.and_then(|id| self.type_of(id));
+        self.change_effect_from(player, EffectChange::Give(effect), source)
+    }
+
     /// Takes one effect of a player, or all of them with `None`, also those that wait.
     pub(crate) fn take_effects(&mut self, player: EntityId, only: Option<Effect>) -> bool {
         let mut active: Vec<Effect> = self
@@ -28,7 +42,7 @@ impl State {
             .iter()
             .map(|e| e.effect)
             .collect();
-        for (who, change) in &self.melee.effect_changes {
+        for (who, (change, _)) in &self.melee.effect_changes {
             if let EffectChange::Give(new) = change
                 && *who == player
                 && !active.contains(&new.effect)
@@ -44,11 +58,21 @@ impl State {
     }
 
     pub(crate) fn change_effect(&mut self, player: EntityId, change: EffectChange) -> bool {
+        self.change_effect_from(player, change, None)
+    }
+
+    /// Makes a change, from a source of the entity type `source` if it has one.
+    fn change_effect_from(
+        &mut self,
+        player: EntityId,
+        change: EffectChange,
+        source: Option<String>,
+    ) -> bool {
         if self.deaths.is_dead(player) {
             return false;
         }
         if !self.watched(CHANGE) {
-            return self.living(player).change_effects(change);
+            return self.do_effect_change(player, change, source.as_deref());
         }
         // A weaker but longer effect changes nothing now and is still kept, so every give
         // is asked about.
@@ -56,15 +80,33 @@ impl State {
             EffectChange::Give(new) => self.living(player).effects.clone().add(new.clone()),
             EffectChange::Take(_) => true,
         };
-        self.melee.effect_changes.push((player, change));
+        self.melee.effect_changes.push((player, (change, source)));
         changes
+    }
+
+    /// Changes the effects now, and says whether that did anything. The advancements
+    /// hear of what a source gave at once, as only this call knows the source.
+    fn do_effect_change(
+        &mut self,
+        player: EntityId,
+        change: EffectChange,
+        source: Option<&str>,
+    ) -> bool {
+        if source.is_none() {
+            return self.living(player).change_effects(change);
+        }
+        // What changed before this is not the source's doing.
+        self.sync_effects(player);
+        let changed = self.living(player).change_effects(change);
+        self.sync_effects_from(player, source);
+        changed
     }
 
     /// The events of the changes held back since the last raise, in that order.
     pub(crate) fn effect_events(&mut self) -> Vec<New> {
         let held = std::mem::take(&mut self.melee.effect_changes);
         let mut events = Vec::with_capacity(held.len());
-        for (index, (player, change)) in held.iter().enumerate() {
+        for (index, (player, (change, source))) in held.iter().enumerate() {
             let player = *player;
             // Who left since gets no event, and no handle again.
             let Some(world) = self.members.get(&player).cloned() else {
@@ -76,7 +118,7 @@ impl State {
                 EffectChange::Take(effect) => held[..index]
                     .iter()
                     .rev()
-                    .find_map(|(who, c)| match c {
+                    .find_map(|(who, (c, _))| match c {
                         EffectChange::Give(new) if *who == player && new.effect == *effect => {
                             Some(new.clone())
                         }
@@ -94,6 +136,7 @@ impl State {
                     player: self.handles.ensure(player),
                     change: change.clone(),
                     had,
+                    source: source.clone(),
                 }),
                 reply: None,
             });
@@ -124,7 +167,8 @@ impl State {
                     return Applied::Refused("the effect has no time left".to_owned());
                 }
                 // Kept also when a stronger one hides it for now.
-                self.living(player).add_effect(new);
+                let give = EffectChange::Give(new);
+                self.do_effect_change(player, give, call.source.as_deref());
                 Applied::Ok(Vec::new())
             }
             EffectChange::Take(effect) => {

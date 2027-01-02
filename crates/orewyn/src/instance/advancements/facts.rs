@@ -166,7 +166,12 @@ pub(super) fn events(
                 .with("levels", Fact::Number((*levels).into())),
         ],
         Deed::BrewedPotion(potion) => one(Trigger::BrewedPotion, "potion", id(potion)),
-        Deed::EffectsChanged(active) => one(Trigger::EffectsChanged, "effects", effects(active)),
+        Deed::EffectsChanged(active, source) => {
+            let source = source.as_deref();
+            let source = source.map_or(Fact::Absent, |kind| Fact::record([("type", id(kind))]));
+            let changed = event(Trigger::EffectsChanged).with("effects", effects(active));
+            vec![changed.with("source", source)]
+        }
         Deed::ShotCrossbow(crossbow) => one(Trigger::ShotCrossbow, "item", item(data, crossbow)),
         Deed::UsedTotem(totem) => one(Trigger::UsedTotem, "item", item(data, totem)),
         Deed::UsingItem {

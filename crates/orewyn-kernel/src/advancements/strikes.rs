@@ -8,7 +8,7 @@ use crate::model::{Deed, DeedBlow};
 
 impl State {
     /// The type of a player or an entity, with its namespace.
-    fn type_of(&self, id: EntityId) -> Option<String> {
+    pub(crate) fn type_of(&self, id: EntityId) -> Option<String> {
         if self.members.contains_key(&id) {
             return Some("minecraft:player".to_owned());
         }
