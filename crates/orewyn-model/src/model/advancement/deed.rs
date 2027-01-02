@@ -1,7 +1,9 @@
 //! What players do, as the kernel tells their advancements.
 
+mod entity;
 mod item;
 
+pub use entity::DeedEntity;
 pub use item::DeedItem;
 
 /// A block as advancements look at it.
@@ -122,8 +124,8 @@ pub enum Deed {
     },
     /// The player killed an entity.
     Killed {
-        /// Its type, with its namespace.
-        kind: String,
+        /// What it was, as it died.
+        victim: Box<DeedEntity>,
         /// The blow that killed it.
         blow: DeedBlow,
     },
@@ -212,8 +214,8 @@ pub enum Deed {
     SleptInBed,
     /// Two animals that the player fed had a baby: their type, with its namespace.
     BredAnimals(String),
-    /// They tamed an animal of this type.
-    TamedAnimal(String),
+    /// They tamed this animal.
+    TamedAnimal(Box<DeedEntity>),
     /// The player enchanted an item at an enchanting table.
     Enchanted {
         /// The item with its enchantments.

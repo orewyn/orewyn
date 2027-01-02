@@ -6,12 +6,16 @@ use crate::model::item::ItemData;
 use crate::model::{BlockDeed, Deed, DeedBlock, DeedItem, Doer, Whereabouts};
 use crate::vanilla::progress::{Fact, Id, Trigger, TriggerEvent};
 
+mod entity;
 mod items;
 mod moves;
 mod stack;
 mod strikes;
 
 use stack::{held, inventory, item};
+
+/// The names of the slots of [`Doer::equipment`].
+const SLOTS: [&str; 6] = ["mainhand", "offhand", "head", "chest", "legs", "feet"];
 
 /// The identifier, or `Absent` for a name that is none.
 fn id(name: &str) -> Fact {
@@ -49,8 +53,7 @@ fn block(block: &DeedBlock) -> Fact {
 }
 
 fn player(biomes: &BiomeRegistry, items: &ItemData, doer: &Doer) -> Fact {
-    let slots = ["mainhand", "offhand", "head", "chest", "legs", "feet"];
-    let worn = slots
+    let worn = SLOTS
         .into_iter()
         .zip(&doer.equipment)
         .map(|(slot, stack)| (slot, held(items, stack.as_ref())));
@@ -117,24 +120,6 @@ fn block_use(
     event(trigger).with("location", location)
 }
 
-/// Two animals of a type had a baby of it.
-fn bred(event: TriggerEvent, kind: &str) -> TriggerEvent {
-    let animal = || Fact::record([("type", id(kind))]);
-    event
-        .with("parent", animal())
-        .with("partner", animal())
-        .with("child", animal())
-}
-
-/// The event of a deed with animals of one type.
-fn animals(event: &dyn Fn(Trigger) -> TriggerEvent, deed: &Deed, kind: &str) -> TriggerEvent {
-    if matches!(deed, Deed::TamedAnimal(_)) {
-        let tamed = Fact::record([("type", id(kind))]);
-        return event(Trigger::TameAnimal).with("entity", tamed);
-    }
-    bred(event(Trigger::BredAnimals), kind)
-}
-
 /// The event of an item in use, with what the player sees through it.
 fn using(items: &ItemData, me: &Fact, used: &DeedItem, looking_at: Option<&str>) -> TriggerEvent {
     let seen = looking_at.map_or(Fact::Absent, |kind| Fact::record([("type", id(kind))]));
@@ -156,7 +141,9 @@ pub(super) fn events(
     match deed {
         Deed::Second => vec![event(Trigger::Tick), event(Trigger::Location)],
         Deed::SleptInBed => vec![event(Trigger::SleptInBed)],
-        Deed::BredAnimals(kind) | Deed::TamedAnimal(kind) => vec![animals(&event, deed, kind)],
+        Deed::BredAnimals(_) | Deed::TamedAnimal(_) => {
+            entity::animals(biomes, data, &event, doer, deed)
+        }
         Deed::Enchanted {
             item: enchanted,
             levels,
@@ -217,7 +204,7 @@ pub(super) fn events(
         | Deed::HitTarget { .. }
         | Deed::Summoned(_)
         | Deed::LightningStrike { .. }
-        | Deed::ChanneledLightning { .. } => strikes::events(&event, doer, deed),
+        | Deed::ChanneledLightning { .. } => strikes::events(biomes, data, &event, doer, deed),
         Deed::FilledBucket(_)
         | Deed::Fished { .. }
         | Deed::Durability { .. }

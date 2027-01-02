@@ -5,6 +5,7 @@ mod creatures;
 mod deeds;
 mod falls;
 mod items;
+mod mobs;
 mod places;
 mod shots;
 mod spyglass;

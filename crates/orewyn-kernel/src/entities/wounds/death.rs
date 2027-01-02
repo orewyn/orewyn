@@ -125,10 +125,11 @@ impl State {
         }
         let (world, position) = (e.world().clone(), e.position);
         let riders = e.riders.clone();
-        let kind = e.kind.info().map(|i| format!("minecraft:{}", i.name));
         self.tracking.status(world.clone(), id, DIES);
-        if let Some((killer, kind)) = killer.zip(kind) {
-            self.kill_deeds(killer, &kind, last);
+        if let Some(killer) = killer
+            && let Some(victim) = self.deed_entity(id)
+        {
+            self.kill_deeds(killer, victim, last);
         }
         self.release(id);
         self.free_points(id);
