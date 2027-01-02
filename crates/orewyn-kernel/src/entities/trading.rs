@@ -27,12 +27,7 @@ impl State {
 
     /// The type, with its namespace, of the entity `uuid` in the player's world.
     fn type_beside(&self, player: EntityId, uuid: Uuid) -> Option<String> {
-        let world = self.members.get(&player);
-        let kind = self
-            .any_by_uuid(uuid)
-            .and_then(|id| self.entities.all.get(&id))
-            .filter(|e| Some(e.world()) == world)
-            .and_then(|e| e.kind.info());
-        kind.map(|k| format!("minecraft:{}", k.name))
+        let entity = self.entities.all.get(&self.entity_beside(player, uuid)?)?;
+        entity.kind.info().map(|k| format!("minecraft:{}", k.name))
     }
 }

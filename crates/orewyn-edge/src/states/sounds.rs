@@ -31,7 +31,7 @@ const fn source(category: SoundCategory) -> SoundSource {
 
 impl Others {
     /// The ID on this client of the player or NPC with `uuid`.
-    fn entity_of(&self, ctx: &EdgeContext, uuid: uuid::Uuid) -> Option<i32> {
+    pub(super) fn entity_of(&self, ctx: &EdgeContext, uuid: uuid::Uuid) -> Option<i32> {
         // A player's own entity is never among the shown ones.
         let member = ctx.roster.get(uuid).map(|m| m.entity_id);
         member.or_else(|| {
