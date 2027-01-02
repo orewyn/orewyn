@@ -168,9 +168,8 @@ impl Ctx {
     }
 
     /// Raises the `minecraft:summoned_entity` trigger. Call it for each player near a mob
-    /// that your plugin built for them, such as a golem in `#[orewyn::built]`. `kind` is
-    /// the type of the mob, such as `iron_golem`, which a criterion sees.
-    /// [`Ctx::summon`] raises no trigger by itself.
+    /// that your plugin built, such as a golem in `#[orewyn::built]`. A criterion sees its
+    /// `kind`, such as `iron_golem`. [`Ctx::summon`] raises no trigger by itself.
     ///
     /// # Errors
     ///

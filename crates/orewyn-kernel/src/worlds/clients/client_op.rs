@@ -3,7 +3,7 @@
 use super::SoundSource;
 use crate::kernel::worlds::PermissionEntries;
 use crate::model::{
-    Abilities, BodyChange, DeedItem, GameMode, NamedSound, PlayerCommand, Station, Text,
+    Abilities, BodyChange, Deed, DeedItem, GameMode, NamedSound, PlayerCommand, Station, Text,
     statistics::StatType,
 };
 use uuid::Uuid;
@@ -123,8 +123,9 @@ pub enum ClientOp {
         /// False to revoke.
         grant: bool,
     },
-    /// Tell the player's advancements of an eye of ender that flies towards this column.
-    EnderEye([i32; 2]),
+    /// Tell the player's advancements of something that a plugin did for them, such as an
+    /// eye of ender that it threw.
+    Deed(Box<Deed>),
     /// Tell the player's advancements of a trade with the entity of this UUID.
     VillagerTrade {
         /// The entity, in the player's world.
@@ -134,9 +135,6 @@ pub enum ClientOp {
     },
     /// Tell the player's advancements that they sheared this gear off the mob of this UUID.
     Sheared(Uuid, DeedItem),
-    /// Tell the player's advancements that a mob of this type, without `minecraft:`, was
-    /// built near them.
-    Summoned(String),
     /// Start a bite on the player's line, with what the reel brings up; `None` ends it.
     Bite(Option<Box<crate::model::Baited>>),
 }

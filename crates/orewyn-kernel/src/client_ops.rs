@@ -2,7 +2,7 @@
 //! ([ADR-0089](../../../docs/adr/ADR-0089-host-clients-and-the-setback-rule.md)).
 
 use crate::model::particles::{ParticleData, VibrationTarget};
-use crate::model::{Abilities, Deed, DismountReason, PlayerCommand, SoundFrom};
+use crate::model::{Abilities, DismountReason, PlayerCommand, SoundFrom};
 use uuid::Uuid;
 
 use crate::kernel::store::EntityId;
@@ -96,16 +96,11 @@ impl State {
             ClientOp::Recipe { name, give } => {
                 return self.change_recipes(entity, &name, give);
             }
-            ClientOp::EnderEye(target) => {
-                return self.deed(entity, || Deed::UsedEnderEye { target });
-            }
+            ClientOp::Deed(deed) => return self.deed(entity, || *deed),
             ClientOp::VillagerTrade { villager, item } => {
                 return self.traded_elsewhere(entity, villager, item);
             }
             ClientOp::Sheared(mob, item) => return self.sheared_elsewhere(entity, mob, item),
-            ClientOp::Summoned(kind) => {
-                return self.deed(entity, || Deed::Summoned(format!("minecraft:{kind}")));
-            }
             ClientOp::Sound(source, sound) => match self.sound_entity(entity, &source) {
                 Some(uuid) => PlayerCommand::Sound(SoundFrom::Entity(uuid), sound),
                 // Nothing to follow: the player left, or there is no such NPC.
