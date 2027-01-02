@@ -70,11 +70,14 @@ impl State {
         let Some(chunks) = self.chunks.get(world) else {
             return Vec::new();
         };
-        let carts = chunks.carts.all_saved().map(|c| {
+        let carts = chunks.carts.all_saved().map(|mut c| {
+            // The riders are collected as the entities they are.
+            c.riders.clear();
             let body = Aabb::of_entity(c.position, 0.98, 0.7);
             (body, StructureThing::Cart(c))
         });
-        let boats = chunks.boats.all_saved().map(|b| {
+        let boats = chunks.boats.all_saved().map(|mut b| {
+            b.riders.clear();
             let body = Aabb::of_entity(b.position, BOAT_WIDTH, BOAT_HEIGHT);
             (body, StructureThing::Boat(b))
         });

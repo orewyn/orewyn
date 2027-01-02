@@ -5,7 +5,7 @@ use orewyn_shared::world::{Chunk, ChunkPos, SavedBoat};
 use super::{Boat, HEIGHT, WIDTH};
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::entities::Gravity;
-use crate::kernel::vehicle::{ShownName, Vehicle, chunk_at};
+use crate::kernel::vehicle::{Crew, ShownName, Vehicle, chunk_at};
 use crate::model::item::{ContainerData, ItemData};
 
 impl Vehicle for Boat {
@@ -15,6 +15,10 @@ impl Vehicle for Boat {
 
     fn position(&self) -> [f64; 3] {
         self.position
+    }
+
+    fn crew(&mut self) -> &mut Crew {
+        &mut self.crew
     }
 
     fn nbt(&self) -> &[u8] {
@@ -32,6 +36,7 @@ impl Vehicle for Boat {
             motion: self.velocity.into(),
             rotation: [self.yaw, self.pitch].into(),
             nbt: self.nbt.clone(),
+            riders: self.crew.saved(),
             leash: self.tied,
         }
     }
@@ -42,6 +47,7 @@ impl Vehicle for Boat {
             velocity: saved.motion.into(),
             pitch,
             nbt: saved.nbt.clone(),
+            crew: Crew::loaded(&saved.riders),
             gravity: Gravity::stored(&saved.nbt),
             tied: saved.leash,
             ..Self::at(saved.kind, saved.position.into(), yaw)
@@ -64,6 +70,9 @@ impl WorldChunks {
             && let Some(boats) = &chunk.boats
         {
             self.boats.open(pos, boats);
+            if boats.iter().any(|b| !b.riders.is_empty()) {
+                self.arrived.boarding.insert(pos);
+            }
         }
     }
 
