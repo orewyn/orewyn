@@ -423,7 +423,7 @@ The block classes of `reports/block_classes.json`. Rows: 61 done in Fallow, 24 o
 
 ## Items
 
-The registry `minecraft:item`. Rows: 129 done in Fallow, 82 open in Fallow, 139 done in Orewyn.
+The registry `minecraft:item`. Rows: 130 done in Fallow, 81 open in Fallow, 139 done in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -534,7 +534,7 @@ The registry `minecraft:item`. Rows: 129 done in Fallow, 82 open in Fallow, 139 
 | `book` | Fallow | done | Enchanted at a table or anvil, crafted, shelved: Fallow `plugins/fallow-crafting/tests/it/enchanting.rs` and Fallow `plugins/fallow-crafting/tests/it/rules.rs` and `crates/orewyn/tests/it/displays.rs` |
 | `enchanted_book` | Fallow | done | Applied at an anvil, stripped at a grindstone, shelved: Fallow `plugins/fallow-crafting/tests/it/rules.rs` and Fallow `plugins/fallow-crafting/tests/it/grind.rs` and `crates/orewyn-kernel/src/inventory/display.rs` |
 | `writable_book`, `written_book` | Orewyn | done | Written, signed, read, put on a lectern or shelf, copied by crafting: `crates/orewyn/tests/it/displays/books.rs` and `crates/orewyn/tests/it/displays/lecterns.rs` |
-| `knowledge_book` | Fallow | open: [fallow#584](https://github.com/orewyn/fallow/issues/584) | Using it unlocks the recipes of its component and uses it up; no code in Orewyn or Fallow reads it on use |
+| `knowledge_book` | Fallow | done | Using it unlocks the recipes of its component and uses it up: Fallow `plugins/fallow-recipe-book/src/book.rs` and Fallow `plugins/fallow-recipe-book/tests/it/main.rs` |
 | `abandoned_camp_map`, `buried_*_map`, `desert_*_map`, `jungle_pyramid_map`, `ocean_monument_map`, `plains_village_map`, `savanna_village_map`, `snowy_village_map`, `swamp_hut_map`, `taiga_village_map`, `warm_ocean_ruins_map`, `woodland_mansion_map` | Fallow | open: [fallow#317](https://github.com/orewyn/fallow/issues/317) | An explorer map shows its target, and is copied and locked. Markers and copies work (`crates/orewyn-anvil/src/saved/maps/targets.rs`); no land is drawn and no loot or trade makes one with a target, as `exploration_map` in `crates/orewyn-behaviour/src/loot/context.rs` finds none |
 | `map` | Fallow | open: [fallow#317](https://github.com/orewyn/fallow/issues/317) | Using it gives a filled map (Fallow `plugins/fallow-maps/src/plugin.rs`), which copies by crafting and cartography; the new map stays blank |
 | `filled_map` | Fallow | open: [fallow#628](https://github.com/orewyn/fallow/issues/628) | Shown in hand and frames, copied, scaled and locked at a cartography table (`crates/orewyn/tests/it/claimed_blocks/stations/cartography.rs`). Missing: zooming out in the crafting grid (`crates/orewyn/src/instance/item_data/recipes.rs` lists it as later), marking a banner by using the map on it, and the drawn land (fallow#317) |
