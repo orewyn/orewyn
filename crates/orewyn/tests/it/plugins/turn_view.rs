@@ -8,13 +8,14 @@ use orewyn::tools::testclient::protocol::generated::types::EntityAnchor;
 
 use crate::common::building::registry_id;
 use crate::common::clients::only;
-use crate::common::clock::hurry;
+use crate::common::clock::{self, hurry};
+use crate::common::movement::PATIENCE;
 use crate::common::scene;
 use crate::common::worlds::{join, seen_until};
 use crate::plugins::changes::standing;
 
-/// What a client is sent until the instance has answered twice, which is after the tick
-/// that ran the commands before.
+/// What a client is sent until the instance has answered twice. An answer need not wait for
+/// a tick (ADR-0683), so this does not say that a command before it has run.
 async fn packets(client: &mut TestClient) -> Vec<Clientbound> {
     let mut got = Vec::new();
     for _ in 0..2 {
@@ -36,7 +37,10 @@ async fn packets(client: &mut TestClient) -> Vec<Clientbound> {
 async fn turned(instance: &Instance, ann: &mut TestClient, command: &str) -> Clientbound {
     instance.command(command);
     let mut turns = Vec::new();
-    for _ in 0..50 {
+    // A time, not a number of answers: these can all come before the plugin has run.
+    let deadline = clock::now() + PATIENCE;
+    while turns.is_empty() {
+        assert!(clock::now() < deadline, "{command}: no turn");
         for packet in packets(ann).await {
             match packet {
                 Clientbound::PlayerRotation(_) | Clientbound::PlayerLookAt(_) => {
@@ -47,9 +51,6 @@ async fn turned(instance: &Instance, ann: &mut TestClient, command: &str) -> Cli
                 | Clientbound::SystemChat(_) => panic!("{command}: {packet:?}"),
                 _ => {}
             }
-        }
-        if !turns.is_empty() {
-            break;
         }
     }
     assert_eq!(turns.len(), 1, "{command}: {turns:?}");
