@@ -3,8 +3,8 @@
 use super::SoundSource;
 use crate::kernel::worlds::PermissionEntries;
 use crate::model::{
-    Abilities, BodyChange, Deed, DeedItem, GameMode, NamedSound, PlayerCommand, Station, Text,
-    statistics::StatType,
+    Abilities, BodyChange, Deed, DeedItem, GameMode, Handover, NamedSound, PlayerCommand, Station,
+    Text, statistics::StatType,
 };
 use uuid::Uuid;
 
@@ -144,6 +144,18 @@ pub enum ClientOp {
     },
     /// Tell the player's advancements that they sheared this gear off the mob of this UUID.
     Sheared(Uuid, DeedItem),
+    /// Tell the player's advancements of an item that passed between them and the entity
+    /// of this UUID.
+    Handover {
+        /// Which way.
+        how: Handover,
+        /// The entity, in the player's world.
+        entity: Uuid,
+        /// The stack.
+        item: DeedItem,
+    },
+    /// Tell the player's advancements that an allay dropped this at the block there.
+    AllayDrop([i32; 3], DeedItem),
     /// Start a bite on the player's line, with what the reel brings up; `None` ends it.
     Bite(Option<Box<crate::model::Baited>>),
 }

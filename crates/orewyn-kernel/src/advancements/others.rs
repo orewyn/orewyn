@@ -7,21 +7,23 @@ use crate::kernel::tick::State;
 use crate::model::appearance::variant_of;
 use crate::model::{Deed, DeedEntity, DeedItem, EquipmentSlot};
 
-const SLOTS: [EquipmentSlot; 6] = [
+const SLOTS: [EquipmentSlot; 7] = [
     EquipmentSlot::MainHand,
     EquipmentSlot::OffHand,
     EquipmentSlot::Head,
     EquipmentSlot::Chest,
     EquipmentSlot::Legs,
     EquipmentSlot::Feet,
+    EquipmentSlot::Body,
 ];
 
-fn worn_by_mob(mob: &Entity) -> [Option<DeedItem>; 6] {
+fn worn_by_mob(mob: &Entity) -> [Option<DeedItem>; 7] {
     SLOTS.map(|slot| mob.gear.as_deref().and_then(|g| g.get(slot)).map(item))
 }
 
 impl State {
-    /// What a player holds and wears, in the order of [`DeedEntity::equipment`].
+    /// What a player holds and wears, in the order of [`DeedEntity::equipment`] without
+    /// the body slot, which a player has not.
     pub(super) fn worn_by_player(&mut self, player: EntityId) -> [Option<DeedItem>; 6] {
         let held = self.inventory(player).held().map(item);
         let own = &self.inventory(player).own;
@@ -34,11 +36,12 @@ impl State {
     pub(crate) fn deed_entity(&mut self, id: EntityId) -> Option<Box<DeedEntity>> {
         if let Some(world) = self.members.get(&id).cloned() {
             let position = self.activity.positions.get(&id)?.block();
+            let [main, off, head, chest, legs, feet] = self.worn_by_player(id);
             return Some(Box::new(DeedEntity {
                 kind: "minecraft:player".to_owned(),
                 at: self.whereabouts_in(&world, position)?,
                 baby: false,
-                equipment: self.worn_by_player(id),
+                equipment: [main, off, head, chest, legs, feet, None],
                 variant: None,
             }));
         }

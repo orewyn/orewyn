@@ -12,14 +12,17 @@ mod moves;
 mod stack;
 mod strikes;
 
-use entity::animals;
+use entity::creatures;
 use stack::{held, inventory, item};
 
-/// The names of the slots of [`Doer::equipment`].
-const SLOTS: [&str; 6] = ["mainhand", "offhand", "head", "chest", "legs", "feet"];
+/// The names of the slots of [`Doer::equipment`], and of the body that only a
+/// [`DeedEntity`](crate::model::DeedEntity) tells.
+const SLOTS: [&str; 7] = [
+    "mainhand", "offhand", "head", "chest", "legs", "feet", "body",
+];
 
-/// The stacks of the six slots as a condition on `equipment` reads them.
-fn worn(items: &ItemData, equipment: &[Option<DeedItem>; 6]) -> Fact {
+/// The stacks of the slots as a condition on `equipment` reads them.
+fn worn(items: &ItemData, equipment: &[Option<DeedItem>]) -> Fact {
     let slots = SLOTS.into_iter().zip(equipment);
     Fact::record(slots.map(|(slot, stack)| (slot, held(items, stack.as_ref()))))
 }
@@ -115,6 +118,7 @@ fn block_use(
         BlockDeed::ItemUsedOn => Trigger::ItemUsedOnBlock,
         BlockDeed::Used => Trigger::AnyBlockUse,
         BlockDeed::UsedWithoutItem => Trigger::DefaultBlockUse,
+        BlockDeed::AllayDroppedOn => Trigger::AllayDropItemOnBlock,
     };
     let location = at
         .with("block", block(used))
@@ -163,7 +167,9 @@ pub(super) fn events(
         Deed::Second => vec![event(Trigger::Tick), event(Trigger::Location)],
         Deed::SleptInBed => vec![event(Trigger::SleptInBed)],
         Deed::AvoidedVibration => vec![event(Trigger::AvoidVibration)],
-        Deed::BredAnimals(_) | Deed::TamedAnimal(_) => animals(biomes, data, &event, doer, deed),
+        Deed::BredAnimals(_) | Deed::TamedAnimal(_) | Deed::Handover { .. } => {
+            creatures(biomes, data, &event, doer, deed)
+        }
         Deed::Enchanted { item, levels } => {
             let told = event(Trigger::EnchantedItem);
             vec![enchanted(data, told, item, *levels)]

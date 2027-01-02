@@ -337,6 +337,24 @@ ctx.raise_used_ender_eye(player, stronghold)?;
 # let _ = thrown;
 ```
 
+A plugin whose mobs take, fetch, bring or are given items tells the advancements of it too (permission `host:progress/write`). Each call takes the player and the stack, and criteria then match as in vanilla, on the `item` and on the mob: its type, `is_baby`, its variant and what it wears.
+
+| Call | Trigger | When your plugin calls it |
+|---|---|---|
+| `raise_player_interacted_with_entity` | `player_interacted_with_entity` | It answered a player's use of an item on a mob. Give the stack as it was before the use |
+| `raise_thrown_item_picked_up_by_entity` | `thrown_item_picked_up_by_entity` | Its mob picked up an item that the player threw |
+| `raise_thrown_item_picked_up_by_player` | `thrown_item_picked_up_by_player` | The player picked up an item that its mob threw to them |
+| `raise_allay_drop_item_on_block` | `allay_drop_item_on_block` | Its allay dropped an item of the player at a block, such as a note block. The criterion sees the block, and the item as its tool |
+
+```rust
+# use orewyn::prelude::*;
+# fn fed(ctx: &mut Ctx, player: PlayerHandle, sniffer: orewyn::Uuid) -> Result<(), Error> {
+ctx.raise_player_interacted_with_entity(player, sniffer, &Item::new("torchflower_seeds"))?;
+# Ok(())
+# }
+# let _ = fed;
+```
+
 | Event | Raised |
 |---|---|
 | `orewyn:advancement/done` | For every completion, by play or by a grant, recipe advancements too. A cancel stops the chat message; the rewards are given all the same |

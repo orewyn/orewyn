@@ -10,7 +10,7 @@ use std::fmt::Write as _;
 
 use crate::kernel::{ClientOp, ClientRow, Sender, Worlds};
 use crate::model::statistics::StatType;
-use crate::model::{AdvancementState, Deed, DeedItem};
+use crate::model::{AdvancementState, Deed, DeedItem, Handover};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_api::{bad, failed};
 use crate::plugin::host::host_entities::{any::uuid, living_kind};
@@ -94,10 +94,24 @@ pub(crate) fn call(
         ("host:progress/write", "used-ender-eye", [Value::S32(x), Value::S32(z)]) => {
             send(told(Deed::UsedEnderEye { target: [*x, *z] }))
         }
+        (
+            "host:progress/write",
+            "allay-drop-item-on-block",
+            [
+                Value::S32(x),
+                Value::S32(y),
+                Value::S32(z),
+                Value::Bytes(item),
+            ],
+        ) => send(ClientOp::AllayDrop([*x, *y, *z], one_stack(worlds, item)?)),
         ("host:progress/write", "summoned-entity", [Value::Str(kind)]) => send(summoned(kind)?),
         (
             "host:progress/write",
-            "villager-trade" | "sheared-equipment",
+            "villager-trade"
+            | "sheared-equipment"
+            | "interacted-with-entity"
+            | "thrown-item-picked-up-by-entity"
+            | "thrown-item-picked-up-by-player",
             [Value::Str(entity), Value::Bytes(item)],
         ) => send(of_entity(worlds, function, entity, item)?),
         ("host:progress/write", "toast", [Value::Str(i), Value::Str(t), Value::Str(f)]) => {
@@ -138,8 +152,8 @@ fn recipe_changes(
     ))
 }
 
-/// The change that `villager-trade` or `sheared-equipment` asks for: `item` is the one stack
-/// that was traded or sheared off.
+/// The change that tells of the one stack `item` and the entity `entity`, such as a trade
+/// with it.
 fn of_entity(
     worlds: &Worlds,
     function: &str,
@@ -153,7 +167,16 @@ fn of_entity(
             villager: entity,
             item,
         },
-        _ => ClientOp::Sheared(entity, item),
+        "sheared-equipment" => ClientOp::Sheared(entity, item),
+        _ => ClientOp::Handover {
+            how: match function {
+                "interacted-with-entity" => Handover::Used,
+                "thrown-item-picked-up-by-entity" => Handover::ToEntity,
+                _ => Handover::ToPlayer,
+            },
+            entity,
+            item,
+        },
     })
 }
 

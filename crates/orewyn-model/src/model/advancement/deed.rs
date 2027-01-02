@@ -32,6 +32,19 @@ pub enum BlockDeed {
     Used,
     /// The player used it, not using the item.
     UsedWithoutItem,
+    /// An allay of the player dropped an item at it.
+    AllayDroppedOn,
+}
+
+/// What an item passed between a player and an entity.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Handover {
+    /// The player used the item on the entity.
+    Used,
+    /// The entity picked up the item that the player threw.
+    ToEntity,
+    /// The player picked up the item that the entity threw.
+    ToPlayer,
 }
 
 /// Something that a player did or that happened to them.
@@ -189,6 +202,15 @@ pub enum Deed {
         /// The type of what the player traded with, with its namespace.
         villager: String,
         /// What it gave.
+        item: DeedItem,
+    },
+    /// An item passed between the player and an entity.
+    Handover {
+        /// Which way.
+        how: Handover,
+        /// The entity.
+        entity: Box<DeedEntity>,
+        /// The stack.
         item: DeedItem,
     },
     /// They sheared this gear off a mob of this type, with its namespace.
