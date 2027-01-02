@@ -70,6 +70,8 @@ mod strike;
 #[cfg(orewyn_blocks)]
 mod updates;
 use crate::Vec3;
+#[cfg(orewyn_blocks)]
+pub use asks::MobTool;
 pub(crate) use biomes::{BIOMES, biomes};
 #[cfg(orewyn_blocks)]
 pub use cause::Cause;

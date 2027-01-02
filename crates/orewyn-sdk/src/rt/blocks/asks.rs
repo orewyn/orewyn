@@ -1,9 +1,9 @@
-//! `dispense-answered` and `build-answered` of the behaviour export.
+//! `dispense-answered`, `build-answered` and `mob-tool-answered` of the behaviour export.
 
 use alloc::string::String;
 
 use super::{pos, with_level};
-use crate::blocks::{BlockState, Dispense, ItemCost};
+use crate::blocks::{BlockState, Dispense, ItemCost, MobTool};
 use crate::world::exports::orewyn::block::behaviour::{
     DispenseAnswer as WitDispense, ItemCost as WitCost,
 };
@@ -48,5 +48,27 @@ pub fn build_answered(
 ) -> Result<(), String> {
     with_level(world, seed, |inst, ctx, level| {
         inst.build_answered(ctx, level, pos(at), BlockState(head), taken);
+    })
+}
+
+/// `mob-tool-answered` of the behaviour export.
+///
+/// # Errors
+///
+/// When the plugin has not been initialised.
+pub fn mob_tool_answered(
+    world: WitWorld,
+    seed: u64,
+    at: u64,
+    brush: bool,
+    wear: Option<u32>,
+) -> Result<(), String> {
+    let tool = if brush {
+        MobTool::Brush
+    } else {
+        MobTool::Shears
+    };
+    with_level(world, seed, |inst, ctx, level| {
+        inst.mob_tool_answered(ctx, level, pos(at), tool, wear);
     })
 }

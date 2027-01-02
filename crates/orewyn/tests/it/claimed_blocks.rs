@@ -9,6 +9,7 @@ mod cut;
 mod dispense;
 mod entities;
 mod late;
+mod mob_tools;
 mod moving;
 mod ordered;
 mod sources;

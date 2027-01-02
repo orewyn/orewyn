@@ -204,9 +204,9 @@ pub use chunks::{
 };
 pub use claims::{
     Answer, Answered, Brewed, Charted, ClaimedBlocks, ClickAt, ContainerChoice, CraftAnswer,
-    Doused, Footstep, Gift, HeldCall, Lent, Level, NaturalSpawn, Nearby, Offered, Question,
-    Reaction, Reforged, Reground, Smelted, Strike, StrikeOutcome, Travelling, WeatherColumn,
-    side_of,
+    Doused, Footstep, Gift, HeldCall, Lent, Level, MobTool, NaturalSpawn, Nearby, Offered,
+    Question, Reaction, Reforged, Reground, Smelted, Strike, StrikeOutcome, Travelling,
+    WeatherColumn, side_of,
 };
 pub use commands::{AskKind, Asked, CommandEnv, Connections, Success, game_commands};
 pub use config::KernelConfig;

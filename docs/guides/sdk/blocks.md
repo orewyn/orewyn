@@ -700,14 +700,16 @@ fn carve(level: &mut Level<'_>, at: BlockPos, carved: BlockState, item: &str) ->
 A plugin that claims the dispenser must still run what others claim of the block in front ([ADR-4071](../../adr/ADR-4071-a-plugin-asks-what-a-claim-does-to-its-dispenser.md)). Ask for it:
 
 - `level.ask_dispense(front, facing, item)` asks the claim `dispense` of the block at `front`. `facing` is the way your dispenser faces.
+- `level.ask_mob_tool(front, tool)` uses shears (`MobTool::Shears`) or a brush (`MobTool::Brush`) on what is in front, by the rules of the mob's type: shears cut leashes, else shear the mob. It needs the permission `host:entities/any`.
 - `level.ask_build(front, head)` does what a dispenser does with a carved pumpkin or a skull. A plugin that claims `build` of the head is asked first, then the core, which makes the wither. The block at `front` must be empty, and you give the state of the head with its rotation.
 
-Another plugin cannot be called while yours runs. The answer comes in a further call, in the same tick:
+Neither another plugin nor a mob can be reached while yours runs. The answer comes in a further call, in the same tick:
 
 | Handler | Answer |
 |---|---|
 | `#[orewyn::dispense_answered]` | `Some(Dispense::Used(cost))` to pay, `Some(Dispense::Refused)` to keep the item, `None` to do what your dispenser does with it |
 | `#[orewyn::build_answered]` | `true` if something was built, which uses up the head |
+| `#[orewyn::mob_tool_answered]` | `Some(wear)` to damage the tool by `wear`, `None` where it took nothing |
 
 `at`, `facing`, `item` and `head` are those of the question. Read the dispenser again before you write it, because the claim may have changed blocks. Bone meal needs no question: `ctx.bone_meal` already reaches the claim `bone-meal`.
 

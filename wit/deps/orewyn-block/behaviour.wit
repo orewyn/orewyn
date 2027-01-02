@@ -214,6 +214,10 @@ interface behaviour {
   /// uses up the head.
   build-answered: func(target: world-handle, seed: u64, at: u64, head: u32, taken: bool) -> result<_, string>;
 
+  /// The answer to `level.ask-mob-tool`, with what was asked. The durability that the tool
+  /// loses; none where it took nothing.
+  mob-tool-answered: func(target: world-handle, seed: u64, at: u64, brush: bool, wear: option<u32>) -> result<_, string>;
+
   /// A hopper, a dropper or a plugin puts one `item` into a claimed composter. True if it went
   /// in, which uses it up. The core's rule is not asked: the plugin sets the block itself.
   compost: func(target: world-handle, seed: u64, at: u64, item: string) -> result<bool, string>;

@@ -17,7 +17,7 @@ const MOVERS: &str = "id = \"test:movers\"\nversion = \"1.0.0\"\n\
      \"host:players/read\", \"host:progress/write\"]\n\
      [blocks]\n\"minecraft:pumpkin\" = [\"dispense\"]\n";
 
-async fn start(dir: &Dir) -> Instance {
+pub(super) async fn start(dir: &Dir) -> Instance {
     common::logs::capture();
     let config = config(dir, &world("creative", 0.5, None));
     Instance::start_full(&config, Vec::new(), None, &providers("stone"))
@@ -84,7 +84,7 @@ async fn a_plugin_says_what_a_dispenser_does_to_the_block_it_claims() {
 }
 
 const DISPENSING: &str = "id = \"test:dispensing\"\nversion = \"1.0.0\"\n\
-     [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:inventory/read\",\n\
+     [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:entities/any\", \"host:inventory/read\",\n\
      \"host:inventory/write\", \"host:log/write\"]\n\
      [blocks]\n\"minecraft:dispenser\" = [\"neighbour-change\", \"scheduled-tick\"]\n";
 

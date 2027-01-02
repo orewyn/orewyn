@@ -26,7 +26,7 @@ mod held;
 mod steps;
 mod strike;
 mod weather;
-pub use asks::{build_answered, dispense_answered};
+pub use asks::{build_answered, dispense_answered, mob_tool_answered};
 pub use compost::compost;
 pub use douse::douses;
 pub use held::{held_ends, held_steps, hold_use};

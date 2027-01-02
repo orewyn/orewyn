@@ -33,7 +33,7 @@ mod uses;
 mod visit;
 mod weather;
 
-pub use asks::Answered;
+pub use asks::{Answered, MobTool};
 pub use build::KeepOut;
 pub use calls::ClaimedBlocks;
 pub use choice::ContainerChoice;
