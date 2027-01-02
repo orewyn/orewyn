@@ -71,6 +71,27 @@ fn nibble_masks(words: &[u64; 256], flags: &[u8], masks: &mut RowMasks) {
     }
 }
 
+/// The masks of each row of blocks that are one index each. The four bits of a block go to
+/// four lanes of one word, without a branch: air and stone alternate too often to be guessed.
+fn block_masks(indices: &[u32; 4096], flags: &[u8], masks: &mut RowMasks) {
+    let lanes: Vec<u64> = flags
+        .iter()
+        .map(|f| {
+            let f = u64::from(*f);
+            (f & 1) | (f & 2) << 15 | (f & 4) << 30 | (f & 8) << 45
+        })
+        .collect();
+    masks.used |= flags.iter().fold(0, |used, f| used | f);
+    for (r, row) in indices.as_chunks::<16>().0.iter().enumerate() {
+        let found = row.iter().enumerate().fold(0, |found, (x, index)| {
+            found | lanes.get(*index as usize).copied().unwrap_or(0) << x
+        });
+        for (f, rows) in masks.rows.iter_mut().enumerate() {
+            rows[r] = (found >> (16 * f) & 0xFFFF) as u16;
+        }
+    }
+}
+
 impl Cells<'_> {
     /// The masks of each row, for blocks that are indices into `flags`.
     pub fn masks(&self, flags: &[u8]) -> RowMasks {
@@ -80,18 +101,7 @@ impl Cells<'_> {
         };
         match self {
             Self::Nibbles(words) => nibble_masks(words, flags, &mut masks),
-            Self::Indices(indices) => {
-                for (r, row) in indices.as_chunks::<16>().0.iter().enumerate() {
-                    for (x, index) in row.iter().enumerate() {
-                        let mut bits = flags.get(*index as usize).copied().unwrap_or(0);
-                        masks.used |= bits;
-                        while bits != 0 {
-                            masks.rows[bits.trailing_zeros() as usize][r] |= 1 << x;
-                            bits &= bits - 1;
-                        }
-                    }
-                }
-            }
+            Self::Indices(indices) => block_masks(indices, flags, &mut masks),
         }
         masks
     }

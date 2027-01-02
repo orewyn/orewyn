@@ -81,8 +81,10 @@ impl Grid<'_> {
                 continue;
             }
             for y in layer * 16 + 1..layer * 16 + 17 {
-                for z in z0..z0 + 16 {
-                    mask[y * WIDTH + z] |= columns;
+                if let Some(target) = mask[y * WIDTH + z0..].first_chunk_mut::<16>() {
+                    for row in target {
+                        *row |= columns;
+                    }
                 }
             }
         }
