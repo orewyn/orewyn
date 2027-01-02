@@ -73,6 +73,8 @@ impl State {
             players: players.count().saturating_sub(self.intake.reserved()),
         };
         let mut steps = self.intake.merge(acts, false, takes);
+        let away = self.intake.away.drain();
+        steps.extend(away.map(|reply| Step::Event(Box::new(EdgeEvent::AwayData(reply)))));
         let figures = self.connection_figures();
         if !figures.is_empty() {
             steps.push(Step::Acts(figures));

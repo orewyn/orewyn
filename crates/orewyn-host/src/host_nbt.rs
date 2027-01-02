@@ -1,7 +1,9 @@
 //! The host contracts `host:nbt/read` and `write`
 //! ([ADR-0727](../../../docs/adr/ADR-0727-plugins-read-and-change-data-as-nbt.md)), and
 //! `path`, which works on a value that the plugin holds
-//! ([ADR-0769](../../../docs/adr/ADR-0769-plugins-use-nbt-paths-on-values-they-hold.md)).
+//! ([ADR-0769](../../../docs/adr/ADR-0769-plugins-use-nbt-paths-on-values-they-hold.md)),
+//! and `player-read` and `player-write`, on the saved data of a player
+//! ([ADR-3754](../../../docs/adr/ADR-3754-plugins-read-and-change-the-data-of-players-who-are-away.md)).
 
 mod path;
 
@@ -39,6 +41,31 @@ pub(crate) fn call(
     } else {
         NbtTarget::Entity(uuid(name)?)
     };
+    queue(worlds, by, target, path, function, rest)
+}
+
+/// Answers one call of `host:nbt/player-read` or `player-write`.
+pub(crate) fn player_call(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    function: &str,
+    args: &[Value],
+) -> Result<Value, ContractError> {
+    let [Value::Str(player), Value::Str(path), rest @ ..] = args else {
+        return Err(bad(function));
+    };
+    let target = NbtTarget::Player(uuid(player)?);
+    queue(worlds, by, target, path, function, rest)
+}
+
+fn queue(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    target: NbtTarget,
+    path: &str,
+    function: &str,
+    rest: &[Value],
+) -> Result<Value, ContractError> {
     let path = parsed(path)?;
     let action = match (function, rest) {
         ("get", []) => DataAction::Get,

@@ -93,12 +93,22 @@ pub(super) async fn cluster(dir: &Path, ops: &Lists) -> Cluster {
 
 /// [`cluster`], with more lines of the world table of each game instance.
 pub(super) async fn cluster_of_worlds(dir: &Path, ops: &Lists, worlds: [&str; 2]) -> Cluster {
+    cluster_with(dir, ops, &scene::line(), worlds).await
+}
+
+/// [`cluster_of_worlds`] with these plugins on each game instance.
+pub(super) async fn cluster_with(
+    dir: &Path,
+    ops: &Lists,
+    plugins: &str,
+    worlds: [&str; 2],
+) -> Cluster {
     // A switch that fails closes the connection, and only the log says why.
     logs::capture();
     certificates(dir);
     let address = reserved().to_string();
     let service = service_at(dir, &address).await;
-    let extra = offline(ops, &scene::line());
+    let extra = offline(ops, plugins);
     let mut games = Vec::new();
     for (name, world) in ["game-1", "game-2"].into_iter().zip(worlds) {
         games.push(start_linked(dir, name, &extra, &address, world).await);

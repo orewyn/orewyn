@@ -62,6 +62,21 @@ impl State {
         self.poll_lookups();
     }
 
+    /// Holds a proxy's move of a player until the plugins decide.
+    fn switching(
+        &mut self,
+        request: crate::model::SwitchRequest,
+        answer: oneshot::Sender<crate::model::Transition>,
+    ) {
+        self.note(|| Input::Switching(request.clone()));
+        self.deferred.push(New {
+            event: SWITCH.into(),
+            world: crate::kernel::events::WorldName::default(),
+            body: Body::Switch(request),
+            reply: Some(Reply::Switch(answer)),
+        });
+    }
+
     /// Applies one event of the presence queue.
     pub(crate) fn take_event(&mut self, event: EdgeEvent) {
         match event {
@@ -124,6 +139,7 @@ impl State {
             EdgeEvent::Cluster(reply) => {
                 self.job_reply(Input::Cluster, Job::Cluster, CLUSTER_SENDER, reply);
             }
+            EdgeEvent::AwayData(reply) => self.away_answered(reply),
             EdgeEvent::Profiled(reply) => {
                 let sender = crate::kernel::PROFILES_SENDER;
                 self.job_reply(Input::Profiled, Job::Profile, sender, reply);
@@ -134,15 +150,7 @@ impl State {
             }
             EdgeEvent::Folder(change) => self.folder_changed(*change),
             EdgeEvent::Http(call) => self.http_request(*call),
-            EdgeEvent::Switching { request, answer } => {
-                self.note(|| Input::Switching(request.clone()));
-                self.deferred.push(New {
-                    event: SWITCH.into(),
-                    world: crate::kernel::events::WorldName::default(),
-                    body: Body::Switch(request),
-                    reply: Some(Reply::Switch(answer)),
-                });
-            }
+            EdgeEvent::Switching { request, answer } => self.switching(request, answer),
             EdgeEvent::LoginAbandoned { uuid } => self.abandon_login(uuid),
             EdgeEvent::Left { uuid } => self.quit(uuid),
         }

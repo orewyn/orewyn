@@ -5,13 +5,14 @@ use std::sync::Arc;
 
 use uuid::Uuid;
 
+mod away;
 mod progress;
 
 use super::{PlayerHolds, lock};
 use crate::config::Config;
 use crate::model::item::ItemData;
 use crate::model::statistics::Statistics;
-use crate::model::{PlayerStore, SavedPlayer};
+use crate::model::{AwayEdit, PlayerStore, SavedPlayer};
 use crate::storage::anvil::{
     PlayerData, ProgressFile, decode_player, encode_player, player_nbt, player_of_nbt,
     player_values, with_player_values, with_progress_text,
@@ -22,10 +23,18 @@ const NOT_HELD: &str = "the player is not held by this instance";
 /// The longest player file that the service takes.
 const MAX_DATA: usize = 3 * 1024 * 1024;
 
+/// The players that are held, and how their files read.
+#[derive(Clone)]
 struct ClusterPlayers {
     holds: PlayerHolds,
     data_version: i32,
     items: Arc<ItemData>,
+}
+
+/// The store that the kernel has.
+struct ClusterStore {
+    players: ClusterPlayers,
+    away: away::Changes,
 }
 
 impl PlayerHolds {
@@ -54,10 +63,14 @@ impl PlayerHolds {
         };
         // Set once: an instance has one kernel.
         let _ = self.0.check.set(Box::new(check));
-        Ok(Arc::new(ClusterPlayers {
+        let players = ClusterPlayers {
             holds: self.clone(),
             data_version,
             items: Arc::clone(items),
+        };
+        Ok(Arc::new(ClusterStore {
+            away: away::Changes::start(players.clone(), &self.0.runtime),
+            players,
         }))
     }
 }
@@ -89,7 +102,58 @@ impl PlayerHolds {
     }
 }
 
-impl PlayerStore for ClusterPlayers {
+impl PlayerStore for ClusterStore {
+    fn edit_away(&self, uuid: Uuid, edit: AwayEdit) -> Result<(), String> {
+        // A join that is admitted reads what this tick leaves.
+        let held = lock(&self.players.holds.0.holds)
+            .get(&uuid)
+            .is_some_and(|h| !h.unused());
+        if held {
+            self.players.change_held(uuid, edit);
+        } else {
+            self.away.add(&self.players, uuid, edit);
+        }
+        Ok(())
+    }
+
+    fn flush(&self) {
+        self.away.wait();
+    }
+
+    fn load(&self, uuid: Uuid) -> Result<Option<SavedPlayer>, String> {
+        self.players.load(uuid)
+    }
+
+    fn statistics(&self, uuid: Uuid) -> Statistics {
+        self.players.statistics(uuid)
+    }
+
+    fn save(&self, uuid: Uuid, player: &SavedPlayer) -> Result<(), String> {
+        self.players.save(uuid, player)
+    }
+
+    fn nbt(&self, uuid: Uuid, player: &SavedPlayer) -> Result<Vec<u8>, String> {
+        self.players.nbt(uuid, player)
+    }
+
+    fn set_nbt(&self, uuid: Uuid, nbt: &[u8]) -> Result<SavedPlayer, String> {
+        self.players.set_nbt(uuid, nbt)
+    }
+
+    fn left(&self, uuid: Uuid) {
+        self.players.left(uuid);
+    }
+
+    fn plugin_data(&self, uuid: Uuid) -> Result<Option<Vec<u8>>, String> {
+        self.players.plugin_data(uuid)
+    }
+
+    fn set_plugin_data(&self, uuid: Uuid, values: &[u8]) -> Result<(), String> {
+        self.players.set_plugin_data(uuid, values)
+    }
+}
+
+impl ClusterPlayers {
     fn load(&self, uuid: Uuid) -> Result<Option<SavedPlayer>, String> {
         let mut holds = lock(&self.holds.0.holds);
         let hold = holds.get_mut(&uuid).ok_or(NOT_HELD)?;

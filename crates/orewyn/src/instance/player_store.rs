@@ -12,8 +12,8 @@ use crate::model::scoreboard::{Scoreboard, ScoreboardStore};
 use crate::model::statistics::Statistics;
 use crate::model::{CommandStore, PlayerStore, SavedPlayer};
 use crate::storage::anvil::{
-    AnvilCommandStorage, AnvilMaps, AnvilScoreboard, PlayerData, WorldFolder, player_nbt,
-    player_of_nbt,
+    AnvilCommandStorage, AnvilMaps, AnvilScoreboard, PlayerData, WorldFolder, player_file_nbt,
+    player_nbt, player_of_nbt,
 };
 use orewyn_shared::world::physics::Physics;
 use uuid::Uuid;
@@ -73,6 +73,13 @@ impl PlayerStore for AnvilPlayers {
     fn set_plugin_data(&self, uuid: Uuid, data: &[u8]) -> Result<(), String> {
         let kept = self.folder.write_player_values(uuid, data);
         kept.map_err(|e| e.to_string())
+    }
+
+    fn stored_nbt(&self, uuid: Uuid) -> Result<Option<Vec<u8>>, String> {
+        let bytes = self.folder.read_player_bytes(uuid);
+        let bytes = bytes.map_err(|e| e.to_string())?;
+        let nbt = bytes.map(|b| player_file_nbt(&b, uuid).map_err(|e| e.to_string()));
+        nbt.transpose()
     }
 
     fn nbt(&self, uuid: Uuid, p: &SavedPlayer) -> Result<Vec<u8>, String> {

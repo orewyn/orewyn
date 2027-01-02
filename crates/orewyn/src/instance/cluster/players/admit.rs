@@ -16,6 +16,10 @@ const WAIT: Duration = Duration::from_secs(40);
 /// The first and the longest wait between two claims of a held player.
 const RETRY: (Duration, Duration) = (Duration::from_millis(50), Duration::from_secs(1));
 
+/// Why a player who is away cannot be changed, as plugins are told.
+const HELD_ELSEWHERE: &str = "another instance holds the player";
+const NO_SERVICE: &str = "the cluster service is away";
+
 const AWAY: &str = "Your player data is unavailable: the cluster service is away. Try again.";
 const ELSEWHERE: &str = "Your player data is still in use on another instance. Try again.";
 const UNREADABLE: &str = "Your player data cannot be read. Ask an operator.";
@@ -93,6 +97,32 @@ impl PlayerHolds {
             uuid,
             joined: false,
         })
+    }
+
+    /// Claims a player who is away, to change them, without asking whoever holds them to
+    /// give them up. The writer releases them after the change. The caller holds the gate.
+    pub(super) async fn borrow(&self, uuid: Uuid) -> Result<(), &'static str> {
+        if lock(&self.0.holds).contains_key(&uuid) {
+            return Ok(());
+        }
+        let mut claiming = Claiming {
+            holds: self.clone(),
+            uuid,
+            kept: false,
+        };
+        if self.0.outbox.note_hold(&key(uuid)).await.is_err() {
+            return Err(NO_SERVICE);
+        }
+        match self.0.outbox.claim(&key(uuid)).await {
+            Ok(Claim::Taken { epoch, value }) => self.keep(uuid, epoch, value)?,
+            Ok(Claim::Held { .. }) => return Err(HELD_ELSEWHERE),
+            Err(_) => return Err(NO_SERVICE),
+        }
+        claiming.kept = true;
+        if let Some(hold) = lock(&self.0.holds).get_mut(&uuid) {
+            hold.coming = 0;
+        }
+        Ok(())
     }
 
     async fn take(&self, uuid: Uuid) -> Result<(), &'static str> {

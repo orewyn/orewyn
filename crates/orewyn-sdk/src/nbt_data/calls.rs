@@ -14,14 +14,22 @@ use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::text::Text;
 use crate::values::text;
-use crate::world::host::nbt::{path as on_value, read, write};
+use crate::world::host::nbt::{path as on_value, player_read, player_write, read, write};
+
+/// How a target is named to the instance.
+enum Named<'a> {
+    /// An entity, or with `true` a command storage.
+    Data(bool, Cow<'a, str>),
+    /// The saved data of a player.
+    Player(alloc::string::String),
+}
 
 impl DataTarget<'_> {
-    /// The two arguments that name it.
-    fn named(&self) -> (bool, Cow<'_, str>) {
+    fn named(&self) -> Named<'_> {
         match *self {
-            Self::Entity(uuid) => (false, uuid.to_string().into()),
-            Self::Storage(id) => (true, id.into()),
+            Self::Entity(uuid) => Named::Data(false, uuid.to_string().into()),
+            Self::Storage(id) => Named::Data(true, id.into()),
+            Self::Player(uuid) => Named::Player(uuid.to_string()),
         }
     }
 }
@@ -130,8 +138,11 @@ impl Ctx {
     ///
     /// The target or the path cannot be read, or the permission is missing.
     pub fn fetch_data(&mut self, target: DataTarget<'_>, path: &str) -> Result<Ticket, Error> {
-        let (storage, name) = target.named();
-        let ticket = read::get(storage, &name, path).map_err(Error::new)?;
+        let ticket = match target.named() {
+            Named::Data(storage, name) => read::get(storage, &name, path),
+            Named::Player(uuid) => player_read::get(&uuid, path),
+        }
+        .map_err(Error::new)?;
         Ok(Ticket(ticket))
     }
 
@@ -164,8 +175,12 @@ impl Ctx {
         path: &str,
         value: Tag,
     ) -> Result<(), Error> {
-        let (storage, name) = target.named();
-        write::merge(storage, &name, path, &packed(value)).map_err(Error::new)
+        let value = packed(value);
+        match target.named() {
+            Named::Data(storage, name) => write::merge(storage, &name, path, &value),
+            Named::Player(uuid) => player_write::merge(&uuid, path, &value),
+        }
+        .map_err(Error::new)
     }
 
     /// Puts `value` in every place that `path` selects, as `/data modify ... set` does.
@@ -179,8 +194,12 @@ impl Ctx {
         path: &str,
         value: Tag,
     ) -> Result<(), Error> {
-        let (storage, name) = target.named();
-        write::set(storage, &name, path, &packed(value)).map_err(Error::new)
+        let value = packed(value);
+        match target.named() {
+            Named::Data(storage, name) => write::set(storage, &name, path, &value),
+            Named::Player(uuid) => player_write::set(&uuid, path, &value),
+        }
+        .map_err(Error::new)
     }
 
     /// Takes away what `path` selects, as `/data remove` does.
@@ -189,7 +208,10 @@ impl Ctx {
     ///
     /// See [`Ctx::merge_data`](Self::merge_data).
     pub fn remove_data(&mut self, target: DataTarget<'_>, path: &str) -> Result<(), Error> {
-        let (storage, name) = target.named();
-        write::remove(storage, &name, path).map_err(Error::new)
+        match target.named() {
+            Named::Data(storage, name) => write::remove(storage, &name, path),
+            Named::Player(uuid) => player_write::remove(&uuid, path),
+        }
+        .map_err(Error::new)
     }
 }

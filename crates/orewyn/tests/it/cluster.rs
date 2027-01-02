@@ -1,5 +1,6 @@
 //! Instances of one cluster working together.
 
+mod away;
 mod balancer;
 mod certs;
 mod chat;

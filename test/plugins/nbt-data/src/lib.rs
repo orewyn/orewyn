@@ -1,6 +1,6 @@
 //! `/nbt-get`, `/nbt-merge`, `/nbt-set` and `/nbt-remove` on an entity or player, and the same
 //! with `box` in the name on a command storage. A read is told to whoever asked, as
-//! `<path>: <matches>`.
+//! `<path>: <matches>`. `/nbt-away-get` and `/nbt-away-set` take the UUID of a player.
 //!
 //! `/tag-new` holds a compound, and the other `/tag-` commands use paths on it at once.
 //! `/tag-deep` reads, writes, clones, compares and drops values of the full depth.
@@ -77,6 +77,12 @@ fn deep(list: bool) -> Result<bool, Error> {
     Ok(copy == root && nbt::write_unnamed(&copy) == bytes)
 }
 
+/// The saved data of the player whose UUID `text` is.
+fn away(text: &str) -> Result<DataTarget<'static>, Error> {
+    let uuid: Uuid = text.parse()?;
+    Ok(DataTarget::Player(uuid))
+}
+
 /// The UUID of the one entity that a selector named.
 fn one(who: &[Entity]) -> Result<Uuid, Error> {
     let first = who.first().ok_or_else(|| Error::new("nobody"))?;
@@ -129,6 +135,30 @@ impl Data {
         path: &str,
     ) -> Result<(), Error> {
         ctx.remove_data(DataTarget::Entity(one(who)?), path)
+    }
+
+    #[orewyn::command("nbt-away-get <player:string> <path:string>")]
+    fn away_get(
+        &mut self,
+        ctx: &mut Ctx,
+        cmd: &Command,
+        player: &str,
+        path: &str,
+    ) -> Result<(), Error> {
+        self.get(ctx, cmd, away(player)?, path)
+    }
+
+    #[orewyn::command("nbt-away-set <player:string> <path:string> <value:text>")]
+    fn away_set(
+        &mut self,
+        ctx: &mut Ctx,
+        _cmd: &Command,
+        player: &str,
+        path: &str,
+        value: &str,
+    ) -> Result<(), Error> {
+        let value = ctx.parse_snbt(value)?;
+        ctx.set_data(away(player)?, path, value)
     }
 
     #[orewyn::command("nbt-box-get <path:string>")]

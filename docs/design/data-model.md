@@ -67,6 +67,8 @@ The same inputs give the same world. Tier 1 parity and deterministic replay need
 
 Advancements and [statistics](progress.md#statistics) are player data outside the store: advancements in [`orewyn::vanilla::progress`](progress.md), statistics in `orewyn::model::statistics`.
 
+The saved data of a player who is away is not in the store. A plugin with `host:nbt/player-read` or `player-write` reaches it by UUID. The thread that holds the player files, or the claim of the service instance, runs each call in the order asked, and a join waits for the changes or gets them ([ADR-3754](../adr/ADR-3754-plugins-read-and-change-the-data-of-players-who-are-away.md)).
+
 ## Data access
 
 - Components are dense arrays sorted by entity ID. Each array has a data version and a layout version. Query rows come from a linear merge-walk over the arrays that the query names.

@@ -544,6 +544,20 @@ Version 0.1.0; implemented by the host.
 - `insert(value: Vec<u8>, path: String, index: i32, element: Vec<u8>) -> Vec<u8>`
 - `show(value: Vec<u8>) -> Vec<u8>`
 
+## `host:nbt/player-read`
+
+Version 0.1.0; implemented by the host.
+
+- `get(player: String, path: String) -> u64`
+
+## `host:nbt/player-write`
+
+Version 0.1.0; implemented by the host.
+
+- `merge(player: String, path: String, value: Vec<u8>) -> ()`
+- `set(player: String, path: String, value: Vec<u8>) -> ()`
+- `remove(player: String, path: String) -> ()`
+
 ## `host:nbt/read`
 
 Version 0.1.0; implemented by the host.

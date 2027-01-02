@@ -7,10 +7,11 @@ use uuid::Uuid;
 
 use crate::kernel::PlayerSettings;
 use crate::model::statistics::Statistics;
-use crate::model::{CommandStore, PlayerStore, SavedPlayer};
+use crate::model::{AwayEdit, CommandStore, PlayerStore, SavedPlayer};
 
-/// A player store that drops what it is told to keep.
-struct DetachedPlayers(Arc<dyn PlayerStore>);
+/// A player store that drops what it is told to keep. In a replay, the recording holds
+/// the answers of calls on players who are away.
+struct DetachedPlayers(Arc<dyn PlayerStore>, bool);
 
 impl PlayerStore for DetachedPlayers {
     fn load(&self, uuid: Uuid) -> Result<Option<SavedPlayer>, String> {
@@ -37,6 +38,17 @@ impl PlayerStore for DetachedPlayers {
         self.0.read_nbt(uuid, nbt)
     }
 
+    fn stored_nbt(&self, uuid: Uuid) -> Result<Option<Vec<u8>>, String> {
+        self.0.stored_nbt(uuid)
+    }
+
+    fn edit_away(&self, uuid: Uuid, edit: AwayEdit) -> Result<(), String> {
+        if self.1 || edit(self.stored_nbt(uuid)).is_none() {
+            return Ok(());
+        }
+        Err("the world is read-only".to_owned())
+    }
+
     fn plugin_data(&self, uuid: Uuid) -> Result<Option<Vec<u8>>, String> {
         self.0.plugin_data(uuid)
     }
@@ -48,7 +60,12 @@ impl PlayerStore for DetachedPlayers {
 
 /// `inner`, writing nothing.
 pub(crate) fn players(inner: Arc<dyn PlayerStore>) -> Arc<dyn PlayerStore> {
-    Arc::new(DetachedPlayers(inner))
+    Arc::new(DetachedPlayers(inner, false))
+}
+
+/// `inner` in a replay.
+fn replayed(inner: Arc<dyn PlayerStore>) -> Arc<dyn PlayerStore> {
+    Arc::new(DetachedPlayers(inner, true))
 }
 
 /// Command storage that reads as the save does, and writes nothing.
@@ -72,7 +89,7 @@ fn command_storage(inner: Arc<dyn CommandStore>) -> Arc<dyn CommandStore> {
 
 /// Makes every store of `settings` write nothing.
 pub(crate) fn stores(settings: &mut PlayerSettings) {
-    settings.store = settings.store.take().map(players);
+    settings.store = settings.store.take().map(replayed);
     settings.maps = settings.maps.take().map(super::maps);
     settings.command_storage = settings.command_storage.take().map(command_storage);
     // A replay starts with the scoreboard of the save and keeps none.

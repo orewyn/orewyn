@@ -1486,7 +1486,7 @@ The parrot leaves the world and is saved with the player, under vanilla's `Shoul
 
 ## NBT of entities, players and storage
 
-What vanilla's `/data` does, `host:nbt` does for an entity or online player by UUID, and for a command storage by ID. An entity is a mob or other entity, a minecart, a boat, a falling block, primed TNT, an armour stand, item frame, painting, end crystal or cushion. Ask for `host:nbt/read` to read and `host:nbt/write` to change. A path is a vanilla NBT path such as `Inventory[0].id`; an empty path is the whole compound.
+What vanilla's `/data` does, `host:nbt` does for an entity or online player by UUID, for a command storage by ID, and for the saved data of [a player who is away](#players-who-are-away). An entity is a mob or other entity, a minecart, a boat, a falling block, primed TNT, an armour stand, item frame, painting, end crystal or cushion. Ask for `host:nbt/read` to read and `host:nbt/write` to change. A path is a vanilla NBT path such as `Inventory[0].id`; an empty path is the whole compound.
 
 ```rust
 use orewyn::Uuid;
@@ -1517,6 +1517,30 @@ fn heal(ctx: &mut Ctx, uuid: Uuid) -> Result<(), Error> {
 - What hangs is where its block, face and variant say (`block_pos`, `Facing` or `facing`, `variant`), as in vanilla, so a change of its `Pos` alone does nothing.
 - A player's changes are also written to the player file. Keys that Orewyn does not run are kept and change nothing in the game. A change of `recipeBook`, statistics or the last death is not applied.
 - Command storage is saved in `data/<namespace>/command_storage.dat` of the default world.
+
+### Players who are away
+
+`DataTarget::Player` is the saved data of a player, by UUID, whether or not they are online. Ask for `host:nbt/player-read` to read and `host:nbt/player-write` to change. `host:nbt/read` and `write` do not give these.
+
+```rust
+use orewyn::Uuid;
+use orewyn::nbt_data::{DataTarget, Tag};
+use orewyn::prelude::*;
+
+fn empty_ender_chest(ctx: &mut Ctx, player: Uuid) -> Result<(), Error> {
+    let target = DataTarget::Player(player);
+    ctx.set_data(target, "EnderItems", Tag::List(Vec::new()))?;
+    ctx.fetch_data(target, "EnderItems")?;
+    Ok(())
+}
+```
+
+- The answer of a read comes in a later tick, after the changes that were asked before it. A change has no answer: read the path again to see it.
+- A read of one who never was here answers why, and a change is logged and dropped. No file is made.
+- A player who joins during a change joins with the old data or the new data, never a mix.
+- On a cluster with a service instance, a call is refused while another instance holds the player, or while the player is joining.
+- A read-only world keeps no change to a player who is away.
+- A plugin has at most 64 of these calls open.
 
 ### Answer a command after a read
 

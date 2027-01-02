@@ -117,6 +117,8 @@ pub enum Input {
     Management(crate::model::management::ManagementCall),
     /// The biomes that a generator puts at positions.
     Biomes(Box<HostReply>),
+    /// A call on the data of a player who is away ended; a replay changes nothing.
+    AwayData(Box<HostReply>),
 }
 
 /// What the edge side keeps after it fed one [`Input`]: the places where the
@@ -184,6 +186,7 @@ impl EdgeLink {
                     tracing::warn!("a replayed folder change found the queue full");
                 }
             }
+            Input::AwayData(reply) => answered(&self.away_data(reply), "player data"),
             Input::Profiled(reply) => answered(&self.profiled(reply), "profile"),
             Input::Fetched(reply) => answered(&self.fetched(reply), "HTTP answer"),
             Input::Rendered(reply) => answered(&self.rendered(reply), "picture"),

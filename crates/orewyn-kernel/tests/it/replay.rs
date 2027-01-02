@@ -96,7 +96,8 @@ fn drain_order(mut inputs: Vec<Input>) -> Vec<Input> {
         | Input::Fetched(_)
         | Input::Http(_)
         | Input::Said(_)
-        | Input::Management(_) => 0,
+        | Input::Management(_)
+        | Input::AwayData(_) => 0,
         Input::Acted(_)
         | Input::Taken { .. }
         | Input::ChunkSteps { .. }

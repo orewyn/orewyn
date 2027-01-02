@@ -6,6 +6,9 @@
 //! after this tick's calls, in the order asked, and before a read that was asked after it. One
 //! that cannot apply, such as for an entity that is gone, is logged and dropped.
 //!
+//! [`DataTarget::Player`] reaches a player who is away too, and needs permissions of its
+//! own. A read of one who never was here answers why.
+//!
 //! A value that the plugin holds, such as the NBT of a block entity, takes the same paths at
 //! once: [`Ctx::select_tag`](crate::ctx::Ctx::select_tag),
 //! [`Ctx::write_tag`](crate::ctx::Ctx::write_tag) and
@@ -44,6 +47,9 @@ pub enum DataTarget<'a> {
     Entity(Uuid),
     /// The command storage with this ID, such as `acme:arena`.
     Storage(&'a str),
+    /// The saved data of the player with this UUID, online or not. It needs the
+    /// permission `host:nbt/player-read` to read and `host:nbt/player-write` to change.
+    Player(Uuid),
 }
 
 /// A change of a value that the plugin holds, as `/data modify`, `merge` and `remove` do.

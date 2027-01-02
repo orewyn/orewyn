@@ -81,8 +81,8 @@ mod shoulders;
 mod tags;
 
 pub use bytes::{
-    ProgressFile, decode_player, encode_player, player_nbt, player_of_nbt, player_values,
-    progress_text, with_player_values, with_progress_text,
+    ProgressFile, decode_player, encode_player, player_file_nbt, player_nbt, player_of_nbt,
+    player_values, progress_text, with_player_values, with_progress_text,
 };
 use inventory::{read_items, write_items};
 use tags::{read_tags, write_tags};

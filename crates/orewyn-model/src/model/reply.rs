@@ -93,6 +93,16 @@ impl EdgeLink {
         self.send_reply(EdgeEvent::Profiled(reply))
     }
 
+    /// Gives the kernel what came of a call on the data of a player who is away; only a
+    /// replay does, as the kernel otherwise hears of it itself.
+    ///
+    /// # Errors
+    ///
+    /// As [`EdgeLink::database`].
+    pub fn away_data(&self, reply: Box<HostReply>) -> Result<(), Box<HostReply>> {
+        self.send_reply(EdgeEvent::AwayData(reply))
+    }
+
     /// Gives the kernel what came of a plugin's HTTP request.
     ///
     /// # Errors
@@ -113,6 +123,7 @@ impl EdgeLink {
                 | EdgeEvent::Computed(reply)
                 | EdgeEvent::Cluster(reply)
                 | EdgeEvent::Profiled(reply)
+                | EdgeEvent::AwayData(reply)
                 | EdgeEvent::Fetched(reply),
             )) => Err(reply),
             _ => Ok(()),
