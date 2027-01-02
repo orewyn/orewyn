@@ -90,6 +90,8 @@ impl State {
             return;
         }
         self.actions.ride_held.remove(&rider);
+        // So that its file does not keep a vehicle that its chunk saves again.
+        self.health.due.extend(self.uuid_of(rider));
         if let Some(ride) = ride {
             self.report(rider, Change::Dismount(ride, why));
         }

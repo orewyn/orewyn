@@ -19,6 +19,7 @@ use crate::common::inventory::Player;
 use crate::common::worlds::others_until;
 
 mod item_age;
+mod rejoin;
 mod riders;
 mod unloaded;
 

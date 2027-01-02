@@ -75,6 +75,18 @@ pub struct SavedPlayer {
     /// The attributes that plugins changed.
     #[serde(default)]
     pub attributes: Vec<super::SavedAttribute>,
+    /// The vehicle that left with the player, as vanilla's `RootVehicle`.
+    #[serde(default)]
+    pub root_vehicle: Option<Box<RootVehicle>>,
+}
+
+/// The vehicle of a player who left while riding, with everything else that sat on it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RootVehicle {
+    /// The UUID of what the player sat on: the root vehicle or one of its riders.
+    pub attach: [u8; 16],
+    /// The root vehicle and its riders, as the network NBT of an entity.
+    pub entity: Vec<u8>,
 }
 
 /// A block of a world, as vanilla's `GlobalPos`.
