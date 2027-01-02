@@ -3,7 +3,6 @@
 use crate::model::item::ItemStack;
 use orewyn_shared::world::ticks::TickRandom;
 use orewyn_shared::world::vibrations::Vibration;
-use uuid::Uuid;
 
 use super::spawn::NewShot;
 use super::{Arrow, Thrown};
@@ -212,14 +211,6 @@ impl State {
         self.sound_near(&world, at, launch.kind.throw_sound(), category, sound);
         self.vibrate(&world, Vibration::ProjectileShoot, start, Some(player), &[]);
         Some(id)
-    }
-}
-
-impl State {
-    /// The UUID of a player who is here.
-    pub(crate) fn uuid_of(&self, player: EntityId) -> Option<Uuid> {
-        let found = self.players.iter().find(|&(_, &p)| p == player);
-        found.map(|(&uuid, _)| uuid)
     }
 }
 

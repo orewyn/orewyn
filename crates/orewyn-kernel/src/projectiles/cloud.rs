@@ -166,7 +166,7 @@ impl State {
             return true;
         }
         let age = cloud.age;
-        let thrown = cloud.thrower.and_then(|t| self.players.get(&t).copied());
+        let thrown = cloud.thrower.and_then(|t| self.roster.entity(t));
         let owner = thrown.or(cloud.owner);
         cloud.victims.retain(|_, again| age < *again);
         let body = Aabb::of_entity(at.into(), f64::from(cloud.radius) * 2.0, HEIGHT);

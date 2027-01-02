@@ -70,7 +70,10 @@ impl State {
         self.post_raised();
         if !paused {
             #[cfg(debug_assertions)]
-            self.round_trip_split();
+            {
+                self.check_roster();
+                self.round_trip_split();
+            }
             self.simulate();
         }
         autosave

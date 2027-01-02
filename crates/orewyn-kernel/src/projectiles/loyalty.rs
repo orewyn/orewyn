@@ -25,7 +25,7 @@ impl State {
     /// with nobody to come back to flies and sticks as any, and starts anew later.
     pub(super) fn find_owner(&mut self, id: EntityId, shot: &mut Shot) {
         if let Some(thrower) = shot.thrower {
-            shot.owner = self.players.get(&thrower).copied();
+            shot.owner = self.roster.entity(thrower);
         }
         if shot.owner.is_none()
             && let Some(arrow) = shot.arrow.as_mut().filter(|a| a.enchanted.returning)
@@ -40,7 +40,7 @@ impl State {
     /// One tick of the way back, which no block stops.
     pub(super) fn step_return(&mut self, id: EntityId, world: &str, mut shot: Box<Shot>) {
         let owner = shot.owner.filter(|&o| {
-            self.members.get(&o).is_some_and(|w| w == world)
+            self.roster.is_in(o, world)
                 && !self.deaths.is_dead(o)
                 && self.game_mode(o) != GameMode::Spectator
         });
