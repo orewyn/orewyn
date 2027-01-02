@@ -29,19 +29,20 @@ impl State {
         }
     }
 
-    /// A blow hurt a player, which costs `taken`: told to it, and to a player who struck.
+    /// A blow hurt a player or a mob, which costs `taken`: told to a player who was hit,
+    /// and to a player who struck.
     pub(crate) fn hit_deeds(&mut self, blow: &Blow, taken: f32) {
         let told = self.deed_blow(blow.source, blow.attacker);
-        let (dealt, what) = (blow.amount, told);
+        let dealt = blow.amount;
         let hit = |struck| Deed::Hit {
             struck,
             dealt,
             taken,
-            blow: what.clone(),
+            blow: told.clone(),
         };
-        self.deed(blow.target, || hit(false));
+        self.deed(blow.target, || hit(None));
         if let Some(attacker) = blow.attacker {
-            self.deed(attacker, || hit(true));
+            self.deed_about(attacker, blow.target, |struck| hit(Some(struck)));
         }
     }
 

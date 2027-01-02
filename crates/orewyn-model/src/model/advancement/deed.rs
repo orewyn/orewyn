@@ -111,10 +111,10 @@ pub enum Deed {
         /// Where in the overworld it left.
         start: Whereabouts,
     },
-    /// The player hit another player, or another player hit them.
+    /// The player hit a mob or another player, or another player hit them.
     Hit {
-        /// Whether the player struck the blow.
-        struck: bool,
+        /// What the player struck; `None` when the player was hit.
+        struck: Option<Box<DeedEntity>>,
         /// The damage before armour and effects.
         dealt: f32,
         /// What it cost in health and absorption.

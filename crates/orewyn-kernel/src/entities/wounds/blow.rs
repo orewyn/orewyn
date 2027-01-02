@@ -210,6 +210,8 @@ impl State {
             }
         }
         self.wear_weapon(blow);
+        // Before the blow can kill, and drop what the mob wears.
+        self.hit_deeds(blow, outcome.resolved.health + outcome.resolved.absorbed);
         if let Some(attacker) = blow.attacker.filter(|_| smash) {
             self.after_smash(attacker, blow.target, (mob.position, mob.on_ground));
         }
