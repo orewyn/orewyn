@@ -72,6 +72,7 @@ impl State {
             .into_values()
             .filter_map(|job| self.post_job(job, &packing))
             .collect();
+        self.staged.called |= !posted.is_empty();
         posted
             .into_iter()
             .map(|(i, posted)| (i, self.take_answer(i, posted)))

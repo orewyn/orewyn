@@ -22,7 +22,7 @@ mod unwatched;
 
 /// An action that waits for its event.
 #[derive(Debug)]
-struct Queued {
+pub(crate) struct Queued {
     player: EntityId,
     seq: u64,
     arrival: Option<u32>,
@@ -37,7 +37,7 @@ pub(crate) struct Actions {
     /// The chat lines that wait for a plugin.
     pub(crate) held_chat: crate::kernel::chat::Held,
     /// Actions that raise their events in this tick.
-    pending: Vec<Queued>,
+    pub(crate) pending: Vec<Queued>,
     /// The arrival of the client action that is handled now; an event that it
     /// raises carries it.
     pub(crate) arrival: Option<u32>,

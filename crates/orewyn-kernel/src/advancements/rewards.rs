@@ -80,7 +80,9 @@ impl State {
         if self.commands.functions.functions.contains_key(&function) {
             self.functions.rewards.push((player, function.clone()));
         }
-        if let Some(watched) = self.advancements.get_mut(&player) {
+        if self.watched(REWARD)
+            && let Some(watched) = self.advancements.get_mut(&player)
+        {
             watched.functions.push(function);
         }
     }

@@ -33,7 +33,7 @@ pub(crate) struct Watched {
     /// Where and when the levitation of the player started.
     levitating: Option<(u64, [f64; 3])>,
     /// The function rewards that the next tick raises.
-    functions: Vec<String>,
+    pub(crate) functions: Vec<String>,
 }
 
 pub(crate) fn item(stack: &ItemStack) -> DeedItem {

@@ -142,7 +142,7 @@ impl State {
     }
 
     /// Asks the plugin of the number `owner` with the blocks of a world lent to it.
-    pub(super) fn lend(&mut self, world: &str, owner: u16, ask: Ask) -> Option<Done> {
+    pub(crate) fn lend(&mut self, world: &str, owner: u16, ask: Ask) -> Option<Done> {
         let id: PluginId = self.claims.id(owner).cloned()?;
         let handle = self.handles.ensure_world(world);
         // The hook reads what was applied so far, as the other calls of a phase do.
@@ -157,6 +157,7 @@ impl State {
             self.take_back_wild(wild);
             return None;
         };
+        self.staged.called = true;
         let seed = TickRandom::new(&[
             chunks.seed().cast_unsigned(),
             SALT,

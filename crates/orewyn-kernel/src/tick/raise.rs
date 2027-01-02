@@ -1,5 +1,7 @@
 //! The events that a tick starts with.
 
+mod answer;
+
 use super::{JOIN, LOGIN, LOOT_LOAD, PING, RECIPE_LOAD, State};
 use crate::kernel::events::WorldName;
 

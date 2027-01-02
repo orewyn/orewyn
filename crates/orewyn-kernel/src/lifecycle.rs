@@ -22,7 +22,11 @@ pub const ENTERED: &str = "orewyn:world/player-entered";
 pub const LEFT: &str = "orewyn:world/player-left";
 
 impl State {
+    /// Raises an event of `player` in `world`, if a plugin hears it.
     pub(crate) fn raise(&mut self, event: &'static str, player: Handle, world: &str, other: &str) {
+        if !self.watched(event) {
+            return;
+        }
         self.pending_events.push(WorldEvent {
             event,
             player,
@@ -31,6 +35,14 @@ impl State {
             entity: None,
             chunk: None,
         });
+    }
+
+    /// Raises an event of `world` with no player, if a plugin hears it.
+    pub(crate) fn raise_world(&mut self, event: &'static str, world: &str) {
+        if self.watched(event) {
+            self.pending_events
+                .push(world_events::of(event, world, None));
+        }
     }
 
     /// Loads a world.
@@ -46,8 +58,7 @@ impl State {
             );
         }
         self.work_out_critical();
-        self.pending_events
-            .push(world_events::of(world_events::LOADED, &info.id, None));
+        self.raise_world(world_events::LOADED, &info.id);
     }
 
     /// Gives the plugin worlds what they need of the kernel's settings.

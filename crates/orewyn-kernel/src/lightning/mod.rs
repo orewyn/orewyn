@@ -34,7 +34,7 @@ pub(crate) struct Lightning {
     traps: BTreeMap<EntityId, u32>,
     made: Numbered,
     /// The strikes that wait for the next tick, when plugins hear of them.
-    asked: Vec<ask::Asked>,
+    pub(crate) asked: Vec<ask::Asked>,
     /// The strikes that the plugins are deciding on.
     offered: Vec<ask::Asked>,
 }

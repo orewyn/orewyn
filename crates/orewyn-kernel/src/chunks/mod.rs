@@ -61,7 +61,7 @@ mod structures;
 mod surface;
 mod template;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 mod tickets;
 mod ticking;
 mod tiles;
