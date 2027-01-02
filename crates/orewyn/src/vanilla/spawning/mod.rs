@@ -11,6 +11,7 @@ mod commit;
 mod cycle;
 mod data;
 mod error;
+mod files;
 mod generation;
 mod kinds;
 mod light;
@@ -42,6 +43,7 @@ use orewyn_shared::world::spawning::{
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry, ChunkPos};
 
 pub use error::SpawnDataError;
+pub(crate) use files::SpawnFiles;
 pub use orewyn_shared::world::spawning::Category;
 
 use crate::vanilla::worldgen::math::java::d2i;
@@ -73,8 +75,21 @@ impl VanillaSpawning {
         biomes: &BiomeRegistry,
         physics: Arc<dyn Physics>,
     ) -> Result<Self, SpawnDataError> {
+        let files = SpawnFiles::read(dir)?;
+        Self::from_files(dir, files, tags, blocks, biomes, physics)
+    }
+
+    /// Like [`load`](Self::load), with the files read before.
+    pub(crate) fn from_files(
+        dir: &Path,
+        files: SpawnFiles,
+        tags: &orewyn_datapack::Tags,
+        blocks: Arc<BlockRegistry>,
+        biomes: &BiomeRegistry,
+        physics: Arc<dyn Physics>,
+    ) -> Result<Self, SpawnDataError> {
         Ok(Self {
-            data: Arc::new(Data::load(dir, tags, &blocks, biomes)?),
+            data: Arc::new(Data::new(dir, files, tags, &blocks, biomes)?),
             listed: None,
             blocks,
             physics,
