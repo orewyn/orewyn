@@ -184,6 +184,7 @@ The listener of [ADR-0253](../adr/ADR-0253-the-management-protocol.md) answers t
 - **review** ([ADR-0316](../adr/ADR-0316-save-stop-message-and-follow-over-management.md)): a client with the secret can stop the instance and make it save. A save runs on the tick thread, as the periodic save does, so a client that asks again and again slows the game; the secret is the limit. Before the start only the status and `rpc.discover` are answered.
 - **test** (`management/pregeneration.rs`, [ADR-3744](../adr/ADR-3744-pregeneration-over-management.md)): a client with the secret starts, pauses, resumes and cancels pre-generation runs. An unknown world, a radius outside 1 to 1,000,000 blocks and a second run of a world are refused. A run fills the disk and takes CPU, as one of an operator does; the secret is the limit. A run sends at most one progress notification every 5 seconds.
 - **review** ([ADR-3740](../adr/ADR-3740-orewyns-own-management-methods.md)): `orewyn:plugins` and its notification tell a client which plugins are installed, their versions and the permissions they ask for. The reasons are text of plugins and errors, cut to the length of a log message, with secrets and addresses redacted; a config file that does not parse is not quoted. A read takes no tick, and the queue limits above hold for the notification.
+- **test** (`crates/orewyn-kernel/tests/it/backups.rs`) and **review** ([ADR-3742](../adr/ADR-3742-backups-over-the-management-protocol.md)): a client with the secret can start a backup, which takes disk and CPU, and read the backup names and why the last one failed, with secrets and addresses redacted; that text may hold a path on the machine. It cannot restore or delete one, or name a path. One backup runs at a time and `backup.keep` bounds how many stay. A start saves on the tick thread, as `server/save` does. The names are listed from disk on that thread, once after each backup.
 
 ### The link between a proxy and a game instance
 
@@ -259,7 +260,7 @@ The six questions for the connection of a proxy to a Paper or vanilla server ([A
 
 `/backup`, its schedule and `orewyn restore` ([ADR-0452](../adr/ADR-0452-backups-copy-the-world-folders.md)). The [six questions](#before-you-merge-a-change):
 
-- **review**: only an operator of level 4, the console and RCON start or list backups; a restore needs the shell of the machine and a stopped instance.
+- **review**: only an operator of level 4, the console, RCON, a plugin with `host:instance/backups` and a [management client](#the-management-protocol) start or list backups; a restore needs the shell of the machine and a stopped instance.
 - **test** (`storage/backup/tests.rs`): a restore takes only the name of a listed backup, and writes only to paths of the config, never to one that a file of the backup names.
 - **review**: one copy runs at a time, and `backup.keep` bounds how many stay. The copy follows no link inside a world: it fails there.
 - **test** (`config/backup.rs`): the backup folder neither holds nor is inside a world path, so a backup never copies itself.

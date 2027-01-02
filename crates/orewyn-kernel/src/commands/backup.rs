@@ -17,12 +17,8 @@ pub(super) fn backup(st: &mut State, by: &Source, i: &Invocation) {
             Err(why) => st.reply(by, &format!("The backups cannot be read: {why}")),
         };
     }
-    if store.is_empty() {
-        return st.reply(by, "Nothing is saved, so there is nothing to back up");
+    match st.request_backup(Some(by.clone())) {
+        Ok(()) => st.answer(by, "Starting a backup"),
+        Err(why) => st.reply(by, why),
     }
-    if st.health.backups.busy() {
-        return st.reply(by, "A backup runs already");
-    }
-    st.health.backups.ask(Some(by.clone()));
-    st.answer(by, "Starting a backup");
 }

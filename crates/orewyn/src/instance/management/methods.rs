@@ -8,13 +8,14 @@ use crate::net::jsonrpc::{Call, RpcError};
 use serde_json::Value;
 
 use super::Links;
+use super::backups;
 use super::lists::{self, Verb};
 use super::method::Method;
 use super::params;
 use super::plugins;
 use super::pregeneration;
 use super::schema::{
-    INCOMING_IP_BAN, IP_BAN, KICK_PLAYER, OPERATOR, PLAYER, PLUGIN, PREGENERATION_RUN,
+    BACKUPS, INCOMING_IP_BAN, IP_BAN, KICK_PLAYER, OPERATOR, PLAYER, PLUGIN, PREGENERATION_RUN,
     PREGENERATION_START, SERVER_STATE, SYSTEM_MESSAGE, Schema, TYPED_RULE, UNTYPED_RULE, USER_BAN,
     discover,
 };
@@ -43,6 +44,12 @@ methods! {
     @orewyn "plugins" "List the plugins and whether they run"
         None => "plugins" PLUGINS,
         |links, _| Box::pin(async move { Ok(plugins::list(&links.access)) });
+    @orewyn "backups" "List the backups, whether one is running and how the last one ended"
+        None => "backups" BACKUPS,
+        |links, _| Box::pin(backups::list(links));
+    @orewyn "backups/start" "Start a backup"
+        None => "started" Schema::Bool,
+        |links, _| Box::pin(backups::start(links));
     @orewyn "pregeneration" "List the pre-generation runs"
         None => "runs" RUNS,
         |links, _| Box::pin(pregeneration::list(links));
