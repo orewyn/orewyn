@@ -198,9 +198,9 @@ pub use worlds::{Awaited, Job, Lists, PointSearch, Reading, Scene, Searchable, S
 
 pub use blocks::causes::{AskedTick, Deed};
 pub use chunks::{
-    ChunkWorld, CopyRequest, ExportFormat, ExportJob, Exporter, Near, Providers, Record, Region,
-    Report, SavedWorlds, Settings, Template, TemplateWorlds, WorldChunks, storage_key,
-    valid_saved_id,
+    ActiveChunks, ChunkWorld, CopyRequest, ExportFormat, ExportJob, Exporter, Near, Providers,
+    Record, Region, Report, SavedWorlds, Settings, Template, TemplateWorlds, WorldChunks,
+    storage_key, valid_saved_id,
 };
 pub use claims::{
     Answer, Brewed, Charted, ClaimedBlocks, ClickAt, ContainerChoice, CraftAnswer, Doused,
@@ -238,7 +238,6 @@ pub use store::{ComponentArray, ComponentView, EntityId, Store, StoreError};
 pub use tick::pool::{Pool, spawn_thread};
 pub use tick::{JOIN, LOGIN, PING};
 pub use ticking::{InstanceOp, StartArea, TickChange, TickSettings};
-pub use ticks::Active as ActiveChunks;
 pub use worlds::permissions::Expressions;
 pub use worlds::{
     BoxMove, Catalog, ClientOp, ClientRow, DataOwner, DialogIds, Edited, EntityChange, EntityKey,

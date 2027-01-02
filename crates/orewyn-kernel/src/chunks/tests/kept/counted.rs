@@ -6,8 +6,8 @@ use std::sync::Arc;
 use orewyn_shared::world::ChunkPos;
 use proptest::prelude::*;
 
-use super::mock::{Memory, Test};
-use super::{providers, settings, world};
+use super::super::mock::{Memory, Test};
+use super::super::{providers, settings, world};
 use crate::model::tickets::{Ticket, TicketKind};
 
 fn chunk() -> impl Strategy<Value = ChunkPos> {

@@ -71,6 +71,7 @@ mod world;
 mod writer;
 mod writes;
 
+pub use crate::kernel::ticks::Active as ActiveChunks;
 pub use export::{ExportFormat, ExportJob, Exporter, Region};
 pub use factory::{CopyRequest, TemplateWorlds};
 pub(crate) use held::Write;
