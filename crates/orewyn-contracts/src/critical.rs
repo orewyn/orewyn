@@ -9,7 +9,7 @@ use crate::plugin::{Manifest, PluginId, Resolved};
 /// The critical plugins of a set that runs, each with what makes it so.
 ///
 /// `provides` names, for each plugin that a loaded world takes an engine contract from, what it
-/// does there. A claim on blocks or stations and a required check (`closed = true`) are in use
+/// does there. A claim on blocks, stations or weather ticks and a required check (`closed = true`) are in use
 /// whenever a world is loaded. Every plugin
 /// that a critical one requires is critical too, because it would stop with it.
 #[must_use]
@@ -24,6 +24,8 @@ pub fn critical<'a>(
         .filter(|m| !m.blocks.is_empty())
         .map(|m| (m.id.clone(), "claims blocks".to_owned()))
         .collect();
+    let weather = loaded.iter().filter(|m| m.weather_ticks);
+    used.extend(weather.map(|m| (m.id.clone(), "claims the weather ticks".to_owned())));
     let checks = loaded.iter().filter(|m| m.has_required_check());
     used.extend(checks.map(|m| (m.id.clone(), "makes a required check".to_owned())));
     used.extend(provides.clone());

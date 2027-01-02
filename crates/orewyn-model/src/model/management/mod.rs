@@ -3,6 +3,7 @@
 //! The serialised names are those of the protocol.
 
 mod notice;
+mod reply;
 mod rules;
 
 use std::net::IpAddr;
@@ -11,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 pub use notice::{Notice, PluginState, PluginStatus};
+pub use reply::ManagementReply;
 pub use rules::{RuleData, RuleState};
 
 use crate::model::{Setting, SettingName};
@@ -222,29 +224,6 @@ pub enum ManagementCall {
     SetSetting(Setting),
     /// The difficulty of the default world; with a value, every world gets it first.
     Difficulty(Option<crate::model::Difficulty>),
-}
-
-/// What the kernel answers to a [`ManagementCall`].
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ManagementReply {
-    /// Players, by name: those online, or the whitelist.
-    Players(Vec<ManagedPlayer>),
-    /// The players that were kicked, as the call named them.
-    Kicked(Vec<PlayerRef>),
-    /// The operators, by name.
-    Operators(Vec<OperatorRecord>),
-    /// The banned players, by name.
-    Bans(Vec<BanRecord>),
-    /// The banned addresses.
-    IpBans(Vec<IpBanRecord>),
-    /// Whether the call did all it was asked.
-    Done(bool),
-    /// Game rules: all of them, or the one that a call changed.
-    Rules(Vec<RuleState>),
-    /// A setting with its value.
-    Setting(Setting),
-    /// The difficulty of the default world.
-    Difficulty(crate::model::Difficulty),
-    /// The call was refused, with why.
-    Refused(String),
+    /// Give one world, and those that share its save, a difficulty.
+    WorldDifficulty(String, crate::model::Difficulty),
 }

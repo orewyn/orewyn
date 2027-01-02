@@ -981,8 +981,22 @@ interface events {
     adds: bool,
   }
 
+  /// The movement keys that a player holds: the body of `orewyn:player/input`.
+  record held-keys {
+    forward: bool,
+    backward: bool,
+    left: bool,
+    right: bool,
+    jump: bool,
+    sneak: bool,
+    /// The sprint key, which is not whether the player sprints.
+    sprint: bool,
+  }
+
   /// What a player changed, or is about to.
   variant player-change {
+    /// `orewyn:player/input`: the movement keys that the player now holds.
+    input(held-keys),
     /// `orewyn:player/toggle-sneak`: whether the player sneaks now.
     sneak(bool),
     /// `orewyn:player/toggle-sprint`: whether the player sprints now.

@@ -93,6 +93,9 @@ pub struct Manifest {
     pub spawns: Vec<SpawnRule>,
     /// The hooks of vanilla blocks that it claims (`[plugin.blocks]`).
     pub blocks: BTreeMap<String, BTreeSet<BlockHook>>,
+    /// Whether it decides what the weather leaves on blocks (`weather-ticks`), in every
+    /// world.
+    pub weather_ticks: bool,
     /// The items whose eating or drinking it decides (`[plugin.items]`).
     pub items: BTreeMap<String, ItemClaim>,
     /// The items whose crafting grids it answers where no recipe takes them (`crafting`).
@@ -185,6 +188,7 @@ impl Manifest {
             band: raw.band,
             spawns,
             blocks: raw.blocks,
+            weather_ticks: raw.weather_ticks,
             items: raw.items,
             crafting: raw.crafting,
             data: DataFiles::new(),

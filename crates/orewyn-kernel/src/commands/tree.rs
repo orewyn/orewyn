@@ -1,11 +1,12 @@
 //! What a client is told of the commands: its tree and its completions.
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use crate::model::PlayerCommand;
 use crate::model::command;
 
-use super::{Connections, SpecTables};
+use super::Connections;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::permissions::operator::GAME_MASTER_BLOCKS;
@@ -54,11 +55,11 @@ impl State {
     /// that plugins check.
     pub(crate) fn publish_commands(&mut self) {
         // Kept here, because the plugins are away while their events run.
-        self.plugin_commands = self.plugin_specs();
-        self.spec_tables = SpecTables::default();
+        self.plugin_commands = self.plugin_specs().into();
+        self.spec_tables = Arc::default();
         self.worlds.set_permissions(self.declared_permissions());
         self.worlds.set_access(crate::kernel::Lists {
-            access: std::sync::Arc::clone(&self.commands.access),
+            access: Arc::clone(&self.commands.access),
             offline_id: self.commands.offline_id,
         });
         // The same plugins decide which cookies a login asks for.

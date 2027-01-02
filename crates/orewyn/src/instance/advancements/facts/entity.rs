@@ -2,8 +2,7 @@
 
 use orewyn_shared::world::BiomeRegistry;
 
-use super::stack::held;
-use super::{SLOTS, distance, id, place};
+use super::{distance, id, place, worn};
 use crate::model::item::ItemData;
 use crate::model::{Deed, DeedEntity, Doer};
 use crate::vanilla::progress::{Fact, Trigger, TriggerEvent};
@@ -15,15 +14,11 @@ pub(super) fn described(
     doer: &Doer,
     entity: &DeedEntity,
 ) -> Fact {
-    let worn = SLOTS
-        .into_iter()
-        .zip(&entity.equipment)
-        .map(|(slot, stack)| (slot, held(items, stack.as_ref())));
     let fact = Fact::record([
         ("type", id(&entity.kind)),
         ("location", place(biomes, &entity.at)),
         ("distance", distance(doer.at.position, entity.at.position)),
-        ("equipment", Fact::record(worn)),
+        ("equipment", worn(items, &entity.equipment)),
         (
             "flags",
             Fact::record([("is_baby", Fact::Bool(entity.baby))]),

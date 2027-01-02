@@ -19,6 +19,7 @@
 #[cfg(orewyn_worlds)]
 mod camera;
 mod info;
+mod keys;
 mod riding;
 mod stance;
 #[cfg(orewyn_worlds)]
@@ -26,6 +27,7 @@ mod travel;
 #[cfg(orewyn_worlds)]
 mod view;
 pub use info::ClientInfo;
+pub use keys::HeldKeys;
 pub use riding::Ride;
 pub use stance::Stance;
 

@@ -62,9 +62,6 @@ impl State {
             (PlayerAct::StepOn { block, .. }, Intent::Press) => {
                 self.acts.answer(player, block, true);
             }
-            (PlayerAct::StepOn { block, .. }, Intent::Trample) => {
-                self.turn_to_dirt(player, block);
-            }
             (
                 PlayerAct::EditSign {
                     block,

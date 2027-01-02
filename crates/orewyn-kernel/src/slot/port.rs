@@ -143,6 +143,7 @@ impl PluginCall {
                 Ask::Hook { .. }
                     | Ask::Steps { .. }
                     | Ask::Douses(_)
+                    | Ask::Weather(_)
                     | Ask::Held(_)
                     | Ask::HeldEnds(_)
             ),

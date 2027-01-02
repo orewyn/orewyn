@@ -108,7 +108,7 @@ With `allow-flight = false`, the default, a survival or adventure player who sta
 
 ## Change settings while the instance runs
 
-These keys can change without a restart. The change lasts until the instance stops; the config file is not written. A [saved default game mode](#game-mode-spawn-and-flight) also replaces `gamemode` after a restart.
+These keys can change without a restart: edit the [config file](#what-applies-without-a-restart), or use the method or command below. A change by a method or command lasts until the instance stops or the key changes in the file; the config file is not written. A [saved default game mode](#game-mode-spawn-and-flight) also replaces `gamemode` after a restart.
 
 | Key | How to change it |
 |---|---|
@@ -132,7 +132,7 @@ These keys can change without a restart. The change lasts until the instance sto
 | `difficulty` of the worlds | `serversettings/difficulty/set` |
 | none: worlds are saved | `serversettings/autosave/set` |
 
-The `serversettings` methods are those of the [management protocol](operations.md#management-protocol). On a game instance, `motd`, `allow-transfers`, `enable-status`, `hide-online-players`, `player-idle-timeout` and `worlds.view-distance` cannot be changed this way.
+The `serversettings` methods are those of the [management protocol](operations.md#management-protocol). On a game instance, `motd`, `allow-transfers`, `enable-status`, `hide-online-players`, `player-idle-timeout` and `worlds.view-distance` cannot be changed this way or from the file.
 
 `worlds.view-distance` is the distance of every player. A client that sets a shorter one in its options gets that many chunks. A plugin can give one player a shorter or longer one ([the guide](sdk/data.md#view-distance)), up to `plugin-limits.view-distance`, which is 16 by default. Raise it only for a plugin that needs more: a view distance of `n` loads (2n+1)² chunks for a player.
 
@@ -180,13 +180,21 @@ approve-all-permissions = false
 permissions = { approved = ["host:players/read"] }
 ```
 
-The same table [turns off parts of vanilla survival](plugins.md#turn-off-parts-of-vanilla-survival), such as `"vanilla:growth" = false`, for an instance that runs no survival game.
+The same table [turns off parts of vanilla survival](plugins.md#turn-off-parts-of-vanilla-survival), such as `"vanilla:redstone" = false`, for an instance that runs no survival game.
 
 A plugin's own settings are not in `orewyn.toml`. Each plugin has a folder, `<plugins.dir>/<namespace>.<name>/`, whose `config.toml` holds the values it reads. The plugin's defaults are written there, and a change reaches the plugin with no restart. See the [plugin guide](plugins.md).
 
 ## What applies without a restart
 
-With `plugin-reload.enabled`, the instance watches the plugin folder and the config file and applies changes to plugin files, toggles and permissions between two ticks. Every other key is read at start, and so are the switches of the [parts of vanilla survival](plugins.md#turn-off-parts-of-vanilla-survival).
+With `plugin-reload.enabled` (the default), the instance watches the plugin folder and the config file. A change applies within seconds, with no restart:
+
+- plugin files, toggles and permissions, between two ticks;
+- the keys in [Change settings while the instance runs](#change-settings-while-the-instance-runs);
+- `log.level` and the `log-level` of a plugin.
+
+The log names each key that was applied, and each changed key that needs a restart. Every other key is read at start, and so are the switches of the [parts of vanilla survival](plugins.md#turn-off-parts-of-vanilla-survival), `online-mode`, and `hosts`, `private-hosts` and `database` of a plugin.
+
+A value that a command, the management protocol or a plugin set stays until its key changes in the file. A file that does not parse or holds a wrong value changes nothing, and the log says why. A `difficulty` that you remove from a world leaves the world as it is. A proxy and a service instance read their whole file at start.
 
 ## Keep passwords out of the file
 

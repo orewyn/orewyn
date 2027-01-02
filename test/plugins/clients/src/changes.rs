@@ -81,6 +81,42 @@ impl SeeChanges {
     }
 }
 
+/// Says the keys that a player holds to that player, and whether a read gives the same.
+#[orewyn::plugin(id = "test:changes-keys")]
+#[derive(Default)]
+pub(crate) struct SeeKeys;
+
+#[orewyn::handlers(id = "test:changes-keys")]
+impl SeeKeys {
+    #[orewyn::react("orewyn:player/input")]
+    fn input(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerInput>) {
+        let event = r.event.keys;
+        let read = ctx.held_keys(r.event.player) == Ok(event);
+        let HeldKeys {
+            forward,
+            backward,
+            left,
+            right,
+            jump,
+            sneak,
+            sprint,
+        } = event;
+        let held: String = [
+            (forward, 'w'),
+            (backward, 's'),
+            (left, 'a'),
+            (right, 'd'),
+            (jump, 'j'),
+            (sneak, 'n'),
+            (sprint, 'r'),
+        ]
+        .iter()
+        .filter_map(|&(on, key)| on.then_some(key))
+        .collect();
+        let _ = ctx.tell(r.event.player, &format!("keys [{held}] read {read}"));
+    }
+}
+
 /// Refuses what can be refused, but the game mode that a world gives at the join.
 #[orewyn::plugin(id = "test:changes-stop")]
 #[derive(Default)]

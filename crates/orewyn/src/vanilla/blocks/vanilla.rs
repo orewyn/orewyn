@@ -7,7 +7,6 @@ use orewyn_shared::world::BiomeRegistry;
 use orewyn_shared::world::behaviour::{BlockView, LiveBlocks, Placed, Placement};
 use orewyn_shared::world::behaviour::{Pistons, Pushing, Signals};
 
-use crate::vanilla::blocks::LeftOut;
 use crate::vanilla::blocks::data::{BlockTables, Data, LoadError};
 use crate::vanilla::blocks::families;
 use crate::vanilla::blocks::family;
@@ -24,8 +23,6 @@ pub struct VanillaBlocks {
     pub(super) data_dir: PathBuf,
     /// The hooks of the blocks that change the world themselves.
     pub(super) live: Option<Arc<dyn LiveBlocks>>,
-    /// The parts of vanilla survival that the blocks take part in.
-    pub(super) left_out: LeftOut,
 }
 
 impl VanillaBlocks {
@@ -65,7 +62,6 @@ impl VanillaBlocks {
             trees,
             data_dir: vanilla_dir.to_path_buf(),
             live: None,
-            left_out: LeftOut::default(),
         })
     }
 

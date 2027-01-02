@@ -1,4 +1,4 @@
-//! Golems and the wither, built by a player or a dispenser.
+//! What a head builds, set by a player or a dispenser: what a plugin claims, else the wither.
 
 use orewyn_shared::world::behaviour::Pos;
 
@@ -34,12 +34,11 @@ impl State {
             return false;
         };
         let spawns = reaction.spawns.clone();
-        let wither = spawns.iter().any(|s| s.0 == "wither");
         let kept_out = player.is_some_and(|player| {
             let blocks: Vec<Pos> = reaction.blocks.iter().map(|b| b.0).collect();
             self.may_change_all(player, blocks.iter().copied()).is_err()
         });
-        if (peaceful && wither) || kept_out {
+        if (peaceful && !spawns.is_empty()) || kept_out {
             return false;
         }
         let watched = self.watched_changes();
@@ -61,10 +60,10 @@ impl State {
         true
     }
 
-    /// Tells the advancements of the players near a creature that was just built, as far
+    /// Tells the advancements of the players near a wither that was just built, as far
     /// from it as vanilla looks.
     fn summoned_deeds(&mut self, world: &str, mob: &str, [x, y, z]: [f64; 3]) {
-        let range = if mob == "wither" { 50.0 } else { 5.0 };
+        let range = 50.0;
         let Some((width, height, _)) = living_size(mob) else {
             return;
         };

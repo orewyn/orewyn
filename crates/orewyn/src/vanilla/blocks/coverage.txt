@@ -37,7 +37,7 @@ BubbleColumnBlock BubbleColumnBlock
 BuddingAmethystBlock plain
 BushBlock plain
 ButtonBlock FaceAttachedHorizontalDirectionalBlock
-CactusBlock plain
+CactusBlock CactusBlock
 CactusFlowerBlock plain
 CakeBlock CakeBlock
 CalibratedSculkSensorBlock plain
@@ -48,7 +48,7 @@ CarpetBlock plain
 CarrotBlock CropBlock
 CartographyTableBlock plain
 CarvedPumpkinBlock plain
-CauldronBlock AbstractCauldronBlock
+CauldronBlock plain
 CaveVinesBlock GrowingPlantBlock
 CaveVinesPlantBlock GrowingPlantBlock
 CeilingHangingSignBlock CeilingHangingSignBlock
@@ -93,8 +93,8 @@ EndPortalBlock plain
 EndPortalFrameBlock EndPortalFrameBlock
 EndRodBlock RodBlock
 EnderChestBlock EnderChestBlock
-EyeblossomBlock EyeblossomBlock
-FarmlandBlock plain
+EyeblossomBlock plain
+FarmlandBlock FarmlandBlock
 FenceBlock FenceBlock
 FenceGateBlock FenceGateBlock
 FireBlock FireBlock
@@ -129,8 +129,8 @@ KelpBlock GrowingPlantBlock
 KelpPlantBlock GrowingPlantBlock
 LadderBlock LadderBlock
 LanternBlock LanternBlock
-LavaCauldronBlock AbstractCauldronBlock
-LayeredCauldronBlock AbstractCauldronBlock
+LavaCauldronBlock plain
+LayeredCauldronBlock plain
 LeafLitterBlock LeafLitterBlock
 LeavesBlock LeavesBlock
 LecternBlock plain
@@ -159,7 +159,7 @@ NetherrackBlock plain
 NoteBlock plain
 NyliumBlock plain
 ObserverBlock ObserverBlock
-PathBlock plain
+PathBlock PathBlock
 PiglinWallSkullBlock AbstractSkullBlock
 PistonBaseBlock PistonBaseBlock
 PistonHeadBlock plain
@@ -221,7 +221,7 @@ StonecutterBlock plain
 StrawBedBlock AbstractBedBlock
 StructureBlock plain
 StructureVoidBlock plain
-SugarCaneBlock plain
+SugarCaneBlock SugarCaneBlock
 SulfurSpikeBlock SpeleothemBlock
 SweetBerryBushBlock plain
 TallDryGrassBlock plain

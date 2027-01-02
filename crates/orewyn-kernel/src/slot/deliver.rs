@@ -83,6 +83,9 @@ fn claimed(
         Ask::Steps { hook, steps } => plugin
             .block_steps(level, hook, seed, &steps)
             .map(|()| Done::Hook),
+        Ask::Weather(columns) => plugin
+            .weather_ticks(level, seed, &columns)
+            .map(|()| Done::Hook),
         Ask::Douses(doused) => plugin
             .block_douses(level, seed, &doused)
             .map(|()| Done::Hook),

@@ -27,14 +27,14 @@ pub(crate) async fn answers(instance: &Instance, line: &str, answer: &str) {
     panic!("`{line}` did not answer `{answer}`: {:#?}", logs::lines());
 }
 
-/// Water and farmland far from every player: the water flows by a scheduled tick, the farmland
-/// high above it dries to dirt by a random one.
+/// Water and lit redstone ore far from every player: the water flows by a scheduled tick, the ore
+/// high above it goes dark by a random one.
 pub(crate) async fn ticks_at(instance: &Instance, x: i32) {
     let changed = "Changed the block";
     answers(instance, &format!("setblock {x} 70 1000 water"), changed).await;
     answers(
         instance,
-        &format!("setblock {x} 100 1002 farmland"),
+        &format!("setblock {x} 100 1002 redstone_ore[lit=true]"),
         changed,
     )
     .await;
@@ -42,8 +42,9 @@ pub(crate) async fn ticks_at(instance: &Instance, x: i32) {
     let filled = "Successfully filled 1 block(s)";
     let flowed = format!("fill {x} 69 1000 {x} 69 1000 stone replace water");
     answers(instance, &flowed, filled).await;
-    let dried = format!("fill {x} 100 1002 {x} 100 1002 stone replace dirt");
-    answers(instance, &dried, filled).await;
+    let dark =
+        format!("fill {x} 100 1002 {x} 100 1002 stone replace minecraft:redstone_ore[lit=false]");
+    answers(instance, &dark, filled).await;
 }
 
 #[tokio::test]

@@ -203,13 +203,9 @@ impl State {
             critical: blow.critical,
         };
         self.tracking.hurt(blow.target, hurt);
-        if let Some(attacker) = blow.attacker.filter(|_| blow.exhausts) {
-            self.exhaust(attacker, Exertion::Attack, ATTACK_EXHAUSTION);
-            if blow.stops_sprint {
-                self.body(attacker).stance.sprinting = false;
-            }
-        }
+        self.tire_attacker(blow);
         self.wear_weapon(blow);
+        self.hit_deeds(blow, outcome.resolved.health + outcome.resolved.absorbed);
         if let Some(attacker) = blow.attacker.filter(|_| smash) {
             self.after_smash(attacker, blow.target, (mob.position, mob.on_ground));
         }
@@ -217,6 +213,16 @@ impl State {
         self.infest(blow.target, &mob.living.effects, health);
         self.on_hit(blow);
         true
+    }
+
+    /// The blow costs the attacker food and, after a sprint, stops the sprint.
+    fn tire_attacker(&mut self, blow: &Blow) {
+        if let Some(attacker) = blow.attacker.filter(|_| blow.exhausts) {
+            self.exhaust(attacker, Exertion::Attack, ATTACK_EXHAUSTION);
+            if blow.stops_sprint {
+                self.body(attacker).stance.sprinting = false;
+            }
+        }
     }
 
     /// What a mob that was hit does: a squid that a player hit while it swam at

@@ -15,16 +15,6 @@ pub(crate) const ORDINAL: [Side; 6] = [
     Side::East,
 ];
 
-/// The yaw of a mob that looks the way a horizontal `facing` property names.
-pub(crate) fn yaw_of(facing: &str) -> f32 {
-    match facing {
-        "west" => 90.0,
-        "north" => 180.0,
-        "east" => 270.0,
-        _ => 0.0,
-    }
-}
-
 /// The name of a side in a block property.
 pub(crate) const fn name(side: Side) -> &'static str {
     match side {

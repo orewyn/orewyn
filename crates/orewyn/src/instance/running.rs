@@ -6,12 +6,13 @@ mod load;
 mod operators;
 mod prepare;
 mod stop;
+mod watches;
 pub(crate) use front::{Listening, Parts, QueryServer, longest_call, random_uuid};
 pub(crate) use load::{log_disabled, off_the_runtime};
 pub use operators::Completer;
-use prepare::{count_link, health};
+use prepare::{count_link, first};
 
-use crate::instance::{cluster, commands, folder_watch, replay};
+use crate::instance::{cluster, commands, replay};
 use crate::kernel::replay::RecordingRequest;
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -25,6 +26,7 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 use front::Front;
+use watches::watch;
 
 use crate::plugin::host::{Host, NativePlugin};
 
@@ -142,7 +144,7 @@ impl Instance {
         providers: &WorldProviders,
         clock: Arc<dyn Clock>,
     ) -> anyhow::Result<Self> {
-        let health = health(config, Arc::clone(&clock))?;
+        let (health, config_watch) = first(config, Arc::clone(&clock))?;
         let mut metrics = Metrics::prepare(config)?;
         let front = Front::prepare(config, &metrics, &clock)?;
         let access = lists(config, &clock)?;
@@ -179,7 +181,8 @@ impl Instance {
         log_disabled(&host);
         metrics.of_worlds(&host.stats());
         let console = link.clone();
-        tasks.spawn(watch(config, &host, link.clone(), shutdown.clone()));
+        let stop = shutdown.clone();
+        tasks.spawn(watch(config_watch, config, &host, link.clone(), stop));
         let drain = cluster::Drain::default();
         let parts = Parts {
             link,
@@ -222,14 +225,4 @@ impl Instance {
             clock,
         })
     }
-}
-
-/// Watches the plugin folder for what a save writes there.
-fn watch(
-    config: &Config,
-    host: &Host,
-    link: EdgeLink,
-    stop: CancellationToken,
-) -> impl Future<Output = ()> + Send + use<> {
-    folder_watch::start(&config.plugins.dir, host.worlds(), link, stop)
 }
