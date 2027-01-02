@@ -15,7 +15,7 @@ use crate::model::{Effect, EffectInstance, MetadataValue};
 /// The metadata indices of the shared flags, the health, the effect particles and whether
 /// they are ambient, and the flags of invisibility and glowing.
 const FLAGS: u8 = 0;
-const HEALTH: u8 = 9;
+pub(in crate::entities) const HEALTH: u8 = 9;
 const PARTICLES: u8 = 10;
 const AMBIENT: u8 = 11;
 const INVISIBLE: i8 = 0x20;
