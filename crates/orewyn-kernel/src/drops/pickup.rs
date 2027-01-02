@@ -1,70 +1,36 @@
 //! Players take what lies within their reach.
 
-use crate::model::GameMode;
 use crate::model::item::ItemStack;
 
 use super::{Collected, Content};
-use crate::kernel::entities::Entity;
 use crate::kernel::events::wire::ExperienceCause;
 use crate::kernel::item_events::PICKUP;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
-/// How far from the middle of a player something is taken, sideways and up and down:
-/// vanilla's player box grown by 1 and 0.5.
-const SIDE: f64 = 0.3 + 1.0 + 0.125;
-const BELOW: f64 = 0.5 + 0.25;
-const ABOVE: f64 = 1.8 + 0.5;
 /// Ticks between the orbs that a player takes.
 const ORB_PAUSE: u64 = 2;
 
 impl State {
-    /// The players of a world who can pick things up, with where they stand.
-    pub(super) fn collectors<'a>(
-        &'a self,
-        world: &'a str,
-    ) -> impl Iterator<Item = (uuid::Uuid, EntityId, [f64; 3])> + 'a {
-        self.players.iter().filter_map(move |(&uuid, &entity)| {
-            let here = self.members.get(&entity).is_some_and(|w| w == world);
-            let mode = self.worlds.with_row(entity, |c| c.mode);
-            let at = self.activity.positions.get(&entity)?.block();
-            let takes = mode != Some(GameMode::Spectator) && !self.deaths.is_dead(entity);
-            (here && takes).then_some((uuid, entity, at))
-        })
-    }
-
-    /// The players who can take `e` this tick.
-    fn takers(&self, e: &Entity) -> Vec<(uuid::Uuid, EntityId)> {
-        let orb = matches!(e.loose.as_ref().map(|l| &l.content), Some(Content::Orb(_)));
-        let owner = e.loose.as_ref().and_then(|l| l.owner);
-        let ready = |player| {
-            let after = self.entities.drops.orb_after.get(&player);
-            !orb || after.is_none_or(|&t| self.tick >= t)
-        };
-        self.collectors(e.world())
-            .filter(|&(uuid, player, [x, y, z])| {
-                if owner.is_some_and(|owner| owner != uuid) {
-                    return false;
-                }
-                let [dx, dy, dz] = [e.position[0] - x, e.position[1] - y, e.position[2] - z];
-                ready(player) && dx.abs() < SIDE && dz.abs() < SIDE && dy > -BELOW && dy < ABOVE
-            })
-            .map(|(uuid, player, _)| (uuid, player))
-            .collect()
-    }
-
     pub(super) fn pick_up(&mut self, active: &[EntityId]) {
         let watched = self.watched(PICKUP);
+        let mut found = self.within_reach();
         for &id in active {
+            let Some(mut takers) = found.remove(&id) else {
+                continue;
+            };
             let Some(e) = self.entities.all.get(&id) else {
                 continue;
             };
-            let Some(loose) = e.loose.as_ref().filter(|l| l.delay == 0) else {
+            let Some(loose) = &e.loose else {
                 continue;
             };
             let content = loose.content.clone();
             let world = e.world().clone();
-            let takers = self.takers(e);
+            if matches!(content, Content::Orb(_)) {
+                let after = &self.entities.drops.orb_after;
+                takers.retain(|(_, p)| after.get(p).is_none_or(|&t| self.tick >= t));
+            }
             if let Content::Item(stack) = &content
                 && watched
             {
@@ -139,8 +105,11 @@ impl State {
             return Err(gone);
         };
         let (stack, world) = (stack.clone(), e.world().clone());
-        let taker = self.takers(e).into_iter().find(|&(_, p)| p == player);
-        let (collector, _) = taker.ok_or(gone)?;
+        let taker = self
+            .collectors()
+            .into_iter()
+            .find(|c| c.entity == player && c.reaches(e));
+        let collector = taker.ok_or(gone)?.uuid;
         let (amount, all) = self.take_item(id, player, stack);
         if !self.collected(&world, id, collector, amount, all) {
             return Err("the inventory has no room");

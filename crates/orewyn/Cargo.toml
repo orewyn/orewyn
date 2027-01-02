@@ -286,6 +286,11 @@ name = "ping"
 harness = false
 
 [[bench]]
+name = "pickup"
+harness = false
+required-features = ["metrics"]
+
+[[bench]]
 name = "redstone"
 harness = false
 
