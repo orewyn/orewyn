@@ -209,7 +209,8 @@ impl TestClient {
 fn options(locale: &str) -> ClientOptions {
     ClientOptions {
         language: BoundedString::truncated(locale),
-        view_distance: 10,
+        // The most there is: the instance's distance governs, unless a test asks for less.
+        view_distance: 32,
         chat_visibility: ChatVisibility::Full,
         chat_colors: true,
         model_customisation: 0x7f,
