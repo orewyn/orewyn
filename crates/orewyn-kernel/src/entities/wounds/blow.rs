@@ -205,7 +205,7 @@ impl State {
         self.tracking.hurt(blow.target, hurt);
         self.tire_attacker(blow);
         self.wear_weapon(blow);
-        self.hit_deeds(blow, outcome.resolved.health + outcome.resolved.absorbed);
+        self.hit_deeds(blow, &outcome, false);
         if let Some(attacker) = blow.attacker.filter(|_| smash) {
             self.after_smash(attacker, blow.target, (mob.position, mob.on_ground));
         }

@@ -9,10 +9,12 @@ use orewyn::protocol::VarInt;
 use orewyn::protocol::generated::types::{EntityDataValue, InteractionHand};
 use orewyn::storage::anvil::WorldFolder;
 use orewyn::storage::anvil::entity::EntityChunk;
+use orewyn::tools::testclient::Other;
 use orewyn::wire::{Nbt, NbtCompound, NbtList};
 use uuid::Uuid;
 
 use crate::common::building::{item, joined, start, state};
+use crate::common::worlds::no_others_for;
 use crate::saved_entities::{
     appeared, comes_back, config, create, doubles, uuid_tag, version, write,
 };
@@ -150,7 +152,13 @@ async fn a_client_sees_the_displays_of_a_vanilla_world_and_clicks_its_interactio
         } else {
             ann.attack(hit).await.unwrap();
         }
-        ann.others_in(Duration::from_secs(1)).await.unwrap();
+        // Nobody gets on it.
+        no_others_for(
+            &mut ann,
+            1000,
+            |o| matches!(o, Other::Passengers { vehicle, .. } if *vehicle == hit),
+        )
+        .await;
         instance.shutdown().await;
         let saved = stored(&path, BOX);
         let key = if round == 0 { "interaction" } else { "attack" };

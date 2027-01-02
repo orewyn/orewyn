@@ -1,17 +1,15 @@
 //! Slimes and magma cubes, whose size gives their box, health, damage and drops, as in vanilla
-//! 26.4.1. A dying one that is not the smallest splits. The size of a sulfur cube gives its box:
-//! 1 while it is young and 2 once it is grown.
+//! 26.4.1. A dying one that is not the smallest splits. The size of a sulfur cube gives its box
+//! and health: 1 while it is young and 2 once it is grown.
 //!
 //! `ponytail:` a plugin's cube keeps what its plugin gives it and does not split.
 //! Upgrade path: an event of the split for plugins.
 
-use orewyn_shared::world::ticks::TickRandom;
+mod split;
 
+use super::wounds::HEALTH;
 use super::{Entity, camel, walker};
-use crate::kernel::store::EntityId;
-use crate::kernel::tick::State;
 use crate::model::MetadataValue;
-use crate::model::item::flag_nbt;
 
 /// The metadata index of the size.
 pub(crate) const SIZE: u8 = 18;
@@ -20,7 +18,8 @@ const PUFF_STATE: u8 = 17;
 /// The jump strength of the smallest magma cube, and what each size adds.
 const MAGMA_JUMP: f32 = 0.42;
 const MAGMA_JUMP_PER_SIZE: f32 = 0.1;
-const SALT: u64 = 0x0063_7562_6573;
+/// The health of a sulfur cube for each of its size.
+const SULFUR_HEALTH: f32 = 4.0;
 
 /// What the size of a slime or magma cube gives it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -65,6 +64,17 @@ impl Cube {
     }
 }
 
+impl Entity {
+    /// The health that its size gives it, if it is a cube of any kind, else `of_type`.
+    pub(crate) fn health_of_size(&self, of_type: f32) -> f32 {
+        match Cube::of(self) {
+            Some(cube) => cube.health(),
+            None if is_sulfur(self) => SULFUR_HEALTH * f32::from(shown_size(self)),
+            None => of_type,
+        }
+    }
+}
+
 /// The size that clients are shown of a cube.
 fn shown_size(e: &Entity) -> u8 {
     let shown = e.metadata.iter().find_map(|(index, value)| match value {
@@ -104,10 +114,17 @@ impl Entity {
         }
     }
 
-    /// Gives a sulfur cube the size `size`; any other entity is left as it is.
+    /// Gives a sulfur cube the size `size` and all the health of it; any other entity is left
+    /// as it is.
     pub(super) fn size_sulfur_cube(&mut self, size: i32) {
-        if is_sulfur(self) {
-            self.describe(vec![(SIZE, MetadataValue::Int(size))]);
+        if !is_sulfur(self) {
+            return;
+        }
+        self.describe(vec![(SIZE, MetadataValue::Int(size))]);
+        // A hurt one heals, which its viewers are told.
+        if self.wounds.health.take().is_some() {
+            let health = self.health_of_size(0.0);
+            self.describe(vec![(HEALTH, MetadataValue::Float(health))]);
         }
     }
 
@@ -136,49 +153,6 @@ impl Entity {
             }
         }
         self.heed_build();
-    }
-}
-
-impl State {
-    /// The body of a slime or magma cube that is larger than the smallest goes: 2 to 4 of
-    /// half its size take its place.
-    pub(super) fn split_cube(&mut self, id: EntityId) {
-        let Some(e) = self.entities.all.get(&id) else {
-            return;
-        };
-        let Some(cube) = Cube::of(e).filter(|c| c.size > 1 && e.owner.is_none()) else {
-            return;
-        };
-        let Some(kind) = e.kind.info().map(|k| k.name) else {
-            return;
-        };
-        let (world, [x, y, z]) = (e.world().clone(), e.position);
-        let (stays, no_ai) = (e.natural.is_none(), e.no_ai);
-        let spread = f64::from(cube.size) * 0.52 / 4.0;
-        let mut random = TickRandom::new(&[SALT, self.tick, id.0]);
-        for n in 0..2 + random.next_below(3) {
-            let side = |right: bool| if right { spread } else { -spread };
-            let at = [x + side(n % 2 == 1), y + 0.5, z + side(n / 2 == 1)];
-            let yaw = f32::from(u16::try_from(random.next_below(360)).unwrap_or_default());
-            let name = self.entities.all.get(&id).map(Entity::name_taken);
-            let Some(child) = self.egg_mob(&world, kind, at, yaw) else {
-                return;
-            };
-            // As vanilla, the halves of one with `NoAI` have it too.
-            if no_ai {
-                self.wear(child, kind, flag_nbt("NoAI"));
-            }
-            if let Some(child) = self.entities.all.get_mut(&child) {
-                let half = i32::from(cube.size / 2);
-                child.describe(vec![(SIZE, MetadataValue::Int(half))]);
-                if let Some(name) = name {
-                    child.take_name(name);
-                }
-                if stays {
-                    child.natural = None;
-                }
-            }
-        }
     }
 }
 
