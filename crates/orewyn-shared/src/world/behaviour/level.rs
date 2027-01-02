@@ -179,10 +179,6 @@ pub trait LiveBlocks: Send + Sync {
     fn openers_changed(&self, level: &mut dyn BlockLevel, pos: Pos);
     /// Whether entities that touch a block of the state matter to it.
     fn touches(&self, state: u32) -> bool;
-    /// Whether the block of the state conducts redstone power.
-    fn conducts(&self, _state: u32) -> bool {
-        false
-    }
     /// An entity reaches into the block at `pos`.
     fn entity_inside(&self, level: &mut dyn BlockLevel, pos: Pos);
     /// An entity that does not sneak is on the block at `pos`.

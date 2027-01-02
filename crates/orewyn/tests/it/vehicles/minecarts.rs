@@ -8,6 +8,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common::building::{HOTBAR, item, joined, place, start, world};
 use crate::common::inventory::Player;
+use crate::common::scene;
 use crate::common::worlds::{no_others_for, others_until};
 
 pub(crate) async fn others(client: &mut TestClient, ms: u64) -> Vec<Other> {
@@ -87,6 +88,28 @@ async fn lay_track(client: &mut TestClient) {
     }
     place(client, "powered_rail", [2, 63, 2], 8).await;
     others(client, 500).await;
+}
+
+#[tokio::test]
+async fn a_cart_starts_off_a_solid_block_without_the_redstone_plugin() {
+    let mut config = world("creative", 0.5, None);
+    config.push_str("[plugins.\"vanilla:redstone\"]\nenabled = false\n");
+    let instance = scene::start(&config, "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    // No circuits run: the shapes are given and the powered rail is set powered.
+    scene::block(&instance, [1, 63, 2], "stone");
+    let rails = "rail[shape=east_west]";
+    scene::fill(&instance, [3, 63, 2], [6, 63, 2], rails);
+    let powered = "powered_rail[shape=east_west,powered=true]";
+    scene::block(&instance, [2, 63, 2], powered);
+    others(&mut ann, 500).await;
+    use_cart(&mut ann, [2, 63, 2], 1).await;
+    let far = |got: &[Other]| {
+        let first = spawned(got).first().and_then(|s| last_at(got, s.0));
+        first.is_some_and(|at| at.0 > 4.0)
+    };
+    let got = others_until(&mut ann, far).await;
+    assert!(far(&got), "{got:?}");
 }
 
 #[tokio::test]

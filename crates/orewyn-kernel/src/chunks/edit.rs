@@ -111,6 +111,12 @@ impl WorldChunks {
         self.states.get(state)?.traits
     }
 
+    /// Whether the block of a state is a redstone conductor, whichever plugin runs the
+    /// circuits.
+    pub(crate) fn conducts(&self, state: u32) -> bool {
+        self.traits(state).is_some_and(|t| t.conductor)
+    }
+
     /// The provider that answers for the block of a state.
     #[must_use]
     pub fn behaviour(&self, state: u32) -> Option<&Arc<dyn BlockBehaviour>> {
