@@ -34,6 +34,7 @@
         { "title": "Polar, Slime and Linear formats", "status": "built" },
         { "title": "One conformance suite for every world storage", "status": "built" },
         { "title": "Periodic saves off the tick", "status": "built" },
+        { "title": "A save syncs each region file once for all its chunks", "status": "built" },
         { "title": "Players load and save off the tick", "status": "built" },
         { "title": "Stored chunks load off the tick", "status": "built" },
         { "title": "Stored chunks inflate with libdeflate", "status": "built" },

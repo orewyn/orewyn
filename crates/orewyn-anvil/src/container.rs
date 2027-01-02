@@ -4,6 +4,7 @@
 
 use std::path::Path;
 
+use orewyn_storage::region::StagedChunk;
 pub use orewyn_storage::region::{Access, RegionContainer, RegionFormat};
 
 use crate::compression::{Compression, PackedChunk};
@@ -55,11 +56,35 @@ impl RegionContainer for RegionFile {
         Self::write_packed(self, chunks, compression, timestamp)
     }
 
+    fn stage_packed(
+        &mut self,
+        chunks: &[ChunkData<'_>],
+        compression: Compression,
+        timestamp: u32,
+        staged: &mut Vec<StagedChunk>,
+    ) -> Result<(), AnvilError> {
+        Self::stage_packed(self, chunks, compression, timestamp, staged)
+    }
+
+    fn stage_delete(
+        &mut self,
+        x: i32,
+        z: i32,
+        staged: &mut Vec<StagedChunk>,
+    ) -> Result<(), AnvilError> {
+        Self::stage_delete(self, x, z, staged)
+    }
+
+    fn commit(&mut self, staged: Vec<StagedChunk>) -> Result<(), AnvilError> {
+        Self::commit(self, staged)
+    }
+
+    fn discard(&mut self, staged: Vec<StagedChunk>) {
+        Self::discard(self, staged);
+    }
+
     fn delete_chunk(&mut self, x: i32, z: i32) -> Result<(), AnvilError> {
-        if self.has_chunk(x, z) {
-            Self::delete_chunk(self, x, z)?;
-        }
-        Ok(())
+        Self::delete_chunk(self, x, z)
     }
 
     fn held_bytes(&self) -> usize {
