@@ -27,6 +27,8 @@ pub enum ManagementReply {
     Setting(Setting),
     /// The difficulty of the default world.
     Difficulty(crate::model::Difficulty),
+    /// The pre-generation runs, by world.
+    Pregeneration(Vec<crate::model::operations::RunProgress>),
     /// Whether the plugin profiler runs.
     Profiling(bool),
     /// The report of the profiler run that a call stopped.

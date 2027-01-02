@@ -13,6 +13,7 @@ mod methods;
 mod notifications;
 mod params;
 mod plugins;
+mod pregeneration;
 mod profiler;
 mod rules;
 mod schema;
