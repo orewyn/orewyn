@@ -31,6 +31,7 @@ impl State {
             self.relist_players();
             self.notify_presence(old, Notice::Left);
             self.remove_player(old);
+            self.tracking.disguises.forget(profile.uuid);
         }
         let entity = self.store.spawn();
         let _ = self.store.set(entity, PROFILE, &profile_row(&profile));
