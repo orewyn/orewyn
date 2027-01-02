@@ -53,6 +53,7 @@
         { "title": "Chunks of the vanilla generator with no storage leave memory", "status": "built" },
         { "title": "A block change writes its heightmaps in place", "status": "built" },
         { "title": "A lit overworld chunk keeps 24 KB of memory", "status": "built" },
+        { "title": "Memory after chunks are made does not grow with the thread count", "status": "built" },
         { "title": "A mob that a plugin runs allocates about as much as a built-in one", "status": "built" },
         { "title": "A block change costs under 1 µs in the kernel", "status": "open" },
         { "title": "A block change passes over the updates of air", "status": "built" },

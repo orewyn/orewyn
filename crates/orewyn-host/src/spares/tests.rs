@@ -3,9 +3,12 @@
 
 use std::path::Path;
 use std::sync::{Arc, Mutex};
+use std::thread::ThreadId;
+use std::time::{Duration, Instant, SystemTime};
 
 use crate::kernel::{SharedHandles, WorldLimits, Worlds};
 use crate::plugin::contracts::{DynContract, Registry, Value};
+use orewyn_model::clock::{Clock as _, ManualClock};
 use orewyn_shared::world::codec::{encode_chunk, encode_neighbours, encode_world};
 use orewyn_shared::world::provider::WorldCtx;
 use orewyn_shared::world::{BlockRegistry, Chunk, ChunkPos, Dimension, Formats, Strategy};
@@ -158,16 +161,45 @@ fn what_one_copy_puts_in_the_shared_cache_is_computed_once_on_four_threads() {
     );
 }
 
+fn resting<T>(thread: ThreadId, since: Instant, copy: T) -> super::Resting<T> {
+    super::Resting {
+        thread,
+        since,
+        copy,
+    }
+}
+
 #[test]
 fn a_thread_gets_the_spare_that_it_used_last() {
     let other = std::thread::spawn(|| std::thread::current().id())
         .join()
         .unwrap();
     let own = std::thread::current().id();
-    let mut idle = vec![(own, 'a'), (other, 'b')];
+    let now = ManualClock::new(SystemTime::UNIX_EPOCH).now();
+    let mut idle = vec![resting(own, now, 'a'), resting(other, now, 'b')];
     assert_eq!(super::take(&mut idle, own), Some('a'));
     assert_eq!(super::take(&mut idle, own), Some('b'));
     assert_eq!(super::take(&mut idle, own), None);
+}
+
+#[test]
+fn spares_that_rest_too_long_are_dropped_but_for_the_one_used_last() {
+    let clock = ManualClock::new(SystemTime::UNIX_EPOCH);
+    let thread = std::thread::current().id();
+    let mut idle = Vec::new();
+    for copy in ['a', 'b', 'c'] {
+        idle.push(resting(thread, clock.now(), copy));
+        clock.advance(Duration::from_secs(1));
+    }
+    let copies =
+        |spares: &[super::Resting<char>]| spares.iter().map(|s| s.copy).collect::<Vec<_>>();
+    assert_eq!(
+        copies(&super::expired(&mut idle, clock.now())),
+        Vec::<char>::new()
+    );
+    clock.advance(super::IDLE);
+    assert_eq!(copies(&super::expired(&mut idle, clock.now())), ['a', 'b']);
+    assert_eq!(copies(&idle), ['c']);
 }
 
 #[test]
