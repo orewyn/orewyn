@@ -5,10 +5,9 @@ use wasmtime::StoreContextMut;
 use wasmtime::component::{ComponentType, Lift, LinkerInstance, Lower};
 
 use super::{WitWorld, level};
-use crate::kernel::{Level, Travelling, side_of};
+use crate::kernel::{Level, MobTool, Travelling, side_of};
 use crate::plugin::host::ctx::Ctx;
 use crate::plugin::host::host_api::bad;
-use crate::plugin::host::item_cost::WitMobTool;
 use orewyn_shared::world::behaviour::Moving;
 
 /// A `moving` record.
@@ -141,13 +140,14 @@ pub(super) fn link(def: &mut LinkerInstance<'_, Ctx>, function: &str) -> wasmtim
         "ask-build" => call(def, function, |l, (w, at, head): (WitWorld, u64, u32)| {
             l.ask_build(w.into(), at, head)
         }),
-        "ask-mob-tool" => call(
-            def,
-            function,
-            |l, (w, at, tool): (WitWorld, u64, WitMobTool)| {
-                l.ask_mob_tool(w.into(), at, tool.into())
-            },
-        ),
+        "ask-mob-tool" => call(def, function, |l, (w, at, brush): (WitWorld, u64, bool)| {
+            let tool = if brush {
+                MobTool::Brush
+            } else {
+                MobTool::Shears
+            };
+            l.ask_mob_tool(w.into(), at, tool)
+        }),
         other => link_moving(def, other),
     }
 }

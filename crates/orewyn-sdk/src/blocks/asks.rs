@@ -7,7 +7,15 @@ use crate::BlockPos;
 use crate::error::Error;
 use crate::world::host::blocks::level as host;
 
-pub use host::MobTool;
+/// A tool that a dispenser uses on the mob in front.
+// closed: the contract says which of two tools with a bool.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MobTool {
+    /// Shears.
+    Shears,
+    /// A brush.
+    Brush,
+}
 
 impl Level<'_> {
     /// Asks the claim `dispense` of the block at `at` what it does with `item`, as the core's
@@ -46,7 +54,8 @@ impl Level<'_> {
     ///
     /// A block that is not loaded, or more than 256 questions in one call.
     pub fn ask_mob_tool(&mut self, at: BlockPos, tool: MobTool) -> Result<(), Error> {
-        host::ask_mob_tool(self.world.to_wit(), word(at), tool)?;
+        let brush = tool == MobTool::Brush;
+        host::ask_mob_tool(self.world.to_wit(), word(at), brush)?;
         Ok(())
     }
 }

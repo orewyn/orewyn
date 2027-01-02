@@ -1,11 +1,8 @@
-//! `item-cost` and `dispense-answer` of `orewyn:block/behaviour` and `mob-tool` of
-//! `host:blocks/level`, apart from the copy of the plugin: their names
+//! `item-cost` and `dispense-answer` of `orewyn:block/behaviour`, apart from the copy of the plugin: their names
 //! would shadow the trait that the derive asks for.
 
 use orewyn_shared::world::behaviour::{DispenseAnswer, Held};
 use wasmtime::component::{ComponentType, Lift, Lower};
-
-use crate::kernel::MobTool;
 
 /// What the use costs.
 #[derive(ComponentType, Lift, Lower)]
@@ -70,35 +67,6 @@ impl WitDispense {
         match answer {
             DispenseAnswer::Used(held) => WitCost::of(held).map(Self::Used),
             DispenseAnswer::Refused => Some(Self::Refused),
-        }
-    }
-}
-
-/// `mob-tool` of `host:blocks/level`.
-#[derive(ComponentType, Lift, Lower, Clone, Copy)]
-#[component(enum)]
-#[repr(u8)]
-pub(super) enum WitMobTool {
-    #[component(name = "shears")]
-    Shears,
-    #[component(name = "brush")]
-    Brush,
-}
-
-impl From<WitMobTool> for MobTool {
-    fn from(tool: WitMobTool) -> Self {
-        match tool {
-            WitMobTool::Shears => Self::Shears,
-            WitMobTool::Brush => Self::Brush,
-        }
-    }
-}
-
-impl From<MobTool> for WitMobTool {
-    fn from(tool: MobTool) -> Self {
-        match tool {
-            MobTool::Shears => Self::Shears,
-            MobTool::Brush => Self::Brush,
         }
     }
 }

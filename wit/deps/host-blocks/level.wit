@@ -185,13 +185,7 @@ interface level {
   /// the answer after this call, in the same tick, with the limits of `ask-dispense`.
   ask-build: func(target: world-handle, at: u64, head: u32) -> result<_, string>;
 
-  /// A tool that a dispenser uses on the mob in front.
-  enum mob-tool {
-    shears,
-    brush,
-  }
-
-  /// Uses `tool` on what is in the block at `at`, as the core's dispenser does
+  /// Uses shears, or with `brush` a brush, on what is in the block at `at`, as the core's dispenser does
   /// ([ADR-4093](../../../docs/adr/ADR-4093-a-plugin-asks-for-shears-and-a-brush-on-a-mob.md)).
   /// Shears cut the leashes of the first one there that has any, else what the first mob
   /// that is ready for them gives. A brush takes from the first grown mob that gives
@@ -199,7 +193,7 @@ interface level {
   /// plugin spawned, but for their leashes. `mob-tool-answered` of `orewyn:block/behaviour`
   /// gets what the tool loses after this call, in the same tick, with the limits of
   /// `ask-dispense`. Needs the permission `host:entities/any` too.
-  ask-mob-tool: func(target: world-handle, at: u64, tool: mob-tool) -> result<_, string>;
+  ask-mob-tool: func(target: world-handle, at: u64, brush: bool) -> result<_, string>;
 
   /// The moving block at `at`.
   get-moving: func(target: world-handle, at: u64) -> result<option<moving>, string>;

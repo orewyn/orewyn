@@ -152,10 +152,10 @@ macro_rules! __export_blocks {
                 target: $crate::world::host::types::handles::WorldHandle,
                 seed: u64,
                 at: u64,
-                tool: $crate::blocks::MobTool,
+                brush: bool,
                 wear: Option<u32>,
             ) -> Result<(), $crate::__private::String> {
-                $crate::rt::blocks::mob_tool_answered(target, seed, at, tool, wear)
+                $crate::rt::blocks::mob_tool_answered(target, seed, at, brush, wear)
             }
             fn compost(
                 target: $crate::world::host::types::handles::WorldHandle,

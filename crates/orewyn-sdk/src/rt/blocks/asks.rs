@@ -60,9 +60,14 @@ pub fn mob_tool_answered(
     world: WitWorld,
     seed: u64,
     at: u64,
-    tool: MobTool,
+    brush: bool,
     wear: Option<u32>,
 ) -> Result<(), String> {
+    let tool = if brush {
+        MobTool::Brush
+    } else {
+        MobTool::Shears
+    };
     with_level(world, seed, |inst, ctx, level| {
         inst.mob_tool_answered(ctx, level, pos(at), tool, wear);
     })

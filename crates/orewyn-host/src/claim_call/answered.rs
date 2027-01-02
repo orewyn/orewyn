@@ -2,14 +2,14 @@
 //! earlier call.
 
 use super::{BEHAVIOURS, Done};
-use crate::kernel::{Answered, Lent, PluginFault};
+use crate::kernel::{Answered, Lent, MobTool, PluginFault};
 use crate::plugin::host::cell::Cell;
 use crate::plugin::host::host_level::WitWorld;
-use crate::plugin::host::item_cost::{WitDispense, WitMobTool};
+use crate::plugin::host::item_cost::WitDispense;
 
 type Dispensed<'a> = (WitWorld, u64, u64, u8, &'a str, Option<WitDispense>);
 type Built = (WitWorld, u64, u64, u32, bool);
-type Used = (WitWorld, u64, u64, WitMobTool, Option<u32>);
+type Used = (WitWorld, u64, u64, bool, Option<u32>);
 
 impl Cell {
     /// Gives the plugin the answer to its question.
@@ -39,7 +39,8 @@ impl Cell {
                     .map(|(r,)| r)
             }
             Answered::MobTool { at, tool, wear } => {
-                let params = |world| -> Used { (world, seed, *at, (*tool).into(), *wear) };
+                let params =
+                    |world| -> Used { (world, seed, *at, matches!(tool, MobTool::Brush), *wear) };
                 copy.with_level::<_, Done>(level, BEHAVIOURS, "mob-tool-answered", params)
                     .map(|(r,)| r)
             }
