@@ -164,8 +164,10 @@ fn a_player_file_is_synced_before_it_replaces_the_old_one() {
         .with("Pos", list([1.5, 64.0, -2.0].map(Nbt::Double).to_vec()))
         .with("Rotation", list([90.0, 10.0].map(Nbt::Float).to_vec()))
         .with("playerGameType", Nbt::Int(0));
-    let data = read(&file, &ItemTable::new([])).unwrap();
+    let mut data = read(&file, &ItemTable::new([])).unwrap();
     world.write_player(uuid, &data, 1).unwrap();
+    // Changed, or the file is not written again.
+    data.health = 1.0;
     let _ = orewyn_storage::trace::take();
     world.write_player(uuid, &data, 1).unwrap();
     let path = world.player_dat(uuid);
