@@ -124,15 +124,12 @@ fn busy(w: &mut WorldChunks) {
     w.load(&Pool::single());
     for _ in 0..500 {
         let jobs = w.ready_jobs(10_000, 0);
-        if jobs.is_empty() {
-            return;
-        }
         for mut job in jobs {
             job.run(&engines);
             w.apply(job);
         }
     }
-    unreachable!("steps never ran out");
+    assert!(w.ready_jobs(10_000, 0).is_empty(), "steps never ran out");
 }
 
 fn second_viewer_missing(walks: bool) -> usize {
@@ -150,7 +147,7 @@ fn second_viewer_missing(walks: bool) -> usize {
             ..settings()
         },
     );
-    w.set_viewers(&[at(if walks { 0 } else { 1 })]);
+    w.set_viewers(&[at(i32::from(!walks))]);
     busy(&mut w);
     w.set_viewers(&[at(1)]);
     busy(&mut w);

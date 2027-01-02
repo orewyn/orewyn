@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 use orewyn_shared::world::{ChunkPos, Status};
 
 use crate::kernel::chunks::ahead::{AFTER, PAST};
-use crate::kernel::chunks::jobs::Job;
+use crate::kernel::chunks::jobs::{Action, Job};
 use crate::kernel::chunks::world::WorldChunks;
 use crate::kernel::chunks::writes::square;
 
@@ -85,9 +85,11 @@ impl WorldChunks {
             let chunk = self.entries.get(&pos).and_then(|e| e.chunk.as_ref());
             chunk.map_or(Status::Empty, |c| c.status)
         };
-        let (radius, needs) = self.reads(self.action(status(later)));
+        let action = self.action(status(later));
+        let (radius, needs) = self.reads(action);
         // A tile reads around each of its chunks, which are next to its first.
-        if status(first) < needs && apart <= u32::from(radius) + 1 {
+        let tile = u32::from(matches!(action, Action::Step(step) if step.writes));
+        if status(first) < needs && apart <= u32::from(radius) + tile {
             return true;
         }
         let Some(step) = self.writing() else {
