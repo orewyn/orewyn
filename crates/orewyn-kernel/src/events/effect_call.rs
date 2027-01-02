@@ -12,4 +12,6 @@ pub struct EffectCall {
     pub change: EffectChange,
     /// The effect that a removal takes, as the player has it.
     pub had: Option<EffectInstance>,
+    /// The entity type of who gives the effect, if the giver is named.
+    pub source: Option<String>,
 }

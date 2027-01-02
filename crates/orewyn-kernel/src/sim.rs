@@ -138,7 +138,7 @@ impl Sim {
             return;
         }
         let count = usize::try_from(count).unwrap_or(usize::MAX);
-        let touchers = vec![living(pos.map(f64::from), false); count];
+        let touchers = vec![Toucher::living(pos.map(f64::from), false); count];
         self.chunks.live.touching.insert(pos, touchers);
     }
 
@@ -150,7 +150,7 @@ impl Sim {
         self.chunks
             .live
             .touching
-            .insert(pos, vec![living(feet, true)]);
+            .insert(pos, vec![Toucher::living(feet, true)]);
     }
 
     /// Lets a projectile fly from the next tick on.
@@ -233,18 +233,5 @@ impl Sim {
         transfer::tick_simulated(&mut self.chunks, &mut self.changed);
         self.explode_due();
         self.changed = Changed::default();
-    }
-}
-
-/// A living entity as large as a block, with its lowest corner at `min`.
-fn living(min: [f64; 3], on_ground: bool) -> Toucher {
-    Toucher {
-        min,
-        max: min.map(|v| v + 1.0),
-        living: true,
-        minecart: false,
-        arrow: false,
-        signal: None,
-        on_ground,
     }
 }

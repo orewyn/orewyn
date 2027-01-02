@@ -24,6 +24,7 @@ use self::front::Front;
 use self::keep::{Game, keep};
 use super::{identity, versions_of};
 use crate::config::{Cluster, Config};
+use crate::instance::health::{Health, Probe};
 use crate::instance::metrics::{self, Metrics};
 use crate::model::EdgeLink;
 use crate::net::link::{InstanceName, Role};
@@ -34,6 +35,38 @@ type Channels = Arc<Mutex<BTreeMap<String, EdgeLink>>>;
 
 /// How long shutdown waits for the connections of the players to end.
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(10);
+
+/// The game instances of `cluster.games`, whose names and those of
+/// `cluster.external` are instance names.
+fn named<'a>(
+    games: &BTreeMap<String, String>,
+    external: impl ExactSizeIterator<Item = &'a String>,
+) -> anyhow::Result<Vec<(InstanceName, String)>> {
+    let games = games
+        .iter()
+        .map(|(name, address)| {
+            let name: InstanceName = name.parse().context("cluster.games")?;
+            Ok((name, address.clone()))
+        })
+        .collect::<anyhow::Result<Vec<_>>>()?;
+    let count = external.len();
+    for name in external {
+        name.parse::<InstanceName>().context("cluster.external")?;
+    }
+    if count > 0 {
+        tracing::warn!(
+            "external instances trust whoever reaches them: let only this proxy connect"
+        );
+    }
+    Ok(games)
+}
+
+/// A proxy is ready while a linked game instance takes players.
+fn probe(linked: watch::Receiver<BTreeSet<String>>, front: Arc<Front>) -> Probe {
+    Probe::Proxy(Box::new(move || {
+        linked.borrow().iter().any(|name| front.takes_players(name))
+    }))
+}
 
 /// A running proxy instance.
 pub struct Proxy {
@@ -47,6 +80,7 @@ pub struct Proxy {
     /// The plugins of the role `proxy`.
     host: Host,
     metrics: Metrics,
+    health: Health,
 }
 
 impl Proxy {
@@ -74,24 +108,11 @@ impl Proxy {
         };
         let identity = identity(member, Role::Proxy)?;
         let versions = versions_of(member);
-        let games = games
-            .iter()
-            .map(|(name, address)| {
-                let name: InstanceName = name.parse().context("cluster.games")?;
-                Ok((name, address.clone()))
-            })
-            .collect::<anyhow::Result<Vec<_>>>()?;
-        for name in external.keys() {
-            name.parse::<InstanceName>().context("cluster.external")?;
-        }
-        if !external.is_empty() {
-            tracing::warn!(
-                "external instances trust whoever reaches them: let only this proxy connect"
-            );
-        }
+        let games = named(games, external.keys())?;
+        let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+        let health = Health::start(config, Arc::clone(&clock))?;
         let mut metrics = Metrics::prepare(config)?;
         let endpoint = metrics::bind(config).await?;
-        let clock: Arc<dyn Clock> = Arc::new(SystemClock);
         let front = Arc::new(Front::prepare(config, &metrics, &clock)?);
         front.external(external, secret_file)?;
         front.fallback(fallback);
@@ -126,6 +147,7 @@ impl Proxy {
                     .await;
             });
         }
+        health.started(probe(linked.clone(), Arc::clone(&front)));
         Ok(Self {
             addr,
             accept,
@@ -136,6 +158,7 @@ impl Proxy {
             tasks,
             host,
             metrics,
+            health,
         })
     }
 
@@ -155,6 +178,12 @@ impl Proxy {
     #[must_use]
     pub const fn metrics_addr(&self) -> Option<SocketAddr> {
         self.metrics.address()
+    }
+
+    /// The address of the health listener, when the config turns it on.
+    #[must_use]
+    pub fn health_addr(&self) -> Option<SocketAddr> {
+        self.health.address()
     }
 
     /// The names of the game instances that are linked and can take players
@@ -177,6 +206,7 @@ impl Proxy {
     /// `cluster.transfer-to`, the players in play are sent there first.
     pub async fn shutdown(self) {
         tracing::info!("shutting down");
+        self.health.stopping();
         self.front.players.cancel();
         let _ = self.accept.await;
         self.front.connections.close();
@@ -191,5 +221,6 @@ impl Proxy {
         self.tasks.wait().await;
         self.host.shutdown();
         self.metrics.shutdown().await;
+        self.health.shutdown();
     }
 }

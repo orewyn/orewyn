@@ -52,6 +52,9 @@ pub enum CombatCommand {
         /// What is in the slot.
         held: Option<Box<crate::model::item::ItemStack>>,
     },
+    /// The tilt of a hurt that a plugin shows: the direction in degrees, relative to
+    /// where the player looks.
+    Tilt(f32),
     /// The air it has left, in ticks: the bubbles.
     Air(i32),
     /// The ticks of cold it took up: the frost.

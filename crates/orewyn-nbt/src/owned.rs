@@ -23,6 +23,11 @@ impl NbtList {
 }
 
 impl NbtCompound {
+    /// The values in order, to change in place.
+    pub fn values_mut(&mut self) -> impl Iterator<Item = &mut Nbt> {
+        self.0.iter_mut().map(|(_, value)| value)
+    }
+
     /// The entries in order, by value.
     pub fn into_entries(self) -> impl Iterator<Item = (String, Nbt)> {
         self.0.into_iter()

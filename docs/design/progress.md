@@ -65,7 +65,7 @@ Another part is not checked: the catalogue lists it, and a pack or plugin advanc
 | `recipe_crafted` | Taking a crafting result that the recipe book has, or that a special recipe makes, such as the decorated pot's. Taking the result of a smithing table tells its recipe. With either: the stacks that it was made of |
 | `crafter_recipe_crafted` | The crafter block |
 | `consume_item` | Finishing a food or a drink, one that a plugin claims too, with the stack as it was before |
-| `using_item` | Each tick of a spyglass or a goat horn in use. A spyglass also tells the type of what the player looks at, `looking_at`: the first entity on the view within 100 blocks that no block hides. No other trigger tells it, and the ender dragon is one box, not its parts |
+| `using_item` | Each tick of any use over time: food, drink, a bow, crossbow or trident, a shield, a spyglass, a goat horn, a spear, a bundle or an item that a plugin holds in use. A spyglass also tells the type of what the player looks at, `looking_at`: the first entity on the view within 100 blocks that no block hides. No other trigger tells it, and the ender dragon is one box, not its parts |
 | `player_hurt_entity`, `entity_hurt_player` | A blow that hurts a player or a mob, by a swing, a projectile or anything else, told to a player who was hit and to a player who struck. With it: the damage type, the direct entity and the one behind it. What was struck is told as a killed entity is. A direct entity that is the player is also told with what it holds and wears. Whether a shield blocked it is not known |
 | `player_killed_entity` | A player killing a mob or another player, with the killing blow. The [killed entity](../adr/ADR-3726-one-description-of-an-entity-for-advancements.md) is told with its type, place, distance from the player, baby or not, what it holds and wears, and its variant. No other flag is known |
 | `entity_killed_player` | A player killed by another player, with the killing blow |
@@ -77,7 +77,7 @@ Another part is not checked: the catalogue lists it, and a pack or plugin advanc
 | `levitation` | Each tick of a player with levitation, with the way and the time since it started |
 | `kill_mob_near_sculk_catalyst`, `spear_mobs` | Telling advancements of mobs |
 | `shot_crossbow` | Shooting a loaded crossbow |
-| `effects_changed` | A status effect that the player got, kept longer or lost, told with those it has then. Its source is not known, so a condition on it is undecided |
+| `effects_changed` | A status effect that the player got, kept longer or lost, told with those it has then. Its source is the one that a plugin named with `add-effect-from`; any other change has none |
 | `channeled_lightning`, `lightning_strike` | A bolt that a trident called, and a bolt that goes out near the player |
 | `fishing_rod_hooked` | Reeling in a fishing rod with a catch, or with an item on the bobber. Which entity the bobber hung on is not told, so a condition on it is undecided |
 | `target_hit` | A player's projectile hitting a target block, with the signal of the hit and the way from the player |

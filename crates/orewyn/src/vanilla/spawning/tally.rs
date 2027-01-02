@@ -1,7 +1,7 @@
 //! The counts that cap the cycle: for the world, near each player, and the spawn costs.
 
 use orewyn_shared::world::Vec3;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::spawning::{Cycle, SpawnView};
@@ -14,27 +14,39 @@ use crate::vanilla::worldgen::math::java::d2i;
 /// A player counts for the chunks whose centre is this near, over the ground.
 const NEAR_CHUNK_SQ: f64 = 128.0 * 128.0;
 
+/// A count of mobs for each category, in the order of [`Category::ALL`].
+type Counts = [usize; Category::ALL.len()];
+
+/// What the counts of one cycle fill, kept for the next one so that a cycle in which
+/// nothing changes allocates nothing.
+#[derive(Default)]
 pub(super) struct Tally {
     /// The centre of each player, over the ground.
     players: Vec<[f64; 2]>,
     /// The mobs of each category near each player.
-    local: Vec<BTreeMap<&'static str, usize>>,
-    global: BTreeMap<&'static str, usize>,
-    spawnable: usize,
+    local: Vec<Counts>,
+    global: Counts,
+    spawnable: Spawnable,
     /// The spawn costs that the mobs lay down, each with its place.
     charges: Vec<([i32; 3], f64)>,
 }
 
 impl Tally {
-    pub(super) fn new(spawning: &VanillaSpawning, view: &dyn SpawnView, cycle: &Cycle<'_>) -> Self {
-        let players: Vec<[f64; 2]> = cycle.players.iter().map(|p| [p.x, p.z]).collect();
-        let mut tally = Self {
-            local: vec![BTreeMap::new(); players.len()],
-            players,
-            global: BTreeMap::new(),
-            spawnable: spawnable_chunks(cycle.players),
-            charges: Vec::new(),
-        };
+    /// Counts the mobs of `cycle`, forgetting those of the cycle before.
+    pub(super) fn count_all(
+        &mut self,
+        spawning: &VanillaSpawning,
+        view: &dyn SpawnView,
+        cycle: &Cycle<'_>,
+    ) {
+        self.players.clear();
+        self.players
+            .extend(cycle.players.iter().map(|p| [p.x, p.z]));
+        self.local.clear();
+        self.local.resize(self.players.len(), Counts::default());
+        self.global = Counts::default();
+        self.charges.clear();
+        self.spawnable.update(cycle.players);
         for mob in cycle.mobs {
             let kinds = &spawning.data.kinds;
             let Some(index) = kinds.iter().position(|k| k.name == mob.kind) else {
@@ -48,11 +60,10 @@ impl Tally {
             };
             let pos = <[f64; 3]>::from(mob.position).map(|c| d2i(c.floor()));
             if mob.category.is_none() {
-                tally.charge(cost(spawning, view, index, pos), pos);
+                self.charge(cost(spawning, view, index, pos), pos);
             }
-            tally.count(category, ChunkPos::of_block(pos[0], pos[2]));
+            self.count(category, ChunkPos::of_block(pos[0], pos[2]));
         }
-        tally
     }
 
     fn near(player: [f64; 2], chunk: ChunkPos) -> bool {
@@ -62,26 +73,32 @@ impl Tally {
     }
 
     fn count(&mut self, category: Category, chunk: ChunkPos) {
-        *self.global.entry(category.name()).or_default() += 1;
+        let slot = slot_of(category);
+        if let Some(count) = self.global.get_mut(slot) {
+            *count += 1;
+        }
         for (player, counts) in self.players.iter().zip(&mut self.local) {
-            if Self::near(*player, chunk) {
-                *counts.entry(category.name()).or_default() += 1;
+            if Self::near(*player, chunk)
+                && let Some(count) = counts.get_mut(slot)
+            {
+                *count += 1;
             }
         }
     }
 
     pub(super) fn below_global_cap(&self, category: Category) -> bool {
-        let count = self.global.get(category.name()).copied().unwrap_or(0);
-        count < VanillaSpawning::cap(category, self.spawnable)
+        let count = self.global.get(slot_of(category)).copied().unwrap_or(0);
+        count < VanillaSpawning::cap(category, self.spawnable.count)
     }
 
     /// Whether any player near the chunk has room for one more.
     pub(super) fn below_local_cap(&self, category: Category, chunk: ChunkPos) -> bool {
+        let slot = slot_of(category);
         self.players
             .iter()
             .zip(&self.local)
             .any(|(player, counts)| {
-                let count = counts.get(category.name()).copied().unwrap_or(0);
+                let count = counts.get(slot).copied().unwrap_or(0);
                 Self::near(*player, chunk) && count < category.max()
             })
     }
@@ -124,14 +141,39 @@ pub(super) fn cost(
     biome.costs.get(&kind).copied()
 }
 
-/// The chunks within eight of any player, which the cap of the world grows with.
-fn spawnable_chunks(players: &[Vec3]) -> usize {
-    let mut chunks = BTreeSet::new();
-    for p in players {
-        let at = ChunkPos::of_block(d2i(p.x.floor()), d2i(p.z.floor()));
-        for x in at.x - 8..=at.x + 8 {
-            chunks.extend((at.z - 8..=at.z + 8).map(|z| (x, z)));
+fn slot_of(category: Category) -> usize {
+    let mut all = Category::ALL.iter();
+    all.position(|&c| c == category).unwrap_or_default()
+}
+
+/// The chunks within eight of any player, which the cap of the world grows with. They are
+/// counted again only when a player is in another chunk.
+#[derive(Default)]
+struct Spawnable {
+    /// The chunk of each player.
+    centres: Vec<ChunkPos>,
+    next: Vec<ChunkPos>,
+    count: usize,
+}
+
+impl Spawnable {
+    fn update(&mut self, players: &[Vec3]) {
+        self.next.clear();
+        self.next.extend(
+            players
+                .iter()
+                .map(|p| ChunkPos::of_block(d2i(p.x.floor()), d2i(p.z.floor()))),
+        );
+        if self.next == self.centres {
+            return;
         }
+        std::mem::swap(&mut self.centres, &mut self.next);
+        let mut chunks = BTreeSet::new();
+        for at in &self.centres {
+            for x in at.x - 8..=at.x + 8 {
+                chunks.extend((at.z - 8..=at.z + 8).map(|z| (x, z)));
+            }
+        }
+        self.count = chunks.len();
     }
-    chunks.len()
 }

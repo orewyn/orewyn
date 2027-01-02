@@ -71,6 +71,8 @@ pub enum ClientOp {
     Abilities(Abilities),
     /// Something to show the client that changes no state of the kernel: an action bar, a title.
     Show(PlayerCommand),
+    /// Play the totem animation with this item, for this client alone.
+    Totem(String),
     /// Open a working station with no block.
     Station(Station),
     /// Open a written book with these pages.

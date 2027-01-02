@@ -6,7 +6,26 @@
 
 [`kernel::riding`](../../crates/orewyn-kernel/src/riding) keeps who sits on what: the riders of each vehicle in seat order, the first being the one who steers, and where each ridden vehicle is. It names no kind of vehicle, so that minecarts, horses and striders can use it. A vehicle moors itself each tick and takes its riders along.
 
-A rider gets off with the sneak key, or is thrown off when the vehicle has been under water for 60 ticks. They are then put beside the vehicle, on the side they look to, or on top of it where there is no floor beside it or only water. A rider also leaves the seat when they die, leave, are teleported or become a spectator, or when the vehicle is gone, and is not moved for it.
+A rider gets off with the sneak key, or is thrown off when the vehicle has been under water for 60 ticks. A rider also leaves the seat when they die, leave, are teleported or become a spectator, or when the vehicle is gone, and is not moved for it.
+
+## Seats
+
+[`riding/points.rs`](../../crates/orewyn-kernel/src/riding/points.rs) says where the feet of a rider are, from vanilla's attachment points: the seat of the vehicle, less what lowers the rider. A player is lowered by 0.6, a zombie by 0.7, and most animals by nothing. A boat and a camel put the first of two riders ahead and the second behind, and an animal a little further ahead. A sitting camel seats its riders lower. A villager sits lower in a minecart, and a spider higher on a narrow vehicle. Entities that ride an entity are moved with it each tick ([ADR-3720](../adr/ADR-3720-riders-sit-and-get-off-where-vanilla-puts-them.md)).
+
+## Getting off
+
+A player or mob that gets off goes where vanilla's rule for the vehicle puts them ([`riding/spots.rs`](../../crates/orewyn-kernel/src/riding/spots.rs)). In a world without physics, that is on top of it.
+
+| Vehicle | Where |
+|---|---|
+| Boat | Beside it, on the side the rider looks to, on a floor at its rim or one below. Not into water |
+| Minecart | On one of the blocks around it, at its level, one above or one below |
+| Horse, donkey, mule, llama, camel | To the side of the main hand, else the other, else where the mount is |
+| Strider | On the side the rider looks to, not in lava |
+| Other animals | On one of the blocks around it, by the way it faces |
+| Everything else, also a happy ghast | On top of it |
+
+A player takes the first of standing, sneaking and swimming that fits.
 
 Players and mobs ride. A mob in a boat or minecart is saved with it, as vanilla's `Passengers`, and sits in it again when the chunk loads, also in a vanilla world ([ADR-3719](../adr/ADR-3719-riders-are-saved-with-their-vehicle.md)). One that the kernel does not run is kept beside the vehicle. A player is not saved as a rider: one who leaves a boat and joins again stands where they sat.
 
@@ -55,7 +74,7 @@ The client of the rider who steers moves their boat, as in vanilla, and sends wh
 
 ## Not built
 
-- A mob sits at the height of the seat, whatever its own build, and gets off on top of the vehicle. The seat of a sitting camel is as high as that of a standing one ([#3720](https://github.com/orewyn/orewyn/issues/3720)).
+- A camel that sits down or gets up seats its riders as if it were already there.
 - A player who leaves while riding is not seated again ([#3938](https://github.com/orewyn/orewyn/issues/3938)).
 - A vehicle that its rider holds in the air is not sent away, whatever `allow-flight` says ([#3718](https://github.com/orewyn/orewyn/issues/3718)).
 - The move check of boats is tested with rides that a vanilla client made, that of mounts is not ([#3721](https://github.com/orewyn/orewyn/issues/3721)).

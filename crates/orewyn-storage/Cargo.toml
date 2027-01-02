@@ -10,7 +10,7 @@ publish.workspace = true
 
 [features]
 # Keeps what `write_atomic` did on each thread, for the tests of the writers.
-trace = []
+trace = ["orewyn-model/trace"]
 
 [dependencies]
 orewyn-model = { path = "../orewyn-model" }

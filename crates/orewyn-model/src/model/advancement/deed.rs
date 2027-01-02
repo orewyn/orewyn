@@ -205,7 +205,7 @@ pub enum Deed {
     BrewedPotion(String),
     /// The player got, kept longer or lost a status effect: those it has now, each with
     /// its name, amplifier and ticks left.
-    EffectsChanged(Vec<(String, u8, i32)>),
+    EffectsChanged(Vec<(String, u8, i32)>, Option<String>),
     /// The player shot the crossbow.
     ShotCrossbow(DeedItem),
     /// A totem of undying saved the player.

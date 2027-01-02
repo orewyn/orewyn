@@ -109,8 +109,12 @@ impl State {
         // What pushes a mob with `NoAI` is never run, so it must not pile up until it has its
         // AI again.
         for id in &active {
-            let entity = self.entities.all.get_mut(id);
-            if let Some(e) = entity.filter(|e| e.no_ai || e.is_anchored()) {
+            let entity = self.entities.all.get(id);
+            let pushed = entity.is_some_and(|e| {
+                (e.no_ai || e.is_anchored()) && e.velocity.iter().any(|&v| v != 0.0)
+            });
+            // `get_mut` marks the mob, which the tick then indexes and publishes again.
+            if pushed && let Some(e) = self.entities.all.get_mut(id) {
                 e.velocity = [0.0; 3];
             }
         }
@@ -194,3 +198,6 @@ impl State {
         self.mob_fell(id, drop);
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -12,6 +12,7 @@ impl Instance {
     /// accepting, ends every connection, and waits for them to close.
     pub async fn shutdown(self) {
         tracing::info!("shutting down");
+        self.health.stopping();
         self.admin.shutdown().await;
         self.drain.run().await;
         self.shutdown.cancel();
@@ -28,5 +29,6 @@ impl Instance {
         // After the last save, which its clients are told of.
         self.admin.shutdown_management().await;
         self.metrics.shutdown().await;
+        self.health.shutdown();
     }
 }

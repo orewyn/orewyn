@@ -1,7 +1,9 @@
 //! What `summon` puts into a world, for the command and for plugins.
 
-use orewyn_shared::world::spawning::Looks;
+use orewyn_shared::world::spawning::{Looks, NewMob};
 
+use crate::kernel::chunks::WorldChunks;
+use crate::kernel::entities::living_size;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::SummonData;
@@ -17,10 +19,6 @@ impl State {
         yaw: f32,
         data: Option<SummonData>,
     ) -> bool {
-        if kind == "skeleton_horse" && data.as_ref().is_some_and(|d| d.trap) {
-            self.set_trap(world, at);
-            return true;
-        }
         // As vanilla, one summoned with data gets none of the random looks of a new mob.
         let looks = data.as_ref().map(|_| Looks::default());
         let Some(id) = self.add_made(world, kind, at, yaw, looks) else {
@@ -32,6 +30,42 @@ impl State {
             None => self.outfit(id),
         }
         true
+    }
+
+    /// Adds a mob that the spawn cycle neither counts nor removes.
+    pub(crate) fn add_lasting(
+        &mut self,
+        world: &str,
+        kind: &str,
+        position: [f64; 3],
+        yaw: f32,
+    ) -> Option<EntityId> {
+        self.add_made(world, kind, position, yaw, None)
+    }
+
+    /// [`Self::add_lasting`] with `looks`, instead of those of a new mob.
+    pub(crate) fn add_made(
+        &mut self,
+        world: &str,
+        kind: &str,
+        position: [f64; 3],
+        yaw: f32,
+        looks: Option<Looks>,
+    ) -> Option<EntityId> {
+        let (width, height, _) = living_size(kind)?;
+        let mob = NewMob {
+            kind: kind.to_owned(),
+            position: position.into(),
+            yaw,
+            width: width.into(),
+            height: height.into(),
+            rule: None,
+            looks,
+        };
+        let seed = self.chunks.get(world).map_or(0, WorldChunks::seed);
+        let id = self.add_natural(world, seed.cast_unsigned(), &mob, None)?;
+        self.entities.all.get_mut(&id)?.natural = None;
+        Some(id)
     }
 
     /// Gives the summoned mob `id` what its data says.

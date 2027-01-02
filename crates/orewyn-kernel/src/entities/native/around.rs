@@ -8,7 +8,7 @@ use orewyn_shared::world::mobs::{
     MobSenses,
 };
 
-use super::carried::{main_hand, nearest, variant};
+use super::carried::{along_x, main_hand, nearest, variant};
 use crate::kernel::combat::Difficulty;
 use crate::kernel::entities::Entity;
 use crate::kernel::entities::camel;
@@ -33,8 +33,9 @@ pub(super) struct Around {
     targets: BTreeMap<EntityId, Vec3>,
     seen: BTreeSet<EntityId>,
     hard: bool,
-    /// The living mobs of the world, by where they are along x. Empty unless a plugin's.
-    living: Vec<MobNear>,
+    /// The living mobs of the world by type, each by where they are along x. Empty unless a
+    /// plugin's. A mob is told only of other types, so it skips its own herd in one step.
+    living: BTreeMap<&'static str, Vec<MobNear>>,
     /// Who hit each mob of a plugin.
     attackers: BTreeMap<EntityId, u128>,
     /// The loose items that a type of the herd wants, by where they are along x.
@@ -153,10 +154,8 @@ impl Around {
 
     /// The mobs of other types within `range` of `feet`, the nearest first.
     pub(super) fn near(&self, feet: [f64; 3], kind: &str, range: f64) -> Vec<MobNear> {
-        let from = self.living.partition_point(|m| m.feet.x < feet[0] - range);
-        let along = self.living.iter().skip(from);
-        let along = along.take_while(|m| m.feet.x <= feet[0] + range);
-        let others = along.filter(|m| m.kind != kind);
+        let others = self.living.iter().filter(|(of, _)| **of != kind);
+        let others = others.flat_map(|(_, all)| along_x(all, |m| m.feet.x, feet[0], range));
         nearest(
             others.map(|m| (m.feet.into(), m.id, m)),
             feet,
@@ -205,23 +204,25 @@ impl State {
     }
 
     /// The living mobs of a world whose plugin chooses targets, by where they are along x.
-    fn living_mobs(&self, world: &str) -> Vec<MobNear> {
+    fn living_mobs(&self, world: &str) -> BTreeMap<&'static str, Vec<MobNear>> {
+        let mut living: BTreeMap<&str, Vec<MobNear>> = BTreeMap::new();
         if !self.chooses_targets(world) {
-            return Vec::new();
+            return living;
         }
         let here = self.entities.all.of(world).map(|(_, e)| e);
-        let mut living: Vec<MobNear> = here
-            .filter(|e| e.living.is_some() && !e.wounds.is_dying())
-            .filter_map(|e| {
-                Some(MobNear {
+        for e in here.filter(|e| e.living.is_some() && !e.wounds.is_dying()) {
+            if let Some(kind) = e.kind.info() {
+                living.entry(kind.name).or_default().push(MobNear {
                     id: e.uuid.as_u128(),
-                    kind: e.kind.info()?.name.to_owned(),
+                    kind: kind.name.to_owned(),
                     feet: e.position.into(),
                     in_love: e.life.love > 0,
-                })
-            })
-            .collect();
-        living.sort_by(|a, b| a.feet.x.total_cmp(&b.feet.x));
+                });
+            }
+        }
+        for of_type in living.values_mut() {
+            of_type.sort_by(|a, b| a.feet.x.total_cmp(&b.feet.x));
+        }
         living
     }
 

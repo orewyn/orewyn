@@ -10,6 +10,8 @@ use super::writes::{Spill, spilling, whole};
 use super::{Pool, providers, run, settings, world};
 use crate::model::tickets::{Ticket, TicketKind};
 
+mod counted;
+
 fn ticket(kind: TicketKind) -> Ticket {
     Ticket {
         kind,

@@ -64,7 +64,7 @@ pub(crate) struct Cart {
     pub on_ground: bool,
     gravity: Gravity,
     /// Whether the yaw is turned around, as the cart rides backwards.
-    flipped: bool,
+    pub flipped: bool,
     pub wobble: Wobble,
     /// What the last move ran into.
     impact: Impact,

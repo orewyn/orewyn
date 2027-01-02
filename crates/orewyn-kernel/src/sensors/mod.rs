@@ -15,7 +15,7 @@ use orewyn_shared::world::sensors::{SenseAnswer, SenseQuery};
 use self::look::{Asker, Ground};
 use self::rules::Looks;
 use self::world::{Crowd, Living};
-use crate::kernel::entities::{Entity, living_eyes, living_size};
+use crate::kernel::entities::{Entity, living_eyes};
 use crate::kernel::movement::Loaded;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::{EntityKey, SenseBatch};
@@ -73,10 +73,9 @@ impl State {
             let Some(kind) = entity.kind.info().map(|k| k.name) else {
                 continue;
             };
-            let Some((width, height, eyes)) = living_size(kind) else {
+            let Some((width, height, eyes)) = entity.size_now() else {
                 continue;
             };
-            let [width, height, eyes] = [width, height, eyes].map(|v| v * entity.scale());
             crowd.add(
                 id,
                 Living {
@@ -127,7 +126,7 @@ impl State {
         let size = mob
             .kind
             .info()
-            .and_then(|k| Some((k.name, living_size(k.name)?)));
+            .and_then(|k| Some((k.name, mob.size_now()?)));
         let other = || {
             let target = self.entities.all.get(&player)?;
             Some((target.position, f64::from(living_eyes(target)?)))
@@ -136,7 +135,6 @@ impl State {
         let (Some((kind, (.., eyes))), Some((at, eye))) = (size, of_player.or_else(other)) else {
             return false;
         };
-        let eyes = eyes * mob.scale();
         let feet = mob.position;
         let shows = self.player_looks(player).visibility(kind);
         let chunks = self.chunks.get(mob.world());

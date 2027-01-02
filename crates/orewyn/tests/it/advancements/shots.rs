@@ -16,7 +16,7 @@ use crate::common::worlds::seen;
 const EAST: f32 = -90.0;
 
 /// A data pack of the world `folder` with one advancement for each name and criterion.
-fn pack(folder: &Path, advancements: &[(&str, &str, Value)]) {
+pub(super) fn pack(folder: &Path, advancements: &[(&str, &str, Value)]) {
     pack_meta(folder, "test");
     let dir = folder.join("datapacks/test/data/test/advancement");
     std::fs::create_dir_all(&dir).unwrap();
@@ -29,7 +29,7 @@ fn pack(folder: &Path, advancements: &[(&str, &str, Value)]) {
 }
 
 /// Whether the one player who has `test:{name}` in `folder` did it.
-fn has_of_pack(folder: &Path, name: &str) -> bool {
+pub(super) fn has_of_pack(folder: &Path, name: &str) -> bool {
     let files = std::fs::read_dir(folder.join("players/advancements")).unwrap();
     files
         .map(|file| std::fs::read_to_string(file.unwrap().path()).unwrap())

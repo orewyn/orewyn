@@ -1,5 +1,6 @@
 //! What `equip` of `host:entities/any` puts into the hands and on the body.
 
+use crate::kernel::entities::Entity;
 use crate::kernel::item_flow::Cause;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -7,6 +8,11 @@ use crate::model::EquipmentSlot;
 use crate::model::item::ItemStack;
 
 impl State {
+    /// Whether it is a mob with a body, which takes damage and wears gear.
+    fn can_be_hurt(&self, id: EntityId) -> bool {
+        self.entities.all.get(&id).is_some_and(Entity::has_body)
+    }
+
     pub(super) fn equip_player(
         &mut self,
         id: EntityId,

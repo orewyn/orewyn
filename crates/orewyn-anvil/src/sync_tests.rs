@@ -4,6 +4,7 @@
 use std::path::Path;
 
 use super::level::write_gzip_nbt;
+use super::upgrade::Backup;
 use crate::wire::NbtCompound;
 use crate::{Compression, RegionFile};
 use orewyn_storage::trace::{Step, take};
@@ -38,4 +39,21 @@ fn a_chunk_file_of_its_own_is_synced_before_it_replaces_the_old_one() {
         .write_chunk(0, 0, &nbt, Compression::None, 1)
         .unwrap();
     assert_eq!(take(), durable(&dir.path().join("c.0.0.mcc")));
+}
+
+#[test]
+fn a_backup_and_its_folders_are_on_disk_when_it_is_made() {
+    let world = tempfile::tempdir().unwrap();
+    let file = world.path().join("level.dat");
+    std::fs::write(&file, b"old").unwrap();
+    let backup = Backup::new(world.path(), 1);
+    let _ = take();
+    backup.keep(&file).unwrap();
+    let kept = backup.path(Path::new("level.dat"));
+    let mut expected = vec![
+        Step::SyncFolder(world.path().to_owned()),
+        Step::SyncFolder(world.path().join("upgrade-backup")),
+    ];
+    expected.extend(durable(&kept));
+    assert_eq!(take(), expected);
 }

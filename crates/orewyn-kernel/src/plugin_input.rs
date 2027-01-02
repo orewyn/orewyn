@@ -1,5 +1,6 @@
 //! The inputs that the kernel gives a plugin: query rows, columns, events, host messages.
 
+use crate::kernel::split::{Part, Split, rows};
 use orewyn_contracts::contracts::Handle;
 
 /// The rows of one query, as packed for one plugin.
@@ -40,6 +41,16 @@ pub struct WorldEvent {
     pub entity: Option<EventEntity>,
     /// The chunk of a chunk event, as `[x, z]`.
     pub chunk: Option<[i32; 2]>,
+}
+
+impl Split for Vec<WorldEvent> {
+    fn split(&mut self, part: &Part) -> Self {
+        rows(self, |e| part.has_world(&e.world))
+    }
+
+    fn join(&mut self, other: Self) {
+        self.extend(other);
+    }
 }
 
 /// The entity of an entity event.
