@@ -76,6 +76,8 @@ async fn wind_burst_lifts_the_one_who_smashes() {
     // A burst needs the shapes of blocks, as every explosion does.
     let shapes = "game-mode = \"survival\"\nphysics = \"vanilla:physics\"\n";
     let config = SURVIVAL.replace("game-mode = \"survival\"\n", shapes);
+    // The duel's world has no floor, and with physics that is floating.
+    let config = format!("allow-flight = true\n{config}");
     let plugins = common::clients::only("");
     let instance = common::plugins::start(&scene::add(plugins.clone()), &config).await;
     let mut d = duel_on(instance, 64.0).await;
