@@ -85,8 +85,8 @@ pub struct Config {
     pub max_tick_time: Option<Duration>,
     /// Where the metrics endpoint listens, when it is on.
     pub metrics: Option<SocketAddr>,
-    /// Where health checks are answered, when that is on.
-    pub health: Option<crate::config::health::HealthSettings>,
+    /// Where health checks are answered and when a tick counts as hung.
+    pub health: crate::config::health::HealthSettings,
     pub otlp: crate::config::otlp::OtlpSettings,
     pub rcon: Option<RconSettings>,
     /// The management protocol, when it is on.

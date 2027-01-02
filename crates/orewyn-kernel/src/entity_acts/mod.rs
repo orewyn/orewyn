@@ -95,7 +95,7 @@ pub(crate) struct Asking {
 #[derive(Debug, Default)]
 pub(crate) struct EntityActs {
     /// Held back and not yet raised, by ticket.
-    new: Vec<u64>,
+    pub(crate) new: Vec<u64>,
     held: BTreeMap<u64, Asking>,
     next: Numbers,
     /// The allowed act that is being done, with what was decided.

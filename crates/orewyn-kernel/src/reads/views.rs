@@ -3,7 +3,6 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use crate::kernel::entities::Cube;
 use crate::kernel::entities::Entity;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -62,7 +61,7 @@ impl State {
         }
         let mobs = self.chunks.get(e.world())?.providers.mobs.as_ref()?;
         let of_type = mobs.health(e.kind.info()?.name, e.tame.is_some())?;
-        Some(Cube::of(e).map_or(of_type, Cube::health))
+        Some(e.health_of_size(of_type))
     }
 
     fn view_of(&self, id: EntityId, e: &Entity) -> EntityView {
