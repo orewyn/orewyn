@@ -1,6 +1,6 @@
 //! Plugins and screens: opening, crafting and dragging can be cancelled, and closing is heard.
 
-use super::give;
+use super::give_ann;
 use crate::common;
 use crate::common::clock::hurry;
 use crate::common::recipes;
@@ -24,7 +24,7 @@ async fn hands(mode: &str, x: f64, items: &[&str]) -> (Instance, Player, plugins
     recipes::pack(&folder);
     let instance = start_plugins(&dir, &world(mode, x, Some(&folder))).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
-    give(&instance, &mut ann, items).await;
+    give_ann(&instance, &mut ann, items).await;
     (instance, ann, dir)
 }
 
@@ -100,7 +100,7 @@ async fn the_drop_key_crafts_and_throws_a_result() {
     recipes::pack(&folder);
     let instance = start_plugins(&dir, &world("survival", 0.5, Some(&folder))).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
-    give(&instance, &mut ann, &["oak_log 2"]).await;
+    give_ann(&instance, &mut ann, &["oak_log 2"]).await;
     ann.pick(36).await;
     ann.pick(1).await;
     ann.until(|p| p.own.at(0) == some("oak_planks", 4)).await;
@@ -115,7 +115,7 @@ async fn the_drop_key_crafts_and_throws_a_result() {
     assert_eq!(ann.own.total(item("oak_planks")), 0);
 
     // A cancelled craft throws nothing.
-    give(&instance, &mut ann, &["oak_planks"]).await;
+    give_ann(&instance, &mut ann, &["oak_planks"]).await;
     ann.pick(36).await;
     ann.pick(1).await;
     ann.until(|p| p.own.at(0) == some("oak_button", 1)).await;

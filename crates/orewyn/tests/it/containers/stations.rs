@@ -3,7 +3,7 @@
 
 mod unclaimed;
 
-use super::give;
+use super::give_ann;
 use crate::common;
 use crate::common::clock::hurry;
 use crate::common::recipes;
@@ -21,7 +21,7 @@ use orewyn::tools::testclient::{Dropped, Seen, TestClient};
 /// Ann with the items in the hotbar, in order, in survival.
 async fn ann_with(instance: &Instance, items: &[&str]) -> Player {
     let mut ann = Player::new(joined(instance, "Ann").await);
-    give(instance, &mut ann, items).await;
+    give_ann(instance, &mut ann, items).await;
     ann
 }
 
