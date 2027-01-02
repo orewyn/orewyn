@@ -89,7 +89,7 @@ fn version_12_keeps_block_light_first_and_no_flags() {
     for c in before.chunks.values_mut() {
         let c = Arc::make_mut(c);
         c.opaque.make_mut().clear();
-        c.ticks = orewyn_shared::world::ticks::ChunkTicks::default();
+        c.ticks = orewyn_shared::world::Shared::default();
     }
     let bytes = format.encode(&before, &overworld()).unwrap();
     assert_eq!(bytes[7], 0);
