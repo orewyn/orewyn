@@ -124,6 +124,13 @@
   "execute positioned -1.3 100.7 -2.8 align x run tp Dot ~ ~ ~",
   "execute positioned -1.3 100.7 -2.8 align zy run tp Dot ~ ~ ~",
   "execute at @a[name=!Dot] positioned ~ ~1 ~ run tp Dot ~ ~ ~",
-  "execute as @a[name=!Dot] positioned as @s rotated as @s run tp Dot ^ ^ ^1"
+  "execute as @a[name=!Dot] positioned as @s rotated as @s run tp Dot ^ ^ ^1",
+  "summon cow 30.5 100.0 0.5 {NoAI:1b,Tags:[\"grown\"]}",
+  "summon cow 34.5 100.0 0.5 {NoAI:1b,Age:-24000,Tags:[\"baby\"]}",
+  "execute if entity @e[x=30,y=101,z=0,dx=0,dy=0,dz=0,tag=grown]",
+  "execute if entity @e[x=30,y=102,z=0,dx=0,dy=0,dz=0,tag=grown]",
+  "execute if entity @e[x=34,y=100,z=0,dx=0,dy=0,dz=0,tag=baby]",
+  "execute if entity @e[x=34,y=101,z=0,dx=0,dy=0,dz=0,tag=baby]",
+  "execute as @e[tag=grown] at @s anchored eyes run tp Dot ^ ^ ^"
  ]
 }
