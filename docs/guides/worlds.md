@@ -310,6 +310,12 @@ The originals of every changed file are in `<world>/upgrade-backup/<DataVersion>
 
 A plugin moves a player with `host:worlds/manage`: `move-player` to the spawn point of a world, `move-player-to` to a position in it, which may be the world the player is in. The client gets `respawn` with the new dimension name, its position at the new spawn point, the spawn point, and level chunks load start, so it leaves the loading screen at once ([ADR-0032](../adr/ADR-0032-respawn-sequence-for-a-world-change.md)). A move never disconnects a player. A move raises `orewyn:world/player-left` in the old world and `orewyn:world/player-entered` in the new one.
 
+### Move with no loading screen
+
+`move-player-seamlessly` (`ctx.move_player_seamlessly(player, world, position)` in the SDK) moves a player as `move-player-to` does, but sends no `respawn`, so the client shows no loading screen ([ADR-3253](../adr/ADR-3253-plugins-change-worlds-with-no-loading-screen.md)). The client gets the chunks and entities of the new world in place of the old ones. It works best where both worlds look alike around the position that you give.
+
+To a world of another dimension type, such as the Nether, the screen shows as on any move. The client keeps the dimension name of the world that it last loaded, so what names a world by it, such as a lodestone compass or the debug screen, means that name until the next `respawn`.
+
 A world change shows in the client after the tick in which the plugin asked for it. A temporary world and its copies start at the end of the tick that created it.
 
 ## Settings of a world

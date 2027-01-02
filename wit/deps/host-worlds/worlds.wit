@@ -186,6 +186,10 @@ interface manage {
   /// player is in. The player keeps looking the same way.
   move-player-to: func(player: player-handle, target: world-handle, x: f64, y: f64, z: f64) -> result<_, string>;
 
+  /// As `move-player-to`, with no loading screen: the client keeps its level and gets no
+  /// respawn. To a world of another dimension type, the screen shows as on any move.
+  move-player-seamlessly: func(player: player-handle, target: world-handle, x: f64, y: f64, z: f64) -> result<_, string>;
+
   /// Keeps a chunk, by its chunk coordinates, loaded and ticking with no
   /// player near it, from the end of the tick. The ticket belongs to the
   /// plugin, is not saved, and goes when the plugin is turned off or the world

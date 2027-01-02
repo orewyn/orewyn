@@ -118,6 +118,7 @@ impl Control {
             PlayerCommand::MoveVehicle(at) => world::move_vehicle(io, at).await,
             PlayerCommand::Turn(to) => self.turn(io, to).await,
             PlayerCommand::Respawn(w) => self.respawn(io, ctx, player, &w, true).await,
+            PlayerCommand::MoveSeamlessly(w) => self.move_seamlessly(io, ctx, player, &w).await,
             c @ (PlayerCommand::Teleport { .. } | PlayerCommand::Revive { .. }) => {
                 self.put(io, ctx, player, c).await
             }
@@ -198,7 +199,7 @@ impl Control {
             | PlayerCommand::HeldSlot(_)
             | PlayerCommand::Experience(_)
             | PlayerCommand::OpenMenu(_)
-            | PlayerCommand::TestStatus { .. }
+            | PlayerCommand::TestStatus(..)
             | PlayerCommand::BlockScreen(_)
             | PlayerCommand::OpenBook(_)
             | PlayerCommand::ReadBook(_)

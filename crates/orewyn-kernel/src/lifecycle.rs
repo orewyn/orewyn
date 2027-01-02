@@ -138,6 +138,12 @@ impl State {
 
     /// Moves a player between worlds: `left`, then `entered`, then the client's respawn.
     pub(crate) fn move_player(&mut self, entity: EntityId, to: &str) {
+        self.change_world(entity, to, false);
+    }
+
+    /// [`Self::move_player`], which with `seamless` spares the client the loading screen
+    /// ([ADR-3253](../../../docs/adr/ADR-3253-plugins-change-worlds-with-no-loading-screen.md)).
+    pub(crate) fn change_world(&mut self, entity: EntityId, to: &str, seamless: bool) {
         // A dead player cannot be taken along: the new world would end its death screen.
         if self.deaths.is_dead(entity) {
             self.revive(entity);
@@ -171,7 +177,12 @@ impl State {
                 spawn: row.spawn,
                 rotation: row.rotation,
             };
-            self.send_command(entity, PlayerCommand::Respawn(info));
+            let command = if seamless {
+                PlayerCommand::MoveSeamlessly(info)
+            } else {
+                PlayerCommand::Respawn(info)
+            };
+            self.send_command(entity, command);
             // A respawn empties the bar of the client, so it is sent again.
             self.send_experience(entity);
             self.send_vitals(entity);

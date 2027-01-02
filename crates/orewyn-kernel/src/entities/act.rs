@@ -160,6 +160,7 @@ impl State {
         } else {
             let to = Teleport {
                 moves: world != own,
+                seamless: false,
                 world,
                 position,
                 rotation,
