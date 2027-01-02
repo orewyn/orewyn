@@ -33,6 +33,13 @@ impl Stepper {
         self.state.tap = None;
     }
 
+    /// Runs the plugins as a live instance does, and no longer in step with the tick: the
+    /// tick waits at most `deadline` for a call in step, and for no periodic save.
+    // test surface: benchmarks measure what a tick of a live instance costs.
+    pub fn out_of_step(&mut self, deadline: std::time::Duration) {
+        self.state.cfg.call_deadline = Some(deadline);
+    }
+
     /// What the ticks cost so far, by plugin and in all.
     #[must_use]
     pub fn stats(&self) -> &KernelStats {

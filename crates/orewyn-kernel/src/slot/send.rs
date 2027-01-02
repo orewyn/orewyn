@@ -4,6 +4,7 @@
 
 use orewyn_model::clock::{Clock as _, SystemClock};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use super::PluginSlot;
@@ -15,6 +16,16 @@ use crate::kernel::claims::{Lent, Level};
 use crate::kernel::handles;
 use crate::kernel::plugin::{PluginFault, TrapSignal};
 use crate::kernel::reload::{Code, Prepared};
+
+/// Clears the mark of a periodic save when it ends, also by a panic: the next save then
+/// posts to the inbox and takes the panic on.
+struct Saved(Arc<AtomicBool>);
+
+impl Drop for Saved {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Release);
+    }
+}
 
 /// An answer of the wrong kind, which [`deliver`] never gives.
 fn wrong() -> String {
@@ -121,11 +132,19 @@ impl PluginSlot {
         }
     }
 
-    /// Saves after what is in the inbox. A plugin that the tick gave up on saves when its
-    /// handler ends.
-    pub(crate) fn periodic_save(&self) {
-        let save = self.post(None, |seat| seat.instance().periodic_save());
-        if !self.lane.stalled() {
+    /// Saves after what is in the inbox, unless its last save has not ended. The tick waits
+    /// for it only with `wait`, when plugins run in step with the tick
+    /// ([ADR-3793](../../../../docs/adr/ADR-3793-no-tick-waits-for-a-periodic-save.md)).
+    pub(crate) fn periodic_save(&self, wait: bool) {
+        if self.saving.swap(true, Ordering::AcqRel) {
+            return;
+        }
+        let saved = Saved(Arc::clone(&self.saving));
+        let save = self.post(None, move |seat| {
+            let _saved = saved;
+            seat.instance().periodic_save();
+        });
+        if wait {
             let _ = save.wait();
         }
     }

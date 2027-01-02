@@ -40,8 +40,12 @@ pub fn package_bytes(name: &str) -> Vec<u8> {
 
 /// Writes `component` with `manifest` as `p.wasm` of `dir`.
 pub fn stage(dir: &Path, component: &str, manifest: &str) {
+    stage_as(dir, component, manifest, "p.wasm");
+}
+
+pub fn stage_as(dir: &Path, component: &str, manifest: &str, file: &str) {
     std::fs::write(
-        dir.join("p.wasm"),
+        dir.join(file),
         orewyn::plugin::wasm_with_manifests(&wasm(component), manifest),
     )
     .unwrap();

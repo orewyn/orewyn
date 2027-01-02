@@ -263,6 +263,7 @@ The watcher builds no new set until the kernel answers the last one, so each set
 
 - A plugin that exports the state hooks keeps its memory state: `save` returns it as one list of bytes, and `restore` gets the same bytes and the version that saved them ([ADR-0574](../adr/ADR-0574-the-state-of-a-plugin-is-one-piece.md)). One that does not starts again with empty memory, and the log says so.
 - Every `save-interval-ticks` ticks the kernel saves each copy that has a save hook. A copy that traps restarts from its last save instead of empty ([ADR-0062](../adr/ADR-0062-periodic-saves-for-trap-recovery.md)).
+- No tick waits for a periodic save. The plugins take turns within the interval, a save runs after what is in the plugin's inbox, and a plugin whose last save still runs is not asked again ([ADR-3793](../adr/ADR-3793-no-tick-waits-for-a-periodic-save.md)). In step with the tick (a replay, the test harness), all save in one tick, which waits for them.
 - Components carry over with no plugin code.
 - Component schemas have versions. A new layout needs a higher version and a migration; a reader declares the version it reads ([ADR-0063](../adr/ADR-0063-component-versions-and-the-reader-rule.md), [ADR-0064](../adr/ADR-0064-migrations-on-column-copies.md)).
 - The host refuses a reload that breaks a contract that dependents use. A minor or patch change keeps dependents linked.
