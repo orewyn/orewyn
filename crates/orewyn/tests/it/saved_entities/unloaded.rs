@@ -2,6 +2,7 @@
 
 use crate::common::clock;
 use crate::common::clock::InGame;
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::kernel::EntityOp;
@@ -39,9 +40,9 @@ async fn a_mob_spawned_in_a_chunk_that_is_not_loaded_is_there_after_a_restart() 
         "the stop saves it"
     );
 
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("tp Ann 1000 63 1000");
+    scene::teleport(&instance, "Ann", [1000.0, 63.0, 1000.0]);
     appeared(&seen(&mut ann).await, COW).expect("the cow is saved");
     instance.shutdown().await;
 }
@@ -51,11 +52,11 @@ async fn a_mob_teleported_to_a_chunk_that_is_not_loaded_is_saved_while_the_insta
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("world");
     let config = config(&path);
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     spawn_cow(&instance);
     appeared(&seen(&mut ann).await, COW).expect("the cow is shown");
-    instance.command(&format!("tp {COW} 1000 63 1000"));
+    scene::teleport(&instance, &COW.to_string(), [1000.0, 63.0, 1000.0]);
 
     // Its chunk loads for it, is saved and leaves again.
     let saved = || {

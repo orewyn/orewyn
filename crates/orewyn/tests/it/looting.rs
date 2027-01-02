@@ -38,13 +38,13 @@ async fn looting_adds_to_what_a_mob_that_a_player_kills_drops() {
     let mut ann = ann(&instance).await;
     equip(&instance, &mut ann, 36, "diamond_sword", LOOTING, 0).await;
     // In daylight it burns, and a death by fire is nobody's blow, so Looting adds nothing.
-    instance.command("time set midnight");
-    instance.command("summon zombie 1.5 63 0.5");
+    scene::time(&instance, 18_000);
+    scene::summon(&instance, "zombie", [1.5, 63.0, 0.5], "");
     let seen = next(&mut ann.client, |s| !spawned(s, "zombie").is_empty()).await;
     let zombie = spawned(&seen, "zombie")[0];
     let mut seen = hunt("zombie", &instance, &mut ann.client, zombie).await;
     // What it dropped is on its way before a cow that is summoned now.
-    instance.command("summon cow -8 63 -8 {NoAI:1b}");
+    scene::summon(&instance, "cow", [-8.0, 63.0, -8.0], "{NoAI:1b}");
     let cow = |got: &[Other]| !spawned(got, "cow").is_empty();
     seen.extend(others_until(&mut ann.client, cow).await);
     // Without Looting a zombie gives two pieces of flesh at most, and the rare drop that only

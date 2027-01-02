@@ -12,10 +12,11 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::DataComponent;
 use orewyn::tools::testclient::{Screen, Seen, TestClient};
 
-use super::building::{HOTBAR, assert_blocks, item, joined, providers, start, state_of, world};
+use super::building::{HOTBAR, assert_blocks, item, joined, providers, state_of, world};
 use super::inventory::Player;
 use super::movement::PATIENCE;
 use super::plugins::{self, Dir};
+use super::scene;
 use super::worlds::{join, seen};
 
 /// `config`, a [`world`], with the vanilla physics and the bodies of the vanilla mobs.
@@ -134,11 +135,11 @@ pub async fn standing(instance: &Instance, name: &str, ms: u64) -> Player {
 /// Ann on an instance that starts again. What came with the join is gone, so she leaves and
 /// comes back to see what the world kept.
 pub async fn rejoined(config: &str) -> (Instance, TestClient) {
-    let instance = start(config, "stone").await;
+    let instance = scene::start(config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("tp Ann 1000.5 63 0.5");
+    scene::teleport(&instance, "Ann", [1000.5, 63.0, 0.5]);
     ann.others_in(Duration::from_secs(2)).await.unwrap();
-    instance.command("tp Ann 0.5 63 0.5");
+    scene::teleport(&instance, "Ann", [0.5, 63.0, 0.5]);
     (instance, ann)
 }
 

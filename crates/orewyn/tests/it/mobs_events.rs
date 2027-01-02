@@ -14,6 +14,7 @@ use crate::mobs_hurt::{config, next, spawned};
 use crate::potions::mobs::particles;
 use common::building::{joined, start_plugins};
 use common::mobs::{finds_the_diamond, logged, removed};
+use common::scene;
 use common::worlds::{no_others_for, until};
 use common::{logs, plugins};
 
@@ -22,15 +23,15 @@ const HEALTH: u8 = 9;
 
 async fn ranch() -> (plugins::Dir, Instance, TestClient) {
     logs::capture();
-    let dir = plugins::package_of("orewyn_test_mob_events");
+    let dir = scene::add(plugins::package_of("orewyn_test_mob_events"));
     let instance = start_plugins(&dir, &config(None)).await;
     let ann = joined(&instance, "Ann").await;
-    instance.command("give Ann iron_sword");
+    scene::give(&instance, "Ann", "iron_sword", 1);
     (dir, instance, ann)
 }
 
 async fn summon(instance: &Instance, ann: &mut TestClient, kind: &str, nbt: &str) -> i32 {
-    instance.command(&format!("summon {kind} 1.5 63 0.5 {nbt}"));
+    scene::summon(instance, kind, [1.5, 63.0, 0.5], nbt);
     let seen = next(ann, |s| !spawned(s, kind).is_empty()).await;
     spawned(&seen, kind)[0]
 }
@@ -45,7 +46,7 @@ async fn hit(
 ) -> Vec<Other> {
     // The cooldown of the sword and the invulnerability pass.
     ann.others_in(Duration::from_millis(900)).await.unwrap();
-    instance.command(&format!("tp Ann @e[type={kind},limit=1]"));
+    scene::meet(instance, "Ann", &format!("@e[type={kind},limit=1]"));
     ann.others_in(Duration::from_millis(200)).await.unwrap();
     ann.attack(id).await.unwrap();
     next(ann, done).await
@@ -84,9 +85,9 @@ async fn a_plugin_reads_and_changes_what_a_death_leaves() {
     let (_dir, instance, mut ann) = ranch().await;
     // It stands still, so that what it leaves falls within reach of Ann.
     let chicken = summon(&instance, &mut ann, "chicken", "{NoAI:1b}").await;
-    instance.command("tp Ann @e[type=chicken,limit=1]");
+    scene::meet(&instance, "Ann", "@e[type=chicken,limit=1]");
     ann.others_in(Duration::from_millis(900)).await.unwrap();
-    instance.command("tp Ann @e[type=chicken,limit=1]");
+    scene::meet(&instance, "Ann", "@e[type=chicken,limit=1]");
     ann.others_in(Duration::from_millis(200)).await.unwrap();
     ann.attack(chicken).await.unwrap();
     // The orbs and the items fall where she stands.
@@ -104,10 +105,7 @@ async fn a_plugin_reads_and_changes_what_a_death_leaves() {
     assert!(!logs::has_line(&["slain chicken"]), "{lines:?}");
     finds_the_diamond(&instance, &mut ann).await;
     let lines = logs::lines();
-    assert!(
-        logs::has_line(&["minecraft.command.name=\"clear\"", "Found 1"]),
-        "{lines:?}"
-    );
+    assert!(logs::has_line(&["Removed 1 item(s)"]), "{lines:?}");
 }
 
 #[tokio::test]
@@ -154,14 +152,14 @@ async fn a_plugin_turns_a_villager_that_a_zombie_killed() {
 #[tokio::test]
 async fn a_plugin_hears_which_creeper_blew_up_a_mob() {
     let (_dir, instance, mut ann) = ranch().await;
-    instance.command("gamerule mob_griefing false");
+    scene::gamerule(&instance, "mob_griefing", false);
     // No creeper goes for her and no blast hurts her.
-    instance.command("gamemode creative Ann");
-    instance.command("clear Ann");
-    instance.command("give Ann flint_and_steel");
+    scene::gamemode(&instance, "Ann", "creative");
+    scene::clear(&instance, "Ann");
+    scene::give(&instance, "Ann", "flint_and_steel", 1);
     for (nbt, charged) in [("", ""), ("{powered:1b}", " charged")] {
         let chicken = summon(&instance, &mut ann, "chicken", "{NoAI:1b}").await;
-        instance.command(&format!("summon creeper 2.5 63 0.5 {nbt}"));
+        scene::summon(&instance, "creeper", [2.5, 63.0, 0.5], nbt);
         let seen = next(&mut ann, |s| !spawned(s, "creeper").is_empty()).await;
         let creeper = spawned(&seen, "creeper")[0];
         let uuid = seen.iter().find_map(|o| match o {
@@ -208,17 +206,19 @@ async fn dispensed_at(
 ) -> (i32, Vec<Other>) {
     let middle = f64::from(z) + 0.5;
     // Out of the line: beside the animal she pushes it away, and the arrow hits her.
-    instance.command(&format!("tp Ann 1.5 63 {}", middle + 4.0));
-    instance.command(&format!("summon {kind} 1.5 63 {middle} {{NoAI:1b}}"));
+    scene::teleport(instance, "Ann", [1.5, 63.0, middle + 4.0]);
+    scene::summon(instance, kind, [1.5, 63.0, middle], "{NoAI:1b}");
     let seen = next(ann, |s| !spawned(s, kind).is_empty()).await;
     let id = spawned(&seen, kind)[0];
-    instance.command(&format!(
-        "setblock 4 63 {z} dispenser[facing=west]{{Items:[{{Slot:0b,count:1,\
+    scene::block(
+        instance,
+        [4, 63, z],
+        "dispenser[facing=west]{Items:[{Slot:0b,count:1,\
          id:\"minecraft:tipped_arrow\",\
-         components:{{\"minecraft:potion_contents\":{{potion:\"minecraft:slowness\"}}}}}}]}}"
-    ));
+         components:{\"minecraft:potion_contents\":{potion:\"minecraft:slowness\"}}}]}",
+    );
     ann.others_in(Duration::from_millis(300)).await.unwrap();
-    instance.command(&format!("setblock 5 63 {z} redstone_block"));
+    scene::block(instance, [5, 63, z], "redstone_block");
     let seen = next(ann, |s| done(s, id)).await;
     (id, seen)
 }

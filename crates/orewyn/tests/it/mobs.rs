@@ -27,10 +27,11 @@ use arena::{Arena, WALL, in_lava};
 use common::flat::{flat, registry};
 use common::movement::PATIENCE;
 use common::plugins;
+use common::scene;
 use common::worlds::{join, messages_until, no_others_for, others_until};
 
 async fn start(biome: Option<u32>) -> (Instance, plugins::Dir) {
-    let dir = plugins::package_of("orewyn_test_mobs");
+    let dir = scene::add(plugins::package_of("orewyn_test_mobs"));
     let world = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\
         [worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\ngame-mode = \"creative\"\n\
         generator = \"test:arena\"\nphysics = \"vanilla:physics\"\nspawn = [0.5, 63.0, 0.5]\n";
@@ -168,8 +169,8 @@ async fn a_plugin_mob_spawns_in_its_biome_within_its_cap_and_despawns() {
     assert!(moves > 0, "the plugin steers none of them");
 
     // More than 128 blocks above them, they all despawn.
-    instance.command("gamerule spawn_mobs false");
-    instance.command("tp Ann 0.5 250 0.5");
+    scene::gamerule(&instance, "spawn_mobs", false);
+    scene::teleport(&instance, "Ann", [0.5, 250.0, 0.5]);
     let deadline = clock::now() + PATIENCE;
     while !mobs.is_empty() {
         let left = mobs.len();

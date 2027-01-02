@@ -7,10 +7,11 @@ use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
-use common::building::{joined, start};
+use common::building::joined;
 use common::mobs::removed;
 use common::worlds::watch;
 
+use crate::common::scene;
 use crate::mobs_hurt::{config, hunt, next, spawned, until};
 
 /// The metadata of the size of a slime or magma cube.
@@ -21,7 +22,7 @@ const NAME: u8 = 2;
 /// Ann in survival on normal, in a world with the `extra` config where nothing else spawns.
 async fn pit(extra: &str) -> (Instance, TestClient) {
     let config = format!("{}{extra}", config(None));
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let ann = joined(&instance, "Ann").await;
     instance.command("difficulty normal");
     instance.command("gamerule spawn_mobs false");

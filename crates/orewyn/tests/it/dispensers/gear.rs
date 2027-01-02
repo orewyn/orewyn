@@ -6,6 +6,7 @@ use orewyn::protocol::generated::types::{EntityDataValue, ItemStack};
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common::building::{item, joined, start, world};
+use crate::common::scene;
 use crate::common::worlds::{entity_kind, others as got};
 use crate::mobs_hurt::{config, hunt, next, spawned};
 
@@ -143,19 +144,19 @@ async fn a_donkey_keeps_its_chest_and_its_saddle() {
 
 #[tokio::test]
 async fn a_pig_that_dies_drops_the_saddle_that_a_dispenser_put_on_it() {
-    let instance = start(&config(None), "stone").await;
+    let instance = scene::start(&config(None), "stone").await;
     let _ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;
     // A pig walks and jumps a block, so it is walled in two high on all four sides before it
     // is summoned. The dispenser takes the place of the lower block on its side.
     for (x, z) in [(1, 1), (3, 1), (2, 2), (2, 0)] {
-        instance.command(&format!("fill {x} 63 {z} {x} 64 {z} stone"));
+        scene::fill(&instance, [x, 63, z], [x, 64, z], "stone");
     }
     let pig = summon(&instance, &mut bob, 2, "pig", "").await;
     let seen = fire(&instance, &mut bob, 2, "saddle").await;
     assert_eq!(put_on(&seen, pig, SADDLE), Some(item("saddle")), "{seen:?}");
 
-    instance.command("give Bob netherite_sword");
+    scene::give(&instance, "Bob", "netherite_sword", 1);
     got(&mut bob, 500).await;
     let seen = hunt("pig", &instance, &mut bob, pig).await;
     let drops = spawned(&seen, "item");

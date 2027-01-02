@@ -7,10 +7,11 @@ use orewyn::protocol::{Nbt, TextComponent};
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, InteractionHand};
 use orewyn::tools::testclient::{Other, TestClient};
 
-use crate::common::building::{item, joined, start, world};
+use crate::common::building::{item, joined, world};
 use crate::common::clock::{InGame, hurry};
 use crate::common::inventory::Player;
 use crate::common::mobs::{dropped, removed, spawned};
+use crate::common::scene as arranged;
 use crate::common::worlds::{entity_kind, others_until, stays, watch};
 
 const HAND: InteractionHand = InteractionHand::MainHand;
@@ -25,14 +26,14 @@ pub(super) struct Scene {
 /// Gives Ann `name`, which may have components.
 async fn give(instance: &Instance, ann: &mut Player, name: &str) {
     let plain = name.split('[').next().unwrap_or(name);
-    instance.command(&format!("give Ann {name}"));
+    arranged::give(instance, "Ann", name, 1);
     ann.until(|a| a.own.total(item(plain)) == 1).await;
 }
 
 /// A stand of `given` that Ann puts on a stone at y = 63, which Bob sees appear.
 async fn scene(given: &str) -> (Scene, Vec<Other>) {
     hurry();
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = arranged::start(&world("survival", 0.5, None), "stone").await;
     scene_on(instance, given).await
 }
 
@@ -40,7 +41,7 @@ async fn scene(given: &str) -> (Scene, Vec<Other>) {
 pub(super) async fn scene_on(instance: Instance, given: &str) -> (Scene, Vec<Other>) {
     let mut ann = Player::new(joined(&instance, "Ann").await);
     let mut bob = Player::new(joined(&instance, "Bob").await);
-    instance.command("setblock 0 63 2 stone");
+    arranged::block(&instance, [0, 63, 2], "stone");
     give(&instance, &mut ann, given).await;
     ann.client
         .use_item_on([0, 63, 2], BlockFace::Up, 1)
@@ -97,10 +98,10 @@ async fn a_hand_swaps_the_piece_that_the_click_is_on() {
     s.ann
         .until(|a| a.own.total(item("iron_helmet")) == 1 && a.own.total(item("golden_helmet")) == 0)
         .await;
-    s.instance.command("clear Ann");
+    arranged::clear(&s.instance, "Ann");
     s.ann.until(|a| a.own.total(item("iron_helmet")) == 0).await;
     take(&mut s, 0.2, "iron_boots").await;
-    s.instance.command("clear Ann");
+    arranged::clear(&s.instance, "Ann");
     s.ann.until(|a| a.own.total(item("iron_boots")) == 0).await;
     take(&mut s, 1.8, "golden_helmet").await;
     s.instance.shutdown().await;
@@ -109,7 +110,7 @@ async fn a_hand_swaps_the_piece_that_the_click_is_on() {
 #[tokio::test]
 async fn it_falls_when_the_block_under_it_goes() {
     let (mut s, _) = scene("armor_stand").await;
-    s.instance.command("setblock 0 63 2 air");
+    arranged::block(&s.instance, [0, 63, 2], "air");
     let landed = |c: &TestClient| height(c).is_some_and(|y| (y - 63.0).abs() < 0.01);
     for _ in 0..100 {
         if landed(&s.bob.client) {
@@ -145,9 +146,9 @@ async fn the_second_hit_in_a_row_breaks_it_into_its_item_and_gear() {
 async fn an_explosion_leaves_only_what_it_wore() {
     let (mut s, _) = scene("armor_stand").await;
     dress(&mut s, "iron_helmet").await;
-    s.instance.command("tp Ann 0.5 63 -9.5");
-    s.instance.command("setblock 2 64 2 tnt");
-    s.instance.command("setblock 2 65 2 redstone_block");
+    arranged::teleport(&s.instance, "Ann", [0.5, 63.0, -9.5]);
+    arranged::block(&s.instance, [2, 64, 2], "tnt");
+    arranged::block(&s.instance, [2, 65, 2], "redstone_block");
     let stand = s.stand;
     let got = watch(&s.instance, &mut s.bob.client, |got| removed(got, stand)).await;
     let found = dropped(&got);
@@ -158,18 +159,17 @@ async fn an_explosion_leaves_only_what_it_wore() {
 
 /// Has a dispenser before the stand shoot one `name` at it.
 fn shoot(instance: &Instance, name: &str) {
-    instance.command("setblock 0 64 -1 air");
-    let dispenser = format!(
-        "setblock 0 64 0 dispenser[facing=south]{{Items:[{{Slot:0b,id:\"minecraft:{name}\",count:1}}]}}"
-    );
-    instance.command(&dispenser);
-    instance.command("setblock 0 64 -1 redstone_block");
+    arranged::block(instance, [0, 64, -1], "air");
+    let dispenser =
+        format!("dispenser[facing=south]{{Items:[{{Slot:0b,id:\"minecraft:{name}\",count:1}}]}}");
+    arranged::block(instance, [0, 64, 0], &dispenser);
+    arranged::block(instance, [0, 64, -1], "redstone_block");
 }
 
 #[tokio::test]
 async fn an_arrow_breaks_it_and_a_snowball_does_not() {
     let (mut s, _) = scene("armor_stand").await;
-    s.instance.command("tp Ann 3.5 63 -3.5");
+    arranged::teleport(&s.instance, "Ann", [3.5, 63.0, -3.5]);
     shoot(&s.instance, "snowball");
     stays(&mut s.bob.client, 1000, |c| height(c).is_some()).await;
     shoot(&s.instance, "arrow");

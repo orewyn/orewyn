@@ -6,11 +6,12 @@ use orewyn::tools::testclient::protocol::IdOr;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, EntityDataValue};
 
 use super::shown;
-use crate::common::building::{item, start, world};
+use crate::common::building::{item, world};
 use crate::common::folders::pack_meta;
 use crate::common::inventory::Player;
 use crate::common::logs;
 use crate::common::movement::PATIENCE;
+use crate::common::scene;
 use crate::pack_content::{join, put};
 
 /// The data of the metadata that tells the variant of the entry `name`.
@@ -35,18 +36,20 @@ async fn a_painting_item_hangs_the_variant_that_it_names() {
     let placeable = r#"{"values": ["t:added"]}"#;
     let tag = "minecraft/tags/painting_variant/placeable.json";
     put(folder.path(), tag, placeable);
-    let instance = start(&world("survival", 0.5, Some(folder.path())), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, Some(folder.path())), "stone").await;
     let (mut ann, seen) = join(&instance).await;
     let arrived = ann.client.wait_for_chunks(25, PATIENCE).await.unwrap();
     assert!(arrived, "{:#?}", logs::lines());
-    instance.command("fill -3 63 3 2 65 3 stone");
+    scene::fill(&instance, [-3, 63, 3], [2, 65, 3], "stone");
 
     // The wall is three blocks high, so the four of `pointer` do not fit.
     give(&instance, &mut ann, &named("minecraft:pointer")).await;
     ann.use_side([0, 63, 3], BlockFace::North, 0.5).await;
     shown(&mut ann.client, 0).await;
     assert_eq!(ann.own.total(item("painting")), 1);
-    instance.command("clear Ann");
+    scene::clear(&instance, "Ann");
+    // The next painting is not the one that did not fit.
+    ann.until(|a| a.own.total(item("painting")) == 0).await;
 
     // One that no random pick has, one smaller than what fits, and one of the data pack.
     let hung = [
@@ -89,6 +92,7 @@ fn named(variant: &str) -> String {
 }
 
 async fn give(instance: &orewyn::instance::Instance, ann: &mut Player, components: &str) {
-    instance.command(&format!("give Ann painting[{components}]"));
+    let painting = format!("painting[{components}]");
+    scene::give(instance, "Ann", &painting, 1);
     ann.until(|a| a.own.total(item("painting")) == 1).await;
 }

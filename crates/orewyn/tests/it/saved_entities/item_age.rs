@@ -5,7 +5,8 @@ use orewyn::wire::{Nbt, NbtCompound};
 use uuid::Uuid;
 
 use super::{comes_back_with, config, create, doubles, stored, uuid_tag, write};
-use crate::common::building::{joined, start};
+use crate::common::building::joined;
+use crate::common::scene;
 
 const AGELESS: Uuid = Uuid::from_u128(0x3650);
 const YOUNG: Uuid = Uuid::from_u128(0x3651);
@@ -34,7 +35,7 @@ async fn a_negative_age_of_an_item_is_kept_and_counts_up() {
         &[item(AGELESS, 3.5, -32768), item(YOUNG, 7.5, -20_000)],
     );
 
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     comes_back_with(&instance, &mut ann, "Ann", AGELESS).await;
     instance.shutdown().await;

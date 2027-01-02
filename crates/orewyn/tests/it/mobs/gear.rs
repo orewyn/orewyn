@@ -10,8 +10,9 @@ use orewyn::tools::testclient::{Fought, Other, TestClient};
 
 use crate::common;
 use crate::mobs_hurt::{config, next, spawned};
-use common::building::{item, joined, rejoined, start, world};
+use common::building::{item, joined, rejoined, world};
 use common::mobs::removed;
+use common::scene::{self, start};
 use common::worlds::no_others_for;
 
 const MAIN_HAND: u8 = 0;
@@ -41,7 +42,7 @@ async fn summoned(
     data: &str,
     slot: u8,
 ) -> (i32, Vec<Other>) {
-    instance.command(&format!("summon {what} 1.5 63 0.5 {data}"));
+    scene::summon(instance, what, [1.5, 63.0, 0.5], data);
     let seen = next(ann, |s| {
         spawned(s, what)
             .first()
@@ -67,13 +68,13 @@ async fn a_summoned_mob_wears_and_holds_what_its_data_says() {
 async fn armour_lowers_the_damage_that_a_mob_takes() {
     let instance = start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("give Ann iron_sword");
+    scene::give(&instance, "Ann", "iron_sword", 1);
     let (cow, _) = summoned(&instance, &mut ann, "cow", ARMOUR, HEAD).await;
     // Ten health and six damage for each swing: a bare cow is dead after two.
     let mut seen = Vec::new();
     for _ in 0..2 {
         seen.extend(ann.others_in(Duration::from_millis(900)).await.unwrap());
-        instance.command("tp Ann @e[type=cow,limit=1]");
+        scene::meet(&instance, "Ann", "@e[type=cow,limit=1]");
         seen.extend(ann.others_in(Duration::from_millis(200)).await.unwrap());
         ann.attack(cow).await.unwrap();
         seen.extend(next(&mut ann, |s| s.contains(&Other::Damaged(cow))).await);
@@ -106,7 +107,7 @@ fn dropped(seen: &[Other]) -> Vec<i32> {
 async fn a_dead_mob_drops_the_gear_that_its_chances_say() {
     let instance = start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("give Ann iron_sword");
+    scene::give(&instance, "Ann", "iron_sword", 1);
     let data = "{equipment:{head:{id:\"minecraft:iron_helmet\"},\
                 feet:{id:\"minecraft:iron_boots\"}},drop_chances:{head:2f,feet:0f}}";
     let (chicken, _) = summoned(&instance, &mut ann, "chicken", data, HEAD).await;
@@ -148,12 +149,14 @@ async fn a_mob_that_may_pick_up_takes_better_gear_from_the_ground() {
     let data = "{CanPickUpLoot:1b,equipment:{head:{id:\"minecraft:leather_helmet\"}}}";
     let (zombie, _) = summoned(&instance, &mut ann, "zombie", data, HEAD).await;
     // Out of reach, so that she does not take the item before the zombie can.
-    instance.command("tp Ann 8.5 63 0.5");
-    instance.command(
-        "setblock 2 63 0 dropper[facing=west]{Items:[{Slot:0b,id:\"minecraft:iron_helmet\",count:1}]}",
+    scene::teleport(&instance, "Ann", [8.5, 63.0, 0.5]);
+    scene::block(
+        &instance,
+        [2, 63, 0],
+        "dropper[facing=west]{Items:[{Slot:0b,id:\"minecraft:iron_helmet\",count:1}]}",
     );
     ann.others_in(Duration::from_millis(500)).await.unwrap();
-    instance.command("setblock 3 63 0 redstone_block");
+    scene::block(&instance, [3, 63, 0], "redstone_block");
     let seen = next(&mut ann, |s| {
         slot_of(s, zombie, HEAD) == Some(item("iron_helmet"))
     })
@@ -167,12 +170,13 @@ async fn a_mob_from_a_spawn_egg_wears_what_the_egg_says() {
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let data = "{id:\"minecraft:zombie\",equipment:{head:{id:\"minecraft:golden_helmet\"}}}";
-    instance.command(&format!(
-        "setblock 2 63 0 dispenser[facing=up]{{Items:[{{Slot:0b,id:\"minecraft:zombie_spawn_egg\",\
+    let egg = format!(
+        "dispenser[facing=up]{{Items:[{{Slot:0b,id:\"minecraft:zombie_spawn_egg\",\
          count:1,components:{{\"minecraft:entity_data\":{data}}}}}]}}"
-    ));
+    );
+    scene::block(&instance, [2, 63, 0], &egg);
     ann.others_in(Duration::from_millis(500)).await.unwrap();
-    instance.command("setblock 3 63 0 redstone_block");
+    scene::block(&instance, [3, 63, 0], "redstone_block");
     let seen = next(&mut ann, |s| {
         spawned(s, "zombie")
             .first()

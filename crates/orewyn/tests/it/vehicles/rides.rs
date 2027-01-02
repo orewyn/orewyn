@@ -10,7 +10,9 @@ use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 use crate::common::building::{HOTBAR, item};
+use crate::common::clock::ticks_pass;
 use crate::common::plugins;
+use crate::common::scene::{self, In, Stage};
 use crate::common::worlds::{TWO_WORLDS, join, no_others_for, nothing_for, others_until, seen};
 use crate::minecarts::spawned;
 use crate::plugins::changes::lines as messages;
@@ -52,8 +54,10 @@ pub(super) async fn put_back(ann: &mut TestClient) -> (f64, f64, f64) {
 
 /// A boat on a stone floor in front of Ann, with its entity ID and place.
 async fn set_boat(instance: &Instance, ann: &mut TestClient) -> (i32, (f64, f64, f64)) {
-    instance.command("gamemode creative Ann");
-    instance.command("fill 0 63 -2 14 63 2 stone");
+    scene::gamemode(instance, "Ann", "creative");
+    let lobby = In(instance, "orewyn:lobby");
+    scene::fill(&lobby, [0, 63, -2], [14, 63, 2], "stone");
+    ticks_pass(instance, 2).await;
     ann.set_creative_slot(HOTBAR, item("oak_boat"))
         .await
         .unwrap();
@@ -108,7 +112,7 @@ async fn moves(ann: &mut TestClient, bob: &mut TestClient, boat: i32, at: (f64, 
 
 #[tokio::test]
 async fn a_plugin_hears_of_rides_and_refuses_a_move_of_a_boat() {
-    let dir = plugins::package_of("orewyn_test_rides");
+    let dir = scene::add(plugins::package_of("orewyn_test_rides"));
     let path = std::env::temp_dir().join(format!(
         "orewyn-test-{}-rides.orewynrpl",
         std::process::id()
@@ -134,13 +138,15 @@ async fn a_plugin_hears_of_rides_and_refuses_a_move_of_a_boat() {
     heard(&mut ann, "dismounted Sneak").await;
     ann.sneak(false).await.unwrap();
     use_boat(&mut ann, boat).await;
-    instance.command("tp Ann 2.0 64 -1.0");
+    // As text: `scene::teleport` writes a whole x or z, which means the block's middle.
+    let lobby = In(&instance, "orewyn:lobby");
+    lobby.arrange("teleport", "Ann 2.0 64 -1.0");
     heard(&mut ann, "dismounted Teleport").await;
     seen(&mut ann, 300).await;
     use_boat(&mut ann, boat).await;
     // A rider cannot break its own boat: Bob does.
-    instance.command("gamemode creative Bob");
-    instance.command("tp Bob 2.0 64 -1.0");
+    scene::gamemode(&instance, "Bob", "creative");
+    lobby.arrange("teleport", "Bob 2.0 64 -1.0");
     seen(&mut bob, 300).await;
     bob.attack(boat).await.unwrap();
     heard(&mut ann, "dismounted VehicleGone").await;

@@ -8,7 +8,8 @@ use orewyn::tools::testclient::{Other, TestClient};
 use orewyn::wire::{Nbt, NbtCompound};
 use uuid::Uuid;
 
-use crate::common::building::{joined, start};
+use crate::common::building::joined;
+use crate::common::scene;
 use crate::saved_entities::{appeared, comes_back, config, create, doubles, seen, uuid_tag, write};
 
 const SHEEP: Uuid = Uuid::from_u128(0x1123_0001);
@@ -76,7 +77,7 @@ async fn a_client_sees_the_colour_variant_and_name_of_a_saved_mob() {
 
     // The second start reads what the first one saved.
     for _ in 0..2 {
-        let instance = start(&config, "stone").await;
+        let instance = scene::start(&config, "stone").await;
         let mut ann = joined(&instance, "Ann").await;
         check(&instance, &mut ann).await;
         instance.shutdown().await;
@@ -97,7 +98,7 @@ async fn a_saved_mob_without_gravity_keeps_its_height() {
 
     // The second start reads what the first one saved.
     for _ in 0..2 {
-        let instance = start(&config, "stone").await;
+        let instance = scene::start(&config, "stone").await;
         let mut ann = joined(&instance, "Ann").await;
         seen(&mut ann).await;
         // By now a mob that falls has landed, and leaving saves where it is.

@@ -11,7 +11,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 
 use super::movement::PATIENCE;
 use super::worlds::{entity_kind, join, others_until};
-use super::{logs, plugins};
+use super::{logs, plugins, scene};
 
 /// The metadata index of a dropped item's stack.
 const STACK: u8 = 8;
@@ -123,15 +123,16 @@ pub async fn logged(client: &mut TestClient, parts: &[&str]) {
     others_until(client, |_| logs::has_line(parts)).await;
 }
 
-/// Sends Ann to the drops until `clear` finds the one diamond among what she picked up.
+/// Sends Ann to the drops until she holds the one diamond among what she picked up, which the
+/// scene plugin takes from her.
 pub async fn finds_the_diamond(instance: &Instance, ann: &mut TestClient) {
-    let found = ["minecraft.command.name=\"clear\"", "Found 1"];
+    let found = ["Removed 1 item(s)"];
     let deadline = clock::now() + PATIENCE;
     while !logs::has_line(&found) {
         assert!(clock::now() < deadline, "{:#?}", logs::lines());
-        instance.command("tp Ann @e[type=item,limit=1]");
+        scene::meet(instance, "Ann", "@e[type=item,limit=1]");
         ann.others_for(Duration::from_millis(600)).await.unwrap();
-        instance.command("clear Ann diamond 0");
+        scene::take(instance, "Ann", "minecraft:diamond");
         ann.others_for(Duration::from_millis(400)).await.unwrap();
     }
 }

@@ -6,6 +6,7 @@ use orewyn::tools::testclient::Other;
 use crate::common;
 use common::building::{joined, start};
 
+use crate::common::scene;
 use crate::mobs_hurt::{config, hunt, next, spawned};
 
 /// The index of a rabbit's coat.
@@ -13,7 +14,7 @@ const COAT: u8 = 18;
 
 #[tokio::test]
 async fn a_dead_rabbit_drops_what_it_has() {
-    let instance = start(&config(None), "stone").await;
+    let instance = scene::start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command("give Ann iron_sword");
     instance.command("summon rabbit 1.5 63 0.5");

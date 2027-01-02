@@ -39,7 +39,8 @@ async fn a_mob_that_no_player_hurt_drops_nothing_meant_for_a_player() {
     let (instance, mut ann) = with_ann().await;
     for n in 0..RABBITS {
         let (x, z) = (n % 10, 4 + n / 10);
-        instance.command(&format!("summon rabbit {x}.5 75 {z}.5"));
+        let at = [x, z].map(|v| f64::from(u8::try_from(v).unwrap()) + 0.5);
+        scene::summon(&instance, "rabbit", [at[0], 75.0, at[1]], "");
     }
     let seen = watch(&instance, &mut ann, |s| {
         spawned(s, "rabbit").len() == RABBITS && gone(s) >= RABBITS
@@ -54,13 +55,13 @@ async fn a_mob_that_no_player_hurt_drops_nothing_meant_for_a_player() {
 async fn a_mob_that_falls_soon_after_a_players_hit_drops_what_a_players_kill_gives() {
     let (instance, mut ann) = with_ann().await;
     for _ in 0..RABBITS {
-        instance.command("summon rabbit 1.5 63 0.5");
+        scene::summon(&instance, "rabbit", [1.5, 63.0, 0.5], "");
         let seen = next(&mut ann, |s| !spawned(s, "rabbit").is_empty()).await;
         let rabbit = spawned(&seen, "rabbit")[0];
         // Her bare hand takes one point of its three, and the fall takes the rest.
         ann.attack(rabbit).await.unwrap();
         next(&mut ann, |s| s.contains(&Other::Damaged(rabbit))).await;
-        instance.command("tp @e[type=rabbit,limit=1] 1.5 80 0.5");
+        scene::teleport(&instance, "@e[type=rabbit,limit=1]", [1.5, 80.0, 0.5]);
         let mut seen = next(&mut ann, |s| removed(s, rabbit)).await;
         seen.extend(ann.others_in(Duration::from_millis(100)).await.unwrap());
         if dropped(&seen, "rabbit_foot") > 0 {
@@ -83,7 +84,7 @@ async fn an_arrow_cooks_no_meat_for_the_enchantment_of_the_hand_that_shot_it() {
     ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();
     // Vanilla reads Fire Aspect off the entity that hit: the arrow, which holds nothing.
     equip(&instance, &mut ann, 36, "bow", FIRE_ASPECT, 0).await;
-    instance.command("give Ann arrow 64");
+    scene::give(&instance, "Ann", "arrow", 64);
     ann.wait(600).await;
     // Facing south and a little down, at a chicken three blocks away.
     let look = (0.0, 22.0);
@@ -97,7 +98,7 @@ async fn an_arrow_cooks_no_meat_for_the_enchantment_of_the_hand_that_shot_it() {
             .await
             .unwrap();
         // Summoned at the end of the draw, so that it has no time to walk off.
-        instance.command("summon chicken 0.5 63 3.5");
+        scene::summon(&instance, "chicken", [0.5, 63.0, 3.5], "");
         next(&mut ann.client, |s| !spawned(s, "chicken").is_empty()).await;
         ann.client
             .dig(
@@ -118,7 +119,7 @@ async fn an_arrow_cooks_no_meat_for_the_enchantment_of_the_hand_that_shot_it() {
             instance.shutdown().await;
             return;
         }
-        instance.command("kill @e[type=chicken]");
+        scene::kill(&instance, "@e[type=chicken]");
         ann.wait(1500).await;
     }
     panic!("no arrow killed a chicken");
