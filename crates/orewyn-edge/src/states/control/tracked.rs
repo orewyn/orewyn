@@ -29,6 +29,10 @@ impl Control {
                 let board = &mut self.board;
                 self.others.outline(io, ctx, board, id, outline).await
             }
+            PlayerCommand::Disguise(id, disguise) => {
+                self.others.disguise(id, disguise);
+                Ok(())
+            }
             PlayerCommand::Vanished(vanished) => {
                 ctx.roster.set_vanished(player, vanished);
                 Ok(())

@@ -24,7 +24,7 @@ pub use pose::NpcPose;
 #[cfg(orewyn_worlds)]
 impl NpcForm {
     /// The bytes that `host:npcs/write.look` takes.
-    fn to_bytes(&self) -> Result<alloc::vec::Vec<u8>, crate::error::Error> {
+    pub(crate) fn to_bytes(&self) -> Result<alloc::vec::Vec<u8>, crate::error::Error> {
         let mut values = self.values.clone();
         if let Some(data) = &self.display {
             values.extend(data.compound()?);

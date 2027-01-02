@@ -130,7 +130,7 @@ backup          # back up what is saved now
 backup list     # the backups that there are, the oldest first
 ```
 
-`backup` needs operator level 4. At the end of the tick the instance notes what each changed chunk and each other file holds. It writes the chunks and then copies the worlds and the database, all beside the ticks, so the game goes on. It answers `Made the backup <name>` when the copy is done; the name is the time in UTC, such as `2026-12-25_03-00-00`. A schedule makes them by itself:
+`backup` needs operator level 4. A panel does the same with the `orewyn:backups` methods of the [management protocol](operations.md#management-protocol). At the end of the tick the instance notes what each changed chunk and each other file holds. It writes the chunks and then copies the worlds and the database, all beside the ticks, so the game goes on. It answers `Made the backup <name>` when the copy is done; the name is the time in UTC, such as `2026-12-25_03-00-00`. A schedule makes them by itself:
 
 ```toml
 [backup]

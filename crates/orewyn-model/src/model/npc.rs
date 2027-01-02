@@ -48,6 +48,16 @@ const CUSTOM_NAME: u8 = 2;
 const CUSTOM_NAME_VISIBLE: u8 = 3;
 const POSE: u8 = 6;
 
+/// What one viewer sees in place of a player
+/// ([ADR-3725](../../../docs/adr/ADR-3725-plugins-show-a-player-as-another-entity.md)).
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Disguise {
+    /// The entity, and how it looks. A kind of `None` is a player.
+    pub form: NpcForm,
+    /// Whether the kind is a living entity, which has arms, equipment and attributes.
+    pub living: bool,
+}
+
 /// What an NPC looks like. A change of it spawns the NPC again.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct NpcLook {

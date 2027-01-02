@@ -170,6 +170,7 @@ impl State {
             self.worlds.set_online(uuid, false);
             self.notify_presence(entity, Notice::Left);
             self.remove_player(entity);
+            self.tracking.disguises.forget(uuid);
         }
     }
 

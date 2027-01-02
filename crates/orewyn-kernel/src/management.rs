@@ -46,6 +46,11 @@ impl State {
                 self.stats.request_stop();
                 ManagementReply::Done(true)
             }
+            ManagementCall::Backups => ManagementReply::Backups(self.backup_state()),
+            ManagementCall::StartBackup => match self.request_backup(None) {
+                Ok(()) => ManagementReply::Done(true),
+                Err(why) => ManagementReply::Refused(why.to_owned()),
+            },
             ManagementCall::SystemMessage(message) => {
                 self.system_message(&message);
                 ManagementReply::Done(true)
