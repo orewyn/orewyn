@@ -101,7 +101,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `cluster.outbox` | `"outbox.db"` | The file where a game instance with a `cluster.service` keeps the writes that wait for the service instance. It is created when missing. Each instance needs its own, on a local disk. |
 | `service.storage` | `"sqlite:storage"` | The storage of a service instance, built in. `sqlite:storage`, one SQLite database file, is the only one. |
 | `service.path` | `"service.db"` | The database file of the service instance. It is created when missing. Keep it on a local disk, not a network share. |
-| `plugin-reload.enabled` | `true` | Look for changed, added and removed plugin files, and for changed toggles and permissions in the config file, while the instance runs, and apply them between two ticks. `false` loads plugins at start only. |
+| `plugin-reload.enabled` | `true` | Look for changed, added and removed plugin files, and for changed toggles and permissions in the config file, while the instance runs, and apply them between two ticks. A changed setting or log level in the config file applies too. `false` loads plugins at start only and reads the config file at start only. |
 | `plugin-reload.poll-ms` | `1000` | Milliseconds between two looks at the plugin directory and the config file. |
 | `plugin-reload.debounce-ms` | `500` | Changes that are seen within this many milliseconds of each other make one reload. |
 | `plugin-reload.budget-ms` | `25` | Milliseconds that the save, migrate and restore steps of one reload may take together. A reload over the budget is rolled back. Must be under 50, one tick. |
@@ -162,7 +162,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `query.enabled` | `false` | Answer the vanilla Query protocol over UDP: the MOTD, the world, and the players online with their names. Anyone who can reach the port can ask. |
 | `query.bind` | `"127.0.0.1"` | IP address of the Query listener. `0.0.0.0` opens it to every machine that reaches the host. |
 | `query.port` | `0` | UDP port of the Query listener; 0 is the port of the game, as in vanilla. |
-| `log.level` | `"info"` | The least severe lines that are logged: `off`, `error`, `warn`, `info`, `debug` or `trace`. The `RUST_LOG` variable, such as `info,orewyn_net=debug`, wins over it. `log-level` in the table of a plugin sets the level of that plugin. Read at start. |
+| `log.level` | `"info"` | The least severe lines that are logged: `off`, `error`, `warn`, `info`, `debug` or `trace`. The `RUST_LOG` variable, such as `info,orewyn_net=debug`, wins over it. `log-level` in the table of a plugin sets the level of that plugin. A change in the file applies without a restart. |
 | `log.color` | `"auto"` | Colours on standard output: `auto` (on a terminal, unless `NO_COLOR` is set), `always` or `never`. The files have none. Read at start. |
 | `log.dir` | `"logs"` | Directory of the log files: `latest.log` and the rotated `YYYY-MM-DD-N.log` (UTC). Empty writes to standard output only. Two instances need two directories. Read at start. |
 | `log.max-size-kib` | `10240` | `latest.log` is rotated before it grows over this many KiB, and also when the day changes. At least 1. |

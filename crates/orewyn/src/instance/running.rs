@@ -5,11 +5,12 @@ mod handle;
 mod load;
 mod operators;
 mod stop;
+mod watches;
 pub(crate) use front::{Listening, Parts, QueryServer, longest_call, random_uuid};
 pub(crate) use load::{log_disabled, off_the_runtime};
 pub use operators::Completer;
 
-use crate::instance::{cluster, commands, folder_watch, replay};
+use crate::instance::{cluster, commands, config_watch, replay};
 use crate::kernel::replay::RecordingRequest;
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -23,6 +24,7 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 use front::Front;
+use watches::{measure_link, watch};
 
 use crate::plugin::host::{Host, NativePlugin};
 
@@ -139,6 +141,7 @@ impl Instance {
         clock: Arc<dyn Clock>,
     ) -> anyhow::Result<Self> {
         cluster::refuse_without_worlds(config)?;
+        let config_watch = config_watch::ConfigWatch::prepare(config);
         let mut metrics = Metrics::prepare(config)?;
         let front = Front::prepare(config, &metrics, &clock)?;
         let access = lists(config, &clock)?;
@@ -175,7 +178,8 @@ impl Instance {
         log_disabled(&host);
         metrics.of_worlds(&host.stats());
         let console = link.clone();
-        tasks.spawn(watch(config, &host, link.clone(), shutdown.clone()));
+        let stop = shutdown.clone();
+        tasks.spawn(watch(config_watch, config, &host, link.clone(), stop));
         let drain = cluster::Drain::default();
         let parts = Parts {
             link,
@@ -197,10 +201,7 @@ impl Instance {
             .await?;
         let outbox = service.outbox();
         let (service, service_end) = service.start(players, relay, console.clone());
-        if !front_instance {
-            let linked = service.clone();
-            metrics.of_links(move || usize::from(*linked.borrow()));
-        }
+        measure_link(&mut metrics, front_instance, &service);
         management.started();
         let admin = listeners.serve(console.clone(), management, &mut metrics, query);
         Ok(Self {
@@ -219,14 +220,4 @@ impl Instance {
             clock,
         })
     }
-}
-
-/// Watches the plugin folder for what a save writes there.
-fn watch(
-    config: &Config,
-    host: &Host,
-    link: EdgeLink,
-    stop: CancellationToken,
-) -> impl Future<Output = ()> + Send + use<> {
-    folder_watch::start(&config.plugins.dir, host.worlds(), link, stop)
 }
