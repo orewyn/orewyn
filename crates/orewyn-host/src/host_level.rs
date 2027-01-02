@@ -42,6 +42,7 @@ pub(crate) const FUNCTIONS: &[&str] = &[
     "container",
     "set-container",
     "spawn-natural",
+    "chest-mob",
     "count-entities",
     "entities-on",
     "hold-reactions",
@@ -183,7 +184,7 @@ pub(crate) fn link(def: &mut LinkerInstance<'_, Ctx>, function: &str) -> wasmtim
                 }),))
             },
         ),
-        "spawn-natural" | "count-entities" => spawns::link(def, function),
+        "spawn-natural" | "count-entities" | "chest-mob" => spawns::link(def, function),
         "entities-on" => pressing::link(def, function),
         other => moves::link(def, other),
     }

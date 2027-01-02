@@ -1,4 +1,5 @@
-//! The functions of `host:blocks/level` that spawn and count entities, as a spawner does.
+//! The functions of `host:blocks/level` that act on entities: a spawner spawns and counts
+//! them, and a dispenser puts a chest on one.
 
 use wasmtime::StoreContextMut;
 use wasmtime::component::LinkerInstance;
@@ -65,6 +66,14 @@ pub(super) fn link(def: &mut LinkerInstance<'_, Ctx>, function: &str) -> wasmtim
                 let (min, max) = (<[f64; 3]>::from(min), <[f64; 3]>::from(max));
                 let count = level(&store, |l| l.count_entities(world.into(), name, min, max));
                 Ok((count,))
+            },
+        ),
+        "chest-mob" => def.func_wrap(
+            function,
+            |store: StoreContextMut<'_, Ctx>,
+             (world, at): (WitWorld, u64)|
+             -> wasmtime::Result<(Result<bool, String>,)> {
+                Ok((level(&store, |l| l.chest_mob(world.into(), at)),))
             },
         ),
         other => Err(bad(other).into()),

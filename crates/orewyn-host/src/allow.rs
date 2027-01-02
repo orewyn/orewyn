@@ -92,6 +92,7 @@ fn level(
         ("count-entities", "host:entities/read"),
         ("entities-on", "host:entities/read"),
         ("spawn-natural", "host:entities/write"),
+        ("chest-mob", "host:entities/write"),
     ];
     let others = of_others.iter().filter(|p| functions.contains(&p.0));
     for needs in std::iter::once("host:blocks/behaviour").chain(others.map(|p| p.1)) {

@@ -7,6 +7,8 @@ mod asked;
 mod bodies;
 mod dash;
 mod ground;
+mod grown;
+pub(crate) use grown::grown_mount;
 mod leave;
 mod mobs;
 mod mounts;

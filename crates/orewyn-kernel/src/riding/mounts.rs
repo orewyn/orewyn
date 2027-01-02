@@ -5,6 +5,7 @@
 use orewyn_shared::world::mobs::{FASTEST, Mount};
 use orewyn_shared::world::physics::{Aabb, Physics};
 
+use super::grown::grown_mount;
 use super::reins::Reins;
 use crate::kernel::boat::drive::{TOO_FAST, WRONG, squared};
 use crate::kernel::boat::float::Sea;
@@ -38,15 +39,8 @@ impl State {
     /// How players ride `mob` once it is grown, at its own speed and jump.
     pub(crate) fn mount_of_grown(&self, mob: EntityId) -> Option<Mount> {
         let e = self.entities.all.get(&mob)?;
-        if e.owner.is_some() || e.steered {
-            return None;
-        }
         let providers = &self.chunks.get(e.world())?.providers;
-        let mut mount = providers.mobs.as_ref()?.mount(e.kind.info()?.name)?;
-        if let Some(own) = e.attributes {
-            (mount.speed, mount.jump) = (own.speed, own.jump);
-        }
-        Some(mount)
+        grown_mount(e, providers.mobs.as_deref())
     }
 
     /// What the client of a rider must know to move the mount `mob`.

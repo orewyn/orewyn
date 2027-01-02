@@ -54,7 +54,7 @@ fn thrown(seen: &[Other]) -> bool {
     !spawned(seen, "item").is_empty()
 }
 
-fn loaded(seen: &[Other], id: i32) -> bool {
+pub(super) fn loaded(seen: &[Other], id: i32) -> bool {
     seen.iter().any(|o| match o {
         Other::Described { id: of, values } if *of == id => values.iter().any(|(index, v)| {
             *index == CARRIES && matches!(v, EntityDataValue::Boolean { value: true })

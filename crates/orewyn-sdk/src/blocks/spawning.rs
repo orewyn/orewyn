@@ -1,8 +1,10 @@
-//! What a hook does to run a monster spawner: spawn mobs of the instance and count them.
+//! What a hook does to mobs: spawn and count them for a monster spawner, and put a chest on
+//! one for a dispenser.
 
 use orewyn_shared::nbt;
 
 use super::level::Level;
+use crate::BlockPos;
 use crate::Vec3;
 use crate::error::Error;
 use crate::nbt_data::Compound;
@@ -40,6 +42,23 @@ impl Level<'_> {
         let world = self.world.to_wit();
         Ok(host::spawn_natural(
             world, kind, x, y, z, yaw, &data, light,
+        )?)
+    }
+
+    /// Puts a chest on the first mob in the block at `at` that takes one and has none, as a
+    /// dispenser does. That is a mount whose provider of mobs gives it a chest, else a tamed
+    /// donkey, mule or llama.
+    ///
+    /// The answer is `false` where no mob there takes it. The mob gets the chest when the
+    /// hook is over. The call takes no item, so spend your own on `true`.
+    ///
+    /// # Errors
+    ///
+    /// Without the permission `host:entities/write`, or in a question of a station.
+    pub fn chest_mob(&mut self, at: impl Into<BlockPos>) -> Result<bool, Error> {
+        Ok(host::chest_mob(
+            self.world.to_wit(),
+            crate::blocks::moving::word(at.into()),
         )?)
     }
 

@@ -17,6 +17,7 @@ use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::physics::Aabb;
 
 use super::gear::equipment;
+use super::table::Tables;
 use super::{Entity, living_size};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -46,14 +47,19 @@ fn body(e: &Entity) -> Option<Aabb> {
     Some(Aabb::of_entity(e.position.into(), width, height))
 }
 
+/// The mobs of `world` in the block at `pos` that are not about to go.
+pub(crate) fn mobs_at(tables: &Tables, world: &str, pos: Pos) -> Vec<EntityId> {
+    let block = Aabb::of_block(pos.into());
+    let mobs = tables.of(world).filter(|(_, e)| {
+        e.has_body() && !e.wounds.is_doomed() && body(e).is_some_and(|b| b.intersects(&block))
+    });
+    mobs.map(|(&id, _)| id).collect()
+}
+
 impl State {
     /// The mobs of the vanilla kinds in the block at `pos` that no plugin runs.
     pub(super) fn mobs_in(&self, world: &str, pos: Pos) -> Vec<EntityId> {
-        let block = Aabb::of_block(pos.into());
-        let mobs = self.entities.all.of(world).filter(|(_, e)| {
-            e.has_body() && !e.wounds.is_doomed() && body(e).is_some_and(|b| b.intersects(&block))
-        });
-        mobs.map(|(&id, _)| id).collect()
+        mobs_at(&self.entities.all, world, pos)
     }
 
     /// Those of `mobs` that no plugin spawned: what a mob of a plugin gives is its
