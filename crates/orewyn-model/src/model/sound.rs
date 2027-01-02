@@ -68,7 +68,7 @@ pub fn is_sound_name(name: &str) -> bool {
 
 /// Which sounds stop: those of a name, of a category, both or all.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct StoppedSound {
+pub struct Stopped {
     /// The sound, or every one.
     pub name: Option<String>,
     /// The category, or every one.

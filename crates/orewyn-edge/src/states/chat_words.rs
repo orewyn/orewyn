@@ -21,7 +21,7 @@ impl Control {
         io.send(&CustomChatCompletions {
             action: ChatCompletionAction::Set,
             entries: PrefixedVec::new(entries)
-                .map_err(|_| EdgeError::Setup("chat words".into()))?,
+                .map_err(|e| EdgeError::Setup(format!("chat words: {e}")))?,
         })
         .await?;
         Ok(())

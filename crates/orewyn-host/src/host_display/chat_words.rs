@@ -20,8 +20,8 @@ pub(super) fn call(
         "set-chat-words" => WordChange::Set,
         _ => return None,
     };
-    let [Value::Str(words)] = rest else {
+    let [Value::Str(lines)] = rest else {
         return None;
     };
-    Some(worlds.chat_words(by, player, change, words).map_err(failed))
+    Some(worlds.chat_words(by, player, change, lines).map_err(failed))
 }

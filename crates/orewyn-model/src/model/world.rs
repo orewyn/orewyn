@@ -209,7 +209,7 @@ pub enum PlayerCommand {
     /// The items of this group, an item's name, cannot be used for so many ticks.
     Cooldown(String, u32),
     /// Stops sounds: those of a name, of a category, both or all.
-    StopSound(crate::model::StoppedSound),
+    StopSound(crate::model::Stopped),
     /// Shows many particles with options.
     Particles(crate::model::particles::ParticleBatch),
     /// Shows one packet of particles of one kind.

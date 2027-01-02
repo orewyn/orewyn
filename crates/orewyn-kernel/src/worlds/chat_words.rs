@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use orewyn_contracts::contracts::Handle;
 
-use super::{Op, Sender, Worlds, lock_err};
+use super::{Op, Sender, Worlds};
 use crate::kernel::due::Held;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -61,7 +61,7 @@ impl Worlds {
     ) -> Result<(), String> {
         let entity = self.player(player)?;
         let words = checked(lines)?;
-        let mut q = self.queue.lock().map_err(|_| lock_err())?;
+        let mut q = self.queue.lock().map_err(|e| e.to_string())?;
         let plugins = q.chat_words.entry(entity).or_default();
         let own = plugins.entry(by.plugin.to_owned()).or_default();
         let next: BTreeSet<String> = match change {

@@ -6,7 +6,7 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::command::Invocation;
 use crate::model::{
-    NamedSound, PlayerCommand, SoundCategory, SoundFrom, StoppedSound, full_id, hash_bytes,
+    NamedSound, PlayerCommand, SoundCategory, SoundFrom, Stopped, full_id, hash_bytes,
     is_sound_name,
 };
 
@@ -110,7 +110,7 @@ pub(super) fn stopsound(st: &mut State, by: &Source, i: &Invocation) {
     if who.is_empty() {
         return;
     }
-    let command = PlayerCommand::StopSound(StoppedSound {
+    let command = PlayerCommand::StopSound(Stopped {
         name: name.clone(),
         category,
     });
