@@ -52,6 +52,20 @@ interface read {
   /// What the player's body does, as of the start of this tick.
   stance: func(player: player-handle) -> result<stance-row, string>;
 
+  /// The movement keys that a player holds.
+  record keys-row {
+    forward: bool,
+    backward: bool,
+    left: bool,
+    right: bool,
+    jump: bool,
+    sneak: bool,
+    sprint: bool,
+  }
+
+  /// The movement keys that the player's client last said it holds.
+  held-keys: func(player: player-handle) -> result<keys-row, string>;
+
   /// Which way the player looks, as yaw and pitch in degrees, as of the start of
   /// this tick. The client says it, and the yaw is not kept within one turn.
   rotation: func(player: player-handle) -> result<tuple<f32, f32>, string>;

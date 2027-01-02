@@ -48,6 +48,8 @@ pub struct ClientRow {
     pub operator: u8,
     /// What plugins allow and deny to the player.
     pub permissions: std::sync::Arc<super::PlayerPermissions>,
+    /// The movement keys that the client holds, as it last said.
+    pub keys: crate::model::HeldKeys,
     /// What the body does, as of the start of this tick.
     pub stance: Stance,
     /// Where the feet are, as of the start of this tick.

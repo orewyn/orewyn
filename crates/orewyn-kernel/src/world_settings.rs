@@ -5,6 +5,7 @@
 use crate::kernel::blocks::protect::overworld;
 use orewyn_shared::world::ticks::TickRandom;
 use orewyn_shared::world::weather::Weather;
+use std::sync::Arc;
 
 use crate::kernel::commands::wrap;
 use crate::kernel::tick::State;
@@ -118,7 +119,9 @@ impl State {
         // As vanilla keeps them.
         let rotation = [wrap(f64::from(yaw)), pitch.clamp(-90.0, 90.0)];
         // A spawn point that is set in the game spreads players, as vanilla does.
-        self.player_settings.pinned_spawns.remove(world);
+        Arc::make_mut(&mut self.player_settings)
+            .pinned_spawns
+            .remove(world);
         self.worlds.set_spawn(world, spawn, rotation);
         self.commands.spawns.set(world, spawn, rotation);
         self.keep_world_spawn(world, spawn, rotation);
