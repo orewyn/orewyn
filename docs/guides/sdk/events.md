@@ -916,7 +916,7 @@ blocks = ["minecraft:copper_block"]
 - `shear-entity` is also raised when the owner of a tamed mob takes its armour off with shears. `drops` is then the armour.
 - `leash-entity` also covers moving a leash to a fence (`fence` is set) and back into the hand. `unleash-entity` is raised once for each lead that comes off, by hand, with shears or with the knot.
 - To run fishing yourself, see [Run fishing](#run-fishing).
-- `state` of `fish` is `Cast`, `Bite`, `ReelIn` or `Miss`. Orewyn raises `Cast` and `ReelIn`: no fish bites by itself. `catch` and `experience` are set on `ReelIn` of a line with a bite.
+- `state` of `fish` is `Cast` or `ReelIn`. No fish bites by itself. `catch` and `experience` are set on `ReelIn` of a line with a bite.
 - `speed` is in thousandths of a block per tick, at most 10000. A full bow shoots at 3000. A dispenser and a mob raise no `shoot`.
 - A cancelled `projectile-hit` takes the effects of the hit. The projectile flies through an entity. On a block, an arrow or a trident sticks and does nothing, and anything else is gone.
 - `break-entity` is a frame, a painting or an armour stand that no online player breaks, or a boat, a minecart or an end crystal that an explosion would harm. `cause` is `Explosion`, `Projectile` (a dispenser, a mob or an absent player) or `Support` (nothing holds it, or a block is in its box). `loss` is `Item` when a shot only knocks the item out of a frame, else `All`. A cancel keeps it. One without support is asked about again 100 ticks later. What an online player caused to a frame, painting or stand raises `break-hanging` or `edit-stand` instead. A boat, a minecart and an end crystal are asked about for each explosion, also one that a player caused: `player` then names them. A cancel keeps them from the harm and not from the push, and a kept TNT minecart is not lit.
@@ -979,13 +979,12 @@ The test plugin [`command-blocks`](../../../test/plugins/command-blocks/src/lib.
 
 | Event | SDK type | Fields | Cancel |
 |---|---|---|---|
-| `orewyn:player/sleep` | `PlayerSleep` | `player`, `bed` | never raised |
 | `orewyn:player/wake` | `PlayerWake` | `player`, `bed`, `reason` (`WakeReason`) | only `Asked` |
 | `orewyn:player/respawn-point` | `PlayerRespawnPoint` | `player`, `block` | yes |
 
-The instance runs no vanilla beds, so it raises no `sleep` and no `wake` for `Day`; a plugin that runs beds decides that itself. `bed` is the head of the bed, `block` the respawn anchor. A `wake` for `Hurt`, `Moved` or `BedGone` tells of a player who is up already, so a cancel does nothing. A player who leaves the instance raises none.
+The instance runs no vanilla beds, so a plugin that runs beds decides itself who lies down and who gets up in the morning. `bed` is the head of the bed, `block` the respawn anchor. A `wake` for `Hurt`, `Moved` or `BedGone` tells of a player who is up already, so a cancel does nothing. A player who leaves the instance raises none.
 
-A plugin also does these itself, with `host:players/state` to read and `host:players/change` to change. What a plugin does raises none of the three events.
+A plugin also does these itself, with `host:players/state` to read and `host:players/change` to change. What a plugin does raises neither event.
 
 ```rust
 # use orewyn::prelude::*;

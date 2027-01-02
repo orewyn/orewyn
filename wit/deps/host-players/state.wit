@@ -200,10 +200,9 @@ interface change {
   set-velocity: func(player: player-handle, x: f64, y: f64, z: f64) -> result<_, string>;
 
   /// Lays the player in the bed that has a half at `x`, `y`, `z` in the player's world.
-  /// The plugin decides when: light, monsters and reach are not asked, and no
-  /// `orewyn:player/sleep` is raised. Does nothing when the block is no bed, the bed is
-  /// taken, or the player already sleeps, is dead or is a spectator. With `vanilla:sleep` on, the player gets up at
-  /// daylight as any sleeper.
+  /// The plugin decides when: light, monsters and reach are not asked. Does nothing when the
+  /// block is no bed, the bed is taken, or the player already sleeps, is dead or is a
+  /// spectator.
   sleep: func(player: player-handle, x: s32, y: s32, z: s32) -> result<_, string>;
 
   /// Gets a sleeper up. No `orewyn:player/wake` is raised.

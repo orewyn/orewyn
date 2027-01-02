@@ -51,6 +51,8 @@ pub(crate) struct Control {
     bars: std::collections::BTreeSet<Uuid>,
     /// Whether the pause menu shows links that a plugin set.
     pub(super) plugin_links: bool,
+    /// Whether the client holds chat words of plugins.
+    pub(super) plugin_words: bool,
     /// The resource packs of plugins.
     pub packs: PluginPacks,
     /// The sidebar and the teams.
@@ -153,6 +155,7 @@ impl Control {
                 world::tab_list(io, &header, &footer).await
             }
             PlayerCommand::ServerLinks(links) => self.server_links(io, ctx, links).await,
+            PlayerCommand::ChatWords(words) => self.chat_words(io, words).await,
             PlayerCommand::ResourcePack(c) => self.packs.run(io, c).await,
             PlayerCommand::Combat(c) => self.combat(io, ctx, c).await,
             PlayerCommand::Difficulty(d) => difficulty::show(io, d).await,
@@ -187,7 +190,7 @@ impl Control {
             PlayerCommand::Sound(from, sound) => {
                 sounds::play(io, ctx, &self.others, from, sound).await
             }
-            PlayerCommand::StopSound { name, category } => sounds::stop(io, name, category).await,
+            PlayerCommand::StopSound(s) => sounds::stop(io, s.name, s.category).await,
             PlayerCommand::Cooldown(group, ticks) => sounds::cooldown(io, &group, ticks).await,
             c @ (PlayerCommand::Particles(_) | PlayerCommand::Particle { .. }) => {
                 particles::show(io, &ctx.components, c).await

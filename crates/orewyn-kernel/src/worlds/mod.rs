@@ -153,6 +153,8 @@ impl Worlds {
 mod advancements;
 pub(crate) mod blocks;
 mod can_build;
+mod chat_words;
+pub use chat_words::WordChange;
 mod chunk_tickets;
 pub use chunk_tickets::ChunkAsk;
 mod clients;

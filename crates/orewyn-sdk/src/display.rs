@@ -15,6 +15,7 @@
 //! ```
 
 pub mod board;
+mod chat_words;
 mod disguise;
 mod environment;
 mod fakes;
