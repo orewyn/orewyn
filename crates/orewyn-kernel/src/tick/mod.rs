@@ -28,7 +28,7 @@ use crate::kernel::config::KernelConfig;
 use crate::kernel::events::chain::New;
 use crate::kernel::events::inspector::Inspector;
 use crate::kernel::events::wire::JoinInfo;
-use crate::kernel::events::{Catalog, Origin};
+use crate::kernel::events::{Catalog, Origin, WorldNames};
 use crate::kernel::handles::SharedHandles;
 use crate::kernel::plugin::{HostMessage, WorldEvent};
 use crate::kernel::store::{EntityId, Store};
@@ -60,6 +60,8 @@ pub(crate) struct State {
     pub activity: crate::kernel::region::Activity,
     /// The partition: the world of each player entity.
     pub members: BTreeMap<EntityId, String>,
+    /// The world names that events share.
+    pub world_names: WorldNames,
     /// The chunks of the worlds that load them.
     pub chunks: BTreeMap<String, crate::kernel::chunks::WorldChunks>,
     /// What temporary worlds are made from.

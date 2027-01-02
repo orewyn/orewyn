@@ -1,5 +1,6 @@
 //! The events that a tick starts with.
 
+use crate::kernel::events::WorldName;
 use super::{JOIN, LOGIN, LOOT_LOAD, PING, RECIPE_LOAD, State};
 
 /// The event that asks plugins to add their advancements.
@@ -64,8 +65,8 @@ impl State {
                 .cloned()
                 .unwrap_or_default();
             events.push(New {
-                event: JOIN.to_owned(),
-                world,
+                event: JOIN.into(),
+                world: self.world_names.share(&world),
                 body: Body::Join(j),
                 reply: None,
             });
@@ -77,8 +78,8 @@ impl State {
     fn world_events(&mut self) -> Vec<New> {
         let pending = std::mem::take(&mut self.pending_events).into_iter();
         let events = pending.map(|w| New {
-            event: w.event.to_owned(),
-            world: w.world.clone(),
+            event: w.event.into(),
+            world: self.world_names.share(&w.world),
             body: Body::World(w),
             reply: None,
         });
@@ -91,8 +92,8 @@ impl State {
         let mut first = std::mem::take(&mut self.deferred);
         if std::mem::take(&mut self.data_load) {
             first.extend([LOOT_LOAD, RECIPE_LOAD, ADVANCEMENT_LOAD].map(|event| New {
-                event: event.to_owned(),
-                world: String::new(),
+                event: event.into(),
+                world: WorldName::default(),
                 body: Body::Custom(Vec::new()),
                 reply: None,
             }));
@@ -111,8 +112,8 @@ impl State {
                 cookies: l.request.cookies,
             };
             first.push(New {
-                event: LOGIN.to_owned(),
-                world: String::new(),
+                event: LOGIN.into(),
+                world: WorldName::default(),
                 body: Body::Login(info),
                 reply: Some(Reply::Login(l.reply)),
             });
@@ -120,8 +121,8 @@ impl State {
         for p in self.events.drain_status(self.cfg.status_batch) {
             self.note(|| crate::model::Input::Status(p.request.clone()));
             first.push(New {
-                event: PING.to_owned(),
-                world: String::new(),
+                event: PING.into(),
+                world: WorldName::default(),
                 body: Body::Ping(p.request),
                 reply: Some(Reply::Ping(p.reply)),
             });

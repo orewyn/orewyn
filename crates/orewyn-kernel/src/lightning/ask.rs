@@ -94,13 +94,13 @@ impl State {
                     Cause::Spring => LightningCause::Trap,
                 };
                 New {
-                    event: STRIKE.to_owned(),
+                    event: STRIKE.into(),
                     body: Body::Lightning(LightningCall {
                         position,
                         cause,
                         number: a.number,
                     }),
-                    world: a.world.clone(),
+                    world: self.world_names.share(&a.world),
                     reply: None,
                 }
             })
