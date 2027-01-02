@@ -246,5 +246,5 @@ pub use worlds::{
     Shared, ViewAsk, WeatherKind, WorldLimits, WorldRow, WorldState, Worlds, check_template_path,
 };
 pub use worlds::{DisguiseChange, HiddenChange, HiddenSubject, Hide, Look, Sight};
-pub use worlds::{IdleView, MAX_SOUNDS_PER_TICK, SoundOrigin, SoundSource};
+pub use worlds::{IdleView, MAX_SOUNDS_PER_TICK, SoundOrigin, SoundSource, WordChange};
 pub use worlds::{SeenCart, SeenCloud, SeenItem, SeenMob, Spot};

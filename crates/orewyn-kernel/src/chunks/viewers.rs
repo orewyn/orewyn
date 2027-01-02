@@ -32,24 +32,23 @@ impl WorldChunks {
             let there = before.binary_search(v).is_ok();
             there.then(|| old.get(v).copied().unwrap_or(default))
         };
-        // The new tickets first: a chunk that both views hold never looks unwanted.
-        for i in 0..self.viewers.len() {
-            if let Some(v) = self.viewers.get(i).copied()
-                && had(&v) != Some(self.radius_at(v))
-            {
+        let mut added = Vec::new();
+        for v in self.viewers.clone() {
+            if had(&v) != Some(self.radius_at(v)) {
                 let shape = self.shape_of(self.radius_at(v));
-                self.add_shape(v, &shape);
+                added.push((v, Shape::clone(&shape)));
             }
         }
+        let mut removed = Vec::new();
         for &v in &before {
             let stays = self.viewers.binary_search(&v).is_ok();
             if let Some(radius) = had(&v)
                 && (!stays || radius != self.radius_at(v))
             {
-                let shape = self.shape_of(radius);
-                self.remove_shape(v, &shape);
+                removed.push((v, Shape::clone(&*self.shape_of(radius))));
             }
         }
+        self.retarget(&added, &removed, false);
         // Last: what a viewer wants now is placed before what is only looked ahead at.
         self.look_ahead(&before);
     }

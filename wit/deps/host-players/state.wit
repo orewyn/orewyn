@@ -40,6 +40,12 @@ interface state {
   /// The head of the bed that the player lies in, as `x`, `y` and `z`, or `none`.
   bed: func(player: player-handle) -> result<option<tuple<s32, s32, s32>>, string>;
 
+  /// `bed` of many players in one call. `players` holds at most 65536 player handles of
+  /// 8 bytes each, as `online` returns them. The result has 13 bytes for each, in order: 1
+  /// when the player lies in a bed, else 0, then the head of the bed as three
+  /// little-endian `s32`, all zero without one. A stale handle fails the call.
+  beds: func(players: list<u8>) -> result<list<u8>, string>;
+
   /// What sits on the left or the right shoulder, as the binary NBT compound of the
   /// entity with its `id` and `UUID`, or `none`.
   shoulder: func(player: player-handle, left: bool) -> result<option<list<u8>>, string>;
@@ -200,10 +206,9 @@ interface change {
   set-velocity: func(player: player-handle, x: f64, y: f64, z: f64) -> result<_, string>;
 
   /// Lays the player in the bed that has a half at `x`, `y`, `z` in the player's world.
-  /// The plugin decides when: light, monsters and reach are not asked, and no
-  /// `orewyn:player/sleep` is raised. Does nothing when the block is no bed, the bed is
-  /// taken, or the player already sleeps, is dead or is a spectator. With `vanilla:sleep` on, the player gets up at
-  /// daylight as any sleeper.
+  /// The plugin decides when: light, monsters and reach are not asked. Does nothing when the
+  /// block is no bed, the bed is taken, or the player already sleeps, is dead or is a
+  /// spectator.
   sleep: func(player: player-handle, x: s32, y: s32, z: s32) -> result<_, string>;
 
   /// Gets a sleeper up. No `orewyn:player/wake` is raised.

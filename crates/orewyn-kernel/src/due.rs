@@ -31,6 +31,7 @@ pub(crate) enum Held {
     Border,
     Weather,
     ServerLinks,
+    ChatWords,
     TabList,
     Vanished,
     Experience,
@@ -117,6 +118,7 @@ impl State {
                 PlayerCommand::Difficulty(self.difficulty_of(&world))
             }
             Held::ServerLinks => PlayerCommand::ServerLinks(self.links_of(player)),
+            Held::ChatWords => PlayerCommand::ChatWords(self.worlds.chat_words_of(player)),
             Held::TabList => {
                 let (header, footer) = self.tracking.tab.header_told(player)?;
                 PlayerCommand::TabList { header, footer }

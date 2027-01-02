@@ -53,6 +53,7 @@
         { "title": "Worlds tick side by side", "status": "open" },
         { "title": "A player who stands still costs the tick less", "status": "built" },
         { "title": "A player who crosses a chunk border costs the tick a few microseconds", "status": "built" },
+        { "title": "A crossing changes tickets only at the edges of the view", "status": "built" },
         { "title": "A mob that stands still far from every player is not indexed or published again", "status": "built" },
         { "title": "A border crossing costs about the same however many players there are", "status": "built" },
         { "title": "A tick without carts or acting blocks does not look at every player for them", "status": "built" },
@@ -284,6 +285,7 @@
       "summary": "Talking, and running commands.",
       "items": [
         { "title": "Chat", "status": "built" },
+        { "title": "Plugins add words that Tab suggests in a player's chat", "status": "built" },
         { "title": "Chat that waits for a plugin that does not answer", "status": "built" },
         { "title": "Plugins check the texts on items from creative players", "status": "built" },
         { "title": "Plugins check the name that a player types at an anvil", "status": "built" },
@@ -435,6 +437,7 @@
         { "title": "Predicates written out by a plugin", "status": "built" },
         { "title": "A styled reason when a plugin kicks a player", "status": "built" },
         { "title": "Plugins stop and save the instance and set the idle timeout", "status": "built" },
+        { "title": "One host call counts for or asks about many players", "status": "built" },
         { "title": "Plugin tests can shoot a bow", "status": "built" }
       ]
     }

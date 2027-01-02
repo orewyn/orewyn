@@ -704,9 +704,7 @@ interface events {
   /// What happens with a fishing line.
   enum fish-state {
     cast,
-    bite,
     reel-in,
-    miss,
   }
 
   /// A step of a player's fishing: the body of `orewyn:player/fish`.
@@ -1096,19 +1094,10 @@ interface events {
     to: string,
   }
 
-  /// A player about to lie down in a bed: the body of `orewyn:player/sleep`.
-  record sleep-request {
-    player: player-handle,
-    /// The head of the bed.
-    bed: block-position,
-  }
-
   /// Why a sleeper gets up.
   enum wake-reason {
     /// The player asked to, with the button of its client. Only this can be cancelled.
     asked,
-    /// The night is over.
-    day,
     /// The player was hurt or died.
     hurt,
     /// The player left the bed's place or world.

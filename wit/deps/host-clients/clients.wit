@@ -52,6 +52,12 @@ interface read {
   /// What the player's body does, as of the start of this tick.
   stance: func(player: player-handle) -> result<stance-row, string>;
 
+  /// `stance` of many players in one call. `players` holds at most 65536 player handles of
+  /// 8 bytes each, as `host:players/state` `online` returns them. The result has one byte
+  /// for each, in order: 1 sneaking, 2 sprinting, 4 swimming, 8 gliding and 16 using an
+  /// item, added up. A stale handle fails the call.
+  stances: func(players: list<u8>) -> result<list<u8>, string>;
+
   /// The movement keys that a player holds.
   record keys-row {
     forward: bool,

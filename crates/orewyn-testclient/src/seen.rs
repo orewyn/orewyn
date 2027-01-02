@@ -40,6 +40,8 @@ pub enum Seen {
     Cookie(String, Vec<u8>),
     /// The links of the pause menu, as label (a translated one is its kind) and URL.
     ServerLinks(Vec<(String, String)>),
+    /// The words that now complete in chat, in place of those before.
+    ChatWords(Vec<String>),
     /// A resource pack offered or removed in play.
     Pack(PackShown),
     /// Go to the instance at this host and port.
@@ -171,12 +173,7 @@ pub enum Seen {
         seed: i64,
     },
     /// The instance stopped sounds: of this name, of this category, both or all.
-    SoundStopped {
-        /// The sound, or every one.
-        name: Option<String>,
-        /// The volume slider, or every one.
-        category: Option<String>,
-    },
+    SoundStopped(Option<String>, Option<String>),
     /// A block event: the block, its two bytes and the ID in the block registry.
     BlockEvent((i32, i32, i32), u8, u8, i32),
     /// A ping of a plugin or a harness (`tick_mark`), left unanswered: [`TestClient::pong`].

@@ -3,6 +3,7 @@
 use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::tick::world::Held;
 use crate::model::{NamedSound, PlayerCommand, SoundCategory, SoundFrom};
 
 /// How far a sound of volume 1 or less carries.
@@ -16,7 +17,17 @@ impl State {
     }
 
     /// Plays a vanilla sound to one player, where it stands.
+    /// The part of a world does not hold where a player elsewhere is, so theirs waits until
+    /// the step ends.
     pub(super) fn sound_to(&mut self, player: EntityId, name: &str) {
+        match self.world_without(player) {
+            Some(world) => self.at_step_end(&world, Held::SoundTo(player, name.to_owned())),
+            None => self.ring(player, name),
+        }
+    }
+
+    /// [`Self::sound_to`] for a player whose tables are here.
+    pub(crate) fn ring(&mut self, player: EntityId, name: &str) {
         let Some(at) = self.activity.positions.get(&player).map(Position::block) else {
             return;
         };

@@ -150,7 +150,7 @@ pub use progress::{AdvancementDone, AdvancementRevoke, StatisticChange};
 pub use raised::Raised;
 pub use recipe::RecipeLoad;
 pub use resource_pack::{PackState, PlayerResourcePack};
-pub use rest::{PlayerRespawnPoint, PlayerSleep, PlayerWake, REST_FIELDS, WakeReason};
+pub use rest::{PlayerRespawnPoint, PlayerWake, REST_FIELDS, WakeReason};
 pub use ride::{DismountReason, PlayerDismount, PlayerMount, PlayerVehicleMove};
 pub use set_command::{CommandBlockMode, CommandHolder, PlayerSetCommand};
 pub use status::{PING_FIELDS, SampleEntry, StatusPing, StatusView};

@@ -1,6 +1,6 @@
 //! The methods of `Ctx` for a player's progress.
 
-use super::{Advancement, Frame, StatKind, advancement_of};
+use super::{Advancement, Frame, StatKind, StatisticAdd, advancement_of};
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::PlayerHandle;
@@ -148,6 +148,36 @@ impl Ctx {
             key,
             amount,
         )?)
+    }
+
+    /// [`Ctx::add_statistic`] for many counters of many players in one host call, with
+    /// the same result. Use it in a system that counts for every player.
+    ///
+    /// ```
+    /// use orewyn::prelude::*;
+    ///
+    /// fn play_time(ctx: &mut Ctx, players: &[PlayerHandle]) -> Result<(), Error> {
+    ///     let changes: Vec<_> = players
+    ///         .iter()
+    ///         .map(|&player| StatisticAdd {
+    ///             player,
+    ///             kind: StatKind::Custom,
+    ///             key: "minecraft:play_time",
+    ///             amount: 1,
+    ///         })
+    ///         .collect();
+    ///     ctx.add_statistics(&changes)
+    /// }
+    /// # let _ = play_time;
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// A missing permission, more than 65536 changes, or a change that
+    /// [`Ctx::add_statistic`] refuses. The other changes still apply, and the message
+    /// names the first refused one.
+    pub fn add_statistics(&mut self, changes: &[StatisticAdd<'_>]) -> Result<(), Error> {
+        Ok(write::add_statistics(&super::pack_changes(changes))?)
     }
 
     /// Shows the player a toast with the icon of the item `icon` and `title`.
