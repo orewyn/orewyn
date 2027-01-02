@@ -165,12 +165,8 @@ pub(super) fn events(
         Deed::AvoidedVibration => vec![event(Trigger::AvoidVibration)],
         Deed::BredAnimals(_) | Deed::TamedAnimal(_) => animals(biomes, data, &event, doer, deed),
         Deed::Enchanted { item, levels } => {
-            vec![enchanted(
-                data,
-                event(Trigger::EnchantedItem),
-                item,
-                *levels,
-            )]
+            let told = event(Trigger::EnchantedItem);
+            vec![enchanted(data, told, item, *levels)]
         }
         Deed::BrewedPotion(potion) => one(Trigger::BrewedPotion, "potion", id(potion)),
         Deed::EffectsChanged(active, by) => vec![effect_change(&event, active, by.as_deref())],

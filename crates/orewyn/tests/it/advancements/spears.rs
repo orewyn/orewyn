@@ -11,6 +11,7 @@ use crate::common::clock::InGame;
 use crate::common::fights::fought_for_ticks;
 use crate::common::folders::vanilla_advancements;
 use crate::common::scene;
+use crate::common::worlds::others_until;
 
 /// Ann walks with a raised spear through `cows` cows that stand in one place. What the
 /// instance saved of her advancements. The charge is seen to hurt a cow.
@@ -43,11 +44,11 @@ async fn charged(cows: usize) -> serde_json::Value {
         ann.move_to(x, 63.0, 0.5).await.unwrap();
         got.extend(ann.others_in(Duration::from_millis(50)).await.unwrap());
     }
-    got.extend(ann.others_in(Duration::from_millis(600)).await.unwrap());
-    assert!(
-        got.iter().any(|o| matches!(o, Other::Damaged(_))),
-        "{got:?}"
-    );
+    let hurt = |got: &[Other]| got.iter().any(|o| matches!(o, Other::Damaged(_)));
+    if !hurt(&got) {
+        got = others_until(&mut ann, hurt).await;
+    }
+    assert!(hurt(&got), "{got:?}");
     drop(ann);
     instance.shutdown().await;
     saved(&folder)
