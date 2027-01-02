@@ -23,6 +23,8 @@ const PER_TICK: usize = 32;
 pub(crate) struct Stream {
     world: String,
     center: Option<ChunkPos>,
+    /// The view distance around `center`.
+    view: i32,
     /// Whether the client's queue has not taken `center`. No chunk goes before it does, since
     /// the client ignores one outside the view it knows.
     center_due: bool,
@@ -45,10 +47,11 @@ impl Stream {
         &mut self,
         here: ChunkPos,
         chunks: &WorldChunks,
+        view: u32,
         changed: Option<&Report>,
     ) -> Vec<ChunkPos> {
-        let view = i32::try_from(chunks.view_distance()).unwrap_or(i32::MAX / 4);
-        if self.center != Some(here) {
+        let view = i32::try_from(view).unwrap_or(i32::MAX / 4);
+        if self.center != Some(here) || self.view != view {
             self.look(here, view, chunks);
         }
         if let Some(report) = changed {
@@ -69,6 +72,7 @@ impl Stream {
     /// and the ready ones that are new in it wait.
     fn look(&mut self, here: ChunkPos, view: i32, chunks: &WorldChunks) {
         self.center = Some(here);
+        self.view = view;
         self.center_due = true;
         let forget = &mut self.forget;
         self.sent.retain(|p| {
@@ -212,10 +216,12 @@ impl State {
                     ..Stream::default()
                 };
             }
-            let fresh = stream.update(here, chunks, changed.get(world));
+            let view = self.views.other(entity).unwrap_or(chunks.view_distance());
+            let fresh = stream.update(here, chunks, view, changed.get(world));
             let batch: Vec<_> = fresh.iter().filter_map(|p| chunks.full(*p)).collect();
             // A player who joined as the distance changed was told the old one.
-            if changed_since_load && entered {
+            // So was one who comes from a world where a plugin had given it another.
+            if entered && (changed_since_load || self.views.other(entity).is_some()) {
                 self.owe(entity, Held::ViewDistance);
                 self.tell_held(entity, Held::ViewDistance);
             }

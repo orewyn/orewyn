@@ -53,6 +53,9 @@ impl State {
                 PlayerCommand::Teleport { position, rotation }
             }
             ClientOp::Camera(target) => return self.set_camera(entity, target),
+            ClientOp::ViewDistance { plugin, chunks } => {
+                return self.ask_view(entity, &plugin, chunks);
+            }
             ClientOp::GameMode(mode) => {
                 let abilities = Abilities::of(mode);
                 self.worlds.set_client(entity, |row| {

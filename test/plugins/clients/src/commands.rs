@@ -222,6 +222,32 @@ impl Commands {
         ctx.stop_spectating(who)
     }
 
+    #[orewyn::command("distance <who:player> <chunks:int(2..32)>")]
+    fn distance(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        who: PlayerHandle,
+        chunks: i32,
+    ) -> Result<(), Error> {
+        ctx.set_view_distance(who, chunks.unsigned_abs())
+    }
+
+    #[orewyn::command("undistance <who:player>")]
+    fn undistance(&mut self, ctx: &mut Ctx, _: &Command, who: PlayerHandle) -> Result<(), Error> {
+        ctx.reset_view_distance(who)
+    }
+
+    #[orewyn::command("distanceof <who:player>")]
+    fn distance_of(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        who: PlayerHandle,
+    ) -> Result<String, Error> {
+        Ok(format!("in force: {}", ctx.view_distance(who)?))
+    }
+
     /// Says where it was run from, past the reply that a sign drops.
     #[orewyn::command("poke <at:position>", level = 2)]
     fn poke(&mut self, ctx: &mut Ctx, cmd: &Command, at: Vec3) -> Result<&'static str, Error> {

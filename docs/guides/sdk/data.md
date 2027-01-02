@@ -136,6 +136,24 @@ ctx.send_message_for_all("A new match is open")?;
 
 The three `send` calls also need `host:display/write`. The list holds the players of this instance only ([ADR-2898](../../adr/ADR-2898-plugins-list-the-players-who-are-online.md)).
 
+## View distance
+
+`ctx.set_view_distance(player, chunks)` gives one player a view distance of its own, 2 to 32 chunks, and `ctx.reset_view_distance(player)` takes it back (permission `host:clients/manage`). The client gets the new distance at once: chunks beyond it are unloaded for that player, and new ones are sent.
+
+```rust
+# use orewyn::prelude::*;
+fn enter_arena(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    ctx.set_view_distance(player, 4)
+}
+# let _ = enter_arena;
+```
+
+- The operator's `plugin-limits.view-distance` (16 by default) cuts a longer ask.
+- The client's own setting limits it too.
+- `ctx.view_distance(player)` reads the one in force (permission `host:clients/read`), as of the end of the last tick.
+- It ends when your plugin takes it back or stops, and when the player leaves. Of several plugins, the last one to set it holds.
+- On a game instance of a cluster it works as on a standalone instance ([ADR-3738](../../adr/ADR-3738-a-plugin-sets-one-player-s-view-distance.md)).
+
 ## Nicknames
 
 `ctx.set_nickname(player, Some("Robert"))` has others see `Robert` in place of the account name: above the head, in the tab list, in death messages and advancement announcements, in the server list and to Query. `None` takes it away, and so do a quit and a stop of the plugin, so keep a nickname that should last in a [database](../database.md) and set it again at the join. It needs `host:players/nickname`.

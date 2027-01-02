@@ -37,3 +37,4 @@ pub(crate) mod service;
 mod storage;
 mod switch;
 mod switch_external;
+mod view_distance;

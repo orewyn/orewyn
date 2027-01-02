@@ -110,6 +110,8 @@ Version 0.1.0; implemented by the host.
 - `teleport(player: Handle, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> ()`
 - `set-camera(player: Handle, target: String) -> ()`
 - `reset-camera(player: Handle) -> ()`
+- `set-view-distance(player: Handle, chunks: u32) -> ()`
+- `reset-view-distance(player: Handle) -> ()`
 - `set-game-mode(player: Handle, mode: String) -> ()`
 - `set-abilities(player: Handle, invulnerable: bool, flying: bool, may_fly: bool, instabuild: bool, fly_speed: f32, walk_speed: f32) -> ()`
 - `ping(player: Handle, number: i32) -> ()`
@@ -126,6 +128,7 @@ Version 0.1.0; implemented by the host.
 - `abilities(player: Handle) -> abilities-row`
 - `client-info(player: Handle) -> String`
 - `latency(player: Handle) -> i32`
+- `view-distance(player: Handle) -> u32`
 - `stance(player: Handle) -> stance-row`
 - `rotation(player: Handle) -> (f32, f32)`
 - `riding(player: Handle) -> String`

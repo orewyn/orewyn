@@ -48,6 +48,9 @@ pub struct WorldChunks {
     pub(super) viewers: Vec<ChunkPos>,
     /// What each viewer needs.
     pub(super) shape: Arc<Shape>,
+    /// The viewers whose view distance is not the world's, and their shapes by distance.
+    pub(super) radii: BTreeMap<ChunkPos, u32>,
+    pub(super) shapes: BTreeMap<u32, Arc<Shape>>,
     pub(super) ahead: Vec<super::ahead::Moving>,
     /// The tickets that keep chunks with no viewer.
     pub(crate) kept: super::kept::Kept,
@@ -149,6 +152,8 @@ impl WorldChunks {
             entries: BTreeMap::new(),
             stuck: BTreeSet::new(),
             viewers: Vec::new(),
+            radii: BTreeMap::new(),
+            shapes: BTreeMap::new(),
             ahead: Vec::new(),
             kept: super::kept::Kept::default(),
             unloaded: Vec::new(),
@@ -219,7 +224,7 @@ impl WorldChunks {
     /// tickets. With [`Settings::beside_ticks`] chunks are loaded, generated, lit and saved
     /// beside the ticks; without it all of that is done when this returns.
     pub fn tick(&mut self, pool: &Pool, viewers: &[ChunkPos]) -> Report {
-        let (mut report, gone) = self.advance_tick(pool, viewers);
+        let (mut report, gone) = self.advance_tick(pool, viewers, BTreeMap::new());
         self.unload_and_save(pool, gone, &mut report);
         report
     }
@@ -230,9 +235,10 @@ impl WorldChunks {
         &mut self,
         pool: &Pool,
         viewers: &[ChunkPos],
+        radii: BTreeMap<ChunkPos, u32>,
     ) -> (Report, Vec<ChunkPos>) {
         self.tick += 1;
-        self.set_viewers(viewers);
+        self.set_viewers(viewers, radii);
         self.stop_looking();
         self.load(pool);
         self.advance(pool);

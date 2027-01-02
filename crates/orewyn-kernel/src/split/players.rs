@@ -23,6 +23,7 @@ use crate::kernel::spectate::Cameras;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::tracking::Body;
+use crate::kernel::view_distance::Views;
 use crate::model::PlayerCommand;
 type Statistics = crate::kernel::Shared<crate::model::statistics::Statistics>;
 
@@ -33,6 +34,7 @@ pub(crate) struct PlayerTables {
     pub(super) clients: BTreeMap<EntityId, mpsc::Sender<PlayerCommand>>,
     pub(super) members: BTreeMap<EntityId, String>,
     pub(super) streams: BTreeMap<EntityId, Stream>,
+    pub(super) views: Views,
     pub(super) statistics: BTreeMap<EntityId, Statistics>,
     pub(super) advancements: BTreeMap<EntityId, Watched>,
     pub(super) bodies: BTreeMap<EntityId, Body>,
@@ -58,6 +60,7 @@ impl State {
             clients,
             members,
             streams,
+            views,
             statistics,
             advancements,
             bodies,
@@ -78,6 +81,7 @@ impl State {
         self.clients.join(clients);
         self.members.join(members);
         self.streams.join(streams);
+        self.views.join(views);
         self.statistics.join(statistics);
         self.advancements.join(advancements);
         self.bodies.join(bodies);

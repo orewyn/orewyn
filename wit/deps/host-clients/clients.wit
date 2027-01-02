@@ -34,6 +34,11 @@ interface read {
   /// milliseconds; -1 before the client answered one.
   latency: func(player: player-handle) -> result<s32, string>;
 
+  /// The chunks around the player that it is sent: what `manage.set-view-distance`
+  /// asked, within `plugin-limits.view-distance`, or else the instance's
+  /// `worlds.view-distance`, and never more than the client's own setting.
+  view-distance: func(player: player-handle) -> result<u32, string>;
+
   /// What a player's body does. `using-item` is eating, drinking, drawing a bow,
   /// crossbow or trident, or blocking with a shield.
   record stance-row {
@@ -94,6 +99,15 @@ interface manage {
   /// Gives a spectator its own view back, where the camera was. Nothing happens
   /// for a player who views through nothing.
   reset-camera: func(player: player-handle) -> result<_, string>;
+
+  /// Gives the player a view distance of its own, 2 to 32 chunks, in place of the
+  /// instance's. `plugin-limits.view-distance` and the client's setting limit it.
+  /// It lasts until `reset-view-distance`, until this plugin stops or the player
+  /// leaves the instance. Of several plugins, the last to set it holds.
+  set-view-distance: func(player: player-handle, chunks: u32) -> result<_, string>;
+
+  /// Takes back what this plugin set with `set-view-distance`.
+  reset-view-distance: func(player: player-handle) -> result<_, string>;
 
   /// Sets the game mode and the abilities that vanilla gives it.
   set-game-mode: func(player: player-handle, mode: string) -> result<_, string>;

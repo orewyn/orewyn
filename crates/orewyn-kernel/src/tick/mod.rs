@@ -66,6 +66,7 @@ pub(crate) struct State {
     pub templates: crate::kernel::chunks::TemplateWorlds,
     /// What each client has been told about, by player.
     pub streams: BTreeMap<EntityId, crate::kernel::chunks::Stream>,
+    pub(crate) views: crate::kernel::view_distance::Views,
     pub portals: crate::kernel::portals::Portals,
     /// Reload sets that wait for the next tick boundary.
     pub reload: Option<crate::kernel::reload::ReloadReceiver>,

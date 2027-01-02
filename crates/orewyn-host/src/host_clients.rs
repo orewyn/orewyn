@@ -27,6 +27,7 @@ pub(crate) fn call(
     let op = match (contract, function, rest) {
         ("host:clients/read", "game-mode", []) => return Ok(Value::Str(row.mode.name().into())),
         ("host:clients/read", "client-info", []) => return Ok(Value::Str(row.info.to_text())),
+        ("host:clients/read", "view-distance", []) => return Ok(Value::U32(row.view_distance)),
         ("host:clients/read", "latency", []) => {
             let ms = row
                 .latency
@@ -49,6 +50,10 @@ pub(crate) fn call(
         ("host:clients/manage", "kick", [Value::Bytes(reason)]) => {
             ClientOp::Kick(host_display::text(worlds, reason)?)
         }
+        ("host:clients/manage", "set-view-distance", [Value::U32(chunks)]) => {
+            view_distance(by, Some(*chunks))?
+        }
+        ("host:clients/manage", "reset-view-distance", []) => view_distance(by, None)?,
         ("host:clients/manage", "set-game-mode", [Value::Str(mode)]) => ClientOp::GameMode(
             GameMode::parse(mode).ok_or_else(|| failed(format!("no game mode `{mode}`")))?,
         ),
@@ -74,6 +79,16 @@ pub(crate) fn call(
         (_, f, _) => return Err(bad(f)),
     };
     done(worlds.client_op(by, player, op))
+}
+
+fn view_distance(by: &Sender<'_>, chunks: Option<u32>) -> Result<ClientOp, ContractError> {
+    if let Some(c) = chunks.filter(|c| !(2..=32).contains(c)) {
+        return Err(failed(format!("a view distance is 2 to 32, not {c}")));
+    }
+    Ok(ClientOp::ViewDistance {
+        plugin: by.plugin.to_owned(),
+        chunks,
+    })
 }
 
 /// The longest payload a plugin may send

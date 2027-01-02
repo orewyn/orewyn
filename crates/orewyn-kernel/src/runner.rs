@@ -214,6 +214,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         chunks: chunks::build(parts.chunk_worlds, &parts.worlds),
         templates: parts.templates,
         streams: BTreeMap::new(),
+        views: crate::kernel::view_distance::Views::default(),
         portals: portals::Portals::default(),
         reload: parts.reload,
         commands: parts.commands,

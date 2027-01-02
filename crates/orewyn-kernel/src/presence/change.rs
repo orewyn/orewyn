@@ -15,6 +15,7 @@ impl State {
             }
             ClientChange::Info(info) => {
                 self.worlds.set_client(entity, |r| r.info = info);
+                self.settle_view(entity);
                 self.report(entity, Change::Settings);
             }
             ClientChange::Flying(f) => self.ask_flight(entity, f),

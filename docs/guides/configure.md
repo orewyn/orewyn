@@ -134,6 +134,8 @@ These keys can change without a restart. The change lasts until the instance sto
 
 The `serversettings` methods are those of the [management protocol](operations.md#management-protocol). On a game instance, `motd`, `allow-transfers`, `enable-status`, `hide-online-players`, `player-idle-timeout` and `worlds.view-distance` cannot be changed this way.
 
+`worlds.view-distance` is the distance of every player. A client that sets a shorter one in its options gets that many chunks. A plugin can give one player a shorter or longer one ([the guide](sdk/data.md#view-distance)), up to `plugin-limits.view-distance`, which is 16 by default. Raise it only for a plugin that needs more: a view distance of `n` loads (2n+1)² chunks for a player.
+
 ## Links, the code of conduct and the resource pack
 
 ```toml
