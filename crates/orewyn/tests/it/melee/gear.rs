@@ -153,6 +153,23 @@ async fn a_blocked_hit_costs_the_shield_durability() {
     assert_eq!(wear_of_bob(d, 45, 8).await, Some(8));
 }
 
+/// A use that follows the switch in the same tick stays, as vanilla does (issue #3979).
+#[tokio::test]
+async fn a_shield_raised_right_after_switching_to_it_blocks() {
+    let mut d = duel("").await;
+    equip(&mut d, "Ann", HELD, "diamond_sword", SHARPNESS, 0).await;
+    equip(&mut d, "Bob", HELD + 1, "shield", SHARPNESS, 0).await;
+    d.bob.look(90.0, 0.0).await.unwrap();
+    d.bob.select_slot(1).await.unwrap();
+    d.bob
+        .use_item(InteractionHand::MainHand, (90.0, 0.0), 1)
+        .await
+        .unwrap();
+    handled(&mut d.bob).await;
+    rest(&mut d, 12).await;
+    assert_eq!(wear_of_bob(d, 37, 8).await, Some(8));
+}
+
 /// As vanilla: the client draws it, and the shield cannot be raised until it ends.
 #[tokio::test]
 async fn an_axe_puts_the_shield_on_cooldown() {
