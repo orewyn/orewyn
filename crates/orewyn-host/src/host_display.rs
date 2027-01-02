@@ -2,7 +2,7 @@
 //! titles, boss bars, the scoreboard, particles, sounds and the tab list ([ADR-0094](../../../docs/adr/ADR-0094-host-display.md)).
 
 use crate::kernel::{ClientOp, Sender, Worlds};
-use crate::model::{PlayerCommand, Text, TitlePart};
+use crate::model::{CombatCommand, PlayerCommand, Text, TitlePart};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_api::{bad, failed};
 use crate::plugin::host::host_worlds::done;
@@ -112,6 +112,9 @@ pub(crate) fn call(
     if let Some(command) = board::command(worlds, by, function, rest) {
         return show(worlds, by, player, command?);
     }
+    if function == "totem" {
+        return totem(worlds, by, player, rest);
+    }
     let command = match (function, rest) {
         ("message", [Value::Bytes(t)]) => {
             let items = worlds.item_data().unwrap_or_default();
@@ -161,6 +164,32 @@ pub(crate) fn call(
         (f, _) => return Err(bad(f)),
     };
     show(worlds, by, player, command)
+}
+
+/// The tilt of a hurt that seems to come from `direction`, clockwise from ahead. The
+/// client counts from a quarter turn on.
+pub(crate) fn tilt(direction: f32) -> Result<PlayerCommand, ContractError> {
+    if !direction.is_finite() {
+        return Err(failed("a direction is a finite number of degrees"));
+    }
+    let yaw = (direction + 90.0).rem_euclid(360.0);
+    Ok(PlayerCommand::Combat(CombatCommand::Tilt(yaw)))
+}
+
+fn totem(
+    worlds: &Worlds,
+    by: &Sender<'_>,
+    player: Handle,
+    rest: &[Value],
+) -> Result<Value, ContractError> {
+    let [Value::Str(item)] = rest else {
+        return Err(bad("totem"));
+    };
+    let items = worlds.item_data().unwrap_or_default();
+    let Some(kind) = items.table.get(item) else {
+        return Err(failed(format!("no item `{item}`")));
+    };
+    done(worlds.client_op(by, player, ClientOp::Totem(kind.name.clone())))
 }
 
 fn show(

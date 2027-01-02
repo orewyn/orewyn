@@ -7,14 +7,17 @@ use std::path::Path;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::{Seen, TestClient};
+use orewyn::tools::testclient::{Fought, Seen, TestClient};
+
+use crate::common::building::{item, joined};
 
 use super::{put, started_with};
 use crate::block_based_tests::{pack, wired};
 use crate::common::answers::seen_until;
 use crate::common::clock::ticks_pass;
 use crate::common::folders::pack_meta;
-use crate::common::worlds::{message, until};
+use crate::common::setups::told;
+use crate::common::worlds::{fought_until, message, until};
 
 /// Runs `line` and gathers what the client sees until `wanted` is among it.
 async fn says(client: &mut TestClient, line: &str, wanted: &Seen) -> Vec<Seen> {
@@ -164,4 +167,49 @@ async fn a_plugin_learns_why_a_test_would_not_start() {
     let told = message("test true A test environment function cannot run or stop tests");
     says(&mut ann, "test run acme:asks", &told).await;
     instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_plugin_shows_a_hurt_tilt_and_a_totem_to_one_player_who_loses_nothing() {
+    let (instance, mut ann, _folders) = ports("ports-pictures").await;
+    let mut bob = joined(&instance, "Bob").await;
+    scene::give(&instance, "Ann", "apple", 3);
+    let apple = item("apple");
+    told(&mut ann, |s| shows(s, apple)).await;
+    ann.fought_for(Duration::from_secs(1)).await.unwrap();
+    bob.fought_for(Duration::from_secs(1)).await.unwrap();
+
+    // From the right: a quarter turn on from where the client counts.
+    ann.command("port-tilt 90").await.unwrap();
+    let got = fought_until(&mut ann, |got| !got.is_empty()).await;
+    let [Fought::Flinched(me, yaw)] = got[..] else {
+        panic!("{got:?}");
+    };
+    assert_eq!(yaw.to_bits(), 180.0_f32.to_bits());
+
+    ann.command("port-totem minecraft:nether_star")
+        .await
+        .unwrap();
+    let held = Fought::Slot {
+        slot: 0,
+        item: Some(apple),
+    };
+    let got = fought_until(&mut ann, |got| got.contains(&held)).await;
+    let star = Fought::Slot {
+        slot: 0,
+        item: Some(item("nether_star")),
+    };
+    // No health and no damage: the three packets of the picture are all.
+    assert_eq!(got, [star, Fought::Totem(me), held]);
+
+    says(&mut ann, "port-totem acme:none", &message("no such item")).await;
+    let watched = bob.fought_for(Duration::from_secs(1)).await.unwrap();
+    assert!(watched.is_empty(), "{watched:?}");
+    instance.shutdown().await;
+}
+
+/// Whether the first hotbar slot of the client's own screen holds `item`.
+fn shows(seen: &Seen, item: i32) -> bool {
+    matches!(seen, Seen::Screen(s) if s.window == 0
+        && s.at(36).is_some_and(|i| i.item == item))
 }

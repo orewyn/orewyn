@@ -6,7 +6,7 @@ use crate::plugin::contracts::ContractError;
 
 use super::{Call, Id, Import, handle};
 use crate::plugin::host::host_api::failed;
-use crate::plugin::host::host_display::{environment, particles, sound};
+use crate::plugin::host::host_display::{environment, particles, sound, tilt};
 
 fn show(call: &Call<'_>, player: Id, command: PlayerCommand) -> Result<(), ContractError> {
     let (worlds, by): (&Worlds, Sender<'_>) = call.by();
@@ -21,6 +21,9 @@ pub(super) fn link(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     type Sound = (Id, String, String, f64, f64, f64, u32, u32, i64);
     type SoundExcept = (Id, String, String, f64, f64, f64, u32, u32, i64, Id);
     Some(match import.function {
+        "hurt-tilt" => {
+            import.answer(|call, (p, direction): (Id, f32)| show(call, p, tilt(direction)?))
+        }
         "particle" => import.answer(|call, (p, name, x, y, z, dx, dy, dz, count): Particle| {
             let command = particles::particle(&name, [x, y, z], [dx, dy, dz], count)?;
             show(call, p, command)

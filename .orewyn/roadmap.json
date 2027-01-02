@@ -141,6 +141,7 @@
         { "title": "Plugins put items on cooldown", "status": "built" },
         { "title": "Elytra wear", "status": "built" },
         { "title": "Plugins save a dying player or mob as a totem does", "status": "built" },
+        { "title": "Plugins show one player a hurt tilt or a totem animation", "status": "built" },
         { "title": "Plugins decide what an item does to a block after the block's own use", "status": "built" },
         { "title": "Plugins of one band take uses of different items on a block", "status": "built" },
         { "title": "Plugins of one band take uses of one item on different blocks", "status": "built" },

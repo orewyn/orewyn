@@ -61,6 +61,16 @@ impl State {
         }
     }
 
+    /// Has the client of the player `id` play the totem animation with `item`, which its
+    /// held slot shows meanwhile.
+    pub(crate) fn send_totem(&mut self, id: EntityId, item: String) {
+        let inventory = self.inventory(id);
+        let slot = inventory.selected;
+        let held = inventory.held().cloned().map(Box::new);
+        let shown = CombatCommand::TotemOf { slot, item, held };
+        self.send_command(id, PlayerCommand::Combat(shown));
+    }
+
     /// Shows the totem animation of `item` on a player or mob. Only the player that is
     /// saved sees the item; the others see the particles and hear it. An unknown item
     /// shows nothing.
@@ -70,15 +80,7 @@ impl State {
             return;
         };
         let world = if let Some(world) = self.members.get(&id).cloned() {
-            let inventory = self.inventory(id);
-            let slot = inventory.selected;
-            let held = inventory.held().cloned().map(Box::new);
-            let shown = CombatCommand::TotemOf {
-                slot,
-                item: item.kind.name.clone(),
-                held,
-            };
-            self.send_command(id, PlayerCommand::Combat(shown));
+            self.send_totem(id, item.kind.name.clone());
             // Vanilla's trigger of a used totem, which looks at the item itself.
             self.deed(id, || {
                 Deed::UsedTotem(DeedItem {
