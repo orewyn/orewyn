@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 
 use orewyn::kernel::{
     Answer, ClaimedBlocks, ClickAt, Doused, Footstep, HeldCall, Lent, PluginFault, PluginInstance,
-    Question, Strike, StrikeOutcome, TickInput, TickOutput, TrapSignal,
+    Question, Strike, StrikeOutcome, TickInput, TickOutput, TrapSignal, WeatherColumn,
 };
 use orewyn::plugin::BlockHook;
 use orewyn::plugin::contracts::Handle;
@@ -64,6 +64,10 @@ impl ClaimedBlocks for Notes {
         _: u64,
         _: &[Footstep],
     ) -> Result<(), PluginFault> {
+        Ok(())
+    }
+
+    fn weather_ticks(&mut self, _: &Lent, _: u64, _: &[WeatherColumn]) -> Result<(), PluginFault> {
         Ok(())
     }
 

@@ -33,6 +33,13 @@ macro_rules! __export_blocks {
                     $crate::rt::blocks::batch(target, seed, hook, &starts)
                 }
             )*
+            fn weather_ticks(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                columns: $crate::__private::Vec<$crate::world::exports::orewyn::block::behaviour::WeatherColumn>,
+            ) -> Result<(), $crate::__private::String> {
+                $crate::rt::blocks::weather_ticks(target, seed, &columns)
+            }
             fn projectile_hit(
                 target: $crate::world::host::types::handles::WorldHandle,
                 seed: u64,

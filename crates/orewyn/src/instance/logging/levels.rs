@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 use std::fmt;
+use std::sync::{Arc, PoisonError, RwLock};
 
 use tracing::field::{Field, Visit};
 use tracing::level_filters::LevelFilter;
@@ -28,11 +29,40 @@ const CARRIERS: [&str; 7] = [
     "tower",
 ];
 
+/// The levels as they are now.
+struct Set {
+    instance: Targets,
+    plugins: BTreeMap<String, LevelFilter>,
+}
+
+impl Set {
+    fn new(instance: Targets, plugins: &BTreeMap<String, LogLevel>) -> Self {
+        let plugins = plugins
+            .iter()
+            .map(|(id, level)| (id.clone(), filter(*level)))
+            .collect();
+        Self { instance, plugins }
+    }
+
+    /// The level of `plugin`: its own, else that of the nearest ID above it.
+    fn of_plugin(&self, plugin: &str) -> Option<LevelFilter> {
+        let mut id = plugin;
+        loop {
+            if let Some(level) = self.plugins.get(id) {
+                return Some(*level);
+            }
+            id = id.rsplit_once('/')?.0;
+        }
+    }
+}
+
 /// The filter of every output. It takes log lines and no spans.
 #[derive(Clone)]
 pub(super) struct Levels {
-    instance: Targets,
-    plugins: BTreeMap<String, LevelFilter>,
+    /// Shared by the outputs, so that one change reaches them all.
+    set: Arc<RwLock<Set>>,
+    /// Whether `RUST_LOG` sets the level of the instance, which `log.level` then does not.
+    from_env: bool,
     /// Whether the lines of [`CARRIERS`] are taken.
     carriers: bool,
 }
@@ -46,20 +76,32 @@ impl Levels {
     ) -> (Self, bool) {
         let parsed = env.map(str::parse::<Targets>);
         let bad_env = matches!(parsed, Some(Err(_)));
-        let instance = match parsed {
-            Some(Ok(targets)) => targets,
-            _ => Targets::new().with_default(filter(level)),
+        let (instance, from_env) = match parsed {
+            Some(Ok(targets)) => (targets, true),
+            _ => (Targets::new().with_default(filter(level)), false),
         };
-        let plugins = plugins
-            .iter()
-            .map(|(id, level)| (id.clone(), filter(*level)))
-            .collect();
         let levels = Self {
-            instance,
-            plugins,
+            set: Arc::new(RwLock::new(Set::new(instance, plugins))),
+            from_env,
             carriers: true,
         };
         (levels, bad_env)
+    }
+
+    /// Takes new levels. Says whether `level` holds, which it does not under `RUST_LOG`.
+    pub(super) fn change(&self, level: LogLevel, plugins: &BTreeMap<String, LogLevel>) -> bool {
+        {
+            let mut set = self.set.write().unwrap_or_else(PoisonError::into_inner);
+            let instance = if self.from_env {
+                set.instance.clone()
+            } else {
+                Targets::new().with_default(filter(level))
+            };
+            *set = Set::new(instance, plugins);
+        }
+        // What each line was told at its first use is asked again.
+        tracing::callsite::rebuild_interest_cache();
+        !self.from_env
     }
 
     /// The same levels for the output that goes to the collector. A line
@@ -71,21 +113,17 @@ impl Levels {
         }
     }
 
-    /// The level of `plugin`: its own, else that of the nearest ID above it.
-    fn of_plugin(&self, plugin: &str) -> Option<LevelFilter> {
-        let mut id = plugin;
-        loop {
-            if let Some(level) = self.plugins.get(id) {
-                return Some(*level);
-            }
-            id = id.rsplit_once('/')?.0;
-        }
+    fn set(&self) -> std::sync::RwLockReadGuard<'_, Set> {
+        self.set.read().unwrap_or_else(PoisonError::into_inner)
     }
 
     fn instance_takes(&self, meta: &Metadata<'_>) -> bool {
         let carrier = || CARRIERS.iter().any(|c| meta.target().starts_with(c));
         meta.is_event()
-            && self.instance.would_enable(meta.target(), meta.level())
+            && self
+                .set()
+                .instance
+                .would_enable(meta.target(), meta.level())
             && (self.carriers || !carrier())
     }
 }
@@ -136,99 +174,22 @@ impl<S: Subscriber> Filter<S> for Levels {
         }
         let mut plugin = PluginField::default();
         event.record(&mut plugin);
-        match self.of_plugin(&plugin.0) {
+        let own = self.set().of_plugin(&plugin.0);
+        match own {
             Some(level) => *meta.level() <= level,
             None => self.instance_takes(meta),
         }
     }
 
     fn max_level_hint(&self) -> Option<LevelFilter> {
-        let instance = self.instance.iter().map(|(_, level)| level);
+        let set = self.set();
+        let instance = set.instance.iter().map(|(_, level)| level);
         instance
-            .chain(self.instance.default_level())
-            .chain(self.plugins.values().copied())
+            .chain(set.instance.default_level())
+            .chain(set.plugins.values().copied())
             .max()
     }
 }
 
 #[cfg(test)]
-pub(super) mod tests {
-    use std::sync::{Arc, Mutex, PoisonError};
-
-    use tracing_subscriber::Layer as _;
-    use tracing_subscriber::layer::SubscriberExt as _;
-
-    use super::*;
-    use crate::plugin::logs::line;
-
-    /// An output that keeps what is written.
-    #[derive(Clone, Default)]
-    pub(in crate::instance::logging) struct Sink(Arc<Mutex<Vec<u8>>>);
-
-    impl Sink {
-        pub(in crate::instance::logging) fn text(&self) -> String {
-            let bytes = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-            String::from_utf8_lossy(&bytes).into_owned()
-        }
-    }
-
-    impl std::io::Write for Sink {
-        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-            let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-            all.extend_from_slice(buf);
-            Ok(buf.len())
-        }
-
-        fn flush(&mut self) -> std::io::Result<()> {
-            Ok(())
-        }
-    }
-
-    fn written(env: Option<&str>) -> String {
-        let plugins = BTreeMap::from([
-            ("a:quiet".to_owned(), LogLevel::Warn),
-            ("a:loud".to_owned(), LogLevel::Debug),
-        ]);
-        let (levels, _) = Levels::new(LogLevel::Info, env, &plugins);
-        let sink = Sink::default();
-        let to = sink.clone();
-        let subscriber = tracing_subscriber::registry().with(
-            tracing_subscriber::fmt::layer()
-                .with_ansi(false)
-                .with_writer(move || to.clone())
-                .with_filter(levels),
-        );
-        tracing::subscriber::with_default(subscriber, || {
-            line("a:quiet", 2, "quiet-info");
-            line("a:quiet/child", 2, "child-info");
-            line("a:quiet", 3, "quiet-warn");
-            line("a:loud", 1, "loud-debug");
-            line("a:other", 1, "other-debug");
-            line("a:other", 2, "other-info");
-            tracing::debug!("own-debug");
-            tracing::info!("own-info");
-        });
-        sink.text()
-    }
-
-    #[test]
-    fn a_plugin_has_its_level_and_the_rest_the_instance_level() {
-        let log = written(None);
-        for gone in ["quiet-info", "child-info", "other-debug", "own-debug"] {
-            assert!(!log.contains(gone), "{gone}: {log}");
-        }
-        for kept in ["quiet-warn", "loud-debug", "other-info", "own-info"] {
-            assert!(log.contains(kept), "{kept}: {log}");
-        }
-    }
-
-    #[test]
-    fn rust_log_wins_over_the_instance_level_and_not_over_a_plugin() {
-        let log = written(Some("debug"));
-        assert!(
-            log.contains("own-debug") && log.contains("other-debug"),
-            "{log}"
-        );
-        assert!(!log.contains("quiet-info"), "{log}");
-    }
-}
+pub(super) mod tests;

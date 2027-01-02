@@ -422,6 +422,15 @@ A plugin with a claim moves blocks over ticks ([ADR-0785](../adr/ADR-0785-plugin
 - **review**: nothing about a player is logged.
 - **review**: an ask to move ([ADR-2548](../adr/ADR-2548-a-claimed-piston-asks-before-it-moves.md)) counts to the 32,768 of the call, and holds at most one event each. Only a block with a claimed block event can ask. It is not enforced: a claim that does not ask moves without the event.
 
+### Weather ticks of a plugin
+
+One plugin can claim the weather ticks ([ADR-3980](../adr/ADR-3980-plugins-do-what-the-weather-leaves-on-blocks.md)). The [six questions](#before-you-merge-a-change):
+
+- **test** (`manifest/blocks.rs`): the claim is a flag of the manifest, and needs `host:blocks/behaviour`, which the admin approves. Two plugins cannot both hold it.
+- **review**: a call holds at most 256 columns, each a position and one of three words, and runs under the deadline of a block hook. The columns of a tick are bounded by the loaded chunks and `random_tick_speed`. No new host import, packet handler, listener, file reader, queue of a peer or config key.
+- **test** (`tests/it/weather/claim.rs`): a plugin that fails keeps the claim, so a failure changes no block.
+- **review**: nothing about a player reaches the plugin or a log.
+
 ### The tab list
 
 Plugins change the tab list through `host:display/write` ([ADR-0362](../adr/ADR-0362-plugins-control-the-tab-list.md)). The [six questions](#before-you-merge-a-change):

@@ -22,6 +22,7 @@ struct Hard(f32);
 impl Builds for Hard {}
 impl Stamps for Hard {}
 impl TakesHits for Hard {}
+impl orewyn_shared::world::behaviour::Weathers for Hard {}
 
 impl BlockBehaviour for Hard {
     fn claims(&self, block: &str) -> bool {

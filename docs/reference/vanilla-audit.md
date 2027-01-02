@@ -282,7 +282,7 @@ The living entities of `reports/spawn.json` that have a mind. Rows: 6 done in Fa
 
 ## Blocks
 
-The block classes of `reports/block_classes.json`. Rows: 59 done in Fallow, 26 open in Fallow, 49 done in Orewyn.
+The block classes of `reports/block_classes.json`. Rows: 60 done in Fallow, 25 open in Fallow, 49 done in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -423,7 +423,7 @@ The block classes of `reports/block_classes.json`. Rows: 59 done in Fallow, 26 o
 
 ## Items
 
-The registry `minecraft:item`. Rows: 126 done in Fallow, 85 open in Fallow, 139 done in Orewyn.
+The registry `minecraft:item`. Rows: 127 done in Fallow, 84 open in Fallow, 139 done in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|

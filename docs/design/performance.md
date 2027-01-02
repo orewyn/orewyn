@@ -657,6 +657,35 @@ Each spare copy of a plugin generator holds its linear memory, about 22 MB resid
 
 Of the rested size, about 44 MB are pages of the binary. `MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072` takes 3 % off the size before the change.
 
+### Allocator arenas
+
+How many glibc arenas the binary allows ([ADR-4017](../adr/ADR-4017-one-arena-for-each-core-and-one-more.md), [issue 3859](https://github.com/orewyn/orewyn/issues/3859)). Measured on 2027-01-02 on one 4-core x86-64 cloud machine, release builds of `efceffe` with the [Fallow](https://github.com/orewyn/fallow) world generator (`769f46b`). "Lower trim" is `MALLOC_TRIM_THRESHOLD_=131072`. The cap before was 2 arenas. The rows for 5 and 8 arenas under "Pregeneration" are from a second sitting.
+
+Pregeneration of 64 by 64 chunks, median of five seeds, and 12 players of the `explore` scenario of [gauge](https://github.com/orewyn/gauge) who fly into new land (60 s of warm-up, 90 s measured, players on the same machine), median of three runs. The tick is the 99th percentile of the tick duration, which gauge reads from histogram buckets. Memory is the peak resident size.
+
+| Allocator | Pregeneration, chunks/s | Peak | Flying, 99th percentile tick | Chunks/s | Peak |
+|---|---|---|---|---|---|
+| glibc, 2 arenas | 207 | 388 MB | 30 ms | 216 | 992 MB |
+| glibc, 4 arenas (one for each core) | 213 | 405 MB | 30 ms | 222 | 1,020 MB |
+| **glibc, 5 arenas** | 213 | 414 MB | 30 ms | 223 | 1,035 MB |
+| glibc, 8 arenas | 218 | 465 MB | | | |
+| glibc, 32 arenas (its own default) | 225 | 502 MB | 30 ms | 219 | 1,102 MB |
+| glibc, 2 arenas, lower trim | 198 | 359 MB | 40 ms | 209 | 955 MB |
+| glibc, 4 arenas, lower trim | 205 | 369 MB | 30 ms | 214 | 982 MB |
+| mimalloc | 230 | 528 MB | 30 ms | 215 | 1,228 MB |
+
+The differences in chunks a second are close to the spread between runs. A stand-alone program that only allocates shows what they hide: each thread keeps 256 live blocks and replaces one at a time. Nanoseconds for one allocation and one free:
+
+| Arenas | 16 to 916 bytes, 1 thread | 4 threads | 2 to 8 KB, 1 thread | 4 threads |
+|---|---|---|---|---|
+| 2 | 34 | 116 | 122 | 1,546 |
+| 4 | 21 | 30 | 122 | 587 |
+| **5** | 21 | 26 | 122 | 140 |
+| 8 | 25 | 21 | 124 | 163 |
+| 4, lower trim | 22 | 27 | 146 | 560 |
+
+Not measured: 16 cores or more, where the cap is 17 or more and the memory it costs is unknown.
+
 ### The items of loot
 
 `loot::Items` keeps each default component of the items once, as JSON text, and not as a tree of JSON values for each item ([ADR-2687](../adr/ADR-2687-loot-keeps-item-defaults-as-text.md)). `crates/orewyn-behaviour/tests/item_defaults_alloc.rs` holds what it keeps to 1 MB. The server figures are from the start measured above, at 7b53319.
