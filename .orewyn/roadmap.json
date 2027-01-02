@@ -318,7 +318,7 @@
         { "title": "Link certificate checks pass published test cases", "status": "built" },
         { "title": "An expired cluster CA opens no link", "status": "open" },
         { "title": "Revoke the certificate of one instance", "status": "built" },
-        { "title": "Restart guidance for service managers", "status": "open" }
+        { "title": "Restart guidance for service managers", "status": "built" }
       ]
     },
     {
