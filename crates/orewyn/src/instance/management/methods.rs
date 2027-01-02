@@ -12,10 +12,11 @@ use super::log;
 use super::method::Method;
 use super::plugins;
 use super::pregeneration;
+use super::profiler;
 use super::schema::{
     BACKUPS, INCOMING_IP_BAN, IP_BAN, KICK_PLAYER, LOG_FILTER, OPERATOR, PLAYER, PLUGIN,
-    PREGENERATION_RUN, PREGENERATION_START, SERVER_STATE, SYSTEM_MESSAGE, Schema, TYPED_RULE,
-    UNTYPED_RULE, USER_BAN,
+    PREGENERATION_RUN, PREGENERATION_START, PROFILE, SERVER_STATE, SYSTEM_MESSAGE, Schema,
+    TYPED_RULE, UNTYPED_RULE, USER_BAN,
 };
 use super::{rules, server, settings};
 
@@ -63,6 +64,15 @@ methods! {
     @orewyn "pregeneration/cancel" "Cancel the pre-generation run of a world"
         Some(("world", Schema::String)) => "runs" RUNS,
         |links, param| Box::pin(pregeneration::steer(links, param, PregenerationCall::Cancel));
+    @orewyn "profiler" "Get whether the plugin profiler runs"
+        None => "running" Schema::Bool,
+        |links, _| Box::pin(profiler::running(links, None));
+    @orewyn "profiler/start" "Start a run of the plugin profiler"
+        None => "running" Schema::Bool,
+        |links, _| Box::pin(profiler::running(links, Some(true)));
+    @orewyn "profiler/stop" "Stop the run of the plugin profiler and get its report"
+        None => "profile" PROFILE,
+        |links, _| Box::pin(profiler::stop(links));
     "server/status" "Get server status"
         None => "status" SERVER_STATE,
         |links, _| Box::pin(server::status(links));

@@ -102,6 +102,21 @@ interface manage {
   /// drops its moves, and the player's position is the target from this tick.
   teleport: func(player: player-handle, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> result<_, string>;
 
+  /// Turns the player where it is: its position, velocity and vehicle stay, and
+  /// no `orewyn:player/teleport` is raised. Each angle is in degrees. With
+  /// `add-yaw` or `add-pitch` the client adds it to where it looks then, and
+  /// else it replaces it. The pitch stays within -90 and 90.
+  turn: func(player: player-handle, yaw: f32, add-yaw: bool, pitch: f32, add-pitch: bool) -> result<_, string>;
+
+  /// Turns the player to look at a point of its world, from its eyes with
+  /// `from-eyes` and else from its feet. As `turn`, it moves nothing.
+  look-at: func(player: player-handle, from-eyes: bool, x: f64, y: f64, z: f64) -> result<_, string>;
+
+  /// As `look-at`, at the player or entity with the UUID `target`: at its eyes
+  /// with `eyes`, and else at its feet. Nothing happens when nobody in the
+  /// player's world has the UUID.
+  look-at-entity: func(player: player-handle, from-eyes: bool, target: string, eyes: bool) -> result<_, string>;
+
   /// Gives a player in spectator mode the view through the player, entity or
   /// NPC with the UUID `target`, as `/spectate` does: the player goes to it,
   /// also in another world, and follows it until it sneaks, is teleported or

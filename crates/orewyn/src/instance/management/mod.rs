@@ -17,6 +17,7 @@ mod notifications;
 mod params;
 mod plugins;
 mod pregeneration;
+mod profiler;
 mod rules;
 mod schema;
 mod served;
@@ -76,7 +77,6 @@ pub(crate) struct Links {
     /// Whether players connect to this instance. A game instance has its
     /// players through a proxy, which holds the server list and their views.
     pub(crate) front: bool,
-    /// The log, as this client follows it; each connection sets its own.
     pub(crate) follow: Follow,
 }
 

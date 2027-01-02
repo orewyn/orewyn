@@ -26,7 +26,7 @@ fn damage_source(blow: &DeedBlow) -> Fact {
 
 /// The blow that the player struck: one that the player is the direct entity of also
 /// tells what the player holds and wears.
-fn own_blow(items: &ItemData, doer: &Doer, blow: &DeedBlow) -> Fact {
+pub(super) fn own_blow(items: &ItemData, doer: &Doer, blow: &DeedBlow) -> Fact {
     let source = damage_source(blow);
     if blow.direct.as_deref() != Some("minecraft:player") {
         return source;

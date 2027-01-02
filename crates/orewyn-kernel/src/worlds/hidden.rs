@@ -1,4 +1,4 @@
-//! What plugins ask single viewers to see of others: hidden, shown or outlined.
+//! What plugins ask single viewers to see of others: hidden, shown, outlined or in other gear.
 
 use std::sync::Arc;
 
@@ -7,6 +7,7 @@ use orewyn_contracts::contracts::Handle;
 use super::{Op, Sender, Worlds};
 use crate::kernel::store::EntityId;
 use crate::kernel::tracking::rules::Rules;
+use crate::model::Equipped;
 
 /// What a viewer sees of an entity, from the most to the least.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
@@ -53,12 +54,15 @@ pub enum HiddenSubject {
 }
 
 /// What a plugin says a viewer sees of something.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Look {
     /// How much of it.
     Sight(Sight),
     /// A glowing outline in this colour, a place in [`crate::model::TEAM_COLORS`], or none.
     Outline(Option<u8>),
+    /// Other items in these slots of a player than it has, each or empty; `None` ends all
+    /// that the plugin showed of it.
+    Gear(Option<Vec<Equipped>>),
 }
 
 /// One change of who sees what.
@@ -105,7 +109,9 @@ impl Worlds {
             },
         };
         if matches!(subject, HiddenSubject::Player(p) if viewer == Some(p)) {
-            return Err("a player cannot be hidden from or outlined for itself".to_owned());
+            return Err(
+                "a player cannot be hidden from, outlined for or dressed for itself".to_owned(),
+            );
         }
         let change = HiddenChange {
             viewer,
