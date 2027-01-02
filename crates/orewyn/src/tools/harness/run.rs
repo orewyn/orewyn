@@ -30,6 +30,8 @@ pub struct RunResult {
     pub paused: Vec<(String, String)>,
     /// Plugins that trapped during the run, with the reason of the first trap.
     pub trapped: Vec<(String, String)>,
+    /// How often the host called each plugin in the run, since the last restart.
+    pub calls: std::collections::BTreeMap<String, u64>,
 }
 
 /// How long a plugin call can take in a test. An instance allows less than half a tick of
@@ -99,6 +101,11 @@ pub async fn run(plan: &Plan, staged: &Staged) -> Result<RunResult, String> {
         task.await.map_err(|e| e.to_string())??;
     }
     live.note_traps();
+    let times = live.instance.kernel_stats().plugin_time();
+    let calls = times
+        .into_iter()
+        .map(|(id, time)| (id, time.calls))
+        .collect();
     live.instance.shutdown().await;
     let observed = live
         .shared
@@ -112,6 +119,7 @@ pub async fn run(plan: &Plan, staged: &Staged) -> Result<RunResult, String> {
         config: text,
         paused: live.paused,
         trapped: live.trapped,
+        calls,
     })
 }
 

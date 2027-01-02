@@ -228,7 +228,7 @@ impl Scenario {
     #[allow(clippy::panic, reason = "a failed test panics")]
     pub fn assert(self, check: impl FnOnce(&View)) {
         match self.execute() {
-            Ok(base) => check(&View { log: base.log }),
+            Ok(base) => check(&View::from(base)),
             Err(message) => panic!("{message}"),
         }
     }

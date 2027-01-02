@@ -92,6 +92,7 @@ mod tests {
         });
         View {
             log: ObservationLog::new(observations.collect()),
+            calls: std::collections::BTreeMap::new(),
         }
     }
 
