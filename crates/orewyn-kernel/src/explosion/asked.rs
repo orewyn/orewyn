@@ -63,7 +63,7 @@ impl State {
                 self.placed_target(world, id)?
             }
         };
-        let by = by.filter(|p| self.members.contains_key(p));
+        let by = by.filter(|p| self.roster.has(*p));
         let act = EntityAct::BreakEntity {
             target,
             cause: BreakCause::Explosion,
