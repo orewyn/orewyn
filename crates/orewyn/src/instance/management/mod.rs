@@ -9,6 +9,7 @@ mod dispatch;
 pub(in crate::instance) mod fuzz;
 mod handshake;
 mod lists;
+mod log;
 #[macro_use]
 mod method;
 mod methods;
@@ -76,6 +77,7 @@ pub(crate) struct Links {
     /// Whether players connect to this instance. A game instance has its
     /// players through a proxy, which holds the server list and their views.
     pub(crate) front: bool,
+    pub(crate) follow: crate::instance::logging::follow::Follow,
 }
 
 /// What the listener needs, read before it starts.
