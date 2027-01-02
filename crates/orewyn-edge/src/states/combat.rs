@@ -125,6 +125,7 @@ impl Control {
             CombatCommand::TotemOf { slot, item, held } => {
                 totem::show(io, ctx, self.entity_id, slot, &item, held.as_deref()).await
             }
+            CombatCommand::Tilt(yaw) => io.send(&HurtAnimation { id, yaw }).await,
             CombatCommand::Consumed => gestures::status(io, self.entity_id, USE_FINISHED).await,
             CombatCommand::Air(air) => entry(io, ctx, self.entity_id, AIR, air).await,
             CombatCommand::Frozen(frozen) => entry(io, ctx, self.entity_id, FROZEN, frozen).await,

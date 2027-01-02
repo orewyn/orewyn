@@ -9,8 +9,6 @@ pub enum LightningCause {
     Channeling,
     /// The `summon` command.
     Command,
-    /// The bolt that springs a skeleton trap.
-    Trap,
 }
 
 /// What a lightning event carries (`orewyn:world/lightning-strike`).

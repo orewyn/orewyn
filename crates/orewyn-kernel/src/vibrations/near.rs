@@ -5,7 +5,7 @@ use orewyn_shared::world::vibrations::{Ear, MAX_LISTEN_RANGE};
 
 use super::ears::Key;
 use super::line::block_of;
-use crate::kernel::entities::living_size;
+use crate::kernel::entities::living_eyes;
 use crate::kernel::grid::Columns;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -116,8 +116,7 @@ impl State {
         let Some(keys) = keys else {
             return;
         };
-        let size = entity.kind.info().and_then(|k| living_size(k.name));
-        let eyes = size.map_or(0.0, |(.., eyes)| f64::from(eyes * entity.scale()));
+        let eyes = living_eyes(entity).map_or(0.0, f64::from);
         let mut at = entity.position;
         at[1] += eyes;
         for key in keys {

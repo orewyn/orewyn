@@ -52,6 +52,38 @@ A start warns when every user of the machine can read a file that holds a secret
 
 `--metrics-out <file>` writes one JSON line each second, with the time of each tick. A build with `--features metrics` also counts allocations and [times each step of the ticks](benchmarks.md#the-steps-of-a-tick); without it, `steps_ns` is empty.
 
+## Health checks
+
+An orchestrator or a load balancer can ask an instance how it is. The listener is off by default:
+
+```toml
+[health]
+enabled = true
+# bind = "127.0.0.1"
+# port = 9226
+# hung-after-ms = 15000
+```
+
+Each path answers 200 with `ok`, or 503 with a short reason:
+
+| Path | 503 when |
+|---|---|
+| `GET /live` | a tick has run longer than `hung-after-ms` (`tick hung`), or the tick loop has ended after a panic (`tick loop ended`) |
+| `GET /ready` | the instance starts (`starting`) or stops (`stopping`), or its tick is hung. A proxy has no linked game instance that takes players (`no game instance`). The storage of a service instance does not answer (`storage does not answer`) |
+
+Restart an instance that fails `/live`. Send no players to one that fails `/ready`. A start that loads large worlds is alive and not ready for as long as it takes.
+
+The answers name no player, address, plugin or version. There is no password: keep the listener on localhost or behind a firewall. On a loopback address, it refuses a request whose `Host` names another machine.
+
+To let a kubelet or a load balancer on another machine ask, set `bind` to an address that it reaches. In Kubernetes:
+
+```yaml
+livenessProbe:
+  httpGet: { path: /live, port: 9226 }
+readinessProbe:
+  httpGet: { path: /ready, port: 9226 }
+```
+
 ## Plugin profiler
 
 `profiler start` measures what each plugin costs until `profiler stop`, which prints one line for each plugin, the one that took the most time first. Both need operator level 4 and work from the console and [RCON](#rcon).

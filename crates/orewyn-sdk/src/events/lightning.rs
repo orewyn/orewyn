@@ -16,8 +16,6 @@ pub enum LightningCause {
     Channeling,
     /// The `summon` command.
     Command,
-    /// The bolt that springs a skeleton trap.
-    Trap,
 }
 
 /// `orewyn:world/lightning-strike`: a bolt is about to come down. A cancel leaves no bolt,
@@ -58,7 +56,6 @@ pub(super) fn lightning(s: &pe::LightningStrike) -> Raised {
             pe::LightningCause::Weather => LightningCause::Weather,
             pe::LightningCause::Channeling => LightningCause::Channeling,
             pe::LightningCause::Command => LightningCause::Command,
-            pe::LightningCause::Trap => LightningCause::Trap,
         },
     })
 }

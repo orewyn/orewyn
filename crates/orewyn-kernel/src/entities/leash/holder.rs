@@ -1,7 +1,6 @@
 //! The two ends of a leash: what can be led, who can hold it, and how long it can be.
 
 use super::{KNOT_HEIGHT, KNOT_WIDTH};
-use crate::kernel::entities::sizes::living_size;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -82,8 +81,7 @@ impl State {
         // A plugin's mob with a body is led whatever it looks like.
         let mobs = self.chunks.get(e.world())?.providers.mobs.as_ref();
         let leashes = e.body.is_some() || mobs.is_some_and(|m| m.leashes(kind));
-        let (width, height, _) = living_size(kind).filter(|_| leashes)?;
-        let scale = if e.life.is_baby() { 0.5 } else { 1.0 };
-        Some((f64::from(width) * scale, f64::from(height) * scale))
+        let (width, height, _) = e.size_now().filter(|_| leashes)?;
+        Some((width.into(), height.into()))
     }
 }

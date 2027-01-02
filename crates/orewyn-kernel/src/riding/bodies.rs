@@ -21,11 +21,10 @@ impl State {
             return None;
         }
         let (width, height) = e.posed_size().unwrap_or_default();
-        let scale = f64::from(e.scale());
         Some(Hull {
             position: e.position,
-            width: f64::from(width) * scale,
-            height: f64::from(height) * scale,
+            width: f64::from(width),
+            height: f64::from(height),
         })
     }
 

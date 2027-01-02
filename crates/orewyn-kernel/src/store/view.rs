@@ -54,14 +54,19 @@ impl ComponentView {
 }
 
 impl Store {
-    /// The store as it stands, for a view: copies one pointer for each array. Every entity
-    /// of it gets its handle first, so that packing rows from the view issues none.
-    pub fn publish(&mut self, handles: &SharedHandles) -> ComponentView {
+    /// Gives every entity that appeared since the last call its handle.
+    pub(crate) fn issue_handles(&mut self, handles: &SharedHandles) {
         for id in std::mem::take(&mut self.entered) {
             if self.exists(id) {
                 let _ = handles.ensure(id);
             }
         }
+    }
+
+    /// The store as it stands, for a view: copies one pointer for each array. Every entity
+    /// of it gets its handle first, so that packing rows from the view issues none.
+    pub fn publish(&mut self, handles: &SharedHandles) -> ComponentView {
+        self.issue_handles(handles);
         ComponentView {
             live: Arc::clone(&self.live),
             arrays: self.arrays.clone(),

@@ -152,6 +152,17 @@ A `Skin` is the signed `textures` property of a Mojang profile. Get it from a [p
 
 The player keeps their UUID, names, teams and outlines. Their own client still shows their own skin, so tell them that the change worked. `ctx.skin(player)` reads the skin that a plugin gave, and `ctx.client_info(player)?.skin` the one that they joined with.
 
+## Hurt tilt and totem animation
+
+Two calls show a player the picture of a hit or of a totem, without either. They need `host:display/write`, and only the named player sees or hears them.
+
+| Call | What the player gets |
+|---|---|
+| `ctx.show_hurt_tilt(player, direction)` | The screen tilts as for a hit from `direction`: degrees clockwise from where the player looks, so 0 is ahead and 90 the right |
+| `ctx.show_totem(player, item)` | The totem animation and its sound with `item`, such as `minecraft:nether_star` |
+
+Health does not change, no [damage event](../events.md) is raised and the inventory stays as it was. The totem call fails for an item that the instance does not know. To keep a player alive with a totem, use [`orewyn:player/death`](../events.md).
+
 ## Blocks, items and biomes
 
 With the permission `host:registry/read` (a `world-plugin` or `stateful-world-plugin` crate), a plugin asks what the running version knows, instead of copying lists ([ADR-0371](../../adr/ADR-0371-plugins-read-block-and-item-facts.md)):
@@ -1629,7 +1640,7 @@ fn eyes_of(ctx: &Ctx, target: &Entity) -> Result<Vec3, Error> {
 | A sleeping player | 0.2 |
 | A mob | That of its type and size, such as 1.3 for a cow |
 
-The answer is `None` when nobody has the UUID, for a placed entity that no tick runs, such as an item frame, and for a type whose size the instance does not list, such as a painting. A baby is half its grown size.
+The answer is `None` when nobody has the UUID, for a placed entity that no tick runs, such as an item frame, and for a type whose size the instance does not list, such as a painting. A baby has the size that vanilla gives its type, which is not always half the grown one.
 
 ### Riders
 

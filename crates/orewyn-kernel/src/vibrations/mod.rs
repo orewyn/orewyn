@@ -7,6 +7,7 @@ mod ears;
 mod emit;
 pub(crate) mod line;
 mod near;
+mod split;
 mod stride;
 
 pub(crate) use near::centre;

@@ -143,6 +143,17 @@ fn using(items: &ItemData, me: &Fact, used: &DeedItem, looking_at: Option<&str>)
         .with("item", item(items, used))
 }
 
+/// A change of effects, with the type of who gave the new one.
+fn effect_change(
+    event: &dyn Fn(Trigger) -> TriggerEvent,
+    active: &[(String, u8, i32)],
+    source: Option<&str>,
+) -> TriggerEvent {
+    let source = source.map_or(Fact::Absent, |kind| Fact::record([("type", id(kind))]));
+    let changed = event(Trigger::EffectsChanged).with("effects", effects(active));
+    changed.with("source", source)
+}
+
 /// The events that a deed is, each with the player's own facts.
 pub(super) fn events(
     biomes: &BiomeRegistry,
@@ -167,7 +178,7 @@ pub(super) fn events(
                 .with("levels", Fact::Number((*levels).into())),
         ],
         Deed::BrewedPotion(potion) => one(Trigger::BrewedPotion, "potion", id(potion)),
-        Deed::EffectsChanged(active) => one(Trigger::EffectsChanged, "effects", effects(active)),
+        Deed::EffectsChanged(active, by) => vec![effect_change(&event, active, by.as_deref())],
         Deed::ShotCrossbow(crossbow) => one(Trigger::ShotCrossbow, "item", item(data, crossbow)),
         Deed::UsedTotem(totem) => one(Trigger::UsedTotem, "item", item(data, totem)),
         Deed::UsingItem {

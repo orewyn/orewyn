@@ -85,6 +85,8 @@ pub struct Config {
     pub max_tick_time: Option<Duration>,
     /// Where the metrics endpoint listens, when it is on.
     pub metrics: Option<SocketAddr>,
+    /// Where health checks are answered, when that is on.
+    pub health: Option<crate::config::health::HealthSettings>,
     pub otlp: crate::config::otlp::OtlpSettings,
     pub rcon: Option<RconSettings>,
     /// The management protocol, when it is on.
@@ -211,6 +213,7 @@ impl Config {
             crash_report_dir: PathBuf::from(f.crash_report_dir),
             max_tick_time: admin::max_tick_time(f.max_tick_time_ms)?,
             metrics: admin::metrics(&f.metrics)?,
+            health: crate::config::health::settings(&f.health)?,
             otlp: crate::config::otlp::settings(f.otlp)?,
             rcon: admin::rcon(f.rcon)?,
             management: crate::config::management::settings(f.management)?,

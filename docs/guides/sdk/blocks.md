@@ -549,7 +549,7 @@ fn weight(level: &mut Level<'_>, at: BlockPos) -> Result<u32, Error> {
 }
 ```
 
-Only a block that you claim with `entity-contact` has entities to count. Ask in that hook or in a scheduled tick of the block.
+Only a block that you claim with `entity-contact` has entities to count. Ask in that hook or in a scheduled tick of the block. The hook also runs for an entity that passed through the block within one tick, which counts until the next tick. Pressure plates, buttons and detector rails hear only of what is in them.
 
 ### Containers
 
