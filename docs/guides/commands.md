@@ -70,7 +70,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `pregenerate start <radius> [<x> <z>]`, `pregenerate start border`, `pregenerate pause|resume|cancel|status` | 4 | [Generates your world ahead of its players](worlds.md#generate-a-world-ahead-of-its-players) |
 | `profiler start|stop` | 4 | [Measures what each plugin costs](operations.md#plugin-profiler) |
 | `setidletimeout <minutes>` | 3 | Sets `player-idle-timeout` until the instance stops; 0 turns it off. Not on a game instance, whose proxy holds the key |
-| `save-all [flush]` | 4 | Saves the worlds and the players now. It answers once the files are written, so `flush` changes nothing |
+| `save-all [flush]` | 4 | Saves the worlds and the players now, [beside the ticks](worlds.md#back-up-and-restore). It answers `Saved the game` once the files are written, so `flush` changes nothing. Inside a function the next command waits for the save |
 | `save-off`, `save-on` | 4 | Stops and starts the [saving between ticks](worlds.md#back-up-and-restore). A stop, `save-all`, a backup and the unload of a chunk still save |
 | `stop` | 4 | Stops the instance |
 

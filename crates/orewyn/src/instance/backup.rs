@@ -3,7 +3,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::thread::JoinHandle;
 
 use anyhow::Context as _;
 
@@ -13,6 +12,8 @@ use crate::model::backup::{BackupStore, Copying};
 use crate::plugin::host::db::{Database, sqlite_file, sqlite_snapshot};
 use crate::storage::anvil::SessionLock;
 use crate::storage::backup::{self, BackupSource, Restored};
+
+mod copying;
 
 /// The name of the saved worlds of plugins in a backup. No world ID lacks a colon.
 const SAVED: &str = "saved-worlds";
@@ -72,9 +73,10 @@ pub(in crate::instance) fn service_source(path: &Path) -> BackupSource {
 pub(in crate::instance) fn create(
     settings: &BackupSettings,
     sources: &[BackupSource],
+    ready: impl FnOnce() -> std::io::Result<()>,
 ) -> Result<String, String> {
-    let name =
-        backup::create(&settings.folder, sources, &sqlite_snapshot).map_err(|e| e.to_string())?;
+    let name = backup::create_when(&settings.folder, sources, &sqlite_snapshot, ready)
+        .map_err(|e| e.to_string())?;
     if let Err(e) = backup::prune(&settings.folder, settings.keep) {
         tracing::warn!(exception.message = %e, "old backups were not removed");
     }
@@ -123,22 +125,6 @@ impl Store {
     }
 }
 
-/// The thread that copies.
-#[derive(Debug)]
-struct Thread(JoinHandle<Result<String, String>>);
-
-impl Copying for Thread {
-    fn is_done(&self) -> bool {
-        self.0.is_finished()
-    }
-
-    fn wait(self: Box<Self>) -> Result<String, String> {
-        self.0
-            .join()
-            .unwrap_or_else(|_| Err("the copy stopped".to_owned()))
-    }
-}
-
 impl BackupStore for Store {
     fn worlds(&self) -> Vec<String> {
         self.sources.iter().flat_map(|s| s.worlds.clone()).collect()
@@ -156,11 +142,7 @@ impl BackupStore for Store {
         let sources = self.all();
         // Here, on the tick thread, where nothing writes.
         backup::pin(&sources).map_err(|e| e.to_string())?;
-        let copy = std::thread::Builder::new()
-            .name("backup".to_owned())
-            .spawn(move || create(&self.config.backup, &sources))
-            .map_err(|e| e.to_string())?;
-        Ok(Box::new(Thread(copy)))
+        copying::spawn(move |ready| create(&self.config.backup, &sources, ready))
     }
 
     fn list(&self) -> Result<Vec<String>, String> {

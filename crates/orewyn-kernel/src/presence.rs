@@ -7,8 +7,9 @@ pub(crate) mod roster;
 use crate::kernel::events::chain::New;
 use crate::kernel::events::state::Reply;
 use crate::kernel::events::wire::Body;
+use crate::kernel::saving::Asker;
 use crate::kernel::tick::SWITCH;
-use crate::model::{EdgeEvent, Input, Notice};
+use crate::model::{EdgeEvent, Input, ManagementCall, ManagementReply, Notice};
 use tokio::sync::oneshot;
 use uuid::Uuid;
 
@@ -34,6 +35,18 @@ impl State {
         let manifests = self.slots.iter().map(|s| &s.manifest);
         for m in manifests {
             crate::kernel::component_defs::define_all(&mut self.store, m);
+        }
+    }
+
+    /// Runs a call of the management protocol.
+    fn manage_event(&mut self, call: ManagementCall, answer: oneshot::Sender<ManagementReply>) {
+        self.note(|| Input::Management(call.clone()));
+        if call == ManagementCall::Save {
+            // Answered when everything is written.
+            self.ask_save(Asker::Management(answer));
+        } else {
+            // The client that asked may have gone.
+            let _ = answer.send(self.manage(call));
         }
     }
 
@@ -80,11 +93,7 @@ impl State {
             EdgeEvent::Said(said) => self.hear_cluster(said),
             EdgeEvent::Looked { ticket, found } => self.looked(ticket, found),
             EdgeEvent::Placed { ticket } => self.placing_step(ticket),
-            EdgeEvent::Manage { call, answer } => {
-                self.note(|| Input::Management(call.clone()));
-                // The client that asked may have gone.
-                let _ = answer.send(self.manage(call));
-            }
+            EdgeEvent::Manage { call, answer } => self.manage_event(call, answer),
             EdgeEvent::Complete { line, answer } => {
                 // The console that asked may have gone.
                 let _ = answer.send(self.complete_console(&line));

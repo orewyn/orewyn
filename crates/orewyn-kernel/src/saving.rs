@@ -15,7 +15,10 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::{ClientOp, PlayerWrite};
 
+mod full;
 mod stores;
+
+pub(crate) use full::{Asker, FullSaves, Writing};
 
 /// Ticks between two saves of the players who are online: five minutes, as vanilla.
 const AUTOSAVE: u64 = 6000;
@@ -109,35 +112,6 @@ impl State {
         for (uuid, entity) in online {
             self.save_player(uuid, entity);
         }
-    }
-
-    /// Saves what a stop saves, between a `saving` and a `saved` notification,
-    /// and returns what was not written besides chunks and players.
-    pub(crate) fn save_all(&mut self) -> Vec<String> {
-        let _save = tracing::info_span!(parent: None, "minecraft.save").entered();
-        self.finish_backup();
-        self.notify(Notice::Saving);
-        self.save_players();
-        self.flush_player_files();
-        self.flush_chunks();
-        let mut failed = self.save_clocks();
-        failed.extend(self.save_borders());
-        failed.extend(self.save_weather());
-        failed.extend(self.save_tickets());
-        failed.extend(self.save_values());
-        failed.extend(self.save_maps());
-        failed.extend(self.save_command_storage());
-        failed.extend(self.save_scoreboard());
-        failed.extend(self.checkpoint_pregeneration());
-        self.watch_saves();
-        self.notify(Notice::Saved);
-        failed
-    }
-
-    /// A save on request; false if something was not saved.
-    pub(crate) fn save_now(&mut self) -> bool {
-        let failed = self.save_all();
-        self.unsaved(failed).is_empty()
     }
 
     /// Whether the worlds are saved between ticks.

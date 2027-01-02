@@ -262,7 +262,7 @@ Differences from vanilla:
 
 - `player_idle_timeout` counts in minutes, as `player-idle-timeout` does. Vanilla 26.4.1 does the same, though its own description says seconds.
 - `allowlist/clear` kicks under `enforce-whitelist` too; vanilla kicks after `/set` and `/remove` only.
-- `server/save` answers when everything is written, with or without `flush`, and answers `false` if something was not.
+- `server/save` answers when everything is written, with or without `flush`, and answers `false` if something was not. The game goes on meanwhile; during a backup the answer can take minutes.
 - `server/system_message` refuses a `receivingPlayers` that is not a list of players, where vanilla sends to everyone, and a text of more than 32767 bytes.
 - `activity` is sent for logins in offline mode and behind a proxy too.
 - Changed settings and a new heartbeat interval are not written to `server.properties` or the config file: they last until the instance stops.

@@ -19,6 +19,8 @@ use tokio::sync::broadcast::Receiver;
 struct Held(Arc<AtomicBool>);
 
 impl Copying for Held {
+    fn release(&mut self) {}
+
     fn is_done(&self) -> bool {
         self.0.load(Ordering::Relaxed)
     }

@@ -15,14 +15,14 @@ const SAVE_BATCH: usize = 512;
 impl WorldChunks {
     /// The changed ones of these chunks (or of all), in the batches that storage takes. Each
     /// holds chunks of one region, unless the format takes more.
-    pub(super) fn batches(&self, only: Option<&[ChunkPos]>) -> Vec<Batch> {
+    pub(super) fn batches(&self, only: Option<&[ChunkPos]>, again: bool) -> Vec<Batch> {
         let Some(storage) = &self.providers.storage else {
             return Vec::new();
         };
         if self.settings.read_only || self.backing_up {
             return Vec::new();
         }
-        let mut snapshot = self.dirty(only);
+        let mut snapshot = self.dirty(only, again);
         // A format that rewrites whole files takes them all at once.
         let whole = storage.saves_whole() || storage.rewrites_regions();
         if !whole {

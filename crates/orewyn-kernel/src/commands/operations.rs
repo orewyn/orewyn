@@ -5,15 +5,29 @@ use crate::model::command::Invocation;
 use crate::model::{GameMode, Setting};
 
 use super::Source;
+use super::beside::{Held, Reply};
+use crate::kernel::saving::Asker;
 use crate::kernel::tick::State;
 
-/// Saves everything before the next command runs, so `flush` adds nothing.
+const SAVING: &str = "Saving the game (this may take a moment!)";
+const SAVED: &str = "Saved the game";
+const NOT_SAVED: &str = "Unable to save the game (is there enough disk space?)";
+
+/// Saves everything beside the ticks and answers when it is written, so `flush` adds nothing.
+/// A function, whose next line must see the save, waits for it instead.
 pub(super) fn save_all(st: &mut State, by: &Source, _: &Invocation) {
-    st.answer(by, "Saving the game (this may take a moment!)");
-    if st.save_now() {
-        st.success(by, "Saved the game");
+    st.answer(by, SAVING);
+    if by.player.is_some() && !st.functions.inside() {
+        st.ask_save(Asker::Command {
+            by: Box::new(by.clone()),
+            reply: None,
+        });
+    } else if st.may_answer_later(false) {
+        st.held = Some(Held::Save(Box::new(by.clone())));
+    } else if st.save_now() {
+        st.success(by, SAVED);
     } else {
-        st.reply(by, "Unable to save the game (is there enough disk space?)");
+        st.reply(by, NOT_SAVED);
     }
 }
 
@@ -63,6 +77,22 @@ pub(super) fn default_game_mode(st: &mut State, by: &Source, i: &Invocation) {
 }
 
 impl State {
+    /// Ends a `save-all` whose save is written.
+    pub(crate) fn save_answered(&mut self, by: &Source, reply: Reply, complete: bool) {
+        // RCON gets one answer, so the first line goes with it.
+        let first = reply.is_some().then_some(SAVING);
+        self.answer_later(reply, |st| {
+            if let Some(first) = first {
+                st.add_answer(first);
+            }
+            if complete {
+                st.success(by, SAVED);
+            } else {
+                st.reply(by, NOT_SAVED);
+            }
+        });
+    }
+
     /// Sets the game mode of new players, for `/defaultgamemode` and for plugins, and
     /// keeps it in the save of the default world.
     pub(crate) fn set_default_game_mode(&mut self, mode: GameMode) {
