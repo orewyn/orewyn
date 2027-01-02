@@ -30,6 +30,10 @@ interface read {
   /// service: from the lists, or in offline mode from the name. Empty if it does not:
   /// ask `host:profiles` then.
   find: func(name: string) -> result<string, string>;
+
+  /// The address that the player online with this name connected from. Empty if nobody
+  /// online has the name.
+  address: func(name: string) -> result<string, string>;
 }
 
 /// Changes the operators, the bans and the whitelist as the built-in commands do: the

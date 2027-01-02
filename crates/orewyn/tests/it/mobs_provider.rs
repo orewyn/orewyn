@@ -6,6 +6,7 @@ mod becomes;
 mod swimmers;
 
 use crate::common::clock::{InGame, hurry};
+use crate::common::scene;
 use std::collections::BTreeSet;
 use std::time::Duration;
 
@@ -25,7 +26,10 @@ async fn herd() -> (Instance, TestClient) {
 }
 
 async fn herd_in(world: &str) -> (Instance, TestClient) {
-    let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_herd"]);
+    let dir = scene::add(plugins::packages_of(&[
+        "orewyn_test_flat",
+        "orewyn_test_herd",
+    ]));
     let instance = plugins::start(&dir, world).await;
     common::logs::capture();
     let (ann, _) = join(&instance, "Ann").await;
@@ -35,7 +39,7 @@ async fn herd_in(world: &str) -> (Instance, TestClient) {
 /// Summons `count` mobs of a kind side by side, and returns their IDs.
 async fn summon(instance: &Instance, client: &mut TestClient, kind: &str, x: &[f64]) -> Vec<i32> {
     for x in x {
-        instance.command(&format!("summon {kind} {x} 63 2.5"));
+        scene::summon(instance, kind, [*x, 63.0, 2.5], "");
     }
     let wanted = entity_kind(kind);
     let spawned = |got: &[Other]| -> Vec<i32> {
@@ -74,7 +78,7 @@ async fn the_cows_walk_on_while_the_sheep_trap_and_all_come_back_after_ten_traps
     // The sheep's mind traps while Ann holds a stick, so it is tried again and again.
     let sheep = summon(&instance, &mut ann, "sheep", &[5.5, -5.5, 6.5, -6.5]).await;
     walk(&mut ann, &sheep).await;
-    instance.command("give Ann stick");
+    scene::give(&instance, "Ann", "stick", 1);
     // Long enough for the first traps and some of the retries.
     ann.others_in(Duration::from_secs(8)).await.unwrap();
     walk(&mut ann, &cows).await;
@@ -87,7 +91,7 @@ async fn the_cows_walk_on_while_the_sheep_trap_and_all_come_back_after_ten_traps
     );
     let trapped = |l: &&String| l.contains("trapped") || l.contains("the sheep saw a stick");
     assert!(lines.iter().filter(trapped).count() >= 10, "{lines:#?}");
-    instance.command("clear Ann");
+    scene::clear(&instance, "Ann");
     ann.others_in(Duration::from_secs(1)).await.unwrap();
     walk(&mut ann, &[cows, sheep].concat()).await;
     drop(ann);
@@ -99,8 +103,8 @@ async fn only_the_mobs_that_the_plugin_lists_spawn_by_themselves() {
     // Mobs appear more than 24 blocks away, so the client looks farther.
     let world = WORLD.replace("view-distance = 2", "view-distance = 5");
     let (instance, mut ann) = herd_in(&world).await;
-    instance.command("gamerule advance_time false");
-    instance.command("time set midnight");
+    scene::gamerule(&instance, "advance_time", "false");
+    scene::time(&instance, 18000);
     let husk = entity_kind("husk");
     let spawned = |o: &Other| match o {
         Other::Spawned { kind, .. } => Some(*kind),

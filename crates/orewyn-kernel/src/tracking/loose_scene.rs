@@ -7,7 +7,6 @@ use super::scene::{Scene, input, turned};
 use super::source::Source;
 use crate::kernel::boat::Boats;
 use crate::kernel::entity_tracking::Flags;
-use crate::kernel::falling::Fallers;
 use crate::kernel::minecart::Carts;
 use crate::kernel::tick::State;
 use crate::model::AppearanceFormat;
@@ -21,8 +20,7 @@ impl State {
                 let id = self.tracking.falls.get(&key).copied();
                 let id = id.unwrap_or_else(|| self.store.reserve());
                 kept.insert(key, id);
-                let uuid = Fallers::uuid(world, number);
-                let (kind, source) = Source::in_the_air(uuid, f);
+                let (kind, source) = Source::in_the_air(world, number, f);
                 let mut i = input(id, kind, f.position);
                 i.velocity = f.velocity;
                 scenes.entry(world.clone()).or_default().add(i, source);

@@ -190,6 +190,7 @@ impl State {
         let tab = &mut self.tracking.tab;
         if tab.published != tab.version {
             tab.published = tab.version;
+            self.worlds.publish_sight(&self.tracking.hidden.rules);
             self.events
                 .list_players(tab.for_everyone(&self.tracking.hidden, &self.tracking.nicknames));
         }
