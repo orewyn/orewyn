@@ -101,7 +101,7 @@ acme:greeter        1.310    0.007    0.020     200       1152     0
 | `memory KiB` | Linear memory that the plugin's live copies hold at the stop; 0 for a native plugin |
 | `traps` | Traps between the start and the stop |
 
-A call to another plugin's contract counts as time of the caller. Saves and calls from outside the tick loop, such as a world generator's, are not timed, and the spare copies of a world generator are not in its memory. A player who runs `profiler stop` is told that the report is in the instance log. A run is kept in memory only and ends with the instance.
+A call to another plugin's contract counts as time of the caller. Saves and calls from outside the tick loop, such as a world generator's, are not timed, and the spare copies of a world generator are not in its memory. A player who runs `profiler stop` is told that the report is in the instance log. A run is kept in memory only and ends with the instance. A panel starts and stops the same run with `orewyn:profiler/start` and `/stop` of the [management protocol](#management-protocol).
 
 ## Failing saves and a full disk
 
@@ -224,6 +224,9 @@ Orewyn has its own methods, which vanilla does not, in the namespace `orewyn:`. 
 | Method | What it does |
 |---|---|
 | `orewyn:plugins` | Lists each plugin by ID with its `version`, its `state` (`on`, `off` or `paused`), the `reason` when it is not on, and the `permissions` that wait for approval |
+| `orewyn:profiler` | Says whether a run of the [plugin profiler](#plugin-profiler) is on |
+| `orewyn:profiler/start` | Starts a run; refused when one is on |
+| `orewyn:profiler/stop` | Ends the run, refused when none is on, and returns its `ticks` and for each plugin in `plugins` its `id`, `totalMicros`, `longestMicros`, `calls`, `memoryBytes` and `traps` |
 
 `orewyn:notification/plugins/changed` comes when a plugin is turned on or off, reloaded, paused or resumed, and when a reload is refused. Its parameter has `plugins`, each one that changed as `orewyn:plugins` lists it, and `refused`, the reason of a refused reload. A reason has no secrets and no addresses; for a config file that does not parse, the log says more.
 

@@ -40,6 +40,7 @@ impl State {
                 self.stats.request_stop();
                 ManagementReply::Done(true)
             }
+            ManagementCall::Profiler(run) => self.manage_profiler(run),
             ManagementCall::SystemMessage(message) => {
                 self.system_message(&message);
                 ManagementReply::Done(true)
@@ -54,6 +55,20 @@ impl State {
                 self.set_difficulty(&world, difficulty);
                 ManagementReply::Difficulty(self.difficulty_of(&world))
             }
+        }
+    }
+
+    /// The one run of the profiler, which commands and plugins start and stop too.
+    fn manage_profiler(&mut self, run: Option<bool>) -> ManagementReply {
+        let refused = |why: &str| ManagementReply::Refused(why.to_owned());
+        match run {
+            None => ManagementReply::Profiling(self.diagnostics.profiler.is_some()),
+            Some(true) if self.start_profiler() => ManagementReply::Profiling(true),
+            Some(true) => refused("The profiler is already running"),
+            Some(false) => self.stop_profiler().map_or_else(
+                || refused("The profiler is not running"),
+                ManagementReply::Profile,
+            ),
         }
     }
 

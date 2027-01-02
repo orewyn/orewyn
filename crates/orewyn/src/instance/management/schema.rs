@@ -50,6 +50,13 @@ component!(PLUGIN, "orewyn:plugin", {
 component!(PLUGIN_CHANGE, "orewyn:plugin_change", {
     "plugins": Schema::Array(&PLUGIN), "refused": Schema::String,
 });
+component!(PROFILE_ROW, "orewyn:profile_row", {
+    "id": Schema::String, "totalMicros": Schema::Int, "longestMicros": Schema::Int,
+    "calls": Schema::Int, "memoryBytes": Schema::Int, "traps": Schema::Int,
+});
+component!(PROFILE, "orewyn:profile", {
+    "ticks": Schema::Int, "plugins": Schema::Array(&PROFILE_ROW),
+});
 component!(PLAYER, "player", { "id": Schema::String, "name": Schema::String });
 component!(VERSION, "version", { "name": Schema::String, "protocol": Schema::Int });
 component!(SERVER_STATE, "server_state", {

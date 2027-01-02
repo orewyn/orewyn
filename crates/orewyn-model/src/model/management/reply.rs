@@ -1,7 +1,10 @@
 //! The answers of the kernel to a management call.
 
+use std::sync::Arc;
+
 use super::{BanRecord, IpBanRecord, ManagedPlayer, OperatorRecord, PlayerRef, RuleState};
 use crate::model::Setting;
+use crate::model::operations::Profile;
 
 /// What the kernel answers to a [`ManagementCall`](super::ManagementCall).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -24,6 +27,10 @@ pub enum ManagementReply {
     Setting(Setting),
     /// The difficulty of the default world.
     Difficulty(crate::model::Difficulty),
+    /// Whether the plugin profiler runs.
+    Profiling(bool),
+    /// The report of the profiler run that a call stopped.
+    Profile(Arc<Profile>),
     /// The call was refused, with why.
     Refused(String),
 }

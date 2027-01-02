@@ -212,6 +212,8 @@ pub enum ManagementCall {
     Save,
     /// Stop the instance.
     Stop,
+    /// Whether the plugin profiler runs; with a value, start or stop it.
+    Profiler(Option<bool>),
     /// Show a message to players.
     SystemMessage(SystemMessage),
     /// The game rules of the default world.
