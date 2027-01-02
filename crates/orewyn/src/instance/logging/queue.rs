@@ -118,11 +118,7 @@ impl Queue {
     }
 
     /// Gives `write` every line, in order, for as long as the process runs.
-    #[allow(
-        clippy::infinite_loop,
-        reason = "the log thread lasts as long as the process"
-    )]
-    pub(super) fn drain(&self, mut write: impl FnMut(&Record)) {
+    pub(super) fn drain(&self, mut write: impl FnMut(&Record)) -> ! {
         IS_LOG_THREAD.set(true);
         loop {
             let mut state = self
