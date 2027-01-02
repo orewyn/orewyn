@@ -35,7 +35,7 @@ impl State {
             y - SIGHT * pitch.sin(),
             z + SIGHT * yaw.cos() * pitch.cos(),
         ];
-        let (id, eyes) = first(self.in_sight(&world, player), from, to)?;
+        let (id, eyes) = first(self.in_sight(&world, player, (from, to)), from, to)?;
         if self.hidden(&world, from, eyes) {
             return None;
         }
@@ -56,16 +56,27 @@ impl State {
 
     /// The players and entities of `world` that the view of `player` can meet.
     ///
-    /// `ponytail:` every box of the world, and the ender dragon as one box instead of its
-    /// parts. Upgrade path: the spatial grids of the worlds, once they hold sizes.
-    fn in_sight(&self, world: &str, player: EntityId) -> Vec<Seen> {
+    /// `ponytail:` every player, cart, boat and crystal of the world, and the ender dragon as
+    /// one box instead of its parts. Upgrade path: a grid for those that are no entity of the
+    /// table.
+    fn in_sight(
+        &mut self,
+        world: &str,
+        player: EntityId,
+        (from, to): ([f64; 3], [f64; 3]),
+    ) -> Vec<Seen> {
+        let way = Aabb {
+            min: std::array::from_fn::<_, 3, _>(|a| from[a].min(to[a])).into(),
+            max: std::array::from_fn::<_, 3, _>(|a| from[a].max(to[a])).into(),
+        };
+        let near = self.entities.all.close(world, &way);
         let players = self.players.values().filter_map(|&other| {
             let body = self.player_box(world, other)?;
             let (.., eyes) = self.box_of(other)?;
             (other != player).then_some((other, body, eyes))
         });
-        let entities = self.entities.all.of(world).filter_map(|(&id, entity)| {
-            let (body, eyes) = shape(entity)?;
+        let entities = near.into_iter().filter_map(|id| {
+            let (body, eyes) = shape(self.entities.all.get(&id)?)?;
             Some((id, body, eyes))
         });
         let carts = self.known_carts(world).into_iter().map(|(id, at)| {

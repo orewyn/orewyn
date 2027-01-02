@@ -4,9 +4,11 @@ use orewyn_shared::world::physics::Aabb;
 use uuid::Uuid;
 
 use super::{Entity, Role, Table, Tables};
+use crate::kernel::entities::parts::Natural;
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::split::{Part, Split};
 use crate::kernel::store::EntityId;
+use crate::model::MetadataValue;
 
 fn entity(name: &str) -> Entity {
     let kind = EntityKind::by_name(name).unwrap_or(EntityKind(u16::MAX));
@@ -118,4 +120,60 @@ fn a_box_query_finds_what_reaches_in_over_a_border_and_what_moved() {
     }
     table.remove(&EntityId(4));
     assert_eq!(table.near(&area), [EntityId(1), EntityId(2)]);
+}
+
+/// Steps test boxes of their own, which are larger than the one that `near` tests: that of
+/// the grown type for a baby, that of the spawn, a ray's, and a shulker's that is open.
+#[test]
+fn a_close_query_finds_every_box_that_a_step_takes_an_entity_to_have() {
+    let mut table = Table::default();
+    let mut baby = at([1.4, 0.0, 0.5], "cow");
+    baby.life.age = -100;
+    table.insert(EntityId(1), baby);
+    let mut spawned = at([7.0, 0.0, 0.5], "zombie");
+    spawned.natural = Some(Natural {
+        width: 13.0,
+        height: 1.0,
+        category: None,
+        age: 0,
+        idle: 0,
+    });
+    table.insert(EntityId(2), spawned);
+    let mut wide = at([0.5, -30.0, 20.0], "interaction");
+    wide.metadata = vec![
+        (8, MetadataValue::Float(40.0)),
+        (9, MetadataValue::Float(31.0)),
+    ];
+    table.insert(EntityId(3), wide);
+    let mut open = at([0.5, 1.5, 0.5], "shulker");
+    open.metadata = vec![
+        (16, MetadataValue::Direction(1)),
+        (17, MetadataValue::Byte(100)),
+    ];
+    table.insert(EntityId(4), open);
+    table.insert(EntityId(5), at([60.0, 0.0, 0.5], "cow"));
+    let block = Aabb::of_block([0, 0, 0].into());
+    let found = [1, 2, 3, 4].map(EntityId);
+    assert_eq!(table.close(&block), found);
+    if let Some(e) = table.get_mut(&EntityId(5)) {
+        e.position = [0.5, 0.0, 0.5];
+    }
+    if let Some(e) = table.get_mut(&EntityId(4)) {
+        e.metadata.clear();
+        e.position = [60.0, 0.0, 0.5];
+    }
+    assert_eq!(table.close(&block), [1, 2, 3, 5].map(EntityId));
+}
+
+/// A storm asks for a whole column: the box may have no top.
+#[test]
+fn a_close_query_takes_a_box_without_a_top() {
+    let mut table = Table::default();
+    table.insert(EntityId(1), at([0.5, 5000.0, 0.5], "phantom"));
+    table.insert(EntityId(2), at([0.5, -50.0, 0.5], "zombie"));
+    let column = Aabb {
+        min: [0.0, 0.0, 0.0].into(),
+        max: [1.0, f64::INFINITY, 1.0].into(),
+    };
+    assert_eq!(table.close(&column), [EntityId(1)]);
 }

@@ -7,6 +7,7 @@ use orewyn_shared::world::physics::Aabb;
 
 use super::{Entity, Table};
 use crate::kernel::entities::wounds::mob_size;
+use crate::kernel::entities::{living_size, target_size};
 use crate::kernel::grid::{Columns, SpatialGrid};
 use crate::kernel::store::EntityId;
 
@@ -33,7 +34,7 @@ impl Sections {
     /// Notes where `entity` is now; `None` for one that is gone.
     pub(super) fn set(&mut self, id: EntityId, entity: Option<&Entity>) {
         let large = entity.is_some_and(|e| {
-            let (half, height) = reach(e);
+            let (half, height) = widest(e);
             half > HALF_WIDTH || height > HEIGHT
         });
         if large {
@@ -83,9 +84,40 @@ fn reach(entity: &Entity) -> (f64, f64) {
     (width / 2.0, height)
 }
 
-/// Whether the box of `entity` touches `area`, edges included.
-fn touches(entity: &Entity, area: &Aabb) -> bool {
+/// As [`reach`], for every box that a step takes `entity` to have: also that of its grown
+/// type, the one it spawned with and the one that a ray hits.
+fn widest(entity: &Entity) -> (f64, f64) {
+    // `ponytail:` the lid of an open shulker may reach below its feet. Upgrade path: a box in
+    // place of a size.
+    if entity.peek().is_some_and(|peek| peek > 0) {
+        return (f64::INFINITY, f64::INFINITY);
+    }
+    let kind = entity.kind.info().map(|k| k.name);
+    let other = kind.and_then(|kind| {
+        if entity.loose.is_some() {
+            return None;
+        }
+        if mob_size(entity).is_none() {
+            return target_size(kind, entity);
+        }
+        // Only a mob that is scaled down is smaller than its type.
+        let grown = (entity.scale() < 1.0).then(|| living_size(kind));
+        grown
+            .flatten()
+            .map(|(width, height, _)| (width.into(), height.into()))
+    });
+    let natural = entity.natural.map(|n| (n.width, n.height));
     let (half, height) = reach(entity);
+    let (width, height) = [other, natural]
+        .into_iter()
+        .flatten()
+        .fold((half * 2.0, height), |a, b| (a.0.max(b.0), a.1.max(b.1)));
+    (width / 2.0, height)
+}
+
+/// Whether the box of `entity` of half the width and the height `size` touches `area`, edges
+/// included.
+fn touches(entity: &Entity, (half, height): (f64, f64), area: &Aabb) -> bool {
     let [x, y, z] = entity.position;
     let min = [x - half, y, z - half];
     let max = [x + half, y + height, z + half];
@@ -100,9 +132,29 @@ impl Table {
     pub(crate) fn near(&mut self, area: &Aabb) -> Vec<EntityId> {
         self.refresh();
         let mut ids = self.sections.around(area);
-        ids.retain(|id| self.rows.get(id).is_some_and(|e| touches(e, area)));
+        ids.retain(|id| {
+            self.rows
+                .get(id)
+                .is_some_and(|e| touches(e, reach(e), area))
+        });
         debug_assert!(
             ids == self.read_near(area),
+            "the sections are behind the entities"
+        );
+        ids
+    }
+
+    /// The entities near `area`, in the order of their IDs: each one of which any box that a
+    /// step takes it to have touches `area`, and others around. For a caller that tests a
+    /// box of its own, such as that of a grown mob for a baby.
+    pub(crate) fn close(&mut self, area: &Aabb) -> Vec<EntityId> {
+        self.refresh();
+        let ids = self.sections.around(area);
+        debug_assert!(
+            self.rows
+                .iter()
+                .filter(|(_, e)| touches(e, widest(e), area))
+                .all(|(id, _)| ids.binary_search(id).is_ok()),
             "the sections are behind the entities"
         );
         ids
@@ -130,7 +182,7 @@ impl Table {
 
     /// The answer of [`Table::near`] from a read of every entity.
     pub(super) fn read_near(&self, area: &Aabb) -> Vec<EntityId> {
-        let near = self.rows.iter().filter(|(_, e)| touches(e, area));
+        let near = self.rows.iter().filter(|(_, e)| touches(e, reach(e), area));
         near.map(|(&id, _)| id).collect()
     }
 }

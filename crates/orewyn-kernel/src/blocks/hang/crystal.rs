@@ -65,9 +65,12 @@ impl State {
         let inside = |body: Aabb| space.intersects(&body);
         let mut players = self.players.values();
         let player = players.any(|&p| self.player_box(world, p).is_some_and(inside));
-        let mob = self.entities.all.of(world).any(|(_, e)| {
-            let size = mob_size(e);
-            size.is_some_and(|(w, h)| inside(Aabb::of_entity(e.position.into(), w, h)))
+        let near = self.entities.all.near(world, space);
+        let mob = near.iter().any(|id| {
+            self.entities.all.get(id).is_some_and(|e| {
+                let size = mob_size(e);
+                size.is_some_and(|(w, h)| inside(Aabb::of_entity(e.position.into(), w, h)))
+            })
         });
         let carts = self.known_carts(world);
         let cart = carts

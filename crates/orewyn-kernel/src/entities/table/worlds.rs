@@ -135,6 +135,12 @@ impl Tables {
         slot.map_or_else(Vec::new, |&slot| self.slotted[slot].near(area))
     }
 
+    /// The entities of `world` near `area`, in the order of their IDs ([`Table::close`]).
+    pub(crate) fn close(&mut self, world: &str, area: &Aabb) -> Vec<EntityId> {
+        let slot = self.slots.get(world);
+        slot.map_or_else(Vec::new, |&slot| self.slotted[slot].close(area))
+    }
+
     /// One entity, to change what [`Table::get_mut_in_place`] may.
     pub(crate) fn get_mut_in_place(&mut self, id: &EntityId) -> Option<&mut Entity> {
         let slot = self.holding(id)?;

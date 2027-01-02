@@ -6,6 +6,7 @@
 
 use crate::kernel::entities::{Cube, Role};
 use orewyn_shared::world::Vec3;
+use orewyn_shared::world::physics::Aabb;
 use std::collections::BTreeMap;
 
 use orewyn_shared::world::mobs::{MobPlayer, Monster};
@@ -67,16 +68,30 @@ impl State {
                 && (at[1] - position[1]).abs() <= CALL[1]
                 && (at[2] - position[2]).abs() <= range
         };
-        let mut called: Vec<EntityId> = self
-            .entities
-            .all
-            .of(&world)
-            .filter(|&(&id, e)| id != victim && e.kind == kind)
+        let area = Aabb {
+            min: [
+                position[0] - range,
+                position[1] - CALL[1],
+                position[2] - range,
+            ]
+            .into(),
+            max: [
+                position[0] + range,
+                position[1] + CALL[1],
+                position[2] + range,
+            ]
+            .into(),
+        };
+        let around = self.entities.all.close(&world, &area);
+        let mut called: Vec<EntityId> = around
+            .into_iter()
+            .filter_map(|id| Some((id, self.entities.all.get(&id)?)))
+            .filter(|&(id, e)| id != victim && e.kind == kind)
             .filter(|(_, e)| e.owner.is_none())
             .filter(|(_, e)| e.anger.is_none() && !e.wounds.is_dying() && near(e.position))
             .filter(|(_, e)| owner.is_none() || e.tame.map(|t| t.owner) == owner)
             .filter(|_| alerts)
-            .map(|(&id, _)| id)
+            .map(|(id, _)| id)
             .collect();
         called.push(victim);
         for id in called {

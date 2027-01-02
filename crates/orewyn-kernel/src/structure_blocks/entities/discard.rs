@@ -7,7 +7,6 @@ use orewyn_shared::world::{ChunkPos, SavedEntity};
 
 use super::shape::{dormant_box, placed_box};
 use crate::kernel::entities::target_size;
-use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 /// The chunks around the box whose entities may reach into it: no hit box is wider.
@@ -34,18 +33,14 @@ impl State {
     /// Takes away the entities whose hit box meets the box of `size` at `origin`.
     pub(crate) fn discard_entities(&mut self, world: &str, origin: Pos, size: [i32; 3]) {
         let area = area_of(origin, size);
-        let running: Vec<EntityId> = self
-            .entities
-            .all
-            .iter()
-            .filter(|(_, e)| {
+        let mut running = self.entities.all.close(world, &area);
+        running.retain(|id| {
+            self.entities.all.get(id).is_some_and(|e| {
                 let kind = e.kind.info().map_or("", |k| k.name);
                 let (width, height) = target_size(kind, e).unwrap_or_default();
-                e.world() == world
-                    && Aabb::of_entity(e.position.into(), width, height).intersects(&area)
+                Aabb::of_entity(e.position.into(), width, height).intersects(&area)
             })
-            .map(|(&id, _)| id)
-            .collect();
+        });
         for id in running {
             // As a discard, it drops no lead.
             self.forget_leash(id);

@@ -15,7 +15,7 @@ pub(super) const STAND: (f64, f64) = (0.5, 1.975);
 
 impl State {
     /// Whether a player who is no spectator, a mob or an armour stand is in the block at `pos`.
-    pub(super) fn body_in(&self, world: &str, pos: Pos) -> bool {
+    pub(super) fn body_in(&mut self, world: &str, pos: Pos) -> bool {
         let block = Aabb::of_block(pos.into());
         let hits = |at: [f64; 3], (width, height): (f64, f64)| {
             Aabb::of_entity(at.into(), width, height).intersects(&block)
@@ -27,10 +27,12 @@ impl State {
                 && self.mode_of(*p) != GameMode::Spectator
                 && at.is_some_and(|at| hits(at, PLAYER))
         });
-        let mut mobs = self.entities.all.of(world);
-        let mob = mobs.any(|(_, e)| {
-            let size = e.natural.map(|n| (n.width, n.height));
-            size.is_some_and(|size| hits(e.position, size))
+        let near = self.entities.all.close(world, &block);
+        let mob = near.iter().any(|id| {
+            self.entities.all.get(id).is_some_and(|e| {
+                let size = e.natural.map(|n| (n.width, n.height));
+                size.is_some_and(|size| hits(e.position, size))
+            })
         });
         let stand = self.chunks.get(world).is_some_and(|c| {
             let mut near = c.placed_near(pos).into_iter();

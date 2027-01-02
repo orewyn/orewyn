@@ -21,8 +21,8 @@ pub(crate) struct Surroundings {
     border: Bounds,
     /// The blocks of the players who are alive and no spectators.
     pub(crate) players: Vec<[f64; 3]>,
-    /// The bodies that are in the way of a new mob, once something asked for them.
-    pub(crate) bodies: Option<Vec<Aabb>>,
+    /// The bodies of the players, and of the mobs that the call spawned.
+    pub(crate) bodies: Vec<Aabb>,
 }
 
 /// The room that an entity takes up, for one that has a body.
@@ -40,7 +40,7 @@ impl State {
         let peaceful = self.difficulty_of(world) == Difficulty::Peaceful;
         let day_time = self.time_of(world).day;
         let border = self.border_of(world).bounds();
-        let players = self
+        let players: Vec<[f64; 3]> = self
             .members
             .iter()
             // The dead and spectators are in nobody's way.
@@ -50,6 +50,11 @@ impl State {
             })
             .filter_map(|(p, _)| self.activity.positions.get(p).map(Position::block))
             .collect();
+        let (width, height) = (0.6, 1.8);
+        let bodies = players
+            .iter()
+            .map(|&p| Aabb::of_entity(p.into(), width, height))
+            .collect();
         Surroundings {
             world: world.to_owned(),
             tick: self.tick,
@@ -57,7 +62,7 @@ impl State {
             peaceful,
             border,
             players,
-            bodies: None,
+            bodies,
         }
     }
 }
@@ -66,8 +71,8 @@ impl State {
 /// limits of `light` (blocks, then sky) in place of those of its type.
 pub(crate) fn may_appear(
     view: &WorldChunks,
-    around: &mut Surroundings,
-    entities: &Tables,
+    around: &Surroundings,
+    entities: &mut Tables,
     kind: &str,
     feet: [f64; 3],
     light: Option<[(u8, u8); 2]>,
@@ -93,14 +98,12 @@ pub(crate) fn may_appear(
         bodies,
         ..
     } = around;
-    let bodies = bodies.get_or_insert_with(|| {
-        let (width, height) = (0.6, 1.8);
-        let players = players
-            .iter()
-            .map(|&p| Aabb::of_entity(p.into(), width, height));
-        let others = entities.of(world).filter_map(|(_, e)| body_of(e));
-        players.chain(others).collect()
-    });
+    // The rules ask only which bodies the new one touches.
+    let [width, height] = spawning.size(kind).unwrap_or_default();
+    let new = Aabb::of_entity(feet.into(), width, height);
+    let near = entities.close(world, &new).into_iter();
+    let others = near.filter_map(|id| body_of(entities.get(&id)?));
+    let bodies: Vec<Aabb> = bodies.iter().copied().chain(others).collect();
     let standing: Vec<Vec3> = players.iter().map(|&p| p.into()).collect();
     let cycle = Cycle {
         seed: view.seed(),
@@ -109,7 +112,7 @@ pub(crate) fn may_appear(
         players: &standing,
         mobs: &[],
         rules: &[],
-        bodies,
+        bodies: &bodies,
         chunks: &[],
         spawn_point: None,
         border: around.border,
@@ -121,7 +124,7 @@ pub(crate) fn may_appear(
 /// The entities of type `kind` whose box reaches into `area`.
 pub(crate) fn count_in(
     view: &WorldChunks,
-    entities: &Tables,
+    entities: &mut Tables,
     world: &str,
     kind: &str,
     area: &Aabb,
@@ -129,7 +132,8 @@ pub(crate) fn count_in(
     let size = view.providers.spawning.as_ref();
     let size = size.and_then(|s| s.size(kind));
     let [width, height] = size.unwrap_or_default();
-    let found = entities.of(world).filter(|(_, e)| {
+    let near = entities.close(world, area).into_iter();
+    let found = near.filter_map(|id| entities.get(&id)).filter(|e| {
         e.kind.info().is_some_and(|i| i.name == kind)
             && area.intersects(&Aabb::of_entity(e.position.into(), width, height))
     });

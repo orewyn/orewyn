@@ -1,5 +1,6 @@
 //! Where lightning strikes in the ticking chunks of a stormy world, as vanilla does.
 
+use orewyn_shared::world::physics::Aabb;
 use std::collections::BTreeSet;
 
 use orewyn_shared::world::ChunkPos;
@@ -72,7 +73,13 @@ impl State {
     }
 
     /// Where the players and mobs that see the sky by the column stand.
-    fn exposed(&self, world: &str, [x, y, z]: Pos) -> Vec<Pos> {
+    fn exposed(&mut self, world: &str, [x, y, z]: Pos) -> Vec<Pos> {
+        let [low, high] = [-MOB_RANGE, 1.0 + MOB_RANGE];
+        let column = Aabb {
+            min: [f64::from(x) + low, f64::from(y) + low, f64::from(z) + low].into(),
+            max: [f64::from(x) + high, f64::INFINITY, f64::from(z) + high].into(),
+        };
+        let around = self.entities.all.close(world, &column);
         let Some(chunks) = self.chunks.get(world) else {
             return Vec::new();
         };
@@ -83,11 +90,9 @@ impl State {
             .values()
             .filter(|&&p| self.player_box(world, p).is_some())
             .filter_map(|p| Some(self.activity.positions.get(p)?.block()));
-        let mobs = self
-            .entities
-            .all
-            .values()
-            .filter(|e| e.world() == world)
+        let mobs = around
+            .iter()
+            .filter_map(|id| self.entities.all.get(id))
             .filter(|e| e.kind.info().is_some_and(|k| living_size(k.name).is_some()))
             .map(|e| e.position);
         players

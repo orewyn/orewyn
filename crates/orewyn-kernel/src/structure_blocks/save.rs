@@ -32,7 +32,7 @@ impl State {
     /// What a save of the block at `pos` takes: the blocks of its box and, unless it
     /// ignores them, the entities. `None` for a block that does not save.
     pub(super) fn saved_box(
-        &self,
+        &mut self,
         world: &str,
         pos: Pos,
         settings: &StructureSettings,
