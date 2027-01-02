@@ -35,6 +35,7 @@
         { "title": "One conformance suite for every world storage", "status": "built" },
         { "title": "Periodic saves off the tick", "status": "built" },
         { "title": "Stored chunks load off the tick", "status": "built" },
+        { "title": "Stored chunks inflate with libdeflate", "status": "built" },
         { "title": "Chunk steps that become ready start before the next tick", "status": "built" },
         { "title": "Fewer chunk steps run at once while ticks are late", "status": "built" },
         { "title": "Taking in new chunks costs the tick less", "status": "built" },
