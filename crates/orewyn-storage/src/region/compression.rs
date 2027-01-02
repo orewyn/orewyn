@@ -1,12 +1,12 @@
 //! The compression types of chunk data in a region file.
 
 use std::cell::RefCell;
-use std::io::{Read, Write};
+use std::io::Write;
 
 use flate2::Compression as Level;
-use flate2::read::{GzDecoder, ZlibDecoder};
 use libdeflater::{CompressionLvl, Compressor};
 
+use super::inflate::{Wrapper, inflate};
 use super::{RegionError, lz4};
 
 /// The most a chunk may decompress to. Real chunks are under a few MiB.
@@ -85,8 +85,8 @@ impl Compression {
         match self {
             Self::None => Ok(data.to_vec()),
             Self::Lz4 => lz4::decompress(data, MAX_DECOMPRESSED).map_err(corrupt),
-            Self::Zlib => bounded(ZlibDecoder::new(data)).map_err(corrupt),
-            Self::Gzip => bounded(GzDecoder::new(data)).map_err(corrupt),
+            Self::Zlib => inflate(Wrapper::Zlib, data, MAX_DECOMPRESSED).map_err(corrupt),
+            Self::Gzip => inflate(Wrapper::Gzip, data, MAX_DECOMPRESSED).map_err(corrupt),
         }
     }
 }
@@ -106,20 +106,6 @@ fn zlib(data: &[u8], out: &mut Vec<u8>) {
         let written = compressor.zlib_compress(data, target).unwrap_or_default();
         out.truncate(start + written);
     });
-}
-
-/// Reads a decoder to its end, but never more than the limit.
-fn bounded(reader: impl Read) -> Result<Vec<u8>, String> {
-    let mut out = Vec::new();
-    let limit = u64::try_from(MAX_DECOMPRESSED).unwrap_or(u64::MAX);
-    reader
-        .take(limit + 1)
-        .read_to_end(&mut out)
-        .map_err(|e| e.to_string())?;
-    if out.len() > MAX_DECOMPRESSED {
-        return Err("decompresses to over the size limit".into());
-    }
-    Ok(out)
 }
 
 #[cfg(test)]

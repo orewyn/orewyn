@@ -150,7 +150,10 @@ fn items_loot_and_recipes_earn() {
     let table = json!({ "loot_tables": "minecraft:chests/bastion_other" });
     assert!(earns("player_generates_container_loot", &table, &loot));
     let recipe = json!({ "recipes": "minecraft:stick" });
-    let crafted = Deed::Crafted("minecraft:stick".to_owned());
+    let crafted = Deed::Crafted {
+        recipe: "minecraft:stick".to_owned(),
+        ingredients: Vec::new(),
+    };
     assert!(earns("recipe_crafted", &recipe, &crafted));
     let unlocked = Deed::Unlocked("minecraft:stick".to_owned());
     let recipe = json!({ "recipes": "minecraft:stick" });

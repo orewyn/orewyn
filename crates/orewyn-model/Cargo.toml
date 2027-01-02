@@ -13,6 +13,8 @@ publish.workspace = true
 instance = ["dep:time"]
 # What only the plugin test harness asks of it.
 harness = ["instance"]
+# Keeps what the atomic writes did on each thread, for the tests of the writers.
+trace = []
 
 [dependencies]
 orewyn-nbt = { path = "../orewyn-nbt" }

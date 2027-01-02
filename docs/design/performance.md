@@ -442,6 +442,8 @@ Two costs of those ticks are gone since: a chunk's `InhabitedTime` is found with
 
 The median tick of that world is about 10 ms there, so the count over 10 ms swings widely between runs (33 to 97 after). The target of at most 1 of the 120 is not met.
 
+Stored chunks are inflated with libdeflate into a buffer of each thread, not with a streaming decoder into a vector that grows ([ADR-3932](../adr/ADR-3932-stored-chunks-are-read-with-libdeflate.md)). For 1025 full chunks around a plains village of seed 1 that vanilla 26.4.1 saved (49 KB of NBT each), one thread of a 4-core 2.1 GHz Xeon, best of 30 runs: 71 µs a chunk before, 41 µs after.
+
 ### CPU and memory of the tick
 
 What [ADR-0118](../adr/ADR-0118-ticks-cost-what-changed.md) and typed contract calls changed. Release build with the system allocator, 4 cores, 20 TPS, view distance 10, `test:flat` where the row says world, one run of 200 to 240 ticks each. CPU is of the whole process for each 50 ms tick; memory is the peak.
@@ -822,6 +824,17 @@ CPU for each tick, whole instance:
 - Eight areas are not measured: the workers were still making terrain after four minutes, and meanwhile the median tick was 0.75 to 1.3 seconds. The measurement stops at 4 players.
 - Vanilla is not measured under this load.
 
+### The spawn cycle
+
+The spawn step keeps what it can from one tick to the next ([ADR-1519](../adr/ADR-1519-the-spawn-cycle-keeps-its-lists.md)). Measured with 8 players who stand at the spawn of a flat survival world on hard with `vanilla:physics` and view distance 8, release build with `metrics`, 4 cores, clients on the same machine, three runs of 400 ticks. The mobs of no plugin spawn there, so the figures are the step without new mobs.
+
+| µs a tick | Before | After |
+|---|---|---|
+| Step `spawning` | 566 to 584 | 238 to 263 |
+| Whole tick | 1,130 to 1,141 | 798 to 811 |
+
+A sample of the allocations in the step found none; the whole tick went from 456 to 288.
+
 ### Speedup per core
 
 `core:cores` runs eight flat survival worlds with two players and 100 cows each, and ten plugins of which two are heavy, on 1, 2 and 4 workers ([ADR-0579](../adr/ADR-0579-speedup-per-core-is-measured-per-step.md)). The targets for 4 cores are:
@@ -844,7 +857,20 @@ Neither is met yet. Measured on 4 cores of a 2.1 GHz x86-64 machine, the clients
 | `environment` | 1.04 | 0.95 | 0.95 |
 | `find_touching` | 0.79 | 0.96 | 0.94 |
 
-The other steps run on one thread. In `living` and `native_mobs`, what each mob needs is still gathered and applied on the tick thread. Numbers from before 2026-12-26 put all players and mobs in one world: the plugin that spreads them did not start.
+The other steps run on one thread. In `living` and `native_mobs`, what each mob needs was still gathered and applied on the tick thread (the senses of mobs are made on the workers since [ADR-1655](../adr/ADR-1655-mobs-sense-on-the-workers.md)). Numbers from before 2026-12-26 put all players and mobs in one world: the plugin that spreads them did not start.
+
+### What mobs sense
+
+800 animals in a pen with `test:herd` on 1 and 4 workers, milliseconds a tick, one run each on 4 cores (`mobs` benchmark changed to set `tick.workers`), before and after [ADR-1655](../adr/ADR-1655-mobs-sense-on-the-workers.md):
+
+| Herd | Step | Before, 1 worker | Before, 4 | After, 1 worker | After, 4 |
+|---|---|---|---|---|---|
+| 800 cows | `native_mobs` | 7.0 | 7.3 | 5.2 | 5.5 |
+| 800 cows | `living` | 1.5 | 1.5 | 1.4 | 1.4 |
+| 400 cows, 400 sheep | `native_mobs` | not measured | not measured | 11.8 | 9.9 |
+| 50 cows | `native_mobs` | 0.56 | 0.53 | 0.57 | 0.56 |
+
+The target of 4 workers at 40% of 1 is not reached. At 800 cows the rest of `native_mobs` is about 2.7 ms in the call of the plugin, which is one thread, about 1 ms that gathers what the world has in common, and the senses (about 0.5 ms), the list of mobs that act and what they do, each under 0.3 ms. `living` moves each body in about 1 µs, which the workers hardly speed up.
 
 ### Temporary worlds from templates
 

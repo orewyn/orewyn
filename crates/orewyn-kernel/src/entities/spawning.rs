@@ -8,6 +8,10 @@ mod add;
 mod despawn;
 mod inhabit;
 mod newborn;
+mod reach;
+
+use reach::Lists;
+pub(crate) use reach::Scratch;
 
 use crate::kernel::tick::State;
 use crate::model::GameMode;
@@ -31,56 +35,61 @@ const PLAYER: (f64, f64) = (0.6, 1.8);
 impl State {
     /// Despawns and spawns the mobs of each world.
     pub(crate) fn tick_spawning(&mut self) {
-        let players = self.players_who_count();
-        self.despawn(&players);
+        let mut scratch = std::mem::take(&mut self.spawning);
+        self.players_who_count(&mut scratch.players);
+        self.despawn(&scratch.players, &mut scratch.despawn);
         self.populate_new_chunks();
         for chunks in self.chunks.values_mut() {
             chunks.read_loaded_starts();
         }
-        let worlds: Vec<String> = self
-            .chunks
-            .iter()
-            .filter(|(world, c)| c.providers.spawning.is_some() && players.contains_key(*world))
-            .map(|(world, _)| world.clone())
-            .collect();
-        for world in worlds {
-            let feet = players.get(&world).map_or(&[][..], Vec::as_slice);
-            self.spawn_in_world(&world, feet);
+        // The map is in the order of the world names, as the chunks are.
+        for (world, feet) in &scratch.players {
+            let spawns = self
+                .chunks
+                .get(world)
+                .is_some_and(|c| c.providers.spawning.is_some());
+            if spawns && !feet.is_empty() {
+                self.spawn_in_world(world, feet, &mut scratch.lists);
+            }
         }
+        self.spawning = scratch;
     }
 
-    /// The feet of the players of each world who are no spectator.
-    fn players_who_count(&self) -> BTreeMap<String, Vec<[f64; 3]>> {
-        let mut players: BTreeMap<String, Vec<[f64; 3]>> = BTreeMap::new();
+    /// Puts the feet of the players of each world who are no spectator into `players`.
+    fn players_who_count(&self, players: &mut BTreeMap<String, Vec<[f64; 3]>>) {
+        for feet in players.values_mut() {
+            feet.clear();
+        }
         for (entity, world) in &self.members {
-            let client = self.worlds.client_of(*entity);
-            if client.is_some_and(|c| c.mode == GameMode::Spectator) {
+            let mode = self.worlds.with_row(*entity, |row| row.mode);
+            if mode == Some(GameMode::Spectator) {
                 continue;
             }
             if let Some(p) = self.activity.positions.get(entity) {
-                players
-                    .entry(world.clone())
-                    .or_default()
-                    .push([p.x, p.y, p.z]);
+                if !players.contains_key(world) {
+                    players.insert(world.clone(), Vec::new());
+                }
+                if let Some(feet) = players.get_mut(world) {
+                    feet.push([p.x, p.y, p.z]);
+                }
             }
         }
-        players
     }
 
-    fn spawn_in_world(&mut self, world: &str, players: &[[f64; 3]]) {
+    fn spawn_in_world(&mut self, world: &str, players: &[[f64; 3]], lists: &mut Lists) {
         let rules = self.rules_of(world);
         if !rules.bool(SPAWN_MOBS) {
             return;
         }
-        let day_time = self.time_of(world).day;
+        let day_time = self.day_of(world);
         let border = self.border_of(world).bounds();
         let spawn_point = self.worlds.row(world).map(|r| {
             let (x, y, z) = r.spawn;
             Vec3::new(x, y, z)
         });
-        let mut chunks = self.spawn_chunks(world, players);
-        let (mobs, bodies) = self.living_in(world, players);
-        self.index_structures(world, &mut chunks);
+        self.spawn_chunks(world, players, &mut lists.reach, &mut lists.chunks);
+        self.living_in(world, players, &mut lists.mobs, &mut lists.bodies);
+        self.index_structures(world, &mut lists.chunks);
         let Some(view) = self.chunks.get(world) else {
             return;
         };
@@ -89,23 +98,24 @@ impl State {
         };
         let plugins = self.spawn_rules();
         let declared: Vec<&SpawnRule> = plugins.iter().map(|(_, rule)| *rule).collect();
-        let feet: Vec<Vec3> = players.iter().map(|&p| p.into()).collect();
+        lists.feet.clear();
+        lists.feet.extend(players.iter().map(|&p| Vec3::from(p)));
         let cycle = Cycle {
             seed: view.seed(),
             tick: self.tick,
             day_time,
-            players: &feet,
-            mobs: &mobs,
+            players: &lists.feet,
+            mobs: &lists.mobs,
             rules: &declared,
-            bodies: &bodies,
-            chunks: &chunks,
+            bodies: &lists.bodies,
+            chunks: &lists.chunks,
             spawn_point,
             border,
             monsters: rules.bool(SPAWN_MONSTERS),
         };
         // The plugin and category of each mob, before the borrow of the rules ends.
         let new: Vec<(NewMob, Option<(String, Category)>)> = spawning
-            .cycle(view, &cycle)
+            .cycle(&view.near(), &cycle)
             .into_iter()
             .map(|mob| {
                 let by = mob.rule.and_then(|r| plugins.get(r));
@@ -138,43 +148,23 @@ impl State {
         view.index_structures(chunks, |id| named.contains(id) || spawning.lists_for(id));
     }
 
-    /// The simulated chunks near a player.
-    fn spawn_chunks(&self, world: &str, players: &[[f64; 3]]) -> Vec<ChunkPos> {
-        let Some(chunks) = self.chunks.get(world) else {
-            return Vec::new();
-        };
-        let mut near = BTreeSet::new();
-        for &player in players {
-            let at = chunk_of(player);
-            for x in at.x - REACH..=at.x + REACH {
-                for z in at.z - REACH..=at.z + REACH {
-                    let middle = [(x << 4) + 8, (z << 4) + 8].map(f64::from);
-                    let [dx, dz] = [middle[0] - player[0], middle[1] - player[2]];
-                    let [bx, bz] = [x << 4, z << 4];
-                    if dx * dx + dz * dz < 128.0 * 128.0
-                        && chunks.full(ChunkPos { x, z }).is_some()
-                        && self.activity.in_footprint(world, bx, bz)
-                    {
-                        near.insert((x, z));
-                    }
-                }
-            }
-        }
-        near.into_iter().map(|(x, z)| ChunkPos { x, z }).collect()
-    }
-
-    /// The mobs that count towards the caps, and the bodies that take up room.
-    pub(crate) fn living_in(
+    /// Puts the mobs that count towards the caps into `mobs`, and the bodies that take up
+    /// room into `bodies`.
+    fn living_in(
         &self,
         world: &str,
         players: &[[f64; 3]],
-    ) -> (Vec<Counted<'static>>, Vec<Aabb>) {
-        let mut mobs = Vec::new();
+        mobs: &mut Vec<Counted<'static>>,
+        bodies: &mut Vec<Aabb>,
+    ) {
+        mobs.clear();
+        bodies.clear();
         let (width, height) = PLAYER;
-        let mut bodies: Vec<Aabb> = players
-            .iter()
-            .map(|&p| Aabb::of_entity(p.into(), width, height))
-            .collect();
+        bodies.extend(
+            players
+                .iter()
+                .map(|&p| Aabb::of_entity(p.into(), width, height)),
+        );
         for (_, e) in self.entities.all.of(world) {
             bodies.extend(crate::kernel::spawners::body_of(e));
             if let Some(mob) = e.natural
@@ -187,7 +177,6 @@ impl State {
                 });
             }
         }
-        (mobs, bodies)
     }
 }
 

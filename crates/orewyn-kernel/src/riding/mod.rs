@@ -6,11 +6,14 @@
 mod asked;
 mod bodies;
 mod dash;
+mod ground;
 mod leave;
 mod mobs;
 mod mounts;
+mod points;
 mod reins;
 mod seats;
+mod spots;
 #[cfg(test)]
 mod tests;
 

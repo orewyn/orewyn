@@ -6,6 +6,7 @@ use orewyn_shared::world::poi::points_in;
 
 use super::{Open, lock};
 use crate::container::RegionFormat;
+use crate::dimensions::SaveWorlds;
 use crate::model::saving::Held;
 use crate::region::ChunkData;
 use crate::wire::NbtCompound;
@@ -20,6 +21,7 @@ impl Open {
         &self,
         format: RegionFormat,
         now: u32,
+        worlds: &SaveWorlds,
         mut chunks: Vec<(&Chunk, &Held)>,
     ) -> Result<(), String> {
         // Sorted by region, so that a batch shares its region file and its syncs.
@@ -40,7 +42,7 @@ impl Open {
             ends.clear();
             for &(chunk, held) in batch {
                 nbt.clear();
-                self.encode(chunk, held, now, &mut nbt)?;
+                self.encode(chunk, held, now, worlds, &mut nbt)?;
                 self.regions
                     .pack(&nbt, self.regions.compression(), &mut packed);
                 ends.push(packed.len());
@@ -68,6 +70,7 @@ impl Open {
         chunk: &Chunk,
         held: &Held,
         now: u32,
+        worlds: &SaveWorlds,
         out: &mut Vec<u8>,
     ) -> Result<(), String> {
         let edit = |head: &mut NbtCompound| {
@@ -77,10 +80,12 @@ impl Open {
             }
             let version = self.codec.data_version;
             let points = points_in(chunk, &self.codec.registries.blocks, |_| true);
+            // Before the entities leave for their own file.
+            worlds.to_dimensions(head);
             self.sidecars.split(chunk.pos, version, head, &points, now)
         };
         self.codec
-            .encode_into(chunk, held, edit, out)
+            .encode_into(chunk, held, worlds, edit, out)
             .map_err(|e| e.to_string())
     }
 }
