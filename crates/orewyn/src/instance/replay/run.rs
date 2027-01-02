@@ -1,11 +1,11 @@
 //! The headless run: the recorded inputs go through the kernel again, tick
 //! by tick, and each tick's output digest is compared with the recording.
 
-use crate::instance::world_providers::chunked;
+use crate::config::Config;
+use crate::instance::{player_store, prepared::path_data, world_providers::chunked};
 use crate::kernel::replay::{Header, ReplayFile};
 use crate::model::Fed;
-use crate::plugin::host::{BootError, Headless, Host, NativePlugin, PathData, PipelineSettings};
-use crate::{config::Config, instance::player_store};
+use crate::plugin::host::{BootError, Headless, Host, NativePlugin, PipelineSettings};
 use std::fmt;
 use std::sync::Arc;
 
@@ -186,7 +186,7 @@ fn start(
             mobs: chunked.mobs,
             players,
             loot: Some(crate::instance::vanilla::loot(&config.data_dir, &content)),
-            paths: Some(PathData::new(&config.data_dir, &chunked.blocks, &content)),
+            paths: Some(path_data(&config.data_dir, &chunked.blocks, &content)),
             facts: Some(facts),
             registry_data,
         },

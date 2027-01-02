@@ -30,6 +30,8 @@ use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
 use crate::vanilla::worldgen::features::flag;
 #[cfg(feature = "instance")]
+pub(crate) use biomes::{BlockBiomes, read_biomes};
+#[cfg(feature = "instance")]
 pub(crate) use data::{BEHAVIOUR, BlockTables, COLLISION, LIGHT, read_report};
 pub use data::{Data, LoadError};
 use family::family;

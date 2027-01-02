@@ -41,6 +41,15 @@ impl Hiding {
         ctx.show_player_to_all(cmd.player()?)
     }
 
+    /// Says who is listed to the sender, or to the console.
+    #[orewyn::command("vis listed")]
+    fn listed(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        let listed = ctx.players_listed_to(cmd.player().ok())?;
+        let names: Vec<String> = listed.into_iter().map(|p| p.name).collect();
+        cmd.succeed(ctx, format!("listed {}", names.join(" ")));
+        Ok(())
+    }
+
     /// Plays a sound that follows each of `who` to the sender.
     #[orewyn::command("vis sound <who:players>", needs_player)]
     fn sound(&mut self, ctx: &mut Ctx, cmd: &Command, who: &[PlayerHandle]) -> Result<(), Error> {
