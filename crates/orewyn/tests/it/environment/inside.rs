@@ -8,7 +8,7 @@ use orewyn::tools::testclient::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::{Effected, Fought, Other, TestClient};
 
 use crate::common::building::{joined, state, state_of, with_mobs, world};
-use crate::common::worlds::{others_until, until};
+use crate::common::worlds::{others_until, stays, until};
 use crate::environment::{hurt, standing, watch};
 use crate::minecarts::others;
 use orewyn::instance::Instance;
@@ -73,6 +73,24 @@ async fn a_water_cauldron_puts_out_a_burning_player_and_loses_a_level() {
     let lower = state_of("water_cauldron[level=2]");
     put_out("water_cauldron[level=3]", lower).await;
     put_out("water_cauldron[level=1]", state("cauldron")).await;
+}
+
+#[tokio::test]
+async fn powder_snow_puts_out_a_burning_player_and_stays() {
+    let (instance, mut ann) = standing("survival").await;
+    scene::block(&instance, [0, 63, 0], "fire");
+    let mut got = Vec::new();
+    while !got.contains(&Fought::Burning(true)) {
+        got.extend(watch(&mut ann, 100).await);
+    }
+    scene::block(&instance, [0, 63, 0], "powder_snow");
+    let mut got = Vec::new();
+    while !got.contains(&Fought::Burning(false)) {
+        got.extend(watch(&mut ann, 100).await);
+    }
+    let snow = state_of("powder_snow");
+    stays(&mut ann, 500, |c| c.block_at(0, 63, 0) == snow).await;
+    instance.shutdown().await;
 }
 
 #[tokio::test]

@@ -11,8 +11,9 @@ pub struct DeedEntity {
     pub at: Whereabouts,
     /// Whether it is a baby.
     pub baby: bool,
-    /// The stacks in the main hand, off hand, head, chest, legs and feet.
-    pub equipment: [Option<DeedItem>; 6],
+    /// The stacks in the main hand, off hand, head, chest, legs and feet, and on the body
+    /// of an animal.
+    pub equipment: [Option<DeedItem>; 7],
     /// The variant that it was given, such as `minecraft:tabby`.
     pub variant: Option<String>,
 }

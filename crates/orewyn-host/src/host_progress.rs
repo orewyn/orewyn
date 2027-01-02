@@ -4,16 +4,18 @@
 //! [ADR-0821](../../../docs/adr/ADR-0821-plugins-give-and-take-recipes.md)).
 
 mod toast;
+mod told;
 
 use crate::plugin::host::host_worlds::done;
 use std::fmt::Write as _;
 
 use crate::kernel::{ClientOp, ClientRow, Sender, Worlds};
+use crate::model::item::ItemStack;
 use crate::model::statistics::StatType;
-use crate::model::{AdvancementState, Deed, DeedItem};
+use crate::model::{AdvancementState, DeedItem};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_api::{bad, failed};
-use crate::plugin::host::host_entities::{any::uuid, living_kind};
+use crate::plugin::host::host_entities::any::uuid;
 use crate::plugin::host::host_items;
 use toast::toast;
 
@@ -91,15 +93,14 @@ pub(crate) fn call(
                 give: function == "give-recipe",
             })
         }
-        ("host:progress/write", "used-ender-eye", [Value::S32(x), Value::S32(z)]) => {
-            send(told(Deed::UsedEnderEye { target: [*x, *z] }))
-        }
-        ("host:progress/write", "summoned-entity", [Value::Str(kind)]) => send(summoned(kind)?),
         (
             "host:progress/write",
             "villager-trade" | "sheared-equipment",
             [Value::Str(entity), Value::Bytes(item)],
         ) => send(of_entity(worlds, function, entity, item)?),
+        ("host:progress/write", function, args) if told::is(function) => {
+            send(told::change(worlds, function, args)?)
+        }
         ("host:progress/write", "toast", [Value::Str(i), Value::Str(t), Value::Str(f)]) => {
             let [shown, gone] = toast(worlds, i, t, f)?;
             send(ClientOp::Show(shown))?;
@@ -107,16 +108,6 @@ pub(crate) fn call(
         }
         _ => Err(bad(function)),
     }
-}
-
-/// A mob of the type `kind` that was built near the player.
-fn summoned(kind: &str) -> Result<ClientOp, ContractError> {
-    let kind = format!("minecraft:{}", living_kind(kind)?);
-    Ok(told(Deed::Summoned(kind)))
-}
-
-fn told(deed: Deed) -> ClientOp {
-    ClientOp::Deed(Box::new(deed))
 }
 
 /// How many recipes `name` a give, or else a take, would change for the player of `row`.
@@ -149,10 +140,7 @@ fn of_entity(
     let item = one_stack(worlds, item)?;
     let entity = uuid(entity)?;
     Ok(match function {
-        "villager-trade" => ClientOp::VillagerTrade {
-            villager: entity,
-            item,
-        },
+        "villager-trade" => ClientOp::VillagerTrade(entity, item),
         _ => ClientOp::Sheared(entity, item),
     })
 }
@@ -164,12 +152,16 @@ fn one_stack(worlds: &Worlds, item: &[u8]) -> Result<DeedItem, ContractError> {
     let (Some((_, Some(stack))), None) = (stacks.next(), stacks.next()) else {
         return Err(failed("the item is one stack"));
     };
-    Ok(DeedItem {
+    Ok(stack_item(stack))
+}
+
+fn stack_item(stack: ItemStack) -> DeedItem {
+    DeedItem {
         name: stack.kind.name.clone(),
         count: stack.count,
         damage: stack.damage,
         components: stack.components,
-    })
+    }
 }
 
 fn lines(state: &AdvancementState) -> String {

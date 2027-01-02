@@ -121,3 +121,7 @@ fn advancement_of(text: &str) -> Advancement {
 
 #[cfg(orewyn_worlds)]
 mod calls;
+#[cfg(orewyn_worlds)]
+mod told;
+#[cfg(orewyn_worlds)]
+mod triggers;

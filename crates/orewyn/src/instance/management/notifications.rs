@@ -9,8 +9,9 @@ use super::plugins;
 use super::rules;
 use super::schema::{
     BACKUP_END, IP_BAN, OPERATOR, PLAYER, PLUGIN_CHANGE, PREGENERATION_END, PREGENERATION_RUN,
-    SERVER_STATE, Schema, TYPED_RULE, USER_BAN,
+    SERVER_STATE, Schema, TYPED_RULE, USER_BAN, WORLD_RULE_CHANGE,
 };
+use super::worlds;
 
 /// One notification.
 pub(super) struct Notification {
@@ -63,6 +64,8 @@ notifications! {
     PARDONED "bans/removed" "Player was removed from ban list" player!(PLAYER);
     RULE_UPDATED "gamerules/updated" "Gamerule was changed"
         Some(("gamerule", TYPED_RULE));
+    @orewyn WORLD_RULE_UPDATED "worlds/gamerules/updated" "Gamerule of a world was changed"
+        Some(("change", WORLD_RULE_CHANGE));
     @orewyn BACKUP_STARTED "backups/started" "A backup started" None;
     @orewyn BACKUP_ENDED "backups/ended" "A backup ended, well or not"
         Some(("backup", BACKUP_END));
@@ -108,6 +111,9 @@ pub(super) fn message(notice: &Notice) -> Option<Value> {
         Notice::IpBanned(b) => (IP_BANNED, Some(json!(b))),
         Notice::IpPardoned(ip) => (IP_PARDONED, Some(json!(ip))),
         Notice::RuleChanged(rule) => (RULE_UPDATED, Some(rules::typed(rule))),
+        Notice::WorldRuleChanged { worlds, rule } => {
+            (WORLD_RULE_UPDATED, Some(worlds::rule_change(worlds, rule)))
+        }
         Notice::BackupStarted => (BACKUP_STARTED, None),
         Notice::BackupEnded(end) => (BACKUP_ENDED, Some(backups::end(end))),
         Notice::Plugins { plugins, refused } => (

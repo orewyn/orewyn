@@ -3,6 +3,7 @@
 
 use crate::kernel::HostMessage;
 use crate::kernel::InstanceOp;
+use crate::kernel::saving::Asker;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::{Sender, Worlds};
 use crate::model::Setting;
@@ -43,12 +44,15 @@ impl State {
         }
     }
 
-    /// Saves once for every request of `saves`, and tells each plugin how it ended.
+    /// Saves once for every request of `saves`.
     pub(crate) fn save_asked(&mut self, saves: Vec<(String, u64)>) {
-        if saves.is_empty() {
-            return;
+        if !saves.is_empty() {
+            self.ask_save(Asker::Plugins(saves));
         }
-        let complete = self.save_now();
+    }
+
+    /// Tells each plugin how its save ended.
+    pub(crate) fn tell_saved(&mut self, saves: Vec<(String, u64)>, complete: bool) {
         for (plugin, ticket) in saves {
             self.inboxes.entry(plugin).or_default().push(HostMessage {
                 from: OPERATE_SENDER.to_owned(),

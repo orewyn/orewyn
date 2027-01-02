@@ -2,9 +2,9 @@
 
 use orewyn_shared::world::BiomeRegistry;
 
-use super::{distance, id, place, worn};
+use super::{distance, id, item, place, worn};
 use crate::model::item::ItemData;
-use crate::model::{Deed, DeedEntity, DeedVehicle, Doer};
+use crate::model::{Deed, DeedEntity, DeedVehicle, Doer, Handover};
 use crate::vanilla::progress::{Fact, Trigger, TriggerEvent};
 
 /// `entity` as a condition reads it, with how far it is from the player.
@@ -52,8 +52,8 @@ fn bred(event: TriggerEvent, kind: &str) -> TriggerEvent {
         .with("child", animal())
 }
 
-/// The event of a deed with animals: a baby of two, or a taming.
-pub(super) fn animals(
+/// The event of a deed with creatures: a baby of two, a taming, or an item passed.
+pub(super) fn creatures(
     biomes: &BiomeRegistry,
     items: &ItemData,
     event: &impl Fn(Trigger) -> TriggerEvent,
@@ -65,6 +65,23 @@ pub(super) fn animals(
         Deed::TamedAnimal(tamed) => {
             let tamed = described(biomes, items, doer, tamed);
             vec![event(Trigger::TameAnimal).with("entity", tamed)]
+        }
+        Deed::Handover {
+            how,
+            entity,
+            item: stack,
+        } => {
+            let trigger = match how {
+                Handover::Used => Trigger::PlayerInteractedWithEntity,
+                Handover::ToEntity => Trigger::ThrownItemPickedUpByEntity,
+                Handover::ToPlayer => Trigger::ThrownItemPickedUpByPlayer,
+            };
+            let entity = described(biomes, items, doer, entity);
+            vec![
+                event(trigger)
+                    .with("entity", entity)
+                    .with("item", item(items, stack)),
+            ]
         }
         _ => Vec::new(),
     }

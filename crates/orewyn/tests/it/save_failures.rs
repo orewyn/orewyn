@@ -150,3 +150,27 @@ async fn a_plugin_decides_who_is_warned() {
     nothing_for(&mut ann, 500, |s| *s == Seen::LowDiskSpace).await;
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn save_all_reports_what_the_storage_refused() {
+    let lists = Lists::new("save-all-fails");
+    let config = plain(&format!(
+        "{}{}",
+        worlds(&lists),
+        crate::common::rcon::CONFIG
+    ));
+    let (instance, _) = start_on(&config, true, PLENTY).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    // Chunks are made, and a periodic save of them has failed.
+    assert!(warned(&mut ann).await, "the operator was not warned");
+
+    let mut rcon = crate::common::rcon::logged_in(&instance).await;
+    let said = rcon.run("save-all").await;
+
+    assert_eq!(
+        said,
+        "Saving the game (this may take a moment!)\n\
+         Unable to save the game (is there enough disk space?)"
+    );
+    instance.shutdown().await;
+}

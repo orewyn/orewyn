@@ -4,6 +4,7 @@
 mod backups;
 mod connection;
 mod control;
+mod dispatch;
 #[cfg(any(test, feature = "fuzz"))]
 pub(in crate::instance) mod fuzz;
 mod handshake;
@@ -15,12 +16,14 @@ mod notifications;
 mod params;
 mod plugins;
 mod pregeneration;
+mod profiler;
 mod rules;
 mod schema;
 mod served;
 mod server;
 mod settings;
 mod tls;
+mod worlds;
 
 use crate::instance::admin::accept;
 use std::ffi::OsString;

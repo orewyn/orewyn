@@ -6,6 +6,7 @@ mod notice;
 mod pregeneration;
 mod reply;
 mod rules;
+mod world;
 
 use std::net::IpAddr;
 
@@ -16,6 +17,7 @@ pub use notice::{Notice, PluginState, PluginStatus};
 pub use pregeneration::{PregenerationArea, PregenerationCall};
 pub use reply::ManagementReply;
 pub use rules::{RuleData, RuleState};
+pub use world::{ClockReading, SeenWeather, WorldStatus};
 
 use crate::model::{Setting, SettingName};
 
@@ -218,12 +220,20 @@ pub enum ManagementCall {
     Backups,
     /// Start a backup.
     StartBackup,
+    /// Whether the plugin profiler runs; with a value, start or stop it.
+    Profiler(Option<bool>),
     /// Show a message to players.
     SystemMessage(SystemMessage),
     /// The game rules of the default world.
     GameRules,
     /// Change a game rule of the default world.
     UpdateGameRule(RuleState),
+    /// The loaded worlds.
+    Worlds,
+    /// The game rules of a loaded world.
+    WorldGameRules(String),
+    /// Change a game rule of a loaded world, and of those that share its save.
+    UpdateWorldGameRule(String, RuleState),
     /// Read one setting.
     Setting(SettingName),
     /// Change one setting.

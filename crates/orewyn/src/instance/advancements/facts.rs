@@ -11,15 +11,18 @@ mod items;
 mod moves;
 mod stack;
 mod strikes;
+mod told;
 
-use entity::{animals, vehicle};
+use entity::{creatures, vehicle};
 use stack::{held, inventory, item};
 
-/// The names of the slots of [`Doer::equipment`].
-const SLOTS: [&str; 6] = ["mainhand", "offhand", "head", "chest", "legs", "feet"];
+/// The slots of [`Doer::equipment`], then the body, which only an entity tells.
+const SLOTS: [&str; 7] = [
+    "mainhand", "offhand", "head", "chest", "legs", "feet", "body",
+];
 
-/// The stacks of the six slots as a condition on `equipment` reads them.
-fn worn(items: &ItemData, equipment: &[Option<DeedItem>; 6]) -> Fact {
+/// The stacks of the slots as a condition on `equipment` reads them.
+fn worn(items: &ItemData, equipment: &[Option<DeedItem>]) -> Fact {
     let slots = SLOTS.into_iter().zip(equipment);
     Fact::record(slots.map(|(slot, stack)| (slot, held(items, stack.as_ref()))))
 }
@@ -119,6 +122,7 @@ fn block_use(
         BlockDeed::ItemUsedOn => Trigger::ItemUsedOnBlock,
         BlockDeed::Used => Trigger::AnyBlockUse,
         BlockDeed::UsedWithoutItem => Trigger::DefaultBlockUse,
+        BlockDeed::AllayDroppedOn => Trigger::AllayDropItemOnBlock,
     };
     let location = at
         .with("block", block(used))
@@ -127,11 +131,15 @@ fn block_use(
     event(trigger).with("location", location)
 }
 
-/// `event` with the item that was enchanted and what it cost.
-fn enchanted(data: &ItemData, event: TriggerEvent, stack: &DeedItem, levels: u8) -> TriggerEvent {
-    event
-        .with("item", item(data, stack))
-        .with("levels", Fact::Number(levels.into()))
+/// The event of an item that was enchanted, with what it cost.
+fn enchanted(
+    data: &ItemData,
+    event: &impl Fn(Trigger) -> TriggerEvent,
+    stack: &DeedItem,
+    levels: u8,
+) -> Vec<TriggerEvent> {
+    let told = event(Trigger::EnchantedItem).with("item", item(data, stack));
+    vec![told.with("levels", Fact::Number(levels.into()))]
 }
 
 /// The event of an item in use, with what the player sees through it.
@@ -168,11 +176,10 @@ pub(super) fn events(
         Deed::SleptInBed => vec![event(Trigger::SleptInBed)],
         Deed::StartedRiding => vec![event(Trigger::StartedRiding)],
         Deed::AvoidedVibration => vec![event(Trigger::AvoidVibration)],
-        Deed::BredAnimals(_) | Deed::TamedAnimal(_) => animals(biomes, data, &event, doer, deed),
-        Deed::Enchanted { item, levels } => {
-            let told = event(Trigger::EnchantedItem);
-            vec![enchanted(data, told, item, *levels)]
+        Deed::BredAnimals(_) | Deed::TamedAnimal(_) | Deed::Handover { .. } => {
+            creatures(biomes, data, &event, doer, deed)
         }
+        Deed::Enchanted { item, levels } => enchanted(data, &event, item, *levels),
         Deed::BrewedPotion(potion) => one(Trigger::BrewedPotion, "potion", id(potion)),
         Deed::EffectsChanged(active, by) => vec![effect_change(&event, active, by.as_deref())],
         Deed::ShotCrossbow(crossbow) => one(Trigger::ShotCrossbow, "item", item(data, crossbow)),
@@ -228,6 +235,7 @@ pub(super) fn events(
         | Deed::Summoned(_)
         | Deed::LightningStrike { .. }
         | Deed::ChanneledLightning { .. } => strikes::events(biomes, data, &event, doer, deed),
+        Deed::Told(_) => told::events(biomes, data, &event, doer, deed),
         Deed::ConsumedItem(_)
         | Deed::FilledBucket(_)
         | Deed::Fished { .. }

@@ -5,6 +5,8 @@ use crate::model::particles::{ParticleData, VibrationTarget};
 use crate::model::{Abilities, DismountReason, GameMode, PlayerCommand, SoundFrom};
 use uuid::Uuid;
 
+mod turn;
+
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::{ClientOp, NpcKey, PostEffectChange, SoundSource};
@@ -52,6 +54,7 @@ impl State {
                 self.play.floating.remove(&entity);
                 PlayerCommand::Teleport { position, rotation }
             }
+            ClientOp::Turn(ask) => return self.turn_view(entity, ask),
             ClientOp::Camera(target) => return self.set_camera(entity, target),
             ClientOp::ViewDistance { plugin, chunks } => {
                 return self.ask_view(entity, &plugin, chunks);
@@ -94,10 +97,14 @@ impl State {
                 return self.change_recipes(entity, &name, give);
             }
             ClientOp::Deed(deed) => return self.deed(entity, || *deed),
-            ClientOp::VillagerTrade { villager, item } => {
-                return self.traded_elsewhere(entity, villager, item);
-            }
+            ClientOp::VillagerTrade(v, i) => return self.traded_elsewhere(entity, v, i),
             ClientOp::Sheared(mob, item) => return self.sheared_elsewhere(entity, mob, item),
+            ClientOp::Handover(h, m, i) => return self.handover_elsewhere(entity, h, m, i),
+            ClientOp::AllayDrop(pos, item) => return self.allay_drop_elsewhere(entity, pos, item),
+            ClientOp::CuredZombieVillager { zombie, villager } => {
+                return self.cured_elsewhere(entity, zombie, villager);
+            }
+            ClientOp::Bloomed(mob) => return self.bloomed_elsewhere(entity, mob),
             ClientOp::Sound(source, sound) => match self.sound_entity(entity, &source) {
                 Some(uuid) => PlayerCommand::Sound(SoundFrom::Entity(uuid), sound),
                 // Nothing to follow: the player left, or there is no such NPC.

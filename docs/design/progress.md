@@ -31,7 +31,7 @@ A plugin reads, grants and revokes advancements, reads and changes statistics an
 
 ## Statistics
 
-`orewyn::model::statistics` holds the counters by type and key, with the changes since the client last asked. Plugins count them (Fallow's `fallow:statistics` does, by vanilla's rules), from the events of [what a player did](../guides/sdk/events.md); the instance counts none. The statistics screen asks for them, and they are saved in `players/stats/<uuid>.json` of the default world ([ADR-0286](../adr/ADR-0286-statistics-travel-with-the-player-data.md)), or in the cluster service ([ADR-0459](../adr/ADR-0459-advancements-and-statistics-in-the-player-file.md)). `time_since_death` and `time_since_rest` start over at a death; `time_since_rest` also when the player sleeps.
+`orewyn::model::statistics` holds the counters by type and key, with the changes since the client last asked. Plugins count them (Fallow's `fallow:statistics` does, by vanilla's rules), from the events of [what a player did](../guides/sdk/events.md); the instance counts none. The statistics screen asks for them, and they are saved in `players/stats/<uuid>.json` of the default world ([ADR-0286](../adr/ADR-0286-statistics-travel-with-the-player-data.md)), or in the cluster service ([ADR-0459](../adr/ADR-0459-advancements-and-statistics-in-the-player-file.md)). So `time_since_death` and `time_since_rest`, which [phantoms](world-rules.md) read, start over only when a plugin says so.
 
 ## Triggers
 
@@ -46,7 +46,7 @@ An item predicate reads `items`, `count`, and these components of a stack ([ADR-
 | `components` | `minecraft:damage`, `minecraft:item_name` and `minecraft:banner_patterns`, each exactly |
 | `predicates` | `minecraft:enchantments` by name and level, and `minecraft:jukebox_playable` without a song |
 
-Another part is not checked: the catalogue lists it, and a pack or plugin advancement that has one is refused. Every part that vanilla's advancements use is checked. `husbandry/repair_wolf_armor` and `husbandry/silk_touch_nest` wait for their mobs to do their part. `adventure/voluntary_exile` is earned for a kill of a raider that wears the ominous banner, which the plugin that runs the raid gives its captain. The weapon of a blow is told without components, so a condition on them is undecided.
+Another part is not checked: the catalogue lists it, and a pack or plugin advancement that has one is refused. Every part that vanilla's advancements use is checked. `husbandry/repair_wolf_armor` waits for its mob to do its part. `adventure/voluntary_exile` is earned for a kill of a raider that wears the ominous banner, which the plugin that runs the raid gives its captain. The weapon of a blow is told without components, so a condition on them is undecided.
 
 ### What feeds each trigger
 
@@ -63,20 +63,25 @@ Another part is not checked: the catalogue lists it, and a pack or plugin advanc
 | `player_generates_container_loot` | Opening a container that fills from its loot table. Brushing is not built |
 | `recipe_unlocked` | A recipe new to the recipe book |
 | `recipe_crafted` | Taking a crafting result that the recipe book has, or that a special recipe makes, such as the decorated pot's. Taking the result of a smithing table tells its recipe. With either: the stacks that it was made of |
-| `crafter_recipe_crafted` | The crafter block |
+| `crafter_recipe_crafted` | A plugin that runs a crafter and tells of it, with the recipe and the ingredients |
+| `hero_of_the_village`, `voluntary_exile` | A plugin that runs a raid and tells of it |
+| `cured_zombie_villager` | A plugin that cures a zombie villager and tells of it, with both entities |
+| `bee_nest_destroyed` | A plugin that breaks a nest or a hive and tells of it, with the block, the tool and the number of bees |
 | `consume_item` | Finishing a food or a drink, one that a plugin claims too, with the stack as it was before |
 | `using_item` | Each tick of any use over time: food, drink, a bow, crossbow or trident, a shield, a spyglass, a goat horn, a spear, a bundle or an item that a plugin holds in use. A spyglass also tells the type of what the player looks at, `looking_at`: the first entity on the view within 100 blocks that no block hides. No other trigger tells it, and the ender dragon is one box, not its parts |
 | `player_hurt_entity`, `entity_hurt_player` | A blow that hurts a player or a mob, by a swing, a projectile or anything else, told to a player who was hit and to a player who struck. With it: the damage type, the direct entity and the one behind it. What was struck is told as a killed entity is. A direct entity that is the player is also told with what it holds and wears. And whether a shield blocked it: one that a shield stops fully is told too |
-| `player_killed_entity` | A player killing a mob or another player, with the killing blow. The [killed entity](../adr/ADR-3726-one-description-of-an-entity-for-advancements.md) is told with its type, place, distance from the player, baby or not, what it holds and wears, and its variant. No other flag is known |
+| `player_killed_entity` | A player killing a mob or another player, with the killing blow. The [killed entity](../adr/ADR-3726-one-description-of-an-entity-for-advancements.md) is told with its type, place, distance from the player, baby or not, what it holds and wears, the body of an animal too, and its variant. No other flag is known |
 | `entity_killed_player` | A player killed by another player, with the killing blow |
 | `used_ender_eye` | A plugin that throws an eye of ender and tells of it |
 | `villager_trade` | A trade on a villager's screen, and a trade that a plugin runs and tells of. A condition on more than the type of the villager and the ID and count of the item is undecided |
 | `player_sheared_equipment` | A plugin [shearing gear off a mob](../adr/ADR-3506-a-plugin-shears-gear-off-a-mob.md) and telling of it. A condition on more than the type of the mob and the ID, count and components of the item is undecided |
+| `player_interacted_with_entity`, `thrown_item_picked_up_by_entity`, `thrown_item_picked_up_by_player` | A plugin [telling of an item](../adr/ADR-3743-plugins-tell-advancements-of-items-passed-with-mobs.md) that a player used on a mob, that a mob picked up or that a mob threw to the player. The mob is told as a killed entity is |
+| `allay_drop_item_on_block` | A plugin telling of the item that an allay dropped at a block |
 | `used_totem` | A plugin [saving a player](../adr/ADR-3484-plugins-alone-run-the-totem-of-undying.md) with a totem of undying |
 | `killed_by_arrow` | An arrow of a player's bow or crossbow killing. One that pierces tells all that it has killed |
 | `levitation` | Each tick of a player with levitation, with the way and the time since it started |
 | `spear_mobs` | A spear that is held up hurting, pushing or unhorsing someone, with how many players and mobs it has met since it was raised. `count` is the least that holds, and a jab does not feed it |
-| `kill_mob_near_sculk_catalyst` | Telling advancements of mobs |
+| `kill_mob_near_sculk_catalyst` | A plugin whose catalyst blooms and tells of it, with a mob that a player [killed](../adr/ADR-3745-plugins-tell-advancements-of-raids-cures-and-hives.md) and the killing blow |
 | `shot_crossbow` | Shooting a loaded crossbow |
 | `effects_changed` | A status effect that the player got, kept longer or lost, told with those it has then. Its source is the one that a plugin named with `add-effect-from`; any other change has none |
 | `channeled_lightning`, `lightning_strike` | A bolt that a trident called, and a bolt that goes out near the player |
@@ -85,7 +90,6 @@ Another part is not checked: the catalogue lists it, and a pack or plugin advanc
 | `avoid_vibration` | A sneaking player who moves or shoots within range of a plugin's [listener](../guides/sdk/data.md#hear-vibrations) that counts and hears no other, as vanilla's sculk sensors and warden count |
 | `bred_animals` | A baby of two animals that the player fed. A condition on more than the type of the parents or the child is undecided |
 | `tame_animal` | Taming an animal, told as a killed entity is |
-| `cured_zombie_villager`, `player_interacted_with_entity`, `thrown_item_picked_up_by_entity`, `thrown_item_picked_up_by_player`, `allay_drop_item_on_block`, `bee_nest_destroyed`, `hero_of_the_village`, `voluntary_exile` | Mobs and what players do with them |
 | `summoned_entity` | A golem or the wither built from blocks, told to the players within 5 blocks of a golem and 50 of the wither. And a mob that a plugin built and [tells of](../adr/ADR-3696-plugins-tell-advancements-of-a-built-mob.md) |
 | `construct_beacon` | A beacon beginning to shine, told to the players near its pyramid |
 | `brewed_potion` | Taking a potion out of a bottle slot of a brewing stand |

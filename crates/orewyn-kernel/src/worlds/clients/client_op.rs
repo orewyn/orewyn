@@ -3,8 +3,8 @@
 use super::SoundSource;
 use crate::kernel::worlds::PermissionEntries;
 use crate::model::{
-    Abilities, BodyChange, Deed, DeedItem, GameMode, NamedSound, PlayerCommand, Station, Text,
-    statistics::StatType,
+    Abilities, BodyChange, Deed, DeedItem, GameMode, Handover, NamedSound, PlayerCommand, Station,
+    Text, statistics::StatType,
 };
 use uuid::Uuid;
 
@@ -61,6 +61,8 @@ pub enum ClientOp {
         /// `[yaw, pitch]`.
         rotation: [f32; 2],
     },
+    /// Turn the player where it is.
+    Turn(ViewAsk),
     /// A spectator's view through the entity with this UUID; `None` gives its own view back.
     Camera(Option<Uuid>),
     /// What `plugin` asks as the player's view distance; `None` takes its ask back.
@@ -136,14 +138,56 @@ pub enum ClientOp {
     /// eye of ender that it threw.
     Deed(Box<Deed>),
     /// Tell the player's advancements of a trade with the entity of this UUID.
-    VillagerTrade {
-        /// The entity, in the player's world.
-        villager: Uuid,
-        /// What the player got.
-        item: DeedItem,
-    },
+    VillagerTrade(Uuid, DeedItem),
     /// Tell the player's advancements that they sheared this gear off the mob of this UUID.
     Sheared(Uuid, DeedItem),
+    /// Tell the player's advancements of an item that passed between them and the mob of
+    /// this UUID, which is in their world.
+    Handover(Handover, Uuid, DeedItem),
+    /// Tell the player's advancements that an allay dropped this at the block there.
+    AllayDrop([i32; 3], DeedItem),
+    /// A plugin cured a zombie villager, which its advancements hear of.
+    CuredZombieVillager {
+        /// The zombie that it was.
+        zombie: Uuid,
+        /// The villager that it is now.
+        villager: Uuid,
+    },
+    /// A catalyst bloomed where this mob died.
+    Bloomed(Uuid),
     /// Start a bite on the player's line, with what the reel brings up; `None` ends it.
     Bite(Option<Box<crate::model::Baited>>),
+}
+
+/// How a plugin turns a player where it is.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum ViewAsk {
+    /// Sets each angle of `[yaw, pitch]`, or adds to it where `relative` says so.
+    Rotate {
+        /// `[yaw, pitch]` in degrees, finite.
+        rotation: [f32; 2],
+        /// Whether the yaw and the pitch are added.
+        relative: [bool; 2],
+    },
+    /// Looks from the eyes or the feet of the player.
+    Face {
+        /// Whether from the eyes.
+        from_eyes: bool,
+        /// At what.
+        target: Facing,
+    },
+}
+
+/// What a player is made to look at.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Facing {
+    /// A point, finite.
+    Point([f64; 3]),
+    /// The player or entity with a UUID, in the player's world.
+    Entity {
+        /// Who.
+        uuid: Uuid,
+        /// Whether at its eyes, not at its feet.
+        eyes: bool,
+    },
 }

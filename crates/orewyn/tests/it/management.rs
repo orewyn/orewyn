@@ -6,10 +6,12 @@ mod backups;
 mod lists;
 mod plugins;
 mod pregeneration;
+mod profiler;
 mod schema;
 mod settings;
 mod start;
 pub mod state;
+mod worlds;
 
 use crate::common::clock;
 use std::net::SocketAddr;

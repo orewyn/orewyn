@@ -1,0 +1,15 @@
+# `test:raids` tells advancements of what it says it ran: a raid, a cure, a broken bee nest,
+# a crafter and a catalyst.
+[[plugin]]
+id = "test:raids"
+version = "1.0.0"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:entities/read", "host:inventory/read", "host:worlds/read", "host:progress/write"]
+
+[plugin.events."orewyn:player/held-slot"]
+react = true
+
+[plugin.events."orewyn:world/entity-death"]
+react = true

@@ -15,10 +15,10 @@ use orewyn::tools::testclient::{Dropped, Fought, Other, Seen, TestClient};
 mod grid;
 mod worlds;
 
-struct Fight {
-    instance: Instance,
+pub(crate) struct Fight {
+    pub(crate) instance: Instance,
     ann: TestClient,
-    bob: TestClient,
+    pub(crate) bob: TestClient,
     /// Bob as Ann's client numbers it.
     bob_seen: i32,
 }
@@ -28,7 +28,7 @@ async fn fight(rules: &[&str]) -> Fight {
     fight_in(&world("survival", 0.5, None), rules).await
 }
 
-async fn fight_in(config: &str, rules: &[&str]) -> Fight {
+pub(crate) async fn fight_in(config: &str, rules: &[&str]) -> Fight {
     let instance = scene::start(config, "stone").await;
     for rule in rules {
         let (rule, value) = rule.split_once(' ').unwrap();
@@ -83,7 +83,7 @@ fn lies(s: &Seen, name: &str) -> bool {
 
 impl Fight {
     /// Blows of the sword until Bob's client has what `last` looks for.
-    async fn kill(&mut self, last: impl Fn(&[Fought]) -> bool) -> Vec<Fought> {
+    pub(crate) async fn kill(&mut self, last: impl Fn(&[Fought]) -> bool) -> Vec<Fought> {
         kill(&mut self.ann, &mut self.bob, self.bob_seen, last).await
     }
 }

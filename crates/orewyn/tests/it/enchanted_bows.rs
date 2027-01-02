@@ -1,7 +1,8 @@
 //! What the enchantments on a bow and a crossbow do (issue #666).
 
 use crate::common::scene;
-use crate::common::worlds::{fought_until, no_others_for};
+use crate::common::worlds::{fought_until, no_others_for, stays};
+use crate::environment::watch;
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{BlockFace, InteractionHand, PlayerActionKind};
 use orewyn::tools::testclient::{Fought, Other, TestClient};
@@ -131,14 +132,16 @@ async fn a_flame_arrow_sets_alight_and_infinity_keeps_the_arrow() {
 }
 
 #[tokio::test]
-async fn a_flame_arrow_melts_powder_snow() {
-    let (instance, mut ann, _bob) = pair("bow", (FLAME, 1)).await;
+async fn powder_snow_puts_a_flame_arrow_out_and_stays() {
+    let (instance, mut ann, mut bob) = pair("bow", (FLAME, 1)).await;
     scene::fill(&instance, [2, 63, 0], [4, 65, 0], "powder_snow");
     passes(&mut ann.client, [2, 63, 0], "powder_snow").await;
     passes(&mut ann.client, [4, 65, 0], "powder_snow").await;
     shoot(&mut ann.client, EAST, 1300).await;
-    ann.until(|a| melted(&a.client)).await;
-    assert!(melted(&ann.client), "no powder snow melted");
+    let mut got = fought_until(&mut bob, hit).await;
+    got.extend(watch(&mut bob, 600).await);
+    assert!(!got.contains(&Fought::Burning(true)), "{got:?}");
+    stays(&mut ann.client, 500, |c| !melted(c)).await;
     instance.shutdown().await;
 }
 

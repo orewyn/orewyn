@@ -37,7 +37,9 @@ pub(super) fn run(state: &mut State, stop: &AtomicBool) {
             pool.stop_beside();
         }
         let failed = state.save_all();
+        let complete = state.unsaved(failed.clone()).is_empty();
         state.report_unsaved(failed);
+        state.answer_saves_at_stop(complete);
     }));
     if farewell.is_err() || saved.is_err() {
         shared.liveness.panicked();

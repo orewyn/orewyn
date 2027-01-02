@@ -62,12 +62,19 @@ async fn every_method_and_notification_of_vanilla_is_served_as_vanillas() {
             "orewyn:notification/plugins/changed",
             "orewyn:notification/pregeneration/ended",
             "orewyn:notification/pregeneration/progress",
+            "orewyn:notification/worlds/gamerules/updated",
             "orewyn:plugins",
             "orewyn:pregeneration",
             "orewyn:pregeneration/cancel",
             "orewyn:pregeneration/pause",
             "orewyn:pregeneration/resume",
             "orewyn:pregeneration/start",
+            "orewyn:profiler",
+            "orewyn:profiler/start",
+            "orewyn:profiler/stop",
+            "orewyn:worlds",
+            "orewyn:worlds/gamerules",
+            "orewyn:worlds/gamerules/update",
         ]
     );
     for (name, schema) in ours["components"]["schemas"].as_object().unwrap() {

@@ -3,9 +3,12 @@
 //! of ender that flies far, 6 one that flies near, 8 gives a recipe, 0 takes every recipe, and
 //! any other asks for what does not exist. A use of an entity tells of a trade with it: of a
 //! bread with the main hand, and of two emeralds with the other. A use of a saddled mob with
-//! shears takes the saddle off and tells of that instead.
+//! shears takes the saddle off and tells of that instead. A use of a mob with some items
+//! tells of an item that passed between the player and the mob (`handover`).
 #![no_std]
 extern crate alloc;
+
+mod handover;
 
 use alloc::format;
 use alloc::vec::Vec;
@@ -154,7 +157,8 @@ struct Progress {
 impl Progress {
     #[orewyn::react("orewyn:advancement/load")]
     fn load(&mut self, ctx: &mut Ctx, _event: &Reaction<'_, AdvancementLoad>) {
-        for (name, json) in [(EYE, EYE_JSON), (TRADE, TRADE_JSON), (SHEAR, SHEAR_JSON)] {
+        let own = [(EYE, EYE_JSON), (TRADE, TRADE_JSON), (SHEAR, SHEAR_JSON)];
+        for (name, json) in own.into_iter().chain(handover::ADVANCEMENTS) {
             if let Err(e) = ctx.add_advancement(name, json) {
                 ctx.warn(e.message());
             }
@@ -171,7 +175,8 @@ impl Progress {
 
     #[orewyn::react("orewyn:player/interact-entity")]
     fn used(&mut self, ctx: &mut Ctx, event: &Reaction<'_, PlayerInteractEntity>) {
-        if let Err(e) = trade(ctx, event.event.clone()) {
+        let used = event.event.clone();
+        if let Err(e) = handover::tell(ctx, &used).and_then(|()| trade(ctx, used)) {
             ctx.warn(e.message());
         }
     }
