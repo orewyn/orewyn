@@ -32,6 +32,7 @@ impl State {
         }
         match setting {
             Setting::Time(day) => self.set_day_time(world, day),
+            Setting::RunDay => self.run_day(world),
             Setting::ClockRate(rate) => self.change_clock(world, |time| time.rate = rate),
             Setting::ClockPaused(paused) => self.change_clock(world, |time| time.paused = paused),
             Setting::Weather(kind, ticks) => {

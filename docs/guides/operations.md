@@ -226,6 +226,8 @@ Orewyn has its own methods, which vanilla does not, in the namespace `orewyn:`. 
 | `orewyn:plugins` | Lists each plugin by ID with its `version`, its `state` (`on`, `off` or `paused`), the `reason` when it is not on, and the `permissions` that wait for approval |
 | `orewyn:log/subscribe` | Sends the log from now on. The parameter `filter` has the lowest `level` (`error`, `warn`, `info`, `debug` or `trace`) and, if you want one plugin only, `plugin`, its ID. A second call replaces the first |
 | `orewyn:log/unsubscribe` | Stops it; `false` if the client did not follow the log |
+| `orewyn:backups` | Returns `available` (whether the instance makes [backups](worlds.md#back-up-and-restore)), `running`, `last` (the `name` of the last backup that ended, or why it `failed`; left out before the first) and `names`, the complete backups, the oldest first |
+| `orewyn:backups/start` | Starts a backup and returns `true`. It is refused with the reason while one runs, when nothing is saved and when the instance makes no backups |
 | `orewyn:pregeneration` | Lists the [pre-generation](worlds.md#generate-a-world-ahead-of-its-players) runs by `world`, with the chunks `done`, the `total`, the chunks `missing` because they could not be made, and whether the run is `paused` |
 | `orewyn:pregeneration/start` | Starts a run. The parameter `run` has the `world` ID and one of: `radius` (around the spawn), `radius` with `x` and `z` (around a column), or `border: true` |
 | `orewyn:pregeneration/pause`, `/resume`, `/cancel` | Steers the run of the `world` in the parameter |
@@ -246,6 +248,8 @@ Each line of a followed log is an `orewyn:notification/log/line` with `time`, `l
 - A message or attribute longer than 4096 bytes is cut. The libraries' own lines about management connections are not sent.
 
 You can follow the log before the instance has started.
+
+`orewyn:notification/backups/started` comes when a backup starts, and `/ended` when it ends, also for a scheduled one. The parameter of `/ended` is what `last` holds: `name`, or `failed`. A backup that cannot start, because nothing is saved or the schedule or a plugin found it so, gets only `/ended` with `failed`, or nothing for a schedule.
 
 As in vanilla, the listener opens before the worlds load. Until the instance has started, `server/status` answers `started: false`, `rpc.discover` answers, and every other method is refused with `Invalid Request`.
 

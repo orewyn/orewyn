@@ -102,7 +102,10 @@ impl State {
                 return false;
             }
             // Gone for one pass, so that the client makes it again with its new profile.
-            if self.tracking.hidden.hides(w.id, e.id) || self.tracking.profiles.redraws(e.id) {
+            if self.tracking.hidden.hides(w.id, e.id)
+                || self.tracking.profiles.redraws(e.id)
+                || self.tracking.disguises.redraws(w.id, e.id)
+            {
                 return false;
             }
             #[allow(

@@ -1,4 +1,4 @@
-//! Clicking a block for what its provider knows: doors, levers, composters.
+//! Clicking a block for what its provider knows: doors, levers, campfires.
 
 use crate::model::{BlockDeed, GameMode, UseOnBlock};
 use orewyn_shared::world::behaviour::{BlockUse, BlockView, Click, Held, Pos};
@@ -19,9 +19,6 @@ impl State {
         clicked: &UseOnBlock,
         hotbar: u8,
     ) -> Result<bool, String> {
-        if self.click_light(player, clicked.block, hotbar) {
-            return Ok(true);
-        }
         let item = self.hotbar_item(player, hotbar);
         let at = self
             .activity

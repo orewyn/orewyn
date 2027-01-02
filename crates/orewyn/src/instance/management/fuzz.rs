@@ -9,7 +9,7 @@ use serde_json::Value;
 use tokio_tungstenite::tungstenite::handshake::server::{Request, Response};
 
 use super::handshake::Rules;
-use super::{Control, Links, methods, served::served};
+use super::{Control, Links, dispatch, served::served};
 use crate::model::access::Access;
 use crate::model::edge_channel;
 use crate::net::jsonrpc::{Call, Item, Message, read};
@@ -81,7 +81,7 @@ fn run(call: Call) {
         .enable_time()
         .build();
     if let Ok(runtime) = runtime {
-        let _ = runtime.block_on(methods::run(&links, call));
+        let _ = runtime.block_on(dispatch::run(&links, call));
     }
 }
 

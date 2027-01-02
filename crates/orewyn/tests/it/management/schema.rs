@@ -55,8 +55,12 @@ async fn every_method_and_notification_of_vanilla_is_served_as_vanillas() {
     assert_eq!(
         added,
         [
+            "orewyn:backups",
+            "orewyn:backups/start",
             "orewyn:log/subscribe",
             "orewyn:log/unsubscribe",
+            "orewyn:notification/backups/ended",
+            "orewyn:notification/backups/started",
             "orewyn:notification/log/dropped",
             "orewyn:notification/log/line",
             "orewyn:notification/plugins/changed",

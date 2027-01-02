@@ -4,33 +4,23 @@
 use std::time::Duration;
 
 use crate::model::{EdgeLink, ManagementCall, ManagementReply, PregenerationCall, SettingName};
-use crate::net::jsonrpc::{Call, RpcError};
-use serde_json::Value;
+use crate::net::jsonrpc::RpcError;
 
-use super::Links;
+use super::backups;
 use super::lists::{self, Verb};
 use super::log;
 use super::method::Method;
-use super::params;
 use super::plugins;
 use super::pregeneration;
 use super::schema::{
-    INCOMING_IP_BAN, IP_BAN, KICK_PLAYER, LOG_FILTER, OPERATOR, PLAYER, PLUGIN, PREGENERATION_RUN,
-    PREGENERATION_START, SERVER_STATE, SYSTEM_MESSAGE, Schema, TYPED_RULE, UNTYPED_RULE, USER_BAN,
-    discover,
+    BACKUPS, INCOMING_IP_BAN, IP_BAN, KICK_PLAYER, LOG_FILTER, OPERATOR, PLAYER, PLUGIN,
+    PREGENERATION_RUN, PREGENERATION_START, SERVER_STATE, SYSTEM_MESSAGE, Schema, TYPED_RULE,
+    UNTYPED_RULE, USER_BAN,
 };
-use super::served::served;
 use super::{rules, server, settings};
 
 /// Time for the kernel to answer a call.
 const CALL_TIMEOUT: Duration = Duration::from_secs(10);
-/// Answered before the instance has started, as is [`DISCOVER`].
-const STATUS: &str = "minecraft:server/status";
-/// Following the log answers before the start too, to show how it goes.
-const LOG: &str = "orewyn:log/";
-/// Not in the table: vanilla does not list it either.
-const DISCOVER: &str = "minecraft:rpc.discover";
-
 const PLUGINS: Schema = Schema::Array(&PLUGIN);
 const RUNS: Schema = Schema::Array(&PREGENERATION_RUN);
 const PLAYERS: Schema = Schema::Array(&PLAYER);
@@ -52,6 +42,12 @@ methods! {
     @orewyn "log/unsubscribe" "Stop following the log"
         None => "unsubscribed" Schema::Bool,
         |links, _| Box::pin(async move { Ok(log::unsubscribe(links)) });
+    @orewyn "backups" "List the backups, whether one is running and how the last one ended"
+        None => "backups" BACKUPS,
+        |links, _| Box::pin(backups::list(links));
+    @orewyn "backups/start" "Start a backup"
+        None => "started" Schema::Bool,
+        |links, _| Box::pin(backups::start(links));
     @orewyn "pregeneration" "List the pre-generation runs"
         None => "runs" RUNS,
         |links, _| Box::pin(pregeneration::list(links));
@@ -225,26 +221,4 @@ pub(super) async fn ask(
         Ok(Ok(reply)) => Ok(reply),
         Ok(Err(_)) | Err(_) => Err(RpcError::internal("The instance did not answer")),
     }
-}
-
-/// Runs one request.
-pub(super) async fn run(links: &Links, call: Call) -> Result<Value, RpcError> {
-    if call.method == DISCOVER {
-        params::read(None, call.params)?;
-        return Ok(discover(served(links.front)));
-    }
-    let method = served(links.front)
-        .find(|m| m.name == call.method)
-        .ok_or_else(|| RpcError::method_not_found(&call.written))?;
-    // As vanilla before its server exists: only the discovery, and the status.
-    let early = method.name == STATUS || method.name.starts_with(LOG);
-    if !links.control.started() && !early {
-        let data = format!(
-            "Method cannot be dispatched pre server initialization: {}",
-            call.written
-        );
-        return Err(RpcError::invalid_request(Some(data)));
-    }
-    let param = params::read(method.param, call.params)?;
-    (method.handler)(links, param).await
 }

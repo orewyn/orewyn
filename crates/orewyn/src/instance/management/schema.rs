@@ -61,6 +61,13 @@ component!(LOG_LINE, "orewyn:log_line", {
     "time": Schema::String, "level": Schema::LogLevel, "target": Schema::String,
     "message": Schema::String, "attributes": Schema::Object,
 });
+component!(BACKUP_END, "orewyn:backup_end", {
+    "name": Schema::String, "failed": Schema::String,
+});
+component!(BACKUPS, "orewyn:backups", {
+    "available": Schema::Bool, "running": Schema::Bool, "last": BACKUP_END,
+    "names": Schema::Array(&Schema::String),
+});
 component!(PREGENERATION_RUN, "orewyn:pregeneration_run", {
     "world": Schema::String, "done": Schema::Int, "total": Schema::Int,
     "missing": Schema::Int, "paused": Schema::Bool,

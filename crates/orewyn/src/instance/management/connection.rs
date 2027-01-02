@@ -19,7 +19,7 @@ use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
 use tokio_tungstenite::tungstenite::protocol::{CloseFrame, Message};
 use tokio_util::sync::CancellationToken;
 
-use super::{Links, methods, notifications, server};
+use super::{Links, dispatch, notifications, server};
 
 /// Responses that wait for a client to read them.
 const QUEUE: usize = 4;
@@ -42,7 +42,7 @@ async fn answer(links: &Links, item: Item) -> Option<Value> {
         Item::Call(mut call) => {
             let id = call.id.take();
             tracing::debug!(rpc.method = %call.method, "management call");
-            let outcome = methods::run(links, call).await;
+            let outcome = dispatch::run(links, call).await;
             id.map(|id| response(&id, outcome))
         }
         Item::Answer(value) => Some(value),

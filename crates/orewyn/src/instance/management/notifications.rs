@@ -5,11 +5,12 @@ use crate::instance::logging::follow::Told;
 use crate::model::Notice;
 use serde_json::{Value, json};
 
+use super::backups;
 use super::plugins;
 use super::rules;
 use super::schema::{
-    IP_BAN, LOG_LINE, OPERATOR, PLAYER, PLUGIN_CHANGE, PREGENERATION_END, PREGENERATION_RUN,
-    SERVER_STATE, Schema, TYPED_RULE, USER_BAN,
+    BACKUP_END, IP_BAN, LOG_LINE, OPERATOR, PLAYER, PLUGIN_CHANGE, PREGENERATION_END,
+    PREGENERATION_RUN, SERVER_STATE, Schema, TYPED_RULE, USER_BAN,
 };
 
 /// One notification.
@@ -63,6 +64,9 @@ notifications! {
     PARDONED "bans/removed" "Player was removed from ban list" player!(PLAYER);
     RULE_UPDATED "gamerules/updated" "Gamerule was changed"
         Some(("gamerule", TYPED_RULE));
+    @orewyn BACKUP_STARTED "backups/started" "A backup started" None;
+    @orewyn BACKUP_ENDED "backups/ended" "A backup ended, well or not"
+        Some(("backup", BACKUP_END));
     @orewyn PLUGINS_CHANGED "plugins/changed" "Plugins changed, or a reload of them was refused"
         Some(("change", PLUGIN_CHANGE));
     @orewyn LOG "log/line" "A line of the log that the client follows"
@@ -117,6 +121,8 @@ pub(super) fn message(notice: &Notice) -> Option<Value> {
         Notice::IpBanned(b) => (IP_BANNED, Some(json!(b))),
         Notice::IpPardoned(ip) => (IP_PARDONED, Some(json!(ip))),
         Notice::RuleChanged(rule) => (RULE_UPDATED, Some(rules::typed(rule))),
+        Notice::BackupStarted => (BACKUP_STARTED, None),
+        Notice::BackupEnded(end) => (BACKUP_ENDED, Some(backups::end(end))),
         Notice::Plugins { plugins, refused } => (
             PLUGINS_CHANGED,
             Some(plugins::change(plugins, refused.as_deref())),
