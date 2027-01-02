@@ -29,19 +29,31 @@ impl State {
         Some(passed)
     }
 
-    /// Runs `name` now and says whether it returned something other than 0.
+    /// [`Self::function_check`] for a condition of `execute`, which says why it could not
+    /// run and does not pass then.
     pub(crate) fn function_passes(&mut self, by: &Source, name: &str) -> bool {
-        let mut passed = false;
+        self.function_check(by, name).unwrap_or_else(|why| {
+            self.reply(by, &why);
+            false
+        })
+    }
+
+    /// Runs `name` now and says whether it returned something other than 0.
+    ///
+    /// # Errors
+    ///
+    /// Why there is no such function to run.
+    pub(crate) fn function_check(&mut self, by: &Source, name: &str) -> Result<bool, String> {
+        let mut passed = Ok(false);
         self.function_scope(by, |st| {
+            let mut called = Ok(());
             let ran = st.apart(|st| {
-                if let Err(why) = st.call_function(by, name, None, Some(&Then::Condition)) {
-                    st.reply(by, &why);
-                }
+                called = st.call_function(by, name, None, Some(&Then::Condition));
             });
             if ran.is_none() {
                 tracing::warn!("`execute if function {name}` nests deeper than {MAX_DEPTH}");
             }
-            passed = ran.unwrap_or(false);
+            passed = called.map(|()| ran.unwrap_or(false));
         });
         passed
     }

@@ -13,6 +13,7 @@ mod places;
 mod shields;
 mod shots;
 mod sneaking;
+mod spears;
 mod spyglass;
 mod using;
 

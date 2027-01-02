@@ -31,6 +31,7 @@ struct Sticks {
 impl orewyn_shared::world::behaviour::Builds for Sticks {}
 
 impl orewyn_shared::world::behaviour::TakesHits for Sticks {}
+impl orewyn_shared::world::behaviour::Weathers for Sticks {}
 
 impl Stamps for Sticks {}
 

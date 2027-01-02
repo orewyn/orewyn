@@ -7,7 +7,7 @@ use orewyn_shared::world::BiomeRegistry;
 use super::entity::described;
 use super::{distance, id, worn};
 use crate::model::item::ItemData;
-use crate::model::{Deed, DeedBlow, Doer};
+use crate::model::{Deed, DeedBlow, DeedEntity, Doer};
 use crate::vanilla::progress::{Fact, Trigger, TriggerEvent};
 
 fn entity(kind: &str) -> Fact {
@@ -113,6 +113,24 @@ fn lightning(
     events
 }
 
+/// A blow that the player struck, or took when nothing was struck.
+fn blow_hit(
+    biomes: &BiomeRegistry,
+    items: &ItemData,
+    event: &impl Fn(Trigger) -> TriggerEvent,
+    doer: &Doer,
+    struck: Option<&DeedEntity>,
+    blow: &DeedBlow,
+    amounts: (f32, f32, bool),
+) -> TriggerEvent {
+    let source = match struck {
+        Some(_) => own_blow(items, doer, blow),
+        None => damage_source(blow),
+    };
+    let struck = struck.map(|s| described(biomes, items, doer, s));
+    hit(event, source, struck, amounts)
+}
+
 /// The events of a blow, a kill, a built creature or a bolt.
 pub(super) fn events(
     biomes: &BiomeRegistry,
@@ -129,12 +147,9 @@ pub(super) fn events(
             blocked,
             blow,
         } => {
-            let source = match struck {
-                Some(_) => own_blow(items, doer, blow),
-                None => damage_source(blow),
-            };
-            let struck = struck.as_ref().map(|s| described(biomes, items, doer, s));
-            vec![hit(event, source, struck, (*dealt, *taken, *blocked))]
+            let struck = struck.as_deref();
+            let amounts = (*dealt, *taken, *blocked);
+            vec![blow_hit(biomes, items, event, doer, struck, blow, amounts)]
         }
         Deed::Killed { victim, blow } => vec![
             event(Trigger::PlayerKilledEntity)
@@ -149,6 +164,9 @@ pub(super) fn events(
         Deed::KilledByArrow { victims, crossbow } => {
             let event = event(Trigger::KilledByArrow);
             vec![arrow_kill(event, victims, *crossbow)]
+        }
+        Deed::Speared { count } => {
+            vec![event(Trigger::SpearMobs).with("count", Fact::Number(f64::from(*count)))]
         }
         Deed::HitTarget {
             strength,

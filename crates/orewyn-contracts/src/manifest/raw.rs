@@ -58,6 +58,8 @@ pub(super) struct Raw {
     pub(super) spawns: BTreeMap<String, spawns::RawSpawns>,
     #[serde(default)]
     pub(super) blocks: BTreeMap<String, BTreeSet<BlockHook>>,
+    #[serde(default, rename = "weather-ticks")]
+    pub(super) weather_ticks: bool,
     #[serde(default)]
     pub(super) items: BTreeMap<String, ItemClaim>,
     #[serde(default)]

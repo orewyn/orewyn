@@ -11,7 +11,7 @@ pub mod pool;
 mod raise;
 mod stances;
 mod views;
-mod world;
+pub(crate) mod world;
 
 pub use names::{JOIN, LOGIN, LOOT_LOAD, PING, RECIPE_LOAD, SWITCH, TICK};
 

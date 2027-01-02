@@ -8,7 +8,7 @@ use crate::model::{NamedSound, PlayerCommand, SoundFrom};
 impl State {
     /// Nobody hears, or sees break, what a player that they do not see does, and that player
     /// has it from their own client.
-    pub(super) fn left_out(&self, listener: EntityId, actor: Option<EntityId>) -> bool {
+    pub(crate) fn left_out(&self, listener: EntityId, actor: Option<EntityId>) -> bool {
         actor.is_some_and(|actor| actor == listener || !self.sees_entity(listener, actor))
     }
 

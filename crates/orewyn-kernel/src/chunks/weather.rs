@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use orewyn_shared::world::HeightmapKind;
-use orewyn_shared::world::behaviour::{BlockBehaviour, Pos};
+use orewyn_shared::world::behaviour::{BlockBehaviour, Falls, Pos};
 use orewyn_shared::world::spawning::SpawnView as _;
 use orewyn_shared::world::weather::WeatherLevels;
 
@@ -36,6 +36,12 @@ impl WorldChunks {
     }
 
     /// Whether rain falls on the block at a position.
+    /// What the sky drops at `pos` now.
+    pub(crate) fn falls_at(&self, pos: Pos) -> Falls {
+        let mut said = self.providers.blocks.iter().map(|b| b.falls_at(self, pos));
+        said.find(|&f| f != Falls::Nothing).unwrap_or_default()
+    }
+
     pub(crate) fn rains_at(&self, pos: Pos) -> bool {
         self.providers.blocks.iter().any(|b| b.rains_at(self, pos))
     }

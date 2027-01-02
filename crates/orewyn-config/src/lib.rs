@@ -9,6 +9,7 @@ use orewyn_model::{secret, toml_error};
 
 mod admin;
 mod backup;
+mod changed;
 mod chat;
 mod cluster;
 mod commands;
@@ -51,6 +52,7 @@ mod worlds;
 
 pub use admin::{MetricsFile, RconFile, RconSettings};
 pub use backup::{BackupFile, BackupSettings};
+pub use changed::changed_keys;
 pub use chat::ChatSigning;
 pub use cluster::{Cluster, ClusterFile, ExternalFile, InstanceMode, Member};
 pub use commands::{BroadcastToOps, CommandsFile};

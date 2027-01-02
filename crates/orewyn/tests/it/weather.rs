@@ -1,6 +1,8 @@
 //! Weather: a player sees the rain and thunder that a command sets, snow and ice form where it is cold,
 //! rain puts fire out, and the weather survives a restart (milestone 0.5.2).
 
+mod claim;
+
 use crate::common;
 use crate::common::clock;
 use crate::common::clock::count_ticks;

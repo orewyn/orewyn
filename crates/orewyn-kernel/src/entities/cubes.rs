@@ -1,5 +1,6 @@
 //! Slimes and magma cubes, whose size gives their box, health, damage and drops, as in vanilla
-//! 26.4.1. A dying one that is not the smallest splits.
+//! 26.4.1. A dying one that is not the smallest splits. The size of a sulfur cube gives its box:
+//! 1 while it is young and 2 once it is grown.
 //!
 //! `ponytail:` a plugin's cube keeps what its plugin gives it and does not split.
 //! Upgrade path: an event of the split for plugins.
@@ -36,12 +37,8 @@ impl Cube {
             "magma_cube" => true,
             _ => return None,
         };
-        let shown = e.metadata.iter().find_map(|(index, value)| match value {
-            MetadataValue::Int(size) if *index == SIZE => u8::try_from(*size).ok(),
-            _ => None,
-        });
         Some(Self {
-            size: shown.unwrap_or(1).max(1),
+            size: shown_size(e),
             magma,
         })
     }
@@ -68,6 +65,19 @@ impl Cube {
     }
 }
 
+/// The size that clients are shown of a cube.
+fn shown_size(e: &Entity) -> u8 {
+    let shown = e.metadata.iter().find_map(|(index, value)| match value {
+        MetadataValue::Int(size) if *index == SIZE => u8::try_from(*size).ok(),
+        _ => None,
+    });
+    shown.unwrap_or(1).max(1)
+}
+
+fn is_sulfur(e: &Entity) -> bool {
+    e.kind.info().is_some_and(|k| k.name == "sulfur_cube")
+}
+
 /// How many times the box of the smallest pufferfish this one's is, and 1 for any other.
 fn puffed(e: &Entity) -> f32 {
     if e.kind.info().is_none_or(|k| k.name != "pufferfish") {
@@ -89,7 +99,15 @@ impl Entity {
     pub(super) fn sizes_body(&self, index: u8) -> bool {
         match self.kind.info().map(|k| k.name) {
             Some("pufferfish") => index == PUFF_STATE,
+            Some("sulfur_cube") => index == SIZE,
             _ => index == SIZE && Cube::of(self).is_some() || camel::sizes_body(self, index),
+        }
+    }
+
+    /// Gives a sulfur cube the size `size`; any other entity is left as it is.
+    pub(super) fn size_sulfur_cube(&mut self, size: i32) {
+        if is_sulfur(self) {
+            self.describe(vec![(SIZE, MetadataValue::Int(size))]);
         }
     }
 
@@ -97,6 +115,7 @@ impl Entity {
     pub(crate) fn scale(&self) -> f32 {
         match Cube::of(self) {
             Some(cube) => f32::from(cube.size),
+            None if is_sulfur(self) => f32::from(shown_size(self)),
             None => puffed(self),
         }
     }
@@ -179,6 +198,17 @@ mod tests {
         assert_eq!(cube(1, true).damage().to_bits(), 3.0_f32.to_bits());
         assert_eq!(cube(4, true).armor().to_bits(), 12.0_f64.to_bits());
         assert_eq!(cube(4, false).armor().to_bits(), 0.0_f64.to_bits());
+    }
+
+    #[test]
+    fn a_grown_sulfur_cube_is_twice_as_big_as_a_young_one() {
+        let kind = EntityKind::by_name("sulfur_cube").unwrap_or(EntityKind(u16::MAX));
+        let mut cube = Entity::new("world".to_owned(), Uuid::nil(), kind, [0.0; 3]);
+        for (size, side) in [(1, 0.49_f32), (2, 0.98)] {
+            cube.describe(vec![(SIZE, MetadataValue::Int(size))]);
+            let width = cube.size_now().map(|(width, ..)| width.to_bits());
+            assert_eq!(width, Some(side.to_bits()));
+        }
     }
 
     #[test]

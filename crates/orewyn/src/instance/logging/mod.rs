@@ -4,6 +4,7 @@
 
 use std::collections::BTreeMap;
 use std::io::IsTerminal as _;
+use std::sync::OnceLock;
 
 use opentelemetry_sdk::trace::SdkTracer;
 use tracing::Subscriber;
@@ -57,6 +58,15 @@ where
         }))
 }
 
+/// The levels of the log of this process, once [`init`] has started it.
+static LEVELS: OnceLock<levels::Levels> = OnceLock::new();
+
+/// Gives the running log new levels. `None` when [`init`] did not start it, and `false`
+/// when `RUST_LOG` wins over `level`.
+pub(crate) fn change(level: LogLevel, plugins: &BTreeMap<String, LogLevel>) -> Option<bool> {
+    LEVELS.get().map(|levels| levels.change(level, plugins))
+}
+
 /// Starts the log of this process. `plugins` holds the `log-level` of each
 /// plugin that has one. A directory that cannot be written costs the files,
 /// not the instance.
@@ -82,6 +92,8 @@ pub fn init<W>(
         None => (None, None),
     };
     let addresses = settings.player_addresses;
+    // A second start fails below, so the first levels are those in use.
+    let _ = LEVELS.set(levels.clone());
     tracing_subscriber::registry()
         .with(
             tracing_subscriber::fmt::layer()

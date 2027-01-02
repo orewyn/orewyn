@@ -224,6 +224,16 @@ pub enum GraphError {
         /// The other.
         second: PluginId,
     },
+    /// Two plugins claim the weather ticks.
+    #[error(
+        "{first} and {second} both claim the weather ticks; one plugin holds them, so disable one of them"
+    )]
+    WeatherConflict {
+        /// One plugin.
+        first: PluginId,
+        /// The other.
+        second: PluginId,
+    },
     /// A query names a component that no enabled plugin defines.
     #[error(
         "{plugin} uses the component {}, which no enabled plugin defines",
