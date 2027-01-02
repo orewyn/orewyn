@@ -28,6 +28,18 @@ pub(super) fn variant(e: &Entity) -> Option<String> {
     variant_of(e.kind.info()?.name, &e.metadata).map(str::to_owned)
 }
 
+/// Those of `sorted`, which is in the order of `x`, that are within `range` of `at` along it.
+pub(super) fn along_x<T>(
+    sorted: &[T],
+    x: impl Fn(&T) -> f64,
+    at: f64,
+    range: f64,
+) -> impl Iterator<Item = &T> {
+    let from = sorted.partition_point(|one| x(one) < at - range);
+    let along = sorted.iter().skip(from);
+    along.take_while(move |one| x(one) <= at + range)
+}
+
 /// The first `most` of `all` within `range` of `feet`, the nearest first. `all` gives where
 /// each is and what orders those that are as near.
 pub(super) fn nearest<'a, T: Clone + 'a>(
@@ -41,9 +53,14 @@ pub(super) fn nearest<'a, T: Clone + 'a>(
         .map(|(at, id, one)| (far(at), id, one))
         .filter(|&(far, ..)| far <= range * range)
         .collect();
-    near.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
-    let near = near.into_iter().take(most);
-    near.map(|(.., one)| one.clone()).collect()
+    let order = |a: &(f64, u128, &T), b: &(f64, u128, &T)| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1));
+    // Only the first `most` are put in order: a crowd is much larger than what one is told.
+    if near.len() > most {
+        near.select_nth_unstable_by(most, order);
+        near.truncate(most);
+    }
+    near.sort_unstable_by(order);
+    near.into_iter().map(|(.., one)| one.clone()).collect()
 }
 
 impl Entity {
@@ -70,9 +87,7 @@ impl Around {
         if wanted.is_empty() {
             return Vec::new();
         }
-        let from = (self.loose).partition_point(|i| i.feet.x < feet[0] - ITEMS_RANGE);
-        let along = self.loose.iter().skip(from);
-        let along = along.take_while(|i| i.feet.x <= feet[0] + ITEMS_RANGE);
+        let along = along_x(&self.loose, |i| i.feet.x, feet[0], ITEMS_RANGE);
         let along = along.filter(|i| wanted.contains(&i.item));
         nearest(
             along.map(|i| (i.feet.into(), i.id, i)),
@@ -133,5 +148,23 @@ impl State {
                 Some((id, MobClick { player, item }))
             })
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::nearest;
+
+    #[test]
+    fn a_crowd_larger_than_what_is_told_gives_the_nearest_in_order() {
+        let crowd: Vec<(f64, u128)> = (0..40_u32)
+            .rev()
+            .map(|n| (f64::from(n / 2), u128::from(n)))
+            .collect();
+        let at = |&(x, id): &(f64, u128)| ([x, 0.0, 0.0], id);
+        let all = crowd.iter().map(|one| (at(one).0, at(one).1, one));
+        let told = nearest(all, [0.0; 3], 10.0, 5);
+        let ids: Vec<u128> = told.iter().map(|&(_, id)| id).collect();
+        assert_eq!(ids, [0, 1, 2, 3, 4]);
     }
 }

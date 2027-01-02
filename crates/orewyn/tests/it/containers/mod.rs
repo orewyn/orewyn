@@ -13,6 +13,7 @@ mod plugins;
 mod safety;
 mod station_events;
 mod stations;
+mod vanilla_maps;
 
 use crate::common::clock;
 use std::time::Duration;

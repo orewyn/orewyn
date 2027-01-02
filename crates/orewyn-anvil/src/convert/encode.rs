@@ -6,6 +6,7 @@ use super::{
     ChunkCodec, bad, boat, entities, extras, falling, minecart, placed, plugin_data, points,
     status, stream, write_opaque,
 };
+use crate::dimensions::SaveWorlds;
 use crate::error::AnvilError;
 use crate::model::saving::Held;
 use crate::wire::nbt::{tag, write_string};
@@ -19,7 +20,8 @@ impl ChunkCodec {
     /// As [`Self::encode_into`].
     pub fn encode(&self, chunk: &Chunk) -> Result<NbtCompound, AnvilError> {
         let mut bytes = Vec::new();
-        self.encode_into(chunk, &Held::default(), |_| Ok(()), &mut bytes)?;
+        let worlds = SaveWorlds::default();
+        self.encode_into(chunk, &Held::default(), &worlds, |_| Ok(()), &mut bytes)?;
         NbtCompound::decode_named(&mut bytes.as_slice())
             .map(|(_, nbt)| nbt)
             .map_err(|e| bad("a chunk", e.to_string()))
@@ -29,7 +31,8 @@ impl ChunkCodec {
     /// hold get the defaults of a fresh vanilla chunk, and `held` replaces parts of the chunk.
     ///
     /// The small keys are a tree, which `edit` can change. The sections, ticks, heightmaps and
-    /// block entities are written from the model as they are.
+    /// block entities are written from the model, with the compasses of the block entities
+    /// named for `worlds`.
     ///
     /// # Errors
     ///
@@ -39,6 +42,7 @@ impl ChunkCodec {
         &self,
         chunk: &Chunk,
         held: &Held,
+        worlds: &SaveWorlds,
         edit: impl FnOnce(&mut NbtCompound) -> Result<(), AnvilError>,
         out: &mut Vec<u8>,
     ) -> Result<(), AnvilError> {
@@ -60,7 +64,8 @@ impl ChunkCodec {
         stream::ticks(out, "block_ticks", &ticks.blocks);
         stream::ticks(out, "fluid_ticks", &ticks.fluids);
         stream::heightmaps(out, &chunk.heightmaps, self.dimension);
-        let block_entities = extras::write_block_entities(&chunk.block_entities, &what)?;
+        let mut block_entities = extras::write_block_entities(&chunk.block_entities, &what)?;
+        worlds.compasses_to_dimensions(&mut block_entities);
         stream::value(out, "block_entities", &block_entities);
         if let Some(value) = late {
             stream::value(out, "blending_data", &value);

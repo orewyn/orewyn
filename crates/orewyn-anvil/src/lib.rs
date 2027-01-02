@@ -17,6 +17,7 @@ mod book;
 mod container;
 mod convert;
 pub mod crafting;
+mod dimensions;
 mod effects;
 pub mod entity;
 mod experience;
