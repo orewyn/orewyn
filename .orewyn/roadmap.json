@@ -379,6 +379,7 @@
         { "title": "Plugins run backups, pregeneration and the profiler", "status": "built" },
         { "title": "Metrics, logs and traces", "status": "built" },
         { "title": "Health checks for containers and load balancers", "status": "built" },
+        { "title": "systemd hears when an instance is ready, stopping or hung", "status": "built" },
         { "title": "Crash reports", "status": "built" },
         { "title": "A large plugin compiles on all cores", "status": "built" },
         { "title": "Many plugins compile at the same time", "status": "built" },
