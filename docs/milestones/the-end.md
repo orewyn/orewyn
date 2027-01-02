@@ -2,7 +2,7 @@
 
 This is the prompt for the End milestone. It follows the roadmap entry "The End". The far field is the plot at the edge of the farm, past everything else: the End is the last world a player reaches.
 
-Status: done on 2026-12-22 (planned on 2026-12-21). `vanilla:end` matches the vanilla server for three seeds in blocks, biomes and light, and the two servers open each other's saves. No real vanilla client has checked it: the client tests use `orewyn-testclient`.
+Status: done on 2026-12-22 (planned on 2026-12-21). `vanilla:end` matches the vanilla server for three seeds in blocks, biomes and light, and the two servers open each other's saves. The real client has joined it ([orewyn/fallow#400](https://github.com/orewyn/fallow/issues/400)).
 
 ---
 
@@ -61,11 +61,11 @@ Integration tests assert what a client observes.
 
 ## Acceptance criteria
 
-- [ ] `cargo xtask check` passes, with the End parity sample.
-- [ ] A vanilla client in an End world sees blocks, biomes and light that match vanilla for the same seed, without structures and the dragon fight's blocks.
-- [ ] The full End sets pass, apart from listed chunks.
-- [ ] Orewyn opens the End of a vanilla save, and vanilla opens an End that Orewyn saved.
-- [ ] Docs, ADRs and the glossary are updated as listed.
+- [x] `cargo xtask check` passes, with the End parity sample. Proof: [every check on main at 70452223](https://github.com/orewyn/orewyn/actions/runs/53218927135): lint and every test, with the recordings required.
+- [x] A vanilla client in an End world sees blocks, biomes and light that match vanilla for the same seed, without structures and the dragon fight's blocks. Proof: the client joined an End ([orewyn/fallow#400](https://github.com/orewyn/fallow/issues/400)), the sets below pass, and `crates/orewyn/tests/it/reference_worlds.rs` compares what a client gets.
+- [x] The full End sets pass, apart from listed chunks. Proof: [all 3,264 chunks of three seeds, with no difference in blocks or light](https://github.com/orewyn/fallow/issues/401#issuecomment-8172158637).
+- [x] Orewyn opens the End of a vanilla save, and vanilla opens an End that Orewyn saved. Proof: `crates/orewyn/tests/it/reference_worlds.rs`, and [this run](overworld.md#vanilla-opens-an-orewyn-world).
+- [x] Docs, ADRs and the glossary are updated as listed. Checked on 2027-01-02: the guides and terms are there. The dragon fight has no record of its own: the recorder has no player, so the fight builds nothing ([parity](../design/parity.md#reference-chunks)). Design pages have since been split and merged by topic.
 
 ## How to work and report
 

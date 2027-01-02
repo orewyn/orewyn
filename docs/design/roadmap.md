@@ -22,7 +22,7 @@ Since 2026-12-25 Orewyn is [only the core](core.md). What is open in the areas b
 ## Worlds
 
 - Overworld: Basis for vanilla overworld generation and loading, with initial lighting. Built as five parallel tracks: loading and client, terrain, Anvil, lighting, features ([prompt](../milestones/overworld.md)).
-- Nether, without portals ([prompt](../milestones/nether.md)).
+- Nether, without portals ([prompt](../milestones/nether.md)). Done.
 - The End, without the dragon fight ([prompt](../milestones/the-end.md)). Done.
 - Temporary worlds and templates (Anvil), with copy-on-write chunks ([prompt](../milestones/temporary-worlds.md)). Done.
 - World upgrades: World upgrades for older Anvil data, from 1.18 on ([prompt](../milestones/world-upgrades.md)). Done.
@@ -38,7 +38,6 @@ The worlds milestones closed on 2026-12-23 with these open. The owner deferred s
 | The memory and the feature cost of terrain generation were measured on the generator that left the core. | `fallow:world-gen` ([ADR-0564](../adr/ADR-0564-the-core-does-not-generate-vanilla-terrain.md)). |
 | Light is about 1.4 times as fast as vanilla's engine, not 2 times ([measurements](performance.md)). | A later performance pass, at the latest [performance pass](../milestones/performance-pass.md). |
 | Overworld structures differ from vanilla in 6 crop blocks and 1 sculk vein. | [orewyn/fallow#348](https://github.com/orewyn/fallow/issues/348). |
-| Ruined portals cannot be lit. | [fluids and portals](../milestones/fluids-and-portals.md). |
 
 The worlds milestones overlap. Each prompt has a "Can start" section; in short:
 

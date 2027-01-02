@@ -72,10 +72,10 @@ Integration tests assert what a client observes.
 
 ## Acceptance criteria
 
-- [ ] `cargo xtask check` passes, with a sample of the reference upgrades.
-- [ ] Worlds from each listed old version open in Orewyn and match vanilla's upgrade.
-- [ ] `orewyn upgrade` upgrades a whole world, with a backup.
-- [ ] Docs, ADRs and the glossary are updated as listed.
+- [x] `cargo xtask check` passes, with a sample of the reference upgrades. Proof: [every check on main at 70452223](https://github.com/orewyn/orewyn/actions/runs/53218927135): lint and every test, with the recordings required.
+- [x] Worlds from each listed old version open in Orewyn and match vanilla's upgrade. Proof: `crates/orewyn/tests/it/upgrade_world.rs` and `crates/orewyn/tests/it/storage/upgrade_reference*.rs`, on [main at 70452223](https://github.com/orewyn/orewyn/actions/runs/53218927135) with the [recorded worlds](https://github.com/orewyn/orewyn/actions/runs/53173141240) of 1.18.2, 1.19.4, 1.20.6, 1.21.1 and 26.4.
+- [x] `orewyn upgrade` upgrades a whole world, with a backup. Proof: `crates/orewyn/tests/it/upgrade_world.rs`.
+- [x] Docs, ADRs and the glossary are updated as listed. Checked on 2027-01-02: the guides, terms and records are there. Design pages have since been split and merged by topic.
 
 ## How to work and report
 
