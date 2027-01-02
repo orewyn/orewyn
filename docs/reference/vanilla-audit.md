@@ -266,7 +266,7 @@ The living entities of `reports/spawn.json` that have a mind. Rows: 6 done in Fa
 | `rabbit` | Fallow | open: [fallow#536](https://github.com/orewyn/fallow/issues/536) | Hops and flees players; raids no carrots and flees no wolf or monster |
 | `sheep` | Fallow | open: [fallow#535](https://github.com/orewyn/fallow/issues/535) | Grazes and breeds; no dyeing by hand and a lamb gets no mix of its parents' colours |
 | `silverfish` | Fallow | open: [fallow#281](https://github.com/orewyn/fallow/issues/281) | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs` |
-| `skeleton_horse` | Fallow | open: [fallow#540](https://github.com/orewyn/fallow/issues/540) | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`. The core springs the trap, but the horse has no mind and nobody rides it |
+| `skeleton_horse` | Fallow | open: [fallow#540](https://github.com/orewyn/fallow/issues/540) | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs`. Fallow leaves and springs the trap (fallow#690), but the horse has no mind and nobody rides it |
 | `sniffer` | Fallow | open: [fallow#697](https://github.com/orewyn/fallow/issues/697) | Digs up seeds and lays an egg: Fallow `plugins/fallow-mobs/src/behaviour/dig.rs`, Fallow `plugins/fallow-mobs/src/animals/sniffer.rs`. Shows no sniffing or digging pose, forgets the places it dug at on a restart, and an egg counts no statistic and drops without its sound |
 | `strider` | Fallow | open: [fallow#290](https://github.com/orewyn/fallow/issues/290) | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs` |
 | `sulfur_cube` | Fallow | open: [fallow#245](https://github.com/orewyn/fallow/issues/245) | Not run: Fallow `plugins/fallow-mobs/src/kinds/list.rs` |

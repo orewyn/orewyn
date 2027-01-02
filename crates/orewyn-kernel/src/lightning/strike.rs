@@ -4,12 +4,9 @@ use std::collections::BTreeSet;
 
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::{BlockView as _, Pos};
-use orewyn_shared::world::game_rules::SPAWN_MOBS;
 use orewyn_shared::world::spawning::SpawnView as _;
 use orewyn_shared::world::ticks::TickRandom;
-use orewyn_shared::world::weather::{
-    effective_difficulty, is_lightning_tick, lightning_target, skeleton_trap,
-};
+use orewyn_shared::world::weather::{is_lightning_tick, lightning_target};
 
 use super::bolt::block_at;
 use super::{Cause, SALT};
@@ -56,19 +53,8 @@ impl State {
         if !chunks.rains_at(pos) {
             return;
         }
-        let below = chunks.state([pos[0], pos[1] - 1, pos[2]]);
-        let on_rod = below
-            .and_then(|s| chunks.registry()?.block_name(s))
-            .is_some_and(|n| n.ends_with("lightning_rod"));
-        let spawn_mobs = self.rules_of(world).bool(SPAWN_MOBS);
-        let difficulty = self.difficulty_of(world);
-        let day = self.worlds.day_time(world);
-        let chunk = ChunkPos::of_block(x, z);
-        let inhabited = self.chunks.get(world).map(|c| c.inhabited_time(chunk));
-        let difficulty = effective_difficulty(difficulty as u8, day, inhabited.unwrap_or(0));
-        let trap = skeleton_trap(spawn_mobs, difficulty, on_rod, random);
         let [x, y, z] = pos.map(f64::from);
-        self.lightning_strikes(world, [x + 0.5, y, z + 0.5], Cause::Weather { trap });
+        self.lightning_strikes(world, [x + 0.5, y, z + 0.5], Cause::Weather);
     }
 
     /// Where the players and mobs that see the sky by the column stand.
