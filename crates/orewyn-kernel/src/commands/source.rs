@@ -129,8 +129,7 @@ impl State {
     /// The height of the eyes of an entity above its feet.
     pub(super) fn eye_height(&self, entity: EntityId) -> f64 {
         if let Some(e) = self.entities.all.get(&entity) {
-            // Vanilla's default: 85 % of the height.
-            return super::selector::size(e.kind)[1] * 0.85;
+            return crate::kernel::entities::eye_height(e).map_or(0.0, f64::from);
         }
         if let Some(chunked) = self.chunked(entity) {
             return chunked.size[1] * 0.85;

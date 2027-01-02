@@ -25,12 +25,17 @@ fn worlds() -> Worlds {
 
 /// A chunk with `state` at the origin.
 fn chunk(state: u32) -> Arc<Chunk> {
+    chunk_at(AT, state)
+}
+
+/// A chunk at `pos` with `state` at its lowest corner.
+fn chunk_at(pos: ChunkPos, state: u32) -> Arc<Chunk> {
     let formats = Formats {
         blocks: Strategy::Blocks { global_bits: 15 },
         biomes: Strategy::Biomes { global_bits: 7 },
     };
-    let mut chunk = Chunk::empty(AT, Dimension::OVERWORLD, formats, 0, 0);
-    let _ = chunk.set_block(0, 0, 0, state);
+    let mut chunk = Chunk::empty(pos, Dimension::OVERWORLD, formats, 0, 0);
+    let _ = chunk.set_block(pos.x * 16, 0, pos.z * 16, state);
     Arc::new(chunk)
 }
 
@@ -110,7 +115,7 @@ fn a_plugin_over_the_limit_is_moved_to_the_newest_view_and_told() {
     let reading = Reading::default();
     reading.keep(&worlds, "a:b", "lost").unwrap();
     reading.end();
-    let held = chunk(1).approx_bytes();
+    let held = chunk(1).bytes_apart(Some(&chunk(2)));
     // Shared with the newest view: it holds nothing of its own.
     assert!(worlds.drop_heavy_views(0).is_empty());
     worlds.publish_chunks("w", [chunk(2)], &[]);
@@ -121,6 +126,28 @@ fn a_plugin_over_the_limit_is_moved_to_the_newest_view_and_told() {
     let moved = worlds.drop_heavy_views(held - 1);
     assert_eq!(moved, [("a:b".to_owned(), "lost".to_owned())]);
     assert_eq!(block(&reading.of(&worlds, "a:b")), Some(2));
+}
+
+#[test]
+fn a_view_counts_only_what_the_newest_view_does_not_share() {
+    let worlds = worlds();
+    let chunks: Vec<_> = (0..400)
+        .map(|x| chunk_at(ChunkPos { x, z: 0 }, 1))
+        .collect();
+    worlds.publish_chunks("w", chunks.iter().cloned(), &[]);
+    worlds.publish_view();
+    let reading = Reading::default();
+    reading.keep(&worlds, "a:b", "lost").unwrap();
+    reading.end();
+    // One block of each chunk changes, as a clone of the chunk that shares the rest.
+    let changed = chunks.into_iter().map(|old| {
+        let mut new = Chunk::clone(&old);
+        let _ = new.set_block(new.pos.x * 16, 0, 0, 2);
+        Arc::new(new)
+    });
+    worlds.publish_chunks("w", changed, &[]);
+    worlds.publish_view();
+    assert!(worlds.drop_heavy_views(64 << 20).is_empty());
 }
 
 #[test]

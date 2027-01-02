@@ -7,7 +7,7 @@ use orewyn_shared::world::physics::{Aabb, BlockReader, Physics};
 use super::{Boat, HEIGHT, WIDTH};
 use crate::kernel::chunks::WorldChunks;
 
-const GRAVITY: f64 = 0.04;
+pub(super) const GRAVITY: f64 = 0.04;
 /// The motion that the physics did not allow, which counts as a collision.
 const BLOCKED: f64 = 1.0e-5;
 

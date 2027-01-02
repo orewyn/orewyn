@@ -101,10 +101,10 @@ fn work(waiting: &Mutex<Receiver<Work>>, link: &EdgeLink) {
 fn run(job: &Work) -> Result<Vec<u8>, String> {
     let code = &job.shared;
     let plugin = code.manifest.id.to_string();
-    let linker =
-        crate::plugin::host::linker::build_job(&code.engine, &code.component, &plugin, &job.files)
-            .map_err(|e| format!("linking the job: {e}"))?;
-    let shared = code.for_job(linker);
+    let pre = crate::plugin::host::linker::build_job(&code.engine, &code.component, &job.files)
+        .and_then(|linker| linker.instantiate_pre(&code.component))
+        .map_err(|e| format!("linking the job: {e}"))?;
+    let shared = code.for_job(pre);
     let mut copy = Copy::unstarted(&shared)?;
     let input = TickInput {
         messages: vec![HostMessage {
