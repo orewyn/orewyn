@@ -73,8 +73,9 @@ pub struct SavedLoose {
     pub value: u32,
     /// Ticks that it has been simulated, as vanilla's `Age`.
     pub age: i32,
-    /// Ticks until a player can pick it up.
-    pub delay: u32,
+    /// Ticks until a player can pick it up, as vanilla's `PickupDelay`. No player picks up
+    /// one with a negative delay.
+    pub delay: i32,
     /// The only player who can pick up an item, as vanilla's `Owner`.
     pub owner: Option<[u8; 16]>,
 }

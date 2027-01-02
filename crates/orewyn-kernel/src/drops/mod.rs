@@ -162,7 +162,7 @@ impl State {
         let loose = Loose {
             content: Content::Item(stack),
             age: 0,
-            delay,
+            delay: i32::try_from(delay).unwrap_or(i32::MAX),
             owner,
             health: HEALTH,
         };
