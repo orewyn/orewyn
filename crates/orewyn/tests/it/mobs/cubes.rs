@@ -7,7 +7,8 @@ use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
-use common::building::{joined, start};
+use crate::common::scene::start;
+use common::building::joined;
 use common::mobs::removed;
 use common::worlds::watch;
 

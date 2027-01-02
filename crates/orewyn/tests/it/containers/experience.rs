@@ -63,7 +63,7 @@ async fn a_broken_furnace_drops_the_experience_that_it_owes() {
     let config = world("survival", 0.5, Some(&dir.path().join("world")));
     let instance = start(&config, "stone").await;
     let (mut ann, _) = smelted(&instance).await;
-    instance.command("setblock 2 63 0 air destroy");
+    scene::destroy(&instance, [2, 63, 0]);
     ann.until(|p| p.experience == Some((0, 2))).await;
     ann.stays(3_000, |p| p.experience == Some((0, 2))).await;
     drop(ann);

@@ -54,7 +54,11 @@ fn pack(folder: &Path) {
     let gem = r#"{"type": "minecraft:crafting_shapeless", "ingredients": ["minecraft:dirt"],
         "result": {"id": "minecraft:diamond", "count": 1}}"#;
     put(folder, "t/recipe/gem.json", gem);
-    put(folder, "t/function/done.mcfunction", "say rewarded");
+    put(
+        folder,
+        "t/function/done.mcfunction",
+        "scene tell @a rewarded",
+    );
 }
 
 /// A player who has just joined, and what it was told of its advancements.
