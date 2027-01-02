@@ -94,6 +94,7 @@
         { "title": "Seats and dismount spots as in vanilla", "status": "open" },
         { "title": "Hovering vehicles sent away as in vanilla", "status": "open" },
         { "title": "Fall damage of a ridden mount and its riders", "status": "built" },
+        { "title": "Kick of a player who hovers in a boat or on a mount", "status": "built" },
         { "title": "Camels that sit and dash", "status": "built" }
       ]
     },
