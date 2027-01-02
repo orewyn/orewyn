@@ -5,14 +5,18 @@ use std::sync::Arc;
 use crate::clock::Clock;
 use crate::config::Config;
 use crate::instance::cluster;
+use crate::instance::config_watch::ConfigWatch;
 use crate::instance::health::Health;
 use crate::instance::metrics::Metrics;
 
-/// The health listener of an instance with worlds. It starts before all else,
-/// so that it answers that the instance is starting.
-pub(super) fn health(config: &Config, clock: Arc<dyn Clock>) -> anyhow::Result<Health> {
+/// What an instance with worlds does before all else: the health listener, which answers
+/// that the instance is starting, and a first read of the config file.
+pub(super) fn first(
+    config: &Config,
+    clock: Arc<dyn Clock>,
+) -> anyhow::Result<(Health, Option<Box<ConfigWatch>>)> {
     cluster::refuse_without_worlds(config)?;
-    Health::start(config, clock)
+    Ok((Health::start(config, clock)?, ConfigWatch::prepare(config)))
 }
 
 /// Counts the link of a game instance to the service instance.

@@ -50,6 +50,10 @@ impl State {
             ManagementCall::SetSetting(setting) => self.change_setting(setting),
             ManagementCall::Difficulty(None) => self.default_difficulty(),
             ManagementCall::Difficulty(Some(all)) => self.set_every_difficulty(all),
+            ManagementCall::WorldDifficulty(world, difficulty) => {
+                self.set_difficulty(&world, difficulty);
+                ManagementReply::Difficulty(self.difficulty_of(&world))
+            }
         }
     }
 
