@@ -17,11 +17,12 @@ use crate::model::saving::{Held, Saving};
 const SAVE_BATCH: usize = 32;
 
 impl WorldChunks {
-    /// The changed chunks that no write holds: a chunk has one write under way at most.
-    fn dirty(&self, only: Option<&[ChunkPos]>) -> Vec<(ChunkPos, u64, Arc<Chunk>)> {
+    /// The changed chunks that no write holds, so that a chunk has one write under way at
+    /// most; `again` takes those too, for a snapshot.
+    fn dirty(&self, only: Option<&[ChunkPos]>, again: bool) -> Vec<(ChunkPos, u64, Arc<Chunk>)> {
         let changed = |(p, e): (&ChunkPos, &Entry)| {
             let chunk = e.chunk.as_ref()?;
-            (e.is_unsaved() && !e.saving).then(|| (*p, e.version, Arc::clone(chunk)))
+            (e.is_unsaved() && (again || e.saving == 0)).then(|| (*p, e.version, Arc::clone(chunk)))
         };
         match only {
             None => self.entries.iter().filter_map(changed).collect(),
@@ -74,14 +75,14 @@ impl WorldChunks {
     }
 
     /// The changed ones of these chunks (or of all), in the batches that storage takes.
-    pub(super) fn batches(&self, only: Option<&[ChunkPos]>) -> Vec<Batch> {
+    pub(super) fn batches(&self, only: Option<&[ChunkPos]>, again: bool) -> Vec<Batch> {
         let Some(storage) = &self.providers.storage else {
             return Vec::new();
         };
         if self.settings.read_only || self.backing_up {
             return Vec::new();
         }
-        let snapshot = self.dirty(only);
+        let snapshot = self.dirty(only, again);
         // A format that rewrites whole files takes them all at once.
         let size = if storage.saves_whole() || storage.rewrites_regions() {
             snapshot.len().max(1)
@@ -115,7 +116,7 @@ impl WorldChunks {
             return;
         }
         let mut batches: Vec<Now> = self
-            .batches(only)
+            .batches(only, false)
             .into_iter()
             .map(|batch| Now {
                 batch,

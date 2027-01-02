@@ -194,7 +194,12 @@ pub(super) async fn ask(
     kernel: &EdgeLink,
     call: ManagementCall,
 ) -> Result<ManagementReply, RpcError> {
-    match tokio::time::timeout(CALL_TIMEOUT, kernel.manage(call)).await {
+    // A save answers when it is written, which a backup that copies may hold up for minutes.
+    let timeout = match call {
+        ManagementCall::Save => Duration::MAX,
+        _ => CALL_TIMEOUT,
+    };
+    match tokio::time::timeout(timeout, kernel.manage(call)).await {
         Ok(Ok(reply)) => Ok(reply),
         Ok(Err(_)) | Err(_) => Err(RpcError::internal("The instance did not answer")),
     }

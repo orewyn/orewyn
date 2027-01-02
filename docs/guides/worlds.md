@@ -129,7 +129,7 @@ backup          # back up what is saved now
 backup list     # the backups that there are, the oldest first
 ```
 
-`backup` needs operator level 4. At the end of the tick the instance saves everything, as `save-all` does, notes what each file held, and then copies the worlds and the database beside the ticks. It answers `Made the backup <name>` when the copy is done; the name is the time in UTC, such as `2026-12-25_03-00-00`. A schedule makes them by itself:
+`backup` needs operator level 4. At the end of the tick the instance notes what each changed chunk and each other file holds. It writes the chunks and then copies the worlds and the database, all beside the ticks, so the game goes on. It answers `Made the backup <name>` when the copy is done; the name is the time in UTC, such as `2026-12-25_03-00-00`. A schedule makes them by itself:
 
 ```toml
 [backup]
@@ -142,8 +142,8 @@ keep     = 10        # the oldest are removed
 - It holds the [saved worlds](#saved-worlds) that plugins created: all of `worlds.saved-folder`.
 - It holds the plugin database if `[database] url` is a `sqlite:` file, with the `<schema>.db` files beside it. Each file is one consistent state, which can be a little newer than the chunks. Back up a MySQL or PostgreSQL database with its own tools. The schema of a disabled plugin is held only if the config names it in `[plugins."<id>".database]`.
 - It does not hold the memory of plugins, which a restart loses too, whatever their [save hooks](sdk/reload.md) return ([ADR-0475](../adr/ADR-0475-backups-hold-only-what-a-restart-keeps.md)). A [service instance](clusters.md#back-up-the-service-instance) backs up its own storage.
-- Players play on while the files are copied. No chunk of the copied worlds is written until the copy is done: changes wait in memory, and a `pregenerate` run pauses. Other files, such as the data of a player who leaves, are written as usual, but the backup holds them as they were when it began. For that the tick stands for a moment, longer the more players the world has seen.
-- A `save-all`, a stop, or a plugin that saves a world, or unloads, copies or deletes a saved world during a copy waits for it, and the game stands still for that time.
+- Players play on while the files are written and copied. No chunk of the copied worlds is written after the backup's start until the copy is done: changes wait in memory, and a `pregenerate` run pauses. Other files, such as the data of a player who leaves, are written as usual, but the backup holds them as they were when it began. For that the tick stands for a moment, longer the more players the world has seen.
+- A `save-all`, a `server/save` or a plugin's save during a backup answers when the backup is done and everything is written, and the game goes on meanwhile. A `save-all` inside a function, a stop, or a plugin that saves one world, or unloads, copies or deletes a saved world, waits for the backup, and the game stands still for that time.
 - Each backup is a full copy, so the folder needs up to `keep` times the size of the worlds.
 
 To copy the world folders with a tool of your own instead, run `save-off` and `save-all flush` first and `save-on` afterwards, as on a vanilla server. A chunk that unloads and a player who leaves are still written in between, so such a copy is not the pinned picture that `backup` takes.

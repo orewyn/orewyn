@@ -10,6 +10,7 @@ use crate::model::{
 };
 use uuid::Uuid;
 
+use crate::kernel::saving::Asker;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::ClientOp;
@@ -35,7 +36,11 @@ impl State {
             ManagementCall::Operators(call) => self.manage_operators(call),
             ManagementCall::Bans(call) => self.manage_bans(call),
             ManagementCall::IpBans(call) => self.manage_ip_bans(call),
-            ManagementCall::Save => ManagementReply::Done(self.save_now()),
+            // A replay, where nobody waits: a client's save is taken before this.
+            ManagementCall::Save => {
+                self.ask_save(Asker::Nobody);
+                ManagementReply::Done(true)
+            }
             ManagementCall::Stop => {
                 self.stats.request_stop();
                 ManagementReply::Done(true)

@@ -135,3 +135,22 @@ fn a_replay_takes_back_the_writes_that_the_recording_counted() {
     }
     assert_eq!(replayed.unsaved(), 0);
 }
+
+#[test]
+fn a_snapshot_takes_what_is_under_way_and_nothing_later() {
+    let (mem, mut w) = saved_world();
+    until(&mut w, &origin(), |w| made(w) && w.unsaved() == 0);
+    let gate = mem.gate.lock().unwrap();
+    w.set_block_entity(AT, vec![1]);
+    // The periodic save hands the writer the first change.
+    w.tick(&Pool::single(), &origin());
+    w.set_block_entity(AT, vec![2]);
+    let mark = w.snapshot_save(&Pool::single());
+    w.backing_up = true;
+    w.set_block_entity(AT, vec![3]);
+    assert!(!w.has_written(&mark));
+    drop(gate);
+    until(&mut w, &origin(), |w| w.has_written(&mark));
+    assert_eq!(w.missing(&mark), 0);
+    assert_eq!(stored_in(&mem), Some(vec![2]));
+}

@@ -208,6 +208,7 @@ mod shutdown;
 mod signal_blocks;
 mod signs;
 mod signs_plugins;
+mod slow_saves;
 mod sounds;
 mod sounds_items;
 mod spawning;

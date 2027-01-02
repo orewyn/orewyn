@@ -1,18 +1,24 @@
 //! Backups ([ADR-0452](../../../docs/adr/ADR-0452-backups-copy-the-world-folders.md)). At the end
-//! of a tick everything is saved, and the files are then copied beside the ticks. Until the
-//! copy is done no chunk of a copied world is written: changes wait in memory.
+//! of a tick everything goes to the writers as it is, and the files are copied once it is
+//! written, both beside the ticks
+//! ([ADR-3943](../../../docs/adr/ADR-3943-backups-and-full-saves-write-beside-the-ticks.md)).
+//! Until the copy is done no other chunk of a copied world is written: changes wait in memory.
 
 use orewyn_model::clock::sleep_blocking;
 use std::sync::Arc;
 use std::time::Duration;
 
+use crate::kernel::chunks::WorldChunks;
 use crate::kernel::commands::Source;
+use crate::kernel::saving::Writing;
 use crate::kernel::tick::State;
 use crate::model::backup::{BackupStore, Copying};
 
-/// The copy that runs.
+/// The backup that runs.
 struct Running {
     copy: Box<dyn Copying>,
+    /// The save that the copy waits for; `None` once the files are copied.
+    writing: Option<Writing>,
     /// Who asked; `None` for the schedule.
     by: Option<Source>,
     /// Runs from the save to the end of the copy, over many ticks.
@@ -55,17 +61,13 @@ impl Backups {
 impl State {
     /// Ends a copy that is done, and starts the one that is asked for or due.
     pub(crate) fn tick_backup(&mut self) {
-        if self
-            .health
-            .backups
-            .running
-            .as_ref()
-            .is_some_and(|r| r.copy.is_done())
-        {
+        self.copy_once_written();
+        let running = self.health.backups.running.as_ref();
+        if running.is_some_and(|r| r.writing.is_none() && r.copy.is_done()) {
             self.finish_backup();
         }
         let Some(store) = self.commands.backups.clone() else {
-            return;
+            return self.tick_full_saves();
         };
         let every = store.interval();
         if every > 0 && self.tick.is_multiple_of(every) && !store.is_empty() {
@@ -75,6 +77,8 @@ impl State {
                 self.health.backups.ask(None);
             }
         }
+        // Before a new backup, so that no save waits for one backup after another.
+        self.tick_full_saves();
         if let Some(Asked { by }) = self.health.backups.asked.take() {
             self.start_backup(store, by);
         }
@@ -82,25 +86,61 @@ impl State {
 
     fn start_backup(&mut self, store: Arc<dyn BackupStore>, by: Option<Source>) {
         let span = tracing::info_span!(parent: None, "minecraft.backup");
-        if !self.save_now() {
-            return self.backup_done(by.as_ref(), Err("not everything was saved".to_owned()));
-        }
+        let writing = self.snapshot_all();
         let mut worlds = store.worlds();
         let saved = |id: &&String| self.worlds.row(id).is_some_and(|r| r.saved);
         worlds.extend(self.chunks.keys().filter(saved).cloned());
         match store.start() {
             Ok(copy) => {
                 self.hold_writes(&worlds, true);
-                self.health.backups.running = Some(Running { copy, by, span });
+                let writing = Some(writing);
+                self.health.backups.running = Some(Running {
+                    copy,
+                    writing,
+                    by,
+                    span,
+                });
             }
-            Err(why) => self.backup_done(by.as_ref(), Err(why)),
+            Err(why) => {
+                self.end_snapshot(writing);
+                self.backup_done(by.as_ref(), Err(why));
+            }
         }
     }
 
-    /// Waits for the copy that runs, and lets the worlds be written again. A full save waits
-    /// here, because it must write every chunk.
+    /// Lets the copy read the chunks, once storage has those of the start.
+    fn copy_once_written(&mut self) {
+        let running = self.health.backups.running.as_ref();
+        let writing = running.and_then(|r| r.writing.as_ref());
+        if !writing.is_some_and(|w| self.has_written(w)) {
+            return;
+        }
+        let Some(mut running) = self.health.backups.running.take() else {
+            return;
+        };
+        let unsaved = running.writing.take().map(|w| self.end_snapshot(w));
+        if unsaved.is_some_and(|u| !u.is_empty()) {
+            // The copy was never released: waiting for it ends it and removes what it made.
+            let _ = running.copy.wait();
+            self.release_writes();
+            let why = Err("not everything was saved".to_owned());
+            return self.backup_done(running.by.as_ref(), why);
+        }
+        running.copy.release();
+        self.health.backups.running = Some(running);
+    }
+
+    /// Waits for the backup that runs, and lets the worlds be written again. A stop waits
+    /// here, and so does what must write a chunk now.
     // ponytail: the tick stands while it waits. Upgrade path: copy changed region files only.
     pub(crate) fn finish_backup(&mut self) {
+        let writing = self.health.backups.running.as_ref();
+        if writing.is_some_and(|r| r.writing.is_some()) {
+            self.chunks
+                .values_mut()
+                .for_each(WorldChunks::finish_writes);
+            self.copy_once_written();
+        }
         let Some(running) = self.health.backups.running.take() else {
             return;
         };
@@ -111,9 +151,13 @@ impl State {
         }
         let done = running.copy.wait();
         let _in = running.span.enter();
+        self.release_writes();
+        self.backup_done(running.by.as_ref(), done);
+    }
+
+    fn release_writes(&mut self) {
         let worlds: Vec<String> = self.chunks.keys().cloned().collect();
         self.hold_writes(&worlds, false);
-        self.backup_done(running.by.as_ref(), done);
     }
 
     fn hold_writes(&mut self, worlds: &[String], held: bool) {

@@ -3,16 +3,20 @@
 
 use tokio::sync::oneshot;
 
+use super::Source;
+use crate::kernel::saving::Asker;
 use crate::kernel::tick::State;
 
 /// The RCON client that waits for what a line says.
 pub(crate) type Reply = Option<oneshot::Sender<String>>;
 
 /// What the line that runs now started.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug)]
 pub(crate) enum Held {
     Locate,
     Place(u64),
+    /// `save-all`, and who ran it.
+    Save(Box<Source>),
 }
 
 impl State {
@@ -33,6 +37,7 @@ impl State {
                 }
             }
             Some(Held::Place(ticket)) => self.placements.hold(ticket, reply),
+            Some(Held::Save(by)) => self.ask_save(Asker::Command { by, reply }),
         }
         None
     }
