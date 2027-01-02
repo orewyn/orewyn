@@ -224,8 +224,12 @@ Orewyn has its own methods, which vanilla does not, in the namespace `orewyn:`. 
 | Method | What it does |
 |---|---|
 | `orewyn:plugins` | Lists each plugin by ID with its `version`, its `state` (`on`, `off` or `paused`), the `reason` when it is not on, and the `permissions` that wait for approval |
+| `orewyn:backups` | Returns `available` (whether the instance makes [backups](worlds.md#back-up-and-restore)), `running`, `last` (the `name` of the last backup that ended, or why it `failed`; left out before the first) and `names`, the complete backups, the oldest first |
+| `orewyn:backups/start` | Starts a backup and returns `true`. It is refused with the reason while one runs, when nothing is saved and when the instance makes no backups |
 
 `orewyn:notification/plugins/changed` comes when a plugin is turned on or off, reloaded, paused or resumed, and when a reload is refused. Its parameter has `plugins`, each one that changed as `orewyn:plugins` lists it, and `refused`, the reason of a refused reload. A reason has no secrets and no addresses; for a config file that does not parse, the log says more.
+
+`orewyn:notification/backups/started` comes when a backup starts, and `/ended` when it ends, also for a scheduled one. The parameter of `/ended` is what `last` holds: `name`, or `failed`. A backup that cannot start, because nothing is saved or the schedule or a plugin found it so, gets only `/ended` with `failed`, or nothing for a schedule.
 
 As in vanilla, the listener opens before the worlds load. Until the instance has started, `server/status` answers `started: false`, `rpc.discover` answers, and every other method is refused with `Invalid Request`.
 

@@ -4,8 +4,8 @@ use serde_json::{Value, json};
 
 use crate::backups::folder;
 use crate::common;
-use crate::management::{start, table};
-use common::building::world;
+use crate::management::table;
+use common::building::{start, world};
 use common::management::{Client, connect};
 
 /// The parameter of the next `orewyn:notification/backups/<kind>`.
@@ -23,7 +23,9 @@ async fn told(client: &mut Client, kind: &str) -> Value {
 async fn a_client_starts_a_backup_and_follows_it_to_its_end() {
     let dir = tempfile::tempdir().unwrap();
     let world = world("creative", 0.5, Some(&dir.path().join("world")));
-    let (instance, addr) = start(&format!("{world}{}{}", folder(dir.path()), table(""))).await;
+    let text = format!("{world}{}{}", folder(dir.path()), table(""));
+    let instance = start(&text, "stone").await;
+    let addr = instance.management_addr().expect("the protocol is on");
     let mut client = connect(addr).await;
     let mut watcher = connect(addr).await;
     let before = client.call("orewyn:backups").await["result"].clone();
