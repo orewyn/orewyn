@@ -143,6 +143,7 @@ The three `send` calls also need `host:display/write`. The list holds the player
 Each angle is a number of degrees that replaces the angle, or `Angle::By` that adds to it. The pitch stays within -90 and 90.
 
 ```rust
+use orewyn::Uuid;
 use orewyn::clients::{Anchor, Angle};
 use orewyn::prelude::*;
 
