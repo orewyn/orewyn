@@ -28,7 +28,8 @@ impl Level<'_> {
     /// in that hook, or in a scheduled tick of the block. For another block the answer is 0.
     ///
     /// It counts players who are no spectators, mobs but bats, items, experience orbs,
-    /// minecarts, falling blocks and arrows.
+    /// minecarts, falling blocks and arrows. One that passed through the block within the
+    /// tick counts too, but not on a pressure plate, a button or a detector rail.
     ///
     /// ```ignore
     /// let on = level.entities_on(at, Pressing::All, [0.0625, 0.0, 0.0625], [0.9375, 0.25, 0.9375])?;
