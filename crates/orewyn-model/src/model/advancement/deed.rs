@@ -109,6 +109,11 @@ pub enum Deed {
         /// Whether a crossbow shot it, else a bow.
         crossbow: bool,
     },
+    /// A spear that the player holds up hurt, pushed or unhorsed someone.
+    Speared {
+        /// The players and mobs that it has met since it was raised.
+        count: u32,
+    },
     /// A projectile of the player hit a target block.
     HitTarget {
         /// The signal of the hit, 1 to 15.
@@ -190,6 +195,8 @@ pub enum Deed {
     ShearedEquipment(String, DeedItem),
     /// The player lay down in a bed.
     SleptInBed,
+    /// Sneaking, they made no vibration that a listener would have taken.
+    AvoidedVibration,
     /// Two animals that the player fed had a baby: their type, with its namespace.
     BredAnimals(String),
     /// They tamed this animal.

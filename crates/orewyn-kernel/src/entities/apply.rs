@@ -7,6 +7,7 @@ use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::runner::Kernel;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::tick::world::Held;
 
 impl Kernel {
     /// Changes an entity at the end of the running tick.
@@ -205,7 +206,7 @@ impl State {
         self.release(id);
         self.raise_entity(REMOVED, id);
         if let Some(key) = self.entities.all.get(&id).and_then(|e| e.owner.clone()) {
-            self.worlds.forget_entities(|k| *k == key);
+            self.at_step_end(&world, Held::ForgetEntity(key));
         }
         self.entities.remove(id);
         self.vibrations.forget(id);

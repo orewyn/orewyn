@@ -7,7 +7,7 @@ use crate::config::{InstanceMode, PluginSettings};
 use crate::plugin::contracts::generated::CONTRACTS;
 use crate::plugin::{
     Approvals, ContractCatalog, Manifest, PluginId, Resolved, Role, Toggles, block_conflicts,
-    event_conflicts, field_conflicts, missing_approvals, resolve,
+    event_conflicts, field_conflicts, missing_approvals, resolve, weather_conflicts,
 };
 
 use crate::plugin::host::error::BootError;
@@ -175,6 +175,7 @@ pub fn plan(
     field_conflicts(&on)?;
     event_conflicts(manifests)?;
     block_conflicts(&on)?;
+    weather_conflicts(&on)?;
     let report = crate::plugin::host::events::report(manifests, &graph, settings, events)?;
     Ok((graph, report))
 }

@@ -11,6 +11,7 @@ use crate::kernel::events::chain::New;
 use crate::kernel::events::wire::Body;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::tick::world::Held;
 use crate::model::{AdvancementCommand, AdvancementFrame, Announcement, Earned, PlayerCommand};
 
 /// The event that gives the function reward of an advancement.
@@ -137,10 +138,14 @@ impl State {
             "translate": format!("chat.type.advancement.{kind}"),
             "with": [name, title],
         });
-        let everyone: Vec<_> = self.players.values().copied().collect();
-        for other in everyone {
-            let message = Box::new(AdvancementCommand::Announce(message.clone()));
-            self.send_command(other, PlayerCommand::Advancements(message));
+        let Some(world) = self.members.get(&player).cloned() else {
+            return;
+        };
+        let message = Box::new(AdvancementCommand::Announce(message));
+        let command = PlayerCommand::Advancements(message);
+        for other in self.players_of(&world) {
+            self.send_command(other, command.clone());
         }
+        self.at_step_end(&world, Held::Others(command));
     }
 }

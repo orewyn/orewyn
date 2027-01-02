@@ -3,12 +3,13 @@
 /// The setting glibc reads at the start of a process.
 const ARENAS: &str = "MALLOC_ARENA_MAX";
 
-/// Caps the arenas of glibc at half of the cores, and two at the least, and starts the binary
-/// again for glibc to read that. An operator's own setting stays. glibc allows eight arenas a
-/// core, and what chunk generation frees stays in each of them. Where the binary cannot be
-/// started again, it goes on as it is.
+/// Caps the arenas of glibc at one for each core and one for the main thread, and starts the
+/// binary again for glibc to read that. An operator's own setting stays. glibc allows eight
+/// arenas a core, and what chunk generation frees stays in each of them. With fewer arenas than
+/// busy threads, the threads wait for each other. Where the binary cannot be started again, it
+/// goes on as it is.
 ///
-/// ponytail: the number is measured on four cores; measure lock contention on many more.
+/// ponytail: the number is measured on four cores; measure peak memory on sixteen or more.
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 pub(crate) fn cap() {
     use std::os::unix::process::CommandExt as _;
@@ -29,7 +30,7 @@ pub(crate) fn cap() {
     // Comes back only when it failed.
     let _failed = again
         .args(words)
-        .env(ARENAS, (cores / 2).max(2).to_string())
+        .env(ARENAS, (cores + 1).to_string())
         .exec();
 }
 

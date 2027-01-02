@@ -70,6 +70,10 @@ impl State {
 
     /// Gives the summoned mob `id` what its data says.
     fn summoned_with(&mut self, id: EntityId, kind: &str, data: SummonData) {
+        // As vanilla, data that says no size gives the smallest.
+        if let Some(e) = self.entities.all.get_mut(&id) {
+            e.size_sulfur_cube(1);
+        }
         // Both horns first, so that the data may say otherwise.
         if kind == "goat" {
             self.horn_goat(id);

@@ -149,7 +149,7 @@ triggers! {
     SlideDownBlock => slide_down_block(
         blocks["block", "id"]: Ids(Block), state["block", "state"]: State,
     ) by ["block", "id"],
-    SpearMobs => spear_mobs(count: Range) by [],
+    SpearMobs => spear_mobs(count: Least) by [],
     StartedRiding => started_riding() by [],
     SummonedEntity => summoned_entity(entity: Condition) by ["entity", "type"],
     TameAnimal => tame_animal(entity: Condition) by ["entity", "type"],

@@ -29,8 +29,13 @@ const SALT: u64 = 0x0062_7265_6564;
 impl Entity {
     /// Shows it as old as it is, and gives it the box of that age.
     pub(super) fn grown_to(&mut self, life: Life) {
+        let was_baby = self.life.is_baby();
         self.life = life;
         let baby = life.is_baby();
+        // As in vanilla, a sulfur cube gets a new size only as it turns young or grown.
+        if baby != was_baby {
+            self.size_sulfur_cube(if baby { 1 } else { 2 });
+        }
         let piglin = self.kind.info().is_some_and(|k| k.name == "piglin");
         let index = if piglin { PIGLIN_BABY } else { BABY };
         self.describe(vec![(index, MetadataValue::Bool(baby))]);

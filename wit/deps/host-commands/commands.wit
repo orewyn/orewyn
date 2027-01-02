@@ -27,7 +27,9 @@ interface run {
 
   /// Resolves words that the plugin parsed itself, as a command of the source would. `words`
   /// is one `kind word` line for each, where kind is `entity`, `entities`, `player`,
-  /// `players`, `position`, `block_pos` or `rotation`; `sender`, `executor`, `world`, `place`,
+  /// `players`, `position`, `block_pos`, `rotation` or `function`, whose word is a function
+  /// or `#` tag that runs and whose value is `bool`: whether it returned other than 0, as
+  /// `execute if function` passes; `sender`, `executor`, `world`, `place`,
   /// `level`, `origin` and `console` are those of `run`. The answer comes after this call, as
   /// one message from `host:commands/resolve`: a network NBT compound with `tag`, `console` and
   /// either `values` or `error`. At most 32 KiB; it counts as a line of `run`. Over 128 words,

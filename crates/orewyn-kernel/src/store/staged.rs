@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, VecDeque};
 
 use crate::kernel::handles::SharedHandles;
 use crate::kernel::store::{EntityId, Store, StoreError};
+use crate::kernel::tick::world::Held;
 
 mod split;
 #[cfg(test)]
@@ -33,6 +34,8 @@ struct World {
     /// How many it has used in this tick.
     used: usize,
     ops: Vec<Op>,
+    /// What the step that runs does outside the world.
+    held: Vec<Held>,
 }
 
 /// The stocks of IDs and the waiting changes, by world.
@@ -99,6 +102,25 @@ impl Staged {
         }
     }
 
+    /// Keeps `held` for a world until the step ends. Outside a step it comes back, for the
+    /// caller to carry out at once.
+    pub(crate) fn hold(&mut self, world: &str, held: Held) -> Option<Held> {
+        if self.base.is_none() {
+            return Some(held);
+        }
+        self.world(world).held.push(held);
+        None
+    }
+
+    /// What the step that ended held, in the order of the worlds.
+    pub(crate) fn take_held(&mut self) -> Vec<(String, Held)> {
+        let mut all = Vec::new();
+        for (name, world) in &mut self.worlds {
+            all.extend(world.held.drain(..).map(|held| (name.clone(), held)));
+        }
+        all
+    }
+
     /// A new entity of a world. It comes from the stock of the world; a world that has used
     /// its stock up takes every n-th ID past the last one of the step, where n counts the
     /// worlds, so no world depends on what another one takes.
@@ -131,8 +153,12 @@ impl Staged {
         id
     }
 
+    fn world(&mut self, world: &str) -> &mut World {
+        self.worlds.entry(world.to_owned()).or_default()
+    }
+
     fn ops(&mut self, world: &str) -> &mut Vec<Op> {
-        &mut self.worlds.entry(world.to_owned()).or_default().ops
+        &mut self.world(world).ops
     }
 
     /// [`Store::despawn`], for an entity of a world.

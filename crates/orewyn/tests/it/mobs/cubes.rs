@@ -1,4 +1,5 @@
-//! Slimes: a client sees a dying one split, and gets slime balls of the smallest.
+//! Slimes: a client sees a dying one split, and gets slime balls of the smallest. A sulfur cube
+//! shows the size of its age.
 
 use crate::common::clock::hurry;
 
@@ -125,5 +126,20 @@ async fn a_new_slime_has_one_of_the_three_sizes() {
     }
     assert!(sizes.iter().all(|s| [1, 2, 4].contains(s)), "{sizes:?}");
     assert!(sizes.len() > 1, "{sizes:?}");
+    instance.shutdown().await;
+}
+
+/// As vanilla: a new one is grown, of size 2, but one summoned with data has the size that the
+/// data says, and one that grows up gets size 2.
+#[tokio::test]
+async fn a_grown_sulfur_cube_is_of_size_two() {
+    let (instance, mut ann) = pit("").await;
+    let (seen, new) = summon(&instance, &mut ann, "sulfur_cube", "3.5 63 0.5", "").await;
+    assert_eq!(size_of(&seen, new), Some(2), "{seen:#?}");
+
+    let data = "{Age:-40}";
+    let (mut seen, young) = summon(&instance, &mut ann, "sulfur_cube", "6.5 63 0.5", data).await;
+    assert_ne!(size_of(&seen, young), Some(2), "{seen:#?}");
+    until(&mut ann, &mut seen, |s| size_of(s, young) == Some(2)).await;
     instance.shutdown().await;
 }

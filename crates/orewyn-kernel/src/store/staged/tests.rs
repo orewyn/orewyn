@@ -100,3 +100,16 @@ fn a_world_holds_as_many_as_it_has_used_in_a_tick() {
         .collect();
     assert!(ids.iter().all(|&id| id < reserved));
 }
+
+#[test]
+fn what_a_step_holds_comes_out_in_the_order_of_the_worlds() {
+    let (mut store, mut staged) = filled(&["a", "b"]);
+    let held = |name: &str| Held::ForgetScores(name.to_owned());
+    assert!(staged.hold("b", held("second")).is_none());
+    assert!(staged.hold("a", held("first")).is_none());
+    staged.apply(&mut store, &SharedHandles::new());
+    let taken: Vec<String> = staged.take_held().into_iter().map(|(w, _)| w).collect();
+    assert_eq!(taken, ["a", "b"]);
+    // Outside a step it comes back, to be carried out at once.
+    assert!(staged.hold("a", held("now")).is_some());
+}

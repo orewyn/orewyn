@@ -5,6 +5,10 @@ use crate::kernel::handles;
 use crate::kernel::step_times;
 use crate::kernel::tick::State;
 
+mod held;
+
+pub(crate) use held::Held;
+
 /// A step of the simulation: its name in the step times, what it does, and whether it runs
 /// while the game is frozen.
 type Step = (&'static str, fn(&mut State), Frozen);
@@ -165,7 +169,8 @@ impl State {
         ("advancements", Self::tick_advancements, Goes),
     ];
 
-    /// A step whose changes of the store wait until it ends, before any plugin hears of it.
+    /// A step whose changes of the store, and what it does outside the world it runs for, wait
+    /// until it ends, before any plugin hears of it.
     fn world_step(&mut self, name: &'static str, work: fn(&mut Self)) {
         self.next_point();
         // What appeared since the last step gets its handle before this one.
@@ -173,6 +178,7 @@ impl State {
         self.staged.begin(&self.store);
         handles::sealed(true, || self.timed(name, work));
         self.staged.apply(&mut self.store, &self.handles);
+        self.apply_held();
         self.post_after_step();
     }
 

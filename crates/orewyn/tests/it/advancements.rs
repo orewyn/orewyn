@@ -11,6 +11,8 @@ mod items;
 mod mobs;
 mod places;
 mod shots;
+mod sneaking;
+mod spears;
 mod spyglass;
 mod using;
 

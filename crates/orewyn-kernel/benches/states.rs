@@ -22,6 +22,7 @@ struct Stone;
 impl Builds for Stone {}
 impl Stamps for Stone {}
 impl TakesHits for Stone {}
+impl orewyn_shared::world::behaviour::Weathers for Stone {}
 
 impl BlockBehaviour for Stone {
     fn claims(&self, block: &str) -> bool {

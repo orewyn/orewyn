@@ -75,13 +75,14 @@ Another part is not checked: the catalogue lists it, and a pack or plugin advanc
 | `used_totem` | A plugin [saving a player](../adr/ADR-3484-plugins-alone-run-the-totem-of-undying.md) with a totem of undying |
 | `killed_by_arrow` | An arrow of a player's bow or crossbow killing. One that pierces tells all that it has killed |
 | `levitation` | Each tick of a player with levitation, with the way and the time since it started |
-| `kill_mob_near_sculk_catalyst`, `spear_mobs` | Telling advancements of mobs |
+| `spear_mobs` | A spear that is held up hurting, pushing or unhorsing someone, with how many players and mobs it has met since it was raised. `count` is the least that holds, and a jab does not feed it |
+| `kill_mob_near_sculk_catalyst` | Telling advancements of mobs |
 | `shot_crossbow` | Shooting a loaded crossbow |
 | `effects_changed` | A status effect that the player got, kept longer or lost, told with those it has then. Its source is the one that a plugin named with `add-effect-from`; any other change has none |
 | `channeled_lightning`, `lightning_strike` | A bolt that a trident called, and a bolt that goes out near the player |
 | `fishing_rod_hooked` | Reeling in a fishing rod with a catch, or with an item on the bobber. Which entity the bobber hung on is not told, so a condition on it is undecided |
 | `target_hit` | A player's projectile hitting a target block, with the signal of the hit and the way from the player |
-| `avoid_vibration` | Vibrations |
+| `avoid_vibration` | A sneaking player who moves or shoots within range of a plugin's [listener](../guides/sdk/data.md#hear-vibrations) that counts and hears no other, as vanilla's sculk sensors and warden count |
 | `bred_animals` | A baby of two animals that the player fed. A condition on more than the type of the parents or the child is undecided |
 | `tame_animal` | Taming an animal, told as a killed entity is |
 | `cured_zombie_villager`, `player_interacted_with_entity`, `thrown_item_picked_up_by_entity`, `thrown_item_picked_up_by_player`, `allay_drop_item_on_block`, `bee_nest_destroyed`, `hero_of_the_village`, `voluntary_exile` | Mobs and what players do with them |
