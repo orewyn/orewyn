@@ -7,7 +7,7 @@ use serde_json::{Value, json};
 
 use super::facts::events;
 use crate::model::item::ItemData;
-use crate::model::{BlockDeed, Deed, DeedBlock, DeedBlow, DeedItem, Doer, Whereabouts};
+use crate::model::{BlockDeed, Deed, DeedBlock, DeedBlow, DeedEntity, DeedItem, Doer, Whereabouts};
 use crate::vanilla::progress::predicate::NoExternal;
 use crate::vanilla::progress::{Catalogue, Id, Progress, Tags, Timestamp};
 
@@ -173,8 +173,16 @@ fn a_blow_between_players_earns_for_both() {
         },
     };
     let strong = json!({ "damage": { "dealt": { "min": 7.0 } } });
-    assert!(earns("player_hurt_entity", &strong, &hit(true)));
-    assert!(earns("entity_hurt_player", &strong, &hit(false)));
+    let bob = DeedEntity {
+        kind: "minecraft:player".to_owned(),
+        at: here("minecraft:overworld", 800.0),
+        baby: false,
+        equipment: Default::default(),
+        variant: None,
+    };
+    let struck = Some(Box::new(bob));
+    assert!(earns("player_hurt_entity", &strong, &hit(struck)));
+    assert!(earns("entity_hurt_player", &strong, &hit(None)));
 }
 
 #[test]
