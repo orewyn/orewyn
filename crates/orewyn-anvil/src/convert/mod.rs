@@ -137,7 +137,8 @@ impl ChunkCodec {
             ticks: ChunkTicks {
                 blocks: ticks::read(nbt.get("block_ticks"), ChunkPos { x, z }, &what)?,
                 fluids: ticks::read(nbt.get("fluid_ticks"), ChunkPos { x, z }, &what)?,
-            },
+            }
+            .into(),
             opaque: extras::read_opaque(&rest, retrogen.map(|_| "retrogen")).into(),
             falling,
             minecarts,

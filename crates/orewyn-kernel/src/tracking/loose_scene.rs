@@ -8,7 +8,9 @@ use super::source::Source;
 use crate::kernel::boat::Boats;
 use crate::kernel::entity_tracking::Flags;
 use crate::kernel::minecart::Carts;
+use crate::kernel::store::{EntityId, Store};
 use crate::kernel::tick::State;
+use crate::kernel::tracking::Tracking;
 use crate::model::AppearanceFormat;
 
 impl State {
@@ -89,5 +91,19 @@ impl State {
             }
         }
         self.tracking.carts = kept;
+    }
+}
+
+impl Tracking {
+    /// The ID of the minecart `number` of `world`, made now if no pass has tracked it.
+    pub(crate) fn number_cart(&mut self, world: &str, number: u64, store: &mut Store) -> EntityId {
+        let key = (world.to_owned(), number);
+        *self.carts.entry(key).or_insert_with(|| store.reserve())
+    }
+
+    /// [`Self::number_cart`] for a boat.
+    pub(crate) fn number_boat(&mut self, world: &str, number: u64, store: &mut Store) -> EntityId {
+        let key = (world.to_owned(), number);
+        *self.boats.entry(key).or_insert_with(|| store.reserve())
     }
 }

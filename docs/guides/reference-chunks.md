@@ -73,6 +73,14 @@ The task copies the world (vanilla never changes yours), starts the vanilla serv
 
 Two tests use the `light` sets. `crates/orewyn/tests/it/reference_worlds/light.rs` lights the recorded chunks of every seed of every dimension with `vanilla:lighting` and compares each cell with vanilla's light. It takes up to 256 chunks of each seed, or all with `OREWYN_PARITY_ALL=1`. In `reference_worlds.rs`, in each dimension a test client joins an instance that serves a copy of the recorded world without its light, and must see the recorded blocks, biomes and light exactly, and in the overworld it must join at vanilla's world spawn. It takes one seed of each dimension. Without a recording a test says so and passes; with `OREWYN_PARITY_REQUIRE=1` it fails.
 
+## The round-trip world
+
+```
+cargo xtask reference-world --accept-eula
+```
+
+The task runs a flat vanilla server with a test client as the player `Capture`, and records `data/vanilla/<version>/reference-world/`: a player with items in the hotbar, the inventory, the armour slot, the off hand and the ender chest, containers and entities that hold items with components, the time of day 13000, and a scheduled block tick and fluid tick that are pending because ticks are frozen. `crates/orewyn/tests/it/upgrade_world/round_trip.rs` opens a copy with Orewyn, expects both ticks to run, and compares the containers, the items and the time that Orewyn saves with the recording.
+
 ## Reference upgrades
 
 Reference upgrades are worlds that old vanilla versions wrote, together with vanilla's own upgrade of them. The upgrade parity check compares Orewyn's upgrade with them.

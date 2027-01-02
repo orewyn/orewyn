@@ -33,6 +33,7 @@ pub(crate) fn reload_context(
         worlds,
         limits,
         services: Arc::clone(&pipeline.services),
+        access: Arc::clone(&pipeline.commands.access),
         settings: pipeline.reload,
         config_path: pipeline.config_path.clone(),
         server_properties: pipeline.server_properties.clone(),

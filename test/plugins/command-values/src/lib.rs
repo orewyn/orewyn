@@ -1,13 +1,18 @@
 //! The test plugin of the values that command arguments hold as text.
 #![no_std]
 
-use orewyn::cmd::{Arg, Resolved, Words};
+use orewyn::cmd::{Arg, Entity, Resolved, Words};
 use orewyn::events::CommandSource;
 use orewyn::prelude::*;
 
 /// Who runs the command, to change or to run a line as.
 fn source(cmd: &Command) -> Result<CommandSource, Error> {
     cmd.source().cloned().ok_or_else(|| Error::new("no source"))
+}
+
+fn described(entity: &Entity) -> String {
+    let [yaw, pitch] = <[f32; 2]>::from(entity.rotation);
+    format!("{} in {} facing {yaw} {pitch}", entity.kind, entity.world)
 }
 
 #[orewyn::plugin(id = "test:values")]
@@ -18,6 +23,7 @@ struct Values {
     /// The tickets of the last `chain` and `many`.
     chain: Option<Ticket>,
     many: Option<Ticket>,
+    looked: Option<Ticket>,
     /// The source of the last `keep`, which `replay` misuses.
     kept: Option<CommandSource>,
 }
@@ -126,6 +132,35 @@ impl Values {
         cmd.run(ctx, &source, line, 0)
     }
 
+    /// Tells the world and the rotation of what a selector finds, as `execute at` needs
+    /// them.
+    #[orewyn::command("look <who:entities>", needs_player)]
+    fn look(&mut self, ctx: &mut Ctx, cmd: &Command, who: Vec<Entity>) -> Result<(), Error> {
+        for entity in who {
+            ctx.tell(cmd.player()?, &described(&entity))?;
+        }
+        let source = source(cmd)?;
+        self.asked = Some(cmd.player()?);
+        self.looked = Some(cmd.resolve(ctx, &source, &[Words::Entities("@e[type=cow]")])?);
+        Ok(())
+    }
+
+    /// Runs a line anchored at the eyes, as `execute anchored eyes run` would.
+    #[orewyn::command("eyes <line:text>")]
+    fn eyes(&mut self, ctx: &mut Ctx, cmd: &Command, line: &str) -> Result<(), Error> {
+        let mut source = source(cmd)?;
+        source.eyes = true;
+        cmd.run(ctx, &source, line, 0)
+    }
+
+    /// Tells where `~` and `^` count from.
+    #[orewyn::command("here")]
+    fn here(&mut self, _ctx: &mut Ctx, cmd: &Command) -> Result<String, Error> {
+        let source = source(cmd)?;
+        let y = source.position.y;
+        Ok(format!("at {y:.2}, eyes {}", source.eyes))
+    }
+
     #[orewyn::resolved]
     fn resolved(&mut self, ctx: &mut Ctx, resolved: &Resolved) {
         let ticket = Some(resolved.answer.ticket);
@@ -140,6 +175,10 @@ impl Values {
                     _ => 0,
                 };
                 format!("matched {}", all.iter().map(count).sum::<usize>())
+            }
+            Ok([Arg::Entities(all)]) if ticket == self.looked => {
+                let all: Vec<String> = all.iter().map(described).collect();
+                format!("resolved {}", all.join(", "))
             }
             Ok(other) => format!("{other:?}"),
             Err(why) => why.message().into(),

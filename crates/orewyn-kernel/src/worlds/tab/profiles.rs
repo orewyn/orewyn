@@ -1,18 +1,26 @@
-//! What plugins ask about nicknames
-//! ([ADR-3541](../../../../../docs/adr/ADR-3541-a-nickname-is-the-name-that-others-get.md)).
+//! What plugins ask about nicknames and skins
+//! ([ADR-3541](../../../../../docs/adr/ADR-3541-a-nickname-is-the-name-that-others-get.md),
+//! [ADR-3723](../../../../../docs/adr/ADR-3723-plugins-change-the-skin-that-others-see.md)).
 
-use crate::model::is_player_name;
+use crate::model::{SignedSkin, is_player_name};
 use orewyn_contracts::contracts::Handle;
 
 use crate::kernel::store::EntityId;
 use crate::kernel::worlds::{Op, Sender, Worlds};
 
-/// What a plugin asked: `nickname` for the player `entity`, or `None` for none.
+/// The part of a profile that a plugin changes; `None` gives the player's own back.
 #[derive(Debug)]
-pub(crate) struct NicknameAsk {
+pub(crate) enum ProfileChange {
+    Nickname(Option<String>),
+    Skin(Option<SignedSkin>),
+}
+
+/// What a plugin asked about the player `entity`.
+#[derive(Debug)]
+pub(crate) struct ProfileAsk {
     pub(crate) plugin: String,
     pub(crate) entity: EntityId,
-    pub(crate) nickname: Option<String>,
+    pub(crate) change: ProfileChange,
 }
 
 impl Worlds {
@@ -51,12 +59,36 @@ impl Worlds {
         if let Some(refused) = refused.and_then(|n| self.nickname_refused(entity, n)) {
             return Err(refused.to_owned());
         }
+        self.ask_profile(by, entity, ProfileChange::Nickname(nickname))
+    }
+
+    /// Asks to show others `player` with `skin`, or with `None` with their own.
+    ///
+    /// # Errors
+    ///
+    /// A stale handle.
+    pub fn set_skin(
+        &self,
+        by: &Sender<'_>,
+        player: Handle,
+        skin: Option<SignedSkin>,
+    ) -> Result<(), String> {
+        let entity = self.player(player)?;
+        self.ask_profile(by, entity, ProfileChange::Skin(skin))
+    }
+
+    fn ask_profile(
+        &self,
+        by: &Sender<'_>,
+        entity: EntityId,
+        change: ProfileChange,
+    ) -> Result<(), String> {
         let plugin = by.plugin.to_owned();
-        let ask = NicknameAsk {
+        let ask = ProfileAsk {
             plugin,
             entity,
-            nickname,
+            change,
         };
-        self.push(by, Op::Nickname(ask))
+        self.push(by, Op::Profile(ask))
     }
 }
