@@ -10,6 +10,7 @@ use super::old_regions::OldRegions;
 use super::{AnvilStorage, Open, lock};
 use crate::compression::Compression;
 use crate::container::RegionFormat;
+use crate::dimensions::SaveWorlds;
 use crate::error::AnvilError;
 use crate::read_only::open_session;
 use crate::sidecar::Sidecars;
@@ -44,6 +45,15 @@ impl AnvilStorage {
     pub const fn with_region_format(mut self, format: RegionFormat) -> Self {
         self.format = format;
         self
+    }
+
+    /// The open worlds of the save of `open`, each as its dimension and world ID.
+    pub(super) fn save_worlds(&self, open: &Open) -> SaveWorlds {
+        let root = open.folder.root();
+        let worlds = lock(&self.worlds);
+        let own = worlds.iter().filter(|(_, w)| w.folder.root() == root);
+        own.map(|(id, w)| (w.dimension.clone(), id.clone()))
+            .collect()
     }
 
     pub(super) fn insert(

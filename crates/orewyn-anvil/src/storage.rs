@@ -116,7 +116,7 @@ impl OldChunks for AnvilStorage {
         if !open.old_regions.may_hold(pos) {
             return Ok(None);
         }
-        open.old_chunk(self.upgrade.as_ref(), pos)
+        open.old_chunk(self.upgrade.as_ref(), self.save_worlds(&open), pos)
             .map_err(|e| e.to_string())
     }
 
@@ -149,7 +149,7 @@ impl WorldStorage for AnvilStorage {
     fn load(&self, world: &str, chunks: &[ChunkPos]) -> Result<Vec<Option<Chunk>>, String> {
         let open = self.world(world)?;
         let mut out = Vec::with_capacity(chunks.len());
-        let source = open.source(self.upgrade.as_ref());
+        let source = open.source(self.upgrade.as_ref(), self.save_worlds(&open));
         for pos in chunks {
             out.push(source.load(*pos).map_err(|e| e.to_string())?);
         }
@@ -192,11 +192,8 @@ impl WorldStorage for AnvilStorage {
         writable(open.lock.as_ref(), world)?;
         let held = Held::default();
         let now = crate::stamp::seconds(&*self.clock);
-        open.save(
-            self.format,
-            now,
-            chunks.iter().map(|c| (c, &held)).collect(),
-        )
+        let chunks = chunks.iter().map(|c| (c, &held)).collect();
+        open.save(self.format, now, &self.save_worlds(&open), chunks)
     }
 
     fn save_shared(&self, world: &str, chunks: &[Saving]) -> Result<(), String> {
@@ -204,7 +201,7 @@ impl WorldStorage for AnvilStorage {
         writable(open.lock.as_ref(), world)?;
         let chunks = chunks.iter().map(|s| (&*s.chunk, &s.held)).collect();
         let now = crate::stamp::seconds(&*self.clock);
-        open.save(self.format, now, chunks)
+        open.save(self.format, now, &self.save_worlds(&open), chunks)
     }
 
     fn world_ready(
