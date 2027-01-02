@@ -31,6 +31,11 @@ pub(crate) struct Meta {
 }
 
 impl Filter {
+    /// Whether it hides nothing at all.
+    pub(crate) fn is_empty(&self) -> bool {
+        self.paths.is_empty()
+    }
+
     pub(crate) fn hides(&self, namespace: &str, path: &str) -> bool {
         let any = |of: &Patterns, text: &str| {
             of.iter()
