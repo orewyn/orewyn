@@ -6,7 +6,7 @@ use orewyn::instance::Instance;
 use crate::common;
 use common::building::{joined, providers, state_of, world};
 use common::inventory::Player;
-use common::plugins::{Dir, config, stage};
+use common::plugins::{config, stage};
 use common::scene;
 
 const LECTERN: [i32; 3] = [1, 63, 1];
@@ -42,7 +42,7 @@ async fn press(ann: &mut Player, button: i32) {
 #[tokio::test]
 async fn a_claimed_lectern_hears_of_each_other_page() {
     common::logs::capture();
-    let dir: Dir = scene::add(stage(&[("orewyn_test_crops", &[PLUGIN.to_owned()])]));
+    let dir = scene::add(stage(&[("orewyn_test_crops", &[PLUGIN.to_owned()])]));
     let config = config(&dir, &world("creative", 0.5, None));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
