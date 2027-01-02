@@ -48,12 +48,16 @@ impl WorldGenerator for With {
         let [x, y, z] = self.at;
         if (x.div_euclid(16), z.div_euclid(16)) == (chunk.pos.x, chunk.pos.z) {
             chunk.set_block(x, y, z, self.block);
-            chunk.ticks.fluids.extend(self.fluid.map(|name| SavedTick {
-                pos: BlockPos { x, y, z },
-                name: name.to_owned(),
-                delay: 5,
-                priority: TickPriority::Normal,
-            }));
+            chunk
+                .ticks
+                .make_mut()
+                .fluids
+                .extend(self.fluid.map(|name| SavedTick {
+                    pos: BlockPos { x, y, z },
+                    name: name.to_owned(),
+                    delay: 5,
+                    priority: TickPriority::Normal,
+                }));
         }
         Ok(chunk)
     }

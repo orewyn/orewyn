@@ -158,7 +158,7 @@ pub(super) fn decode(p: &LevelChunkWithLight, f: ChunkFormat) -> Result<Chunk, C
     }
     Ok(Chunk {
         // The protocol does not send scheduled ticks.
-        ticks: orewyn_shared::world::ticks::ChunkTicks::default(),
+        ticks: Shared::default(),
         pos: ChunkPos { x: p.x, z: p.z },
         dimension: f.dimension,
         status: Status::Full,
