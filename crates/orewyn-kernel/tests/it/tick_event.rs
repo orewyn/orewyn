@@ -10,7 +10,8 @@ use crate::common;
 
 use crate::native::PLAYERS;
 use common::{
-    Native, decides, manifest, on_ping, parts_full, ping, plugin, set, start, text, until,
+    Native, decides, join_rx, manifest, on_ping, parts_full, ping, plugin, set, start, text,
+    ticks_pass, until,
 };
 use orewyn_kernel::{EventSettings, Kernel, PluginSlot, TickOutput};
 use orewyn_model::model::WorldSet;
@@ -91,4 +92,31 @@ async fn a_plugin_stopped_for_five_ticks_gets_one_event_for_them() {
     assert!(ticks >= 5, "{heard:?}");
     // It stands for every tick since the last event, and no tick is told twice.
     assert_eq!(tick - u64::from(ticks), heard[before - 1].0, "{heard:?}");
+}
+
+#[tokio::test]
+async fn a_plugin_that_sleeps_while_nobody_is_online_hears_no_tick_then() {
+    let body = "[events.\"orewyn:status/ping\"]\nsets = [\"motd\"]\n[events.\"orewyn:instance/tick\"]\nwhen = \"players-online\"\n";
+    let (slot, heard) = listener("t:a", body);
+    let (other, always) = listener("t:b", SUBSCRIBED);
+    let run = start(vec![slot, other], 3);
+    ticks_pass(&run.kernel, 5).await;
+    assert_eq!(heard.lock().unwrap().len(), 0);
+
+    let (player, _rx) = join_rx(&run.link, "Alex");
+    until(|| heard.lock().unwrap().len() >= 3).await;
+    // The sleep is not counted.
+    assert_eq!(heard.lock().unwrap()[0].1, 1, "{heard:?}");
+
+    run.link.left(player);
+    ticks_pass(&run.kernel, 3).await;
+    let (count, others) = (heard.lock().unwrap().len(), always.lock().unwrap().len());
+    ticks_pass(&run.kernel, 5).await;
+    assert_eq!(heard.lock().unwrap().len(), count, "{heard:?}");
+    assert!(always.lock().unwrap().len() >= others + 5);
+
+    // A call for something else wakes it, so that it can finish what the call left.
+    ping(&run.link).await;
+    until(|| heard.lock().unwrap().len() > count).await;
+    run.kernel.shutdown();
 }

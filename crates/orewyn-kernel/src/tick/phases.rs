@@ -103,8 +103,19 @@ impl State {
     /// Calls each plugin that hears the tick, has a message or has a due timer, once.
     pub(crate) fn run_systems(&mut self) {
         self.deliver_timers();
-        let mut due: BTreeSet<usize> = self.routes.tick_listeners().iter().copied().collect();
-        let hearing = due.clone();
+        let (tick, online) = (self.tick, !self.players.is_empty());
+        let mut hearing = BTreeSet::new();
+        for &i in self.routes.tick_listeners() {
+            let Some(slot) = self.slots.get_mut(i) else {
+                continue;
+            };
+            // A message, such as a due timer, calls it anyway.
+            slot.called |= self.inboxes.contains_key(slot.manifest.id.as_str());
+            if slot.wakes(tick, online) {
+                hearing.insert(i);
+            }
+        }
+        let mut due = hearing.clone();
         due.extend(self.inboxes.keys().filter_map(|id| self.routes.slot(id)));
         let jobs = due
             .into_iter()
@@ -114,6 +125,7 @@ impl State {
             let raised = self.accept(i, result.unwrap_or_default());
             self.defer_raised(raised);
         }
+        self.slots.iter_mut().for_each(|slot| slot.called = false);
         // Only now has every plugin had the tick in which it reads what it fetched.
         self.worlds.drop_fetched();
     }

@@ -2,10 +2,21 @@
 
 use crate::tools::harness::describe;
 use crate::tools::harness::observe::{Observation, ObservationLog};
+use crate::tools::harness::run::RunResult;
 
 /// What a test asserts on: the observation log of the run.
 pub struct View {
     pub(crate) log: ObservationLog,
+    pub(crate) calls: std::collections::BTreeMap<String, u64>,
+}
+
+impl From<RunResult> for View {
+    fn from(run: RunResult) -> Self {
+        Self {
+            log: run.log,
+            calls: run.calls,
+        }
+    }
 }
 
 impl View {
@@ -13,6 +24,13 @@ impl View {
     #[must_use]
     pub const fn log(&self) -> &ObservationLog {
         &self.log
+    }
+
+    /// How often the host called each plugin, by its ID. One call is what one phase of
+    /// a tick hands to a plugin. A plugin that was never called is missing.
+    #[must_use]
+    pub const fn calls(&self) -> &std::collections::BTreeMap<String, u64> {
+        &self.calls
     }
 
     /// The system messages that `player` saw, in order.

@@ -40,6 +40,18 @@ pub struct EventSub {
     /// `None` is every block.
     #[serde(default)]
     pub blocks: Option<BTreeSet<String>>,
+    /// For `orewyn:instance/tick` only: when the plugin hears it. `None` is every tick.
+    #[serde(default)]
+    pub when: Option<When>,
+}
+
+/// When a subscription to the tick hears it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum When {
+    /// While a player is online, and in a tick in which the plugin is called for something
+    /// else.
+    PlayersOnline,
 }
 
 impl EventSub {
