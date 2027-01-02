@@ -54,8 +54,8 @@ impl State {
                 }
                 let act = asking.act.clone();
                 Some(New {
-                    event: act.event().to_owned(),
-                    world: asking.world.clone(),
+                    event: act.event().into(),
+                    world: self.world_names.share(&asking.world),
                     body: Body::EntityAct(EntityActCall { act, ticket }),
                     reply: None,
                 })

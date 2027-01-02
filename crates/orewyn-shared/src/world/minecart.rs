@@ -14,6 +14,8 @@ pub enum CartKind {
     Chest,
     /// Keeps a command, which a plugin runs.
     Command,
+    /// Keeps the data of a monster spawner, which a plugin runs.
+    Spawner,
     /// Holds 5 slots and fills them as a hopper does, while it is enabled.
     Hopper {
         /// No powered activator rail has stopped it.
@@ -41,13 +43,15 @@ pub enum CartKind {
 }
 
 impl CartKind {
-    /// The entity type of the kind, which is also the item that places it.
+    /// The entity type of the kind, which for every kind but the spawner cart is also the
+    /// item that places it.
     #[must_use]
     pub const fn id(self) -> &'static str {
         match self {
             Self::Plain => "minecraft:minecart",
             Self::Chest => "minecraft:chest_minecart",
             Self::Command => "minecraft:command_block_minecart",
+            Self::Spawner => "minecraft:spawner_minecart",
             Self::Hopper { .. } => "minecraft:hopper_minecart",
             Self::Furnace { .. } => "minecraft:furnace_minecart",
             Self::Tnt { .. } => "minecraft:tnt_minecart",
@@ -61,6 +65,7 @@ impl CartKind {
             Self::Plain,
             Self::Chest,
             Self::Command,
+            Self::Spawner,
             Self::Hopper { enabled: true },
             Self::Furnace {
                 fuel: 0,
@@ -82,7 +87,7 @@ impl CartKind {
         // The second number is the fuel or the fuse, and the last three the push, or the
         // fall, power and speed factor.
         let (enabled, ticks, numbers) = match self {
-            Self::Plain | Self::Chest | Self::Command => (false, 0, [0.0; 3]),
+            Self::Plain | Self::Chest | Self::Command | Self::Spawner => (false, 0, [0.0; 3]),
             Self::Hopper { enabled } => (enabled, 0, [0.0; 3]),
             Self::Furnace { fuel, push } => (false, fuel, push.into()),
             Self::Tnt {

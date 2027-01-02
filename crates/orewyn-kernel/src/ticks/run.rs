@@ -58,10 +58,6 @@ impl State {
         let distance = i32::try_from(self.cfg.simulation_distance).unwrap_or(i32::MAX);
         let mut viewers = self.viewer_chunks();
         let watched = self.watched_changes();
-        let claimants = self.routes.claimants().iter();
-        self.claims
-            .update(&claimants.filter_map(|&i| self.slots.get(i)));
-        self.worlds.set_composters_claimed(self.claims.composters());
         let mut ticking = Vec::new();
         let mut stormy: Vec<(String, Arc<BTreeSet<ChunkPos>>)> = Vec::new();
         for (world, chunks) in &mut self.chunks {

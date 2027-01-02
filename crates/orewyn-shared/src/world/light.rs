@@ -2,6 +2,7 @@
 
 use alloc::sync::Arc;
 
+use crate::world::chunk_memory::COUNTERS;
 use crate::world::error::WorldError;
 use crate::world::pos::ChunkPos;
 use crate::world::prelude::*;
@@ -23,6 +24,15 @@ pub enum SectionLight {
 }
 
 impl SectionLight {
+    /// The bytes of the array, unless `newer` shares it.
+    pub(crate) fn bytes_apart(&self, newer: Option<&Self>) -> usize {
+        match (self, newer) {
+            (Self::Data(own), Some(Self::Data(new))) if Arc::ptr_eq(own, new) => 0,
+            (Self::Data(_), _) => LIGHT_BYTES + COUNTERS,
+            _ => 0,
+        }
+    }
+
     /// The level at a block of the chunk section (each of `x`, `y`, `z` 0 to 15). `None` if unlit.
     #[must_use]
     pub fn get(&self, x: usize, y: usize, z: usize) -> Option<u8> {

@@ -67,6 +67,11 @@ interface write {
   /// happens when there is no such mob.
   sheared-equipment: func(player: player-handle, mob: string, item: list<u8>) -> result<_, string>;
 
+  /// Tells the player's advancements that an entity of the type `kind`, such as
+  /// `iron_golem`, was built near them. A `minecraft:summoned_entity` criterion sees that
+  /// type. Nothing else summons or changes an entity. It fails for a type that does not live.
+  summoned-entity: func(player: player-handle, kind: string) -> result<_, string>;
+
   /// Shows a toast, as of a completed advancement. `icon` is an item ID, `title` the text
   /// of its second line, and `frame` `task`, `goal` or `challenge`, which picks the first
   /// line and the sound.
