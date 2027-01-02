@@ -172,8 +172,8 @@ impl State {
                     BuildAct::ItemOnBlock { .. } => ITEM_ON_BLOCK,
                 };
                 Some(New {
-                    event: event.to_owned(),
-                    world: self.members.get(&player).cloned().unwrap_or_default(),
+                    event: event.into(),
+                    world: self.world_of(player),
                     body: Body::Build(BuildCall {
                         player: self.handles.ensure(player),
                         updates,

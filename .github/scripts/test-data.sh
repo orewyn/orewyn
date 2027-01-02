@@ -13,6 +13,7 @@ for dimension in overworld nether end; do
     chunks --quick --dimension "$dimension"
 done
 chunks --entities
+cargo xtask reference-world --accept-eula
 for preset in flat flat_features large_biomes amplified single_biome_surface; do
     chunks --quick --set features --seed 12345 --preset "$preset"
 done

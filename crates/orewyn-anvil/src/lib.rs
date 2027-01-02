@@ -85,3 +85,5 @@ pub use world::{Regions, WorldFolder, read_gzip_nbt};
 mod link_tests;
 #[cfg(test)]
 mod size_tests;
+#[cfg(all(test, unix))]
+mod sync_tests;

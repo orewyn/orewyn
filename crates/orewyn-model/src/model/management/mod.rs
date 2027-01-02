@@ -10,7 +10,7 @@ use std::net::IpAddr;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-pub use notice::Notice;
+pub use notice::{Notice, PluginState, PluginStatus};
 pub use rules::{RuleData, RuleState};
 
 use crate::model::{Setting, SettingName};

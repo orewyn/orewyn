@@ -155,8 +155,8 @@ impl State {
                     _ => Vec::new(),
                 };
                 Some(New {
-                    event: event.to_owned(),
-                    world: self.members.get(&player).cloned().unwrap_or_default(),
+                    event: event.into(),
+                    world: self.world_of(player),
                     body: Body::Item(ItemCall {
                         player: self.handles.ensure(player),
                         item,

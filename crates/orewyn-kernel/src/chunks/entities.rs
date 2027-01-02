@@ -2,23 +2,33 @@
 //! ([ADR-0448](../../../../docs/adr/ADR-0448-entities-are-saved-with-their-chunk.md)); a chunk
 //! holds them only as it was loaded or as it is about to be saved.
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use orewyn_shared::world::{ChunkPos, SavedEntity};
 
 use super::world::WorldChunks;
 
+/// The chunks with something for the kernel to take up.
+#[derive(Debug, Default)]
+pub(crate) struct Arrived {
+    /// Those with stored entities.
+    entities: Vec<ChunkPos>,
+    /// Those with boats or minecarts whose riders have still to get in.
+    pub(crate) boarding: BTreeSet<ChunkPos>,
+}
+
 impl WorldChunks {
     /// Takes note of a chunk that reached `full` with entities, for the kernel to take up.
     pub(crate) fn open_entities(&mut self, pos: ChunkPos) {
         if self.full(pos).is_some_and(|c| c.entities.is_some()) {
-            self.arrived.push(pos);
+            self.arrived.entities.push(pos);
         }
     }
 
     /// The chunks whose entities have still to be taken up, each with them.
     pub(crate) fn take_arrived(&mut self) -> Vec<(ChunkPos, Vec<SavedEntity>)> {
-        std::mem::take(&mut self.arrived)
+        std::mem::take(&mut self.arrived.entities)
             .into_iter()
             .filter_map(|p| Some((p, self.full(p)?.entities.clone()?.into_inner())))
             .collect()

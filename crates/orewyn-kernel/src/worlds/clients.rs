@@ -12,7 +12,8 @@ pub use shared::Shared;
 pub use sound::SoundSource;
 
 use crate::model::{
-    Abilities, ClientInfo, GameMode, PlayerAdvancements, Stance, Vitals, statistics::Statistics,
+    Abilities, ClientInfo, GameMode, PlayerAdvancements, SignedSkin, Stance, Vitals,
+    statistics::Statistics,
 };
 use orewyn_contracts::contracts::Handle;
 use uuid::Uuid;
@@ -31,6 +32,8 @@ pub struct ClientRow {
     pub address: Option<std::net::IpAddr>,
     /// The name that a plugin has others see in its place.
     pub nickname: Option<String>,
+    /// The skin that a plugin has others see in place of its own.
+    pub shown_skin: Option<SignedSkin>,
     /// The game mode.
     pub mode: GameMode,
     /// The abilities.

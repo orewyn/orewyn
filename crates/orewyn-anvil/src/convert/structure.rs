@@ -29,8 +29,8 @@ pub(crate) fn structure_entity(
     if let Some(fall) = falling::fall(blocks, &nbt, WHAT) {
         return Some(StructureThing::Fall(fall));
     }
-    // `ponytail:` no entity rides a cart in the running world, so the riders of a cart of a
-    // file are left out. Upgrade path: with mobs in carts.
+    // `ponytail:` a structure seats nobody, so the riders of a cart or a boat of a file are
+    // left out. Upgrade path: a structure places them and board them as a loaded chunk does.
     nbt.remove("Passengers");
     let boat = boat::boat(&nbt).map(StructureThing::Boat);
     boat.or_else(|| minecart::cart(&nbt).map(StructureThing::Cart))

@@ -2,6 +2,8 @@
 
 use std::net::IpAddr;
 
+use serde::Serialize;
+
 use super::{BanRecord, IpBanRecord, ManagedPlayer, OperatorRecord, RuleState};
 
 /// Something that happened, for the clients of the management protocol.
@@ -43,4 +45,39 @@ pub enum Notice {
     IpPardoned(IpAddr),
     /// A game rule of the default world changed.
     RuleChanged(RuleState),
+    /// Plugins were turned on or off, reloaded or paused, or a reload was refused.
+    Plugins {
+        /// Each of them as it is now.
+        plugins: Vec<PluginStatus>,
+        /// Why a reload was refused; `None` for a change.
+        refused: Option<String>,
+    },
+}
+
+/// Whether a plugin runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PluginState {
+    /// It runs.
+    On,
+    /// It does not run: turned off, not approved, or it did not load.
+    Off,
+    /// It runs, and no call reaches it for now because it kept trapping.
+    Paused,
+}
+
+/// One plugin of the instance.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct PluginStatus {
+    /// The plugin ID.
+    pub id: String,
+    /// The version of its package.
+    pub version: String,
+    /// Whether it runs.
+    pub state: PluginState,
+    /// Why it does not run; `None` while it is on.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    /// The permissions that it asks for and the config does not approve.
+    pub permissions: Vec<String>,
 }

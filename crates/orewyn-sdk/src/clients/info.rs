@@ -57,10 +57,7 @@ impl ClientInfo {
                 "chat-colors" => c.chat_colors = v == "true",
                 "skin-parts" => c.skin_parts = v.parse().unwrap_or(0),
                 "skin" => {
-                    c.skin = v.split_once(' ').map(|(value, signature)| Skin {
-                        value: value.to_string(),
-                        signature: signature.to_string(),
-                    });
+                    c.skin = Skin::parse(v);
                 }
                 "main-hand" => c.main_hand = v.to_string(),
                 "text-filtering" => c.text_filtering = v == "true",

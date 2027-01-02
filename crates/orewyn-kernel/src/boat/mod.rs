@@ -21,7 +21,7 @@ use orewyn_shared::world::{BoatKind, SavedLeash};
 
 use crate::kernel::entities::Gravity;
 use crate::kernel::store::EntityId;
-use crate::kernel::vehicle::{Fleet, ShownName, Wobble, cargo};
+use crate::kernel::vehicle::{Crew, Fleet, ShownName, Wobble, cargo};
 use crate::model::item::{ContainerData, CustomName, ItemData};
 use crate::model::{AppearanceFormat, Metadata, MetadataValue, Text};
 
@@ -65,6 +65,7 @@ pub(crate) struct Boat {
     /// Every field of the saved entity, a chest boat's items among them.
     nbt: Vec<u8>,
     name: ShownName,
+    crew: Crew,
 }
 
 pub(crate) use float::Sea;
@@ -95,6 +96,7 @@ impl Boat {
             drowned: 0,
             nbt: Vec::new(),
             name: ShownName::default(),
+            crew: Crew::default(),
         }
     }
 

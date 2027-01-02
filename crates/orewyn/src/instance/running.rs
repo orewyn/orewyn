@@ -149,8 +149,8 @@ impl Instance {
         let (link, events) = channel(config, &metrics, &clock);
         // Before the worlds load, as vanilla.
         let front_instance = !matches!(config.cluster, crate::config::Cluster::Game { .. });
-        let notices = access.notices().clone();
-        let management = listeners.serve_management(link.clone(), notices, front_instance);
+        let management =
+            listeners.serve_management(link.clone(), Arc::clone(&access), front_instance);
         let (calls, relay) = cluster::Calls::new(link.clone());
         let start = load::Start {
             config,
