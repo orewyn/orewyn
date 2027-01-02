@@ -160,7 +160,11 @@ fn save_ticks(plugins: u64, bytes: usize) -> (f64, f64) {
     const EVERY: u64 = 20;
     let dir = temp("save");
     for i in 0..plugins {
-        let m = orewyn_plugin_manifest(&format!("test:bench{i}/ballast-{bytes}"), "");
+        // No events, so that ten of them do not conflict over the MOTD.
+        let m = format!(
+            "id = \"test:bench{i}/ballast-{bytes}\"\nversion = \"1.0.0\"\n\
+             [permissions]\nrequest = [\"host:log/write\"]\n"
+        );
         stage_as(
             &dir,
             "orewyn_test_reload_counter_v1",
@@ -174,8 +178,8 @@ fn save_ticks(plugins: u64, bytes: usize) -> (f64, f64) {
     let turns: Vec<u64> = (0..plugins).map(|i| i * EVERY / plugins).collect();
     for tick in 1..=EVERY * 20 {
         let took = ms(step(&mut h));
-        let saved = turns.contains(&(tick % EVERY));
-        if saved { &mut saves } else { &mut others }.push(took);
+        let posts = turns.contains(&(tick % EVERY));
+        if posts { &mut saves } else { &mut others }.push(took);
         // The pace of a live instance, so that a save has ended before the next one.
         std::thread::sleep(Duration::from_millis(5));
     }
