@@ -18,6 +18,7 @@ pub struct Entry {
     pub update: Option<Update>,
     pub(super) appeared: Range<usize>,
     pub(super) viewers: Range<usize>,
+    pub(super) places: Range<usize>,
     pub(super) gone: Range<usize>,
 }
 
@@ -28,6 +29,7 @@ pub struct Entry {
 pub struct Report {
     pub(super) entries: Vec<Entry>,
     pub(super) watchers: Vec<EntityId>,
+    pub(super) places: Vec<u32>,
     pub(super) examined: u64,
 }
 
@@ -50,6 +52,13 @@ impl Report {
         self.list(&entry.viewers)
     }
 
+    /// Where each of [`Report::viewers`] is among the watchers that the tick was given, in the
+    /// same order. A caller that keeps something for each watcher finds it without a search.
+    #[must_use]
+    pub fn places(&self, entry: &Entry) -> &[u32] {
+        self.places.get(entry.places.clone()).unwrap_or_default()
+    }
+
     /// The watchers that stop seeing the entity.
     #[must_use]
     pub fn disappeared(&self, entry: &Entry) -> &[EntityId] {
@@ -70,6 +79,7 @@ impl Report {
     pub(super) fn clear(&mut self) {
         self.entries.clear();
         self.watchers.clear();
+        self.places.clear();
         self.examined = 0;
     }
 
@@ -88,6 +98,13 @@ impl Report {
             }
         }
         start..self.watchers.len()
+    }
+
+    /// Appends places of watchers as they are.
+    pub(super) fn push_places(&mut self, places: &[u32]) -> Range<usize> {
+        let start = self.places.len();
+        self.places.extend_from_slice(places);
+        start..self.places.len()
     }
 
     /// Appends IDs as they are.

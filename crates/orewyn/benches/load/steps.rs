@@ -7,7 +7,8 @@ use orewyn::model::Fed;
 use orewyn::plugin::host::Headless;
 
 use super::common::{step, temp};
-use super::{LOADS, TICKS, WARM_UP, act, host_of, join, package};
+use super::walk::{act, act_near};
+use super::{LOADS, TICKS, WARM_UP, host_of, join, package};
 
 type Steps = BTreeMap<&'static str, u64>;
 
@@ -59,4 +60,6 @@ pub fn rows() {
     println!("the median of each step of a tick, with a query plugin:");
     print("1 player who stands still", 1, |_, _, _| {});
     print("100 players who each move once a tick", 100, act);
+    print("64 players who walk near each other", 64, act_near);
+    print("200 players who walk near each other", 200, act_near);
 }
