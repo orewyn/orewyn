@@ -153,7 +153,7 @@ pub async fn watch(
 ) -> Vec<Other> {
     let mut got = others_until(client, &done).await;
     assert!(done(&got), "{got:?}");
-    instance.command("summon cow -8 63 -8 {NoAI:1b}");
+    super::scene::summon(instance, "cow", [-8.0, 63.0, -8.0], "{NoAI:1b}");
     let after = others_until(client, |got| super::mobs::spawned(got, "cow") > 0).await;
     got.extend(after);
     got

@@ -3,6 +3,8 @@
 //! changes are written to `target/light-cost.bin`, which `crates/orewyn/java/LightCost.java`
 //! runs with the vanilla engine.
 
+mod initial;
+
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;

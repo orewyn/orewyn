@@ -822,7 +822,7 @@ Measured in December 2026 on one core of a 4-core container, on 36 chunks of see
 
 | Work for one chunk | Orewyn | Java | Orewyn before |
 |---|---|---|---|
-| Initial light | 0.05 to 0.10 ms, by terrain: see the next table | 0.12 to 0.32 ms | 3.7 ms |
+| Initial light | 0.04 to 0.07 ms, by terrain: see the next table | 0.12 to 0.32 ms | 3.7 ms |
 | Build and serialise the chunk packet (36 to 45 kB; 57 kB with the open sky) | 0.009 to 0.011 ms | not measured | 0.29 ms |
 | Frame and compress it, once | 0.17 to 0.29 ms (libdeflate) | 0.39 to 0.98 ms (`Deflater`), for each player | 0.33 ms, for each player |
 | Compressed bytes on the wire | 1,971 to 4,505 | 1,994 to 4,486 | 2,121 |
@@ -833,13 +833,26 @@ Measured in December 2026 on one core of a 4-core container, on 36 chunks of see
 | Chunk model to NBT bytes | 0.12 ms | 0.10 ms for the tree to bytes alone | 0.77 ms |
 | Compress and write to the region file | about 0.3 ms | 0.44 ms to compress alone | 0.49 ms |
 
-Light depends on the terrain, so it is measured on three places of seed 1 ([ADR-0182](../adr/ADR-0182-light-spreads-only-where-it-can-matter.md)). The vanilla engine is given twice: all 64 chunks lit in one run, its best case and what a busy server does, and one chunk at a time.
+Light depends on the terrain, so it is measured on three places of seed 1 ([ADR-0182](../adr/ADR-0182-light-spreads-only-where-it-can-matter.md)): 36 chunks of each, as vanilla generates them without features. The vanilla engine is given twice: all 64 chunks lit in one run, its best case and what a busy server does, and one chunk at a time. Measured in January 2027 on one core of a 4-core 2.3 GHz Xeon, release build, vanilla 26.4.1 on JDK 25, the best of 7 runs of each side in turns. The machine's speed varied by half between runs, so only the best runs are compared.
 
-| Light for one chunk | Orewyn | Vanilla, one run | Vanilla, one at a time | Orewyn before ADR-0182 |
+| Light for one chunk | Orewyn | Vanilla, one run | Vanilla, one at a time | Orewyn before [issue 329](https://github.com/orewyn/orewyn/issues/329) |
 |---|---|---|---|---|
-| Ocean | 0.052 ms | 0.318 ms | 0.664 ms | 0.185 ms |
-| Land with hills and caves | 0.091 ms | 0.124 ms | 0.158 ms | 0.231 ms |
-| Coast | 0.100 ms | 0.190 ms | 0.317 ms | 0.268 ms |
+| Ocean | 0.043 ms | 0.316 ms | 0.637 ms | 0.047 ms |
+| Land with hills and caves | 0.061 ms | 0.122 ms | 0.153 ms | 0.080 ms |
+| Coast | 0.066 ms | 0.189 ms | 0.298 ms | 0.090 ms |
+
+**Light on land is 2.0 times faster than the vanilla engine's best case, with no margin**: ocean is 7 times and coast 2.9 times faster. Each chunk is still lit with its eight neighbours ([ADR-3695](../adr/ADR-3695-a-wave-of-chunks-is-still-lit-one-chunk-at-a-time.md)).
+
+To measure it, record the terrain of the three places, run the test, then run vanilla on the files that the test writes. The recording replaces the terrain recording of seed 1, so record that one again afterwards.
+
+```sh
+cargo xtask reference-chunks --accept-eula --set terrain --seed 1 --places '0,0;20,20;150,-20'
+cargo test --release -p orewyn --all-features --test it initial_light_cost -- --ignored --nocapture
+CP="$(find .cache/libraries .cache/versions -name '*.jar' | tr '\n' ':')"
+for place in ocean land coast; do
+  java -cp "$CP" crates/orewyn/java/LightBench.java target/light-$place.bin 100 together
+done
+```
 
 The chunk packet is measured on the same three places with `packet_cost` ([ADR-0183](../adr/ADR-0183-the-chunk-packet-leaves-out-the-open-sky.md)).
 

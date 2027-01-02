@@ -2,7 +2,8 @@
 
 use crate::common;
 
-use common::building::{handled, item, joined, passes, start, world};
+use crate::common::scene::start;
+use common::building::{handled, item, joined, passes, world};
 use common::mobs::spawned;
 use common::worlds::{others_until, until, watch};
 use orewyn::tools::testclient::{Other, Seen, TestClient};
