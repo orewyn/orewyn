@@ -18,7 +18,7 @@ impl Ctx {
     }
 
     /// Plays the totem animation and its sound with `item`, such as
-    /// `minecraft:nether_star`, and saves nobody: the player holds the same as before, and
+    /// `minecraft:nether_star`. It saves nobody: the player holds the same as before, and
     /// others see nothing.
     ///
     /// # Errors

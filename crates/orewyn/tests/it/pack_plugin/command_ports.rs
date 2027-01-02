@@ -17,7 +17,7 @@ use crate::common::answers::seen_until;
 use crate::common::clock::ticks_pass;
 use crate::common::folders::pack_meta;
 use crate::common::setups::told;
-use crate::common::worlds::{fought_until, message, until};
+use crate::common::worlds::{fought_until, message, none_in, until};
 
 /// Runs `line` and gathers what the client sees until `wanted` is among it.
 async fn says(client: &mut TestClient, line: &str, wanted: &Seen) -> Vec<Seen> {
@@ -203,8 +203,8 @@ async fn a_plugin_shows_a_hurt_tilt_and_a_totem_to_one_player_who_loses_nothing(
     assert_eq!(got, [star, Fought::Totem(me), held]);
 
     says(&mut ann, "port-totem acme:none", &message("no such item")).await;
-    let watched = bob.fought_for(Duration::from_secs(1)).await.unwrap();
-    assert!(watched.is_empty(), "{watched:?}");
+    let read = async |c: &mut TestClient, time| c.fought_for(time).await;
+    none_in(&mut bob, 1000, read, |_: &Fought| true).await;
     instance.shutdown().await;
 }
 
