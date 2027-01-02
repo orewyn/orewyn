@@ -77,6 +77,7 @@ impl Compiler<'_> {
             Kind::Ids(kind) => Pred::Is(self.ids(v, kind)?),
             Kind::State => self.state(v)?,
             Kind::Range => self.range(v)?,
+            Kind::Least => self.least(v)?,
             Kind::Distance | Kind::Slots => self.ranges(v)?,
             Kind::Location => self.location(v)?,
             Kind::Damage => self.damage(v)?,
@@ -131,6 +132,13 @@ impl Compiler<'_> {
             return Err(self.error(format!("not a range: {v}")));
         }
         Ok(Pred::Range { min, max })
+    }
+
+    /// A number that is the least that holds.
+    fn least(&self, v: &Value) -> Result<Pred, Error> {
+        let min = v.as_f64();
+        min.map(|_| Pred::Range { min, max: None })
+            .ok_or_else(|| self.error(format!("not a number: {v}")))
     }
 
     /// An object whose values are all ranges over fields of the same names.

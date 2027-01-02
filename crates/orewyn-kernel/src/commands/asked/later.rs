@@ -47,15 +47,32 @@ impl State {
     pub(crate) fn run_all_asked(&mut self, lines: &[Box<Asked>]) {
         // Once one waits on the stack, those after it wait behind it.
         let mut waits = false;
+        let calls = self.added_calls();
         for ask in lines {
-            // A `return` with a value calls nothing, and `execute` has to see it at once.
-            let now = !waits && matches!(ask.kind, AskKind::Return(_));
-            if self.functions.runner.is_none() || now {
+            if self.functions.runner.is_none() || !waits && self.runs_now(ask.kind, calls) {
                 self.run_asked(ask);
             } else {
                 self.defer_asked(ask);
                 waits = true;
             }
+        }
+    }
+
+    /// Whether what is asked inside a function runs while the command that asked still
+    /// waits, of which the stack has `calls` calls already.
+    fn runs_now(&self, kind: AskKind, calls: usize) -> bool {
+        match kind {
+            // A `return` with a value calls nothing, and `execute` has to see it at once.
+            AskKind::Return(_) => true,
+            // Words change nothing of the lines that wait, and the command takes the
+            // result that their answer gives only until it ends
+            // ([ADR-4001](../../../../../docs/adr/ADR-4001-words-are-resolved-while-the-command-waits.md)).
+            // Behind the lines that an earlier answer made, they wait as these do.
+            AskKind::Resolve => {
+                self.functions.runner.as_ref().is_some_and(|r| !r.halted)
+                    && self.added_calls() == calls
+            }
+            _ => false,
         }
     }
 
