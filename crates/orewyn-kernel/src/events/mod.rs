@@ -31,5 +31,5 @@ pub mod wire;
 
 pub use catalog::Catalog;
 pub use decision::{Entry, Origin, Outcome, Precedence, Ranked, Why};
-pub(crate) use names::{WorldNames, world_name};
 pub use names::{EventName, WorldName};
+pub(crate) use names::{WorldNames, world_name};

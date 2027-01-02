@@ -1,7 +1,7 @@
 //! The events that a tick starts with.
 
-use crate::kernel::events::WorldName;
 use super::{JOIN, LOGIN, LOOT_LOAD, PING, RECIPE_LOAD, State};
+use crate::kernel::events::WorldName;
 
 /// The event that asks plugins to add their advancements.
 const ADVANCEMENT_LOAD: &str = "orewyn:advancement/load";
