@@ -39,6 +39,7 @@
         { "title": "Fewer chunk steps run at once while ticks are late", "status": "built" },
         { "title": "Taking in new chunks costs the tick less", "status": "built" },
         { "title": "Simulated chunks are marked once a tick", "status": "built" },
+        { "title": "The steps of a tick ask one shared table about plugins", "status": "built" },
         { "title": "Ticks with the saved mobs of a vanilla world stay under 10 ms", "status": "built" },
         { "title": "The first ticks after a join stay under 10 ms", "status": "open" },
         { "title": "The entities of each world split off with it", "status": "built" },

@@ -63,7 +63,7 @@ impl Claims {
     /// Takes the claimants from the running plugins.
     pub(crate) fn update<'a>(&mut self, slots: &(impl Iterator<Item = &'a PluginSlot> + Clone)) {
         let now = || slots.clone().filter(|s| s.manifest.claims());
-        // Asked in every tick, so without a copy of anything while nothing changed.
+        // The stamp stays while the claims do, so a reload of another plugin drops no start.
         let same = now().count() == self.claimants.len()
             && self.claimants.iter().zip(now()).all(|(c, s)| c.is(s));
         if same {
