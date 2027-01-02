@@ -98,6 +98,7 @@ impl State {
             commands: _,
             plugin_commands: _,
             spec_tables: _,
+            roster: _,
             // Of the instance: they stay. `slots` and `claims` are lent to a part that
             // calls plugins.
             store: _,

@@ -173,7 +173,7 @@ impl State {
         let shot = Shot {
             kind,
             flight,
-            owner: thrower.and_then(|t| self.players.get(&t).copied()),
+            owner: thrower.and_then(|t| self.roster.entity(t)),
             thrower,
             left_owner: shot.left_owner,
             calm: kind.calm(),
