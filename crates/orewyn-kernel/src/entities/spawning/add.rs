@@ -71,6 +71,8 @@ impl State {
         });
         // A plugin's mob looks as the plugin says, not as vanilla draws it.
         if entity.owner.is_none() {
+            // A new sulfur cube is grown.
+            entity.size_sulfur_cube(2);
             let looks = mob.looks.clone().unwrap_or_else(|| {
                 self.looks_at(world, &mob.kind, mob.position.into(), random.next_u64())
             });
