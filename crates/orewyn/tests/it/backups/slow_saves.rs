@@ -1,10 +1,11 @@
-//! A backup and a full save on a slow storage: the ticks go on while it writes
-//! ([ADR-3943]).
+//! A backup and a full save on a storage that takes no write until the test lets it: the
+//! ticks go on meanwhile ([ADR-3943]). It holds the writes and times no tick, which a busy
+//! machine makes late now and then.
 
 use crate::common::clock;
 use crate::common::clock::{count_ticks, ticks_pass};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -12,16 +13,28 @@ use orewyn::model::world_storage::{WorldMeta, WorldStorage};
 use orewyn_shared::world::provider::OldChunks;
 use orewyn_shared::world::{Chunk, ChunkPos, DimensionType};
 
-use crate::backups::folder;
+use crate::backups::{folder, waits_for};
 use crate::common::building::{plain, providers};
 use crate::common::lists::Lists;
 use crate::common::logs;
-use crate::common::rcon;
 use crate::common::worlds::join;
 
-/// Takes 10 ms for each chunk that it writes, and counts them.
+/// Writes nothing until it is released, and counts the chunks that it has written.
 #[derive(Default)]
-struct Slow(AtomicUsize);
+struct Slow {
+    released: AtomicBool,
+    written: AtomicUsize,
+}
+
+/// Releases the storage when it goes out of scope, so that a test that fails does not leave
+/// a thread waiting for it.
+struct Release(Arc<Slow>);
+
+impl Drop for Release {
+    fn drop(&mut self) {
+        self.0.released.store(true, Ordering::Relaxed);
+    }
+}
 
 impl OldChunks for Slow {}
 
@@ -35,10 +48,10 @@ impl WorldStorage for Slow {
     }
 
     fn save(&self, _: &str, chunks: &[Chunk]) -> Result<(), String> {
-        for _ in chunks {
-            clock::blocking::sleep(Duration::from_millis(10));
-            self.0.fetch_add(1, Ordering::Relaxed);
+        while !self.released.load(Ordering::Relaxed) {
+            clock::blocking::sleep(Duration::from_millis(1));
         }
+        self.written.fetch_add(chunks.len(), Ordering::Relaxed);
         Ok(())
     }
 
@@ -55,12 +68,11 @@ async fn a_backup_and_a_full_save_during_it_do_not_stop_the_ticks() {
     let kept = dir.path().join("kept");
     std::fs::create_dir(&kept).unwrap();
     let config = plain(&format!(
-        "{}{}{}[worlds]\ndefault = \"orewyn:world\"\nview-distance = 18\nsave-interval = 1000000\n[worlds.\"orewyn:world\"]\n\
+        "{}{}[worlds]\ndefault = \"orewyn:world\"\nview-distance = 18\nsave-interval = 1000000\n[worlds.\"orewyn:world\"]\n\
          generator = \"test:flat\"\nstorage = \"test:slow\"\npath = {:?}\n\
          spawn = [0.5, 63.0, 0.5]\n[worlds.\"orewyn:kept\"]\nstorage = \"vanilla:anvil\"\n\
          path = {:?}\n",
         lists.toml(),
-        rcon::CONFIG,
         folder(dir.path()),
         dir.path().join("slow").display().to_string(),
         kept.display().to_string(),
@@ -73,27 +85,25 @@ async fn a_backup_and_a_full_save_during_it_do_not_stop_the_ticks() {
         .unwrap();
     let (_ann, _) = join(&instance, "Ann").await;
     settled(&instance).await;
-    assert_eq!(slow.0.load(Ordering::Relaxed), 0);
+    assert_eq!(slow.written.load(Ordering::Relaxed), 0);
 
-    let mut rcon = rcon::logged_in(&instance).await;
+    let release = Release(Arc::clone(&slow));
     let from = logs::lines().len();
-    rcon.run("backup").await;
+    instance.command("backup");
     // It starts at the end of its tick.
     ticks_pass(&instance, 3).await;
-    let said = rcon.run("save-all").await;
+    instance.command("save-all");
+    waits_for(from, "Saving the game").await;
+    // A tick that waits for a write would wait here for good.
+    ticks_pass(&instance, 20).await;
+    assert!(!logs::has_line_since(from, &["Made the backup "]));
+    assert!(!logs::has_line_since(from, &["Saved the game"]));
 
-    assert_eq!(
-        said,
-        "Saving the game (this may take a moment!)\nSaved the game"
-    );
-    let written = slow.0.load(Ordering::Relaxed);
+    drop(release);
+    waits_for(from, "Made the backup ").await;
+    waits_for(from, "Saved the game").await;
+    let written = slow.written.load(Ordering::Relaxed);
     assert!(written >= 1000, "only {written} chunks changed");
-    assert!(logs::has_line_since(from, &["Made the backup "]));
-    assert!(
-        !logs::has_line_since(from, &["a tick took longer"]),
-        "{:#?}",
-        &logs::lines()[from..]
-    );
     instance.shutdown().await;
 }
 

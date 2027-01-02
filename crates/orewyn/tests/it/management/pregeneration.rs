@@ -13,20 +13,25 @@ const PROGRESS: &str = "orewyn:notification/pregeneration/progress";
 const ENDED: &str = "orewyn:notification/pregeneration/ended";
 const WORLD: &str = "orewyn:world";
 
-/// Calls `orewyn:pregeneration/<verb>`, keeping the notifications that come first.
+/// Sends `request`, and returns its answer, keeping the notifications that come first.
+async fn answer(client: &mut Client, request: Value, heard: &mut Vec<Value>) -> Value {
+    client.send(&request.to_string()).await;
+    loop {
+        let got = client.recv().await;
+        if got["id"] == request["id"] {
+            return got;
+        }
+        heard.push(got);
+    }
+}
+
+/// Calls `orewyn:pregeneration/<verb>`.
 async fn call(client: &mut Client, verb: &str, param: Value, heard: &mut Vec<Value>) -> Value {
     let request = json!({
         "jsonrpc": "2.0", "id": 7,
         "method": format!("orewyn:pregeneration/{verb}"), "params": [param],
     });
-    client.send(&request.to_string()).await;
-    loop {
-        let got = client.recv().await;
-        if got["id"] == 7 {
-            return got;
-        }
-        heard.push(got);
-    }
+    answer(client, request, heard).await
 }
 
 /// The parameter of the notification `method` that ends the run.
@@ -78,7 +83,8 @@ async fn a_run_is_started_paused_resumed_finished_and_cancelled() {
     assert!(data.contains("cancel that run first"), "{got}");
     let got = call(&mut client, "pause", json!(WORLD), &mut heard).await;
     assert_eq!(got["result"][0]["paused"], true, "{got}");
-    let listed = client.call("orewyn:pregeneration").await;
+    let list = json!({ "jsonrpc": "2.0", "id": 7, "method": "orewyn:pregeneration" });
+    let listed = answer(&mut client, list, &mut heard).await;
     assert_eq!(listed["result"][0]["world"], WORLD, "{listed}");
     let got = call(&mut client, "resume", json!(WORLD), &mut heard).await;
     assert_eq!(got["result"][0]["paused"], false, "{got}");
