@@ -5,12 +5,13 @@ mod fetch;
 mod operate;
 mod requests;
 
-use crate::model::{PlayerCommand, WorldInfo};
+use crate::model::{PlayerCommand, SpectateEndReason, WorldInfo};
 use orewyn_contracts::contracts::Handle;
 use orewyn_contracts::logs::{self, Quote};
 
 use crate::kernel::changes::pushed;
 use crate::kernel::chunks::WorldChunks;
+use crate::kernel::events::wire::Change;
 use crate::kernel::plugin::WorldEvent;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -181,7 +182,10 @@ impl State {
         self.portals.forget(entity);
         self.forget_fall(entity);
         // The respawn of the new world gives the client its own view.
-        self.cameras.remove(&entity);
+        if let Some(camera) = self.cameras.remove(&entity) {
+            let why = SpectateEndReason::Teleport;
+            self.report(entity, Change::SpectateEnd(camera.target, why));
+        }
         let player = self.handles.ensure(entity);
         self.raise(LEFT, player, &from, to);
         self.enter_world(entity, to);

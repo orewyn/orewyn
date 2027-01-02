@@ -82,6 +82,10 @@ interface read {
   /// player on foot.
   riding: func(player: player-handle) -> result<string, string>;
 
+  /// The UUID of what the player views through as a spectator, as of the start of
+  /// this tick. Empty for a player with its own view.
+  spectating: func(player: player-handle) -> result<string, string>;
+
   /// The operator level from `ops.json`, 1 to 4; 0 for a player who is not
   /// an operator.
   operator-level: func(player: player-handle) -> result<u32, string>;

@@ -3,19 +3,17 @@
 use alloc::{string::String, vec::Vec};
 
 use super::{
-    AdvancementDone, AdvancementRevoke, BlockBurn, BlockDecay, BlockExplode, BlockFade, BlockFlow,
-    BlockForm, BlockGrow, BlockIgnite, BlockPiston, BlockSpread, ItemFlow, PlayerAttack,
-    PlayerBreakBlock, PlayerChat, PlayerCommand, PlayerCommandSuggest, PlayerConsumeItem,
-    PlayerContainerClick, PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag,
-    PlayerContainerOpen, PlayerCustomClick, PlayerDamage, PlayerDamageItem, PlayerDeath,
-    PlayerDialogAnswer, PlayerDig, PlayerDismount, PlayerDropItem, PlayerEffectChange,
+    PlayerAttack, PlayerBreakBlock, PlayerChat, PlayerCommand, PlayerCommandSuggest,
+    PlayerConsumeItem, PlayerContainerClick, PlayerContainerClose, PlayerContainerCraft,
+    PlayerContainerDrag, PlayerContainerOpen, PlayerCustomClick, PlayerDamage, PlayerDamageItem,
+    PlayerDeath, PlayerDialogAnswer, PlayerDig, PlayerDismount, PlayerDropItem, PlayerEffectChange,
     PlayerGameMode, PlayerHeldSlot, PlayerIgnite, PlayerInput, PlayerInteractEntity, PlayerJoin,
     PlayerJump, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMenuText, PlayerMenuTrade,
     PlayerMount, PlayerMove, PlayerPayload, PlayerPickupItem, PlayerPlaceBlock, PlayerPong,
     PlayerPortal, PlayerPush, PlayerResourcePack, PlayerRespawn, PlayerRespawnPoint,
     PlayerSettings, PlayerSwapHands, PlayerSwing, PlayerSwitch, PlayerTeleport, PlayerToggleFlight,
     PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint, PlayerUseBucket, PlayerUseItem,
-    PlayerUseOnBlock, PlayerVehicleMove, PlayerWake, StatisticChange, StatusPing,
+    PlayerUseOnBlock, PlayerVehicleMove, PlayerWake, StatusPing,
 };
 
 /// An event of one of the types that the SDK knows.
@@ -144,6 +142,10 @@ pub enum Raised {
     PlayerMount(PlayerMount),
     /// `orewyn:player/dismount`.
     PlayerDismount(PlayerDismount),
+    /// `orewyn:player/spectate-start`.
+    PlayerSpectateStart(super::change::PlayerSpectateStart),
+    /// `orewyn:player/spectate-end`.
+    PlayerSpectateEnd(super::change::PlayerSpectateEnd),
     /// `orewyn:player/vehicle-move`.
     PlayerVehicleMove(PlayerVehicleMove),
     /// `orewyn:player/input`.
@@ -195,25 +197,25 @@ pub enum Raised {
     /// `orewyn:player/use-item-on-block`.
     PlayerUseItemOnBlock(super::use_item::PlayerUseItemOnBlock),
     /// `orewyn:block/flow`.
-    BlockFlow(BlockFlow),
+    BlockFlow(super::block::BlockFlow),
     /// `orewyn:block/spread`.
-    BlockSpread(BlockSpread),
+    BlockSpread(super::block::BlockSpread),
     /// `orewyn:block/grow`.
-    BlockGrow(BlockGrow),
+    BlockGrow(super::block::BlockGrow),
     /// `orewyn:block/explode`.
-    BlockExplode(BlockExplode),
+    BlockExplode(super::block::BlockExplode),
     /// `orewyn:block/burn`.
-    BlockBurn(BlockBurn),
+    BlockBurn(super::block::BlockBurn),
     /// `orewyn:block/ignite`.
-    BlockIgnite(BlockIgnite),
+    BlockIgnite(super::block::BlockIgnite),
     /// `orewyn:block/fade`.
-    BlockFade(BlockFade),
+    BlockFade(super::block::BlockFade),
     /// `orewyn:block/form`.
-    BlockForm(BlockForm),
+    BlockForm(super::block::BlockForm),
     /// `orewyn:block/decay`.
-    BlockDecay(BlockDecay),
+    BlockDecay(super::block::BlockDecay),
     /// `orewyn:block/piston`.
-    BlockPiston(BlockPiston),
+    BlockPiston(super::block::BlockPiston),
     /// `orewyn:world/gateway`.
     GatewayEntry(super::gateway::GatewayEntry),
     /// `orewyn:world/lightning-strike`.
@@ -229,13 +231,13 @@ pub enum Raised {
     /// `orewyn:advancement/reward`.
     AdvancementReward(super::advancement::AdvancementReward),
     /// `orewyn:advancement/done`.
-    AdvancementDone(AdvancementDone),
+    AdvancementDone(super::progress::AdvancementDone),
     /// `orewyn:advancement/revoke`.
-    AdvancementRevoke(AdvancementRevoke),
+    AdvancementRevoke(super::progress::AdvancementRevoke),
     /// `orewyn:world/item-flow`.
-    ItemFlow(ItemFlow),
+    ItemFlow(super::flow::ItemFlow),
     /// `orewyn:statistic/change`.
-    StatisticChange(StatisticChange),
+    StatisticChange(super::progress::StatisticChange),
     /// An event that a plugin defines. The payload is that plugin's own bytes.
     Custom {
         /// The event ID.
