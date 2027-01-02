@@ -130,3 +130,11 @@ fn a_hook_of_a_claimed_block_asks_for_its_plugin() {
     st.lend("a", 1, ask);
     assert!(st.plugins_must_act());
 }
+
+#[test]
+fn what_a_player_did_asks_for_the_plugin_that_hears_it() {
+    let mut st = state("[events.\"orewyn:player/picked-up\"]\n");
+    st.members.insert(EntityId(1), "a".to_owned());
+    st.picked_up(EntityId(1), "minecraft:stick", 1);
+    assert!(st.plugins_must_act());
+}

@@ -52,6 +52,7 @@ impl State {
             || !self.news.completed.is_empty()
             || !self.news.revoked.is_empty()
             || !self.news.statistics.is_empty()
+            || !self.news.facts.is_empty()
             || !self.rest.asked.is_empty()
             || self.deaths.waits_for_plugins()
             || !self.changes.is_empty()
