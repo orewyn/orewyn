@@ -119,7 +119,7 @@ impl<'a> Editor<'a> {
             return true;
         }
         // A change that clients are not told of updates one that they are still to hear of.
-        if flags.has(Flags::SHAPES) || self.changed.blocks.contains_key(&pos) {
+        if flags.has(Flags::SHAPES) || self.changed.blocks.contains(pos) {
             self.changed.blocks.insert(pos, state);
         }
         let block = self.chunks.block_of(state);
