@@ -442,6 +442,8 @@ Two costs of those ticks are gone since: a chunk's `InhabitedTime` is found with
 
 The median tick of that world is about 10 ms there, so the count over 10 ms swings widely between runs (33 to 97 after). The target of at most 1 of the 120 is not met.
 
+Stored chunks are inflated with libdeflate into a buffer of each thread, not with a streaming decoder into a vector that grows ([ADR-3932](../adr/ADR-3932-stored-chunks-are-read-with-libdeflate.md)). For 1025 full chunks around a plains village of seed 1 that vanilla 26.4.1 saved (49 KB of NBT each), one thread of a 4-core 2.1 GHz Xeon, best of 30 runs: 71 µs a chunk before, 41 µs after.
+
 ### CPU and memory of the tick
 
 What [ADR-0118](../adr/ADR-0118-ticks-cost-what-changed.md) and typed contract calls changed. Release build with the system allocator, 4 cores, 20 TPS, view distance 10, `test:flat` where the row says world, one run of 200 to 240 ticks each. CPU is of the whole process for each 50 ms tick; memory is the peak.
