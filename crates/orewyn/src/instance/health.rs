@@ -26,8 +26,11 @@ use crate::instance::http_endpoint;
 /// How often the tick loop is looked at.
 const SAMPLE: Duration = Duration::from_millis(100);
 
+/// The health listener of an instance, which runs only if the config turns it on.
+pub(crate) struct Health(Option<Listening>);
+
 /// The running listener. Dropping it, such as after a failed start, ends it.
-pub(crate) struct Health {
+struct Listening {
     address: SocketAddr,
     state: Arc<State>,
     stop: DropGuard,
@@ -37,9 +40,9 @@ pub(crate) struct Health {
 impl Health {
     /// Starts the listener if the config turns it on, which answers that the
     /// instance is starting until [`Health::started`].
-    pub(crate) fn start(config: &Config, clock: Arc<dyn Clock>) -> anyhow::Result<Option<Self>> {
+    pub(crate) fn start(config: &Config, clock: Arc<dyn Clock>) -> anyhow::Result<Self> {
         let Some(settings) = config.health else {
-            return Ok(None);
+            return Ok(Self(None));
         };
         let listener = std::net::TcpListener::bind(settings.bind)
             .with_context(|| format!("binding the health listener to {}", settings.bind))?;
@@ -67,32 +70,39 @@ impl Health {
             server.port = address.port(),
             "serving health checks"
         );
-        Ok(Some(Self {
+        Ok(Self(Some(Listening {
             address,
             state,
             stop: stop.drop_guard(),
             thread,
-        }))
+        })))
     }
 
-    pub(crate) const fn address(&self) -> SocketAddr {
-        self.address
+    pub(crate) fn address(&self) -> Option<SocketAddr> {
+        self.0.as_ref().map(|listening| listening.address)
     }
 
     /// The start has ended: `probe` says from now on how the instance is.
     pub(crate) fn started(&self, probe: Probe) {
-        self.state.started(probe);
+        if let Some(listening) = &self.0 {
+            listening.state.started(probe);
+        }
     }
 
     /// The instance stops, and is not ready again.
     pub(crate) fn stopping(&self) {
-        self.state.stopping();
+        if let Some(listening) = &self.0 {
+            listening.state.stopping();
+        }
     }
 
     /// Closes the listener.
     pub(crate) fn shutdown(self) {
-        drop(self.stop);
-        if self.thread.join().is_err() {
+        let Some(listening) = self.0 else {
+            return;
+        };
+        drop(listening.stop);
+        if listening.thread.join().is_err() {
             tracing::warn!("the health listener ended with a panic");
         }
     }

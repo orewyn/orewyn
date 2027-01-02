@@ -64,7 +64,7 @@ pub struct Service {
     shutdown: CancellationToken,
     tasks: TaskTracker,
     metrics: Metrics,
-    health: Option<Health>,
+    health: Health,
 }
 
 impl Service {
@@ -128,12 +128,9 @@ impl Service {
                 shutdown.clone(),
             ));
         }
-        if let Some(health) = &health {
-            let runtime = tokio::runtime::Handle::current();
-            health.started(Probe::Storage(Arc::clone(&storage), runtime));
-        }
+        let runtime = tokio::runtime::Handle::current();
+        health.started(Probe::Storage(Arc::clone(&storage), runtime));
         Ok(Self {
-            health,
             addr,
             storage,
             host,
@@ -141,6 +138,7 @@ impl Service {
             shutdown,
             tasks,
             metrics,
+            health,
         })
     }
 
@@ -159,7 +157,7 @@ impl Service {
     /// The address of the health listener, when the config turns it on.
     #[must_use]
     pub fn health_addr(&self) -> Option<SocketAddr> {
-        self.health.as_ref().map(Health::address)
+        self.health.address()
     }
 
     /// The names of the game instances that are linked now, and every change.
@@ -177,9 +175,7 @@ impl Service {
     /// Ends every link, stops the plugins and closes the storage.
     pub async fn shutdown(self) {
         tracing::info!("shutting down");
-        if let Some(health) = &self.health {
-            health.stopping();
-        }
+        self.health.stopping();
         self.shutdown.cancel();
         self.tasks.close();
         self.tasks.wait().await;
@@ -191,9 +187,7 @@ impl Service {
             );
         }
         self.metrics.shutdown().await;
-        if let Some(health) = self.health {
-            health.shutdown();
-        }
+        self.health.shutdown();
     }
 }
 

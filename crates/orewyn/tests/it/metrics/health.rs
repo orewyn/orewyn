@@ -15,6 +15,7 @@ use super::get;
 use crate::common::clock;
 use crate::common::ports::reserved;
 use crate::crash::WAITED_FOR;
+use crate::watchdog::STATUS_MANIFEST;
 
 /// A native plugin that holds the start, one tick and the stop, each until the
 /// test releases it. A test that fails drops the senders, which releases too.
@@ -48,9 +49,7 @@ fn wait(held: &Receiver<()>) {
 
 impl NativePlugin for Hold {
     fn manifest(&self) -> &'static str {
-        "id = \"test:bomb\"\nversion = \"1.0.0\"\n\
-         [provides]\n\"test:engine-collision/api\" = \"1.0.0\"\n\
-         [events.\"orewyn:status/ping\"]\n"
+        STATUS_MANIFEST
     }
 
     fn start(self: Box<Self>, _: &NativeContext) -> Result<Box<dyn PluginInstance>, String> {

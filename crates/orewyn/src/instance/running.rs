@@ -4,10 +4,12 @@ mod front;
 mod handle;
 mod load;
 mod operators;
+mod prepare;
 mod stop;
 pub(crate) use front::{Listening, Parts, QueryServer, longest_call, random_uuid};
 pub(crate) use load::{log_disabled, off_the_runtime};
 pub use operators::Completer;
+use prepare::{count_link, health};
 
 use crate::instance::{cluster, commands, folder_watch, replay};
 use crate::kernel::replay::RecordingRequest;
@@ -52,7 +54,7 @@ pub struct Instance {
     host: Host,
     admin: admin::Admin,
     metrics: Metrics,
-    health: Option<Health>,
+    health: Health,
     console: EdgeLink,
     clock: Arc<dyn Clock>,
 }
@@ -140,9 +142,7 @@ impl Instance {
         providers: &WorldProviders,
         clock: Arc<dyn Clock>,
     ) -> anyhow::Result<Self> {
-        cluster::refuse_without_worlds(config)?;
-        // First, so that it answers that the instance is starting.
-        let health = Health::start(config, Arc::clone(&clock))?;
+        let health = health(config, Arc::clone(&clock))?;
         let mut metrics = Metrics::prepare(config)?;
         let front = Front::prepare(config, &metrics, &clock)?;
         let access = lists(config, &clock)?;
@@ -201,17 +201,11 @@ impl Instance {
             .await?;
         let outbox = service.outbox();
         let (service, service_end) = service.start(players, relay, console.clone());
-        if !front_instance {
-            let linked = service.clone();
-            metrics.of_links(move || usize::from(*linked.borrow()));
-        }
+        count_link(&mut metrics, front_instance, &service);
         management.started();
         let admin = listeners.serve(console.clone(), management, &mut metrics, query);
-        if let Some(health) = &health {
-            health.started(Probe::Ticks(host.stats()));
-        }
+        health.started(Probe::Ticks(host.stats()));
         Ok(Self {
-            health,
             addr,
             shutdown,
             drain,
@@ -223,6 +217,7 @@ impl Instance {
             host,
             admin,
             metrics,
+            health,
             console,
             clock,
         })

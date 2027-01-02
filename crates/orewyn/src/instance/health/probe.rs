@@ -111,26 +111,30 @@ pub(super) async fn answer(request: Vec<u8>, state: Arc<State>) -> Response {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used, reason = "a test fails loudly")]
 mod tests {
     use super::*;
     use crate::config::ServiceSettings;
     use crate::instance::cluster::open_service_storage;
 
     #[tokio::test(flavor = "multi_thread")]
-    async fn a_service_instance_is_ready_while_its_storage_answers() {
-        let dir = tempfile::tempdir().unwrap();
+    async fn a_service_instance_is_ready_while_its_storage_answers() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
         let settings = ServiceSettings {
             storage: "sqlite:storage".to_owned(),
             path: dir.path().join("service.db"),
         };
-        let storage = open_service_storage(&settings).await.unwrap();
+        let storage = open_service_storage(&settings).await?;
         let state = State::default();
         let runtime = Handle::current();
         state.started(Probe::Storage(Arc::clone(&storage), runtime));
-        assert_eq!(state.unready().await, None);
-        storage.close().await.unwrap();
-        assert_eq!(state.unready().await, Some("storage does not answer"));
-        assert_eq!(state.dead(), None);
+        anyhow::ensure!(state.unready().await.is_none(), "not ready");
+        storage.close().await?;
+        let closed = state.unready().await;
+        anyhow::ensure!(
+            closed == Some("storage does not answer"),
+            "ready: {closed:?}"
+        );
+        anyhow::ensure!(state.dead().is_none(), "not alive");
+        Ok(())
     }
 }
