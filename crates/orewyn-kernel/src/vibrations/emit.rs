@@ -10,7 +10,7 @@ use super::line::{block_of, occluded};
 use super::near::squared;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::GameMode;
+use crate::model::{Deed, GameMode};
 
 /// Blocks under which nothing makes a vibration, and through which none passes.
 const DAMPENS: &str = "minecraft:dampens_vibrations";
@@ -27,7 +27,13 @@ impl State {
         by: Option<EntityId>,
         through: &[Pos],
     ) {
-        if self.vibrations.quiet(world) || self.hushed(kind, by) {
+        if self.vibrations.quiet(world) || self.spectates(by) {
+            return;
+        }
+        if kind.hushed_by_sneaking()
+            && let Some(player) = self.sneaker(by)
+        {
+            self.slipped_past(world, position, player);
             return;
         }
         if through.iter().any(|&at| self.tagged(world, at, DAMPENS)) {
@@ -103,13 +109,32 @@ impl State {
             .is_some_and(|(name, blocks)| blocks.contains(name))
     }
 
-    /// Whether whoever causes it makes no vibration.
-    fn hushed(&self, kind: Vibration, by: Option<EntityId>) -> bool {
-        let Some(id) = by.filter(|id| self.roster.has(*id)) else {
-            return false;
-        };
-        let sneaks = self.bodies.get(&id).is_some_and(|b| b.stance.sneaking);
-        self.mode_of(id) == GameMode::Spectator || sneaks && kind.hushed_by_sneaking()
+    fn spectates(&self, by: Option<EntityId>) -> bool {
+        let player = by.filter(|id| self.roster.has(*id));
+        player.is_some_and(|id| self.mode_of(id) == GameMode::Spectator)
+    }
+
+    /// The player who causes it, when they sneak.
+    fn sneaker(&self, by: Option<EntityId>) -> Option<EntityId> {
+        let id = by.filter(|id| self.roster.has(*id))?;
+        let body = self.bodies.get(&id)?;
+        body.stance.sneaking.then_some(id)
+    }
+
+    /// `player` made no vibration by sneaking. Their advancements hear of it when a
+    /// listener would have taken it: one that counts and has none on its way, as vanilla
+    /// asks before it looks for wool.
+    fn slipped_past(&mut self, world: &str, position: [f64; 3], player: EntityId) {
+        let near = self.listeners_near(world, position);
+        let noticed = near.iter().any(|near| {
+            let ears = &self.vibrations.ears.all;
+            let counts = ears.get(&near.key).is_some_and(|(_, l)| l.avoidable);
+            let flight = self.vibrations.flights.get(&near.key);
+            counts && flight.is_none_or(|f| f.fresh)
+        });
+        if noticed {
+            self.deed(player, || Deed::AvoidedVibration);
+        }
     }
 
     /// Whether the block at `at` has the block tag.
