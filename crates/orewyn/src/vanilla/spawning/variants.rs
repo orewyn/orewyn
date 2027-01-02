@@ -5,6 +5,7 @@ use std::path::Path;
 
 use orewyn_shared::world::BiomeRegistry;
 use orewyn_shared::world::tag::Tag;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::data::{read, strip, wrong};
@@ -13,6 +14,7 @@ use crate::vanilla::worldgen::random::{LegacyRandom, RandomSource};
 
 /// The types whose variant is by its `spawn_conditions`.
 const KINDS: [&str; 5] = ["chicken", "cow", "frog", "pig", "wolf"];
+const UNKNOWN: &str = "an unknown spawn condition";
 
 #[derive(Debug)]
 struct Condition {
@@ -24,39 +26,85 @@ struct Condition {
 #[derive(Debug, Default)]
 pub(super) struct Variants(BTreeMap<&'static str, Vec<(String, Vec<Condition>)>>);
 
+/// A `spawn_conditions` entry: its priority, and its biome or `#` tag, or everywhere.
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
+pub(super) struct RawCondition {
+    priority: i64,
+    biomes: Option<String>,
+}
+
+/// The variants of each of [`KINDS`], in its order, each by its name.
+pub(super) type RawVariants = Vec<Vec<(String, Vec<RawCondition>)>>;
+
+/// Reads `data/minecraft/<kind>_variant`.
+pub(super) fn read_variants(minecraft: &Path) -> Result<RawVariants, SpawnDataError> {
+    let of_kind = |kind| {
+        let dir = minecraft.join(format!("{kind}_variant"));
+        let mut paths = std::fs::read_dir(&dir)
+            .and_then(|entries| {
+                entries
+                    .map(|e| e.map(|e| e.path()))
+                    .collect::<std::io::Result<Vec<_>>>()
+            })
+            .map_err(|source| SpawnDataError::Read {
+                path: dir.clone(),
+                source,
+            })?;
+        paths.sort();
+        paths.iter().map(|path| read_variant(path)).collect()
+    };
+    KINDS.into_iter().map(of_kind).collect()
+}
+
+fn read_variant(path: &Path) -> Result<(String, Vec<RawCondition>), SpawnDataError> {
+    let json = read(path)?;
+    let name = path.file_stem().and_then(|s| s.to_str());
+    let name = name.ok_or_else(|| wrong(path, "a name that is no text"))?;
+    let conditions = json["spawn_conditions"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(raw_condition)
+        .collect::<Option<_>>()
+        .ok_or_else(|| wrong(path, UNKNOWN))?;
+    Ok((name.to_owned(), conditions))
+}
+
+/// A condition of the type `minecraft:biome`, or one with none, which always holds.
+fn raw_condition(json: &Value) -> Option<RawCondition> {
+    let priority = json["priority"].as_i64()?;
+    let when = &json["condition"];
+    let biomes = if when.is_null() {
+        None
+    } else if when["type"] == "minecraft:biome" {
+        Some(when["biomes"].as_str()?.to_owned())
+    } else {
+        return None;
+    };
+    Some(RawCondition { priority, biomes })
+}
+
 impl Variants {
-    pub(super) fn load(
+    /// `raw` with its biomes and biome tags as IDs.
+    pub(super) fn new(
         minecraft: &Path,
+        raw: RawVariants,
         biomes: &BiomeRegistry,
         tags: &BTreeMap<String, BTreeSet<u32>>,
     ) -> Result<Self, SpawnDataError> {
         let mut all = BTreeMap::new();
-        for kind in KINDS {
-            let dir = minecraft.join(format!("{kind}_variant"));
-            let mut paths = std::fs::read_dir(&dir)
-                .and_then(|entries| {
-                    entries
-                        .map(|e| e.map(|e| e.path()))
-                        .collect::<std::io::Result<Vec<_>>>()
-                })
-                .map_err(|source| SpawnDataError::Read {
-                    path: dir.clone(),
-                    source,
-                })?;
-            paths.sort();
+        for (kind, raw) in KINDS.into_iter().zip(raw) {
             let mut variants = Vec::new();
-            for path in paths {
-                let json = read(&path)?;
-                let name = path.file_stem().and_then(|s| s.to_str());
-                let name = name.ok_or_else(|| wrong(&path, "a name that is no text"))?;
-                let conditions = json["spawn_conditions"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
+            for (name, conditions) in raw {
+                let conditions = conditions.into_iter();
+                let conditions = conditions
                     .map(|c| condition(c, biomes, tags))
                     .collect::<Option<_>>()
-                    .ok_or_else(|| wrong(&path, "an unknown spawn condition"))?;
-                variants.push((name.to_owned(), conditions));
+                    .ok_or_else(|| {
+                        let dir = minecraft.join(format!("{kind}_variant"));
+                        wrong(&dir.join(format!("{name}.json")), UNKNOWN)
+                    })?;
+                variants.push((name, conditions));
             }
             all.insert(kind, variants);
         }
@@ -96,30 +144,20 @@ impl Variants {
     }
 }
 
-/// A condition of the type `minecraft:biome`, or one with none, which always holds.
 fn condition(
-    json: &Value,
+    raw: RawCondition,
     biomes: &BiomeRegistry,
     tags: &BTreeMap<String, BTreeSet<u32>>,
 ) -> Option<Condition> {
-    let priority = json["priority"].as_i64()?;
-    let when = &json["condition"];
-    if when.is_null() {
-        return Some(Condition {
-            priority,
-            biomes: None,
-        });
-    }
-    if when["type"] != "minecraft:biome" {
-        return None;
-    }
-    let named = when["biomes"].as_str()?;
-    let members = match named.strip_prefix('#') {
-        Some(tag) => tags.get(strip(tag))?.clone(),
-        None => biomes.id(named).into_iter().collect(),
+    let members = match raw.biomes {
+        None => None,
+        Some(named) => Some(match named.strip_prefix('#') {
+            Some(tag) => tags.get(strip(tag))?.clone(),
+            None => biomes.id(&named).into_iter().collect(),
+        }),
     };
     Some(Condition {
-        priority,
-        biomes: Some(members),
+        priority: raw.priority,
+        biomes: members,
     })
 }

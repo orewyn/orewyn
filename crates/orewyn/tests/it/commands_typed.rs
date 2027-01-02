@@ -185,6 +185,23 @@ async fn a_plugin_command_waits_for_the_profile_of_a_player_who_was_never_here()
 }
 
 #[tokio::test]
+async fn an_offline_player_argument_takes_a_selector() {
+    let (_lists, _dir, instance) = with_commands("profiles").await;
+    let (mut ann, _bob) = ann_and_bob(&instance).await;
+    for (line, answer) in [
+        ("named @a", "named Ann, Bob"),
+        ("named @a[name=Bob]", "named Bob"),
+        ("named bob", "named Bob"),
+        ("named @a[name=Cat]", "No player was found"),
+        ("who @s @a[name=Bob]", "who [\"minecraft:player\"] Bob true"),
+        ("who @s @a", "[red]Only one player is allowed"),
+    ] {
+        assert_eq!(reply(&mut ann, line).await, [message(answer)], "{line}");
+    }
+    instance.shutdown().await;
+}
+
+#[tokio::test]
 async fn a_command_names_the_players_that_it_takes() {
     let (_lists, _dir, instance) = with_commands("names").await;
     let (mut ann, mut bob) = ann_and_bob(&instance).await;

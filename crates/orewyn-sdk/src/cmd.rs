@@ -45,7 +45,7 @@
 //! | `<x:item>`, `<x:block>` | `&str`, `String` | an item ID with any components, or a block state such as `oak_stairs[facing=east]` |
 //! | `<x:world>` | `&str`, `String` | a world ID |
 //! | `<x:entity>`, `<x:entities>` | [`Entity`], `&[Entity]`, `Vec<Entity>` | a name, a UUID or a selector |
-//! | `<x:offline_player>` | [`Profile`] | the name of a player, online or not |
+//! | `<x:offline_player>` | [`Profile`], `&[Profile]`, `Vec<Profile>` | the name of a player, online or not, or a selector. One `Profile` takes one player |
 //! | `<x:score_holder>` | `&str`, `String` | any name, a UUID or a selector of one entity |
 //! | `<x:score_holders>` | `&[String]`, `Vec<String>` | any name, a UUID, `*` or a selector |
 //! | `<x:block_pos>` | [`BlockPos`] | three whole numbers or `~` |

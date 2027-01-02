@@ -1,6 +1,7 @@
 //! A plugin that provides the mobs of a world (`test:herd`) turns a mob into one of another
 //! type: a zombie into a drowned, on foot and between what it rides and what rides it.
 
+use crate::common::scene;
 use orewyn::instance::Instance;
 use orewyn::kernel::EntityOp;
 use orewyn::protocol::generated::types::EntityDataValue;
@@ -26,7 +27,7 @@ fn spawned(got: &[Other], kind: &str) -> Option<(i32, Uuid)> {
 }
 
 async fn summon(instance: &Instance, ann: &mut TestClient, kind: &str, data: &str) -> (i32, Uuid) {
-    instance.command(&format!("summon {kind} 2.5 63 0.5 {data}"));
+    scene::summon(instance, kind, [2.5, 63.0, 0.5], data);
     let got = others_until(ann, |got| spawned(got, kind).is_some()).await;
     spawned(&got, kind).unwrap()
 }
@@ -63,7 +64,7 @@ fn helmeted(got: &[Other], of: i32) -> bool {
 async fn a_client_sees_a_mob_become_another_type_in_place() {
     let (instance, mut ann) = herd_world().await;
     let (zombie, _) = summon(&instance, &mut ann, "zombie", "{CustomName:\"Bob\"}").await;
-    instance.command("give Ann kelp");
+    scene::give(&instance, "Ann", "kelp", 1);
     let got = others_until(&mut ann, |got| {
         spawned(got, "drowned").is_some_and(|(d, _)| removed(got, zombie) && named(got, d))
     })
@@ -94,7 +95,7 @@ async fn it_keeps_its_name_gear_age_vehicle_and_riders() {
     })
     .await;
 
-    instance.command("give Ann kelp");
+    scene::give(&instance, "Ann", "kelp", 1);
     let got = others_until(&mut ann, |got| {
         spawned(got, "drowned").is_some_and(|(d, _)| {
             riders(got, horse) == Some(&[d][..])

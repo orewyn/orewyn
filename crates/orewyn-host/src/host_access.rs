@@ -36,6 +36,11 @@ pub(crate) fn call(
             moderation(by.plugin, function, args)?
         }
         ("whitelist-add" | "whitelist-remove" | "set-whitelist", args) => allow(function, args)?,
+        ("address", [Value::Str(name)]) => {
+            let address = worlds.address_of(name).map(|a| a.to_string());
+            let address = address.unwrap_or_default();
+            return Ok(Value::Str(address));
+        }
         _ => return read(&lists, function, args),
     };
     let queued = worlds.change_access(by, change);

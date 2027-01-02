@@ -14,6 +14,7 @@ Version 0.1.0; implemented by the host.
 - `whitelist() -> String`
 - `whitelist-on() -> bool`
 - `find(name: String) -> String`
+- `address(name: String) -> String`
 
 ## `host:access/write`
 
@@ -660,6 +661,7 @@ Version 0.3.0; implemented by the host.
 Version 0.3.0; implemented by the host.
 
 - `online() -> Vec<player-row>`
+- `listed-to(viewer: Option<Handle>) -> Vec<player-row>`
 
 ## `host:players/state`
 

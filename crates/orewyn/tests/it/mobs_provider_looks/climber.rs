@@ -1,5 +1,6 @@
 //! The spiders of `test:herd`, as a client sees them climb a wall and cross cobwebs.
 
+use crate::common::scene;
 use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::Other;
 
@@ -22,14 +23,14 @@ fn showed(seen: &[Other], mob: i32, flags: i8) -> bool {
 async fn a_spider_and_a_cave_spider_climb_a_wall_that_they_are_driven_into() {
     let dir = tempfile::tempdir().unwrap();
     let (instance, mut ann) = started(&dir.path().join("world")).await;
-    instance.command("summon spider -2.5 63 3.5");
-    instance.command("summon cave_spider 3.5 63 3.5");
+    scene::summon(&instance, "spider", [-2.5, 63.0, 3.5], "");
+    scene::summon(&instance, "cave_spider", [3.5, 63.0, 3.5], "");
     let seen = next(&mut ann, |s| {
         spawned(s, "spider").len() == 1 && spawned(s, "cave_spider").len() == 1
     })
     .await;
     // Far higher than a jump. Its chunk is loaded once a mob is seen in it.
-    instance.command("fill -8 63 7 8 67 15 stone");
+    scene::fill(&instance, [-8, 63, 7], [8, 67, 15], "stone");
     let spiders = [
         spawned(&seen, "spider")[0],
         spawned(&seen, "cave_spider")[0],
@@ -64,13 +65,13 @@ fn steps(seen: &[Other], mob: i32) -> Vec<f64> {
 async fn a_spider_and_a_cave_spider_cross_cobwebs_at_full_speed() {
     let dir = tempfile::tempdir().unwrap();
     let (instance, mut ann) = started(&dir.path().join("world")).await;
-    instance.command("summon spider -2.5 63 -6.5");
-    instance.command("summon cave_spider 3.5 63 -6.5");
+    scene::summon(&instance, "spider", [-2.5, 63.0, -6.5], "");
+    scene::summon(&instance, "cave_spider", [3.5, 63.0, -6.5], "");
     let mut seen = next(&mut ann, |s| {
         spawned(s, "spider").len() == 1 && spawned(s, "cave_spider").len() == 1
     })
     .await;
-    instance.command("fill -8 63 4 8 63 12 cobweb");
+    scene::fill(&instance, [-8, 63, 4], [8, 63, 12], "cobweb");
     let spiders = [
         spawned(&seen, "spider")[0],
         spawned(&seen, "cave_spider")[0],
