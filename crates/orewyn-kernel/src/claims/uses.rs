@@ -1,4 +1,4 @@
-//! The clicks that reach the plugin that claims a block.
+//! The clicks and hits that reach the plugin that claims a block.
 
 /// Where and with which hand a player clicked a claimed block.
 #[derive(Debug, Clone, Copy)]
@@ -12,7 +12,7 @@ pub struct ClickAt {
 }
 
 use orewyn_contracts::BlockHook;
-use orewyn_shared::world::behaviour::Held;
+use orewyn_shared::world::behaviour::{Held, Pos};
 
 use crate::kernel::blocks::place::{side, within_block};
 use crate::kernel::inventory::OFF_HAND;
@@ -60,6 +60,22 @@ impl State {
             return false;
         };
         self.pay_use(player, used, hotbar, held, cost);
+        true
+    }
+
+    /// A player hits the block at `pos`. Returns whether a plugin claims its hit, so that the
+    /// core keeps its own rule for it to itself.
+    pub(crate) fn hit_claimed(&mut self, player: EntityId, pos: Pos) -> bool {
+        let Some(world) = self.members.get(&player).cloned() else {
+            return false;
+        };
+        let Some(owner) = self.station(&world, pos, BlockHook::Hit) else {
+            return false;
+        };
+        let at = orewyn_shared::world::packed::block(pos.into());
+        let player = self.handles.ensure(player);
+        self.lend(&world, owner, Ask::Hit { at, player });
+        self.run_claimed();
         true
     }
 

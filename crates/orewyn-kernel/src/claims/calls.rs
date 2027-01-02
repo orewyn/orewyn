@@ -93,6 +93,19 @@ pub trait ClaimedBlocks {
         item: &str,
     ) -> Result<Option<Held>, PluginFault>;
 
+    /// A player hits a claimed block.
+    ///
+    /// # Errors
+    ///
+    /// A trap, the plugin's error, or no behaviour.
+    fn block_hit(
+        &mut self,
+        level: &Lent,
+        seed: u64,
+        at: u64,
+        player: Handle,
+    ) -> Result<(), PluginFault>;
+
     /// A dispenser uses `item` on a claimed block; what it pays, if the plugin used it.
     ///
     /// # Errors

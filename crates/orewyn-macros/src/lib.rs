@@ -111,6 +111,7 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::grow_tree]` | when a plugin asks for the tree of the block | none `-> bool` |
 /// | `#[orewyn::moving_tick]` | in each tick of a moving block | none |
 /// | `#[orewyn::use_block]` | when a player right-clicks the block | `used: BlockUse, item: &str` `-> Option<ItemCost>` |
+/// | `#[orewyn::hit_block]` | when a player hits the block, claim `hit` | `player: PlayerHandle` |
 /// | `#[orewyn::built]` | when a player or a dispenser sets a block with the claim `build` | `head: BlockState, player: Option<PlayerHandle>` `-> bool` |
 /// | `#[orewyn::struck]` | when a projectile hits the block | `strike: &Strike` `-> StrikeOutcome` |
 /// | `#[orewyn::lightning_struck]` | when a lightning bolt comes down on the block | none `-> bool` |

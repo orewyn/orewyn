@@ -199,7 +199,7 @@ async fn a_torch_drops_when_water_washes_it_away_but_not_for_lava() {
 #[tokio::test]
 async fn leaves_that_a_plugin_decays_drop_their_loot() {
     let manifest = "id = \"test:crops\"\nversion = \"1.0.0\"\n\
-         [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:blocks/write\", \"host:log/write\", \"host:players/state\"]\n\
+         [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:blocks/write\", \"host:log/write\", \"host:players/state\", \"host:display/write\", \"host:progress/write\"]\n\
          [blocks]\n\"minecraft:oak_leaves\" = [\"random-tick\"]\n";
     let dir = scene::add(stage(&[("orewyn_test_crops", &[manifest.to_owned()])]));
     let config = config(&dir, &world("survival", 0.5, None));

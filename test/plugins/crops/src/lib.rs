@@ -3,7 +3,7 @@
 //! of their own above the block that they were called for. Steps, falls and what powder snow put out are logged, and a
 //! fall of 6 blocks or more breaks the block. A brush is held on the block for two seconds,
 //! which logs each step and the end, and wears by one after ten ticks. Flint takes the block
-//! away, and a claimed observer pulses as vanilla's does. With the weather ticks it marks the
+//! away, a hit plays a note and takes a dandelion away, and a claimed observer pulses as vanilla's does. With the weather ticks it marks the
 //! ground of each column with what falls there.
 #![no_std]
 
@@ -437,6 +437,39 @@ impl Crops {
             return Decisions::new().cancel();
         }
         Decisions::new()
+    }
+
+    /// A hit plays a note, counts `play_noteblock` and takes a dandelion away.
+    #[orewyn::hit_block]
+    fn struck_by_hand(
+        &mut self,
+        ctx: &mut Ctx,
+        level: &mut Level<'_>,
+        at: BlockPos,
+        player: PlayerHandle,
+    ) {
+        let name = ctx.player_name(player).unwrap_or_default();
+        let there = level.get(at);
+        let is = |ctx: &mut Ctx, block| there == ctx.block_state(block).ok();
+        let flower = is(ctx, "minecraft:dandelion");
+        let air = is(ctx, "minecraft:air");
+        ctx.info(format!("crops felt a hit of {name}, on air: {air}"));
+        let centre = [at.x, at.y, at.z].map(|v| f64::from(v) + 0.5);
+        let note = Sound::new("block.note_block.harp").category(SoundCategory::Record);
+        let done = ctx
+            .play_sound_at(level.world(), &note, centre)
+            .and_then(|()| {
+                ctx.add_statistic(player, StatKind::Custom, "minecraft:play_noteblock", 1)
+            })
+            .and_then(|()| match flower {
+                true => ctx
+                    .block_state("minecraft:air")
+                    .and_then(|air| level.set(at, air)),
+                false => Ok(()),
+            });
+        if let Err(e) = done {
+            ctx.warn(format!("could not answer the hit: {e}"));
+        }
     }
 
     /// Honeycomb raises a block event, a stick breaks the block. Shears wear, a bone is

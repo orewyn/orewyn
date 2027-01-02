@@ -60,6 +60,8 @@ hooks! {
     Removing = "removing" => "removings",
     /// A player right-clicks the block.
     Use = "use" => "use-block",
+    /// A player hits the block: the start of a dig in survival.
+    Hit = "hit" => "hit-block",
     /// A player holds an item in use on the block; also `held-steps` and `held-ends`.
     HeldUse = "held-use" => "hold-use",
     /// A block event of the block is due.

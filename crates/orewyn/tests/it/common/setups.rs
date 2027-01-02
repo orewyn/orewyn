@@ -8,6 +8,7 @@ use crate::common::clock::count_ticks;
 use std::sync::LazyLock;
 use std::time::Duration;
 
+use orewyn::config::Config;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::DataComponent;
 use orewyn::tools::testclient::{Screen, Seen, TestClient};
@@ -67,7 +68,11 @@ pub fn restocked(config: &str, dir: &Dir) -> (String, String) {
 
 /// Starts the plugins of `dir` on the flat world of [`providers`] with stone ground.
 pub async fn start_plugins(dir: &Dir, extra: &str) -> Instance {
-    let config = plugins::config(dir, extra);
+    started(plugins::config(dir, extra)).await
+}
+
+/// [`start_plugins`] with a config that the test made itself.
+pub async fn started(config: Config) -> Instance {
     Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
         .inspect(count_ticks)

@@ -58,6 +58,7 @@ type Holds<'a> = (WitWorld, u64, &'a [WitHeld]);
 type HeldTicks = (Result<u32, String>,);
 type Wear = (Result<Vec<u32>, String>,);
 type Meal = (WitWorld, u64, u64);
+type Hit = (WitWorld, u64, u64, WitWorld);
 
 impl Copy {
     /// Calls the function `name`; the level is in the store while the call runs.

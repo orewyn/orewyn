@@ -106,6 +106,10 @@ impl ClaimedBlocks for Notes {
         Ok(None)
     }
 
+    fn block_hit(&mut self, _: &Lent, _: u64, _: u64, _: Handle) -> Result<(), PluginFault> {
+        Ok(())
+    }
+
     fn block_compost(&mut self, _: &Lent, _: u64, _: u64, _: &str) -> Result<bool, PluginFault> {
         Ok(false)
     }

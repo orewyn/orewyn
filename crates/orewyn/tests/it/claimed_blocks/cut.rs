@@ -87,7 +87,7 @@ pub(super) fn crops(claimed: bool) -> Dir {
     };
     let manifest = format!(
         "id = \"test:crops\"\nversion = \"1.0.0\"\n\
-         [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:blocks/write\", \"host:log/write\", \"host:players/state\"]\n\
+         [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:blocks/write\", \"host:log/write\", \"host:players/state\", \"host:display/write\", \"host:progress/write\"]\n\
          [events.\"orewyn:block/grow\"]\nsets = [\"cancel\"]\n{blocks}"
     );
     scene::add(stage(&[("orewyn_test_crops", &[manifest])]))

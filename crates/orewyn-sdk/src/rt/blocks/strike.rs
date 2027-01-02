@@ -1,4 +1,4 @@
-//! `projectile-hit` of the behaviour export.
+//! `projectile-hit` and `hit-block` of the behaviour export.
 
 use alloc::string::String;
 
@@ -9,7 +9,7 @@ use crate::handles::PlayerHandle;
 use crate::world::exports::orewyn::block::behaviour::{
     ProjectileStrike as WitStrike, StrikeOutcome as WitOutcome,
 };
-use crate::world::host::types::handles::WorldHandle as WitWorld;
+use crate::world::host::types::handles::{PlayerHandle as WitPlayer, WorldHandle as WitWorld};
 
 /// `projectile-hit` of the behaviour export.
 ///
@@ -38,5 +38,17 @@ pub fn projectile_hit(world: WitWorld, seed: u64, told: WitStrike) -> Result<Wit
         StrikeOutcome::Break => WitOutcome::BreakBlock,
         StrikeOutcome::Rang => WitOutcome::Rang,
         StrikeOutcome::Signal(strength) => WitOutcome::Signal(strength),
+    })
+}
+
+/// `hit-block` of the behaviour export.
+///
+/// # Errors
+///
+/// When the plugin has not been initialised.
+pub fn hit_block(world: WitWorld, seed: u64, at: u64, player: WitPlayer) -> Result<(), String> {
+    let player = PlayerHandle::from_wit(player);
+    with_level(world, seed, |inst, ctx, level| {
+        inst.hit_block(ctx, level, pos(at), player);
     })
 }
