@@ -1,7 +1,7 @@
 //! The data of an entity, a player or a block as vanilla writes it, for what reads it in the
 //! running world, such as an `nbt` part of a book. Each is the network NBT of a compound.
 
-use orewyn_shared::world::{SavedBoat, SavedEntity, SavedPlaced};
+use orewyn_shared::world::{BlockRegistry, SavedBoat, SavedEntity, SavedFall, SavedPlaced};
 use uuid::Uuid;
 
 use crate::model::SavedPlayer;
@@ -30,6 +30,19 @@ pub trait DataFormat {
     /// The boat of such a compound, of the type, saved UUID and leash of `old`. `None` when
     /// none can be read from it.
     fn boat_of_data(&self, old: &SavedBoat, data: &[u8]) -> Option<SavedBoat>;
+
+    /// A falling block or primed TNT, with `uuid`, which clients and plugins know it by,
+    /// and without `id`. `None` if it cannot be written.
+    fn fall_data(&self, blocks: &BlockRegistry, fall: &SavedFall, uuid: Uuid) -> Option<Vec<u8>>;
+
+    /// The falling block or TNT of such a compound, of the type and saved UUID of `old`.
+    /// `None` when none can be read from it.
+    fn fall_of_data(
+        &self,
+        blocks: &BlockRegistry,
+        old: &SavedFall,
+        data: &[u8],
+    ) -> Option<SavedFall>;
 
     /// A player, with `UUID` and `SelectedItem`.
     fn player_data(&self, player: &SavedPlayer, uuid: Uuid) -> Vec<u8>;

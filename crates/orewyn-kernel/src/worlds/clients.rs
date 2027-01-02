@@ -27,6 +27,8 @@ pub struct ClientRow {
     pub uuid: Uuid,
     /// The name the player joined with.
     pub name: String,
+    /// The address that the player connected from.
+    pub address: Option<std::net::IpAddr>,
     /// The name that a plugin has others see in its place.
     pub nickname: Option<String>,
     /// The game mode.
@@ -90,6 +92,16 @@ impl Worlds {
             .get(&entity)
             .cloned()
             .ok_or_else(|| "not a live player handle".to_owned())
+    }
+
+    /// The address of the player online with this name.
+    #[must_use]
+    pub fn address_of(&self, name: &str) -> Option<std::net::IpAddr> {
+        let Ok(dir) = self.dir.read() else {
+            return None;
+        };
+        let mut rows = dir.player_client.values();
+        rows.find(|r| r.name.eq_ignore_ascii_case(name))?.address
     }
 
     /// Looks at a player's client row without a copy. `look` holds a lock: it asks no worlds.

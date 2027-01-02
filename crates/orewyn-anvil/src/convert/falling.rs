@@ -24,7 +24,7 @@ pub(super) fn read(
     entity_list::take(chunk, |c| fall(&codec.registries.blocks, c, what))
 }
 
-pub(super) fn fall(blocks: &BlockRegistry, nbt: &NbtCompound, what: &str) -> Option<SavedFall> {
+pub(crate) fn fall(blocks: &BlockRegistry, nbt: &NbtCompound, what: &str) -> Option<SavedFall> {
     if nbt.get("id").and_then(Nbt::as_str) == Some(TNT) {
         return tnt::read(blocks, nbt, what);
     }
@@ -61,7 +61,7 @@ pub(super) fn write(
     })
 }
 
-pub(super) fn compound(
+pub(crate) fn compound(
     blocks: &BlockRegistry,
     fall: &SavedFall,
     what: &str,

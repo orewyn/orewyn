@@ -1,7 +1,9 @@
 //! What plugins hide from whom: players, NPCs and plugin entities that some viewers do not
 //! see ([ADR-0363](../../../../docs/adr/ADR-0363-plugins-hide-entities-from-viewers.md)).
 
+mod split;
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use uuid::Uuid;
 
@@ -17,7 +19,8 @@ pub(super) type Unseen = BTreeMap<(EntityId, EntityId), Sight>;
 /// What the kernel keeps about hidden entities.
 #[derive(Debug, Default)]
 pub(super) struct Hidden {
-    pub(super) rules: Rules<Sight>,
+    /// Shared with what plugins read, and copied when it changes while they hold it.
+    pub(super) rules: Arc<Rules<Sight>>,
     pub(super) unseen: Unseen,
 }
 
@@ -53,13 +56,9 @@ impl State {
         let viewer = players.find(|(_, e)| Some(**e) == viewer);
         let viewer = viewer.map(|(uuid, _)| *uuid);
         let rules = &self.tracking.hidden.rules;
-        let named = move |target: Uuid| {
-            viewer.is_none_or(|v| {
-                v == target || rules.value(v, &Subject::Player(target)) != Sight::Unlisted
-            })
-        };
         let all = self.players.iter();
-        all.filter(move |(uuid, _)| named(**uuid)).map(|(_, e)| *e)
+        all.filter(move |(uuid, _)| rules.lists(viewer, **uuid))
+            .map(|(_, e)| *e)
     }
 
     /// Whether `listener` sees the player or NPC that a sound follows.

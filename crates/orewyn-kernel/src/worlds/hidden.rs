@@ -1,9 +1,12 @@
 //! What plugins ask single viewers to see of others: hidden, shown or outlined.
 
+use std::sync::Arc;
+
 use orewyn_contracts::contracts::Handle;
 
 use super::{Op, Sender, Worlds};
 use crate::kernel::store::EntityId;
+use crate::kernel::tracking::rules::Rules;
 
 /// What a viewer sees of an entity, from the most to the least.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
@@ -70,6 +73,13 @@ pub struct HiddenChange {
 }
 
 impl Worlds {
+    /// Lets plugins read who is hidden from whom.
+    pub(crate) fn publish_sight(&self, rules: &Arc<Rules<Sight>>) {
+        if let Ok(mut d) = self.dir.write() {
+            d.sight = Arc::clone(rules);
+        }
+    }
+
     /// Asks to change what one player, or everyone, sees of `what`.
     ///
     /// # Errors

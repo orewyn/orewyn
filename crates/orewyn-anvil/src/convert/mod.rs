@@ -36,6 +36,7 @@ use retrogen::Retrogen;
 
 pub(crate) use boat::{boat as boat_of, compound as boat_compound};
 pub(super) use extras::write_opaque;
+pub(crate) use falling::{compound as fall_compound, fall as fall_of};
 pub use generated::take_entities;
 pub(crate) use minecart::{cart as cart_of, cart_with, compound as cart_compound};
 pub(crate) use placed::{

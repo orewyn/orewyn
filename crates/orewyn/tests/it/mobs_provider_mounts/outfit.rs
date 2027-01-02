@@ -1,6 +1,7 @@
 //! What the mounts of `test:herd` wear and carry: a client dresses them by hand and in their
 //! screen, fills the chest of a llama, finds it after a restart and drops it all.
 
+use crate::common::scene;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 use orewyn::tools::testclient::{Dropped, Other, Seen, TestClient};
@@ -99,7 +100,10 @@ async fn start(dir: &Dir, saved: &std::path::Path) -> (Instance, TestClient) {
 
 #[tokio::test]
 async fn a_llama_keeps_what_its_chest_holds_and_drops_it_when_it_dies() {
-    let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_herd"]);
+    let dir = scene::add(plugins::packages_of(&[
+        "orewyn_test_flat",
+        "orewyn_test_herd",
+    ]));
     let tmp = tempfile::tempdir().unwrap();
     let saved = tmp.path().join("world");
     let (instance, mut ann) = start(&dir, &saved).await;

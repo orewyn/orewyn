@@ -5,6 +5,7 @@
 mod boat;
 mod changes;
 mod entity;
+mod fall;
 mod placed;
 mod player;
 mod storage;

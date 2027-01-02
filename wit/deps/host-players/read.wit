@@ -26,4 +26,9 @@ interface read {
 
   /// Every player who is online, in any world, ordered by name.
   online: func() -> result<list<player-row>, string>;
+
+  /// The players that `/list` names to `viewer`, ordered by name: everyone who is
+  /// online but those that a plugin unlisted from them with `hide-player`. `none` is
+  /// the console, which is told of everyone, and a player is always listed to itself.
+  listed-to: func(viewer: option<player-handle>) -> result<list<player-row>, string>;
 }

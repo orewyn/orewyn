@@ -1,5 +1,5 @@
 //! Only the owner of an item picks it up, and stacks with different owners stay apart (issue
-//! 3654).
+//! 3654). A plugin can give items whose overflow the player owns (issue 3655).
 
 use std::time::Duration;
 
@@ -126,5 +126,29 @@ async fn a_hopper_and_a_mob_take_an_owned_item() {
     let mut stay = [entity_kind("item"), entity_kind("zombie")];
     stay.sort_unstable();
     assert_eq!(left(&mut bob, 2).await, stay);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn what_a_full_inventory_cannot_take_is_owned_by_its_player() {
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
+    let mut ann = Player::new(joined(&instance, "Ann").await);
+    // The 36 slots of the main part and the hotbar.
+    for _ in 0..36 {
+        scene::give(&instance, "Ann", "dirt", 64);
+    }
+    ann.until(|p| p.own.total(item("dirt")) == 36 * 64).await;
+    scene::give_owned(&instance, "Ann", "emerald", 3);
+    shown(&mut ann.client, 1).await;
+
+    let mut bob = Player::new(joined(&instance, "Bob").await);
+    scene::meet(&instance, "Bob", "@e[type=item,limit=1]");
+    bob.stays(1000, |p| p.own.total(item("emerald")) == 0).await;
+    scene::teleport(&instance, "Bob", [14.5, 63.0, 1.5]);
+
+    scene::meet(&instance, "Ann", "@e[type=item,limit=1]");
+    ann.stays(500, |p| p.own.total(item("emerald")) == 0).await;
+    scene::clear(&instance, "Ann");
+    ann.until(|p| p.own.total(item("emerald")) == 3).await;
     instance.shutdown().await;
 }
