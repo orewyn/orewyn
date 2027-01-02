@@ -24,6 +24,8 @@ pub(crate) struct Intake {
     pub(super) pulled: u64,
     /// The chunk steps are taken in with the next batch.
     pub(crate) chunks_due: bool,
+    /// The answers of calls on players who are away, from the thread that has their data.
+    pub(crate) away: crate::kernel::nbt_data::AwayAnswers,
 }
 
 /// One thing to apply.

@@ -230,6 +230,8 @@ pub enum EdgeEvent {
     Cluster(Box<crate::model::reply::HostReply>),
     /// The profile service answered a plugin.
     Profiled(Box<crate::model::reply::HostReply>),
+    /// A call on the data of a player who is away is done.
+    AwayData(Box<crate::model::reply::HostReply>),
     /// The folder of a plugin changed on disk.
     Folder(Box<crate::model::FolderChange>),
     /// An HTTP request of a plugin was answered.

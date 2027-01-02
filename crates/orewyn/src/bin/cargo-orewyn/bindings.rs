@@ -42,6 +42,8 @@ const WORLD_AWARE: &[&str] = &[
     "host:entities/any",
     "host:nbt/read",
     "host:nbt/write",
+    "host:nbt/player-read",
+    "host:nbt/player-write",
     "host:blocks/read",
     "host:blocks/write",
     "host:loot/write",

@@ -177,6 +177,9 @@ fn stored(
             crate::plugin::host::host_old_chunks::call(worlds, function, args)
         }
         "host:nbt/read" | "host:nbt/write" => host_nbt::call(worlds, by, function, args),
+        "host:nbt/player-read" | "host:nbt/player-write" => {
+            host_nbt::player_call(worlds, by, function, args)
+        }
         "host:nbt/path" => host_nbt::path(function, args),
         "host:placeholders/read" | "host:placeholders/write" => {
             host_placeholders::call(worlds, by, function, args)

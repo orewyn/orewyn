@@ -72,6 +72,15 @@ pub fn decode_player(
     Ok(read(&root(bytes, uuid)?, items))
 }
 
+/// The compound of the player file `bytes`, as network NBT.
+///
+/// # Errors
+///
+/// The bytes are not a player file.
+pub fn player_file_nbt(bytes: &[u8], uuid: Uuid) -> Result<Vec<u8>, AnvilError> {
+    Ok(encode_to_vec(&root(bytes, uuid)?))
+}
+
 /// `data` merged into the file `before`, whose other keys stay.
 ///
 /// # Errors

@@ -63,7 +63,7 @@ pub mod particles;
 pub mod permission;
 mod player_data;
 mod player_store;
-pub use player_store::PlayerStore;
+pub use player_store::{AwayEdit, PlayerStore};
 mod plugin_folder;
 pub mod window;
 

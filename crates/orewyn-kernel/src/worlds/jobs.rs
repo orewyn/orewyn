@@ -21,6 +21,8 @@ pub enum Job {
     Fetch,
     /// A call of `host:cluster`.
     Cluster,
+    /// A call of `host:nbt` on the saved data of a player.
+    PlayerData,
 }
 
 impl Job {
@@ -32,6 +34,7 @@ impl Job {
             Self::Render => 2,
             Self::Profile | Self::Fetch => 8,
             Self::Cluster => 16,
+            Self::PlayerData => 64,
         }
     }
 
@@ -43,6 +46,7 @@ impl Job {
             Self::Compute => "jobs",
             Self::Fetch => "HTTP requests",
             Self::Cluster => "cluster calls",
+            Self::PlayerData => "saved player calls",
         }
     }
 }

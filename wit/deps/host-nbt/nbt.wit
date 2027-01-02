@@ -31,6 +31,31 @@ interface write {
   remove: func(storage: bool, target: string, path: string) -> result<_, string>;
 }
 
+/// Reads the saved data of a player by UUID, online or not, as `get` of `read` does. Needs
+/// the permission `host:nbt/player-read`.
+///
+/// orewyn:contract host
+interface player-read {
+  /// As `get` of `read`. One who never was here answers a byte 1 and why.
+  get: func(player: string, path: string) -> result<u64, string>;
+}
+
+/// Changes the saved data of a player by UUID, online or not, as `write` does. Needs the
+/// permission `host:nbt/player-write`. One that cannot apply, such as for one who never was
+/// here, is logged and dropped.
+///
+/// orewyn:contract host
+interface player-write {
+  /// As `merge` of `write`.
+  merge: func(player: string, path: string, value: list<u8>) -> result<_, string>;
+
+  /// As `set` of `write`.
+  set: func(player: string, path: string, value: list<u8>) -> result<_, string>;
+
+  /// As `remove` of `write`.
+  remove: func(player: string, path: string) -> result<_, string>;
+}
+
 /// Reads and changes a value that the plugin holds by a vanilla NBT path, and shows it as
 /// vanilla does, such as for the NBT of a block entity. Nothing of the world is touched.
 /// Needs the permission `host:registry/read`. A value is the network NBT of a compound, of

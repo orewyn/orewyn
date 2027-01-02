@@ -5,6 +5,10 @@ use uuid::Uuid;
 use super::SavedPlayer;
 use super::statistics::Statistics;
 
+/// A change of the stored data of a player: gets its compound as network NBT, `None` for
+/// one who never was here, and gives the compound to keep, if any.
+pub type AwayEdit = Box<dyn FnOnce(Result<Option<Vec<u8>>, String>) -> Option<Vec<u8>> + Send>;
+
 /// Where player data is kept.
 pub trait PlayerStore: Send + Sync {
     /// The saved player, or `None` for one who is new.
@@ -66,6 +70,30 @@ pub trait PlayerStore: Send + Sync {
     /// The players whose last write failed and is kept to be tried again.
     fn unwritten(&self) -> Vec<Uuid> {
         Vec::new()
+    }
+
+    /// The stored compound of a player who is away, as network NBT; `None` for one who
+    /// never was here.
+    ///
+    /// # Errors
+    ///
+    /// The data cannot be read, or the store keeps none.
+    fn stored_nbt(&self, _uuid: Uuid) -> Result<Option<Vec<u8>>, String> {
+        Err("this store keeps no player data".to_owned())
+    }
+
+    /// Runs `edit` on the stored compound of a player who is away and keeps what it
+    /// gives. A store may do this later, in the order asked; a load of the player then
+    /// waits for it.
+    ///
+    /// # Errors
+    ///
+    /// What `edit` gave cannot be written, for a store that writes at once.
+    fn edit_away(&self, uuid: Uuid, edit: AwayEdit) -> Result<(), String> {
+        match edit(self.stored_nbt(uuid)) {
+            Some(new) => self.set_nbt(uuid, &new).map(drop),
+            None => Ok(()),
+        }
     }
 
     /// The compound that keeping `player` would write, as network NBT: what Orewyn writes

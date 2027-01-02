@@ -1,4 +1,4 @@
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::time::Duration;
 
 use orewyn_model::clock::{Clock as _, SystemClock, sleep_blocking};
@@ -10,11 +10,26 @@ use crate::model::{GameMode, SavedItems};
 #[derive(Default)]
 struct Slow {
     saves: AtomicU32,
+    /// Whether a player who is away was changed.
+    changed: AtomicBool,
 }
 
 impl PlayerStore for Slow {
     fn load(&self, _: Uuid) -> Loaded {
+        let changed = self.changed.load(Ordering::Relaxed);
+        changed
+            .then(|| player(5))
+            .transpose()
+            .map_err(|e| e.to_string())
+    }
+
+    fn stored_nbt(&self, _: Uuid) -> Result<Option<Vec<u8>>, String> {
         Ok(None)
+    }
+
+    fn set_nbt(&self, _: Uuid, _: &[u8]) -> Result<SavedPlayer, String> {
+        self.changed.store(true, Ordering::Relaxed);
+        player(5).map_err(|e| e.to_string())
     }
 
     fn statistics(&self, _: Uuid) -> Statistics {
@@ -89,4 +104,24 @@ fn come_back() -> Result<(bool, Values, Values), Box<dyn std::error::Error>> {
 fn a_player_who_comes_back_gets_the_save_that_is_under_way() {
     let expected = (true, Some(Vec::new()), Some(vec![1]));
     assert_eq!(come_back().ok(), Some(expected));
+}
+
+/// Whether a player who joins while a slow change runs gets what it wrote.
+fn join_during_change() -> Result<bool, Box<dyn std::error::Error>> {
+    let store = Queued::start(Arc::new(Slow::default()))?;
+    let uuid = Uuid::from_u128(1);
+    store.coming(uuid);
+    store.edit_away(
+        uuid,
+        Box::new(|_| {
+            sleep_blocking(Duration::from_millis(100));
+            Some(Vec::new())
+        }),
+    )?;
+    Ok(store.load(uuid)? == Some(player(5)?))
+}
+
+#[test]
+fn a_player_who_joins_during_a_change_gets_the_change() {
+    assert_eq!(join_during_change().ok(), Some(true));
 }

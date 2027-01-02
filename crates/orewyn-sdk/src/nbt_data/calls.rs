@@ -27,7 +27,7 @@ impl DataTarget<'_> {
 }
 
 /// The value as `{v: value}`.
-fn packed(value: Tag) -> Vec<u8> {
+pub(super) fn packed(value: Tag) -> Vec<u8> {
     let mut held = Compound::new();
     held.insert("v".into(), value);
     nbt::write_unnamed(&held)
