@@ -47,7 +47,7 @@ impl State {
                 if let (Some(old), true) = (self.activity.positions.get(&entity).copied(), finite) {
                     self.set_position(entity, old.moved(Some(position), Some(rotation)));
                 }
-                self.actions.teleported(entity);
+                self.player_teleported(entity);
                 self.forget_fall(entity);
                 self.play.floating.remove(&entity);
                 PlayerCommand::Teleport { position, rotation }

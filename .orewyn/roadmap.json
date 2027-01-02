@@ -35,6 +35,7 @@
         { "title": "One conformance suite for every world storage", "status": "built" },
         { "title": "Periodic saves off the tick", "status": "built" },
         { "title": "Stored chunks load off the tick", "status": "built" },
+        { "title": "Stored chunks inflate with libdeflate", "status": "built" },
         { "title": "Chunk steps that become ready start before the next tick", "status": "built" },
         { "title": "Fewer chunk steps run at once while ticks are late", "status": "built" },
         { "title": "Taking in new chunks costs the tick less", "status": "built" },
@@ -46,6 +47,7 @@
         { "title": "Mobs sense on the workers", "status": "built" },
         { "title": "Worlds tick side by side", "status": "open" },
         { "title": "A player who stands still costs the tick less", "status": "built" },
+        { "title": "A mob that stands still far from every player is not indexed or published again", "status": "built" },
         { "title": "A border crossing costs about the same however many players there are", "status": "built" },
         { "title": "A tick without carts or acting blocks does not look at every player for them", "status": "built" },
         { "title": "The steps of an idle tick take a few microseconds", "status": "open" },
@@ -216,7 +218,8 @@
         { "title": "Every entity type with its body and mind as in vanilla", "status": "open" },
         { "title": "Boats that break lily pads", "status": "built" },
         { "title": "Shears and buckets take what a sulfur cube or copper golem wears", "status": "built" },
-        { "title": "Plugin-built golems that count for data pack advancements", "status": "built" }
+        { "title": "Plugin-built golems that count for data pack advancements", "status": "built" },
+        { "title": "Blocks hear of what passes through them within a tick", "status": "built" }
       ]
     },
     {
@@ -240,6 +243,7 @@
         { "title": "Plugins decide what a projectile does to a block they claim", "status": "built" },
         { "title": "Plugins decide what hoppers and droppers put into a composter they claim", "status": "built" },
         { "title": "Plugins decide what a lightning strike does to a block they claim", "status": "built" },
+        { "title": "Plugins decide what rain, snow and cold do to blocks", "status": "open" },
         { "title": "Plugins decide what powder snow loses to what it puts out", "status": "built" },
         { "title": "Plugins make a lightning bolt harmless", "status": "built" },
         { "title": "Potions and effects", "status": "built" },
@@ -354,6 +358,7 @@
         { "title": "Backups", "status": "built" },
         { "title": "Plugins run backups, pregeneration and the profiler", "status": "built" },
         { "title": "Metrics, logs and traces", "status": "built" },
+        { "title": "Health checks for containers and load balancers", "status": "built" },
         { "title": "Crash reports", "status": "built" },
         { "title": "A large plugin compiles on all cores", "status": "built" },
         { "title": "Many plugins compile at the same time", "status": "built" },

@@ -46,6 +46,10 @@ impl Front {
 
     pub(super) fn successor(&self, _: Option<&(String, u16)>) {}
 
+    pub(super) fn takes_players(&self, _: &str) -> bool {
+        false
+    }
+
     pub(super) fn external(
         &self,
         _: &BTreeMap<String, ExternalFile>,
