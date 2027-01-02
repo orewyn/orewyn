@@ -10,6 +10,7 @@ use uuid::Uuid;
 
 use super::Lists;
 use super::bans::{Ban, IpBan};
+use crate::files::write_atomic;
 use crate::model::management::OperatorRecord;
 
 /// Why a list was not read or written.
@@ -100,7 +101,7 @@ fn read_list<T: DeserializeOwned>(path: &Path) -> Result<Vec<T>, AccessError> {
     })
 }
 
-/// Writes through a temporary file, so that a crash keeps the old list. A
+/// Writes with [`write_atomic`], so that a crash keeps the old list or the new one. A
 /// list that is empty and has no file yet makes none.
 fn write_list<T: Serialize>(path: &Path, list: &[&T]) -> Result<(), AccessError> {
     if list.is_empty() && !path.exists() {
@@ -114,9 +115,7 @@ fn write_list<T: Serialize>(path: &Path, list: &[&T]) -> Result<(), AccessError>
         path: path.to_owned(),
         reason: e.to_string(),
     })?;
-    let tmp = path.with_extension("json.new");
-    std::fs::write(&tmp, text).map_err(io)?;
-    std::fs::rename(&tmp, path).map_err(io)
+    write_atomic(path, text.as_bytes()).map_err(io)
 }
 
 impl AccessFiles {
