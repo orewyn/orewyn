@@ -512,6 +512,9 @@ kinds   = ["allow", "cancel"]
 timeout = "open"
 
 # No field: they are the client's to say, and have happened.
+[event."orewyn:player/input"]
+world = true
+
 [event."orewyn:player/toggle-sneak"]
 world = true
 

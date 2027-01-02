@@ -74,10 +74,11 @@ impl State {
             .filter_map(|job| self.post_job(job, &packing))
             .collect();
         self.staged.called |= !posted.is_empty();
-        posted
-            .into_iter()
-            .map(|(i, posted)| (i, self.take_answer(i, posted)))
-            .collect()
+        let mut answers = Vec::with_capacity(posted.len());
+        for (i, posted) in posted {
+            answers.push((i, self.take_answer(i, posted)));
+        }
+        answers
     }
 
     /// Puts one job into the inbox of its plugin.

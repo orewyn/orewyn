@@ -2,7 +2,7 @@
 //! says what was not saved
 //! ([ADR-0332](../../../docs/adr/ADR-0332-warn-operators-of-failing-saves-and-a-full-disk.md)).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, VecDeque};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -59,6 +59,8 @@ pub(crate) struct SaveHealth {
     low: bool,
     /// Players whose last save failed.
     pub(crate) players: BTreeSet<Uuid>,
+    /// Players whom the periodic save has not come to yet.
+    pub(crate) due: VecDeque<Uuid>,
 }
 
 impl State {
@@ -78,8 +80,12 @@ impl State {
             .chunks
             .values_mut()
             .map(WorldChunks::take_save_failures)
-            .sum();
-        self.save_failed(failed);
+            .sum::<u64>();
+        let store = self.player_settings.store.as_ref();
+        let advancements = self.player_settings.advancements.as_ref();
+        let players =
+            store.map_or(0, |s| s.take_failures()) + advancements.map_or(0, |a| a.take_failures());
+        self.save_failed(failed + players);
         if self.tick == 1 || self.tick.is_multiple_of(CHECK_EVERY) {
             self.check_disk();
         }
@@ -135,7 +141,14 @@ impl State {
                 n => Some(format!("{n} chunks of world {world}")),
             })
             .collect();
-        let players = self.health.players.iter();
+        let mut players = self.health.players.clone();
+        if let Some(store) = &self.player_settings.store {
+            players.extend(store.unwritten());
+        }
+        if let Some(advancements) = &self.player_settings.advancements {
+            players.extend(advancements.unwritten());
+        }
+        let players = players.into_iter();
         unsaved.extend(players.map(|uuid| format!("the data of player {uuid}")));
         unsaved.extend(other);
         unsaved

@@ -1,6 +1,6 @@
 //! What the events of a player's changes carry.
 
-use crate::model::{Abilities, DismountReason, GameMode, Ride};
+use crate::model::{Abilities, DismountReason, GameMode, HeldKeys, Ride};
 use orewyn_contracts::contracts::Handle;
 
 /// Who asks for a teleport.
@@ -48,6 +48,8 @@ pub struct Teleport {
 /// What a player changed, or is about to.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Change {
+    /// Holds other movement keys.
+    Input(HeldKeys),
     /// Sneaks or not.
     Sneak(bool),
     /// Sprints or not.
@@ -93,6 +95,7 @@ impl Change {
     /// The event that plugins subscribe to.
     pub(crate) const fn event(&self) -> &'static str {
         match self {
+            Self::Input(_) => "orewyn:player/input",
             Self::Sneak(_) => "orewyn:player/toggle-sneak",
             Self::Sprint(_) => "orewyn:player/toggle-sprint",
             Self::Glide(_) => "orewyn:player/toggle-glide",
@@ -111,7 +114,8 @@ impl Change {
     pub(crate) const fn happened(&self) -> bool {
         matches!(
             self,
-            Self::Sneak(_)
+            Self::Input(_)
+                | Self::Sneak(_)
                 | Self::Sprint(_)
                 | Self::Glide(false)
                 | Self::Jump

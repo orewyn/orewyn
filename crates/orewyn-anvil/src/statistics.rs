@@ -4,7 +4,7 @@
 use crate::error::AnvilError;
 use crate::model::statistics::Statistics;
 use crate::world::WorldFolder;
-use orewyn_storage::file::{MAX_JSON, read_text_within, write_atomic};
+use orewyn_storage::file::{MAX_JSON, read_text_within, write_changed};
 use uuid::Uuid;
 
 impl WorldFolder {
@@ -64,7 +64,7 @@ impl WorldFolder {
         let path = self.stats_json(uuid);
         let dir = path.parent().unwrap_or(&path);
         std::fs::create_dir_all(dir).map_err(|e| AnvilError::io(dir, e))?;
-        write_atomic(&path, statistics.to_json(data_version).as_bytes())
+        write_changed(&path, &statistics.to_json(data_version))
             .map_err(|e| AnvilError::io(&path, e))
     }
 }

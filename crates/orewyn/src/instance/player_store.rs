@@ -18,6 +18,8 @@ use crate::storage::anvil::{
 use orewyn_shared::world::physics::Physics;
 use uuid::Uuid;
 
+mod queued;
+
 struct AnvilPlayers {
     folder: WorldFolder,
     data_version: i32,
@@ -184,7 +186,7 @@ fn of(config: &Config, items: &Arc<ItemData>) -> anyhow::Result<Option<Arc<dyn P
     Ok(Some(if world.read_only {
         crate::instance::replay::detached::players(store)
     } else {
-        store
+        Arc::new(queued::Queued::start(store)?)
     }))
 }
 

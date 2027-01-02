@@ -7,40 +7,49 @@ use crate::protocol::{Position, VarInt};
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::ClientError;
 
+const NO_KEYS: PlayerInputFlags = PlayerInputFlags {
+    forward: false,
+    backward: false,
+    left: false,
+    right: false,
+    jump: false,
+    shift: false,
+    sprint: false,
+};
+
 impl TestClient {
-    /// Holds or releases the sneak key.
+    /// Holds or releases the sneak key, with no other key held.
     ///
     /// # Errors
     ///
     /// Fails on a closed connection.
     pub async fn sneak(&mut self, on: bool) -> Result<(), ClientError> {
-        let input = PlayerInputFlags {
-            forward: false,
-            backward: false,
-            left: false,
-            right: false,
-            jump: false,
+        self.hold_keys(PlayerInputFlags {
             shift: on,
-            sprint: false,
-        };
-        self.send_packet(&PlayerInput { input }).await
+            ..NO_KEYS
+        })
+        .await
     }
 
-    /// Holds or releases the forward key.
+    /// Holds or releases the forward key, with no other key held.
     ///
     /// # Errors
     ///
     /// Fails on a closed connection.
     pub async fn push_forward(&mut self, on: bool) -> Result<(), ClientError> {
-        let input = PlayerInputFlags {
+        self.hold_keys(PlayerInputFlags {
             forward: on,
-            backward: false,
-            left: false,
-            right: false,
-            jump: false,
-            shift: false,
-            sprint: false,
-        };
+            ..NO_KEYS
+        })
+        .await
+    }
+
+    /// Says which movement keys are held.
+    ///
+    /// # Errors
+    ///
+    /// Fails on a closed connection.
+    pub async fn hold_keys(&mut self, input: PlayerInputFlags) -> Result<(), ClientError> {
         self.send_packet(&PlayerInput { input }).await
     }
 

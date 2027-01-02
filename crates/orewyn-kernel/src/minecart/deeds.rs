@@ -13,6 +13,9 @@ use crate::model::Applied;
 /// The keys of a cart that a change cannot touch: what and where it is, and its riders.
 const FIXED: [&str; 6] = ["UUID", "Passengers", "id", "Pos", "Motion", "Rotation"];
 
+/// The entity event that vanilla sends when a spawner draws its next delay.
+const SPAWNER_RESTARTED: i8 = 1;
+
 impl State {
     pub(crate) fn plugin_cart(
         &mut self,
@@ -84,6 +87,21 @@ impl State {
         let at = chunk_at(cart.position);
         chunks.touch(at);
         Ok(None)
+    }
+
+    /// Tells those who see the spawner cart that its delay started again.
+    pub(crate) fn restart_spawner(&mut self, world: &str, uuid: Uuid) {
+        let Some(chunks) = self.chunks.get(world) else {
+            return;
+        };
+        let named = |&(number, c): &(u64, &Cart)| {
+            c.kind == CartKind::Spawner && Fleet::<Cart>::uuid(world, number) == uuid
+        };
+        let found = chunks.carts.iter().find(named).map(|(number, _)| number);
+        if let Some(id) = found.and_then(|n| self.tracking.cart_id(world, n)) {
+            self.tracking
+                .status(world.to_owned(), id, SPAWNER_RESTARTED);
+        }
     }
 
     pub(crate) fn push_cart(&mut self, world: &str, uuid: Uuid, velocity: [f64; 3]) {
