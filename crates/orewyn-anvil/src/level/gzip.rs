@@ -8,7 +8,7 @@ use flate2::write::GzEncoder;
 
 use crate::error::AnvilError;
 use crate::wire::NbtCompound;
-use orewyn_storage::file::create_fresh;
+use orewyn_storage::file::write_atomic;
 
 /// `nbt` as a gzip-compressed file holds it.
 pub(crate) fn encode_gzip_nbt(nbt: &NbtCompound) -> std::io::Result<Vec<u8>> {
@@ -19,15 +19,9 @@ pub(crate) fn encode_gzip_nbt(nbt: &NbtCompound) -> std::io::Result<Vec<u8>> {
     gz.finish()
 }
 
-/// Writes gzip-compressed NBT through a temporary file, so a crash keeps the old file.
+/// Writes gzip-compressed NBT with [`write_atomic`], so a crash keeps the old file or the
+/// new one.
 pub(crate) fn write_gzip_nbt(path: &Path, nbt: &NbtCompound) -> Result<(), AnvilError> {
     let bytes = encode_gzip_nbt(nbt).map_err(|e| AnvilError::io(path, e))?;
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| AnvilError::io(dir, e))?;
-    }
-    let tmp = path.with_extension("dat_new");
-    create_fresh(&tmp)
-        .and_then(|mut file| file.write_all(&bytes))
-        .map_err(|e| AnvilError::io(&tmp, e))?;
-    std::fs::rename(&tmp, path).map_err(|e| AnvilError::io(path, e))
+    write_atomic(path, &bytes).map_err(|e| AnvilError::io(path, e))
 }

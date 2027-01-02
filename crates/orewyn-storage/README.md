@@ -10,6 +10,7 @@ Purpose: what every world format uses. The formats are in [`orewyn::storage`](..
 Public API:
 
 - `write_atomic` and `read_within`, and in `file` the size limits and the opens that do not follow a link.
+- `trace`, with the feature `trace`: the syncs and renames of `write_atomic`, for the tests of the writers.
 - `zstd::{compress, decompress}`: bounded zstd.
 - `json`: JSON as NBT and back.
 - `WholeWorld`, `WorldFile` and `WorldImage`: a [`WorldStorage`](../orewyn-model/src/model/world_storage.rs) for a format that keeps a world in one file. It shares its chunks with the running world, and writes the file from a snapshot.
