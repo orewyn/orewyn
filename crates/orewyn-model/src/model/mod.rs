@@ -193,7 +193,7 @@ pub use menu::{
     MENU_ROWS, MENU_TEXT, Menu, MenuClick, MenuId, MenuItem, MenuScreen, MenuText, MenuTrade,
     OpenSlots, Station, TradeMenu, Trader,
 };
-pub use movement::Movement;
+pub use movement::{Movement, ViewTurn};
 pub use npc::{Disguise, Npc, NpcForm, NpcLook, SignedSkin};
 pub use player_data::{
     BlockPlace, RespawnPoint, RootVehicle, SavedExposure, SavedFood, SavedItems, SavedPlayer,

@@ -98,6 +98,7 @@
         { "title": "Combat by the attributes that plugins set", "status": "built" },
         { "title": "Movement checks", "status": "built" },
         { "title": "Plugins list and message the players online", "status": "built" },
+        { "title": "Plugins turn a player's view without moving them", "status": "built" },
         { "title": "Plugins set the view distance of one player", "status": "built" },
         { "title": "Plugins ask which players are listed to a viewer", "status": "built" },
         { "title": "Plugins show chosen viewers other gear on a player", "status": "built" },

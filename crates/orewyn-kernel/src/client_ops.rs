@@ -5,6 +5,8 @@ use crate::model::particles::{ParticleData, VibrationTarget};
 use crate::model::{Abilities, DismountReason, GameMode, PlayerCommand, SoundFrom};
 use uuid::Uuid;
 
+mod turn;
+
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::{ClientOp, NpcKey, PostEffectChange, SoundSource};
@@ -52,6 +54,7 @@ impl State {
                 self.play.floating.remove(&entity);
                 PlayerCommand::Teleport { position, rotation }
             }
+            ClientOp::Turn(ask) => return self.turn_view(entity, ask),
             ClientOp::Camera(target) => return self.set_camera(entity, target),
             ClientOp::ViewDistance { plugin, chunks } => {
                 return self.ask_view(entity, &plugin, chunks);

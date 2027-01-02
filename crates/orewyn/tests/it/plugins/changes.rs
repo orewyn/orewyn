@@ -17,7 +17,7 @@ use common::plugins::Dir;
 use common::worlds::{join, nothing_for, seen, seen_until};
 
 /// Ann, joined and standing on the floor of a world of `mode`, and what she saw on the way.
-async fn standing(
+pub(crate) async fn standing(
     dir: &Dir,
     mode: &str,
     heard: impl Fn(&[Seen]) -> bool,
