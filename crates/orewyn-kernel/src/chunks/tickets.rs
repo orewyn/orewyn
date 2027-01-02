@@ -103,7 +103,9 @@ impl WorldChunks {
                 e.wants.change(*status, false);
             }
             if e.queued.map(unmarked) == Some(distance(viewer, pos)) || !e.is_behind() {
-                queue(&mut self.behind, pos, e, nearest(&self.viewers, pos));
+                // Only a chunk that stays queued needs the search through all viewers.
+                let near = e.is_behind().then(|| nearest(&self.viewers, pos));
+                queue(&mut self.behind, pos, e, near.unwrap_or_default());
             }
             if e.wants.status().is_none() {
                 e.leaves_at = due;

@@ -71,8 +71,8 @@ impl State {
         };
         self.melee.waiting.insert(seq, blow);
         Some(New {
-            event: event.to_owned(),
-            world,
+            event: event.into(),
+            world: self.world_names.share(&world),
             body: Body::Damage(call),
             reply: None,
         })

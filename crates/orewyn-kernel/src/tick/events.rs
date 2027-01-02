@@ -3,10 +3,18 @@
 use std::sync::Arc;
 
 use super::State;
+use crate::kernel::events::WorldName;
 use crate::kernel::events::chain::{Chain, New};
 use crate::kernel::pipeline::Kernel;
+use crate::kernel::store::EntityId;
 
 impl State {
+    /// The name of the world of a player, as an event carries it.
+    pub(crate) fn world_of(&mut self, player: EntityId) -> WorldName {
+        let name = self.members.get(&player).map_or("", String::as_str);
+        self.world_names.share(name)
+    }
+
     pub(super) fn run_events(&mut self) {
         let began = crate::kernel::step_times::begin();
         let first = self.raise_all();

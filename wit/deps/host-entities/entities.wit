@@ -167,7 +167,9 @@ interface write {
   spawn-projectile: func(target: world-handle, item: list<u8>, x: f64, y: f64, z: f64, vx: f64, vy: f64, vz: f64, by: option<player-handle>) -> result<_, string>;
 
   /// A minecart at rest at `x y z`. `kind` is `minecart`, `chest_minecart`,
-  /// `hopper_minecart`, `furnace_minecart` or `tnt_minecart`.
+  /// `hopper_minecart`, `furnace_minecart`, `tnt_minecart` or `spawner_minecart`. The core
+  /// keeps the spawner data of a spawner cart, which `host:nbt` reads and writes, and
+  /// spawns nothing from it.
   spawn-minecart: func(target: world-handle, kind: string, x: f64, y: f64, z: f64) -> result<_, string>;
 
   /// The minecart that `item` is, at rest at `x y z`, with what the item says of it: its

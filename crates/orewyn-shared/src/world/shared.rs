@@ -17,6 +17,12 @@ impl<T: Clone> Shared<T> {
         Arc::make_mut(&mut self.0)
     }
 
+    /// Whether the two are one value in memory, and not only equal.
+    #[must_use]
+    pub fn shares(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+
     /// The value, moved out if nothing else shares it and copied otherwise.
     #[must_use]
     pub fn into_inner(self) -> T {
