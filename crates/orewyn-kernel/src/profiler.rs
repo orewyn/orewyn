@@ -25,6 +25,9 @@ struct Cost {
 pub(crate) struct Diagnostics {
     /// Traps of each plugin over all its copies, since it was loaded.
     pub trap_totals: BTreeMap<PluginId, u32>,
+    /// Whether a plugin is paused or has events from its pause to get. A tick without one
+    /// looks at no plugin for it.
+    pub pausing: bool,
     /// The ticks of the latest traps of each critical plugin.
     pub recent_traps: BTreeMap<PluginId, std::collections::VecDeque<u64>>,
     /// The last tick in which each plugin left a needed answer out.

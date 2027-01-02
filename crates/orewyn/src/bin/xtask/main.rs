@@ -27,6 +27,7 @@ mod provider_fixture;
 mod query;
 pub(crate) mod reference;
 mod replay;
+mod roundtrip;
 mod selector;
 mod standards;
 mod upgrades;
@@ -69,6 +70,8 @@ tasks:
       --quick             a small chunk set, to try the recorder
       --verify <world>    open a world folder in the vanilla server and load every stored chunk
       --version <id>, --java <path>  as for capture
+  reference-world [options]  record a world with containers, items, a player, time and pending ticks into data/vanilla/<version>/reference-world/
+      --accept-eula, --version <id>, --java <path>  as for capture
   reference-upgrades [options] record old worlds and vanilla's upgrade of them (input, forced, expected) into data/vanilla/<version>/reference/upgrade/
       --accept-eula       accept the Minecraft EULA (or eula=true in ./eula.txt)
       --version <id>      one old version instead of the fixed list
@@ -108,6 +111,7 @@ fn main() -> Result<()> {
         "capture" => capture::run(rest),
         "reference-chunks" => reference::run(rest),
         "reference-upgrades" => upgrades::run(rest),
+        "reference-world" => roundtrip::run(rest),
         "replay" => replay::run(rest),
         "examples" => examples::run(),
         "sync-locks" => standards::sync_locks(&workspace_root()),
