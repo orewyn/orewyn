@@ -12,6 +12,7 @@ use common::mobs::spawned;
 use common::plugins;
 use common::worlds::{join, others_until, seen_for_ticks};
 use orewyn::tools::testclient::auth::offline_uuid;
+use scene::Stage as _;
 use std::time::Duration;
 
 /// The answer to a command, and what else the instance says by the time it has handled it.
@@ -133,6 +134,42 @@ async fn a_plugin_resolves_words_of_its_own_for_a_source_that_it_changed() {
     // A source of level 0 takes no selector, as a typed command does not.
     let told = run(&mut bob, line).await;
     assert!(told[0].contains("Selector not allowed"), "{told:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_plugin_reads_where_entities_look_and_runs_lines_from_the_eyes() {
+    let lists = Lists::new("values-place");
+    let id = offline_uuid("Ann");
+    let ops = format!(r#"[{{"uuid":"{id}","name":"Ann","level":2}}]"#);
+    lists.write("ops.json", &ops);
+    let (instance, _dir) = on_ground(&lists).await;
+    let (client, _) = join(&instance, "Ann").await;
+    let mut ann = Player::new(client);
+    // A plugin summons into loaded chunks only.
+    ann.wait(1000).await;
+    scene::summon(&instance, "cow", [0.0, 70.0, 0.0], "");
+    others_until(&mut ann.client, |got| spawned(got, "cow") > 0).await;
+    instance.arrange("teleport", "@e[type=cow] 0 70 0 45 10");
+    seen_for_ticks(&instance, &mut ann.client, 2).await;
+
+    let cow = "minecraft:cow in orewyn:world facing 45 10";
+    let mut told = run(&mut ann, "look @e[type=cow]").await;
+    if told.len() < 2 {
+        told.extend(ann.until_said(|_, said| !said.is_empty()).await);
+    }
+    assert_eq!(told, [cow.to_owned(), format!("resolved {cow}")]);
+
+    // The eyes of a standing player are 1.62 above the feet.
+    let feet = run(&mut ann, "here").await;
+    let y: f64 = feet[0]["at ".len()..feet[0].find(',').unwrap()]
+        .parse()
+        .unwrap();
+    assert!(feet[0].ends_with("eyes false"), "{feet:?}");
+    let told = run(&mut ann, "eyes here").await;
+    assert_eq!(told, [format!("at {y:.2}, eyes true")]);
+    let told = run(&mut ann, "eyes execute positioned ^ ^ ^ run here").await;
+    assert_eq!(told, [format!("at {:.2}, eyes false", y + 1.62)]);
     instance.shutdown().await;
 }
 
