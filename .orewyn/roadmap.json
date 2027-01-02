@@ -43,6 +43,7 @@
         { "title": "Ticks with the saved mobs of a vanilla world stay under 10 ms", "status": "built" },
         { "title": "The first ticks after a join stay under 10 ms", "status": "open" },
         { "title": "The entities of each world split off with it", "status": "built" },
+        { "title": "A part of the state takes what its steps only read without a copy", "status": "built" },
         { "title": "Worlds tick side by side", "status": "open" },
         { "title": "A player who stands still costs the tick less", "status": "built" },
         { "title": "A border crossing costs about the same however many players there are", "status": "built" },
