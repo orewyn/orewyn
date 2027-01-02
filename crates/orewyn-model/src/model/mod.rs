@@ -99,6 +99,7 @@ mod setting;
 mod sign;
 mod sound;
 mod spawns;
+mod spectate;
 pub mod statistics;
 mod status;
 mod status_effect;
@@ -216,6 +217,7 @@ pub use sign::{
 };
 pub use sound::{MAX_SOUND_NAME, NamedSound, SoundCategory, SoundFrom, is_sound_name};
 pub use spawns::Spawns;
+pub use spectate::SpectateEndReason;
 pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};
 pub use status_effect::{
     AttributeModifier, AttributeState, Effect, EffectChange, EffectCommand, EffectInstance,

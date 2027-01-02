@@ -530,6 +530,12 @@ world = true
 [event."orewyn:player/dismount"]
 world = true
 
+[event."orewyn:player/spectate-start"]
+world = true
+
+[event."orewyn:player/spectate-end"]
+world = true
+
 [event."orewyn:player/settings"]
 world = true
 

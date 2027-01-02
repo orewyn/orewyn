@@ -1,7 +1,8 @@
 //! What the events of a player's changes carry.
 
-use crate::model::{Abilities, DismountReason, GameMode, HeldKeys, Ride};
+use crate::model::{Abilities, DismountReason, GameMode, HeldKeys, Ride, SpectateEndReason};
 use orewyn_contracts::contracts::Handle;
+use uuid::Uuid;
 
 /// Who asks for a teleport.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -64,6 +65,10 @@ pub enum Change {
     Mount(Ride),
     /// Got off one.
     Dismount(Ride, DismountReason),
+    /// Began to view through the entity with this UUID.
+    SpectateStart(Uuid),
+    /// Stopped viewing through it.
+    SpectateEnd(Uuid, SpectateEndReason),
     /// The client sent its settings again.
     Settings,
     /// Is pushed: the server gave the player's own client a velocity.
@@ -103,6 +108,8 @@ impl Change {
             Self::Jump => "orewyn:player/jump",
             Self::Mount(_) => "orewyn:player/mount",
             Self::Dismount(..) => "orewyn:player/dismount",
+            Self::SpectateStart(_) => "orewyn:player/spectate-start",
+            Self::SpectateEnd(..) => "orewyn:player/spectate-end",
             Self::Settings => "orewyn:player/settings",
             Self::Push { .. } => "orewyn:player/push",
             Self::Teleport(_) => "orewyn:player/teleport",
@@ -121,6 +128,8 @@ impl Change {
                 | Self::Jump
                 | Self::Mount(_)
                 | Self::Dismount(..)
+                | Self::SpectateStart(_)
+                | Self::SpectateEnd(..)
                 | Self::Settings
                 | Self::Push { .. }
         )

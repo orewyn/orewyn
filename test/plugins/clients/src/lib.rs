@@ -39,6 +39,7 @@ mod run_commands;
 mod saves;
 mod screen_kinds;
 mod screens;
+mod spectating;
 mod sounds;
 mod tab;
 mod travel;
@@ -71,6 +72,7 @@ use npc::Guide;
 use npc_acts::Actor;
 use packs::Packs;
 use portals::{Send, Stop, Watch};
+use spectating::Spectating;
 use rest::{KeepInBed, NoRest};
 use richevents::RichEvents;
 use richtext::RichText;
@@ -525,6 +527,7 @@ orewyn::export!(
     Chat,
     Held,
     Commands,
+    Spectating,
     Guide,
     Builds,
     Stop,
