@@ -9,7 +9,9 @@ use orewyn::tools::testclient::{Other, TestClient};
 use orewyn::wire::{Nbt, NbtCompound, NbtList};
 use uuid::Uuid;
 
-use super::{DIMENSION, appeared, config, create, doubles, seen, uuid_tag, version, write};
+use super::{
+    DIMENSION, appeared, comes_back, config, create, doubles, seen, uuid_tag, version, write,
+};
 use crate::common::building::{joined, start};
 use crate::common::worlds::others_until;
 use orewyn::instance::Instance;
@@ -61,10 +63,10 @@ fn seated(got: &[Other]) -> bool {
 /// Leaves the spawn and returns, and reads until both ride: what is there at a join is told
 /// while the client joins.
 async fn comes_back_seated(instance: &Instance, ann: &mut TestClient) {
-    instance.command("tp Ann 1000 63 0");
-    seen(ann).await;
-    instance.command("tp Ann 0.5 63 0.5");
-    let got = others_until(ann, seated).await;
+    let mut got = comes_back(instance, ann, "Ann").await;
+    let all = |more: &[Other]| [got.as_slice(), more].concat();
+    let more = others_until(ann, |more| seated(&all(more))).await;
+    got.extend(more);
     assert!(seated(&got), "{got:?}");
 }
 
