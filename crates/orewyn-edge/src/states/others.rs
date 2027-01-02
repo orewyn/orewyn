@@ -5,7 +5,7 @@ use crate::edge::registries::list;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use crate::model::{EntityUpdate, GameMode, SignedSkin, TabListing, Tracked};
+use crate::model::{Disguise, EntityUpdate, GameMode, SignedSkin, TabListing, Tracked};
 use crate::protocol::generated::play::clientbound::{PlayerInfoRemove, RemoveEntities};
 use crate::protocol::generated::types::GameType;
 use crate::protocol::{PrefixedVec, Uuid, VarInt, marker};
@@ -15,6 +15,7 @@ use super::entity::{data, update_frames};
 use super::{gestures, waypoint};
 use crate::edge::{context::EdgeContext, error::EdgeError, io::Io};
 
+mod disguise;
 mod gesture;
 mod list;
 mod outline;
@@ -54,6 +55,8 @@ pub(crate) struct Others {
     /// The NPCs that have a profile on the client, each with the name that it hides.
     pub(super) npcs: BTreeMap<Uuid, Option<String>>,
     glows: outline::Glows,
+    /// By kernel ID. The kernel says when each ends.
+    disguises: BTreeMap<u64, Arc<Disguise>>,
 }
 
 pub(crate) const fn game_type(mode: GameMode) -> GameType {
@@ -150,6 +153,7 @@ impl Others {
                 } => {
                     if let (Some(&(item, _)), Some(taker)) =
                         (self.shown.get(&item), ctx.roster.get(collector))
+                        && !self.is_lifeless_player(collector)
                     {
                         gestures::collect(io, item, taker.entity_id, amount).await?;
                     }
@@ -213,14 +217,17 @@ impl Others {
         let Some(&(id, _)) = self.shown.get(&update.id) else {
             return Ok(());
         };
-        let frames = ctx
-            .updates
-            .frame(update, || update_frames(ctx, id, update))
-            .map_err(EdgeError::Setup)?;
-        io.queue_frame(&frames);
+        let disguised = self.update_disguised(io, ctx, id, update)?;
+        if disguised.is_none() {
+            let frames = ctx
+                .updates
+                .frame(update, || update_frames(ctx, id, update))
+                .map_err(EdgeError::Setup)?;
+            io.queue_frame(&frames);
+        }
         io.flush().await?;
-        self.keep_outline(io, ctx, update.id, &update.metadata)
-            .await
+        let values = disguised.as_ref().unwrap_or(&update.metadata);
+        self.keep_outline(io, ctx, update.id, values).await
     }
 
     async fn despawn(

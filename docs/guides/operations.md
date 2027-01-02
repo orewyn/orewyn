@@ -28,6 +28,8 @@ On a terminal the level and the keys have colours. `log.color = "always"` keeps 
 
 The log goes to standard output and to `logs/latest.log` (`log.dir`; empty writes no file). Before `latest.log` grows over `log.max-size-kib` (10240), and at the first line of a new day, it is renamed to `YYYY-MM-DD-N.log`; `N` counts up within a day, and days are UTC. The oldest rotated files over `log.max-files` (30) are deleted, so the directory holds about `max-size-kib` × (`max-files` + 1) at most. Other files in it are left alone. A restart goes on with `latest.log`.
 
+A thread of its own writes the log, so a slow disk or terminal does not slow the game. If it cannot keep up, lines of `info` and below are dropped, and a warning says how many (`minecraft.operation.dropped`). Warnings and errors are never dropped. A stop, a crash and the watchdog write out the lines that still wait. A process that is killed loses them.
+
 ```toml
 [log]
 level = "info" # off, error, warn, info, debug or trace
@@ -224,6 +226,8 @@ Orewyn has its own methods, which vanilla does not, in the namespace `orewyn:`. 
 | Method | What it does |
 |---|---|
 | `orewyn:plugins` | Lists each plugin by ID with its `version`, its `state` (`on`, `off` or `paused`), the `reason` when it is not on, and the `permissions` that wait for approval |
+| `orewyn:backups` | Returns `available` (whether the instance makes [backups](worlds.md#back-up-and-restore)), `running`, `last` (the `name` of the last backup that ended, or why it `failed`; left out before the first) and `names`, the complete backups, the oldest first |
+| `orewyn:backups/start` | Starts a backup and returns `true`. It is refused with the reason while one runs, when nothing is saved and when the instance makes no backups |
 | `orewyn:pregeneration` | Lists the [pre-generation](worlds.md#generate-a-world-ahead-of-its-players) runs by `world`, with the chunks `done`, the `total`, the chunks `missing` because they could not be made, and whether the run is `paused` |
 | `orewyn:pregeneration/start` | Starts a run. The parameter `run` has the `world` ID and one of: `radius` (around the spawn), `radius` with `x` and `z` (around a column), or `border: true` |
 | `orewyn:pregeneration/pause`, `/resume`, `/cancel` | Steers the run of the `world` in the parameter |
@@ -231,6 +235,8 @@ Orewyn has its own methods, which vanilla does not, in the namespace `orewyn:`. 
 Each `orewyn:pregeneration` method answers with the list of runs after it. An unknown world, a world that is not saved, a radius outside 1 to 1,000,000 blocks and a second run of a world are refused, and the error says why. `orewyn:notification/pregeneration/progress` carries a run as the list does, at most once every 5 seconds for each run, and when the instance pauses a run. `orewyn:notification/pregeneration/ended` carries the `run` and `cancelled`, whether a command, a plugin or a client started or cancelled it.
 
 `orewyn:notification/plugins/changed` comes when a plugin is turned on or off, reloaded, paused or resumed, and when a reload is refused. Its parameter has `plugins`, each one that changed as `orewyn:plugins` lists it, and `refused`, the reason of a refused reload. A reason has no secrets and no addresses; for a config file that does not parse, the log says more.
+
+`orewyn:notification/backups/started` comes when a backup starts, and `/ended` when it ends, also for a scheduled one. The parameter of `/ended` is what `last` holds: `name`, or `failed`. A backup that cannot start, because nothing is saved or the schedule or a plugin found it so, gets only `/ended` with `failed`, or nothing for a schedule.
 
 As in vanilla, the listener opens before the worlds load. Until the instance has started, `server/status` answers `started: false`, `rpc.discover` answers, and every other method is refused with `Invalid Request`.
 
@@ -288,7 +294,7 @@ What a restart costs depends on the mode:
 
 Restart every mode on failure, and start the instances in any order: each one waits for the others. A proxy and a service instance have no tick, so `max-tick-time-ms` does not apply to them.
 
-A stop takes time: a game instance waits up to 10 seconds for its players to move, then up to 10 seconds for connections to close, then saves. A service manager that kills the process before the save is done loses data, so give it 2 minutes.
+A stop takes time: a game instance waits up to 10 seconds for its players to move, then up to 10 seconds for connections to close, then saves. A service manager that kills the process before the save is done loses data, so give it 2 minutes. A unit of `Type=notify` is [asked for more](#systemd) by a longer save.
 
 ### systemd
 
@@ -302,13 +308,17 @@ StartLimitIntervalSec=600
 StartLimitBurst=5
 
 [Service]
+Type=notify
 User=orewyn
 # The folder of orewyn.toml. Each instance needs its own.
 WorkingDirectory=/srv/orewyn
 ExecStart=/usr/local/bin/orewyn
 Restart=on-failure
 RestartSec=10
+# Loading large worlds for the first time takes a while.
+TimeoutStartSec=600
 TimeoutStopSec=120
+WatchdogSec=30
 
 [Install]
 WantedBy=multi-user.target
@@ -317,6 +327,18 @@ WantedBy=multi-user.target
 - `Restart=on-failure` starts the instance again after status 1 or a kill, and leaves it stopped after `stop`. With `Restart=always`, `stop` restarts it, and only `systemctl stop` keeps it down.
 - After 5 starts in 10 minutes the unit stays failed. Read `journalctl -u orewyn`, repair the cause, then run `systemctl reset-failed orewyn` and `systemctl start orewyn`.
 - The unit has no [console](#console). Use [RCON](#rcon) for commands.
+
+With `Type=notify` the instance tells systemd how it is ([ADR-3750](../adr/ADR-3750-systemd-reads-the-state-of-the-health-checks.md)). It says what the [health checks](#health-checks) answer, with `health.enabled` off too:
+
+| Message | Sent when | Effect |
+|---|---|---|
+| `READY=1` | the instance first takes players | `systemctl start` returns, and the units ordered after this one start |
+| `STATUS=` | `/ready` changes its answer | `systemctl status` shows `ready`, or the reason |
+| `WATCHDOG=1` | `/live` answers 200, with `WatchdogSec` set | a tick that hangs for `health.hung-after-ms` ends the messages, and systemd restarts the instance `WatchdogSec` later |
+| `STOPPING=1` | a stop begins, also from `stop` in the game | |
+| `EXTEND_TIMEOUT_USEC=` | during a stop, and while a started instance is not ready | a long save is not killed, for 30 minutes at most. A proxy that waits for a game instance is not restarted |
+
+Without `NOTIFY_SOCKET`, as outside systemd, nothing is sent. `max-tick-time-ms` still ends a process whose tick hangs.
 
 ### Docker
 

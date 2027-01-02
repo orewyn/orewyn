@@ -17,6 +17,8 @@ mod shape;
 mod shown;
 mod strider;
 
+pub(super) use effects::HEALTH;
+
 pub(crate) use death::{Blaster, Dying, Fallen};
 pub(crate) use shape::{mob_box, mob_size};
 

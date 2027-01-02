@@ -13,7 +13,7 @@ mod stack;
 mod strikes;
 mod told;
 
-use entity::animals;
+use entity::{animals, vehicle};
 use stack::{held, inventory, item};
 
 /// The names of the slots of [`Doer::equipment`].
@@ -69,6 +69,10 @@ fn player(biomes: &BiomeRegistry, items: &ItemData, doer: &Doer) -> Fact {
         ("location", place(biomes, &doer.at)),
         ("stepping_on", stepping_on),
         ("equipment", worn(items, &doer.equipment)),
+        (
+            "vehicle",
+            doer.vehicle.as_ref().map_or(Fact::Absent, vehicle),
+        ),
     ])
 }
 
@@ -163,6 +167,7 @@ pub(super) fn events(
     match deed {
         Deed::Second => vec![event(Trigger::Tick), event(Trigger::Location)],
         Deed::SleptInBed => vec![event(Trigger::SleptInBed)],
+        Deed::StartedRiding => vec![event(Trigger::StartedRiding)],
         Deed::AvoidedVibration => vec![event(Trigger::AvoidVibration)],
         Deed::BredAnimals(_) | Deed::TamedAnimal(_) => animals(biomes, data, &event, doer, deed),
         Deed::Enchanted { item, levels } => {
@@ -210,6 +215,7 @@ pub(super) fn events(
         Deed::Entered(_)
         | Deed::ChangedDimension { .. }
         | Deed::NetherTravel { .. }
+        | Deed::RodeInLava { .. }
         | Deed::Fell { .. }
         | Deed::FellAfterExplosion { .. }
         | Deed::SlidDown(_)

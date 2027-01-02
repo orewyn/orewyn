@@ -354,6 +354,32 @@ Restart one game instance at a time, and wait until the proxy logs that it is li
 
 Set systemd or your container runtime to restart each instance that fails, and give a stop 2 minutes. [Restart policy](operations.md#restart-policy) has a unit file, a Compose file and what a restart costs in each mode. The instances can start in any order.
 
+With systemd, one template unit, `orewyn@.service`, runs every instance of a machine, each from its own folder:
+
+```ini
+[Unit]
+Description=Orewyn %i
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=notify
+User=orewyn
+# /srv/orewyn/game-1/orewyn.toml for orewyn@game-1.
+WorkingDirectory=/srv/orewyn/%i
+ExecStart=/usr/local/bin/orewyn
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=600
+TimeoutStopSec=120
+WatchdogSec=30
+
+[Install]
+WantedBy=multi-user.target
+```
+
+A proxy tells systemd that it is ready only once a game instance can take a player. To start it after one, add `After=orewyn@game-1.service` with `systemctl edit orewyn@proxy`. Never order a game instance after its proxy: the proxy would wait for a game instance that waits for the proxy. [What the instance tells systemd](operations.md#systemd) has the messages.
+
 To let an orchestrator see which instance is alive and takes players, turn on [health checks](operations.md#health-checks) on each one. A proxy is ready while a game instance can take a player, and a service instance while its storage answers.
 
 ## When a proxy stops

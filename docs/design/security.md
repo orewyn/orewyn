@@ -106,6 +106,7 @@ None now.
 - **review**: secrets (keys, shared secrets, passwords, tokens) never reach a log, an error message, a replay, a crash report or a `Debug` output. A type that holds key material writes its own `Debug`. Compare secrets in constant time.
 - **test** (`net/auth_session.rs` in `crates/orewyn-net/tests/it`; `config/secure_defaults.rs`, `log_files.rs` in `crates/orewyn/tests/it`): an error of the session or profile service holds no URL, which names the player and the server ID and can hold a credential. The forwarding secret and a database URL other than a `sqlite:` path are given to the redaction module, and the database settings leave the URL out of `Debug`. A custom `services-discovery-url` is a `secret::Secret`, so `Debug` of the config file, of the settings and of the session client shows none of it (CWE-532).
 - **test** (`crates/orewyn/tests/it/log_files.rs`, [ADR-0331](../adr/ADR-0331-log-files-that-rotate.md)): every line of standard output and of the log files goes through the one redaction module; player addresses are shown only with `log.player-addresses = true`, which the instance logs as a warning at start.
+- **test** (`instance/logging/writer/tests.rs`, [ADR-3864](../adr/ADR-3864-a-log-thread-behind-a-bounded-queue.md)): the lines that wait for the log thread are bounded in bytes, so a peer that causes lines while an output stalls cannot fill the memory or hold up the tick. Lines of `info` and below are dropped and counted; warnings and errors wait past the hard limit. Each line is cleaned before it reaches an output.
 - **test** (`instance/logging/file.rs`): the log files take a bounded disk, `log.max-size-kib` times `log.max-files` plus the current one, so a peer that causes lines cannot fill it. Only files with the name of a rotated log are deleted.
 - **test** (`crates/orewyn/tests/it/config/parse_errors.rs`, [ADR-0626](../adr/ADR-0626-a-parse-error-never-quotes-the-line.md)): a config, a plugin's `config.toml` or a plugin's JSON or YAML file (`orewyn-config/src/plugin_values/json.rs`, `yaml/tests.rs`) that does not parse is told by line, column and reason. The line is never quoted and no value of it is repeated (CWE-209, CWE-532).
 - **review**: randomness for keys, salts, nonces and IDs comes from `getrandom`. A seeded generator is for game logic only.
@@ -184,6 +185,7 @@ The listener of [ADR-0253](../adr/ADR-0253-the-management-protocol.md) answers t
 - **review** ([ADR-0316](../adr/ADR-0316-save-stop-message-and-follow-over-management.md)): a client with the secret can stop the instance and make it save. A save runs on the tick thread, as the periodic save does, so a client that asks again and again slows the game; the secret is the limit. Before the start only the status and `rpc.discover` are answered.
 - **test** (`management/pregeneration.rs`, [ADR-3744](../adr/ADR-3744-pregeneration-over-management.md)): a client with the secret starts, pauses, resumes and cancels pre-generation runs. An unknown world, a radius outside 1 to 1,000,000 blocks and a second run of a world are refused. A run fills the disk and takes CPU, as one of an operator does; the secret is the limit. A run sends at most one progress notification every 5 seconds.
 - **review** ([ADR-3740](../adr/ADR-3740-orewyns-own-management-methods.md)): `orewyn:plugins` and its notification tell a client which plugins are installed, their versions and the permissions they ask for. The reasons are text of plugins and errors, cut to the length of a log message, with secrets and addresses redacted; a config file that does not parse is not quoted. A read takes no tick, and the queue limits above hold for the notification.
+- **test** (`crates/orewyn-kernel/tests/it/backups.rs`) and **review** ([ADR-3742](../adr/ADR-3742-backups-over-the-management-protocol.md)): a client with the secret can start a backup, which takes disk and CPU, and read the backup names and why the last one failed, with secrets and addresses redacted; that text may hold a path on the machine. It cannot restore or delete one, or name a path. One backup runs at a time and `backup.keep` bounds how many stay. A start saves on the tick thread, as `server/save` does. The names are listed from disk on that thread, once after each backup.
 
 ### The link between a proxy and a game instance
 
@@ -259,7 +261,7 @@ The six questions for the connection of a proxy to a Paper or vanilla server ([A
 
 `/backup`, its schedule and `orewyn restore` ([ADR-0452](../adr/ADR-0452-backups-copy-the-world-folders.md)). The [six questions](#before-you-merge-a-change):
 
-- **review**: only an operator of level 4, the console and RCON start or list backups; a restore needs the shell of the machine and a stopped instance.
+- **review**: only an operator of level 4, the console, RCON, a plugin with `host:instance/backups` and a [management client](#the-management-protocol) start or list backups; a restore needs the shell of the machine and a stopped instance.
 - **test** (`storage/backup/tests.rs`): a restore takes only the name of a listed backup, and writes only to paths of the config, never to one that a file of the backup names.
 - **review**: one copy runs at a time, and `backup.keep` bounds how many stay. The copy follows no link inside a world: it fails there.
 - **test** (`config/backup.rs`): the backup folder neither holds nor is inside a world path, so a backup never copies itself.
@@ -477,6 +479,12 @@ Plugins hide players, NPCs and entities from chosen viewers ([ADR-0363](../adr/A
 
 Outlines ([ADR-0383](../adr/ADR-0383-plugins-outline-entities-for-viewers.md)) follow the same rules: at most 4096 for each plugin, only of what the plugin may already show, a colour from a fixed list, and no new listener, file or key.
 
+Disguises ([ADR-3725](../adr/ADR-3725-plugins-show-a-player-as-another-entity.md)) are display only. The [six questions](#before-you-merge-a-change):
+
+- **review**: a look is at most 16 KiB, checked before it is read, as that of an NPC. The kernel keeps at most 4096 disguised players for each plugin, and forgets them when the player leaves or the plugin stops.
+- **test**: a viewer gets only the data that the kind has, and no arm swing for a kind that is not alive, which would end its connection.
+- **review**: only a plugin with `host:display/write` can call it. An ender dragon is refused. Hits and reach stay those of the player. It adds no listener, key or log line beside the warning at the limit.
+
 ### Cookies and transfers
 
 A plugin stores cookies, reads them at login and transfers players ([ADR-0343](../adr/ADR-0343-cookies-and-transfers.md)). The [six questions](#before-you-merge-a-change):
@@ -587,6 +595,10 @@ A test instance block reads the data packs of the default world and saves struct
 - **lint** (`unsafe_code = "forbid"`): no unsafe code outside the generated guest bindings.
 - **review**: a new dependency needs a line in [ADR-0008](../adr/ADR-0008-dependencies.md) or its own ADR. Prefer crates with few dependencies; turn off default features that open the network or the file system.
 
+### The notify socket of systemd
+
+- **review** ([ADR-3750](../adr/ADR-3750-systemd-reads-the-state-of-the-health-checks.md)): the instance only sends, to the socket that `NOTIFY_SOCKET` names, and reads nothing from it. A message is a fixed word and the fixed reason of `/ready`: no player, address, plugin or version. The socket does not block, so a full one loses a message. A plugin cannot reach it: it has no sockets and cannot read the environment.
+
 ## Secure defaults
 
 `crates/orewyn/tests/it/config/secure_defaults.rs` pins these (**test** `the_security_defaults_are_pinned`; `raise-limits`, which has no default outside a plugin's table, by `no_plugin_raises_its_limits_unless_the_admin_says_so`). A change needs an ADR and a change to that table.
@@ -657,6 +669,7 @@ A change that adds a packet handler, a host import, a file reader, a listener, a
 
 | Date | Scope | Result |
 |---|---|---|
+| 2027-01-02 | Messages to systemd ([#3750](https://github.com/orewyn/orewyn/issues/3750)) | No listener, input, queue or config key: the instance sends fixed words to the socket that its service manager names, without blocking, and reads nothing back. Nothing is sent without `NOTIFY_SOCKET`. No player, address or secret is in a message or a log ([ADR-3750](../adr/ADR-3750-systemd-reads-the-state-of-the-health-checks.md)). |
 | 2027-01-02 | Health checks: a new listener and the `[health]` keys ([#3749](https://github.com/orewyn/orewyn/issues/3749)) | A request is at most 8 KiB, read within 5 seconds with its answer; 16 connections at once, 4 from one address, checked before a task starts, as for the metrics. The storage of a service instance is asked for one fixed key, with 2 seconds. Off by default and on loopback, both pinned. The answer is a fixed reason: no player, address, plugin or version. Nothing of a request is logged. It reads no input past the request line and `Host`, and cannot panic on it ([ADR-3749](../adr/ADR-3749-health-checks-have-a-listener-of-their-own.md)). |
 | 2026-12-31 | `closed` in the manifest, a required answer to an event ([#3521](https://github.com/orewyn/orewyn/issues/3521)) | It adds no input, queue, listener or wait: a call that fails or misses the hard deadline now cancels instead of passing. A plugin could cancel these events already, so it can stop no more than before. A player who makes the check trap loses that text and those of the same call. The console is exempt, so nobody locks the admin out. The default stays open: only the plugin knows that its answer is a check. The alert names the plugin and the event, never the text or the player. |
 | 2026-12-31 | Commands with no free text run while a required check fails ([#3525](https://github.com/orewyn/orewyn/issues/3525)) | It opens no input, queue, listener or wait. A line passes only when it matches a command that its sender may run and every argument takes no text, by one table over all argument kinds. An unknown line, a selector with options and a signed message are refused. A player argument can still hold one word of up to 16 letters, digits and `_`, which then names a player or fails. Nothing new is logged ([ADR-3525](../adr/ADR-3525-commands-without-free-text-need-no-answer.md)). |
