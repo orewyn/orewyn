@@ -8,7 +8,7 @@ use super::motion::Seen;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::{Kinetic, KineticCondition};
-use crate::model::{CombatCommand, GameMode, Hand, PlayerCommand, SoundCategory};
+use crate::model::{CombatCommand, Deed, GameMode, Hand, PlayerCommand, SoundCategory};
 
 /// The ticks before a charge meets the same one again.
 const CONTACT: u64 = 10;
@@ -143,6 +143,9 @@ impl State {
                 self.tracking.status(world, player, HIT);
                 let own = CombatCommand::Status(HIT);
                 self.send_command(player, PlayerCommand::Combat(own));
+                // All of them, also those that it did nothing to, as vanilla counts.
+                let count = u32::try_from(charge.met.len()).unwrap_or(u32::MAX);
+                self.deed(player, || Deed::Speared { count });
             }
         }
         charge.seen = self.places_around(player);
