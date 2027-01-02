@@ -13,8 +13,11 @@ use arc_swap::ArcSwapOption;
 use super::Worlds;
 use crate::kernel::store::ComponentView;
 
+mod bench;
 mod memory;
 mod reading;
+mod tables;
+pub use bench::IdleView;
 pub use reading::Reading;
 
 /// The longest name that a plugin is told something by.
@@ -46,84 +49,7 @@ struct Readers {
     taken: BTreeMap<String, BTreeSet<String>>,
 }
 
-/// Declares the tables of [`Worlds`] once, for the freeze and for the comparison.
-macro_rules! tables {
-    ($($table:ident),+) => {
-        /// A copy that holds what the tables hold now.
-        pub(super) fn freeze(&self, number: u64) -> Worlds {
-            Worlds {
-                $($table: self.$table.freeze(),)+
-                scoreboard: Arc::clone(&self.scoreboard),
-                storages: Arc::clone(&self.storages),
-                handles: self.handles.clone(),
-                default: self.default.clone(),
-                limits: self.limits,
-                queue: Arc::clone(&self.queue),
-                signal: Arc::clone(&self.signal),
-                folders: Arc::clone(&self.folders),
-                old_chunks: Arc::clone(&self.old_chunks),
-                progress: Arc::clone(&self.progress),
-                names: Arc::clone(&self.names),
-                swap: Arc::clone(&self.swap),
-                storage: Arc::clone(&self.storage),
-                paths: Arc::clone(&self.paths),
-                senses: Arc::clone(&self.senses),
-                ears: Arc::clone(&self.ears),
-                timers: Arc::clone(&self.timers),
-                tickets: Arc::clone(&self.tickets),
-                critical: Arc::clone(&self.critical),
-                tests: Arc::clone(&self.tests),
-                number,
-                books: Books::default(),
-            }
-        }
-
-        /// Whether no table changed since `view` was frozen.
-        fn same(&self, view: &Self) -> bool {
-            $(self.$table.same(&view.$table))&&+
-        }
-    };
-}
-
 impl Worlds {
-    tables!(
-        reads,
-        dir,
-        forced,
-        chunks,
-        inhabited,
-        versions,
-        fetched,
-        registry,
-        loot,
-        composters,
-        facts,
-        catalog,
-        permissions,
-        access,
-        clocks,
-        states,
-        searchable,
-        physics,
-        items,
-        maps,
-        carried,
-        menus,
-        entity_views,
-        player_data,
-        values,
-        placeholders,
-        components,
-        progressed,
-        folder_files,
-        instance,
-        dialogs,
-        named,
-        targets,
-        flight,
-        ticks
-    );
-
     /// The number of this view; a later view has a higher one.
     pub const fn view_number(&self) -> u64 {
         self.number
@@ -132,14 +58,18 @@ impl Worlds {
     /// Publishes the worlds as they stand, when anything changed since the last view. The
     /// kernel thread calls it; a view that nobody holds any more is freed.
     pub(crate) fn publish_view(&self) {
+        if !self.mark.take() {
+            return;
+        }
         self.publish_progress();
         let last = self.books.latest.load();
         let number = match last.as_deref() {
-            Some(view) if self.same(view) => return,
+            Some(_) if !self.changed() => return,
             Some(view) => view.number + 1,
             None => 1,
         };
-        self.books.latest.store(Some(Arc::new(self.freeze(number))));
+        let next = self.copy(number, true);
+        self.books.latest.store(Some(Arc::new(next)));
     }
 
     /// Takes the component store into the live worlds, for the next view.

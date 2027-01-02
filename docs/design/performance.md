@@ -75,7 +75,7 @@ After, the connection yields between the chunk frames that it builds ([ADR-3574]
 
 ## The view that plugins read
 
-Publishing a view ([ADR-0578](../adr/ADR-0578-plugins-read-a-published-view.md)) copies one pointer for each table, and nothing when no table changed. A change after a publication copies the path to it in a persistent map, and a changed chunk that a view holds is copied once: the clone shares its parts, and a write copies only the part that it changes ([ADR-3243](../adr/ADR-3243-a-chunk-clone-shares-its-parts.md)). `memory_cost` holds what one block change allocates in a chunk with eight sections of a dozen states, heightmaps, light, 16 block entities and 4 KB of `opaque`:
+Publishing a view ([ADR-0578](../adr/ADR-0578-plugins-read-a-published-view.md)) copies one pointer for each table, and nothing when no table changed. A change marks its table and names the player whose progress changed ([ADR-3776](../adr/ADR-3776-a-change-marks-what-a-view-has-to-take.md)), so a publication with nothing to do is one read: `cargo bench -p orewyn-kernel --bench views` measures 2.2 ns with 1 player and with 200 (4-core x86-64 cloud machine). A change after a publication copies the path to it in a persistent map, and a changed chunk that a view holds is copied once: the clone shares its parts, and a write copies only the part that it changes ([ADR-3243](../adr/ADR-3243-a-chunk-clone-shares-its-parts.md)). `memory_cost` holds what one block change allocates in a chunk with eight sections of a dozen states, heightmaps, light, 16 block entities and 4 KB of `opaque`:
 
 | One block change in a chunk that a reader holds | Before | After | Budget |
 |---|---|---|---|
