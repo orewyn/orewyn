@@ -52,6 +52,11 @@ impl Chunk {
             map.values().map(|v| each + v.capacity()).sum()
         });
         let opaque = apart(&self.opaque, newer.map(|n| &n.opaque), Vec::capacity);
+        let ticks = apart(&self.ticks, newer.map(|n| &n.ticks), |t| {
+            let names = t.blocks.iter().chain(&t.fluids).map(|t| t.name.capacity());
+            (t.blocks.capacity() + t.fluids.capacity()) * size_of::<SavedTick>()
+                + names.sum::<usize>()
+        });
         let placed = self.placed.as_ref().map_or(0, |placed| {
             let newer = newer.and_then(|n| n.placed.as_ref());
             apart(placed, newer, |v| v.capacity() * size_of::<SavedPlaced>())
@@ -60,14 +65,12 @@ impl Chunk {
             let newer = newer.and_then(|n| n.entities.as_ref());
             apart(entities, newer, |v| v.capacity() * size_of::<SavedEntity>())
         });
-        blocks + data + opaque + placed + entities + self.own_lists()
+        blocks + data + opaque + ticks + placed + entities + self.own_lists()
     }
 
     /// The lists that every clone of a chunk copies.
     fn own_lists(&self) -> usize {
-        let ticks = self.ticks.blocks.capacity() + self.ticks.fluids.capacity();
-        ticks * size_of::<SavedTick>()
-            + self.falling.as_ref().map_or(0, Vec::capacity) * size_of::<SavedFall>()
+        self.falling.as_ref().map_or(0, Vec::capacity) * size_of::<SavedFall>()
             + self.minecarts.as_ref().map_or(0, Vec::capacity) * size_of::<SavedCart>()
             + self.boats.as_ref().map_or(0, Vec::capacity) * size_of::<SavedBoat>()
             + self.claims.len() * size_of::<(BlockPos, i32)>()
