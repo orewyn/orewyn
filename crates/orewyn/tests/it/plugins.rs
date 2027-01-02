@@ -122,6 +122,7 @@ mod tab_list;
 mod ticks;
 mod trades;
 mod travel;
+mod turn_view;
 mod vanilla_recipes;
 mod vanish;
 mod view_distance;

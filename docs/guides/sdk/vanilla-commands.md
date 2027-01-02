@@ -56,7 +56,7 @@ A plugin does the work of `op`, `deop`, the ban commands and `whitelist` with [`
 | `random` | the plugin's own random numbers, `ctx.random` | |
 | `recipe` | `ctx.give_recipe`, `take_recipe`, with `*` for every recipe; how many they change, with `recipes_to_give` and `recipes_to_take` before the call ([progress](events.md#a-players-progress-and-toasts)); `ctx.add_recipe` changes the instance's recipes | |
 | `ride` | `ctx.mount_any`, `dismount_any`, and `riding_any` for its messages ([any entity](data.md#any-entity)); refuse what vanilla refuses, such as a player as the vehicle | |
-| `rotate` | `ctx.teleport` for players, `turn_any` for any entity | |
+| `rotate` | `ctx.turn` for players, with `Angle::By` for `~`, and `look_at` or `look_at_entity` for `facing` ([turn a player](data.md#turn-a-player)); `turn_any` for any entity | |
 | `scoreboard`, `trigger` | `<x:score_holders>` and `<x:score_holder>` for the holders; `ctx.set_objective`, `set_score`, `add_score`, `set_trigger`, `set_score_display` ([scoreboard](data.md#the-scoreboard)) | |
 | `seed` | `ctx.seed` | |
 | `setworldspawn` | `ctx.set_world_spawn`, with a `Rotation` for the angle | |

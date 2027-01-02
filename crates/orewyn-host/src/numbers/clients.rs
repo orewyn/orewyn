@@ -1,12 +1,14 @@
 //! The client of a player.
 
-use crate::kernel::ClientOp;
+use crate::kernel::{ClientOp, Facing, ViewAsk};
 use crate::model::Abilities;
 use wasmtime::component::{ComponentType, Lift, Lower};
 
 use super::players::ask;
 use super::{Id, Import, handle, rest};
+use crate::plugin::contracts::ContractError;
 use crate::plugin::host::host_api::failed;
+use crate::plugin::host::host_npcs::pose;
 
 #[allow(clippy::struct_excessive_bools, reason = "the fields of a WIT record")]
 #[derive(ComponentType, Lift, Lower)]
@@ -69,6 +71,26 @@ fn held_keys(import: Import<'_, '_>) -> wasmtime::Result<()> {
     })
 }
 
+/// `host:clients/manage` `turn`.
+fn turn(import: Import<'_, '_>) -> wasmtime::Result<()> {
+    import.answer(
+        |call, (p, yaw, add_yaw, pitch, add_pitch): (Id, f32, bool, f32, bool)| {
+            let (_, rotation) = pose([0.0; 3], [yaw, pitch])?;
+            let relative = [add_yaw, add_pitch];
+            ask_turn(call, p, ViewAsk::Rotate { rotation, relative })
+        },
+    )
+}
+
+/// `host:clients/manage` `look-at`.
+fn look_at(import: Import<'_, '_>) -> wasmtime::Result<()> {
+    import.answer(|call, (p, from_eyes, x, y, z): (Id, bool, f64, f64, f64)| {
+        let (at, _) = pose([x, y, z], [0.0; 2])?;
+        let target = Facing::Point(at);
+        ask_turn(call, p, ViewAsk::Face { from_eyes, target })
+    })
+}
+
 /// The numbers of `host:clients/read` and `manage`.
 pub(super) fn client(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     Some(match import.function {
@@ -122,6 +144,8 @@ pub(super) fn client(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 ask(call, p, to)
             },
         ),
+        "turn" => turn(import),
+        "look-at" => look_at(import),
         "set-abilities" => import.answer(
             |call,
              (p, invulnerable, flying, may_fly, instabuild, fly_speed, walk_speed): (
@@ -149,4 +173,8 @@ pub(super) fn client(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
         ),
         _ => return rest::players(import),
     })
+}
+
+fn ask_turn(call: &super::Call<'_>, player: Id, turn: ViewAsk) -> Result<(), ContractError> {
+    ask(call, player, ClientOp::Turn(turn))
 }

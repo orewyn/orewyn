@@ -54,13 +54,7 @@ impl State {
 
     /// Turns the source from its anchor towards a point.
     fn face(&self, by: &mut Source, to: [f64; 3]) {
-        let from = self.anchor(by);
-        let [x, y, z] = [0, 1, 2].map(|i| to[i] - from[i]);
-        let level = x.hypot(z);
-        by.rotation = [
-            wrap(z.atan2(x).to_degrees() - 90.0),
-            wrap(-y.atan2(level).to_degrees()),
-        ];
+        by.rotation = toward(self.anchor(by), to);
     }
 
     /// The sources that follow from one that passes a step that changes it.
@@ -232,4 +226,14 @@ pub(super) fn execute(st: &mut State, by: &Source, i: &Invocation) {
     } else {
         run(st);
     }
+}
+
+/// The `[yaw, pitch]` that looks from one point at another.
+pub(crate) fn toward(from: [f64; 3], to: [f64; 3]) -> [f32; 2] {
+    let [x, y, z] = [0, 1, 2].map(|i| to[i] - from[i]);
+    let level = x.hypot(z);
+    [
+        wrap(z.atan2(x).to_degrees() - 90.0),
+        wrap(-y.atan2(level).to_degrees()),
+    ]
 }
