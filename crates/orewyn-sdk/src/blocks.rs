@@ -45,6 +45,8 @@
 //! ```
 
 #[cfg(orewyn_blocks)]
+mod asks;
+#[cfg(orewyn_blocks)]
 mod cause;
 mod fetch;
 mod ticks;
@@ -55,7 +57,7 @@ pub mod level;
 #[cfg(orewyn_blocks)]
 mod minecart;
 #[cfg(orewyn_blocks)]
-pub use minecart::Minecart;
+pub use minecart::{Minecart, MinecartFacts};
 #[cfg(orewyn_blocks)]
 mod moving;
 mod nearest;

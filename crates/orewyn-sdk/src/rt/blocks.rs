@@ -19,6 +19,7 @@ use crate::world::exports::orewyn::block::behaviour::{
 use crate::world::host::types::handles::{PlayerHandle as WitPlayer, WorldHandle as WitWorld};
 use crate::{BlockPos, Ctx};
 
+mod asks;
 mod compost;
 mod douse;
 mod held;
@@ -26,6 +27,7 @@ mod minecarts;
 mod steps;
 mod strike;
 mod weather;
+pub use asks::{build_answered, dispense_answered};
 pub use compost::compost;
 pub use douse::douses;
 pub use held::{held_ends, held_steps, hold_use};

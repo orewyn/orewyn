@@ -34,6 +34,8 @@ pub(crate) struct Claims {
     /// Rises when the claimants change, so that each world makes its table again.
     stamp: u64,
     pub(super) held: BTreeMap<(PluginId, String), super::level::Held>,
+    /// How many answers to questions of plugins are being given inside one another.
+    pub(super) asking: u8,
 }
 
 impl Claims {

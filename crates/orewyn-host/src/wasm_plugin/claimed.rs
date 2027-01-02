@@ -6,6 +6,15 @@ use super::WasmPlugin;
 use crate::kernel::{ClickAt, PluginFault, Strike, StrikeOutcome};
 
 impl crate::kernel::ClaimedBlocks for WasmPlugin {
+    fn answered(
+        &mut self,
+        level: &crate::kernel::Lent,
+        seed: u64,
+        answered: &crate::kernel::Answered,
+    ) -> Result<(), PluginFault> {
+        self.locked()?.answered(level, seed, answered)
+    }
+
     fn block_hook(
         &mut self,
         level: &crate::kernel::Lent,
@@ -30,7 +39,7 @@ impl crate::kernel::ClaimedBlocks for WasmPlugin {
         level: &crate::kernel::Lent,
         seed: u64,
         carts: &[crate::kernel::ClaimedCart],
-    ) -> Result<Vec<crate::kernel::CartMove>, PluginFault> {
+    ) -> Result<Vec<crate::kernel::CartState>, PluginFault> {
         self.locked()?.minecart_ticks(level, seed, carts)
     }
 

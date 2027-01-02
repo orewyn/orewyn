@@ -139,7 +139,7 @@ impl Rails {
 - The level reads and changes blocks as in every block hook, so you can read rails and power a detector rail. A cart that you move onto a block gives it the same contact as before.
 - The instance keeps seats, the check of a rider's moves, saving and damage.
 - The instance also keeps what the kinds do besides riding: the slots of chest and hopper carts, the fuel of a furnace cart, activator rails, the fuse of a TNT cart, and fire and lava. Set `collided` when something stopped the cart, so that a fast TNT cart explodes.
-- `push` drives a furnace cart that has fuel. `fill` says how full a chest or hopper cart is, and `ridden` whether someone sits in it.
+- `push` drives a furnace cart that has fuel. `facts.fill` says how full a chest or hopper cart is, and `facts.ridden` whether someone sits in it.
 - Each part of `velocity` and `push` is cut to 10. The instance refuses the moves of a call if one is not finite or is beyond 30 million blocks.
 
 ## Hooks of your own blocks
@@ -737,6 +737,50 @@ fn carve(level: &mut Level<'_>, at: BlockPos, carved: BlockState, item: &str) ->
     Some(ItemCost::Damage(1))
 }
 ```
+
+### Run a dispenser yourself
+
+A plugin that claims the dispenser must still run what others claim of the block in front ([ADR-4071](../../adr/ADR-4071-a-plugin-asks-what-a-claim-does-to-its-dispenser.md)). Ask for it:
+
+- `level.ask_dispense(front, facing, item)` asks the claim `dispense` of the block at `front`. `facing` is the way your dispenser faces.
+- `level.ask_build(front, head)` does what a dispenser does with a carved pumpkin or a skull. A plugin that claims `build` of the head is asked first, then the core, which makes the wither. The block at `front` must be empty, and you give the state of the head with its rotation.
+
+Another plugin cannot be called while yours runs. The answer comes in a further call, in the same tick:
+
+| Handler | Answer |
+|---|---|
+| `#[orewyn::dispense_answered]` | `Some(Dispense::Used(cost))` to pay, `Some(Dispense::Refused)` to keep the item, `None` to do what your dispenser does with it |
+| `#[orewyn::build_answered]` | `true` if something was built, which uses up the head |
+
+`at`, `facing`, `item` and `head` are those of the question. Read the dispenser again before you write it, because the claim may have changed blocks. Bone meal needs no question: `ctx.bone_meal` already reaches the claim `bone-meal`.
+
+```rust,ignore
+#[orewyn::scheduled_tick]
+fn give_out(&mut self, _ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> Result<(), Error> {
+    // North: one block before the dispenser.
+    let front = BlockPos::new(at.x, at.y, at.z - 1);
+    level.ask_dispense(front, 2, "minecraft:shears")
+}
+
+#[orewyn::dispense_answered]
+fn gave_out(
+    &mut self,
+    _ctx: &mut Ctx,
+    level: &mut Level<'_>,
+    at: BlockPos,
+    facing: u8,
+    item: &str,
+    answer: Option<Dispense>,
+) -> Result<(), Error> {
+    match answer {
+        Some(Dispense::Used(cost)) => self.pay(level, at, facing, &cost),
+        Some(Dispense::Refused) => Ok(()),
+        _ => self.throw_out(level, at, facing, item),
+    }
+}
+```
+
+A call asks at most 256 questions, and answers lead to at most 8 more calls in a row. The test plugin `test/plugins/dispensing` runs a dispenser this way.
 
 ## Build a mob from blocks
 

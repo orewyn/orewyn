@@ -3,39 +3,16 @@
 use wasmtime::component::{ComponentType, Lift, Lower};
 
 use super::BEHAVIOURS;
-use crate::kernel::{CartMove, ClaimedCart, Lent, PluginFault};
+use crate::kernel::{CartState, ClaimedCart, Lent, PluginFault};
 use crate::plugin::host::cell::Cell;
 use crate::plugin::host::host_level::WitWorld;
 
 type Vector = (f64, f64, f64);
 
-/// `minecart` of the behaviour.
-#[allow(
-    clippy::struct_excessive_bools,
-    reason = "each is a fact of the cart, which the plugin gets as it is"
-)]
-#[derive(Clone, ComponentType, Lower)]
+/// `minecart-state` of the behaviour.
+#[derive(Clone, Copy, ComponentType, Lift, Lower)]
 #[component(record)]
-struct WitCart {
-    uuid: String,
-    kind: String,
-    position: Vector,
-    velocity: Vector,
-    yaw: f32,
-    pitch: f32,
-    #[component(name = "on-ground")]
-    on_ground: bool,
-    flipped: bool,
-    weightless: bool,
-    ridden: bool,
-    fill: Option<u8>,
-    push: Vector,
-}
-
-/// `minecart-move` of the behaviour.
-#[derive(Clone, Copy, ComponentType, Lift)]
-#[component(record)]
-struct WitMove {
+struct WitState {
     position: Vector,
     velocity: Vector,
     yaw: f32,
@@ -47,42 +24,58 @@ struct WitMove {
     collided: bool,
 }
 
+/// `minecart` of the behaviour.
+#[derive(Clone, ComponentType, Lower)]
+#[component(record)]
+struct WitCart {
+    uuid: String,
+    kind: String,
+    state: WitState,
+    weightless: bool,
+    ridden: bool,
+    fill: Option<u8>,
+}
+
 impl From<&ClaimedCart> for WitCart {
     fn from(c: &ClaimedCart) -> Self {
+        let s = c.state;
         Self {
             uuid: c.uuid.to_string(),
             kind: c.kind.to_owned(),
-            position: c.position.into(),
-            velocity: c.velocity.into(),
-            yaw: c.yaw,
-            pitch: c.pitch,
-            on_ground: c.on_ground,
-            flipped: c.flipped,
+            state: WitState {
+                position: s.position.into(),
+                velocity: s.velocity.into(),
+                yaw: s.yaw,
+                pitch: s.pitch,
+                on_ground: s.on_ground,
+                flipped: s.flipped,
+                push: s.push.into(),
+                collided: s.collided,
+            },
             weightless: c.weightless,
             ridden: c.ridden,
             fill: c.fill,
-            push: c.push.into(),
         }
     }
 }
 
-impl From<WitMove> for CartMove {
-    fn from(m: WitMove) -> Self {
+impl From<WitState> for CartState {
+    fn from(s: WitState) -> Self {
         Self {
-            position: m.position.into(),
-            velocity: m.velocity.into(),
-            yaw: m.yaw,
-            pitch: m.pitch,
-            on_ground: m.on_ground,
-            flipped: m.flipped,
-            push: m.push.into(),
-            collided: m.collided,
+            position: s.position.into(),
+            velocity: s.velocity.into(),
+            yaw: s.yaw,
+            pitch: s.pitch,
+            on_ground: s.on_ground,
+            flipped: s.flipped,
+            push: s.push.into(),
+            collided: s.collided,
         }
     }
 }
 
 type Carts<'a> = (WitWorld, u64, &'a [WitCart]);
-type Moves = (Result<Vec<WitMove>, String>,);
+type Moves = (Result<Vec<WitState>, String>,);
 
 impl Cell {
     /// Calls `minecart-ticks`; the move of each cart.
@@ -91,12 +84,12 @@ impl Cell {
         level: &Lent,
         seed: u64,
         carts: &[ClaimedCart],
-    ) -> Result<Vec<CartMove>, PluginFault> {
+    ) -> Result<Vec<CartState>, PluginFault> {
         let carts: Vec<WitCart> = carts.iter().map(WitCart::from).collect();
         self.claim_call(|copy| {
             let params = |world| -> Carts<'_> { (world, seed, &carts) };
             copy.with_level::<_, Moves>(level, BEHAVIOURS, "minecart-ticks", params)
-                .map(|(r,)| r.map(|moves| moves.into_iter().map(CartMove::from).collect()))
+                .map(|(r,)| r.map(|moves| moves.into_iter().map(CartState::from).collect()))
         })
     }
 }

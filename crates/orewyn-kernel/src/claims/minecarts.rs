@@ -10,41 +10,25 @@ const FASTEST: f64 = 10.0;
 const FARTHEST: f64 = 3.0e7;
 
 /// A minecart that a plugin moves, as it is at the start of its move.
-#[allow(
-    clippy::struct_excessive_bools,
-    reason = "each is a fact of the cart, which the plugin gets as it is"
-)]
 #[derive(Debug, Clone, PartialEq)]
 pub struct ClaimedCart {
     /// The identity that clients and plugins know it by.
     pub uuid: uuid::Uuid,
     /// Its entity type.
     pub kind: &'static str,
-    /// Its feet.
-    pub position: [f64; 3],
-    /// Blocks per tick.
-    pub velocity: [f64; 3],
-    /// Degrees.
-    pub yaw: f32,
-    /// Degrees.
-    pub pitch: f32,
-    /// Whether it stands on a block.
-    pub on_ground: bool,
-    /// Whether its yaw is turned around.
-    pub flipped: bool,
+    /// Where it is and how it goes.
+    pub state: CartState,
     /// Whether gravity leaves it alone.
     pub weightless: bool,
     /// Whether someone sits in it.
     pub ridden: bool,
     /// The comparator signal of the slots of a chest or hopper cart.
     pub fill: Option<u8>,
-    /// What drives a furnace cart.
-    pub push: [f64; 3],
 }
 
-/// Where a minecart is after the move that its plugin made.
+/// Where a minecart is and how it goes, before and after the move that its plugin makes.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct CartMove {
+pub struct CartState {
     /// Its feet.
     pub position: [f64; 3],
     /// Blocks per tick.
@@ -63,7 +47,7 @@ pub struct CartMove {
     pub collided: bool,
 }
 
-impl CartMove {
+impl CartState {
     /// The move with its speeds cut to what a cart can have, or `None` if a cart cannot be
     /// where it says.
     fn sound(mut self) -> Option<Self> {
@@ -78,8 +62,8 @@ impl CartMove {
 }
 
 /// The answer of a plugin to `carts` carts, checked.
-pub(crate) fn sound(carts: usize, moves: Vec<CartMove>) -> Option<Vec<CartMove>> {
-    let all: Option<Vec<CartMove>> = moves.into_iter().map(CartMove::sound).collect();
+pub(crate) fn sound(carts: usize, moves: Vec<CartState>) -> Option<Vec<CartState>> {
+    let all: Option<Vec<CartState>> = moves.into_iter().map(CartState::sound).collect();
     all.filter(|m| m.len() == carts)
 }
 
@@ -92,9 +76,9 @@ impl Claimed {
 
 #[cfg(test)]
 mod tests {
-    use super::{CartMove, sound};
+    use super::{CartState, sound};
 
-    const STILL: CartMove = CartMove {
+    const STILL: CartState = CartState {
         position: [0.0; 3],
         velocity: [0.0; 3],
         yaw: 0.0,
@@ -107,21 +91,21 @@ mod tests {
 
     #[test]
     fn a_move_must_be_one_that_a_cart_can_make() {
-        let fast = CartMove {
+        let fast = CartState {
             velocity: [99.0, -99.0, 0.0],
             ..STILL
         };
         let kept = sound(1, vec![fast]).expect("a sound move");
         assert_eq!(kept.first().map(|m| m.velocity), Some([10.0, -10.0, 0.0]));
-        let nowhere = CartMove {
+        let nowhere = CartState {
             position: [f64::NAN, 0.0, 0.0],
             ..STILL
         };
-        let far = CartMove {
+        let far = CartState {
             position: [4.0e7, 0.0, 0.0],
             ..STILL
         };
-        let turned = CartMove {
+        let turned = CartState {
             yaw: f32::INFINITY,
             ..STILL
         };

@@ -10,7 +10,13 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::kernel::entities::table::Tables;
 use crate::kernel::store::EntityId;
+#[cfg(test)]
+pub(crate) use entities::EntityTables;
+#[cfg(test)]
+pub(crate) use players::PlayerTables;
 pub(crate) use saves::{Saves, give_back, lend};
+#[cfg(test)]
+pub(crate) use worlds::WorldTables;
 
 pub(crate) mod bench;
 mod entities;

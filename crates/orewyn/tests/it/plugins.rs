@@ -120,6 +120,7 @@ mod skins;
 mod sounds;
 mod sounds_except;
 mod spawner_carts;
+mod spectating;
 mod startup;
 mod status;
 mod tab_list;

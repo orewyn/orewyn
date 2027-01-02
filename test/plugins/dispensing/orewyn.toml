@@ -1,0 +1,18 @@
+# The test plugin of a dispenser that a plugin runs: it asks the claim of the block in front
+# before it uses an item, and asks to build of a head.
+[[plugin]]
+id = "test:dispensing"
+version = "0.0.1"
+roles = ["game"]
+
+[plugin.permissions]
+request = [
+    "host:blocks/behaviour",
+    "host:blocks/read",
+    "host:inventory/read",
+    "host:inventory/write",
+    "host:log/write",
+]
+
+[plugin.blocks]
+"minecraft:dispenser" = ["neighbour-change", "scheduled-tick"]

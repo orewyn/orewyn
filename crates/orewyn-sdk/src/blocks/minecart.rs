@@ -1,17 +1,13 @@
 //! The minecarts that a plugin moves.
 
 use crate::world::exports::orewyn::block::behaviour::{
-    Minecart as WitCart, MinecartMove as WitMove,
+    Minecart as WitCart, MinecartState as WitState,
 };
 use crate::{Uuid, Vec3};
 
 /// A minecart that the plugin moves in place of the core (`#[orewyn::minecart_tick]`,
 /// `minecarts = true` in the manifest). The handler changes where it is. The other fields say
 /// what it is.
-#[allow(
-    clippy::struct_excessive_bools,
-    reason = "each is a fact of the cart, which the plugin gets as it is"
-)]
 #[derive(Debug, Clone, PartialEq)]
 pub struct Minecart {
     /// Its identity.
@@ -37,6 +33,13 @@ pub struct Minecart {
     /// Set it when something stopped the cart sideways, which sets off a TNT cart that moves
     /// fast.
     pub collided: bool,
+    /// What else the instance knows of it, which a move does not change.
+    pub facts: MinecartFacts,
+}
+
+/// What a plugin reads of a minecart beside its ride.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MinecartFacts {
     /// Whether gravity leaves it alone (`NoGravity`).
     pub weightless: bool,
     /// Whether someone sits in it.
@@ -58,25 +61,28 @@ fn tuple(v: Vec3) -> (f64, f64, f64) {
 impl Minecart {
     pub(crate) fn from_wit(c: &WitCart) -> Self {
         let kind = c.kind.strip_prefix("minecraft:").unwrap_or(&c.kind);
+        let s = &c.state;
         Self {
             uuid: c.uuid.parse().unwrap_or_default(),
             kind: kind.into(),
-            position: vector(c.position),
-            velocity: vector(c.velocity),
-            yaw: c.yaw,
-            pitch: c.pitch,
-            on_ground: c.on_ground,
-            flipped: c.flipped,
-            push: vector(c.push),
-            collided: false,
-            weightless: c.weightless,
-            ridden: c.ridden,
-            fill: c.fill,
+            position: vector(s.position),
+            velocity: vector(s.velocity),
+            yaw: s.yaw,
+            pitch: s.pitch,
+            on_ground: s.on_ground,
+            flipped: s.flipped,
+            push: vector(s.push),
+            collided: s.collided,
+            facts: MinecartFacts {
+                weightless: c.weightless,
+                ridden: c.ridden,
+                fill: c.fill,
+            },
         }
     }
 
-    pub(crate) fn to_wit(&self) -> WitMove {
-        WitMove {
+    pub(crate) fn state(&self) -> WitState {
+        WitState {
             position: tuple(self.position),
             velocity: tuple(self.velocity),
             yaw: self.yaw,

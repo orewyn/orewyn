@@ -1,8 +1,8 @@
 //! What a plugin that claims blocks is called for.
 
 use super::{
-    Answer, CartMove, ClaimedCart, ClickAt, HeldCall, Lent, Question, Strike, StrikeOutcome,
-    WeatherColumn,
+    Answer, Answered, CartState, ClaimedCart, ClickAt, HeldCall, Lent, Question, Strike,
+    StrikeOutcome, WeatherColumn,
 };
 use crate::kernel::claims::{Doused, Footstep};
 use crate::kernel::plugin::PluginFault;
@@ -26,6 +26,21 @@ pub trait ClaimedBlocks {
         seed: u64,
         starts: &[u64],
     ) -> Result<(), PluginFault>;
+
+    /// Calls `dispense-answered` or `build-answered` with the answer to a question of the
+    /// plugin.
+    ///
+    /// # Errors
+    ///
+    /// A trap, the plugin's error, or no behaviour.
+    fn answered(
+        &mut self,
+        _level: &Lent,
+        _seed: u64,
+        _answered: &Answered,
+    ) -> Result<(), PluginFault> {
+        Ok(())
+    }
 
     /// Calls `step-ons` or `fall-ons` with those on the claimed blocks of one world.
     ///
@@ -62,7 +77,7 @@ pub trait ClaimedBlocks {
         level: &Lent,
         seed: u64,
         carts: &[ClaimedCart],
-    ) -> Result<Vec<CartMove>, PluginFault>;
+    ) -> Result<Vec<CartState>, PluginFault>;
 
     /// Calls `douses` with the burning bodies that the claimed blocks of one world put out.
     ///

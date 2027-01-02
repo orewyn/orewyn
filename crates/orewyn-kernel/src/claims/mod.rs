@@ -3,6 +3,7 @@
 //! plugin holds each block state, and the calls that give it its ticks.
 
 mod actions;
+mod asks;
 mod build;
 mod calls;
 mod change;
@@ -13,6 +14,7 @@ mod dispense;
 mod douse;
 mod entity_tick;
 mod hold;
+mod lend;
 mod lent;
 mod level;
 mod lightning;
@@ -32,6 +34,7 @@ mod uses;
 mod visit;
 mod weather;
 
+pub use asks::Answered;
 pub use build::KeepOut;
 pub use calls::ClaimedBlocks;
 pub use choice::ContainerChoice;
@@ -41,7 +44,7 @@ pub(crate) use hold::{BlockHolding, HeldNote};
 pub use lent::Lent;
 pub use level::Level;
 pub(crate) use minecarts::sound as sound_moves;
-pub use minecarts::{CartMove, ClaimedCart};
+pub use minecarts::{CartState, ClaimedCart};
 pub use moves::Travelling;
 pub use ordered::Reaction;
 pub use spawns::NaturalSpawn;

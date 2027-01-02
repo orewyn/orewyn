@@ -4,7 +4,7 @@
 use std::sync::{Arc, Mutex};
 
 use orewyn::kernel::{
-    Answer, CartMove, ClaimedBlocks, ClaimedCart, ClickAt, Doused, Footstep, HeldCall, Lent,
+    Answer, CartState, ClaimedBlocks, ClaimedCart, ClickAt, Doused, Footstep, HeldCall, Lent,
     PluginFault, PluginInstance, Question, Strike, StrikeOutcome, TickInput, TickOutput,
     TrapSignal, WeatherColumn,
 };
@@ -73,7 +73,7 @@ impl ClaimedBlocks for Notes {
         _: &Lent,
         _: u64,
         _: &[ClaimedCart],
-    ) -> Result<Vec<CartMove>, PluginFault> {
+    ) -> Result<Vec<CartState>, PluginFault> {
         Ok(Vec::new())
     }
 

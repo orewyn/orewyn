@@ -45,7 +45,7 @@ macro_rules! __export_blocks {
                 seed: u64,
                 carts: $crate::__private::Vec<$crate::world::exports::orewyn::block::behaviour::Minecart>,
             ) -> Result<
-                $crate::__private::Vec<$crate::world::exports::orewyn::block::behaviour::MinecartMove>,
+                $crate::__private::Vec<$crate::world::exports::orewyn::block::behaviour::MinecartState>,
                 $crate::__private::String,
             > {
                 $crate::rt::blocks::minecart_ticks(target, seed, &carts)
@@ -138,6 +138,25 @@ macro_rules! __export_blocks {
                 $crate::__private::String,
             > {
                 $crate::rt::blocks::dispense(target, seed, at, facing, &item)
+            }
+            fn dispense_answered(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                at: u64,
+                facing: u8,
+                item: $crate::__private::String,
+                answer: Option<$crate::world::exports::orewyn::block::behaviour::DispenseAnswer>,
+            ) -> Result<(), $crate::__private::String> {
+                $crate::rt::blocks::dispense_answered(target, seed, (at, facing, &item), answer)
+            }
+            fn build_answered(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                at: u64,
+                head: u32,
+                taken: bool,
+            ) -> Result<(), $crate::__private::String> {
+                $crate::rt::blocks::build_answered(target, seed, at, head, taken)
             }
             fn compost(
                 target: $crate::world::host::types::handles::WorldHandle,

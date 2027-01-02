@@ -10,7 +10,7 @@ use super::{Cart, rail, uuid_of};
 use crate::kernel::blocks::react::Watched;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
-use crate::kernel::claims::{CartMove, ClaimedCart};
+use crate::kernel::claims::{CartState, ClaimedCart};
 use crate::kernel::entities::Gravity;
 use crate::kernel::slot::port::{Ask, Done};
 use crate::kernel::tick::State;
@@ -37,22 +37,25 @@ impl Cart {
         ClaimedCart {
             uuid: uuid_of(world, number),
             kind: self.kind.id(),
-            position: self.position,
-            velocity: self.velocity,
-            yaw: self.yaw,
-            pitch: self.pitch,
-            on_ground: self.on_ground,
-            flipped: self.flipped,
+            state: CartState {
+                position: self.position,
+                velocity: self.velocity,
+                yaw: self.yaw,
+                pitch: self.pitch,
+                on_ground: self.on_ground,
+                flipped: self.flipped,
+                push,
+                collided: false,
+            },
             weightless: matches!(self.gravity, Gravity::Off),
             ridden: false,
             fill: self.fill(chunks),
-            push,
         }
     }
 
     /// Takes the move that the plugin made, or stays as it is without one. Returns whether a
     /// powered activator rail was under the cart.
-    fn ridden_by_plugin(&mut self, chunks: &WorldChunks, moved: Option<CartMove>) -> bool {
+    fn ridden_by_plugin(&mut self, chunks: &WorldChunks, moved: Option<CartState>) -> bool {
         self.begin_tick();
         let water = self.in_water(chunks);
         let track = rail::at(chunks, rail::under(chunks, self.position));
