@@ -1,4 +1,5 @@
-//! Golems and the wither, built by a player or a dispenser: what a client sees.
+//! The wither, built by a player or a dispenser, and no golem without a plugin: what a client
+//! sees.
 
 use crate::common::clock::InGame;
 use std::time::Duration;
@@ -70,45 +71,27 @@ pub(crate) async fn built(ann: &mut TestClient, kind: &str, blocks: &[([i32; 3],
     assert_blocks(ann, blocks);
 }
 
+/// Checks that Ann sees each block of `want` and that nothing is built.
+async fn nothing_built(ann: &mut TestClient, want: &[([i32; 3], Option<u32>)]) {
+    let got = settle(ann, |ann, _| shows(ann, want)).await;
+    only(ann, &got, &[]).await;
+    assert_blocks(ann, want);
+}
+
 #[tokio::test]
-async fn a_pumpkin_on_two_blocks_of_snow_makes_a_snow_golem() {
+async fn a_pumpkin_on_two_blocks_of_snow_builds_nothing_without_a_plugin() {
     let (instance, mut ann) = creative().await;
     set(&instance, BASE, "snow_block");
     set(&instance, [2, 64, 0], "snow_block");
     passes(&mut ann, [2, 64, 0], "snow_block").await;
     place(&mut ann, "carved_pumpkin", [2, 64, 0], 1).await;
-    let air = state_of("air");
-    let left = [(BASE, air), ([2, 64, 0], air), ([2, 65, 0], air)];
-    built(&mut ann, "snow_golem", &left).await;
-    instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn a_pumpkin_on_a_t_of_iron_makes_an_iron_golem() {
-    let (instance, mut ann) = creative().await;
-    set(&instance, BASE, "iron_block");
-    for z in -1..=1 {
-        set(&instance, [2, 64, z], "iron_block");
-    }
-    passes(&mut ann, [2, 64, 1], "iron_block").await;
-    place(&mut ann, "jack_o_lantern", [2, 64, 0], 1).await;
-    let air = state_of("air");
-    let left = [(BASE, air), ([2, 64, -1], air), ([2, 65, 0], air)];
-    built(&mut ann, "iron_golem", &left).await;
-    instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn a_pumpkin_on_copper_makes_a_copper_golem_and_leaves_a_chest() {
-    let (instance, mut ann) = creative().await;
-    // A random tick would weather the chest before the assert.
-    instance.command("gamerule random_tick_speed 0");
-    set(&instance, BASE, "exposed_copper");
-    passes(&mut ann, BASE, "exposed_copper").await;
-    place(&mut ann, "carved_pumpkin", BASE, 1).await;
-    let chest = state_of("exposed_copper_chest[facing=north]");
-    let left = [(BASE, chest), ([2, 64, 0], state_of("air"))];
-    built(&mut ann, "copper_golem", &left).await;
+    let snow = state_of("snow_block");
+    let head = state_of("carved_pumpkin[facing=north]");
+    nothing_built(
+        &mut ann,
+        &[(BASE, snow), ([2, 64, 0], snow), ([2, 65, 0], head)],
+    )
+    .await;
     instance.shutdown().await;
 }
 
@@ -163,23 +146,21 @@ async fn dispense(instance: &Instance, ann: &mut TestClient, item: &str) {
 }
 
 #[tokio::test]
-async fn a_dispensers_pumpkin_makes_a_golem() {
+async fn a_dispensers_pumpkin_builds_nothing_without_a_plugin() {
     let (instance, mut ann) = creative().await;
     set(&instance, BASE, "snow_block");
     set(&instance, [2, 64, 0], "snow_block");
     dispense(&instance, &mut ann, "carved_pumpkin").await;
-    built(&mut ann, "snow_golem", &[(BASE, state_of("air"))]).await;
-    instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn a_dispenser_keeps_a_pumpkin_that_builds_nothing() {
-    let (instance, mut ann) = creative().await;
-    dispense(&instance, &mut ann, "carved_pumpkin").await;
     let powered = state_of("redstone_block");
     let got = settle(&mut ann, |ann, _| ann.block_at(4, 65, 0) == powered).await;
     only(&mut ann, &got, &[]).await;
-    assert_blocks(&ann, &[([2, 65, 0], state_of("air"))]);
+    let snow = state_of("snow_block");
+    let left = [
+        (BASE, snow),
+        ([2, 64, 0], snow),
+        ([2, 65, 0], state_of("air")),
+    ];
+    assert_blocks(&ann, &left);
     instance.shutdown().await;
 }
 

@@ -31,8 +31,6 @@ use crate::model::item::ItemStack;
 pub(crate) enum Intent {
     /// Press the plate or wire, which the player is left out of until now.
     Press,
-    /// Turn the farmland to dirt.
-    Trample,
     Sign,
     /// The number of the anvil's screen.
     Rename(i32),

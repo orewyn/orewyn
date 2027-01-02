@@ -1,12 +1,11 @@
 //! A head that a plugin claims for `build`: `test:movers` makes an allay of a carved pumpkin on
-//! two blocks of snow, set by a player or a dispenser, and leaves every other pattern to the
-//! core ([ADR-3055](../../../../../docs/adr/ADR-3055-plugins-build-mobs-of-blocks.md)).
+//! two blocks of snow, set by a player or a dispenser, and leaves every other pattern unbuilt ([ADR-3055](../../../../../docs/adr/ADR-3055-plugins-build-mobs-of-blocks.md)).
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Seen, TestClient};
 
 use crate::common;
-use crate::golems::{built, only, settle};
+use crate::wither::{built, only, settle};
 use common::building::{assert_blocks, joined, passes, place, providers, state_of, world};
 use common::folders::pack_meta;
 use common::plugins::{Dir, config, stage};
@@ -41,7 +40,7 @@ async fn start() -> (Dir, Instance, TestClient) {
 }
 
 #[tokio::test]
-async fn a_plugin_builds_its_pattern_in_place_of_the_golem_of_the_core() {
+async fn a_plugin_builds_its_pattern_of_a_head() {
     let (_dir, instance, mut ann) = start().await;
     let [gold, air] = ["gold_block", "air"].map(state_of);
     scene::block(&instance, [2, 63, 0], "snow_block");
@@ -64,14 +63,17 @@ async fn a_plugin_builds_its_pattern_in_place_of_the_golem_of_the_core() {
     let left = [([2, 63, 3], gold), ([2, 64, 3], air), ([2, 65, 3], air)];
     built(&mut ann, "allay", &left).await;
 
-    // A pattern that the plugin leaves is built as without it.
+    // A pattern that the plugin leaves builds no golem.
     scene::block(&instance, [2, 63, -3], "iron_block");
     for z in -4..=-2 {
         scene::block(&instance, [2, 64, z], "iron_block");
     }
     passes(&mut ann, [2, 64, -2], "iron_block").await;
     place(&mut ann, "carved_pumpkin", [2, 64, -3], 1).await;
-    built(&mut ann, "iron_golem", &[]).await;
+    let head = state_of("carved_pumpkin[facing=north]");
+    let got = settle(&mut ann, |ann, _| ann.block_at(2, 65, -3) == head).await;
+    only(&mut ann, &got, &[]).await;
+    assert_blocks(&ann, &[([2, 64, -3], state_of("iron_block"))]);
     instance.shutdown().await;
 }
 

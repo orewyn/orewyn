@@ -1,5 +1,5 @@
-//! Growth in a running world: wheat matures and a sapling, which no plugin claims, stays,
-//! and bone meal of a client leaves a crop that no plugin claims (milestone 0.2.3).
+//! Without a plugin nothing grows: random ticks leave a crop and a sapling as they are, and bone
+//! meal of a client does nothing (milestone 0.2.3).
 
 use crate::common;
 use crate::common::clock::count_ticks;
@@ -104,23 +104,15 @@ async fn sees(client: &mut TestClient, at: [i32; 3], want: &[Option<u32>]) {
 }
 
 #[tokio::test]
-async fn wheat_matures_and_a_sapling_stays_a_sapling() {
+async fn without_a_plugin_a_crop_and_a_sapling_do_not_grow() {
     let instance = start(4096).await;
     let mut ann = joined(&instance, "Ann").await;
-    sees(&mut ann, WHEAT, &[state_of("wheat[age=7]")]).await;
-    let [x, y, z] = SAPLING;
-    let sapling = move |c: &TestClient| c.block_at(x, y, z) == state_of("oak_sapling");
-    stays(&mut ann, 1_000, sapling).await;
-    instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn the_random_tick_speed_rule_wins_over_the_config() {
-    let instance = start(0).await;
-    let mut ann = joined(&instance, "Ann").await;
     sees(&mut ann, WHEAT, &[state_of("wheat[age=0]")]).await;
-    instance.command("gamerule random_tick_speed 4096");
-    sees(&mut ann, WHEAT, &[state_of("wheat[age=7]")]).await;
+    let young = |c: &TestClient| {
+        let at = |[x, y, z]: [i32; 3]| c.block_at(x, y, z);
+        at(WHEAT) == state_of("wheat[age=0]") && at(SAPLING) == state_of("oak_sapling")
+    };
+    stays(&mut ann, 3_000, young).await;
     instance.shutdown().await;
 }
 

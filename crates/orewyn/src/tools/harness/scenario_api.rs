@@ -120,7 +120,7 @@ impl Scenario {
         self
     }
 
-    /// Turns a part of vanilla survival off, such as `vanilla:copper`, as `"vanilla:copper" =
+    /// Turns a part of vanilla survival off, such as `vanilla:redstone`, as `"vanilla:redstone" =
     /// false` in `[plugins]` does, for a plugin that takes its place.
     #[must_use]
     pub fn without(mut self, part: &str) -> Self {

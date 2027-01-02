@@ -6,18 +6,21 @@ use std::path::Path;
 
 use super::LoadError;
 use crate::vanilla::blocks::biomes::{BlockBiomes, read_biomes};
+#[cfg(feature = "instance")]
 use crate::vanilla::light::LightProps;
 use crate::vanilla::physics::CollisionReport;
 use crate::vanilla::reports::BehaviourTable;
 
 /// The reports, from `data/vanilla/<version>`.
 pub(crate) const BEHAVIOUR: &str = "reports/behaviour.json";
+#[cfg(feature = "instance")]
 pub(crate) const LIGHT: &str = "reports/light.json";
 pub(crate) const COLLISION: &str = "reports/collision.json";
 
 /// The tables of the three reports and the biome files that the blocks read.
 pub(crate) struct BlockTables {
     pub(crate) behaviour: BehaviourTable,
+    #[cfg(feature = "instance")]
     pub(crate) light: LightProps,
     pub(crate) collision: CollisionReport,
     pub(crate) biomes: BlockBiomes,
@@ -29,6 +32,7 @@ impl BlockTables {
         let behaviour = BehaviourTable::from_report;
         Ok(Self {
             behaviour: read_report(vanilla_dir, BEHAVIOUR, behaviour)?,
+            #[cfg(feature = "instance")]
             light: read_report(vanilla_dir, LIGHT, LightProps::from_report)?,
             collision: read_report(vanilla_dir, COLLISION, CollisionReport::from_json)?,
             biomes: read_biomes(vanilla_dir),
