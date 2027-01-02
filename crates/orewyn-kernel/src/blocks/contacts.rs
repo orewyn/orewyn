@@ -2,14 +2,17 @@
 //! tripwires. The blocks hear of them after the entities moved; the block ticks look again before
 //! they run, as vanilla's ask where entities are then.
 //!
+//! The look after the entities moved also tells the blocks that one passed through
+//! ([`super::sweeps`]).
+//!
 //! `ponytail:` players, mobs, item entities, experience orbs, minecarts, falling blocks and arrows
-//! only, each where it is at the end of the tick and not along its path. Upgrade path: sweep each
-//! box from where the last look found it (#3716).
+//! only. Upgrade path: the boxes of the other entities.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 
+use super::sweeps::note_passed;
 use super::toucher::Toucher;
 use super::touchers::{Of, cart_toucher, signalled};
 use super::write::Editor;
@@ -26,7 +29,7 @@ use orewyn_contracts::BlockHook;
 const DEFLATE: f64 = 1.0e-5;
 
 /// The blocks that a box reaches into.
-pub(super) fn blocks_in(min: [f64; 3], max: [f64; 3]) -> impl Iterator<Item = Pos> + use<> {
+pub(crate) fn blocks_in(min: [f64; 3], max: [f64; 3]) -> impl Iterator<Item = Pos> + use<> {
     let [x0, y0, z0] = block_of(min.map(|v| v + DEFLATE));
     let [x1, y1, z1] = block_of(max.map(|v| v - DEFLATE));
     (x0..=x1).flat_map(move |x| (y0..=y1).flat_map(move |y| (z0..=z1).map(move |z| [x, y, z])))
@@ -95,7 +98,13 @@ fn note(
 impl Editor<'_> {
     /// Tells each block that an entity is in, in the order of their positions.
     pub(crate) fn entities_inside(&mut self) {
-        let touched: Vec<Pos> = self.chunks.live.touching.keys().copied().collect();
+        let live = &self.chunks.live;
+        let touched: BTreeSet<Pos> = live
+            .touching
+            .keys()
+            .chain(live.passed.keys())
+            .copied()
+            .collect();
         for pos in touched {
             if let Some(state) = self.chunks.state(pos) {
                 let claimed = &mut self.chunks.ticks.claimed;
@@ -134,7 +143,7 @@ impl Editor<'_> {
         }
     }
 
-    fn touches(&self, state: u32) -> bool {
+    pub(super) fn touches(&self, state: u32) -> bool {
         let live = self.chunks.behaviour(state).and_then(|p| p.live());
         let claimed = &self.chunks.ticks.claimed;
         claimed.owner(state, BlockHook::EntityContact).is_some()
@@ -155,19 +164,31 @@ impl State {
     /// `ponytail:` on the tick thread: a world's boxes are too few to share, and gathering
     /// them is most of the step. Upgrade path: the boxes of all worlds in one batch.
     pub(crate) fn find_touching(&mut self) {
+        self.find_in_blocks(false);
+    }
+
+    /// [`Self::find_touching`]; with `sweep`, also notes what passed through blocks since the
+    /// last sweep.
+    fn find_in_blocks(&mut self, sweep: bool) {
         let watched = self.watched(STEP);
         let mut found = self.touchers_of_acting_worlds();
         let mut seats = self.cat_seats();
         for (world, chunks) in &mut self.chunks {
             chunks.live.touching.clear();
+            chunks.live.passed.clear();
             chunks.live.cat_seats = seats.remove(world).unwrap_or_default();
             if !acts(chunks) {
+                chunks.live.swept.clear();
                 continue;
             }
             let changed = self.blocks.changed.entry(world.clone()).or_default();
             let mut editor = Editor::new(chunks, changed);
             let data = &self.inventories.data;
             let boxes = found.remove(world).unwrap_or_default();
+            if sweep {
+                let last = std::mem::take(&mut editor.chunks.live.swept);
+                editor.chunks.live.swept = note_passed(&mut editor, &boxes, &last, watched);
+            }
             note(&mut editor, &mut self.acts, data, boxes, watched);
         }
         self.acts.stepped_off();
@@ -187,9 +208,9 @@ impl State {
     /// Finds the entities where they are now and tells the blocks that they are in.
     pub(crate) fn tick_contacts(&mut self) {
         self.find_steps();
-        self.find_touching();
+        self.find_in_blocks(true);
         for (world, chunks) in &mut self.chunks {
-            if !chunks.live.touching.is_empty() {
+            if !chunks.live.touching.is_empty() || !chunks.live.passed.is_empty() {
                 let changed = self.blocks.changed.entry(world.clone()).or_default();
                 Editor::new(chunks, changed).entities_inside();
             }
