@@ -8,7 +8,7 @@ What food gives, what tools and hands do to blocks and what a projectile does to
 
 The core times the use of a food and uses it up, and a potion gives its effects. It gives no food an effect. A click with a tool or with an item on a composter, a campfire or a light block, and a projectile that hits a block, do nothing of vanilla's unless a plugin says so.
 
-A composter keeps vanilla's chance for what the movers of the core put in, and it still ripens. Both leave with those movers. Its family is exempt from a recording ([ADR-3500](ADR-3500-a-family-whose-clicks-left-needs-no-recorded-case.md)).
+A composter keeps vanilla's chance for what the movers of the core put in, and it still ripens. Both leave with those movers. Its family is exempt from a recording ([ADR-3500](ADR-3500-families-without-a-recorded-case.md)).
 
 ## Consequences
 
