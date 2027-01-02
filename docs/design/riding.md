@@ -27,7 +27,11 @@ A player or mob that gets off goes where vanilla's rule for the vehicle puts the
 
 A player takes the first of standing, sneaking and swimming that fits.
 
-Players and mobs ride. A mob in a boat or minecart is saved with it, as vanilla's `Passengers`, and sits in it again when the chunk loads, also in a vanilla world ([ADR-3719](../adr/ADR-3719-riders-are-saved-with-their-vehicle.md)). One that the kernel does not run is kept beside the vehicle. A player is not saved as a rider: one who leaves a boat and joins again stands where they sat.
+Players and mobs ride. A mob in a boat or minecart is saved with it, as vanilla's `Passengers`, and sits in it again when the chunk loads, also in a vanilla world ([ADR-3719](../adr/ADR-3719-riders-are-saved-with-their-vehicle.md)). One that the kernel does not run is kept beside the vehicle. ## Leaving while riding
+
+A player who leaves takes the vehicle along, as in vanilla ([ADR-3938](../adr/ADR-3938-a-vehicle-leaves-with-its-only-player.md), [`riding/rejoin.rs`](../../crates/orewyn-kernel/src/riding/rejoin.rs)). The player file keeps it as vanilla's `RootVehicle`: the root vehicle with everything else that sits on it, and `Attach`, what the player sat on. The vehicle leaves the world and no chunk saves it. When the player joins, it comes back and the player gets on, ahead of any mob. A vanilla player file loads the same way.
+
+The vehicle stays in the world, and the player is not seated again, when another player sits on it, when a plugin owns it, and when it is not a boat, a minecart or a mob. A vehicle that cannot be put back stays in the player file.
 
 A mob that turns into another, by shears, by lightning or because the provider of its mobs says so, gives it its seat and its riders (`hand_over_rides`), as vanilla's `convertTo` does.
 
@@ -75,7 +79,6 @@ The client of the rider who steers moves their boat, as in vanilla, and sends wh
 ## Not built
 
 - A camel that sits down or gets up seats its riders as if it were already there.
-- A player who leaves while riding is not seated again ([#3938](https://github.com/orewyn/orewyn/issues/3938)).
 - A vehicle that its rider holds in the air is not sent away, whatever `allow-flight` says ([#3718](https://github.com/orewyn/orewyn/issues/3718)).
 - The move check of boats is tested with rides that a vanilla client made, that of mounts is not ([#3721](https://github.com/orewyn/orewyn/issues/3721)).
 - A storage plugin and Polar worlds keep no boats.

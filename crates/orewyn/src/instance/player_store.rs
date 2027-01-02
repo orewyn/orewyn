@@ -51,6 +51,7 @@ pub(super) fn saved_player(d: PlayerData, statistics: Statistics) -> Option<Save
         exposure: d.exposure,
         shoulders: d.shoulders,
         attributes: d.attributes,
+        root_vehicle: d.root_vehicle.map(Box::new),
     })
 }
 

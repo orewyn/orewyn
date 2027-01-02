@@ -8,6 +8,8 @@ use super::AnvilStorage;
 use crate::convert::tests::codec;
 use crate::model::world_storage::WorldStorage;
 
+mod syncs;
+
 const WORLD: &str = "orewyn:world";
 
 fn open(path: &std::path::Path) -> Arc<AnvilStorage> {

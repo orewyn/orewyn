@@ -50,6 +50,17 @@ component!(PLUGIN, "orewyn:plugin", {
 component!(PLUGIN_CHANGE, "orewyn:plugin_change", {
     "plugins": Schema::Array(&PLUGIN), "refused": Schema::String,
 });
+component!(PREGENERATION_RUN, "orewyn:pregeneration_run", {
+    "world": Schema::String, "done": Schema::Int, "total": Schema::Int,
+    "missing": Schema::Int, "paused": Schema::Bool,
+});
+component!(PREGENERATION_END, "orewyn:pregeneration_end", {
+    "run": PREGENERATION_RUN, "cancelled": Schema::Bool,
+});
+component!(PREGENERATION_START, "orewyn:pregeneration_start", {
+    "world": Schema::String, "radius": Schema::Int, "x": Schema::Int, "z": Schema::Int,
+    "border": Schema::Bool,
+});
 component!(PLAYER, "player", { "id": Schema::String, "name": Schema::String });
 component!(VERSION, "version", { "name": Schema::String, "protocol": Schema::Int });
 component!(SERVER_STATE, "server_state", {

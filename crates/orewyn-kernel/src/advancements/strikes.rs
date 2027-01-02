@@ -1,6 +1,6 @@
 //! The blows, hurts and kills that advancements are told of.
 
-use crate::kernel::combat::Source;
+use crate::kernel::combat::{Outcome, Source};
 use crate::kernel::melee::Blow;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -9,7 +9,7 @@ use crate::model::{Deed, DeedBlow, DeedEntity};
 impl State {
     /// The type of a player or an entity, with its namespace.
     pub(crate) fn type_of(&self, id: EntityId) -> Option<String> {
-        if self.members.contains_key(&id) {
+        if self.roster.has(id) {
             return Some("minecraft:player".to_owned());
         }
         let info = self.entities.all.get(&id)?.kind.info()?;
@@ -29,15 +29,18 @@ impl State {
         }
     }
 
-    /// A blow hurt a player or a mob, which costs `taken`: told to a player who was hit,
-    /// and to a player who struck. Call it before the blow kills, which drops the gear.
-    pub(crate) fn hit_deeds(&mut self, blow: &Blow, taken: f32) {
+    /// A blow hurt a player or a mob, or a shield stopped it, with this `outcome`: told to
+    /// a player who was hit, and to a player who struck. Call it before the blow kills,
+    /// which drops the gear.
+    pub(crate) fn hit_deeds(&mut self, blow: &Blow, outcome: &Outcome, blocked: bool) {
+        let taken = outcome.resolved.health + outcome.resolved.absorbed;
         let told = self.deed_blow(blow.source, blow.attacker);
         let dealt = blow.amount;
         let hit = |struck| Deed::Hit {
             struck,
             dealt,
             taken,
+            blocked,
             blow: told.clone(),
         };
         self.deed(blow.target, || hit(None));

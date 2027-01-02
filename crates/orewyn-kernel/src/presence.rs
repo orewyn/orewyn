@@ -2,6 +2,7 @@
 
 mod change;
 mod join;
+pub(crate) mod roster;
 
 use crate::kernel::events::chain::New;
 use crate::kernel::events::state::Reply;
@@ -153,9 +154,10 @@ impl State {
         self.note(|| Input::Left { uuid });
         self.stow(uuid);
         self.say_goodbye(uuid);
-        self.save_uuid(uuid);
+        self.save_leaving(uuid);
         self.places.departed.push(uuid);
         if let Some(entity) = self.players.remove(&uuid) {
+            self.relist_players();
             self.worlds.set_online(uuid, false);
             self.notify_presence(entity, Notice::Left);
             self.remove_player(entity);

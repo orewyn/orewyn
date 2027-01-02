@@ -2,6 +2,8 @@
 //! `Passengers`
 //! ([ADR-3719](../../../../../docs/adr/ADR-3719-riders-are-saved-with-their-vehicle.md)).
 
+use std::collections::BTreeSet;
+
 use orewyn_shared::world::{ChunkPos, SavedEntity};
 
 use crate::kernel::riding::Hull;
@@ -26,7 +28,7 @@ impl State {
     }
 
     /// Puts the stored riders of the boats and minecarts that loaded into their seats.
-    pub(super) fn board_vehicles(&mut self, world: &str) {
+    pub(crate) fn board_vehicles(&mut self, world: &str) {
         let Some(chunks) = self.chunks.get_mut(world) else {
             return;
         };
@@ -80,29 +82,36 @@ impl State {
 
     /// Writes down who sits in the boats and minecarts of a world, of all chunks or of
     /// those in `only`, ahead of a save.
-    pub(super) fn stow_crews(&mut self, world: &str, only: Option<&[ChunkPos]>) {
+    pub(super) fn stow_crews(
+        &mut self,
+        world: &str,
+        only: Option<&[ChunkPos]>,
+        carried: &BTreeSet<EntityId>,
+    ) {
         let Some(chunks) = self.chunks.get(world) else {
             return;
         };
         let wanted = |at: [f64; 3]| only.is_none_or(|o| o.contains(&chunk_at(at)));
         let boats = chunks.boats.iter().filter(|(_, b)| wanted(b.position()));
         let carts = chunks.carts.iter().filter(|(_, c)| wanted(c.position()));
-        let mut crews: Vec<(Home, Vec<SavedEntity>)> = Vec::new();
+        let mut crews: Vec<(Home, Vec<SavedEntity>, bool)> = Vec::new();
         for (n, _) in boats {
             let vehicle = self.tracking.boat_id(world, n);
-            crews.push((Home::Boat(n), self.riders_of(vehicle)));
+            let taken = vehicle.is_some_and(|v| carried.contains(&v));
+            crews.push((Home::Boat(n), self.riders_of(vehicle), taken));
         }
         for (n, _) in carts {
             let vehicle = self.tracking.cart_id(world, n);
-            crews.push((Home::Cart(n), self.riders_of(vehicle)));
+            let taken = vehicle.is_some_and(|v| carried.contains(&v));
+            crews.push((Home::Cart(n), self.riders_of(vehicle), taken));
         }
         let Some(chunks) = self.chunks.get_mut(world) else {
             return;
         };
-        for (home, riders) in crews {
+        for (home, riders, taken) in crews {
             let changed = match home {
-                Home::Boat(n) => chunks.boats.get_mut(n).and_then(|b| seat(b, riders)),
-                Home::Cart(n) => chunks.carts.get_mut(n).and_then(|c| seat(c, riders)),
+                Home::Boat(n) => chunks.boats.get_mut(n).and_then(|b| seat(b, riders, taken)),
+                Home::Cart(n) => chunks.carts.get_mut(n).and_then(|c| seat(c, riders, taken)),
             };
             if let Some(at) = changed {
                 chunks.touch(at);
@@ -111,7 +120,7 @@ impl State {
     }
 
     /// The entities in the seats of a vehicle, as a chunk holds them.
-    fn riders_of(&self, vehicle: Option<EntityId>) -> Vec<SavedEntity> {
+    pub(crate) fn riders_of(&self, vehicle: Option<EntityId>) -> Vec<SavedEntity> {
         let riders = vehicle.map_or(&[][..], |v| self.entities.riding.riders(v));
         let saved = riders.iter().filter(|&&r| self.is_saved(r));
         saved.filter_map(|&r| self.record(r)).collect()
@@ -130,9 +139,10 @@ fn waiting<V: Vehicle>(vehicle: &mut V) -> (Vec<SavedEntity>, Hull) {
 }
 
 /// Notes who sits in a vehicle. Returns its chunk if that changed.
-fn seat<V: Vehicle>(vehicle: &mut V, riders: Vec<SavedEntity>) -> Option<ChunkPos> {
+fn seat<V: Vehicle>(vehicle: &mut V, riders: Vec<SavedEntity>, carried: bool) -> Option<ChunkPos> {
     let crew = vehicle.crew();
-    let changed = crew.seated != riders;
+    let changed = crew.seated != riders || crew.carried != carried;
     crew.seated = riders;
+    crew.carried = carried;
     changed.then(|| chunk_at(vehicle.position()))
 }
