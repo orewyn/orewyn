@@ -58,6 +58,8 @@ mod sign;
 mod split;
 pub(crate) mod sweeps;
 pub(crate) use place::{horizontal_side_named, side, side_named};
+pub mod bench;
+mod block_changes;
 mod changed;
 pub(crate) mod reach;
 pub(crate) mod react;
