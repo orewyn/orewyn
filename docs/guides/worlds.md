@@ -118,6 +118,7 @@ pregenerate cancel
 - Chunks that storage holds already are only read. The new ones are the chunks that a player would have made: the same generator, seed and lighting.
 - Players can play while it runs. Their chunks go first, and the run shares `tick.generation-threads` with them. It asks for 64 chunks at a time and frees them again, so memory does not grow with the area.
 - The log says how far it is every 600 ticks, and when it is done.
+- A panel starts, steers and follows runs with the [management protocol](operations.md#management-protocol) (`orewyn:pregeneration`), where it names the world.
 - A run goes on after a restart. `pregenerate-file` (`pregenerate.json`) records how far it is at each periodic save (`save-interval`) and at a stop, so after a crash at most the chunks of one interval are read again.
 - A run that chunks which fail to load or generate hold up is paused after a minute; the log says why.
 - A border wider than 1,000,000 blocks is refused: set the border first. The largest radius is 1,000,000 blocks.
@@ -129,7 +130,7 @@ backup          # back up what is saved now
 backup list     # the backups that there are, the oldest first
 ```
 
-`backup` needs operator level 4. At the end of the tick the instance saves everything, as `save-all` does, notes what each file held, and then copies the worlds and the database beside the ticks. It answers `Made the backup <name>` when the copy is done; the name is the time in UTC, such as `2026-12-25_03-00-00`. A schedule makes them by itself:
+`backup` needs operator level 4. A panel does the same with the `orewyn:backups` methods of the [management protocol](operations.md#management-protocol). At the end of the tick the instance saves everything, as `save-all` does, notes what each file held, and then copies the worlds and the database beside the ticks. It answers `Made the backup <name>` when the copy is done; the name is the time in UTC, such as `2026-12-25_03-00-00`. A schedule makes them by itself:
 
 ```toml
 [backup]
@@ -331,6 +332,7 @@ ctx.set_border_size(arena, 100.0, 0)?;
 ctx.set_border_size(arena, 20.0, 20 * 300)?;         // shrinks over 5 minutes
 ```
 
+- Orewyn moves no sun by itself. A plugin that runs the day calls `ctx.run_world_time(world)` in each tick that it runs. The day counts on at the rate of the world's clock, players hear the time once a second and count it between, and no event is raised ([ADR-3764](../adr/ADR-3764-a-plugin-runs-the-day-at-the-rate-of-the-clock.md)). Use `set_world_time` for a jump, such as a skipped night.
 - The settings are the time, weather, difficulty, game rules, spawn point, and the border's centre, width and harm (damage, safe zone and warnings).
 - `ctx.weather_timers(world)` reads how long the weather lasts, such as the 2000 ticks of `/weather rain 100s`, and `ctx.set_world_weather_timers` writes it ([weather timers](#weather-timers)).
 - `ctx.set_world_spawn(world, "0.5 65 0.5", Rotation::new(90.0, 0.0))` also sets the yaw and pitch of a player who appears there. The world keeps the spawn point over a restart: in `level.dat` for the overworld of a save, and in `data/orewyn/spawn.dat` of its folder for another dimension. A `spawn` in the config wins at the next start, and a Slime or Polar world keeps none ([ADR-2854](../adr/ADR-2854-the-world-spawn-point-and-its-angle-are-saved.md)).

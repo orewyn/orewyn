@@ -15,6 +15,7 @@
 //! ```
 
 pub mod board;
+mod disguise;
 mod environment;
 mod fakes;
 mod gear;

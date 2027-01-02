@@ -81,7 +81,7 @@ struct Waiting {
 #[derive(Debug, Default)]
 pub struct Asked {
     /// Held back and not yet raised, by ticket.
-    new: Vec<u64>,
+    pub(crate) new: Vec<u64>,
     held: BTreeMap<u64, Waiting>,
     next: Numbers,
 }

@@ -44,6 +44,7 @@ fn earns(trigger: &str, conditions: &Value, deed: &Deed) -> bool {
         at: here("minecraft:overworld", 800.0),
         equipment,
         stepping_on: None,
+        vehicle: None,
     };
     events(&biomes, &ItemData::default(), &doer, deed)
         .iter()
@@ -166,6 +167,7 @@ fn a_blow_between_players_earns_for_both() {
         struck,
         dealt: 7.0,
         taken: 5.0,
+        blocked: true,
         blow: DeedBlow {
             kind: "minecraft:arrow".to_owned(),
             source: Some("minecraft:player".to_owned()),
@@ -183,6 +185,10 @@ fn a_blow_between_players_earns_for_both() {
     let struck = Some(Box::new(bob));
     assert!(earns("player_hurt_entity", &strong, &hit(struck)));
     assert!(earns("entity_hurt_player", &strong, &hit(None)));
+    let blocked = json!({ "damage": { "blocked": true } });
+    assert!(earns("entity_hurt_player", &blocked, &hit(None)));
+    let unblocked = json!({ "damage": { "blocked": false } });
+    assert!(!earns("entity_hurt_player", &unblocked, &hit(None)));
 }
 
 #[test]

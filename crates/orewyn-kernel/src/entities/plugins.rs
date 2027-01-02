@@ -32,7 +32,7 @@ fn uuid_of(key: &EntityKey, id: EntityId) -> Uuid {
 }
 
 impl State {
-    /// Tells the plugins that an entity appeared or goes.
+    /// Tells the plugins that hear it that an entity appeared or goes.
     pub(crate) fn raise_entity(&mut self, event: &'static str, id: EntityId) {
         let Some(e) = self.entities.all.get(&id) else {
             return;
@@ -45,6 +45,12 @@ impl State {
                 .spawned
                 .extend(Spawned::of(&self.worlds, id, e));
         }
+        if !self.watched(event) {
+            return;
+        }
+        let Some(e) = self.entities.all.get(&id) else {
+            return;
+        };
         self.pending_events.push(WorldEvent {
             event,
             // No player: a handle that is never live.

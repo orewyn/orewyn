@@ -10,6 +10,7 @@ mod body;
 mod camera;
 pub(crate) mod chunked;
 mod deliver;
+mod disguise;
 mod gear;
 mod hidden;
 mod leashes;
@@ -61,6 +62,7 @@ pub(crate) struct Tracking {
     hidden: hidden::Hidden,
     pub(crate) profiles: profiles::Profiles,
     outlines: outline::Outlines,
+    pub(crate) disguises: disguise::Disguises,
     gear: gear::ShownGear,
     /// The stance that watchers were last told, by entity.
     stances: BTreeMap<EntityId, Stance>,
@@ -84,15 +86,6 @@ pub(crate) struct Tracking {
     pub(super) builds: Vec<(String, EntityId)>,
 }
 
-/// The entity IDs of the rows of the worlds of `part`, in a map keyed by world.
-fn rows_of<'a, K>(
-    ids: &'a BTreeMap<(String, K), EntityId>,
-    part: &'a crate::kernel::split::Part,
-) -> impl Iterator<Item = EntityId> + 'a {
-    let rows = ids.iter().filter(|((world, _), _)| part.has_world(world));
-    rows.map(|(_, &id)| id)
-}
-
 /// The key of the entity ID `id` among those of the boats or the minecarts.
 fn world_of(ids: &BTreeMap<(String, u64), EntityId>, id: EntityId) -> Option<(String, u64)> {
     let found = ids.iter().find(|(_, known)| **known == id);
@@ -100,11 +93,12 @@ fn world_of(ids: &BTreeMap<(String, u64), EntityId>, id: EntityId) -> Option<(St
 }
 
 impl Tracking {
-    /// Forgets what a stopped plugin changed: the tab list, the hidden, outlined and dressed.
+    /// Forgets what a stopped plugin changed of what clients see.
     pub(crate) fn drop_plugin(&mut self, plugin: &str) {
         self.tab.drop_plugin(plugin);
         std::sync::Arc::make_mut(&mut self.hidden.rules).drop_plugin(plugin);
         self.outlines.drop_plugin(plugin);
+        self.disguises.drop_plugin(plugin);
         self.gear.drop_plugin(plugin);
     }
 
@@ -199,6 +193,7 @@ impl State {
         // After the scenes, which give new NPCs their entities, and before all that a
         // client is told.
         self.resolve_hidden(&players);
+        self.show_disguises(&players);
         let mut outbox = self.tab_list_changes(&players);
         self.update_worn(&players);
         // The viewers are those of the last tick: who sees a miner that has only now come

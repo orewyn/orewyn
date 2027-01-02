@@ -2,6 +2,7 @@
 //! viewer.
 
 use orewyn::display::board::Team;
+use orewyn::npcs::NpcForm;
 use orewyn::prelude::*;
 
 /// Answers the `vis` commands.
@@ -100,6 +101,43 @@ impl Hiding {
     fn unglow(&mut self, ctx: &mut Ctx, cmd: &Command, who: &[PlayerHandle]) -> Result<(), Error> {
         who.iter()
             .try_for_each(|&p| ctx.clear_player_outline(cmd.player()?, p))
+    }
+
+    #[orewyn::command("vis disguise <who:players> <kind:word>", needs_player)]
+    fn disguise(
+        &mut self,
+        ctx: &mut Ctx,
+        cmd: &Command,
+        who: &[PlayerHandle],
+        kind: &str,
+    ) -> Result<(), Error> {
+        let form = NpcForm::new(kind);
+        who.iter()
+            .try_for_each(|&p| ctx.disguise_player(cmd.player()?, p, &form))
+    }
+
+    #[orewyn::command("vis disguise-all <who:players> <kind:word>", needs_player)]
+    fn disguise_all(
+        &mut self,
+        ctx: &mut Ctx,
+        _cmd: &Command,
+        who: &[PlayerHandle],
+        kind: &str,
+    ) -> Result<(), Error> {
+        let form = NpcForm::new(kind);
+        who.iter()
+            .try_for_each(|&p| ctx.disguise_player_for_all(p, &form))
+    }
+
+    #[orewyn::command("vis undisguise <who:players>", needs_player)]
+    fn undisguise(
+        &mut self,
+        ctx: &mut Ctx,
+        cmd: &Command,
+        who: &[PlayerHandle],
+    ) -> Result<(), Error> {
+        who.iter()
+            .try_for_each(|&p| ctx.clear_player_disguise(cmd.player()?, p))
     }
 
     /// Shows the sender a helmet of `item` on `who`, and nothing on its chest.

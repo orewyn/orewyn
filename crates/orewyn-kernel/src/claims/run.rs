@@ -150,7 +150,7 @@ impl State {
     }
 
     /// Asks the plugin of the number `owner` with the blocks of a world lent to it.
-    pub(super) fn lend(&mut self, world: &str, owner: u16, ask: Ask) -> Option<Done> {
+    pub(crate) fn lend(&mut self, world: &str, owner: u16, ask: Ask) -> Option<Done> {
         let id: PluginId = self.claims.id(owner).cloned()?;
         let handle = self.handles.ensure_world(world);
         // The hook reads what was applied so far, as the other calls of a phase do.
@@ -162,10 +162,12 @@ impl State {
             .iter()
             .find(|s| !s.pause.is_paused() && *s.id() == id);
         // A paused plugin has no slot: the chunks stay where they are.
-        let Some((slot, chunks)) = slot.and_then(|s| Some((s, self.chunks.remove(world)?))) else {
+        let Some((slot, mut chunks)) = slot.and_then(|s| Some((s, self.chunks.remove(world)?)))
+        else {
             self.take_back_wild(wild);
             return None;
         };
+        self.staged.called = true;
         let seed = TickRandom::new(&[
             chunks.seed().cast_unsigned(),
             SALT,
@@ -175,7 +177,6 @@ impl State {
         let changed = self.blocks.changed.remove(world).unwrap_or_default();
         let key = (id, world.to_owned());
         let held = self.claims.held.remove(&key).unwrap_or_default();
-        let mut chunks = chunks;
         chunks.live.items = Some(Arc::clone(&self.inventories.data));
         let stock = Stock {
             world: world.to_owned(),
@@ -210,31 +211,36 @@ impl State {
         self.blocks.changed.insert(world.to_owned(), changed);
         // A new copy after a trap holds nothing; its requests say so with version 0.
         self.claims.held.insert(key, held);
-        let done = match result {
-            Ok(done) => Some(done),
-            Err(PluginFault::Failed(why)) => {
-                if let Some(why) = logs::quote(slot.id(), Quote::Fault, why) {
-                    tracing::warn!(plugin.id = %slot.id(), exception.message = %why, "a block hook failed");
-                }
-                None
-            }
-            Err(PluginFault::Late) => {
-                if let Some(why) = logs::quote(slot.id(), Quote::Fault, "no answer in time") {
-                    tracing::warn!(
-                        plugin.id = %slot.id(),
-                        exception.message = %why,
-                        "the tick stopped waiting for a claimed block"
-                    );
-                }
-                None
-            }
-            Err(PluginFault::Trap(_)) => None,
-        };
+        let done = answered(slot.id(), result);
         // Last: the slot is borrowed until here.
         self.take_back(stock);
         for pos in written {
             self.block_entity_written(world, pos);
         }
         done
+    }
+}
+
+/// What the plugin `id` said, with its fault logged.
+fn answered(id: &PluginId, result: Result<Done, PluginFault>) -> Option<Done> {
+    match result {
+        Ok(done) => Some(done),
+        Err(PluginFault::Failed(why)) => {
+            if let Some(why) = logs::quote(id, Quote::Fault, why) {
+                tracing::warn!(plugin.id = %id, exception.message = %why, "a block hook failed");
+            }
+            None
+        }
+        Err(PluginFault::Late) => {
+            if let Some(why) = logs::quote(id, Quote::Fault, "no answer in time") {
+                tracing::warn!(
+                    plugin.id = %id,
+                    exception.message = %why,
+                    "the tick stopped waiting for a claimed block"
+                );
+            }
+            None
+        }
+        Err(PluginFault::Trap(_)) => None,
     }
 }

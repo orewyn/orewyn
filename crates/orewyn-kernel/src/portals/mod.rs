@@ -52,11 +52,11 @@ pub(crate) struct Portals {
     visits: BTreeMap<EntityId, Visit>,
     travels: BTreeMap<EntityId, travel::Travel>,
     /// The travels that wait for plugins to decide.
-    asked: Vec<ask::Asked>,
+    pub(crate) asked: Vec<ask::Asked>,
     /// The gateways without an exit that travellers wait at.
     unlinked: BTreeMap<(String, Pos), gateway::Waiting>,
     /// The gateways that plugins have still to hear of, and who entered each first.
-    entries: Vec<((String, Pos), GatewayTraveller)>,
+    pub(crate) entries: Vec<((String, Pos), GatewayTraveller)>,
     /// The entities that came through a gateway, with the ticks that they still rest.
     rested: BTreeMap<EntityId, u32>,
 }

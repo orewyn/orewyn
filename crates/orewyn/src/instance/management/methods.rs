@@ -3,18 +3,21 @@
 
 use std::time::Duration;
 
-use crate::model::{EdgeLink, ManagementCall, ManagementReply, SettingName};
+use crate::model::{EdgeLink, ManagementCall, ManagementReply, PregenerationCall, SettingName};
 use crate::net::jsonrpc::{Call, RpcError};
 use serde_json::Value;
 
 use super::Links;
+use super::backups;
 use super::lists::{self, Verb};
 use super::method::Method;
 use super::params;
 use super::plugins;
+use super::pregeneration;
 use super::schema::{
-    INCOMING_IP_BAN, IP_BAN, KICK_PLAYER, OPERATOR, PLAYER, PLUGIN, SERVER_STATE, SYSTEM_MESSAGE,
-    Schema, TYPED_RULE, UNTYPED_RULE, USER_BAN, discover,
+    BACKUPS, INCOMING_IP_BAN, IP_BAN, KICK_PLAYER, OPERATOR, PLAYER, PLUGIN, PREGENERATION_RUN,
+    PREGENERATION_START, SERVER_STATE, SYSTEM_MESSAGE, Schema, TYPED_RULE, UNTYPED_RULE, USER_BAN,
+    discover,
 };
 use super::served::served;
 use super::{rules, server, settings};
@@ -27,6 +30,7 @@ const STATUS: &str = "minecraft:server/status";
 const DISCOVER: &str = "minecraft:rpc.discover";
 
 const PLUGINS: Schema = Schema::Array(&PLUGIN);
+const RUNS: Schema = Schema::Array(&PREGENERATION_RUN);
 const PLAYERS: Schema = Schema::Array(&PLAYER);
 const OPERATORS: Schema = Schema::Array(&OPERATOR);
 const BANS: Schema = Schema::Array(&USER_BAN);
@@ -40,6 +44,27 @@ methods! {
     @orewyn "plugins" "List the plugins and whether they run"
         None => "plugins" PLUGINS,
         |links, _| Box::pin(async move { Ok(plugins::list(&links.access)) });
+    @orewyn "backups" "List the backups, whether one is running and how the last one ended"
+        None => "backups" BACKUPS,
+        |links, _| Box::pin(backups::list(links));
+    @orewyn "backups/start" "Start a backup"
+        None => "started" Schema::Bool,
+        |links, _| Box::pin(backups::start(links));
+    @orewyn "pregeneration" "List the pre-generation runs"
+        None => "runs" RUNS,
+        |links, _| Box::pin(pregeneration::list(links));
+    @orewyn "pregeneration/start" "Start a pre-generation run of a world"
+        Some(("run", PREGENERATION_START)) => "runs" RUNS,
+        |links, param| Box::pin(pregeneration::start(links, param));
+    @orewyn "pregeneration/pause" "Pause the pre-generation run of a world"
+        Some(("world", Schema::String)) => "runs" RUNS,
+        |links, param| Box::pin(pregeneration::steer(links, param, PregenerationCall::Pause));
+    @orewyn "pregeneration/resume" "Resume the pre-generation run of a world"
+        Some(("world", Schema::String)) => "runs" RUNS,
+        |links, param| Box::pin(pregeneration::steer(links, param, PregenerationCall::Resume));
+    @orewyn "pregeneration/cancel" "Cancel the pre-generation run of a world"
+        Some(("world", Schema::String)) => "runs" RUNS,
+        |links, param| Box::pin(pregeneration::steer(links, param, PregenerationCall::Cancel));
     "server/status" "Get server status"
         None => "status" SERVER_STATE,
         |links, _| Box::pin(server::status(links));

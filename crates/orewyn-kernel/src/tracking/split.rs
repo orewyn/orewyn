@@ -3,9 +3,18 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::{Tracking, rows_of};
+use super::Tracking;
 use crate::kernel::split::{Part, Split, rows};
 use crate::kernel::store::EntityId;
+
+/// The entity IDs of the rows of the worlds of `part`, in a map keyed by world.
+fn rows_of<'a, K>(
+    ids: &'a BTreeMap<(String, K), EntityId>,
+    part: &'a Part,
+) -> impl Iterator<Item = EntityId> + 'a {
+    let rows = ids.iter().filter(|((world, _), _)| part.has_world(world));
+    rows.map(|(_, &id)| id)
+}
 
 impl Tracking {
     /// The IDs that clients know what is no entity of a table by, in the worlds of `part`.
@@ -31,6 +40,7 @@ impl Split for Tracking {
             outlines: _outlines,
             // The same for the gear that plugins show.
             gear: _gear,
+            disguises: _disguises,
             // What the pass last told.
             stances: _stances,
             falls,
@@ -71,6 +81,7 @@ impl Split for Tracking {
             profiles,
             outlines: _outlines,
             gear: _gear,
+            disguises: _disguises,
             stances: _stances,
             falls,
             carts,

@@ -7,6 +7,7 @@ use crate::model::{ChunkChange, PlayerCommand};
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::Pos;
 
+use super::block_changes::BlockChanges;
 use super::write::Changed;
 use crate::kernel::chunks::Relit;
 use crate::kernel::store::EntityId;
@@ -14,23 +15,20 @@ use crate::kernel::tick::State;
 
 /// What changed in one chunk.
 #[derive(Default)]
-struct Delta {
-    blocks: Vec<(Pos, u32)>,
+pub(super) struct Delta {
+    pub blocks: Vec<(Pos, u32)>,
     entities: Vec<Pos>,
     sky_light: u64,
     block_light: u64,
     biomes: bool,
 }
 
-type ByChunk = BTreeMap<ChunkPos, Delta>;
+pub(super) type ByChunk = BTreeMap<ChunkPos, Delta>;
 
-fn by_chunk(changed: BTreeMap<Pos, u32>, entities: BTreeSet<Pos>, relit: &[Relit]) -> ByChunk {
+pub(super) fn by_chunk(changed: BlockChanges, entities: BTreeSet<Pos>, relit: &[Relit]) -> ByChunk {
     let mut out = ByChunk::new();
-    for (pos, state) in changed {
-        out.entry(ChunkPos::of_block(pos[0], pos[2]))
-            .or_default()
-            .blocks
-            .push((pos, state));
+    for (chunk, blocks) in changed.into_chunks() {
+        out.entry(chunk).or_default().blocks = blocks;
     }
     for pos in entities {
         out.entry(ChunkPos::of_block(pos[0], pos[2]))

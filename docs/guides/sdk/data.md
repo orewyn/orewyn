@@ -1890,6 +1890,31 @@ The slots are the main hand, off hand, feet, legs, chest and head. A slot with `
 
 Only what viewers see changes. The inventory, the armour value and what the player itself sees stay. The viewer's client never gets the real item of a covered slot. A plugin dresses at most 4096 players.
 
+## Disguises
+
+A plugin lets the viewers that it chooses see a player as another entity, for prop hunt and similar games.
+
+```rust
+use orewyn::npcs::NpcForm;
+use orewyn::prelude::*;
+
+/// Everyone sees the hider as a cow, but the seeker sees a sheep.
+fn hide(ctx: &mut Ctx, seeker: PlayerHandle, hider: PlayerHandle) -> Result<(), Error> {
+    ctx.disguise_player_for_all(hider, &NpcForm::new("cow"))?;
+    ctx.disguise_player(seeker, hider, &NpcForm::new("sheep").color("pink"))
+}
+```
+
+The calls are `disguise_player`, `clear_player_disguise`, `disguise_player_for_all` and `clear_player_disguise_for_all`, with the permission `host:display/write`. The look is an `NpcForm`, as for [`npc_look`](../../reference/contracts.md). An ender dragon is refused.
+
+The viewer sees the disguise move, turn, sneak and swing with the player, and what it hits or uses is the player. The player's own client, its health, hitbox and reach stay as they are. A disguise lasts until the plugin ends it or stops, or the player leaves. Among plugins the last call wins.
+
+- The client picks with the box of the kind. The instance checks reach against the box of the player.
+- A client cannot click some kinds, such as an item, a display or an experience orb, so nobody can hit a player who looks like one.
+- A kind that is not alive has no arm, equipment or scale.
+- The tab list entry and the locator bar stay. Take them away with the calls for [hiding](#hiding-players-npcs-and-entities) and the tab list.
+- The disguise has no name above its head, and plugin teams do not reach it.
+
 ## Rays
 
 With the permission `host:rays/read` (a `world-plugin` or `stateful-world-plugin` crate), a plugin asks what a line meets first: for a gun, a wand, a line of sight or "the block I look at". The answer comes in the call, also in a decide handler ([ADR-0370](../../adr/ADR-0370-plugins-trace-rays-in-the-call.md)).

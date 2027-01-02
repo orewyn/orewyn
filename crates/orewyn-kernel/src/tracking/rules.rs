@@ -12,7 +12,7 @@ use crate::kernel::tick::State;
 use crate::kernel::worlds::{EntityKey, HiddenChange, HiddenSubject, Look, Sight};
 
 /// The most players, NPCs and entities that one plugin has rules about, of each kind.
-const MAX_SUBJECTS: usize = 4096;
+pub(super) const MAX_SUBJECTS: usize = 4096;
 
 /// Whom a rule is about, by what stays the same across reconnects and respawns.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -96,6 +96,13 @@ impl<V: Clone + Ord + Default> Rules<V> {
 
     pub(super) fn drop_plugin(&mut self, plugin: &str) {
         self.0.remove(plugin);
+    }
+
+    /// Forgets what every plugin said about `subject`.
+    pub(super) fn forget(&mut self, subject: &Subject) {
+        for subjects in self.0.values_mut() {
+            subjects.remove(subject);
+        }
     }
 }
 

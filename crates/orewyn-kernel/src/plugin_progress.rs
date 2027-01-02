@@ -29,11 +29,11 @@ const TIMES: [&str; 5] = [
 /// What the next tick tells plugins.
 #[derive(Debug, Default)]
 pub(crate) struct News {
-    statistics: Vec<(EntityId, StatType, String, i32, i32)>,
+    pub(crate) statistics: Vec<(EntityId, StatType, String, i32, i32)>,
     /// The player, the event and the rest of its payload.
     pub(crate) facts: Vec<(EntityId, &'static str, Vec<u8>)>,
-    completed: Vec<(EntityId, String, Option<Announcement>)>,
-    revoked: Vec<(EntityId, String)>,
+    pub(crate) completed: Vec<(EntityId, String, Option<Announcement>)>,
+    pub(crate) revoked: Vec<(EntityId, String)>,
     /// The messages of the completions that this tick's events decide on, by ticket.
     asked: Vec<Option<(EntityId, Announcement)>>,
 }

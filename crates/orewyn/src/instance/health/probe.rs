@@ -41,6 +41,15 @@ impl State {
         self.stopping.store(true, Ordering::SeqCst);
     }
 
+    pub(super) fn is_stopping(&self) -> bool {
+        self.stopping.load(Ordering::SeqCst)
+    }
+
+    /// Whether the start has ended.
+    pub(super) fn has_started(&self) -> bool {
+        self.probe.get().is_some()
+    }
+
     /// Notes whether the tick loop has not turned for longer than `limit`.
     /// `beat` is its last turn and when that was first seen.
     pub(super) fn sample(
@@ -63,7 +72,7 @@ impl State {
     }
 
     /// Why the process should be restarted, if it should.
-    fn dead(&self) -> Option<&'static str> {
+    pub(super) fn dead(&self) -> Option<&'static str> {
         if self.hung.load(Ordering::SeqCst) {
             return Some("tick hung");
         }
@@ -75,8 +84,8 @@ impl State {
     }
 
     /// Why it takes no players, if it takes none.
-    async fn unready(&self) -> Option<&'static str> {
-        if self.stopping.load(Ordering::SeqCst) {
+    pub(super) async fn unready(&self) -> Option<&'static str> {
+        if self.is_stopping() {
             return Some("stopping");
         }
         match self.probe.get() {

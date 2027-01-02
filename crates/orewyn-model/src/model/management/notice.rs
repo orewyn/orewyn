@@ -4,6 +4,8 @@ use std::net::IpAddr;
 
 use serde::Serialize;
 
+use crate::model::operations::RunProgress;
+
 use super::{BanRecord, IpBanRecord, ManagedPlayer, OperatorRecord, RuleState};
 
 /// Something that happened, for the clients of the management protocol.
@@ -45,12 +47,25 @@ pub enum Notice {
     IpPardoned(IpAddr),
     /// A game rule of the default world changed.
     RuleChanged(RuleState),
+    /// A backup started.
+    BackupStarted,
+    /// A backup ended: its name, or why it failed.
+    BackupEnded(Result<String, String>),
     /// Plugins were turned on or off, reloaded or paused, or a reload was refused.
     Plugins {
         /// Each of them as it is now.
         plugins: Vec<PluginStatus>,
         /// Why a reload was refused; `None` for a change.
         refused: Option<String>,
+    },
+    /// A pre-generation run has done more chunks, or was paused by the instance.
+    Pregenerating(RunProgress),
+    /// A pre-generation run is over.
+    Pregenerated {
+        /// Where it ended.
+        run: RunProgress,
+        /// Whether someone cancelled it rather than it doing every chunk.
+        cancelled: bool,
     },
 }
 

@@ -70,6 +70,8 @@ async fn answer(kernel: &EdgeLink, call: ManagementCall) -> Result<Value, RpcErr
         | ManagementReply::Rules(_)
         | ManagementReply::Setting(_)
         | ManagementReply::Difficulty(_)
+        | ManagementReply::Backups(_)
+        | ManagementReply::Pregeneration(_)
         | ManagementReply::Refused(_) => return Err(wrong_reply()),
     };
     Ok(list)

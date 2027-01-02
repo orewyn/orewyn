@@ -2,6 +2,7 @@
 
 mod access;
 mod lists;
+mod pregeneration;
 mod settings;
 
 use crate::model::{
@@ -40,6 +41,11 @@ impl State {
                 self.stats.request_stop();
                 ManagementReply::Done(true)
             }
+            ManagementCall::Backups => ManagementReply::Backups(self.backup_state()),
+            ManagementCall::StartBackup => match self.request_backup(None) {
+                Ok(()) => ManagementReply::Done(true),
+                Err(why) => ManagementReply::Refused(why.to_owned()),
+            },
             ManagementCall::SystemMessage(message) => {
                 self.system_message(&message);
                 ManagementReply::Done(true)
@@ -54,6 +60,7 @@ impl State {
                 self.set_difficulty(&world, difficulty);
                 ManagementReply::Difficulty(self.difficulty_of(&world))
             }
+            ManagementCall::Pregeneration(call) => self.manage_pregeneration(call),
         }
     }
 
