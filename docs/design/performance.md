@@ -752,6 +752,13 @@ A tick then reads only the entities that a step has work for: tracking takes tho
 | 10,000 | 0 | 10.2 ms | 0.11 ms |
 | 10,000 | 100 | 11.4 ms | 0.73 ms |
 
+A living mob that no player keeps active, or one with `NoAI` that stands still, is not marked as changed, so the tick does not index or publish it again ([issue 3820](https://github.com/orewyn/orewyn/issues/3820)). 10,000 living mobs with no player, in a kernel with no plugin, median of 400 ticks, three runs, release build, 4 shared cores, with a temporary timing case that is not committed:
+
+| Each tick | Before | After |
+|---|---|---|
+| `living` step | 2.2 to 2.3 ms | 1.5 to 1.7 ms |
+| Publishing | 5.1 to 5.6 ms | 1 µs |
+
 ### A plugin that follows blocks
 
 `cargo bench -p orewyn --bench calls` (after `cargo xtask plugins`) also reads 4,096 blocks of one section in one call of `test:sections`, a plugin on the SDK: with `ctx.block`, which copies the section once through `host:blocks/read.section` and keeps it until the call ends ([ADR-0575](../adr/ADR-0575-a-plugin-reads-a-section-in-one-call.md)), and with `ctx.blocks` of one position for each block, which is what `ctx.block` did before. Measured on 4 shared cores under a load of 9 to 12, five runs, median and range:
