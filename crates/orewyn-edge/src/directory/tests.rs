@@ -11,6 +11,7 @@ fn player(n: usize, order: i32) -> ListedPlayer {
     ListedPlayer {
         entry: TabListing {
             nick: None,
+            skin: None,
             uuid: Uuid::from_u128(u128::try_from(n).unwrap()),
             mode: GameMode::Survival,
             name: None,

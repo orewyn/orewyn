@@ -278,6 +278,8 @@
         { "title": "Turning off any command, also a plugin's, so that it is never registered", "status": "built" },
         { "title": "A shared scoreboard and teams that plugins change", "status": "built" },
         { "title": "Nicknames that plugins give players", "status": "built" },
+        { "title": "Skins that plugins give players, as others see them", "status": "built" },
+        { "title": "A player sees the skin that a plugin gave them", "status": "open" },
         { "title": "Nicknames that are unique across the instances behind a proxy", "status": "open" },
         { "title": "Teams that decide who reads of their members' deaths", "status": "built" },
         { "title": "Number providers for plugins", "status": "built" },

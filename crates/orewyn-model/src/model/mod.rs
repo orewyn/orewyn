@@ -192,7 +192,7 @@ pub use menu::{
     OpenSlots, Station, TradeMenu, Trader,
 };
 pub use movement::Movement;
-pub use npc::{Npc, NpcForm, NpcLook, NpcSkin};
+pub use npc::{Npc, NpcForm, NpcLook, SignedSkin};
 pub use player_data::{
     BlockPlace, PlayerStore, RespawnPoint, SavedExposure, SavedFood, SavedItems, SavedPlayer,
     Shoulders,

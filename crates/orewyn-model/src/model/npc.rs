@@ -8,7 +8,7 @@ use crate::model::{Equipped, Metadata, MetadataValue, Pose, Stance, Text};
 /// A signed `textures` property of a game profile. A client shows the skin of
 /// another player only with a signature that Mojang made.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub struct NpcSkin {
+pub struct SignedSkin {
     /// The property value, in base64.
     pub value: String,
     /// Its signature, in base64.
@@ -54,7 +54,7 @@ pub struct NpcLook {
     /// The name above its head.
     pub name: String,
     /// Its skin; `None` gives a default skin.
-    pub skin: Option<NpcSkin>,
+    pub skin: Option<SignedSkin>,
     /// The bits of the visible skin layers.
     pub skin_parts: u8,
     /// Whether the name shows above its head.
