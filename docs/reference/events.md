@@ -704,14 +704,6 @@ Raised with a world: yes.
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 | `reason` | text | value | override, set | open: the field keeps its default |
 
-## `orewyn:player/sleep`
-
-Raised with a world: yes.
-
-| Field | Type | Merge rule | Kinds | On timeout |
-|---|---|---|---|---|
-| `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
-
 ## `orewyn:player/step-on-block`
 
 Raised with a world: yes.

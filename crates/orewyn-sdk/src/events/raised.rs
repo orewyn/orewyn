@@ -13,7 +13,7 @@ use super::{
     PlayerJump, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMenuText, PlayerMenuTrade,
     PlayerMount, PlayerMove, PlayerPayload, PlayerPickupItem, PlayerPlaceBlock, PlayerPong,
     PlayerPortal, PlayerPush, PlayerResourcePack, PlayerRespawn, PlayerRespawnPoint,
-    PlayerSettings, PlayerSleep, PlayerSwapHands, PlayerSwing, PlayerSwitch, PlayerTeleport,
+    PlayerSettings, PlayerSwapHands, PlayerSwing, PlayerSwitch, PlayerTeleport,
     PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint, PlayerUseBucket,
     PlayerUseItem, PlayerUseOnBlock, PlayerVehicleMove, PlayerWake, StatisticChange, StatusPing,
 };
@@ -122,8 +122,6 @@ pub enum Raised {
     PlayerRespawn(PlayerRespawn),
     /// `orewyn:player/portal`.
     PlayerPortal(PlayerPortal),
-    /// `orewyn:player/sleep`.
-    PlayerSleep(PlayerSleep),
     /// `orewyn:player/wake`.
     PlayerWake(PlayerWake),
     /// `orewyn:player/respawn-point`.
