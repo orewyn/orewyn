@@ -695,6 +695,50 @@ fn carve(level: &mut Level<'_>, at: BlockPos, carved: BlockState, item: &str) ->
 }
 ```
 
+### Run a dispenser yourself
+
+A plugin that claims the dispenser must still run what others claim of the block in front ([ADR-4071](../../adr/ADR-4071-a-plugin-asks-what-a-claim-does-to-its-dispenser.md)). Ask for it:
+
+- `level.ask_dispense(front, facing, item)` asks the claim `dispense` of the block at `front`. `facing` is the way your dispenser faces.
+- `level.ask_build(front, head)` does what a dispenser does with a carved pumpkin or a skull. A plugin that claims `build` of the head is asked first, then the core, which makes the wither. The block at `front` must be empty, and you give the state of the head with its rotation.
+
+Another plugin cannot be called while yours runs. The answer comes in a further call, in the same tick:
+
+| Handler | Answer |
+|---|---|
+| `#[orewyn::dispense_answered]` | `Some(Dispense::Used(cost))` to pay, `Some(Dispense::Refused)` to keep the item, `None` to do what your dispenser does with it |
+| `#[orewyn::build_answered]` | `true` if something was built, which uses up the head |
+
+`at`, `facing`, `item` and `head` are those of the question. Read the dispenser again before you write it, because the claim may have changed blocks. Bone meal needs no question: `ctx.bone_meal` already reaches the claim `bone-meal`.
+
+```rust,ignore
+#[orewyn::scheduled_tick]
+fn give_out(&mut self, _ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> Result<(), Error> {
+    // North: one block before the dispenser.
+    let front = BlockPos::new(at.x, at.y, at.z - 1);
+    level.ask_dispense(front, 2, "minecraft:shears")
+}
+
+#[orewyn::dispense_answered]
+fn gave_out(
+    &mut self,
+    _ctx: &mut Ctx,
+    level: &mut Level<'_>,
+    at: BlockPos,
+    facing: u8,
+    item: &str,
+    answer: Option<Dispense>,
+) -> Result<(), Error> {
+    match answer {
+        Some(Dispense::Used(cost)) => self.pay(level, at, facing, &cost),
+        Some(Dispense::Refused) => Ok(()),
+        _ => self.throw_out(level, at, facing, item),
+    }
+}
+```
+
+A call asks at most 256 questions, and answers lead to at most 8 more calls in a row. The test plugin `test/plugins/dispensing` runs a dispenser this way.
+
 ## Build a mob from blocks
 
 A block with the claim `build` is the head of a pattern, such as the carved pumpkin of a golem ([ADR-3055](../../adr/ADR-3055-plugins-build-mobs-of-blocks.md)). The hook runs when a player sets the block, and when a dispenser sets a carved pumpkin or a wither skeleton skull into air. It runs before the core builds the wither. The core builds no golem.
