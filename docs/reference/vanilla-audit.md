@@ -45,7 +45,7 @@ The registry `minecraft:game_rule`. Rows: 11 done in Fallow, 1 not built by anyb
 | `respawn_radius`, `spectators_generate_chunks` | Orewyn | done | `crates/orewyn/tests/it/spawning/spread.rs` |
 | `show_advancement_messages` | Orewyn | done | `crates/orewyn/tests/it/advancements.rs` |
 | `spawn_mobs`, `spawn_monsters` | Orewyn | done | `crates/orewyn/tests/it/spawning.rs` |
-| `spawn_phantoms` | Fallow | done | `crates/orewyn/tests/it/spawning/phantoms.rs` |
+| `spawn_phantoms` | Fallow | done | Fallow `plugins/fallow-mobs/src/phantoms.rs` |
 | `spawn_wandering_traders` | Fallow | open: [fallow#246](https://github.com/orewyn/fallow/issues/246) |  |
 | `spawn_wardens` | Fallow | open: [fallow#261](https://github.com/orewyn/fallow/issues/261) |  |
 | `spawner_blocks_work` | Fallow | done | `crates/orewyn/tests/it/spawning/plugin_spawner.rs` |

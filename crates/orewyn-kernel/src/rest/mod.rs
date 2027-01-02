@@ -1,4 +1,4 @@
-//! Sleeping, respawn anchors and points, and the phantoms that come to those who do not rest
+//! Sleeping, respawn anchors and points
 //! ([ADR-0289](../../../../docs/adr/ADR-0289-sleep-beds-and-respawn-points.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -14,7 +14,6 @@ mod anchor;
 mod ask;
 mod bed;
 mod blocks;
-mod phantom;
 mod plugin;
 pub use plugin::RestChange;
 mod point;
@@ -33,8 +32,6 @@ pub(crate) struct Rest {
     waiting: BTreeMap<EntityId, u64>,
     /// The players that are being placed around the world spawn.
     pub(crate) spread: crate::kernel::spread::Spread,
-    /// The tick of the next phantom spawn of each world.
-    phantoms: BTreeMap<String, u64>,
     /// What waits for the plugins.
     pub(crate) asked: Vec<ask::Asked>,
 }
@@ -87,15 +84,12 @@ impl Rest {
 }
 
 impl State {
-    /// One tick of sleeping, waiting respawns and phantoms.
+    /// One tick of sleeping and waiting respawns.
     pub(crate) fn tick_rest(&mut self) {
         for player in self.rest.waiting() {
             self.respawn(player);
         }
         self.tick_sleep();
-        if !self.ticking.stands() {
-            self.spawn_phantoms();
-        }
     }
 
     /// Gets a player who leaves out of its bed and forgets it.

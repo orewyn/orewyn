@@ -31,7 +31,6 @@ Who owns each rule and whether it is applied is in the [vanilla audit](../refere
 | `player_movement_check`, `elytra_movement_check` | Whether a move that is too fast is refused, on foot and gliding |
 | `send_command_feedback` | Whether a player is answered when a command works, and whether [other operators hear of it](../guides/commands.md#what-operators-hear) |
 | `players_sleeping_percentage` | How many must be in bed for a plugin to [skip the night](#sleeping) |
-| `spawn_phantoms` | Whether [phantoms](#phantoms) come |
 | `respawn_radius` | How far from the world spawn [players appear](#spread-around-the-spawn-point) |
 | `spectators_generate_chunks` | Whether a spectator loads and generates chunks. Off, it sees those that others keep loaded |
 | `locator_bar` | Whether clients are told where other players are ([locator bar](#locator-bar)) |
@@ -51,7 +50,7 @@ Who owns each rule and whether it is applied is in the [vanilla audit](../refere
 
 Item frames and paintings still drop with `entity_drops` off ([#2739](https://github.com/orewyn/orewyn/issues/2739)), and zombies still break doors with `mob_griefing` off ([#2738](https://github.com/orewyn/orewyn/issues/2738)).
 
-Orewyn keeps and saves every other rule and applies none of it. A plugin that has the behaviour, such as [Fallow](https://github.com/orewyn/fallow)'s, reads the value with `ctx.game_rule` and tests the effect there. A replay starts from the default rules.
+Orewyn keeps and saves every other rule and applies none of it. A plugin that has the behaviour, such as [Fallow](https://github.com/orewyn/fallow)'s, reads the value with `ctx.game_rule` and tests the effect there: phantoms over players who have not slept and `spawn_phantoms` are `fallow:mobs`'. A replay starts from the default rules.
 
 ## Pushing and cramming
 
@@ -83,7 +82,7 @@ The difficulty of a place, vanilla's `DifficultyInstance`, is `orewyn_shared::wo
 
 The inhabited time is vanilla's `InhabitedTime`: it grows while a player who is no spectator is within 128 blocks of the middle of a chunk that is simulated. The kernel counts it once a second, in steps of 20 ticks, and not while the ticks are frozen ([ADR-0698](../adr/ADR-0698-the-kernel-counts-inhabited-time.md)). It is saved in the chunk when the chunk unloads and at a flush, such as `/save-all` and a stop; an autosave writes it only for a chunk that changed otherwise. A crash loses what was counted since. Slime worlds keep it, Polar worlds do not.
 
-It decides how often [phantoms](#phantoms) come. A plugin reads it with `ctx.local_difficulty` (`host:worlds/read.local-difficulty`), for loaded chunks. What it does to the gear and ranks of monsters is a plugin's ([#2107](https://github.com/orewyn/orewyn/issues/2107)).
+A plugin reads it with `ctx.local_difficulty` (`host:worlds/read.local-difficulty`), for loaded chunks. What it does to the gear and ranks of monsters is a plugin's ([#2107](https://github.com/orewyn/orewyn/issues/2107)).
 
 ## Sleeping
 
@@ -103,11 +102,7 @@ A spawn point that the config sets is exact, and so is that of a spectator, of a
 
 In the Nether and the End a bed explodes when used, as does a charged anchor outside the Nether. The explosion sets fire on solid ground, and whoever it kills dies by "Intentional Game Design". An anchor is heard when it becomes a respawn point; the player who respawns at it hears a charge go.
 
-## Phantoms
-
-Every 1200 to 2400 ticks of a dark world, phantoms may appear (at most one more than the difficulty's number, none on peaceful) 20 to 34 blocks above each player who is under the open sky at sea level or higher and has not slept for three days (`time_since_rest`). The longer without sleep, and the higher the [local difficulty](#local-difficulty) of the player's chunk, the likelier. They despawn as other mobs do, and `spawn_mobs` and `spawn_monsters` stop them too.
-
-Where Orewyn differs: the link in the death message of such an explosion does not open the bug report. Phantoms hover where they appear (their flight comes with the mob AI).
+Where Orewyn differs: the link in the death message of such an explosion does not open the bug report.
 
 ## World border
 

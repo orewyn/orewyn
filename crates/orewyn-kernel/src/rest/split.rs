@@ -10,7 +10,6 @@ impl Split for Rest {
             points,
             waiting,
             spread,
-            phantoms,
             asked,
         } = self;
         Self {
@@ -18,7 +17,6 @@ impl Split for Rest {
             points: points.split(part),
             waiting: waiting.split(part),
             spread: spread.split(part),
-            phantoms: phantoms.split(part),
             asked: rows(asked, |ask| part.has(ask.player)),
         }
     }
@@ -29,14 +27,12 @@ impl Split for Rest {
             points,
             waiting,
             spread,
-            phantoms,
             asked,
         } = other;
         self.asleep.join(asleep);
         self.points.join(points);
         self.waiting.join(waiting);
         self.spread.join(spread);
-        self.phantoms.join(phantoms);
         self.asked.extend(asked);
     }
 }
