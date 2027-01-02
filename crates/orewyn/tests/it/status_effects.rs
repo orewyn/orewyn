@@ -16,7 +16,6 @@ use orewyn::tools::testclient::{Effected, Other, Seen, TestClient};
 
 // IDs in vanilla's registries.
 const SPEED: i32 = 0;
-const REGENERATION: i32 = 9;
 const POISON: i32 = 18;
 const HEALTH_BOOST: i32 = 20;
 const ABSORPTION: i32 = 21;
@@ -180,7 +179,7 @@ async fn death_ends_the_effects() {
 }
 
 #[tokio::test]
-async fn a_golden_apple_gives_its_effects_and_they_show() {
+async fn a_golden_apple_that_no_plugin_claims_gives_no_effect() {
     let (instance, mut ann) = ann().await;
     scene::stack(&instance, "Ann", "golden_apple");
     let apple = item("golden_apple");
@@ -192,12 +191,8 @@ async fn a_golden_apple_gives_its_effects_and_they_show() {
     ann.use_item(InteractionHand::MainHand, (0.0, 0.0), 1)
         .await
         .unwrap();
-    let got = effects_until(&mut ann, |g| {
-        started(g, REGENERATION).is_some() && g.contains(&Effected::Absorption(4.0))
-    })
-    .await;
-    assert!(started(&got, REGENERATION).is_some(), "{got:?}");
-    assert!(got.contains(&Effected::Absorption(4.0)), "{got:?}");
+    // Longer than it takes to eat one.
+    no_effect_for(&mut ann, 2_500, |e| matches!(e, Effected::Started { .. })).await;
     instance.shutdown().await;
 }
 

@@ -180,7 +180,7 @@ interface behaviour {
   grow-tree: func(target: world-handle, seed: u64, at: u64) -> result<bool, string>;
 
   /// A projectile hit a claimed block. The core then does nothing of its own to the block:
-  /// it does not ring, light, prime, break, chime, tilt or give a signal. The projectile
+  /// it does not tilt or give a signal. The projectile
   /// itself goes on as after any hit.
   projectile-hit: func(target: world-handle, seed: u64, strike: projectile-strike) -> result<strike-outcome, string>;
 

@@ -37,7 +37,11 @@ impl State {
         queued: Option<u8>,
     ) -> bool {
         // A mount of the provider is got on by its own rules, with its saddle.
-        let body = self.entities.all.get(&mob).is_some_and(Entity::has_body);
+        let body = self
+            .entities
+            .all
+            .get(&mob)
+            .is_some_and(Entity::has_plugin_body);
         let hull = self.hull_of(mob);
         let Some(hull) = hull.filter(|_| body && self.mount_of(mob).is_none()) else {
             return false;

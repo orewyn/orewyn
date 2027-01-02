@@ -106,8 +106,7 @@ impl State {
             Some(false) => return self.drop_from_block(world, pos, stack),
             None => {}
         }
-        let chunks = self.chunks.get_mut(world);
-        let fed = chunks.and_then(|c| composter::click(c, pos, &stack));
+        let fed = (self.chunks.get(world)).and_then(|c| composter::fill(c, pos, &stack));
         match fed {
             Some(reaction) => self.react_in(world, reaction),
             None => self.drop_from_block(world, pos, stack),

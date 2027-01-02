@@ -164,6 +164,7 @@ mod placeholders;
 mod play;
 mod players;
 mod plugin;
+mod plugin_day;
 mod plugin_world_settings;
 mod plugins;
 mod poi_claims;
@@ -224,6 +225,7 @@ mod structure_mobs;
 #[path = "upgrade_world/support.rs"]
 mod support;
 mod swarm;
+mod systemd;
 mod teams;
 mod templates;
 mod templates_far;

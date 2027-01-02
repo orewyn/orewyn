@@ -49,8 +49,7 @@ impl State {
         for entity in self.worlds.players_in(id) {
             self.move_player(entity, &default);
         }
-        self.pending_events
-            .push(crate::kernel::world_events::of(UNLOADED, id, None));
+        self.raise_world(UNLOADED, id);
         self.worlds.remove_world(id);
         self.worlds.forget_values(id);
         self.npcs.unload(id);

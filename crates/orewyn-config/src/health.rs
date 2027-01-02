@@ -41,22 +41,23 @@ impl Default for HealthFile {
 /// Where health checks are answered and when a tick counts as hung.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HealthSettings {
-    /// Listen address.
-    pub bind: SocketAddr,
-    /// How long a tick may run before the instance is not alive.
+    /// Listen address, when the listener is on.
+    pub listen: Option<SocketAddr>,
+    /// How long a tick may run before the instance is not alive, which the
+    /// listener and systemd are told.
     pub hung_after: Duration,
 }
 
-pub(crate) fn settings(f: &HealthFile) -> Result<Option<HealthSettings>, ConfigError> {
+pub(crate) fn settings(f: &HealthFile) -> Result<HealthSettings, ConfigError> {
     let bind = address("health.bind", &f.bind, f.port)?;
     if f.hung_after_ms < MIN_HUNG_AFTER_MS {
         let why = format!("must be at least {MIN_HUNG_AFTER_MS}");
         return Err(value("health.hung-after-ms", why));
     }
-    Ok(f.enabled.then_some(HealthSettings {
-        bind,
+    Ok(HealthSettings {
+        listen: f.enabled.then_some(bind),
         hung_after: Duration::from_millis(f.hung_after_ms),
-    }))
+    })
 }
 
 /// The keys of the table, a group of [`crate::config::KEYS`].
@@ -75,6 +76,6 @@ pub(crate) const KEYS: &[Key] = &[
     },
     Key {
         name: "health.hung-after-ms",
-        doc: "Milliseconds that a tick may run before `/live` answers 503. At least 1000.",
+        doc: "Milliseconds that a tick may run before `/live` answers 503 and [systemd](../guides/operations.md#systemd) gets no more watchdog messages, with `health.enabled` off too. At least 1000.",
     },
 ];

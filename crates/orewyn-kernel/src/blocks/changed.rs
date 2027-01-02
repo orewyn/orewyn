@@ -1,11 +1,12 @@
 //! What a tick changed in the blocks of a world.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::ticks::Released;
 
+use super::block_changes::BlockChanges;
 use super::effects::Cue;
 use super::pistons::Push;
 use crate::kernel::explosion::Blast;
@@ -15,12 +16,12 @@ use crate::kernel::inventory::Emptied;
 #[derive(Debug, Default)]
 pub(crate) struct Changed {
     /// The latest state of each block.
-    pub blocks: BTreeMap<Pos, u32>,
+    pub blocks: BlockChanges,
     /// Chunks in which a biome changed.
     pub biomes: BTreeSet<ChunkPos>,
     /// What changed before the first block event of the tick, which clients must have before
     /// they play it.
-    pub before_events: BTreeMap<Pos, u32>,
+    pub before_events: BlockChanges,
     /// Block events that clients play themselves, ahead of the changes that follow.
     pub events: Vec<Cue>,
     /// What players hear and see of them.
@@ -48,7 +49,7 @@ impl Changed {
     pub(crate) fn before_event(&mut self) {
         if self.events.is_empty() {
             let before = std::mem::take(&mut self.blocks);
-            self.before_events.extend(before);
+            self.before_events.append(before);
         }
     }
 }

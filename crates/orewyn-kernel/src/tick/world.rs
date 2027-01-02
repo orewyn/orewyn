@@ -183,7 +183,7 @@ impl State {
         handles::sealed(true, || self.timed(name, work));
         self.staged.apply(&mut self.store, &self.handles);
         self.apply_held();
-        self.post_raised();
+        self.post_after_step();
     }
 
     /// One step of the tick: what waits is taken in before it, and what it raises is posted

@@ -10,6 +10,11 @@ impl Entity {
         !self.steered && (self.owner.is_none() || self.body.is_some())
     }
 
+    /// Whether it is a plugin's mob that was spawned with a body.
+    pub(crate) const fn has_plugin_body(&self) -> bool {
+        !self.steered && self.body.is_some()
+    }
+
     /// Whether nothing moves it but what places it.
     pub(crate) fn is_anchored(&self) -> bool {
         self.kind.info().is_some_and(|k| ANCHORED.contains(&k.name))

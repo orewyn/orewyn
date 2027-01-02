@@ -587,6 +587,10 @@ A test instance block reads the data packs of the default world and saves struct
 - **lint** (`unsafe_code = "forbid"`): no unsafe code outside the generated guest bindings.
 - **review**: a new dependency needs a line in [ADR-0008](../adr/ADR-0008-dependencies.md) or its own ADR. Prefer crates with few dependencies; turn off default features that open the network or the file system.
 
+### The notify socket of systemd
+
+- **review** ([ADR-3750](../adr/ADR-3750-systemd-reads-the-state-of-the-health-checks.md)): the instance only sends, to the socket that `NOTIFY_SOCKET` names, and reads nothing from it. A message is a fixed word and the fixed reason of `/ready`: no player, address, plugin or version. The socket does not block, so a full one loses a message. A plugin cannot reach it: it has no sockets and cannot read the environment.
+
 ## Secure defaults
 
 `crates/orewyn/tests/it/config/secure_defaults.rs` pins these (**test** `the_security_defaults_are_pinned`; `raise-limits`, which has no default outside a plugin's table, by `no_plugin_raises_its_limits_unless_the_admin_says_so`). A change needs an ADR and a change to that table.
@@ -657,6 +661,7 @@ A change that adds a packet handler, a host import, a file reader, a listener, a
 
 | Date | Scope | Result |
 |---|---|---|
+| 2027-01-02 | Messages to systemd ([#3750](https://github.com/orewyn/orewyn/issues/3750)) | No listener, input, queue or config key: the instance sends fixed words to the socket that its service manager names, without blocking, and reads nothing back. Nothing is sent without `NOTIFY_SOCKET`. No player, address or secret is in a message or a log ([ADR-3750](../adr/ADR-3750-systemd-reads-the-state-of-the-health-checks.md)). |
 | 2027-01-02 | Health checks: a new listener and the `[health]` keys ([#3749](https://github.com/orewyn/orewyn/issues/3749)) | A request is at most 8 KiB, read within 5 seconds with its answer; 16 connections at once, 4 from one address, checked before a task starts, as for the metrics. The storage of a service instance is asked for one fixed key, with 2 seconds. Off by default and on loopback, both pinned. The answer is a fixed reason: no player, address, plugin or version. Nothing of a request is logged. It reads no input past the request line and `Host`, and cannot panic on it ([ADR-3749](../adr/ADR-3749-health-checks-have-a-listener-of-their-own.md)). |
 | 2026-12-31 | `closed` in the manifest, a required answer to an event ([#3521](https://github.com/orewyn/orewyn/issues/3521)) | It adds no input, queue, listener or wait: a call that fails or misses the hard deadline now cancels instead of passing. A plugin could cancel these events already, so it can stop no more than before. A player who makes the check trap loses that text and those of the same call. The console is exempt, so nobody locks the admin out. The default stays open: only the plugin knows that its answer is a check. The alert names the plugin and the event, never the text or the player. |
 | 2026-12-31 | Commands with no free text run while a required check fails ([#3525](https://github.com/orewyn/orewyn/issues/3525)) | It opens no input, queue, listener or wait. A line passes only when it matches a command that its sender may run and every argument takes no text, by one table over all argument kinds. An unknown line, a selector with options and a signed message are refused. A player argument can still hold one word of up to 16 letters, digits and `_`, which then names a player or fails. Nothing new is logged ([ADR-3525](../adr/ADR-3525-commands-without-free-text-need-no-answer.md)). |
