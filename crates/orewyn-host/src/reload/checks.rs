@@ -15,6 +15,9 @@ use crate::plugin::host::discover::{Package, discover};
 use crate::plugin::host::plan::{initial_off, plan};
 use crate::plugin::host::required::UNAPPROVED;
 
+/// How the refusal of a config file that does not parse starts.
+pub(crate) const BAD_CONFIG: &str = "the config file is not valid";
+
 /// What a reload set is made of: every package and the plugin settings.
 pub(crate) struct Inputs {
     pub(crate) packages: Vec<Package>,
@@ -39,7 +42,7 @@ pub(crate) fn read_inputs(ctx: &Context, live: &Live) -> Result<Inputs, String> 
                 .map_err(|e| format!("the config file cannot be read: {e}"))?;
             let config =
                 crate::config::Config::from_toml_over(&text, ctx.server_properties.as_ref())
-                    .map_err(|e| format!("the config file is not valid: {e}"))?;
+                    .map_err(|e| format!("{BAD_CONFIG}: {e}"))?;
             (config.plugins, config.events, Some(text))
         }
     };

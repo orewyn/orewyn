@@ -91,8 +91,8 @@ fn busy_chunk() -> Chunk {
         delay: -4,
         priority: TickPriority::ExtremelyHigh,
     };
-    c.ticks.blocks = vec![tick.clone()];
-    c.ticks.fluids = vec![tick];
+    c.ticks.make_mut().blocks = vec![tick.clone()];
+    c.ticks.make_mut().fluids = vec![tick];
     c.opaque = vec![10, 0, 0].into();
     c
 }

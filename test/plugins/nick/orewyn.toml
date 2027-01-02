@@ -1,5 +1,5 @@
 # The example of a nickname plugin: `/nick <name>` gives the player who runs it a
-# nickname, `/unnick` takes it away and `/whois <player>` tells both names.
+# nickname, `/unnick` takes it away and `/whois <player>` tells both names. `/skin` and `/unskin` change the skin that others see.
 [[plugin]]
 id = "test:nick"
 version = "0.1.0"
@@ -8,5 +8,6 @@ version = "0.1.0"
 request = [
     "host:display/write",
     "host:players/nickname",
+    "host:players/skin",
     "host:players/state",
 ]

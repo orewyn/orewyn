@@ -185,8 +185,8 @@ pub use login::{LoginDecision, LoginRequest};
 pub use look::{EntityLook, Hooked};
 pub use management::{
     BanEdit, BanRecord, IpBanEdit, IpBanRecord, Kick, ListCall, ManagedPlayer, ManagementCall,
-    ManagementReply, Message, Notice, OperatorEdit, OperatorRecord, PlayerRef, RuleData, RuleState,
-    SystemMessage,
+    ManagementReply, Message, Notice, OperatorEdit, OperatorRecord, PlayerRef, PluginState,
+    PluginStatus, RuleData, RuleState, SystemMessage,
 };
 pub use marks::{SCRIPT_BARRIER, marked_tick, tick_mark};
 pub use menu::{
@@ -194,7 +194,7 @@ pub use menu::{
     OpenSlots, Station, TradeMenu, Trader,
 };
 pub use movement::Movement;
-pub use npc::{Npc, NpcForm, NpcLook, NpcSkin};
+pub use npc::{Npc, NpcForm, NpcLook, SignedSkin};
 pub use player_data::{
     BlockPlace, RespawnPoint, SavedExposure, SavedFood, SavedItems, SavedPlayer, Shoulders,
 };

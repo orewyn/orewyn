@@ -42,7 +42,9 @@ impl State {
         }
         if self.tick.is_multiple_of(EACH) {
             self.publish_failing();
-            self.publish_paused();
+            if self.diagnostics.pausing {
+                self.publish_paused();
+            }
         }
     }
 
@@ -106,6 +108,7 @@ impl State {
             }
         }
         if paused {
+            self.diagnostics.pausing = true;
             self.publish_paused();
         }
     }
@@ -114,6 +117,9 @@ impl State {
     /// waited for it.
     pub(crate) fn resume_paused(&mut self) {
         self.release_held_chat();
+        if !self.diagnostics.pausing {
+            return;
+        }
         let tick = self.tick;
         let mut ended = false;
         let mut waiting = Vec::new();
@@ -131,7 +137,9 @@ impl State {
                 waiting.push((i, held));
             }
         }
-        if ended {
+        self.diagnostics.pausing = self.slots.iter().any(|s| s.pause.holds());
+        // The last look also drops a plugin that a reload removed while it was paused.
+        if ended || !self.diagnostics.pausing {
             self.publish_paused();
         }
         for (i, (reactions, events)) in waiting {
@@ -168,6 +176,10 @@ impl State {
             (s.id().to_string(), why)
         });
         self.stats.set_paused(paused.collect());
+        // Without the time left, so that the management clients hear of a pause once.
+        let paused = self.slots.iter().filter(|s| s.pause.is_paused());
+        let paused = paused.map(|s| (s.id().to_string(), format!("{} traps", s.traps)));
+        self.commands.access.pause_plugins(paused.collect());
     }
 
     /// Tells the status which plugins run but keep failing.

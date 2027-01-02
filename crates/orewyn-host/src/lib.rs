@@ -127,6 +127,7 @@ mod shared_cache;
 mod spares;
 mod start;
 mod station_call;
+mod status;
 mod telemetry;
 mod traps;
 mod typed;

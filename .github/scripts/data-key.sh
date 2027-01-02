@@ -11,4 +11,4 @@ version=$(sed -n 's/^name = "\(.*\)"$/\1/p' schema/java/version.toml)
 model=crates/orewyn-model/src
 sources=$(sed -n 's/^    "\(\.\..*\)",$/\1/p' "$model/extraction.rs")
 extraction=$(cd "$model" && printf '%s\n' "${sources:?}" | xargs cat | sha256sum | cut -c1-16)
-echo "vanilla-${version:?}-2-${extraction:?}"
+echo "vanilla-${version:?}-3-${extraction:?}"

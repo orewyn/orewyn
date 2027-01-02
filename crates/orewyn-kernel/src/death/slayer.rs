@@ -22,7 +22,7 @@ impl State {
         Some(Slayer {
             id,
             name: there.then(|| {
-                let nick = self.tracking.nicknames.get(id).map(str::to_owned);
+                let nick = self.tracking.profiles.nickname(id).map(str::to_owned);
                 nick.unwrap_or_else(|| self.entity_name(id))
             }),
             mob: mob.map(|mob| mob.name),

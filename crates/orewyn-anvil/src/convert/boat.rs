@@ -3,22 +3,22 @@
 use crate::wire::{NbtCompound, encode_to_vec};
 use orewyn_shared::world::{BoatKind, SavedBoat};
 
+use super::entities::compound::{passengers, riders};
 use super::{entity_list, leash};
 use crate::entity::Entity;
 use crate::error::AnvilError;
 
-/// Takes the boats out of the entity list. A boat with riders stays where it is, so that
-/// nothing of them is lost.
+/// Takes the boats out of the entity list, each with its riders.
 pub(super) fn read(chunk: &mut NbtCompound) -> Option<Vec<SavedBoat>> {
     entity_list::take(chunk, boat)
 }
 
 pub(crate) fn boat(nbt: &NbtCompound) -> Option<SavedBoat> {
-    let entity = Entity::decode(nbt);
+    let mut entity = Entity::decode(nbt);
     let kind = BoatKind::of(entity.id.as_deref()?)?;
-    if !entity.passengers.is_empty() {
-        return None;
-    }
+    // One with a rider that cannot be read stays where it is, so that nothing is lost.
+    let riders = riders(nbt)?;
+    entity.passengers.clear();
     Some(SavedBoat {
         kind,
         position: entity.base.pos?.into(),
@@ -26,6 +26,7 @@ pub(crate) fn boat(nbt: &NbtCompound) -> Option<SavedBoat> {
         rotation: entity.base.rotation.unwrap_or_default().into(),
         nbt: encode_to_vec(&entity.encode()),
         leash: leash::read(nbt),
+        riders,
     })
 }
 
@@ -44,6 +45,7 @@ pub(crate) fn compound(boat: &SavedBoat, what: &str) -> Result<NbtCompound, Anvi
     entity.base.pos = Some(boat.position.into());
     entity.base.motion = Some(boat.motion.into());
     entity.base.rotation = Some(boat.rotation.into());
+    entity.passengers = passengers(&boat.riders, what)?;
     let mut out = entity.encode();
     leash::write(&mut out, boat.leash);
     Ok(out)

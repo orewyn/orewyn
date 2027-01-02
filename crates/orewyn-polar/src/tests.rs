@@ -135,7 +135,7 @@ fn stand() -> orewyn_shared::world::SavedPlaced {
 fn what_polar_cannot_hold_is_reported_and_partial_chunks_are_left_out() {
     let (polar, mut image) = (polar(), sample());
     let chunk = Arc::make_mut(image.chunks.values_mut().next().unwrap());
-    chunk.ticks.blocks = vec![orewyn_shared::world::ticks::SavedTick {
+    chunk.ticks.make_mut().blocks = vec![orewyn_shared::world::ticks::SavedTick {
         pos: BlockPos { x: 0, y: 0, z: 0 },
         name: "minecraft:sand".to_owned(),
         delay: 2,

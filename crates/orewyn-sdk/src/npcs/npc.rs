@@ -18,6 +18,17 @@ pub struct Skin {
     pub signature: String,
 }
 
+impl Skin {
+    /// A skin as the host writes it: the value, a space and the signature.
+    pub(crate) fn parse(text: &str) -> Option<Self> {
+        let (value, signature) = text.split_once(' ')?;
+        Some(Self {
+            value: value.into(),
+            signature: signature.into(),
+        })
+    }
+}
+
 /// A player NPC. The host checks the values when it spawns.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Npc {
