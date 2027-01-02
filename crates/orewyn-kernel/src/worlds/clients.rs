@@ -8,6 +8,7 @@ mod client_op;
 mod shared;
 mod sound;
 pub use client_op::{ClientOp, PostEffectChange};
+pub(super) use shared::Changes;
 pub use shared::Shared;
 pub use sound::SoundSource;
 
@@ -186,12 +187,25 @@ impl Worlds {
         self.with_row(entity, |c| c.abilities.flying) == Some(true)
     }
 
+    /// Has the changes of a row's progress heard.
+    pub(super) fn watch_progress(&self, entity: EntityId, row: &ClientRow) {
+        let changes = &self.progress.changes;
+        row.statistics.watch(entity, changes);
+        if let Some(advancements) = &row.advancements {
+            advancements.watch(entity, changes);
+        }
+    }
+
     /// Sets a player's client row, when the kernel applies a change.
     pub(crate) fn set_client(&self, entity: EntityId, f: impl FnOnce(&mut ClientRow)) {
         if let Ok(mut d) = self.dir.write()
             && let Some(row) = d.player_client.get_mut(&entity)
         {
+            let before = (row.statistics.clone(), row.advancements.clone());
             f(row);
+            if before != (row.statistics.clone(), row.advancements.clone()) {
+                self.watch_progress(entity, row);
+            }
         }
     }
 }

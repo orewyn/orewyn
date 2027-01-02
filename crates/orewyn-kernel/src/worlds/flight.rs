@@ -6,12 +6,14 @@
 //! a new one. So an older view keeps what it showed once.
 
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use arc_swap::ArcSwap;
 use orewyn_shared::world::{BlockPos, ChunkPos, plugin_data};
 use uuid::Uuid;
 
+use super::mark::Mark;
 use super::{EntityChange, EntityTarget, Op};
 
 /// What holds values.
@@ -134,6 +136,9 @@ impl Flight {
 pub(super) struct Layer {
     newest: Arc<ArcSwap<Flight>>,
     held: Option<Arc<Flight>>,
+    /// Whether a new layer started since the last publication.
+    changed: AtomicBool,
+    mark: Mark,
 }
 
 impl Layer {
@@ -179,17 +184,32 @@ impl Layer {
             late: None,
         };
         self.newest.store(Arc::new(Flight(Mutex::new(next))));
+        self.changed.store(true, Ordering::Release);
+        self.mark.set();
     }
 
     pub(super) fn freeze(&self) -> Self {
         Self {
             newest: Arc::clone(&self.newest),
             held: Some(self.load()),
+            changed: AtomicBool::new(false),
+            mark: Mark::default(),
         }
     }
 
-    pub(super) fn same(&self, view: &Self) -> bool {
-        Arc::ptr_eq(&self.load(), &view.load())
+    /// [`Layer::freeze`] for a publication, which takes no lock either.
+    pub(super) fn publish(&self) -> Self {
+        self.changed.store(false, Ordering::Release);
+        self.freeze()
+    }
+
+    /// Whether a new layer started since the last publication.
+    pub(super) fn changed(&self) -> bool {
+        self.changed.load(Ordering::Acquire)
+    }
+
+    pub(super) fn connect(&mut self, mark: &Mark) {
+        self.mark = mark.clone();
     }
 }
 
