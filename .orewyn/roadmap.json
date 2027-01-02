@@ -44,6 +44,7 @@
         { "title": "The entities of each world split off with it", "status": "built" },
         { "title": "Worlds tick side by side", "status": "open" },
         { "title": "A player who stands still costs the tick less", "status": "built" },
+        { "title": "A border crossing costs about the same however many players there are", "status": "built" },
         { "title": "A tick without carts or acting blocks does not look at every player for them", "status": "built" },
         { "title": "The steps of an idle tick take a few microseconds", "status": "open" },
         { "title": "A plugin that does not listen costs a tick nothing", "status": "built" },
