@@ -1,9 +1,11 @@
 //! An `[items]` claim: a plugin makes any item edible and decides what finishing it does
 //! (issue #3377).
 
+use crate::common::folders::vanilla_advancements;
 use crate::common::scene;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 
+use crate::advancements::{earned, saved};
 use crate::bows::held_uses::shows;
 use crate::common;
 use common::building::{handled, joined, registry_id, standing, start_plugins, world};
@@ -32,7 +34,11 @@ async fn use_item(ann: &mut Player, sequence: i32) {
 #[tokio::test]
 async fn a_claimed_item_is_used_for_its_time_and_gives_only_what_its_plugin_gives() {
     let dir = scene::add(only("test:items-claim"));
-    let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
+    let saves = tempfile::tempdir().unwrap();
+    let folder = saves.path().join("world");
+    vanilla_advancements(&folder);
+    let config = world("survival", 0.5, Some(&folder));
+    let instance = start_plugins(&dir, &config).await;
     let mut ann = standing(&instance, "Ann", 300).await;
     let mut bob = joined(&instance, "Bob").await;
     bob.move_to(6.5, 63.0, 0.5).await.unwrap();
@@ -62,4 +68,6 @@ async fn a_claimed_item_is_used_for_its_time_and_gives_only_what_its_plugin_give
     })
     .await;
     instance.shutdown().await;
+    // A claimed item is eaten for advancements as any other (issue #3724).
+    earned(&saved(&folder), "husbandry/balanced_diet", "golden_apple");
 }
