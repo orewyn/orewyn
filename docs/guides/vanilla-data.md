@@ -22,7 +22,7 @@ Both need a JDK 25 or newer and network access. They download the official serve
 
 ## Prepared data
 
-A start makes its tables from the JSON files and keeps them in `data/vanilla/<version>/prepared.bin`, so that the next start does not parse them again ([ADR-2971](../adr/ADR-2971-vanilla-tables-are-kept-in-a-prepared-binary-file.md)). The block registry, the advancement files, what the loot tables are made from, and what items, paintings and villager trades take from the data are in it so far. The instance makes the file again by itself after an update of Orewyn or a new extraction, and when the file is damaged. If it cannot write the folder, it warns and starts.
+A start makes its tables from the JSON files and keeps them in `data/vanilla/<version>/prepared.bin`, so that the next start does not parse them again ([ADR-2971](../adr/ADR-2971-vanilla-tables-are-kept-in-a-prepared-binary-file.md)). With it, an instance without plugins listens in about 0.1 s. The instance makes the file again by itself after an update of Orewyn or a new extraction, and when the file is damaged. If it cannot write the folder, it warns and starts.
 
 Delete `prepared.bin` after you edit a file under `data/vanilla/<version>/` by hand: the instance does not see the edit. A data pack is always read, so prefer one. The file is Mojang's data in another form: do not ship it.
 
@@ -40,7 +40,7 @@ The data generator does not write the structure templates. `extract-data` unpack
 
 ## Light data
 
-`extract-data` also writes two things that the data generator does not: `reports/light.json`, the emission, dampening and face shapes of every block state (from `crates/orewyn/java/LightReport.java`), and `light-oracle/`, random worlds lit by the vanilla light engine, before and after random block changes (from `crates/orewyn/java/LightOracle.java`). `orewyn::vanilla::light` reads the first and its tests compare with the second ([ADR-0090](../adr/ADR-0090-the-vanilla-light-engine-and-its-oracle.md)).
+`extract-data` also writes two things that the data generator does not: `reports/light.json`, the emission, dampening and face shapes of every block state (from `crates/orewyn/java/LightReport.java`), and `light-oracle/`, random worlds of the overworld, the Nether and the End lit by the vanilla light engine, before and after random block changes (from `crates/orewyn/java/LightOracle.java`). `orewyn::vanilla::light` reads the first and its tests compare with the second ([ADR-0090](../adr/ADR-0090-the-vanilla-light-engine-and-its-oracle.md)).
 
 ## Loot data
 

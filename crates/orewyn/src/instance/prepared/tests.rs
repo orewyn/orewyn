@@ -88,8 +88,8 @@ fn a_section_that_is_no_table_is_made_again() {
     let sections = [("other", &b"kept"[..]), ("blocks", &b"\xff"[..])];
     orewyn_prepared::write(&file(dir.path()), &identity, &sections).unwrap();
     assert_eq!(blocks(dir.path(), "minecraft:air"), "minecraft:air");
-    let made = orewyn_prepared::read(&file(dir.path()), &identity).unwrap();
-    assert_eq!(made.section("other").unwrap(), Some(&b"kept"[..]));
+    let mut made = orewyn_prepared::read(&file(dir.path()), &identity).unwrap();
+    assert_eq!(made.section("other").unwrap(), Some(b"kept".to_vec()));
 }
 
 #[test]
