@@ -40,7 +40,9 @@ impl State {
             return;
         }
         if event == SPAWNED {
-            self.spawned.extend(Spawned::of(&self.worlds, id, e));
+            self.entities
+                .spawned
+                .extend(Spawned::of(&self.worlds, id, e));
         }
         self.pending_events.push(WorldEvent {
             event,

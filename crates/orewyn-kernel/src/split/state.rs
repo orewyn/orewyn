@@ -73,7 +73,6 @@ impl State {
             vibrations,
             functions,
             pending_events,
-            spawned,
             // Of the worlds, and of no step that runs for one: they split with the whole.
             worlds: _,
             templates: _,
@@ -176,7 +175,6 @@ impl State {
             staged: staged.split(part),
             vibrations: vibrations.split(part),
             pending_events: pending_events.split(part),
-            spawned: spawned.split(part),
         };
         entity_tables.entities.all = std::mem::take(&mut part.entities);
         (players, worlds, entity_tables)

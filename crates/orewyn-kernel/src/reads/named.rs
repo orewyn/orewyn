@@ -78,11 +78,11 @@ impl State {
     /// Publishes the names of the entities that appeared, so that the plugins that hear of
     /// them can name them before the tick publishes.
     pub(crate) fn publish_spawned_names(&mut self) {
-        if self.spawned.is_empty() {
+        if self.entities.spawned.is_empty() {
             return;
         }
         let named = &mut self.reads.named.entities;
-        let spawned = &mut self.spawned;
+        let spawned = &mut self.entities.spawned;
         self.worlds.update_named_entities(|held| {
             for Spawned { id, name, values } in spawned.drain(..) {
                 named.insert(id, name.clone());

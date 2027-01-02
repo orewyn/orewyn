@@ -10,7 +10,6 @@ use crate::kernel::clock::Clocks;
 use crate::kernel::inventory::Inventories;
 use crate::kernel::plugin_input::WorldEvent;
 use crate::kernel::portals::Portals;
-use crate::kernel::reads::Spawned;
 use crate::kernel::region::Activity;
 use crate::kernel::rules::WorldRules;
 use crate::kernel::store::Staged;
@@ -34,7 +33,6 @@ pub(crate) struct WorldTables {
     pub(super) staged: Staged,
     pub(super) vibrations: Vibrations,
     pub(super) pending_events: Vec<WorldEvent>,
-    pub(super) spawned: Vec<Spawned>,
 }
 
 impl State {
@@ -53,7 +51,6 @@ impl State {
             staged,
             vibrations,
             pending_events,
-            spawned,
         } = tables;
         self.chunks.join(chunks);
         self.activity.join(activity);
@@ -67,6 +64,5 @@ impl State {
         self.staged.join(staged);
         self.vibrations.join(vibrations);
         self.pending_events.join(pending_events);
-        self.spawned.join(spawned);
     }
 }

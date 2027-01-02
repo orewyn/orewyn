@@ -99,8 +99,6 @@ pub(crate) struct State {
     pub entities: crate::kernel::entities::Entities,
     /// What plugins were given of the entities after the last tick.
     pub reads: crate::kernel::reads::Reads,
-    /// The entities that appeared and that no plugin can name yet.
-    pub(crate) spawned: Vec<crate::kernel::reads::Spawned>,
     /// The NPCs that plugins spawned.
     pub npcs: crate::kernel::npcs::Npcs,
     /// The pause links and resource packs of plugins.

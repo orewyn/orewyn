@@ -100,6 +100,7 @@ use crate::kernel::tick::pool::Pace;
 pub(crate) struct Paces {
     pub living: Pace,
     pub minds: Pace,
+    pub sight: Pace,
 }
 
 /// Every such entity, and what changed about the rides.
@@ -132,6 +133,8 @@ pub(crate) struct Entities {
     pub doors: Doors,
     /// What is kept about the loose items and orbs among them.
     pub drops: crate::kernel::drops::Drops,
+    /// The entities that appeared and that no plugin can name yet.
+    pub(crate) spawned: Vec<crate::kernel::reads::Spawned>,
 }
 
 impl Entities {
