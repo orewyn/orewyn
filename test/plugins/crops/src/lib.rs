@@ -85,7 +85,8 @@ impl Crops {
             }
             return;
         }
-        let leaves = ctx.block_state("minecraft:oak_leaves[distance=7,persistent=false]");
+        let leaves =
+            ctx.block_state("minecraft:oak_leaves[distance=7,persistent=false,waterlogged=false]");
         if level.get(at) == leaves.ok() {
             Self::change(ctx, level, Cause::Decay, at, "minecraft:air");
             return;
