@@ -59,7 +59,7 @@ fn an_atomic_write_replaces_a_link_at_its_temporary_name() {
 
 #[test]
 fn a_nbt_write_replaces_a_link_at_its_temporary_name() {
-    let planted = Planted::at("level.dat_new");
+    let planted = Planted::at("level.dat.tmp");
     let path = planted.path("level.dat");
     write_gzip_nbt(&path, &NbtCompound::new()).unwrap();
     assert_replaced(&planted, &path);
