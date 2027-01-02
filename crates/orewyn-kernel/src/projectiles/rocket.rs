@@ -10,7 +10,7 @@ use uuid::Uuid;
 use super::gateway::Passage;
 use super::impact::Met;
 use super::launch::unit;
-use super::{Hit, Shot, Thrown, step::Blocks};
+use super::{Hit, Shot, Thrown};
 use crate::kernel::blocks::side;
 use crate::kernel::entities::{Entity, SPAWNED};
 use crate::kernel::entity_tracking::EntityKind;
@@ -180,7 +180,7 @@ impl State {
             let Some(chunks) = self.chunks.get(world) else {
                 return;
             };
-            let hit = shot.flight.advance(&Blocks(chunks), &*physics, &boxes);
+            let hit = shot.flight.advance(&chunks.near(), &*physics, &boxes);
             shot.left_owner |= !self.near_owner(world, &shot);
             let met = match hit {
                 Some(Hit::Entity(index)) => targets.get(index).copied().map(Met::Entity),

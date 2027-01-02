@@ -67,10 +67,7 @@ impl State {
             fluids: Fluids::Any,
             through: Vec::new(),
         };
-        let sea = Sea {
-            chunks,
-            physics: &*physics,
-        };
+        let sea = Sea::new(chunks, &*physics);
         let Some(hit) = physics.trace(&sea, eyes.into(), end.into(), &what) else {
             return false;
         };

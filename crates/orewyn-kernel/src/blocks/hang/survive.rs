@@ -9,7 +9,6 @@ use super::geometry;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::events::wire::BreakCause;
 use crate::kernel::placed::{Change, Unprompted};
-use crate::kernel::projectiles::Blocks;
 use crate::kernel::structure_blocks::placed_box;
 use crate::kernel::tick::State;
 use crate::model::item::has_flag;
@@ -80,7 +79,7 @@ fn survives(
         return true;
     };
     let body = placed_box(placed, size).shrunk(TOUCH);
-    physics.is_free(&Blocks(chunks), body)
+    physics.is_free(&chunks.near(), body)
         && geometry::cells(block.into(), face, size)
             .into_iter()
             .all(|cell| geometry::supports(chunks, cell, face) != Some(false))

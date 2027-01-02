@@ -5,7 +5,6 @@ use orewyn_shared::world::physics::Aabb;
 
 use crate::kernel::combat::{Living, cos, sin};
 use crate::kernel::entities::wounds::mob_box;
-use crate::kernel::projectiles::Blocks;
 use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -54,7 +53,7 @@ impl State {
         let mut to = point(far + towards(look, way).max(0.0));
         let block = self.chunks.get(&world).and_then(|chunks| {
             let physics = chunks.providers.physics.as_ref()?;
-            physics.clip(&Blocks(chunks), eyes.into(), to.into())
+            physics.clip(&chunks.near(), eyes.into(), to.into())
         });
         if let Some(block) = block {
             to = block.into();

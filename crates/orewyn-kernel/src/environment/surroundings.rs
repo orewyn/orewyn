@@ -48,7 +48,7 @@ impl State {
     pub(crate) fn cells_of(&self, player: EntityId) -> Option<Cells<'_>> {
         let chunks = self.chunks.get(self.members.get(&player)?)?;
         let registry = chunks.registry()?;
-        Some(Cells { chunks, registry })
+        Some(Cells::new(chunks, registry))
     }
 
     /// What the body of a player is in; the eyes and the armour are left out.

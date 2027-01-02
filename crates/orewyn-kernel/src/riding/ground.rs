@@ -84,7 +84,7 @@ impl State {
             return top;
         };
         let ground = Blocks {
-            blocks: Loaded(Some(chunks)),
+            blocks: Loaded::new(Some(chunks)),
             physics,
         };
         spots::spot(&ground, from, leaver)

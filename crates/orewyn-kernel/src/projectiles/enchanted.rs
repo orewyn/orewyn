@@ -5,7 +5,7 @@ use orewyn_shared::world::game_rules::MOB_GRIEFING;
 use orewyn_shared::world::physics::Physics;
 
 use super::launch::RADIANS;
-use super::{Enchanted, Shot, step::Blocks};
+use super::{Enchanted, Shot};
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::combat::{Shooting, cos, sin};
 use crate::kernel::store::EntityId;
@@ -109,7 +109,7 @@ impl State {
             return;
         };
         let physics: Option<&dyn Physics> = chunks.providers.physics.as_deref();
-        let wet = physics.is_some_and(|p| p.wet(&Blocks(chunks), shot.flight.body()));
+        let wet = physics.is_some_and(|p| p.wet(&chunks.near(), shot.flight.body()));
         let snow = powder_snow(chunks, from, shot.flight.position);
         let griefs = chunks.game_rules().bool(MOB_GRIEFING);
         if wet || snow.is_some() {

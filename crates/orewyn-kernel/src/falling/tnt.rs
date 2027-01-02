@@ -6,7 +6,7 @@ use orewyn_shared::world::game_rules::{TNT_EXPLODES, TNT_EXPLOSION_DROP_DECAY};
 use orewyn_shared::world::physics::{Aabb, Physics};
 use orewyn_shared::world::ticks::TickRandom;
 
-use super::step::{BLOCKED, Blocks, DRAG, GRAVITY, SIZE};
+use super::step::{BLOCKED, DRAG, GRAVITY, SIZE};
 use super::{Faller, chunk_at};
 use crate::kernel::blocks::effects::Cue;
 use crate::kernel::blocks::write::Editor;
@@ -121,7 +121,7 @@ impl Editor<'_> {
         let way = tnt.velocity;
         let body = Aabb::of_entity(tnt.position.into(), SIZE, SIZE);
         let done =
-            <[f64; 3]>::from(physics.collide(&Blocks(self.chunks), body, way.into(), 0.0, false));
+            <[f64; 3]>::from(physics.collide(&self.chunks.near(), body, way.into(), 0.0, false));
         tnt.position = std::array::from_fn(|a| tnt.position[a] + done[a]);
         let stopped: [bool; 3] = std::array::from_fn(|a| (done[a] - way[a]).abs() > BLOCKED);
         for (v, stopped) in tnt.velocity.iter_mut().zip(stopped) {
@@ -138,7 +138,7 @@ impl Editor<'_> {
         if fuse > 0 {
             let body = Aabb::of_entity(tnt.position.into(), SIZE, SIZE);
             let by =
-                <[f64; 3]>::from(physics.current(&Blocks(self.chunks), body, tnt.velocity.into()));
+                <[f64; 3]>::from(physics.current(&self.chunks.near(), body, tnt.velocity.into()));
             tnt.velocity = std::array::from_fn(|a| tnt.velocity[a] + by[a]);
         }
         let (position, owner) = (tnt.position, tnt.owner);

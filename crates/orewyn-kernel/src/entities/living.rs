@@ -91,7 +91,7 @@ impl Walk<'_> {
     fn live(&mut self) {
         let body = &mut self.body;
         self.physics
-            .live(&Loaded(Some(self.chunks)), body, self.drive);
+            .live(&Loaded::new(Some(self.chunks)), body, self.drive);
         // The next tick heeds the change anew.
         body.drive = self.chosen.or(body.drive);
         // A blaze, a chicken and a parrot flap as they fall, as vanilla does.

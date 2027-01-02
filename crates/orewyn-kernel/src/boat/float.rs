@@ -1,11 +1,10 @@
 //! How an empty boat floats, falls and slides. The order of the operations is vanilla's, so that
 //! the floating-point results are the same.
 
-use orewyn_shared::world::behaviour::BlockView;
 use orewyn_shared::world::physics::{Aabb, BlockReader, Physics};
 
 use super::{Boat, HEIGHT, WIDTH};
-use crate::kernel::chunks::WorldChunks;
+use crate::kernel::chunks::{Near, WorldChunks};
 
 pub(super) const GRAVITY: f64 = 0.04;
 /// The motion that the physics did not allow, which counts as a collision.
@@ -46,11 +45,23 @@ impl Boat {
 pub(crate) struct Sea<'a> {
     pub(crate) chunks: &'a WorldChunks,
     pub(crate) physics: &'a dyn Physics,
+    near: Near<'a>,
+}
+
+impl<'a> Sea<'a> {
+    pub(crate) fn new(chunks: &'a WorldChunks, physics: &'a dyn Physics) -> Self {
+        let near = chunks.near();
+        Self {
+            chunks,
+            physics,
+            near,
+        }
+    }
 }
 
 impl BlockReader for Sea<'_> {
     fn block(&self, x: i32, y: i32, z: i32) -> Option<u32> {
-        self.chunks.state([x, y, z])
+        self.near.block(x, y, z)
     }
 }
 

@@ -6,7 +6,7 @@ use std::sync::Arc;
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::{BlockView, Fall, Landing, Pos};
 use orewyn_shared::world::game_rules::ENTITY_DROPS;
-use orewyn_shared::world::physics::{Aabb, BlockReader, Physics};
+use orewyn_shared::world::physics::{Aabb, Physics};
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::{Faller, block_of, chunk_at};
@@ -26,14 +26,6 @@ const OUTSIDE_LIFE: u32 = 100;
 const LIFE: u32 = 600;
 /// Keeps the random source of a landing apart from those of the ticks.
 const SALT: u64 = 0xFA11;
-
-pub(super) struct Blocks<'a>(pub(super) &'a WorldChunks);
-
-impl BlockReader for Blocks<'_> {
-    fn block(&self, x: i32, y: i32, z: i32) -> Option<u32> {
-        self.0.state([x, y, z])
-    }
-}
 
 /// What the blocks that the box is in keep of its speed.
 fn slowed(chunks: &WorldChunks, [x, y, z]: [f64; 3]) -> Option<f64> {
@@ -57,7 +49,7 @@ impl Faller {
         let [_, from_y, _] = block_of(self.position);
         let body = Aabb::of_entity(self.position.into(), SIZE, SIZE);
         let way = [x, motion, z];
-        let done = <[f64; 3]>::from(physics.collide(&Blocks(chunks), body, way.into(), 0.0, false));
+        let done = <[f64; 3]>::from(physics.collide(&chunks.near(), body, way.into(), 0.0, false));
         self.position = std::array::from_fn(|a| self.position[a] + done[a]);
         let moved = done[1];
         for a in [0, 2] {

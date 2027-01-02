@@ -3,12 +3,10 @@
 use crate::kernel::entities::{Role, dragon};
 use std::sync::Arc;
 
-use orewyn_shared::world::behaviour::BlockView;
-use orewyn_shared::world::physics::{Aabb, BlockReader};
+use orewyn_shared::world::physics::Aabb;
 
 use super::impact::Met;
 use super::{Hit, Shot, Struck, Thrown};
-use crate::kernel::chunks::WorldChunks;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::Deed;
@@ -16,14 +14,6 @@ use crate::model::tickets::TicketKind;
 
 /// How far below the world a thing is gone.
 const VOID: f64 = 64.0;
-
-pub(crate) struct Blocks<'a>(pub(crate) &'a WorldChunks);
-
-impl BlockReader for Blocks<'_> {
-    fn block(&self, x: i32, y: i32, z: i32) -> Option<u32> {
-        self.0.state([x, y, z])
-    }
-}
 
 /// The yaw and pitch of a thing that flies with `velocity`.
 #[expect(clippy::cast_possible_truncation, reason = "an angle in degrees")]
@@ -123,7 +113,7 @@ impl State {
         let before = shot.flight.position;
         // Water ends spit one tick after it got in, as vanilla's `isInWater` says so late.
         let doused = shot.kind == Thrown::LlamaSpit && shot.flight.wet;
-        let hit = shot.flight.advance(&Blocks(chunks), &*physics, &boxes);
+        let hit = shot.flight.advance(&chunks.near(), &*physics, &boxes);
         let [_, y, _] = shot.flight.position;
         #[expect(clippy::cast_possible_truncation, reason = "a block coordinate")]
         let gone = !chunks.inside_height(y.floor() as i32) && y < -VOID;

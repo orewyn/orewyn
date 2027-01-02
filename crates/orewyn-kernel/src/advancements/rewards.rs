@@ -115,7 +115,7 @@ impl State {
     pub(crate) fn announce(&mut self, player: EntityId, made: &Announcement) {
         let loaded = self.loaded(player);
         if !loaded
-            .0
+            .near()
             .is_some_and(|c| c.game_rules().bool(SHOW_ADVANCEMENT_MESSAGES))
         {
             return;

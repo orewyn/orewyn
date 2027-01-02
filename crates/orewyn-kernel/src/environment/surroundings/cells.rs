@@ -4,7 +4,7 @@ use orewyn_shared::world::BlockRegistry;
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 use orewyn_shared::world::physics::{Aabb, BlockReader, Physics};
 
-use crate::kernel::chunks::WorldChunks;
+use crate::kernel::chunks::{Near, WorldChunks};
 use crate::kernel::combat::Surroundings;
 
 use super::{DEFLATE, VOID_DEPTH, cells, floor};
@@ -22,11 +22,21 @@ impl BlockReader for Alone {
 pub(crate) struct Cells<'a> {
     pub chunks: &'a WorldChunks,
     pub registry: &'a BlockRegistry,
+    near: Near<'a>,
 }
 
-impl Cells<'_> {
+impl<'a> Cells<'a> {
+    pub(crate) fn new(chunks: &'a WorldChunks, registry: &'a BlockRegistry) -> Self {
+        let near = chunks.near();
+        Self {
+            chunks,
+            registry,
+            near,
+        }
+    }
+
     pub(crate) fn name(&self, pos: Pos) -> Option<(u32, &str)> {
-        let state = self.chunks.state(pos)?;
+        let state = self.near.state(pos)?;
         Some((state, self.registry.block_name(state)?))
     }
 

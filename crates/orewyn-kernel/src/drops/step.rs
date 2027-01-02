@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::{BlockView, Pos};
-use orewyn_shared::world::physics::{Aabb, BlockReader, Physics};
+use orewyn_shared::world::physics::{Aabb, Physics};
 
 use super::{CONTENT, Content, Loose};
 use crate::kernel::chunks::{Near, WorldChunks};
@@ -43,16 +43,6 @@ const DRAW: f64 = 8.0;
 /// The least motion that the physics did not allow, which counts as a collision.
 const BLOCKED: f64 = 1.0e-7;
 
-/// The blocks around one entity. It moves within a section or two, so a view that keeps the
-/// last one saves a search of the chunk map for each read.
-struct Blocks<'a>(Near<'a>);
-
-impl BlockReader for Blocks<'_> {
-    fn block(&self, x: i32, y: i32, z: i32) -> Option<u32> {
-        self.0.state([x, y, z])
-    }
-}
-
 #[allow(
     clippy::cast_possible_truncation,
     reason = "a block coordinate; saturates"
@@ -62,7 +52,7 @@ pub(crate) fn block_of([x, y, z]: [f64; 3]) -> Pos {
 }
 
 /// What the currents add to the velocity of a loose entity where it is.
-fn drift(e: &mut Entity, size: f64, blocks: &Blocks<'_>, physics: &dyn Physics) {
+fn drift(e: &mut Entity, size: f64, blocks: &Near<'_>, physics: &dyn Physics) {
     let body = Aabb::of_entity(e.position.into(), size, size);
     let push = <[f64; 3]>::from(physics.current(blocks, body, e.velocity.into()));
     e.velocity = std::array::from_fn(|a| e.velocity[a] + push[a]);
@@ -78,7 +68,7 @@ fn fly(e: &mut Entity, orb: bool, chunks: &WorldChunks, physics: &dyn Physics) {
         state.filter(|&s| chunks.is_water(s)).map(|_| 0.99)
     };
     let size = if orb { ORB } else { ITEM };
-    let blocks = Blocks(chunks.near());
+    let blocks = chunks.near();
     drift(e, size, &blocks, physics);
     if let Some(drag) = fluid {
         // A fluid holds things back and lets them rise slowly.

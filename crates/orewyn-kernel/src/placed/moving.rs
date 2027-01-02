@@ -9,7 +9,6 @@ use orewyn_shared::world::{PlacedBody, SavedPlaced, Stand, Vec3};
 
 use crate::kernel::chunks::{WorldChunks, chunk_of};
 use crate::kernel::entities::Gravity;
-use crate::kernel::projectiles::Blocks;
 use crate::kernel::structure_blocks::placed_size;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::block_of;
@@ -158,7 +157,7 @@ fn live(
     let mut body = Mover::at(build, placed.position);
     body.velocity = state.velocity.into();
     body.on_ground = state.on_ground;
-    physics.live(&Blocks(chunks), &mut body, Drive::default());
+    physics.live(&chunks.near(), &mut body, Drive::default());
     state.velocity = body.velocity.into();
     state.on_ground = body.on_ground;
     body.pos

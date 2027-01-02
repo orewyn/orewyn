@@ -7,7 +7,6 @@ use crate::kernel::boat;
 use crate::kernel::entities::{Entity, living_eyes, target_size};
 use crate::kernel::events::wire::HitTarget;
 use crate::kernel::minecart::{HEIGHT, WIDTH};
-use crate::kernel::projectiles::Blocks;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -50,7 +49,7 @@ impl State {
     fn hidden(&self, world: &str, from: [f64; 3], to: [f64; 3]) -> bool {
         self.chunks.get(world).is_some_and(|chunks| {
             let physics = chunks.providers.physics.as_ref();
-            physics.is_some_and(|p| p.clip(&Blocks(chunks), from.into(), to.into()).is_some())
+            physics.is_some_and(|p| p.clip(&chunks.near(), from.into(), to.into()).is_some())
         })
     }
 

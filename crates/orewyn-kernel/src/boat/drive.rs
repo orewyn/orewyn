@@ -51,10 +51,7 @@ impl State {
             || !finite
             || squared(to.position, boat.start) > TOO_FAST
             || physics.is_some_and(|physics| {
-                let sea = Sea {
-                    chunks,
-                    physics: &*physics,
-                };
+                let sea = Sea::new(chunks, &*physics);
                 blocked(&sea, &*physics, boat.position, to.position, boat.on_ground)
             });
         if refused {

@@ -4,7 +4,6 @@ use orewyn_shared::world::border::Bounds;
 use orewyn_shared::world::physics::{Aabb, Physics};
 
 use super::super::Flight;
-use super::super::step::Blocks;
 use super::flight::SIZE;
 use super::{Bobber, Phase, border};
 use crate::kernel::boat;
@@ -51,7 +50,7 @@ impl State {
             return;
         };
         let mut to = [0, 1, 2].map(|a| from[a] + velocity[a]);
-        let clipped = physics.clip(&Blocks(chunks), from.into(), to.into());
+        let clipped = physics.clip(&chunks.near(), from.into(), to.into());
         to = clipped.map_or(to, Into::into);
         // A block before the border is met first.
         let left = border::cut(bounds, from, to);
@@ -67,7 +66,7 @@ impl State {
         let mut flight = Flight::thrown(from, *velocity);
         flight.ticks = bobber.ticks;
         let boxes: Vec<Aabb> = targets.iter().map(|t| t.1).collect();
-        let met = flight.entity_on_way(&Blocks(chunks), physics, from, to, &boxes);
+        let met = flight.entity_on_way(&chunks.near(), physics, from, to, &boxes);
         if let Some(&(target, _)) = met.and_then(|(_, i)| targets.get(i)) {
             if self.ask_hook(player, world, bobber, target) {
                 bobber.phase = Phase::Hooked(target);

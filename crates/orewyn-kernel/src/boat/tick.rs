@@ -60,10 +60,7 @@ impl State {
                 boat.paddle([false; 2]);
             }
             if let Some(physics) = &physics {
-                let sea = Sea {
-                    chunks,
-                    physics: &**physics,
-                };
+                let sea = Sea::new(chunks, &**physics);
                 sea.feel(&mut boat);
                 boat.drowned = if boat.is_under_water() {
                     boat.drowned.saturating_add(1)
