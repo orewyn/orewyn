@@ -67,7 +67,7 @@ impl Level {
             return Err("a side is 0 to 5".to_owned());
         }
         let items = self.chunks.live.items.as_ref();
-        if !items.is_some_and(|i| i.table.get(&item).is_some()) {
+        if items.is_none_or(|i| i.table.get(&item).is_none()) {
             return Err("no such item".to_owned());
         }
         self.want(world, Wanted::Dispense { at, facing, item })

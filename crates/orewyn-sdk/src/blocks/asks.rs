@@ -8,10 +8,10 @@ use crate::error::Error;
 use crate::world::host::blocks::level as host;
 
 impl Level<'_> {
-    /// Asks what the claim `dispense` of the block at `at` does with `item` of a dispenser that
-    /// faces `facing` (down, up, north, south, west, east, as 0 to 5), as the core's dispenser
-    /// does. `#[orewyn::dispense_answered]` gets the answer after this call, in the same tick:
-    /// used, refused or left alone.
+    /// Asks the claim `dispense` of the block at `at` what it does with `item`, as the core's
+    /// dispenser does. `facing` is the way your dispenser faces: down, up, north, south, west
+    /// or east, as 0 to 5. `#[orewyn::dispense_answered]` gets the answer after this call, in
+    /// the same tick: used, refused or left alone.
     ///
     /// # Errors
     ///
@@ -22,8 +22,8 @@ impl Level<'_> {
         Ok(())
     }
 
-    /// Builds of the head `head` at the empty `at` as a dispenser does: a plugin that claims
-    /// `build` of it is asked first, then the core, which makes the wither.
+    /// Builds of the head `head` at the empty `at`, as a dispenser does. A plugin that claims
+    /// `build` of it is asked first. Then the core is asked, which makes the wither.
     /// `#[orewyn::build_answered]` gets whether something was built.
     ///
     /// # Errors
