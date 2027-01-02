@@ -128,6 +128,33 @@ fn damaged_bytes_give_an_error_and_never_a_panic() {
     assert!(decode_chunk(&longer).is_err());
 }
 
+#[test]
+fn a_clone_counts_only_what_it_no_longer_shares() {
+    let mut old = chunk();
+    for section in 0..24 {
+        old.set_block(-45, -64 + section * 16, 120, 9);
+        old.light.make_mut().sky[5].set(3, 3, 3, 12);
+    }
+    let whole = old.bytes_apart(None);
+    // 24 containers of 4 bits for each block, and what little else the chunk holds.
+    assert!(
+        (24 * 2048..24 * 2048 + 16 * 1024).contains(&whole),
+        "{whole}"
+    );
+    let mut new = old.clone();
+    let shared = old.bytes_apart(Some(&new));
+    assert!(shared < 4096, "the chunk and its sections alone: {shared}");
+    new.set_block(-45, -64, 120, 10);
+    let one = old.bytes_apart(Some(&new)) - shared;
+    assert!((2048..3072).contains(&one), "one container: {one}");
+    new.light.make_mut().sky[5].set(3, 3, 3, 11);
+    let lit = old.bytes_apart(Some(&new)) - shared - one;
+    assert!(
+        (2048..4096).contains(&lit),
+        "one array and the two lists: {lit}"
+    );
+}
+
 proptest! {
     #[test]
     fn any_bytes_are_refused_or_read(bytes in prop::collection::vec(any::<u8>(), 0..400)) {

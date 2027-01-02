@@ -13,7 +13,7 @@ fn held(old: &Snapshot, new: &Snapshot) -> usize {
         for (pos, chunk) in chunks {
             let shared = now.and_then(|w| w.get(pos));
             if !shared.is_some_and(|n| Arc::ptr_eq(n, chunk)) {
-                bytes += chunk.approx_bytes();
+                bytes += chunk.bytes_apart(shared.map(Arc::as_ref));
             }
         }
     }
@@ -23,7 +23,7 @@ fn held(old: &Snapshot, new: &Snapshot) -> usize {
 impl Worlds {
     /// Moves each plugin whose kept view alone holds more than `max` bytes to the newest
     /// view. Returns each such plugin with the name that it gave to be told by.
-    // ponytail: counts chunks and their block data, which are nearly all of a view; count
+    // ponytail: counts chunks and what they carry, which are nearly all of a view; count
     // entity and player tables too if plugins keep views of instances with few chunks.
     pub(crate) fn drop_heavy_views(&self, max: usize) -> Vec<(String, String)> {
         let latest = self.latest_view();
