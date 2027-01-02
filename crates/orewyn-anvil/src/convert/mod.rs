@@ -3,7 +3,7 @@
 //! Every key of the vanilla chunk that the model does not hold goes into
 //! `Chunk::opaque` and is written back unchanged.
 
-mod boat;
+pub(crate) mod boat;
 mod container;
 mod encode;
 pub(crate) mod entities;
@@ -14,7 +14,7 @@ mod falling;
 mod generated;
 mod leash;
 mod light;
-mod minecart;
+pub(crate) mod minecart;
 mod noise_biomes;
 mod placed;
 pub(crate) use equipment::SLOTS as EQUIPMENT_SLOTS;

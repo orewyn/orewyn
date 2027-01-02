@@ -3,8 +3,8 @@
 
 use std::sync::Arc;
 
+use crate::model::GameMode;
 use crate::model::item::ContainerFormat;
-use crate::model::{BlockDeed, GameMode};
 use orewyn_shared::world::behaviour::BlockView;
 
 use crate::kernel::chunks::WorldChunks;
@@ -74,31 +74,6 @@ impl State {
         let world = self.members.get(&player)?.clone();
         let may = self.is_game_master_player(player);
         (may && self.name_of_block(&world, pos) == Some(name)).then_some(world)
-    }
-
-    /// A click on a light block: a game master raises its level by one, and 15 turns to 0.
-    /// Anyone else changes nothing and places nothing against it. Returns whether the block is a
-    /// light.
-    pub(super) fn click_light(&mut self, player: EntityId, pos: [i32; 3], hotbar: u8) -> bool {
-        let Some(world) = self.members.get(&player).cloned() else {
-            return false;
-        };
-        if self.name_of_block(&world, pos) != Some("minecraft:light") {
-            return false;
-        }
-        let level = self.chunks.get(&world).and_then(|chunks| {
-            let state = chunks.registry()?.state(chunks.state(pos)?)?;
-            let mut pairs = state.pairs();
-            pairs.find(|p| p.0 == "level")?.1.parse::<u8>().ok()
-        });
-        if let Some(level) = level
-            && self.is_game_master_player(player)
-        {
-            self.set_property(&world, pos, "level", &((level + 1) % 16).to_string());
-            let held = self.inventory(player).hotbar(hotbar).cloned();
-            self.block_deed(player, BlockDeed::Used, pos, held.as_ref());
-        }
-        true
     }
 
     /// Whether the player is a creative player with the right to these blocks.

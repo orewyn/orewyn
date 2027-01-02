@@ -73,6 +73,7 @@ impl State {
             .into_values()
             .filter_map(|job| self.post_job(job, &packing))
             .collect();
+        self.staged.called |= !posted.is_empty();
         let mut answers = Vec::with_capacity(posted.len());
         for (i, posted) in posted {
             answers.push((i, self.take_answer(i, posted)));

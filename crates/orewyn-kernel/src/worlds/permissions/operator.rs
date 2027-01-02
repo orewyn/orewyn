@@ -13,8 +13,8 @@ pub(crate) struct Right {
 /// Selectors such as `@a`.
 pub(crate) const SELECTOR: Right =
     right("orewyn:selector", 2, "Use selectors such as @a in commands");
-/// Command, structure, jigsaw, test and light blocks, and the data of signs, lecterns and
-/// spawners on an item, for a creative player.
+/// Command, structure, jigsaw and test blocks, and the data of signs, lecterns and spawners
+/// on an item, for a creative player.
 pub(crate) const GAME_MASTER_BLOCKS: Right = right(
     "orewyn:game-master-blocks",
     2,

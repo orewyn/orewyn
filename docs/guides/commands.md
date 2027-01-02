@@ -331,7 +331,7 @@ What an operator level gives besides commands is a permission too. A permission 
 | Permission | Level | Right |
 |---|---|---|
 | `orewyn:selector` | 2 | Selectors such as `@a`, in commands, their reasons and books |
-| `orewyn:game-master-blocks` | 2 | In creative mode: place, break and change command, structure, jigsaw and test blocks, change light blocks, and give signs, lecterns, command blocks and spawners their data from an item |
+| `orewyn:game-master-blocks` | 2 | In creative mode: place, break and change command, structure, jigsaw and test blocks, and give signs, lecterns, command blocks and spawners their data from an item |
 | `orewyn:spawn-protection.bypass` | 1 | Change and use blocks inside [spawn protection](configure.md) |
 | `orewyn:notify.commands` | 1 | Hear what the commands of others did |
 | `orewyn:notify.warnings` | 3 | The warnings about failing saves and a nearly full disk |

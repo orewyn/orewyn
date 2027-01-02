@@ -50,6 +50,8 @@ pub(crate) struct Staged {
     high: u64,
     /// How many each place took past its stock in the step that runs.
     past: Vec<u64>,
+    /// Whether the step that runs, or the last one, called a plugin.
+    pub(crate) called: bool,
 }
 
 impl Staged {
@@ -78,6 +80,7 @@ impl Staged {
     pub(crate) fn begin(&mut self, store: &Store) {
         self.base = Some(store.next);
         self.high = store.next;
+        self.called = false;
     }
 
     /// The step ends: the lists go into the store, in the order of the worlds. Handles go

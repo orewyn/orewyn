@@ -208,7 +208,6 @@ mod shutdown;
 mod signal_blocks;
 mod signs;
 mod signs_plugins;
-mod slow_saves;
 mod sounds;
 mod sounds_items;
 mod spawning;
@@ -225,6 +224,7 @@ mod structure_mobs;
 #[path = "upgrade_world/support.rs"]
 mod support;
 mod swarm;
+mod systemd;
 mod teams;
 mod templates;
 mod templates_far;

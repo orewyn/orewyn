@@ -103,6 +103,12 @@ impl State {
     pub(crate) fn cancel_pregeneration(&mut self, world: &str) -> Result<String, String> {
         let none = || not_running(world);
         let mut active = self.pregeneration.all.remove(world).ok_or_else(none)?;
+        if !active.finished() {
+            self.commands
+                .access
+                .notices()
+                .send(vec![active.ended(world, true)]);
+        }
         if let Some(chunks) = self.chunks.get_mut(world) {
             active.withdraw(chunks);
         }

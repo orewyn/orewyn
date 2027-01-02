@@ -79,8 +79,9 @@ impl State {
             return;
         };
         let all = chunks.populated().chain(by_chunk.keys().copied()).collect();
-        self.write_into(world, all, &by_chunk);
-        self.stow_crews(world, None);
+        let carried = self.save_carried(world);
+        self.write_into(world, all, &by_chunk, &carried);
+        self.stow_crews(world, None, &carried);
     }
 
     /// [`Self::stow_entities`] for the chunks that are about to leave, in a tick that saves no
@@ -94,8 +95,9 @@ impl State {
         };
         let populated = |pos: &ChunkPos| chunks.is_populated(*pos) || by_chunk.contains_key(pos);
         let leaving = gone.iter().copied().filter(populated).collect();
-        self.write_into(world, leaving, &by_chunk);
-        self.stow_crews(world, Some(gone));
+        let carried = self.save_carried(world);
+        self.write_into(world, leaving, &by_chunk, &carried);
+        self.stow_crews(world, Some(gone), &carried);
     }
 
     fn write_into(
@@ -103,13 +105,14 @@ impl State {
         world: &str,
         all: BTreeSet<ChunkPos>,
         by_chunk: &BTreeMap<ChunkPos, Vec<EntityId>>,
+        carried: &BTreeSet<EntityId>,
     ) {
         for pos in all {
             let live: Vec<SavedEntity> = by_chunk
                 .get(&pos)
                 .into_iter()
                 .flatten()
-                .filter(|&&id| !self.sits_in_chunk_vehicle(id))
+                .filter(|&&id| !self.sits_in_chunk_vehicle(id) && !carried.contains(&id))
                 .filter_map(|&id| self.record(id))
                 .collect();
             if let Some(chunks) = self.chunks.get_mut(world) {

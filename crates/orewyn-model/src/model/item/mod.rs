@@ -55,6 +55,7 @@ mod shoulder;
 mod spawner;
 mod station;
 mod table;
+mod vehicle;
 // Only the kernel reads it.
 #[cfg(feature = "instance")]
 mod texts;
@@ -97,6 +98,7 @@ pub use station::{Cut, Grinding, Made, RecipeEdits, SpecialRecipe, Weaving};
 pub use table::ItemTable;
 pub use tool::{Tool, ToolRule};
 pub use trade::{Offer, is_cost};
+pub use vehicle::{SavedVehicle, VehicleFormat};
 pub use window::{
     ClickMode, CrafterScreen, EnchantingScreen, MerchantScreen, MountWindow, SlotClick,
     Stonecutter, Timers, Window,

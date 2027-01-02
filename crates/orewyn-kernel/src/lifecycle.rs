@@ -22,7 +22,11 @@ pub const ENTERED: &str = "orewyn:world/player-entered";
 pub const LEFT: &str = "orewyn:world/player-left";
 
 impl State {
+    /// Raises an event of `player` in `world`, if a plugin hears it.
     pub(crate) fn raise(&mut self, event: &'static str, player: Handle, world: &str, other: &str) {
+        if !self.watched(event) {
+            return;
+        }
         self.pending_events.push(WorldEvent {
             event,
             player,
@@ -31,6 +35,14 @@ impl State {
             entity: None,
             chunk: None,
         });
+    }
+
+    /// Raises an event of `world` with no player, if a plugin hears it.
+    pub(crate) fn raise_world(&mut self, event: &'static str, world: &str) {
+        if self.watched(event) {
+            self.pending_events
+                .push(world_events::of(event, world, None));
+        }
     }
 
     /// Loads a world.
@@ -46,8 +58,7 @@ impl State {
             );
         }
         self.work_out_critical();
-        self.pending_events
-            .push(world_events::of(world_events::LOADED, &info.id, None));
+        self.raise_world(world_events::LOADED, &info.id);
     }
 
     /// Gives the plugin worlds what they need of the kernel's settings.
@@ -75,6 +86,7 @@ impl State {
         self.members.insert(entity, world.clone());
         self.worlds.place(entity, &world);
         self.set_world_component(entity, &world);
+        self.relist_players();
         let player = self.handles.ensure(entity);
         self.raise(ENTERED, player, &world, "");
     }
@@ -96,6 +108,7 @@ impl State {
         self.forget_rest(entity);
         self.vibrations.forget(entity);
         self.entities.riding.dismount(entity);
+        self.entities.riding.forget_unspawned(entity);
         self.forget_spread(entity);
         self.rules.forget_player(entity);
         self.play.views.forget(entity);
@@ -105,6 +118,7 @@ impl State {
             let player = self.handles.ensure(entity);
             self.raise(LEFT, player, &world, "");
         }
+        self.relist_players();
         self.worlds.forget(entity);
         self.portals.forget(entity);
         self.deaths.forget(entity);
@@ -114,6 +128,7 @@ impl State {
     /// Makes a player a member of a world.
     pub(crate) fn enter_world(&mut self, entity: EntityId, world: &str) {
         self.members.insert(entity, world.to_owned());
+        self.relist_players();
         self.play.floating.remove(&entity);
         self.fakes.forget(entity);
         // The respawn drops the client's chunks. A world that unloads takes the last chunks

@@ -70,17 +70,16 @@ impl State {
         self.post_raised();
         if !paused {
             #[cfg(debug_assertions)]
-            self.round_trip_split();
+            {
+                self.check_roster();
+                self.round_trip_split();
+            }
             self.simulate();
         }
         autosave
     }
 
     fn simulate(&mut self) {
-        // Once for the tick, however many worlds tick their blocks.
-        if !self.blocks.stand {
-            self.stats.pace().take_block_step();
-        }
         self.mark_simulated();
         for &(name, step, _) in self.due(Self::CROSSING) {
             self.step(name, step);
@@ -91,6 +90,11 @@ impl State {
         }
         for &(name, step, _) in self.due(Self::SHARED) {
             self.step(name, step);
+        }
+        // Once for the tick, however many worlds tick their blocks, and only after them:
+        // each step before takes in what clients sent, which must find the blocks ticked.
+        if !self.blocks.stand {
+            self.stats.pace().take_block_step();
         }
     }
 
@@ -179,7 +183,7 @@ impl State {
         handles::sealed(true, || self.timed(name, work));
         self.staged.apply(&mut self.store, &self.handles);
         self.apply_held();
-        self.post_raised();
+        self.post_after_step();
     }
 
     /// One step of the tick: what waits is taken in before it, and what it raises is posted

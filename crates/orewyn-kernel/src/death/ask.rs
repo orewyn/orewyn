@@ -46,6 +46,17 @@ impl super::Deaths {
     }
 }
 
+impl super::Deaths {
+    /// Whether a death or a respawn waits to be raised.
+    pub(crate) fn waits_for_plugins(&self) -> bool {
+        self.dying.values().any(|d| !d.raised)
+            || self
+                .returning
+                .values()
+                .any(|r| matches!(r, Returning::Asked))
+    }
+}
+
 impl State {
     /// A player has no health left.
     pub(crate) fn die(&mut self, player: EntityId, last: Source, killer: Option<Slayer>) {
@@ -132,7 +143,7 @@ impl State {
                         player,
                         // The event names players only.
                         killer: killer
-                            .filter(|k| self.members.contains_key(k))
+                            .filter(|k| self.roster.has(*k))
                             .map(|k| self.handles.ensure(k)),
                         kind: text,
                         doomed,

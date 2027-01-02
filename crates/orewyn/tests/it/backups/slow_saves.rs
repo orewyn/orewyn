@@ -56,12 +56,13 @@ async fn a_backup_and_a_full_save_during_it_do_not_stop_the_ticks() {
     std::fs::create_dir(&kept).unwrap();
     let config = plain(&format!(
         "{}{}{}[worlds]\ndefault = \"orewyn:world\"\nview-distance = 18\nsave-interval = 1000000\n[worlds.\"orewyn:world\"]\n\
-         generator = \"test:flat\"\nstorage = \"test:slow\"\npath = \"slow\"\n\
+         generator = \"test:flat\"\nstorage = \"test:slow\"\npath = {:?}\n\
          spawn = [0.5, 63.0, 0.5]\n[worlds.\"orewyn:kept\"]\nstorage = \"vanilla:anvil\"\n\
          path = {:?}\n",
         lists.toml(),
         rcon::CONFIG,
         folder(dir.path()),
+        dir.path().join("slow").display().to_string(),
         kept.display().to_string(),
     ));
     let slow = Arc::new(Slow::default());

@@ -73,7 +73,7 @@ enum Standing {
 #[derive(Debug, Default)]
 pub(crate) struct Acts {
     /// Held back and not yet raised, by ticket.
-    new: Vec<u64>,
+    pub(crate) new: Vec<u64>,
     held: BTreeMap<u64, Waiting>,
     next: Numbers,
     /// The plates and wires that players are on, while a plugin watches steps.

@@ -61,7 +61,7 @@ A block that a player, a command or a plugin sets has its block entity from that
 
 Not built: drops, tools, the off hand, splitting a large batch over ticks in the SDK.
 
-A click that changes the held item's components, such as a lodestone compass, gives the block provider only the facts it asks about (`ItemFacts`) and gets the change back by name (`ItemEdit`); the storage format applies it ([ADR-0412](../adr/ADR-0412-blocks-edit-items-by-name.md)). A click can also drop items from the block, which a full composter does ([ADR-0413](../adr/ADR-0413-a-click-can-feed-and-drop-items.md)).
+A click that changes the held item's components, such as a lodestone compass, gives the block provider only the facts it asks about (`ItemFacts`) and gets the change back by name (`ItemEdit`); the storage format applies it ([ADR-0412](../adr/ADR-0412-blocks-edit-items-by-name.md)). A click can also drop items from the block ([ADR-0413](../adr/ADR-0413-a-click-can-feed-and-drop-items.md)).
 
 A geyser of potent sulfur waits by scheduled block ticks, and the kernel looks for its gas around the players who stand in water ([ADR-0414](../adr/ADR-0414-geysers-wait-by-block-ticks.md)). The client lifts its own player, so the instance sends it only the state and the block event.
 
@@ -123,7 +123,7 @@ Each tick, in the chunks within the simulation distance of a player, the kernel 
 - A bucket, a glass bottle and an item that goes on water act on the block that the player looks at. `vanilla:blocks` finds it with vanilla's outline shapes, not the collision shapes, so the look passes beside and above a torch, a crop or short grass, and a bucket that meets one pours into its block. A plant's outline is taken in the middle of its block, without vanilla's random offset.
 - A block behaviour provider says which of its blocks want ticks and what a tick does. In `vanilla:blocks` the blocks that fall and fire do too.
 - `vanilla:blocks` grows and decays nothing ([ADR-1537](../adr/ADR-1537-orewyn-grows-and-decays-nothing.md)): a random tick only puts lit redstone ore out. Crops, leaves, copper and the rest are [Fallow](https://github.com/orewyn/fallow)'s. What loses what held it still breaks.
-- `vanilla:blocks` has fire and soul fire: a flame goes out when what holds it is gone, flint and steel and fire charges light fire, campfires and candles, and an empty hand puts a candle out. A burnt block is an `orewyn:block/burn` change and a new flame an `orewyn:block/ignite` change. Fire that burns TNT primes it. A burning arrow or a small fireball lights the candle or candle cake that it hits. Any projectile makes amethyst blocks, buds and clusters chime. A chorus flower that one hits breaks, and so does pointed dripstone or a sulfur spike under a trident that is faster than 0.6 blocks a tick, while `projectiles_can_break_blocks` holds and, for a mob's shot, `mob_griefing`. Spawn protection and adventure mode do not hold a projectile back yet. Flames that age, spread, burn blocks away and burn out, and lava that sets things alight, are the plugin `fallow:fire` ([orewyn#3374](https://github.com/orewyn/orewyn/issues/3374)). Without it a fire stays where it was lit and still hurts, and a config that names `vanilla:fire` stops the start.
+- `vanilla:blocks` has fire and soul fire: a flame goes out when what holds it is gone, flint and steel and fire charges light fire, campfires and candles, and an empty hand puts a candle out. A burnt block is an `orewyn:block/burn` change and a new flame an `orewyn:block/ignite` change. Fire that burns TNT primes it. What a projectile does to the block that it hits is a plugin's, such as `fallow:fire` and `fallow:growth`. Flames that age, spread, burn blocks away and burn out, and lava that sets things alight, are the plugin `fallow:fire` ([orewyn#3374](https://github.com/orewyn/orewyn/issues/3374)). Without it a fire stays where it was lit and still hurts, and a config that names `vanilla:fire` stops the start.
 - Falling blocks move after the random ticks, in the same chunks. A client gets each one as an entity and moves it itself; it is saved with its chunk as vanilla's `minecraft:falling_block` ([ADR-0229](../adr/ADR-0229-falling-blocks.md)). A block that cannot be placed where it arrives, or that is still in the air after its time, drops as an item unless `entity_drops` is off; a suspicious block and an anvil that the fall destroys drop nothing. An anvil and the tip of a falling stalactite hurt the players and mobs that they land on.
 
 ## Signs
@@ -222,7 +222,7 @@ Not as vanilla: with no plugin a gateway with no exit leads nowhere. Entities th
 
 ## Entity and point of interest files ([ADR-0167](../adr/ADR-0167-entity-and-poi-files-and-the-coverage-table.md))
 
-Threads load and save one world at the same time. Each region file has a lock of its own, held for its reads, writes and syncs; chunks are decompressed, parsed and compressed outside it ([ADR-2849](../adr/ADR-2849-anvil-locks-each-region-file.md)).
+Threads load and save one world at the same time. Each region file has a lock of its own, held for its reads, writes and syncs; chunks are decompressed, parsed and compressed outside it ([ADR-2849](../adr/ADR-2849-anvil-locks-each-region-file.md)). A save hands storage the chunks of one region at a time and syncs each of its files, terrain, entities and points of interest, twice for each call ([ADR-3933](../adr/ADR-3933-a-save-syncs-each-region-file-once.md)).
 
 Chunks are written with the compression of `worlds.region-file-compression` and read with the one that each chunk header names ([ADR-2844](../adr/ADR-2844-region-file-compression.md)). libdeflate inflates zlib and gzip chunks into a buffer of each thread ([ADR-3932](../adr/ADR-3932-stored-chunks-are-read-with-libdeflate.md)).
 
@@ -311,7 +311,7 @@ The files of a world folder that are written whole (player files, `level.dat`, t
 | Save all chunks | 1.03 s | 84 to 109 ms |
 | Resident memory with all chunks loaded | 9.6 MiB | 9.9 to 10.1 MiB |
 
-The Anvil save compresses each chunk with zlib and syncs the region file after each one; the Polar save is one zstd pass and one file sync. To measure a world of your own, convert it to each format and run `cargo run --release -p orewyn --example storage_bench -- <storage> <path> [copy-to]`.
+The Anvil save of this run compressed each chunk with zlib and synced the region file after each one, where it now syncs each region file twice; the Polar save is one zstd pass and one file sync. To measure a world of your own, convert it to each format and run `cargo run --release -p orewyn --example storage_bench -- <storage> <path> [copy-to]`.
 
 ## World rules
 

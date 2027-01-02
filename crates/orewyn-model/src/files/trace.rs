@@ -14,13 +14,16 @@ pub enum Step {
     Rename(PathBuf),
     /// The names in this folder are on disk.
     SyncFolder(PathBuf),
+    /// What was written into this file in place is on disk.
+    SyncData(PathBuf),
 }
 
 thread_local! {
     static STEPS: RefCell<Vec<Step>> = const { RefCell::new(Vec::new()) };
 }
 
-pub(super) fn record(step: Step) {
+/// Records a step that a writer outside this crate has done.
+pub fn record(step: Step) {
     STEPS.with_borrow_mut(|steps| steps.push(step));
 }
 
