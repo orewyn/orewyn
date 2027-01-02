@@ -114,7 +114,7 @@ impl State {
                 face: face_of(struck, shot.flight.velocity),
             },
         };
-        let owner = shot.owner.filter(|o| self.members.contains_key(o));
+        let owner = shot.owner.filter(|o| self.roster.has(*o));
         let act = EntityAct::ProjectileHit {
             projectile,
             shooter: owner.map(|o| self.handles.ensure(o)),

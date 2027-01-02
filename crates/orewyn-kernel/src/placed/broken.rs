@@ -64,7 +64,7 @@ impl State {
             return false;
         }
         let filled = matches!(&placed.body, PlacedBody::Frame(f) if !f.item.is_empty());
-        let player = owner.filter(|o| self.members.contains_key(o));
+        let player = owner.filter(|o| self.roster.has(*o));
         let mode = player.map(|p| self.mode_of(p));
         let creative = mode == Some(GameMode::Creative);
         if stand.is_some_and(|s| !breakable(&placed, s, creative))
@@ -98,7 +98,7 @@ impl State {
         by: Option<EntityId>,
         mob: bool,
     ) -> bool {
-        let player = by.filter(|o| self.members.contains_key(o));
+        let player = by.filter(|o| self.roster.has(*o));
         let creative = player.is_some_and(|p| self.mode_of(p) == GameMode::Creative);
         let shielded = ["Fixed", "Invulnerable"]
             .iter()
@@ -115,7 +115,7 @@ impl State {
         by: Option<EntityId>,
         harm: Unprompted,
     ) {
-        if let Some(player) = by.filter(|o| self.members.contains_key(o)) {
+        if let Some(player) = by.filter(|o| self.roster.has(*o)) {
             let change = PlacedChange {
                 world: world.to_owned(),
                 uuid: placed.uuid,
