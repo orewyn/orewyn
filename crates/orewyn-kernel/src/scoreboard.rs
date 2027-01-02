@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::tick::world::Held;
 
 impl State {
     /// Applies a change and adds to `updates` what the clients must be told.
@@ -57,9 +58,15 @@ impl State {
     /// vanilla does.
     /// A player is not in the entity table, and keeps its scores.
     pub(crate) fn forget_scores(&mut self, id: EntityId) {
-        let Some(holder) = self.entities.all.get(&id).map(|e| e.uuid.to_string()) else {
+        let Some(entity) = self.entities.all.get(&id) else {
             return;
         };
+        let (holder, world) = (entity.uuid.to_string(), entity.world().clone());
+        self.at_step_end(&world, Held::ForgetScores(holder));
+    }
+
+    /// Ends the scores and the team of `holder`, and tells every client.
+    pub(crate) fn end_scores(&mut self, holder: String) {
         let mut updates = Vec::new();
         let leave = ScoreChange::Team(TeamChange::Leave(holder.clone()));
         self.change_scoreboard(leave, &mut updates);
