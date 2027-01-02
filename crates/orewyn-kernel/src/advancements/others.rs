@@ -64,7 +64,7 @@ impl State {
         about: EntityId,
         deed: impl FnOnce(Box<DeedEntity>) -> Deed,
     ) {
-        if !self.advancements.contains_key(&player) {
+        if !self.advancements.contains_key(&player) && self.world_without(player).is_none() {
             return;
         }
         if let Some(about) = self.deed_entity(about) {
