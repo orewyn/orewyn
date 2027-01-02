@@ -50,6 +50,7 @@ fn flat() -> (Arc<WasmProvider>, Value) {
     let registry = Arc::new(Registry::new(Arc::new(handles)));
     let services = Arc::new(crate::plugin::host::HostServices::default());
     let env = Env {
+        links: crate::plugin::host::linker::Links::default(),
         engine: &engine,
         limits,
         raised: &std::collections::BTreeSet::new(),
