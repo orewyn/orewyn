@@ -5,8 +5,9 @@ mod place;
 use crate::common;
 use orewyn::tools::testclient::TestClient;
 
+use crate::common::scene::start;
 use common::answers::{until_client, up_to_now};
-use common::building::{assert_blocks, joined, start, state, world};
+use common::building::{assert_blocks, joined, state, world};
 use common::worlds::stays;
 
 #[tokio::test]

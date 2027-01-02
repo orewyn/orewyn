@@ -3,7 +3,9 @@
 use std::path::Path;
 
 use crate::block_based_tests::pack;
+use crate::block_based_tests::screen::rest;
 use crate::common;
+use crate::common::scene;
 use crate::test_command::{endless, operator};
 
 use common::movement::PATIENCE;
@@ -29,8 +31,8 @@ async fn says(client: &mut TestClient, line: &str) -> Vec<Seen> {
 async fn settings(client: &mut TestClient) -> Vec<Vec<Seen>> {
     let mut out = Vec::new();
     for line in [
-        "gamerule fire_damage",
-        "gamerule random_tick_speed",
+        "scene ask orewyn:world fire_damage",
+        "scene ask orewyn:world random_tick_speed",
         "difficulty",
         "time query daytime",
     ] {
@@ -68,7 +70,8 @@ async fn an_environment_holds_while_its_test_runs() {
     let folder = tempfile::tempdir().unwrap();
     slow(folder.path());
     let (_lists, instance, mut ann) = operator("test-environment", folder.path()).await;
-    says(&mut ann, "gamerule advance_time false").await;
+    scene::gamerule(&instance, "advance_time", false);
+    rest(&mut ann).await;
     let before = settings(&mut ann).await;
 
     says(&mut ann, "test run acme:slow").await;
@@ -93,7 +96,8 @@ async fn a_test_that_ends_puts_the_environment_back() {
     let shorter = std::fs::read_to_string(&json).unwrap().replace("200", "20");
     std::fs::write(&json, shorter).unwrap();
     let (_lists, instance, mut ann) = operator("test-environment-end", folder.path()).await;
-    says(&mut ann, "gamerule advance_time false").await;
+    scene::gamerule(&instance, "advance_time", false);
+    rest(&mut ann).await;
     let before = settings(&mut ann).await;
 
     // A busy machine runs the 20 ticks late, so read up to the message that ends them.
@@ -116,20 +120,22 @@ async fn a_function_environment_runs_its_setup_and_teardown() {
     std::fs::create_dir_all(&functions).unwrap();
     for (name, speed) in [("setup", 7), ("teardown", 9)] {
         // `test stop` is refused in here, or the setup would end its own run.
-        let line = format!("gamerule random_tick_speed {speed}\ntest stop");
+        let line = format!("scene set orewyn:world gamerule random_tick_speed {speed}\ntest stop");
         std::fs::write(functions.join(format!("{name}.mcfunction")), line).unwrap();
     }
     let (_lists, instance, mut ann) = operator("test-environment-function", folder.path()).await;
-    let speed = |n: u8| {
-        [message(&format!(
-            "Gamerule minecraft:random_tick_speed is currently set to: {n}"
-        ))]
-    };
+    let speed = |n: u8| [message(&n.to_string())];
 
     says(&mut ann, "test run acme:slow").await;
-    assert_eq!(says(&mut ann, "gamerule random_tick_speed").await, speed(7));
+    assert_eq!(
+        says(&mut ann, "scene ask orewyn:world random_tick_speed").await,
+        speed(7)
+    );
     says(&mut ann, "test stop").await;
-    assert_eq!(says(&mut ann, "gamerule random_tick_speed").await, speed(9));
+    assert_eq!(
+        says(&mut ann, "scene ask orewyn:world random_tick_speed").await,
+        speed(9)
+    );
     instance.shutdown().await;
 }
 
@@ -153,17 +159,19 @@ async fn a_timeline_environment_adds_the_day_timeline() {
         r#"{"type":"minecraft:timeline_attributes","timelines":["minecraft:day"]}"#,
     );
     let (_lists, instance, mut ann) = operator("test-environment-timeline", folder.path()).await;
-    says(&mut ann, "gamerule advance_time false").await;
-    says(&mut ann, "time set midnight").await;
-    says(&mut ann, "setblock ~5 ~ ~ daylight_detector[inverted=true]").await;
+    scene::gamerule(&instance, "advance_time", false);
+    rest(&mut ann).await;
+    scene::time(&instance, 18_000);
+    scene::block(&instance, [5, 63, 0], "daylight_detector[inverted=true]");
     // At midnight the sky light is 4, so an inverted detector gives 11; the day timeline
     // twice over leaves 2.
-    let power = |n: u8| format!("execute if block ~5 ~ ~ daylight_detector[power={n}]");
-    until_says(&mut ann, &power(11), "Test passed").await;
+    let line = "scene ask orewyn:world block 5 63 0";
+    let power = |n: u8| format!("minecraft:daylight_detector[inverted=true,power={n}]");
+    until_says(&mut ann, line, &power(11)).await;
 
     says(&mut ann, "test run acme:slow").await;
-    until_says(&mut ann, &power(13), "Test passed").await;
+    until_says(&mut ann, line, &power(13)).await;
     says(&mut ann, "test stop").await;
-    until_says(&mut ann, &power(11), "Test passed").await;
+    until_says(&mut ann, line, &power(11)).await;
     instance.shutdown().await;
 }

@@ -11,6 +11,7 @@ use orewyn::tools::testclient::{Seen, TestClient};
 use super::inventory::Player;
 use super::logs;
 use super::movement::PATIENCE;
+use super::scene;
 use super::worlds::{nothing_for, seen, until};
 
 const MARK: &str = "end-of-answer-";
@@ -64,11 +65,11 @@ pub async fn answered(client: &mut TestClient, line: &str) -> Vec<Seen> {
     before(client, &mark).await
 }
 
-/// What the client sees up to now: the console says something, and everything before it is
+/// What the client sees up to now: the scene plugin says something, and everything before it is
 /// returned. It follows a command of the console, or one whose answer has already come.
 pub async fn up_to_now(instance: &Instance, client: &mut TestClient) -> Vec<Seen> {
     let mark = mark();
-    instance.command(&format!("say {mark}"));
+    scene::tell(instance, "@a", &mark);
     before(client, &mark).await
 }
 
@@ -87,7 +88,7 @@ impl Player {
     /// changed has arrived.
     pub async fn console_ran(&mut self, instance: &Instance) {
         let mark = mark();
-        instance.command(&format!("say {mark}"));
+        scene::tell(instance, "@a", &mark);
         self.until_said(|_, said| said.iter().any(|m| m.contains(&mark)))
             .await;
         self.synced().await;
@@ -109,7 +110,7 @@ async fn before(client: &mut TestClient, mark: &str) -> Vec<Seen> {
     got
 }
 
-/// The console says its mark to every player, so one of another's answer may be in what a
+/// The mark is said to every player, so one of another's answer may be in what a
 /// client sees.
 fn unmarked(got: &mut Vec<Seen>) {
     got.retain(|s| !matches!(s, Seen::Message(m) if m.contains(MARK)));
