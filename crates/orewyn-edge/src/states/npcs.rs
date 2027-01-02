@@ -143,14 +143,14 @@ impl Others {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{NpcForm, NpcSkin};
+    use crate::model::{NpcForm, SignedSkin};
     use crate::net::auth::session::ProfileProperty as Signed;
 
     #[test]
     fn the_viewer_skin_replaces_the_set_one_only_for_a_signed_viewer() {
         let mut look = NpcLook {
             name: "Mirror".into(),
-            skin: Some(NpcSkin {
+            skin: Some(SignedSkin {
                 value: "set".into(),
                 signature: "s".into(),
             }),
