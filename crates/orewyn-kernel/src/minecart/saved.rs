@@ -81,12 +81,3 @@ impl WorldChunks {
         }
     }
 }
-
-impl WorldChunks {
-    /// Whether the block of the state conducts redstone power, which starts a cart on a
-    /// powered rail.
-    pub(crate) fn conducts(&self, state: u32) -> bool {
-        let live = self.providers.blocks.iter().filter_map(|p| p.live());
-        live.into_iter().any(|l| l.conducts(state))
-    }
-}

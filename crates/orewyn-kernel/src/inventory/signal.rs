@@ -95,7 +95,7 @@ impl WorldChunks {
     /// Whether the block over `pos` holds a lid below it shut.
     pub(crate) fn roofed(&self, [x, y, z]: Pos) -> bool {
         let above = self.state([x, y + 1, z]);
-        above.is_some_and(|s| self.traits(s).is_some_and(|t| t.conductor))
+        above.is_some_and(|s| self.conducts(s))
     }
 
     /// The signal of the command block at `pos`.
