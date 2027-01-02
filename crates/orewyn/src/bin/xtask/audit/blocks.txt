@@ -32,7 +32,7 @@ CalibratedSculkSensorBlock | Fallow | fallow#298 |
 CampfireBlock | Fallow | done | Fallow `plugins/fallow-crafting/src/smelting.rs` cooks; `crates/orewyn/tests/vanilla/blocks/cases/campfires.json` and `crates/orewyn/tests/it/environment_hazards.rs`
 CandleBlock CandleCakeBlock | Fallow | done | Fallow `plugins/fallow-fire/src/struck.rs`, Fallow `plugins/fallow-fire/tests/it/projectiles.rs`. The rule of the core: `crates/orewyn/tests/it/projectiles/block_hits.rs`
 SmithingTableBlock CartographyTableBlock | Fallow | done | Fallow `plugins/fallow-crafting/src/smithing.rs` and Fallow `plugins/fallow-crafting/src/cartography.rs` and Fallow `plugins/fallow-crafting/tests/it/stations.rs`
-CarvedPumpkinBlock | Fallow | fallow#557 | Building golems moves to a plugin; the rule in Orewyn gives a copper golem no weathering and joins its chest to no other
+CarvedPumpkinBlock | Fallow | done | Building golems is Fallow `plugins/fallow-mobs`
 CauldronBlock LavaCauldronBlock | Fallow | fallow#624 | Fallow runs the clicks. Orewyn keeps the block, the burning and the drip: `crates/orewyn/tests/it/environment.rs` and `crates/orewyn/tests/it/speleothems.rs`
 SweetBerryBushBlock CaveVinesBlock CaveVinesPlantBlock | Fallow | fallow#546 | Grows; the berries cannot be picked by hand
 StandingSignBlock WallSignBlock CeilingHangingSignBlock WallHangingSignBlock | Orewyn | done | `crates/orewyn/tests/it/signs.rs` and `crates/orewyn/tests/vanilla/blocks/cases/torches_and_signs.json`
@@ -134,4 +134,4 @@ WaterloggedTransparentBlock | Orewyn | done | `crates/orewyn/tests/it/tools_by_h
 WeatheringCopperFullBlock WeatheringCopperSlabBlock WeatheringCopperStairBlock WeatheringCopperGrateBlock WeatheringCopperBarsBlock WeatheringCopperChainBlock WeatheringLanternBlock WeatheringCopperDoorBlock WeatheringCopperTrapDoorBlock WeatheringCopperGolemStatueBlock | Fallow | done | Fallow `plugins/fallow-copper/tests/it/instance.rs`
 WebBlock | Orewyn | done | `crates/orewyn-behaviour/src/physics/block.rs` slows who is in it
 WitherRoseBlock | Orewyn | done | Gives Wither: `crates/orewyn/tests/it/environment/inside.rs`
-WitherSkullBlock WitherWallSkullBlock | Orewyn | done | `crates/orewyn/tests/it/golems.rs`; the fight of the wither is an entity
+WitherSkullBlock WitherWallSkullBlock | Orewyn | done | `crates/orewyn/tests/it/wither.rs`; the fight of the wither is an entity
