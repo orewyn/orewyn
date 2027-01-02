@@ -42,7 +42,8 @@ impl Reactor<'_> {
         }
     }
 
-    /// Ice, snow and filling cauldrons in some columns of the chunks.
+    /// Ice, snow and filling cauldrons in some columns of the chunks, or the columns for the
+    /// plugin that holds the weather ticks.
     pub(super) fn weather(&mut self, ticking: &BTreeSet<ChunkPos>, per_section: u32) {
         let (seed, now) = (self.editor.chunks.seed(), self.editor.chunks.now());
         for &chunk in ticking {
@@ -54,6 +55,11 @@ impl Reactor<'_> {
                     continue;
                 };
                 let top = [x, top, z];
+                if chunks.ticks.claimed.weather() {
+                    let falls = chunks.falls_at(top);
+                    self.editor.chunks.ticks.claimed.note_column(top, falls);
+                    continue;
+                }
                 let reactions: Vec<_> = chunks
                     .block_providers()
                     .map(|b| b.weather_tick(&chunks.near(), top, &mut source))

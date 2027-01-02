@@ -105,6 +105,30 @@ interface behaviour {
     signal(u8),
   }
 
+  /// What the sky drops on a column.
+  enum precipitation {
+    /// Nothing: it is dry, or the biome has neither rain nor snow.
+    nothing,
+    rain,
+    snow,
+  }
+
+  /// A column that a weather tick picked.
+  record weather-column {
+    /// The first free block above everything that blocks motion or holds a fluid, as a
+    /// packed position.
+    at: u64,
+    /// What falls there now.
+    falls: precipitation,
+  }
+
+  /// The weather ticks of one world in this tick, in the order of the picks. Only for a
+  /// plugin with `weather-ticks = true`, which then decides what the weather leaves on
+  /// blocks: the core forms no ice or snow and fills no cauldron. The columns come in dry
+  /// weather too, because water freezes without rain. `seed` is for random draws, and
+  /// differs for each world and tick. A call holds at most 256 columns.
+  weather-ticks: func(target: world-handle, seed: u64, columns: list<weather-column>) -> result<_, string>;
+
   /// The random ticks of one world in this tick that picked a claimed block, as packed
   /// positions (see `host:blocks/level`) in the order of the picks. A block can have changed
   /// since it was picked: read it before acting. `seed` is for random draws, and differs for

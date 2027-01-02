@@ -14,6 +14,14 @@ forwarded! {
     /// See [`BlockHandlers::random_tick`].
     #[cfg(orewyn_blocks)]
     fn random_tick(ctx: &mut Ctx, level: &mut crate::blocks::Level<'_>, at: crate::BlockPos);
+    /// See [`BlockHandlers::weather_tick`].
+    #[cfg(orewyn_blocks)]
+    fn weather_tick(
+        ctx: &mut Ctx,
+        level: &mut crate::blocks::Level<'_>,
+        at: crate::BlockPos,
+        falls: crate::blocks::Falls,
+    );
     /// See [`BlockHandlers::scheduled_tick`].
     #[cfg(orewyn_blocks)]
     fn scheduled_tick(ctx: &mut Ctx, level: &mut crate::blocks::Level<'_>, at: crate::BlockPos);

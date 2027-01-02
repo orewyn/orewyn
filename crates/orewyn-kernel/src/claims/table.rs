@@ -3,7 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use orewyn_shared::world::behaviour::Pos;
+use orewyn_shared::world::behaviour::{Falls, Pos};
 use orewyn_shared::world::packed;
 
 use orewyn_contracts::{BlockHook, ItemClaim, PluginId};
@@ -14,6 +14,7 @@ use crate::kernel::slot::PluginSlot;
 use super::HeldNote;
 use super::douse::Douse;
 use super::steps::Step;
+use super::weather::WeatherColumn;
 
 mod items;
 
@@ -30,6 +31,7 @@ struct Claimant {
     blocks: BTreeMap<String, BTreeSet<BlockHook>>,
     items: BTreeMap<String, ItemClaim>,
     crafting: BTreeSet<String>,
+    weather: bool,
 }
 
 impl Claimant {
@@ -39,6 +41,7 @@ impl Claimant {
             blocks: slot.manifest.blocks.clone(),
             items: slot.manifest.items.clone(),
             crafting: slot.manifest.crafting.clone(),
+            weather: slot.manifest.weather_ticks,
         }
     }
 
@@ -47,6 +50,7 @@ impl Claimant {
             && self.blocks == slot.manifest.blocks
             && self.items == slot.manifest.items
             && self.crafting == slot.manifest.crafting
+            && self.weather == slot.manifest.weather_ticks
     }
 }
 
@@ -111,6 +115,7 @@ impl Claims {
             .collect();
         let tick = BlockHook::BlockEntityTick as usize;
         let entities = owner.iter().any(|o| o.get(tick).is_some_and(|&o| o != 0));
+        let weather = mine.iter().find(|(_, c)| c.weather).map(|&(n, _)| n);
         // The ends of holds name their plugin, so they outlive the table.
         let holds = std::mem::take(&mut chunks.ticks.claimed.holds);
         chunks.ticks.claimed = Claimed {
@@ -122,6 +127,8 @@ impl Claims {
             steps: Vec::new(),
             douses: Vec::new(),
             holds,
+            weather,
+            columns: Vec::new(),
         };
     }
 }
@@ -198,9 +205,29 @@ pub(crate) struct Claimed {
     pub(super) douses: Vec<Douse>,
     /// The steps and ends of held uses that wait for the plugins.
     pub(super) holds: Vec<HeldNote>,
+    /// The plugin that holds the weather ticks.
+    weather: Option<u16>,
+    /// The columns of weather ticks that wait for it, in the order of the picks.
+    pub(super) columns: Vec<WeatherColumn>,
 }
 
 impl Claimed {
+    /// Whether a plugin holds the weather ticks, so that the core runs none.
+    pub(crate) fn weather(&self) -> bool {
+        self.weather.is_some()
+    }
+
+    /// The plugin that holds the weather ticks.
+    pub(super) fn weather_owner(&self) -> Option<u16> {
+        self.weather
+    }
+
+    /// Notes a column for the plugin that holds the weather ticks.
+    pub(crate) fn note_column(&mut self, [x, y, z]: Pos, falls: Falls) {
+        let at = packed::block([x, y, z].into());
+        self.columns.push(WeatherColumn { at, falls });
+    }
+
     /// Another number after the claims changed.
     pub(crate) fn stamp(&self) -> u64 {
         self.stamp

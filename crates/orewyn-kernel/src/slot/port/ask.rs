@@ -2,7 +2,7 @@
 
 use crate::kernel::claims::{
     Answer as StationAnswer, ClickAt, Doused, Footstep, HeldCall, KeepOut, Question, Strike,
-    StrikeOutcome,
+    StrikeOutcome, WeatherColumn,
 };
 use orewyn_contracts::BlockHook;
 use orewyn_contracts::contracts::Handle;
@@ -24,6 +24,8 @@ pub enum Ask {
         /// Who is on which block.
         steps: Vec<Footstep>,
     },
+    /// The columns of weather ticks of the plugin that holds them.
+    Weather(Vec<WeatherColumn>),
     /// Burning bodies that claimed blocks put out.
     Douses(Vec<Doused>),
     /// A player uses a claimed block.

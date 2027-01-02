@@ -145,11 +145,15 @@ impl fmt::Display for BlockHook {
 
 /// What is wrong with the claims of a manifest, if anything.
 pub(super) fn check(m: &Manifest) -> Result<(), String> {
-    if m.blocks.is_empty() {
-        return Ok(());
-    }
-    if !m.permissions.request.contains(PERMISSION) {
-        return Err(format!("[blocks] needs the permission `{PERMISSION}`"));
+    let claims = [
+        (!m.blocks.is_empty(), "[blocks]"),
+        (m.weather_ticks, "`weather-ticks`"),
+    ];
+    let refused = claims.iter().find(|(claimed, _)| *claimed);
+    if let Some((_, key)) = refused
+        && !m.permissions.request.contains(PERMISSION)
+    {
+        return Err(format!("{key} needs the permission `{PERMISSION}`"));
     }
     for (block, hooks) in &m.blocks {
         if !is_identifier(block) {
@@ -183,6 +187,20 @@ mod tests {
     fn the_tables_have_room_for_the_last_hook() {
         use super::BlockHook;
         assert!((BlockHook::Conduit as usize) < BlockHook::COUNT);
+    }
+
+    #[test]
+    fn a_claim_of_the_weather_ticks_needs_the_permission() {
+        let parse = |permission: &str| {
+            let text = format!(
+                "id = \"a:b\"\nversion = \"1.0.0\"\nweather-ticks = true\n\
+                 [permissions]\nrequest = [{permission}]\n"
+            );
+            Manifest::parse(&text).map_err(|e| e.to_string())
+        };
+        assert!(parse("\"host:blocks/behaviour\"").is_ok_and(|m| m.claims()));
+        let error = parse("").expect_err("no permission");
+        assert!(error.contains("needs the permission"), "{error}");
     }
 
     #[test]

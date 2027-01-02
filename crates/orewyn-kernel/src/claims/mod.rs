@@ -28,6 +28,7 @@ mod table;
 mod take_back;
 mod updates;
 mod uses;
+mod weather;
 
 pub use build::KeepOut;
 pub use calls::ClaimedBlocks;
@@ -49,3 +50,4 @@ pub use strike::{Strike, StrikeOutcome};
 pub(crate) use table::{Claimed, Claims, Start};
 pub use updates::side_of;
 pub use uses::ClickAt;
+pub use weather::WeatherColumn;

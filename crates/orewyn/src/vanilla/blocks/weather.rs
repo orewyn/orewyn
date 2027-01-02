@@ -1,7 +1,7 @@
 //! What rain, snow and cold do to blocks: ice on water, snow layers and filling cauldrons, and
 //! whether rain falls on a block.
 
-use orewyn_shared::world::behaviour::{Pos, Side};
+use orewyn_shared::world::behaviour::{Falls, Pos, Side};
 use orewyn_shared::world::game_rules::MAX_SNOW_ACCUMULATION_HEIGHT;
 use orewyn_shared::world::ticks::{Cause, Change, Reaction, TickRandom};
 
@@ -53,6 +53,16 @@ impl World<'_> {
         self.view.raining()
             && self.view.motion_surface(x, z).is_some_and(|top| top <= y)
             && self.falls(pos) == Precipitation::Rain
+    }
+
+    /// What the sky drops at `pos` now.
+    pub(super) fn falls_now(&self, pos: Pos) -> Falls {
+        match self.falls(pos) {
+            _ if !self.view.raining() => Falls::Nothing,
+            Precipitation::Rain => Falls::Rain,
+            Precipitation::Snow => Falls::Snow,
+            Precipitation::None => Falls::Nothing,
+        }
     }
 
     fn spot(&self, pos: Pos) -> Spot {

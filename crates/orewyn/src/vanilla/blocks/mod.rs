@@ -23,8 +23,8 @@ mod vanilla;
 mod weather;
 
 use orewyn_shared::world::behaviour::{
-    BlockBehaviour, BlockUse, BlockView, Dispensed, Effect, Fall, HitBy, ItemUse, Landing, Lid,
-    Lightning, LiveBlocks, Placed, Placement, Pos, Side, Sound, TakesHits, Traits, Used, Vary,
+    BlockBehaviour, BlockUse, BlockView, Dispensed, Effect, Fall, Falls, HitBy, ItemUse, Landing,
+    Lid, Lightning, LiveBlocks, Placed, Placement, Pos, Side, Sound, TakesHits, Traits, Used, Vary,
 };
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
@@ -125,6 +125,10 @@ impl BlockBehaviour for VanillaBlocks {
 
     fn rains_at(&self, view: &dyn BlockView, pos: Pos) -> bool {
         self.world(view).rains_at(pos)
+    }
+
+    fn falls_at(&self, view: &dyn BlockView, pos: Pos) -> Falls {
+        self.world(view).falls_now(pos)
     }
 
     fn weather_tick(&self, view: &dyn BlockView, top: Pos, random: &mut TickRandom) -> Reaction {

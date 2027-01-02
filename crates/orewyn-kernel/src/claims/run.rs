@@ -12,6 +12,7 @@ use super::douse::Douse;
 use super::level::{Level, Stock};
 use super::steps::Step;
 use super::table::Start;
+use super::weather::WeatherColumn;
 use crate::kernel::commands::{Run, Source};
 use crate::kernel::plugin::PluginFault;
 use crate::kernel::slot::port::{Ask, Done};
@@ -37,6 +38,7 @@ struct Due {
     steps: Vec<Step>,
     douses: Vec<Douse>,
     holds: Vec<HeldNote>,
+    columns: Vec<WeatherColumn>,
 }
 
 impl State {
@@ -65,6 +67,7 @@ impl State {
                         || !claimed.steps.is_empty()
                         || !claimed.douses.is_empty()
                         || !claimed.holds.is_empty()
+                        || !claimed.columns.is_empty()
                 })
                 .map(|(w, c)| {
                     let claimed = &mut c.ticks.claimed;
@@ -74,6 +77,7 @@ impl State {
                         steps: std::mem::take(&mut claimed.steps),
                         douses: std::mem::take(&mut claimed.douses),
                         holds: std::mem::take(&mut claimed.holds),
+                        columns: std::mem::take(&mut claimed.columns),
                     }
                 })
                 .collect();
@@ -96,6 +100,7 @@ impl State {
             mut steps,
             mut douses,
             mut holds,
+            columns,
         } = due;
         // Each plugin's starts and steps, in the order they happened.
         starts.sort_by_key(|s| s.owner);
@@ -104,6 +109,9 @@ impl State {
             for batch in same.chunks(BATCH) {
                 self.call_batch(&world, batch);
             }
+        }
+        for batch in columns.chunks(BATCH) {
+            self.call_weather(&world, batch);
         }
         steps.sort_by_key(|s| (s.owner, s.hook));
         for same in steps.chunk_by(|a, b| (a.owner, a.hook) == (b.owner, b.hook)) {

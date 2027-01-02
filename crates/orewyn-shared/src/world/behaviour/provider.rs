@@ -8,6 +8,18 @@ use super::{
     LiveBlocks, Placed, Placement, Pos, Side, Sound, Stamps, TakesHits, Traits, Used,
 };
 
+/// What the sky drops on a block.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Falls {
+    /// Nothing: it is dry, or the biome has neither rain nor snow.
+    #[default]
+    Nothing,
+    /// Rain.
+    Rain,
+    /// Snow.
+    Snow,
+}
+
 /// The typed form of `orewyn:block-behaviour/api`.
 pub trait BlockBehaviour: Builds + Stamps + TakesHits + Send + Sync {
     /// Whether this provider answers for the block, such as `minecraft:oak_stairs`.
@@ -143,6 +155,11 @@ pub trait BlockBehaviour: Builds + Stamps + TakesHits + Send + Sync {
     /// Whether rain falls on the block at a position.
     fn rains_at(&self, _view: &dyn BlockView, _pos: Pos) -> bool {
         false
+    }
+
+    /// What the sky drops on the block at a position now.
+    fn falls_at(&self, _view: &dyn BlockView, _pos: Pos) -> Falls {
+        Falls::Nothing
     }
 
     /// One weather tick of a column, at the first block above everything that

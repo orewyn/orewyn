@@ -33,7 +33,7 @@ pub use level::{
 };
 pub use lightning::Lightning;
 pub use placement::{Placed, Placement};
-pub use provider::BlockBehaviour;
+pub use provider::{BlockBehaviour, Falls};
 pub use shot::{HitBy, TakesHits};
 pub use side::Side;
 pub use snapshot::Snapshot;

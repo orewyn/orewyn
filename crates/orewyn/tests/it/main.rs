@@ -240,6 +240,7 @@ mod vanilla;
 mod vehicles;
 mod watchdog;
 mod weather;
+mod weather_claim;
 mod wind_and_fireworks;
 mod witgen;
 mod workflows;

@@ -3,11 +3,12 @@
 //! of their own above the block that they were called for. Steps, falls and what powder snow put out are logged, and a
 //! fall of 6 blocks or more breaks the block. A brush is held on the block for two seconds,
 //! which logs each step and the end, and wears by one after ten ticks. Flint takes the block
-//! away, and a claimed observer pulses as vanilla's does.
+//! away, and a claimed observer pulses as vanilla's does. With the weather ticks it marks the
+//! ground of each column with what falls there.
 #![no_std]
 
 use orewyn::blocks::{
-    BlockUse, Cause, HeldUse, ItemCost, Level, React, Reaction, Side, Strike, StrikeOutcome,
+    BlockUse, Cause, Falls, HeldUse, ItemCost, Level, React, Reaction, Side, Strike, StrikeOutcome,
 };
 use orewyn::events::HitTarget;
 use orewyn::prelude::*;
@@ -98,6 +99,32 @@ impl Crops {
             ctx.warn(format!("crops could not grow: {e}"));
         } else if age + 2 == STAGES {
             ctx.info("crops ripened a wheat");
+        }
+    }
+
+    /// Marks the ground of each column with what the weather tick said falls on it. Obsidian
+    /// makes the plugin fail.
+    #[orewyn::weather_tick]
+    fn weather(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos, falls: Falls) {
+        let below = BlockPos::new(at.x, at.y - 1, at.z);
+        let ground = level.get(below);
+        assert!(
+            ground != ctx.block_state("minecraft:obsidian").ok(),
+            "crops met obsidian"
+        );
+        let mark = match falls {
+            Falls::Nothing => "minecraft:iron_block",
+            Falls::Rain => "minecraft:diamond_block",
+            Falls::Snow => "minecraft:gold_block",
+        };
+        let stone = ctx.block_state("minecraft:stone").ok();
+        let marks = ["minecraft:iron_block", "minecraft:diamond_block", "minecraft:gold_block"];
+        // Only the ground of the test is marked, and marked again when the weather changes.
+        if ground == stone || marks.iter().any(|m| ground == ctx.block_state(m).ok()) {
+            match ctx.block_state(mark).and_then(|s| level.set(below, s)) {
+                Ok(()) => {}
+                Err(e) => ctx.warn(format!("could not mark the weather: {e}")),
+            }
         }
     }
 

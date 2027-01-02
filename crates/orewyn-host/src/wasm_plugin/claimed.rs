@@ -16,6 +16,15 @@ impl crate::kernel::ClaimedBlocks for WasmPlugin {
         self.locked()?.block_hook(level, hook, seed, starts)
     }
 
+    fn weather_ticks(
+        &mut self,
+        level: &crate::kernel::Lent,
+        seed: u64,
+        columns: &[crate::kernel::WeatherColumn],
+    ) -> Result<(), PluginFault> {
+        self.locked()?.weather_ticks(level, seed, columns)
+    }
+
     fn block_strike(
         &mut self,
         level: &crate::kernel::Lent,
