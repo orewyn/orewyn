@@ -15,17 +15,13 @@ impl State {
         }
         let time = self.time_of(world);
         time.partial += time.rate;
-        let whole = time.partial.floor();
-        time.partial -= whole;
-        // `whole` is not negative and at most a rate, so the cast is exact.
-        #[allow(
-            clippy::cast_possible_truncation,
-            clippy::cast_sign_loss,
-            reason = "a rate is 0.00001 to 1000"
-        )]
-        let ticks = whole as u64;
-        if ticks > 0 {
-            time.day = time.day.saturating_add(ticks);
+        let before = time.day;
+        // At most a rate's ticks, which is 1000.
+        while time.partial >= 1.0 {
+            time.partial -= 1.0;
+            time.day = time.day.saturating_add(1);
+        }
+        if time.day != before {
             self.dim_skies(world);
         }
     }

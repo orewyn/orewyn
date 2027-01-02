@@ -1,11 +1,9 @@
-//! The settings of worlds that plugins read and set: the time, weather, difficulty, game
-//! rules, border and spawn point
+//! The settings of worlds that plugins read and set
 //! ([ADR-0367](../../../../docs/adr/ADR-0367-plugins-set-the-settings-of-a-world.md)).
 
 use std::collections::BTreeMap;
 
-use crate::kernel::ticking::InstanceOp;
-use crate::kernel::ticking::TickChange;
+use crate::kernel::ticking::{InstanceOp, TickChange};
 use crate::model::Difficulty;
 use crate::model::time::WorldTime;
 use orewyn_contracts::contracts::Handle;

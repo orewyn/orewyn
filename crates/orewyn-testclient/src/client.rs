@@ -15,8 +15,7 @@ use tokio::io::AsyncWriteExt as _;
 use tokio::net::TcpStream;
 
 use crate::tools::testclient::capture::Captured;
-use crate::tools::testclient::commands::Sky;
-use crate::tools::testclient::commands::TimeTold;
+use crate::tools::testclient::commands::{Sky, TimeTold};
 use crate::tools::testclient::error::ClientError;
 
 /// How long the client waits for each packet.
