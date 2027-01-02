@@ -15,6 +15,7 @@ const MATCH: &str = "test:match";
 #[derive(Default)]
 struct Settings {
     joined: u32,
+    runs: bool,
 }
 
 /// Makes a match world with settings of its own and sends the player there.
@@ -69,13 +70,25 @@ fn read(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
 
 #[orewyn::handlers(id = "test:settings")]
 impl Settings {
-    /// `clock pause|resume|read|<rate>` changes or reads the clock of the default world.
+    #[orewyn::tick]
+    fn run_day(&mut self, ctx: &mut Ctx) {
+        if self.runs {
+            let _ = ctx
+                .world("orewyn:world")
+                .and_then(|w| ctx.run_world_time(w));
+        }
+    }
+
+    /// `clock pause|resume|run|stand|read|<rate>` changes or reads the clock of the default
+    /// world.
     #[orewyn::command("clock <what:word>", needs_player)]
     fn clock(&mut self, ctx: &mut Ctx, _: &Command, what: &str) -> Result<String, Error> {
         let world = ctx.world("orewyn:world")?;
         match what {
             "pause" => ctx.set_world_clock_paused(world, true)?,
             "resume" => ctx.set_world_clock_paused(world, false)?,
+            "run" => self.runs = true,
+            "stand" => self.runs = false,
             "read" => {
                 let clock = ctx.world_clock(world)?;
                 return Ok(format!("clock {} {}", clock.rate, clock.paused));

@@ -51,6 +51,7 @@ const ANIMALS: &[(&str, f32, &[&str])] = &[
     ("zombie", 20.0, &[]),
     ("slime", 1.0, &[]),
     ("magma_cube", 1.0, &[]),
+    ("sulfur_cube", 1.0, &[]),
     ("cod", 3.0, &[]),
     ("salmon", 3.0, &[]),
     ("pufferfish", 3.0, &[]),

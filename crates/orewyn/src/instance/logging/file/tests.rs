@@ -23,8 +23,8 @@ fn a_new_day_and_a_full_file_rotate_and_the_oldest_files_go() -> io::Result<()> 
     let dir = tempfile::tempdir()?;
     std::fs::write(dir.path().join("events.jsonl"), "kept")?;
     std::fs::write(dir.path().join("2000-01-01-01.log"), "not ours")?;
-    let files = LogFiles::open(dir.path(), 10, 2)?;
-    let mut state = files.0.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut files = LogFiles::open(dir.path(), 10, 2)?;
+    let state = &mut files.0;
     state.append(day(1), b"one\n")?;
     state.append(day(1), b"two\n")?;
     // Over 10 bytes.

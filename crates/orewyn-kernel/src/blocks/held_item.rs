@@ -18,10 +18,7 @@ impl State {
             return ItemFacts::default();
         };
         let facts = format.map(|format| format.facts(&held.components));
-        ItemFacts {
-            compost: held.kind.compost,
-            ..facts.unwrap_or_default()
-        }
+        facts.unwrap_or_default()
     }
 
     /// Changes one item of a hotbar slot. The rest of a stack stays as it is.

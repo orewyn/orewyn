@@ -35,6 +35,7 @@ impl Console {
 
     /// Writes what the log still holds and leaves the terminal as it was.
     pub(crate) fn close(&mut self) {
+        orewyn::instance::logging::flush();
         drop(self.editor.take());
     }
 }

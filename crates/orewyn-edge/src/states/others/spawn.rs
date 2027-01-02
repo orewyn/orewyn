@@ -35,7 +35,14 @@ impl Others {
                     return Ok(());
                 };
                 added.id = member.entity_id;
-                (stance.metadata(), Some(member.skin_parts))
+                let (id, parts) = (member.entity_id, member.skin_parts);
+                let disguised = self
+                    .spawn_disguised(io, ctx, added.clone(), (spawn, *stance), parts)
+                    .await?;
+                if let Some(values) = disguised {
+                    return self.showing(io, ctx, spawn, id, &values).await;
+                }
+                (stance.metadata(), Some(parts))
             }
             EntityLook::Npc(look, stance) => {
                 let values = look.metadata(stance.sneaking);

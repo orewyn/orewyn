@@ -50,6 +50,13 @@ component!(PLUGIN, "orewyn:plugin", {
 component!(PLUGIN_CHANGE, "orewyn:plugin_change", {
     "plugins": Schema::Array(&PLUGIN), "refused": Schema::String,
 });
+component!(BACKUP_END, "orewyn:backup_end", {
+    "name": Schema::String, "failed": Schema::String,
+});
+component!(BACKUPS, "orewyn:backups", {
+    "available": Schema::Bool, "running": Schema::Bool, "last": BACKUP_END,
+    "names": Schema::Array(&Schema::String),
+});
 component!(PROFILE_ROW, "orewyn:profile_row", {
     "id": Schema::String, "totalMicros": Schema::Int, "longestMicros": Schema::Int,
     "calls": Schema::Int, "memoryBytes": Schema::Int, "traps": Schema::Int,

@@ -7,7 +7,6 @@
 //! another name is not caught. Upgrade path: a `secret` setting type in the
 //! plugin manifest, registered with [`protect`].
 
-use std::io::Write;
 use std::sync::{Mutex, PoisonError};
 
 mod addresses;
@@ -22,7 +21,6 @@ use addresses::{scrub, v4, v6};
 pub use config::config;
 pub(crate) use folder::protect_settings;
 pub use recorded::replay;
-use tracing_subscriber::fmt::MakeWriter;
 
 /// What a secret is replaced with.
 const SECRET: &str = "<redacted>";
@@ -110,53 +108,13 @@ fn secrets(input: &str) -> String {
     {
         let all = SECRETS.lock().unwrap_or_else(PoisonError::into_inner);
         for secret in all.iter() {
-            out = out.replace(secret.as_str(), SECRET);
+            // Most lines hold none, and a replace copies the line.
+            if out.contains(secret.as_str()) {
+                out = out.replace(secret.as_str(), SECRET);
+            }
         }
     }
     out
-}
-
-/// A log output that passes everything through [`text`], or, when player
-/// addresses are shown, only removes the secrets.
-#[derive(Debug, Clone)]
-pub struct Redacted<M> {
-    /// Where the clean lines go.
-    pub to: M,
-    /// Whether player addresses stay (`log.player-addresses`).
-    pub addresses: bool,
-}
-
-/// The writer of one log line.
-#[derive(Debug)]
-pub struct RedactedWriter<W> {
-    to: W,
-    addresses: bool,
-}
-
-impl<'a, M: MakeWriter<'a>> MakeWriter<'a> for Redacted<M> {
-    type Writer = RedactedWriter<M::Writer>;
-
-    fn make_writer(&'a self) -> Self::Writer {
-        RedactedWriter {
-            to: self.to.make_writer(),
-            addresses: self.addresses,
-        }
-    }
-}
-
-impl<W: Write> Write for RedactedWriter<W> {
-    /// The subscriber writes one whole event at a time, so a secret is never
-    /// split over two calls.
-    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-        let line = String::from_utf8_lossy(buf);
-        let clean = self::line(&line, self.addresses);
-        self.to.write_all(clean.as_bytes())?;
-        Ok(buf.len())
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        self.to.flush()
-    }
 }
 
 #[cfg(test)]

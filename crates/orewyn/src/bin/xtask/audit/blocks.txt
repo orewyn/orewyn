@@ -2,7 +2,7 @@
 # `reports/block_classes.json`. The form is in `mod.rs`.
 # entries | owner | state | note
 AirBlock Block BarrierBlock TransparentBlock HalfTransparentBlock StainedGlassBlock TintedGlassBlock GlazedTerracottaBlock HeavyCoreBlock CryingObsidianBlock DropExperienceBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/plain.json` and `crates/orewyn/tests/it/vanilla/blocks/coverage.rs`
-AmethystBlock | Fallow | done | Fallow `plugins/fallow-growth/src/struck.rs`, Fallow `plugins/fallow-growth/tests/it/projectiles.rs`. The rule of the core: `crates/orewyn/tests/it/projectiles/block_hits.rs`
+AmethystBlock | Fallow | done | Fallow `plugins/fallow-growth/src/struck.rs`, Fallow `plugins/fallow-growth/tests/it/projectiles.rs`.
 BuddingAmethystBlock AmethystClusterBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/minerals.rs` and `crates/orewyn/tests/vanilla/blocks/cases/facing.json`
 AnvilBlock | Orewyn | done | `crates/orewyn/tests/it/falling/mod.rs`, and the use in Fallow `plugins/fallow-crafting`
 AttachedStemBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/stem.rs`
@@ -30,7 +30,7 @@ CactusFlowerBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/colu
 CakeBlock | Fallow | done | Fallow `plugins/fallow-block-uses/src/cake.rs`. Orewyn keeps the support of a cake
 CalibratedSculkSensorBlock | Fallow | fallow#298 |
 CampfireBlock | Fallow | done | Fallow `plugins/fallow-crafting/src/smelting.rs` cooks; `crates/orewyn/tests/vanilla/blocks/cases/campfires.json` and `crates/orewyn/tests/it/environment_hazards.rs`
-CandleBlock CandleCakeBlock | Fallow | done | Fallow `plugins/fallow-fire/src/struck.rs`, Fallow `plugins/fallow-fire/tests/it/projectiles.rs`. The rule of the core: `crates/orewyn/tests/it/projectiles/block_hits.rs`
+CandleBlock CandleCakeBlock | Fallow | done | Fallow `plugins/fallow-fire/src/struck.rs`, Fallow `plugins/fallow-fire/tests/it/projectiles.rs`.
 SmithingTableBlock CartographyTableBlock | Fallow | done | Fallow `plugins/fallow-crafting/src/smithing.rs` and Fallow `plugins/fallow-crafting/src/cartography.rs` and Fallow `plugins/fallow-crafting/tests/it/stations.rs`
 CarvedPumpkinBlock | Fallow | done | Building golems is Fallow `plugins/fallow-mobs`
 CauldronBlock LavaCauldronBlock | Fallow | fallow#624 | Fallow runs the clicks. Orewyn keeps the block, the burning and the drip: `crates/orewyn/tests/it/environment.rs` and `crates/orewyn/tests/it/speleothems.rs`
@@ -39,12 +39,12 @@ StandingSignBlock WallSignBlock CeilingHangingSignBlock WallHangingSignBlock | O
 LadderBlock LanternBlock ChainBlock EndRodBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/attached.json` and `crates/orewyn/tests/vanilla/blocks/cases/pillars.json` and `crates/orewyn/tests/vanilla/blocks/cases/facing.json`
 ChestBlock TrappedChestBlock CopperChestBlock WeatheringCopperChestBlock EnderChestBlock ShulkerBoxBlock | Orewyn | done | `crates/orewyn/tests/it/containers/blocked.rs`, and copper ages by Fallow `plugins/fallow-copper`
 ChiseledBookShelfBlock ShelfBlock | Orewyn | done | `crates/orewyn/tests/it/displays.rs` and `crates/orewyn/tests/vanilla/blocks/cases/bookshelves.json` and `crates/orewyn/tests/vanilla/blocks/cases/shelves.json`
-ChorusFlowerBlock | Fallow | done | Fallow `plugins/fallow-growth/src/struck.rs`, Fallow `plugins/fallow-growth/tests/it/projectiles.rs`. The rule of the core: `crates/orewyn/tests/it/projectiles/block_hits.rs`
+ChorusFlowerBlock | Fallow | done | Fallow `plugins/fallow-growth/src/struck.rs`, Fallow `plugins/fallow-growth/tests/it/projectiles.rs`.
 ChorusPlantBlock | Fallow | done | `crates/orewyn/tests/vanilla/blocks/cases/chorus.json`. The flower grows the plant: Fallow `plugins/fallow-growth/src/rules/chorus.rs`
 SandBlock ColoredFallingBlock ConcretePowderBlock | Orewyn | done | `crates/orewyn/tests/it/falling/mod.rs`
 CommandBlock | Fallow | fallow#229 | Placed by operators; runs nothing
 ComparatorBlock | Fallow | fallow#552 | Reads containers in the core, not item frames
-ComposterBlock | Fallow | fallow#624 | Orewyn still runs it. `crates/orewyn/tests/it/composters.rs`
+ComposterBlock | Fallow | done | Fallow `plugins/fallow-block-uses/src/composter/mod.rs` runs the clicks. Orewyn keeps the block, the ripening and what hoppers do: `crates/orewyn/tests/it/composters.rs`
 ConduitBlock | Fallow | fallow#297 | Gives its effect; does not attack hostile mobs
 CopperBulbBlock WeatheringCopperBulbBlock | Fallow | done | `crates/orewyn/tests/vanilla/redstone/cases/copper_bulbs.json`; ageing: Fallow `plugins/fallow-copper`
 CopperGolemStatueBlock | Fallow | done | Fallow `plugins/fallow-copper/tests/it/statues.rs`; placing: `crates/orewyn/tests/vanilla/blocks/cases/hives_statues_ghasts.json`, waxing and scraping: Fallow `plugins/fallow-copper`
@@ -85,7 +85,7 @@ KelpPlantBlock TwistingVinesPlantBlock WeepingVinesPlantBlock | Fallow | done | 
 LayeredCauldronBlock | Fallow | fallow#624 | Fallow runs the clicks. Orewyn keeps the block and putting out who burns, and still fills it by weather (fallow#864): `crates/orewyn/tests/it/environment/inside.rs` and `crates/orewyn/tests/it/weather.rs`
 LeavesBlock MangroveLeavesBlock TintedParticleLeavesBlock UntintedParticleLeavesBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/decay.rs`
 LecternBlock | Orewyn | done | `crates/orewyn/tests/it/displays/lecterns.rs` and `crates/orewyn/tests/vanilla/redstone/cases/lectern_pages.json`
-LightBlock | Fallow | done | Fallow `plugins/fallow-operator-tools/src/tools.rs`, Fallow `plugins/fallow-operator-tools/tests/it/instance.rs`. The rule of the core: `crates/orewyn/tests/it/game_master_blocks.rs`
+LightBlock | Fallow | done | Fallow `plugins/fallow-operator-tools/src/tools.rs`, Fallow `plugins/fallow-operator-tools/tests/it/instance.rs`.
 LightningRodBlock WeatheringLightningRodBlock | Fallow | done | `crates/orewyn/tests/vanilla/lightning/cases/targets.json` and `crates/orewyn/tests/it/storms.rs`; ageing: Fallow `plugins/fallow-copper`
 LilyPadBlock | Orewyn | done | A boat breaks it: `crates/orewyn/tests/it/vehicles/boats_blocks.rs`
 LiquidBlock | Orewyn | done | `crates/orewyn/tests/it/fluids.rs` and `crates/orewyn/tests/vanilla/blocks/cases/water.json` and `crates/orewyn/tests/vanilla/blocks/cases/lava.json`
@@ -99,7 +99,7 @@ PoweredBlock RedstoneLampBlock ObserverBlock | Fallow | done | `crates/orewyn/te
 PathBlock | Fallow | done | Fallow `plugins/fallow-growth/src/rules/farmland.rs` and `crates/orewyn/tests/it/tools_by_hand.rs`
 SkullBlock WallSkullBlock PlayerHeadBlock PlayerWallHeadBlock PiglinWallSkullBlock | Fallow | fallow#585 | Placed and dropped: `crates/orewyn/tests/vanilla/blocks/cases/torches_and_signs.json` and `crates/orewyn/tests/it/block_drops/kept.rs`. A redstone signal does not set `powered`
 PistonHeadBlock | Fallow | done | `crates/orewyn/tests/vanilla/redstone/cases/piston_extend_retract.json`
-PointedDripstoneBlock | Fallow | done | Fallow `plugins/fallow-growth/src/struck.rs`, Fallow `plugins/fallow-growth/tests/it/projectiles.rs`. The rule of the core: `crates/orewyn/tests/it/projectiles/block_hits.rs`. Falls: `crates/orewyn/tests/it/falling/mod.rs`
+PointedDripstoneBlock | Fallow | done | Fallow `plugins/fallow-growth/src/struck.rs`, Fallow `plugins/fallow-growth/tests/it/projectiles.rs`. Falls: `crates/orewyn/tests/it/falling/mod.rs`
 PotentSulfurBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/potent_sulfur.json`
 PowderSnowBlock | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/powder_snow_fire.json` and `crates/orewyn/tests/vanilla/blocks/cases/powder_snow_fluids.json`
 PumpkinBlock | Fallow | done | Fallow `plugins/fallow-block-uses/src/pumpkin.rs`

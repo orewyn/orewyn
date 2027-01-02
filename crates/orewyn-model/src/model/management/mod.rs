@@ -214,6 +214,10 @@ pub enum ManagementCall {
     Save,
     /// Stop the instance.
     Stop,
+    /// The backups.
+    Backups,
+    /// Start a backup.
+    StartBackup,
     /// Whether the plugin profiler runs; with a value, start or stop it.
     Profiler(Option<bool>),
     /// Show a message to players.
