@@ -222,7 +222,7 @@ Not as vanilla: with no plugin a gateway with no exit leads nowhere. Entities th
 
 ## Entity and point of interest files ([ADR-0167](../adr/ADR-0167-entity-and-poi-files-and-the-coverage-table.md))
 
-Threads load and save one world at the same time. Each region file has a lock of its own, held for its reads, writes and syncs; chunks are decompressed, parsed and compressed outside it ([ADR-2849](../adr/ADR-2849-anvil-locks-each-region-file.md)).
+Threads load and save one world at the same time. Each region file has a lock of its own, held for its reads, writes and syncs; chunks are decompressed, parsed and compressed outside it ([ADR-2849](../adr/ADR-2849-anvil-locks-each-region-file.md)). A save hands storage the chunks of one region at a time and syncs each of its files, terrain, entities and points of interest, twice for each call ([ADR-3933](../adr/ADR-3933-a-save-syncs-each-region-file-once.md)).
 
 Chunks are written with the compression of `worlds.region-file-compression` and read with the one that each chunk header names ([ADR-2844](../adr/ADR-2844-region-file-compression.md)). libdeflate inflates zlib and gzip chunks into a buffer of each thread ([ADR-3932](../adr/ADR-3932-stored-chunks-are-read-with-libdeflate.md)).
 
@@ -311,7 +311,7 @@ The files of a world folder that are written whole (player files, `level.dat`, t
 | Save all chunks | 1.03 s | 84 to 109 ms |
 | Resident memory with all chunks loaded | 9.6 MiB | 9.9 to 10.1 MiB |
 
-The Anvil save compresses each chunk with zlib and syncs the region file after each one; the Polar save is one zstd pass and one file sync. To measure a world of your own, convert it to each format and run `cargo run --release -p orewyn --example storage_bench -- <storage> <path> [copy-to]`.
+The Anvil save of this run compressed each chunk with zlib and synced the region file after each one, where it now syncs each region file twice; the Polar save is one zstd pass and one file sync. To measure a world of your own, convert it to each format and run `cargo run --release -p orewyn --example storage_bench -- <storage> <path> [copy-to]`.
 
 ## World rules
 

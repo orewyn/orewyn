@@ -154,7 +154,7 @@ impl State {
         self.note(|| Input::Left { uuid });
         self.stow(uuid);
         self.say_goodbye(uuid);
-        self.save_uuid(uuid);
+        self.save_leaving(uuid);
         self.places.departed.push(uuid);
         if let Some(entity) = self.players.remove(&uuid) {
             self.relist_players();

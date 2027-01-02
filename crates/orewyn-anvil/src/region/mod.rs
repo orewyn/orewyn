@@ -22,6 +22,7 @@ const ENTRIES: usize = 1024;
 const EXTERNAL: u8 = 0x80;
 
 pub use orewyn_storage::region::ChunkData;
+use orewyn_storage::region::StagedChunk;
 
 /// An open region file.
 #[derive(Debug)]

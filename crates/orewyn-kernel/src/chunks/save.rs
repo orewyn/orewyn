@@ -9,16 +9,12 @@ use orewyn_shared::world::{Chunk, ChunkPos};
 use super::entry::Entry;
 use super::offtick::Now;
 use super::world::{Report, WorldChunks};
-use super::writer::Batch;
 use crate::kernel::tick::pool::Pool;
-use crate::model::saving::{Held, Saving};
-
-/// Chunks that one storage call saves.
-const SAVE_BATCH: usize = 32;
+use crate::model::saving::Held;
 
 impl WorldChunks {
     /// The changed chunks that no write holds: a chunk has one write under way at most.
-    fn dirty(&self, only: Option<&[ChunkPos]>) -> Vec<(ChunkPos, u64, Arc<Chunk>)> {
+    pub(super) fn dirty(&self, only: Option<&[ChunkPos]>) -> Vec<(ChunkPos, u64, Arc<Chunk>)> {
         let changed = |(p, e): (&ChunkPos, &Entry)| {
             let chunk = e.chunk.as_ref()?;
             (e.is_unsaved() && !e.saving).then(|| (*p, e.version, Arc::clone(chunk)))
@@ -34,7 +30,7 @@ impl WorldChunks {
     }
 
     /// What only the world holds of a chunk, which a save writes with it.
-    fn held(&self, pos: ChunkPos) -> Held {
+    pub(super) fn held(&self, pos: ChunkPos) -> Held {
         // Only a chunk that reached `full` has handed its falling blocks to the world.
         let full = self.entries.get(&pos).is_some_and(|e| e.reported);
         Held {
@@ -71,36 +67,6 @@ impl WorldChunks {
                 self.touch(pos);
             }
         }
-    }
-
-    /// The changed ones of these chunks (or of all), in the batches that storage takes.
-    pub(super) fn batches(&self, only: Option<&[ChunkPos]>) -> Vec<Batch> {
-        let Some(storage) = &self.providers.storage else {
-            return Vec::new();
-        };
-        if self.settings.read_only || self.backing_up {
-            return Vec::new();
-        }
-        let snapshot = self.dirty(only);
-        // A format that rewrites whole files takes them all at once.
-        let size = if storage.saves_whole() || storage.rewrites_regions() {
-            snapshot.len().max(1)
-        } else {
-            SAVE_BATCH
-        };
-        snapshot
-            .chunks(size)
-            .map(|part| Batch {
-                chunks: part
-                    .iter()
-                    .map(|(p, _, c)| Saving {
-                        chunk: Arc::clone(c),
-                        held: self.held(*p),
-                    })
-                    .collect(),
-                versions: part.iter().map(|(p, v, _)| (*p, *v)).collect(),
-            })
-            .collect()
     }
 
     /// Writes these chunks (or every changed one) as pool jobs on a snapshot, waits for them
