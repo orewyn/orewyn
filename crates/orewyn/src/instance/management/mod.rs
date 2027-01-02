@@ -14,6 +14,7 @@ mod methods;
 mod notifications;
 mod params;
 mod plugins;
+mod pregeneration;
 mod rules;
 mod schema;
 mod served;

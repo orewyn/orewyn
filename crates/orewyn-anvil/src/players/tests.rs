@@ -70,6 +70,14 @@ fn a_file_that_holds_the_player_already_is_not_written() {
     assert_eq!(written_again().ok(), Some(untouched));
 }
 
+/// Any compound: the file does not read what the vehicle holds.
+fn vehicle() -> RootVehicle {
+    RootVehicle {
+        attach: [7; 16],
+        entity: encode_to_vec(&NbtCompound::new().with("Damage", Nbt::Float(1.0))),
+    }
+}
+
 #[test]
 fn player_data_round_trips_and_keeps_unknown_keys() {
     let dir = tempfile::tempdir().unwrap();
@@ -86,6 +94,7 @@ fn player_data_round_trips_and_keeps_unknown_keys() {
     speed.hidden = Some(Box::new(EffectInstance::new(Effect::Speed, 0, 900)));
     let data = PlayerData {
         effects: vec![speed],
+        root_vehicle: Some(vehicle()),
         health: 7.5,
         absorption: 4.0,
         recipes: RecipeBook {

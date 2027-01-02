@@ -118,6 +118,7 @@ pregenerate cancel
 - Chunks that storage holds already are only read. The new ones are the chunks that a player would have made: the same generator, seed and lighting.
 - Players can play while it runs. Their chunks go first, and the run shares `tick.generation-threads` with them. It asks for 64 chunks at a time and frees them again, so memory does not grow with the area.
 - The log says how far it is every 600 ticks, and when it is done.
+- A panel starts, steers and follows runs with the [management protocol](operations.md#management-protocol) (`orewyn:pregeneration`), where it names the world.
 - A run goes on after a restart. `pregenerate-file` (`pregenerate.json`) records how far it is at each periodic save (`save-interval`) and at a stop, so after a crash at most the chunks of one interval are read again.
 - A run that chunks which fail to load or generate hold up is paused after a minute; the log says why.
 - A border wider than 1,000,000 blocks is refused: set the border first. The largest radius is 1,000,000 blocks.

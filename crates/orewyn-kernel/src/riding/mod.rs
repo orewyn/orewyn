@@ -12,6 +12,7 @@ mod mobs;
 mod mounts;
 mod points;
 mod reins;
+mod rejoin;
 mod seats;
 mod spots;
 #[cfg(test)]
@@ -23,6 +24,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use uuid::Uuid;
 
 use crate::kernel::store::EntityId;
+use crate::model::RootVehicle;
 
 /// Where a vehicle is, as its riders need it.
 #[derive(Debug, Clone, Copy)]
@@ -45,6 +47,8 @@ pub(crate) struct Riding {
     reins: BTreeMap<EntityId, reins::Reins>,
     /// The tick in which each mount that dashed did so, until it can again.
     dashes: BTreeMap<EntityId, u64>,
+    /// The vehicles of players that could not be put back, which their files keep.
+    unspawned: BTreeMap<EntityId, RootVehicle>,
     /// The vehicles whose riders changed since the last tracking.
     pub changed: BTreeSet<EntityId>,
 }

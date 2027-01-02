@@ -1,6 +1,7 @@
 //! Chunks that are saved beside the ticks.
 
 use orewyn_model::clock::{Clock as _, SystemClock, sleep_blocking};
+use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
@@ -8,7 +9,7 @@ use std::time::Duration;
 use orewyn_shared::world::{BlockPos, ChunkPos};
 
 use super::mock::{Memory, Test};
-use super::{origin, providers, settings, world};
+use super::{origin, providers, run, settings, world};
 use crate::kernel::chunks::{Settings, WorldChunks};
 use crate::kernel::replay::ChunkJobs;
 use crate::kernel::tick::pool::Pool;
@@ -134,4 +135,28 @@ fn a_replay_takes_back_the_writes_that_the_recording_counted() {
         assert_eq!(replayed.flights.log.written, jobs.written);
     }
     assert_eq!(replayed.unsaved(), 0);
+}
+
+/// A batch that crossed the edge of a region would have storage sync its files again.
+#[test]
+fn the_batches_of_a_save_end_at_the_edge_of_a_region() {
+    let (generator, mem) = (
+        Arc::new(Test { calls: 0.into() }),
+        Arc::new(Memory::default()),
+    );
+    let mut w = world(providers(&generator, &mem), settings());
+    run(&mut w, &Pool::single(), &origin(), 12);
+    let regions: Vec<BTreeSet<(i32, i32)>> = w
+        .batches(None)
+        .iter()
+        .map(|batch| {
+            let of_chunk = |(pos, _): &(ChunkPos, u64)| (pos.x >> 5, pos.z >> 5);
+            batch.versions.iter().map(of_chunk).collect()
+        })
+        .collect();
+    assert!(regions.len() >= 4, "{regions:?}");
+    assert!(
+        regions.iter().all(|in_batch| in_batch.len() == 1),
+        "{regions:?}"
+    );
 }

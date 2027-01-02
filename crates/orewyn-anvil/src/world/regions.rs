@@ -6,16 +6,18 @@
 
 pub(crate) mod open;
 mod read;
+mod write;
 
-use std::collections::BTreeMap;
+pub(crate) use write::Staged;
+
 use std::path::PathBuf;
 use std::sync::Mutex;
 
 use crate::compression::Compression;
 use crate::container::RegionFormat;
 use crate::error::AnvilError;
+use crate::region::REGION_CHUNKS;
 use crate::region::RegionFile;
-use crate::region::{ChunkData, REGION_CHUNKS};
 use open::{OpenFiles, lock};
 use orewyn_storage::region::REGION_EXTENSIONS;
 
@@ -106,105 +108,6 @@ impl Regions {
 
     fn path(&self, key: (i32, i32)) -> PathBuf {
         self.dir.join(self.format.file_name(key))
-    }
-
-    /// Writes a chunk: `nbt` is uncompressed named-root NBT.
-    ///
-    /// # Errors
-    ///
-    /// Fails if the region file cannot be created or written.
-    pub fn write_chunk(
-        &self,
-        cx: i32,
-        cz: i32,
-        nbt: &[u8],
-        compression: Compression,
-        timestamp: u32,
-    ) -> Result<(), AnvilError> {
-        self.write_chunks(&[(cx, cz, nbt)], compression, timestamp)
-    }
-
-    /// Writes chunks, with two syncs for each region file that they are in (see
-    /// [`RegionFile::write_chunks`]).
-    ///
-    /// # Errors
-    ///
-    /// Fails if a region file cannot be created or written.
-    pub fn write_chunks(
-        &self,
-        chunks: &[ChunkData<'_>],
-        compression: Compression,
-        timestamp: u32,
-    ) -> Result<(), AnvilError> {
-        let mut packed = Vec::new();
-        let ends: Vec<usize> = chunks
-            .iter()
-            .map(|(_, _, nbt)| {
-                self.pack(nbt, compression, &mut packed);
-                packed.len()
-            })
-            .collect();
-        let starts = std::iter::once(0).chain(ends.iter().copied());
-        let chunks: Vec<ChunkData<'_>> = chunks
-            .iter()
-            .zip(starts.zip(&ends))
-            .map(|(&(x, z, _), (start, &end))| (x, z, packed.get(start..end).unwrap_or_default()))
-            .collect();
-        self.write_packed(&chunks, compression, timestamp)
-    }
-
-    /// Appends a chunk's NBT to `out` as [`Self::write_packed`] takes it, with no hold on a
-    /// file.
-    pub(crate) fn pack(&self, nbt: &[u8], compression: Compression, out: &mut Vec<u8>) {
-        if self.format.takes_packed {
-            compression.compress_into(nbt, out);
-        } else {
-            out.extend_from_slice(nbt);
-        }
-    }
-
-    /// [`Self::write_chunks`] for chunks that [`Self::pack`] made.
-    pub(crate) fn write_packed(
-        &self,
-        chunks: &[ChunkData<'_>],
-        compression: Compression,
-        timestamp: u32,
-    ) -> Result<(), AnvilError> {
-        let mut regions: BTreeMap<(i32, i32), Vec<ChunkData<'_>>> = BTreeMap::new();
-        for &(cx, cz, data) in chunks {
-            let (key, x, z) = split(cx, cz);
-            regions.entry(key).or_default().push((x, z, data));
-        }
-        if self.read_only {
-            return Err(AnvilError::Invalid(
-                "no chunk can be written: the world is read-only".into(),
-            ));
-        }
-        if self.create && !self.dir.exists() {
-            std::fs::create_dir_all(&self.dir).map_err(|e| AnvilError::io(&self.dir, e))?;
-        }
-        for (key, chunks) in regions {
-            let Some(file) = self.file(key, true)? else {
-                return Err(AnvilError::Invalid(format!(
-                    "no region file {key:?} and the dimension is read-only"
-                )));
-            };
-            lock(&file).write_packed(&chunks, compression, timestamp)?;
-        }
-        Ok(())
-    }
-
-    /// Removes a chunk, if stored.
-    ///
-    /// # Errors
-    ///
-    /// Fails if the region file cannot be read or written.
-    pub fn delete_chunk(&self, cx: i32, cz: i32) -> Result<(), AnvilError> {
-        let (key, x, z) = split(cx, cz);
-        match self.file(key, false)? {
-            Some(file) => lock(&file).delete_chunk(x, z),
-            None => Ok(()),
-        }
     }
 
     /// The positions of the region files in the folder.

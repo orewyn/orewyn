@@ -226,6 +226,11 @@ Orewyn has its own methods, which vanilla does not, in the namespace `orewyn:`. 
 | `orewyn:plugins` | Lists each plugin by ID with its `version`, its `state` (`on`, `off` or `paused`), the `reason` when it is not on, and the `permissions` that wait for approval |
 | `orewyn:backups` | Returns `available` (whether the instance makes [backups](worlds.md#back-up-and-restore)), `running`, `last` (the `name` of the last backup that ended, or why it `failed`; left out before the first) and `names`, the complete backups, the oldest first |
 | `orewyn:backups/start` | Starts a backup and returns `true`. It is refused with the reason while one runs, when nothing is saved and when the instance makes no backups |
+| `orewyn:pregeneration` | Lists the [pre-generation](worlds.md#generate-a-world-ahead-of-its-players) runs by `world`, with the chunks `done`, the `total`, the chunks `missing` because they could not be made, and whether the run is `paused` |
+| `orewyn:pregeneration/start` | Starts a run. The parameter `run` has the `world` ID and one of: `radius` (around the spawn), `radius` with `x` and `z` (around a column), or `border: true` |
+| `orewyn:pregeneration/pause`, `/resume`, `/cancel` | Steers the run of the `world` in the parameter |
+
+Each `orewyn:pregeneration` method answers with the list of runs after it. An unknown world, a world that is not saved, a radius outside 1 to 1,000,000 blocks and a second run of a world are refused, and the error says why. `orewyn:notification/pregeneration/progress` carries a run as the list does, at most once every 5 seconds for each run, and when the instance pauses a run. `orewyn:notification/pregeneration/ended` carries the `run` and `cancelled`, whether a command, a plugin or a client started or cancelled it.
 
 `orewyn:notification/plugins/changed` comes when a plugin is turned on or off, reloaded, paused or resumed, and when a reload is refused. Its parameter has `plugins`, each one that changed as `orewyn:plugins` lists it, and `refused`, the reason of a refused reload. A reason has no secrets and no addresses; for a config file that does not parse, the log says more.
 

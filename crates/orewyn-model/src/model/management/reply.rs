@@ -27,6 +27,8 @@ pub enum ManagementReply {
     Difficulty(crate::model::Difficulty),
     /// The backups.
     Backups(Backups),
+    /// The pre-generation runs, by world.
+    Pregeneration(Vec<crate::model::operations::RunProgress>),
     /// The call was refused, with why.
     Refused(String),
 }

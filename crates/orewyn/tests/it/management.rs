@@ -5,6 +5,7 @@ pub(crate) mod access;
 mod backups;
 mod lists;
 mod plugins;
+mod pregeneration;
 mod schema;
 mod settings;
 mod start;
