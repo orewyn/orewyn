@@ -1,5 +1,6 @@
 //! `test:herd`: the mobs of a world as a WebAssembly plugin. A cow walks ahead for as long as
-//! the block below it is solid; a wolf walks so too, unless it sits. The mind of a sheep traps while a player holds a stick. Husks spawn by
+//! the block below it is solid; a wolf walks so too, unless it sits. The mind of a sheep traps while a player holds a stick, and paints it by what it is told of
+//! colours: see [`Painter`]. Husks spawn by
 //! themselves at night in the plains, and bats and glow squid in the dark there. A horse, a strider and a happy ghast stay where they are and can be ridden; a horse or
 //! another mount throws off a rider who holds a stick. A skeleton does what the item in the
 //! player's hand says: see [`Hunter`]. Bats, cats, creepers, pandas, pigs and pufferfish change
@@ -42,6 +43,7 @@ mod golem;
 mod hunter;
 mod ironclad;
 mod pack;
+mod painter;
 mod parrot;
 mod porter;
 mod strider;
@@ -82,6 +84,7 @@ use golem::Golem;
 use hunter::Hunter;
 use ironclad::Ironclad;
 use pack::Pack;
+use painter::Painter;
 use parrot::Parrot;
 use porter::Porter;
 use strider::Strider;
@@ -450,8 +453,12 @@ impl Herd {
                 "parrot" => Box::new(Parrot::default()),
                 "strider" => Box::<Strider>::default(),
                 "spider" | "cave_spider" => Box::new(Climber),
+                "sheep" => Box::new(Painter(Walker {
+                    fragile: true,
+                    still: false,
+                })),
                 _ => Box::new(Walker {
-                    fragile: kind == "sheep",
+                    fragile: false,
                     still: mount(kind).is_some() || kind == "ocelot",
                 }),
             })

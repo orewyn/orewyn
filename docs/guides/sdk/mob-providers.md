@@ -276,6 +276,8 @@ Your mind decides when the mob gives in:
 
 `senses.variant` is the name of the variant that a mob was given, by your mind, a bucket, its parents or a save, and `None` for a new one, which shows the first. A baby starts with the variant of one parent. For a rarer one, such as the blue axolotl, set another when you first see the baby: it has `senses.parents` and no `attributes` when both parents have [attributes](#attributes-of-one-mob).
 
+`senses.color` is the dye colour of a sheep or a dyed shulker, such as `light_blue`, and `senses.sheared` says that shears took what a sheep or a bogged grows. Set the `color` look to dye a sheep: it stays sheared, and its wool grows back in that colour. A lamb starts with the colour of one parent, and `senses.parent_colors` names both until you set its `color`. To mix them, set that look when you first see the lamb. The instance does not save `parent_colors`.
+
 ## Speed and sounds
 
 `senses.velocity` is what the mob moves with, after the physics of the last tick and anything that pushed it since, such as a hit. To change it, answer `jet: Some(Jet::Push(velocity))`, in blocks a tick, for any type. The physics of the tick starts from that velocity, and the drive adds to it.

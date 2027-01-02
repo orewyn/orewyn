@@ -135,6 +135,7 @@
         { "title": "A plugin's own blocks react inside its block change, in vanilla's order", "status": "built" },
         { "title": "Falling blocks", "status": "built" },
         { "title": "Plugins build mobs of blocks", "status": "built" },
+        { "title": "Plugins are told the colours of their mobs and of a baby's parents", "status": "built" },
         { "title": "A plugin that runs a dispenser asks what other plugins claim of the block in front", "status": "built" },
         { "title": "A plugin's dispenser shears and brushes mobs and puts a chest on a mount", "status": "open" },
         { "title": "Plugins grow the trees of the saplings they claim", "status": "built" },

@@ -78,6 +78,40 @@ pub fn variant_of<'a>(kind: &str, metadata: &'a [Metadata]) -> Option<&'a str> {
     }
 }
 
+/// The dye colour that a mob of the type `kind` with `metadata` shows; `None` for a type
+/// without one, and for a shulker that was not dyed.
+#[must_use]
+pub fn color_of(kind: &str, metadata: &[Metadata]) -> Option<&'static str> {
+    // A horse has a `color` too, which is its coat and no dye.
+    let bits = match kind {
+        "sheep" => byte_of(kind, "color", metadata).unwrap_or(0) & 0x0f,
+        "shulker" => byte_of(kind, "color", metadata)?,
+        _ => return None,
+    };
+    DYES.get(usize::from(bits)).copied()
+}
+
+/// Whether a mob of the type `kind` with `metadata` shows that it was sheared.
+#[must_use]
+pub fn is_sheared(kind: &str, metadata: &[Metadata]) -> bool {
+    let Some(shorn) = row(kind, "sheared") else {
+        return false;
+    };
+    match shorn.form {
+        Form::Flag(bit) => byte_of(kind, "sheared", metadata).is_some_and(|b| b & bit != 0),
+        _ => metadata.contains(&(shorn.index, MetadataValue::Bool(true))),
+    }
+}
+
+/// The byte of data that holds the key of a kind.
+fn byte_of(kind: &str, key: &str, metadata: &[Metadata]) -> Option<u8> {
+    let index = row(kind, key)?.index;
+    match metadata.iter().find(|(i, _)| *i == index)?.1 {
+        MetadataValue::Byte(bits) => Some(bits.cast_unsigned()),
+        _ => None,
+    }
+}
+
 /// The number that the name or number of a key stands for.
 #[must_use]
 pub fn number(form: &Form, tag: &Tag) -> Option<i32> {

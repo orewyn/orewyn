@@ -80,6 +80,9 @@ impl State {
         let key = match result {
             Ok(changed) => {
                 let before = e.peek();
+                if looks.contains_key("color") {
+                    e.parent_colors = None;
+                }
                 e.describe(changed);
                 return self.sound_shell(id, before);
             }

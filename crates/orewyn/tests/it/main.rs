@@ -132,6 +132,7 @@ mod mobs_hurt;
 mod mobs_leash;
 mod mobs_provider;
 mod mobs_provider_breeding;
+mod mobs_provider_colors;
 mod mobs_provider_drowned;
 mod mobs_provider_fight;
 mod mobs_provider_items;

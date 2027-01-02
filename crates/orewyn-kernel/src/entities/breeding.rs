@@ -14,6 +14,7 @@ use super::offspring::{baby_kind, inherited};
 use super::{Entity, SPAWNED};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::model::appearance::color_of;
 use crate::model::{Deed, Hand, MetadataValue};
 
 /// The first metadata index after those of `Entity`, such as its name, which are its own.
@@ -176,6 +177,8 @@ impl State {
             .is_some_and(|k| self.mob_rules(first.world(), k.name).wild_young);
         let tame = first.tame.or(second.tame).filter(|_| !wild);
         let parents = first.attributes.zip(second.attributes).map(<[_; 2]>::from);
+        let color = |e: &Entity| color_of(e.kind.info()?.name, &e.metadata);
+        let parent_colors = color(first).zip(color(second)).map(<[_; 2]>::from);
         let (world, position) = (first.world().clone(), first.position);
         // One rabbit in 20 has the coat of the place, not of a parent.
         // So does one that takes after neither parent.
@@ -199,6 +202,7 @@ impl State {
         baby.metadata = metadata;
         baby.born_tamed(tame);
         baby.parents = parents;
+        baby.parent_colors = parent_colors;
         baby.new_kid(random);
         baby.grown_to(Life::born(growth));
         self.entities.add(id, baby);

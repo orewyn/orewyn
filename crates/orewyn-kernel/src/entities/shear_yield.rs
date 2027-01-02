@@ -4,11 +4,11 @@ use orewyn_shared::world::loot::EntityLoot;
 
 use super::Entity;
 use super::gear::equipment;
-use super::shearing::{BOGGED_SHORN, PUMPKIN, SHORN, byte};
+use super::shearing::{PUMPKIN, byte};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::MetadataValue;
-use crate::model::appearance::DYES;
+use crate::model::appearance::{color_of, is_sheared};
 use crate::model::item::ItemStack;
 
 /// The metadata index of the kind of a mooshroom.
@@ -19,9 +19,8 @@ pub(super) fn fleece(e: &Entity) -> (Option<&'static str>, bool) {
     if e.kind.info().is_none_or(|k| k.name != "sheep") {
         return (None, false);
     }
-    let bits = byte(e, SHORN.0, 0);
-    let colour = DYES.get(usize::from(bits.cast_unsigned() & 0x0f));
-    (colour.copied(), bits & SHORN.1 != 0)
+    let colour = color_of("sheep", &e.metadata);
+    (colour, is_sheared("sheep", &e.metadata))
 }
 
 /// The variant that loot tables ask a type for: a mooshroom's by its name, that of a
@@ -49,13 +48,9 @@ fn variant_of(e: &Entity) -> Option<String> {
 /// Whether it shows that shears have taken what it had.
 fn is_shorn(e: &Entity) -> bool {
     match e.kind.info().map(|k| k.name) {
-        Some("sheep") => fleece(e).1,
         Some("snow_golem") => byte(e, PUMPKIN.0, PUMPKIN.1) & PUMPKIN.1 == 0,
-        Some("bogged") => {
-            let shorn = (BOGGED_SHORN, MetadataValue::Bool(true));
-            e.metadata.contains(&shorn)
-        }
-        _ => false,
+        Some(kind) => is_sheared(kind, &e.metadata),
+        None => false,
     }
 }
 

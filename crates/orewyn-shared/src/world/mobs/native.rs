@@ -157,6 +157,15 @@ pub struct MobSenses<'a> {
     /// from its mind, a bucket, its parents or a save. `None` for a mob that was never
     /// given one, which shows the first. Only the mobs of a plugin are told.
     pub variant: Option<&'a str>,
+    /// The dye colour of a sheep or a dyed shulker, such as `light_blue`. A sheep that was
+    /// never dyed is `white`. `None` for other types. Only the mobs of a plugin are told, as
+    /// the two below.
+    pub color: Option<&'a str>,
+    /// Shears took the wool of a sheep or the mushrooms of a bogged.
+    pub sheared: bool,
+    /// The colours of its parents, for a baby of two that had one, until its mind gives it a
+    /// `color` look.
+    pub parent_colors: Option<[&'a str; 2]>,
     /// It rests after a baby or a [`duplicate`](MobAction::duplicate). Only the mobs of a
     /// plugin are told, as the two below.
     pub resting: bool,

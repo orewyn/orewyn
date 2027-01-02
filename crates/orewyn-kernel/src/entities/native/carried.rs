@@ -12,7 +12,7 @@ use crate::kernel::entities::{Entity, Role};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::EquipmentSlot;
-use crate::model::appearance::variant_of;
+use crate::model::appearance::{color_of, is_sheared, variant_of};
 
 /// What `e` holds in its main hand.
 pub(super) fn main_hand(e: &Entity) -> Option<MobStack> {
@@ -26,6 +26,18 @@ pub(super) fn main_hand(e: &Entity) -> Option<MobStack> {
 /// The name of the variant that `e` was given.
 pub(super) fn variant(e: &Entity) -> Option<String> {
     variant_of(e.kind.info()?.name, &e.metadata).map(str::to_owned)
+}
+
+/// The dye colour of `e`.
+pub(super) fn color(e: &Entity) -> Option<String> {
+    color_of(e.kind.info()?.name, &e.metadata).map(str::to_owned)
+}
+
+/// Whether shears took what `e` grows.
+pub(super) fn sheared(e: &Entity) -> bool {
+    e.kind
+        .info()
+        .is_some_and(|k| is_sheared(k.name, &e.metadata))
 }
 
 /// Those of `sorted`, which is in the order of `x`, that are within `range` of `at` along it.

@@ -102,6 +102,12 @@ pub struct MobSense {
     pub parents: Option<[MobAttributes; 2]>,
     /// The variant that it has, by name.
     pub variant: Option<String>,
+    /// Its dye colour, by name.
+    pub color: Option<String>,
+    /// Shears took what it grows.
+    pub sheared: bool,
+    /// The colours of its parents.
+    pub parent_colors: Option<[String; 2]>,
     /// It rests after a baby or a duplicate.
     pub resting: bool,
     /// The note block that played near it.
@@ -134,6 +140,7 @@ impl Wire for MobSense {
             self.tamed,
             self.resting,
             self.pushed,
+            self.sheared,
         ];
         let bits = flags
             .iter()
@@ -159,6 +166,8 @@ impl Wire for MobSense {
         self.attributes.put(out);
         self.parents.put(out);
         self.variant.put(out);
+        self.color.put(out);
+        self.parent_colors.put(out);
         put_maybe(self.note, out);
         put_maybe(self.jukebox, out);
     }
@@ -190,6 +199,7 @@ impl Wire for MobSense {
             &mut mob.tamed,
             &mut mob.resting,
             &mut mob.pushed,
+            &mut mob.sheared,
         ];
         for (n, flag) in flags.into_iter().enumerate() {
             *flag = bits & (1 << n) != 0;
@@ -217,6 +227,8 @@ impl Wire for MobSense {
         mob.attributes = Wire::take(input)?;
         mob.parents = Wire::take(input)?;
         mob.variant = Wire::take(input)?;
+        mob.color = Wire::take(input)?;
+        mob.parent_colors = Wire::take(input)?;
         mob.note = maybe(input)?;
         mob.jukebox = maybe(input)?;
         Some(mob)

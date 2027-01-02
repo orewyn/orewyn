@@ -8,7 +8,7 @@ use orewyn_shared::world::mobs::{
     MobSenses,
 };
 
-use super::carried::{along_x, main_hand, nearest, variant};
+use super::carried::{along_x, color, main_hand, nearest, sheared, variant};
 use crate::kernel::combat::Difficulty;
 use crate::kernel::entities::Entity;
 use crate::kernel::entities::camel;
@@ -88,6 +88,9 @@ impl Around {
             attributes: e.attributes,
             parents: e.parents,
             variant: None,
+            color: None,
+            sheared: false,
+            parent_colors: None,
             resting: e.life.age > 0,
             note: None,
             jukebox: None,
@@ -118,6 +121,9 @@ impl Around {
             attributes: s.attributes,
             parents: s.parents,
             variant: variant(e),
+            color: color(e),
+            sheared: sheared(e),
+            parent_colors: e.parent_colors.map(|both| both.map(str::to_owned)),
             number: id.0,
             kind: e.kind.info()?.name.to_owned(),
             seed: e.uuid.as_u64_pair().1,

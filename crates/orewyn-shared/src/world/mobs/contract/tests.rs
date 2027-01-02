@@ -27,6 +27,21 @@ const OWN: MobAttributes = MobAttributes {
 
 mod shots;
 
+/// What a look around of a mob that forages found.
+fn forage() -> MobForage {
+    MobForage {
+        nectar: true,
+        homeward: false,
+        found: Some(MobSurroundings {
+            flower: Some([1, 2, 3].into()),
+            hive: Some(MobHive {
+                hive: [4, 5, 6].into(),
+                door: [7, 8, 9].into(),
+            }),
+        }),
+    }
+}
+
 #[test]
 fn a_batch_round_trips() {
     let batch = MobBatch {
@@ -86,18 +101,11 @@ fn a_batch_round_trips() {
             attributes: Some(OWN),
             parents: Some([MobAttributes::default(); 2]),
             variant: Some("gold".into()),
+            color: Some("red".into()),
+            sheared: true,
+            parent_colors: Some(["red".into(), "blue".into()]),
             target: Some([5.0; 3].into()),
-            forage: Some(MobForage {
-                nectar: true,
-                homeward: false,
-                found: Some(MobSurroundings {
-                    flower: Some([1, 2, 3].into()),
-                    hive: Some(MobHive {
-                        hive: [4, 5, 6].into(),
-                        door: [7, 8, 9].into(),
-                    }),
-                }),
-            }),
+            forage: Some(forage()),
             ..MobSense::default()
         }]),
     };

@@ -82,6 +82,11 @@ pub(crate) struct Entity {
     ///
     /// `ponytail:` not saved; a baby that unloads before its first tick takes new values.
     pub parents: Option<[MobAttributes; 2]>,
+    /// The dye colours of its parents, until its mind gives it one.
+    ///
+    /// `ponytail:` not saved; a baby that unloads before its first tick keeps the colour of
+    /// one parent.
+    pub parent_colors: Option<[&'static str; 2]>,
     /// What hits left of it.
     pub wounds: wounds::Wounds,
     /// Whom it is angry at.
@@ -173,6 +178,7 @@ impl Entity {
             tame: None,
             attributes: None,
             parents: None,
+            parent_colors: None,
             wounds: wounds::Wounds::of(kind.info().map(|k| k.name)),
             lover: None,
             anger: None,
