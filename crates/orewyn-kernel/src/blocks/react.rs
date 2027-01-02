@@ -96,14 +96,6 @@ impl Reactor<'_> {
         for pos in reaction.breaks {
             self.editor.destroy(pos);
         }
-        let air = self.editor.chunks.air();
-        for pos in reaction.decays {
-            self.change(Change {
-                cause: Cause::Decay,
-                from: pos,
-                blocks: vec![(pos, air)],
-            });
-        }
         for pos in reaction.falls {
             self.editor.fall(pos);
         }

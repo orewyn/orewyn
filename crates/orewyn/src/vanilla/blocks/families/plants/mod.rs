@@ -46,9 +46,7 @@ mod moss;
 
 use orewyn_shared::world::behaviour::{Pos, Side};
 
-pub(crate) use bamboo::{
-    Sapling as BambooSapling, Stalk as BambooStalk, supported as bamboo_stands,
-};
+pub(crate) use bamboo::{Sapling as BambooSapling, Stalk as BambooStalk};
 pub(crate) use chorus::{ChorusFlower, ChorusPlant};
 pub(crate) use coral::Coral;
 pub(crate) use cover::{HugeMushroom, Petals, lily_pad};

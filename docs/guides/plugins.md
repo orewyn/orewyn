@@ -26,14 +26,12 @@ Orewyn still holds most of vanilla survival itself. Each part has an ID under `[
 
 ```toml
 [plugins]
-"vanilla:growth" = false
+"vanilla:redstone" = false
 ```
 
 | ID | What `false` stops |
 |---|---|
 | `vanilla:redstone` | Circuits, pistons, hoppers and dispensers. |
-| `vanilla:growth` | Plants and grass growing and spreading, leaf decay, farmland drying, ice and snow forming and melting, dripstone, coral dying, eggs hatching. A plant still breaks when its support goes. |
-| `vanilla:copper` | Copper ageing. |
 | `vanilla:commands` | Every built-in command but `help`, `list`, `stop`, `op`, `deop`, `kick`, the bans, the whitelist, `save-*`, `backup`, `pregenerate`, `profiler`, `instance`, `transfer` and `setidletimeout`; also functions. Commands of plugins stay. |
 
 These are read at start: a change needs a restart.

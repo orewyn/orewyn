@@ -1166,7 +1166,7 @@ A decide handler tells the player nothing: keep what you saw in `self` and use i
 
 | Event | SDK type | Fields | Decisions | A cancel |
 |---|---|---|---|---|
-| `orewyn:player/step-on-block` | `PlayerStepOnBlock` | `player`, `block`, `block_id` | `cancel` | The plate or tripwire is not pressed until the player steps off; farmland is not trampled |
+| `orewyn:player/step-on-block` | `PlayerStepOnBlock` | `player`, `block`, `block_id` | `cancel` | The plate or tripwire is not pressed until the player steps off |
 | `orewyn:player/edit-sign` | `PlayerEditSign` | `player`, `block`, `front`, `lines` | `cancel`, `set_lines` | The sign keeps its text |
 | `orewyn:player/edit-book` | `PlayerEditBook` | `player`, `slot`, `pages`, `title` (set when signing) | `cancel`, `set_pages`, `set_title` | The book is unchanged |
 | `orewyn:player/rename-item` | `PlayerRenameItem` | `player`, `block`, `name` | `cancel`, `set_name` | The anvil keeps the name that it had |

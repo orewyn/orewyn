@@ -141,7 +141,6 @@ impl State {
             fallen = fallen.min((burst.from[1] - to[1]).max(0.0));
         }
         exposure.blown_from = exposure.blown_from.filter(|_| !spent);
-        self.trample(player, to, fallen);
         if fallen > 0.0 {
             self.footstep(player, to, BlockHook::FallOn, fallen);
         }
