@@ -1,7 +1,7 @@
 //! The terrain ahead of a moving player. A player who crossed a chunk border is expected to
 //! cross the next one the same way, so the chunks of the view there are wanted now, but only as
 //! far as generation takes a chunk before it is finished and lit
-//! ([ADR-1520](../../../../docs/adr/ADR-1520-chunks-ahead-of-moving-players-are-margins.md)).
+//! ([ADR-3713](../../../../docs/adr/ADR-3713-chunks-ahead-of-moving-players-are-margins.md)).
 //! So no chunk reaches `full`, and with it a client or a plugin, before a viewer wants it.
 //! Their steps come after every other step, and never fill more threads than stand idle.
 
