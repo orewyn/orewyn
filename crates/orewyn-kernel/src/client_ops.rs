@@ -68,6 +68,7 @@ impl State {
                     None => return,
                 }
             }
+            ClientOp::Totem(item) => return self.send_totem(entity, item),
             ClientOp::Station(station) => return self.open_station(entity, station),
             ClientOp::Trades(menu) => return self.open_shop(entity, *menu),
             ClientOp::Book(pages) => return self.open_book(entity, pages),

@@ -212,7 +212,7 @@ impl State {
                     (e.velocity, e.pushed) = (velocity, true);
                 }
             }
-            BodyChange::AddEffect(effect) => {
+            BodyChange::AddEffect(effect, _) => {
                 self.give_mob_effect(id, effect);
             }
             BodyChange::RemoveEffect(effect) => {

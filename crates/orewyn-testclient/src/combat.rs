@@ -41,7 +41,7 @@ pub enum Fought {
         cause: Option<i32>,
     },
     /// The client's own entity flinched.
-    Flinched(i32),
+    Flinched(i32, f32),
     /// An entity got a velocity.
     Velocity {
         /// The entity.
@@ -122,7 +122,7 @@ fn fought(packet: &Clientbound) -> Option<Fought> {
             kind: d.source_type.0,
             cause: (d.source_cause_id.0 > 0).then(|| d.source_cause_id.0 - 1),
         },
-        Clientbound::HurtAnimation(h) => Fought::Flinched(h.id.0),
+        Clientbound::HurtAnimation(h) => Fought::Flinched(h.id.0, h.yaw),
         Clientbound::SetEntityMotion(m) => Fought::Velocity {
             id: m.id.0,
             velocity: m.movement.to_xyz(),

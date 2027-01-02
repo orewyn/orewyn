@@ -167,6 +167,11 @@ interface change {
   /// ticks, or -1 for one that never ends. `particles` shows its particles.
   add-effect: func(player: player-handle, effect: string, amplifier: u32, duration: s32, particles: bool) -> result<_, string>;
 
+  /// As `add-effect`, from the player or mob whose UUID is `source`, which the
+  /// advancement trigger `effects_changed` then sees. A `source` that no player or mob
+  /// has is none.
+  add-effect-from: func(player: player-handle, effect: string, amplifier: u32, duration: s32, particles: bool, source: string) -> result<_, string>;
+
   /// Takes a status effect away. Does nothing when the player has none.
   remove-effect: func(player: player-handle, effect: string) -> result<_, string>;
 

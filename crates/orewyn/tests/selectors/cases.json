@@ -131,6 +131,17 @@
   "execute if entity @e[x=30,y=102,z=0,dx=0,dy=0,dz=0,tag=grown]",
   "execute if entity @e[x=34,y=100,z=0,dx=0,dy=0,dz=0,tag=baby]",
   "execute if entity @e[x=34,y=101,z=0,dx=0,dy=0,dz=0,tag=baby]",
-  "execute as @e[tag=grown] at @s anchored eyes run tp Dot ^ ^ ^"
+  "execute as @e[tag=grown] at @s anchored eyes run tp Dot ^ ^ ^",
+  "summon cow 38.5 100.0 0.5 {NoAI:1b,Age:-24000,Tags:[\"calf\"]}",
+  "execute as @e[tag=calf] at @s anchored eyes run tp Dot ^ ^ ^",
+  "summon horse 42.5 100.0 0.5 {NoAI:1b,Age:-24000,Tags:[\"foal\"]}",
+  "execute as @e[tag=foal] at @s anchored eyes run tp Dot ^ ^ ^",
+  "summon villager 46.5 100.0 0.5 {NoAI:1b,Age:-24000,Tags:[\"kid\"]}",
+  "execute as @e[tag=kid] at @s anchored eyes run tp Dot ^ ^ ^",
+  "summon donkey 50.5 100.0 0.5 {NoAI:1b,Age:-24000,Tags:[\"donkey\"]}",
+  "execute as @e[tag=donkey] at @s anchored eyes run tp Dot ^ ^ ^",
+  "execute if entity @e[x=38,y=100.69,z=0,dx=0,dy=0,dz=0,tag=calf]",
+  "execute if entity @e[x=38,y=100.71,z=0,dx=0,dy=0,dz=0,tag=calf]",
+  "execute if entity @e[x=42,y=101.05,z=0,dx=0,dy=0,dz=0,tag=foal]"
  ]
 }

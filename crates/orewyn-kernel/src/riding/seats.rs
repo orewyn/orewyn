@@ -85,14 +85,15 @@ impl State {
             });
         }
         let e = self.entities.all.get(&id)?;
-        let scale = f64::from(e.scale());
+        let baby = e.life.is_baby();
         let (width, height) = e.posed_size().unwrap_or_default();
         Some(Build {
             name: e.kind.info()?.name,
-            baby: e.life.is_baby(),
-            scale,
-            width: f64::from(width) * scale,
-            height: f64::from(height) * scale,
+            baby,
+            // Vanilla's age scale of the seats that have no row of their own for a baby.
+            scale: if baby { 0.5 } else { f64::from(e.scale()) },
+            width: f64::from(width),
+            height: f64::from(height),
         })
     }
 

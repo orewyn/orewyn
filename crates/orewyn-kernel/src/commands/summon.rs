@@ -30,13 +30,7 @@ pub(super) fn summon(st: &mut State, by: &Source, i: &Invocation) {
         Some(Some(data)) => Some(data),
         Some(None) => return st.reply(by, "Invalid data"),
     };
-    let trap = data.as_ref().is_some_and(|d| d.trap);
-    if trap && kind == "skeleton_horse" {
-        // Of its data, the trap itself and the tags run.
-        if let Some((horse, data)) = st.set_trap(&world, at).zip(data) {
-            st.entities.tags.take_from(horse, data.nbt);
-        }
-    } else if kind == "lightning_bolt" {
+    if kind == "lightning_bolt" {
         if data.is_some() {
             return st.reply(by, "Unable to summon entity: its data is not supported");
         }

@@ -4,11 +4,11 @@ use crate::kernel::combat::Source;
 use crate::kernel::melee::Blow;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::{Deed, DeedBlow};
+use crate::model::{Deed, DeedBlow, DeedEntity};
 
 impl State {
     /// The type of a player or an entity, with its namespace.
-    fn type_of(&self, id: EntityId) -> Option<String> {
+    pub(crate) fn type_of(&self, id: EntityId) -> Option<String> {
         if self.members.contains_key(&id) {
             return Some("minecraft:player".to_owned());
         }
@@ -45,11 +45,11 @@ impl State {
         }
     }
 
-    /// `killer` killed something of the type `kind`, by the blow from `source`.
-    pub(crate) fn kill_deeds(&mut self, killer: EntityId, kind: &str, source: Source) {
+    /// `killer` killed `victim`, by the blow from `source`.
+    pub(crate) fn kill_deeds(&mut self, killer: EntityId, victim: Box<DeedEntity>, source: Source) {
         let blow = self.deed_blow(source, Some(killer));
-        let victim = kind.to_owned();
-        self.deed(killer, || Deed::Killed { kind: victim, blow });
+        let kind = victim.kind.clone();
+        self.deed(killer, || Deed::Killed { victim, blow });
         let Some(arrow) = source.arrow else {
             return;
         };
@@ -57,10 +57,10 @@ impl State {
         let flying = entity.and_then(|e| e.shot.as_mut()?.arrow.as_mut());
         let victims = match flying.filter(|_| arrow.pierces) {
             Some(flying) => {
-                flying.killed.push(kind.to_owned());
+                flying.killed.push(kind);
                 flying.killed.clone()
             }
-            None => vec![kind.to_owned()],
+            None => vec![kind],
         };
         let crossbow = arrow.crossbow;
         self.deed(killer, || Deed::KilledByArrow { victims, crossbow });

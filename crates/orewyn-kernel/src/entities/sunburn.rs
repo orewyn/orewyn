@@ -9,7 +9,6 @@ use orewyn_shared::world::behaviour::BlockView as _;
 use orewyn_shared::world::ticks::TickRandom;
 
 use crate::kernel::drops::block_of;
-use crate::kernel::entities::sizes::living_size;
 use crate::kernel::environment::surroundings::Cells;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -51,8 +50,7 @@ impl State {
         if !chunks.has_day() || !chunks.dimension().sky_light || darken >= 4 {
             return None;
         }
-        let (width, height, eyes) = living_size(e.kind.info()?.name)?;
-        let eyes = if e.life.is_baby() { eyes / 2.0 } else { eyes };
+        let (width, height, eyes) = e.size_now()?;
         let [x, y, z] = e.position;
         let eye = block_of([x, y + f64::from(eyes), z]);
         let sky = chunks.light(eye)?.0;

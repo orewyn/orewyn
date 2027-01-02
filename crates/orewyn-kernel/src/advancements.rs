@@ -14,6 +14,7 @@ use crate::model::item::ItemStack;
 use crate::model::{BlockDeed, Deed, DeedBlock, DeedItem, Doer, PlayerAdvancements, Whereabouts};
 
 mod here;
+mod others;
 mod rewards;
 mod smoke;
 mod strikes;
@@ -72,7 +73,12 @@ impl State {
 
     /// Where `pos` of the player's world is.
     pub(crate) fn whereabouts(&self, player: EntityId, position: [f64; 3]) -> Option<Whereabouts> {
-        let chunks = self.chunks.get(self.members.get(&player)?)?;
+        self.whereabouts_in(self.members.get(&player)?, position)
+    }
+
+    /// Where `position` of the world `world` is.
+    fn whereabouts_in(&self, world: &str, position: [f64; 3]) -> Option<Whereabouts> {
+        let chunks = self.chunks.get(world)?;
         Some(Whereabouts {
             position,
             biome: chunks.biome(block_of(position)),
@@ -84,11 +90,7 @@ impl State {
     fn doer(&mut self, player: EntityId) -> Option<Doer> {
         let at = self.activity.positions.get(&player)?.block();
         let at = self.whereabouts(player, at)?;
-        let held = self.inventory(player).held().map(item);
-        let own = &self.inventory(player).own;
-        let slot = |i: usize| own.get(i).and_then(Option::as_ref).map(item);
-        // The off hand, then the armour from the head down.
-        let equipment = [held, slot(45), slot(5), slot(6), slot(7), slot(8)];
+        let equipment = self.worn_by_player(player);
         let stepping_on = self.stepping_on(player);
         Some(Doer {
             at,

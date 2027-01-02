@@ -1,8 +1,7 @@
 //! What the core runs of a mannequin, which no plugin's mind drives: the body of vanilla
 //! 26.4.1's `Mannequin`. What it shows comes from its saved data, as for any entity.
 
-use super::sizes::body_of;
-use super::{Entity, camel};
+use super::Entity;
 use crate::model::{MetadataValue, Pose, stored_flag};
 
 /// The index of the pose in the data of every entity.
@@ -34,13 +33,12 @@ impl Entity {
         self.is_mannequin() && stored_flag(nbt, "immovable")
     }
 
-    /// The width and height of a grown, living one; those of a mannequin follow its pose,
-    /// as a player's do, and a camel is lower while it sits.
+    /// The width and height of a living one as it is now; those of a mannequin follow its
+    /// pose, as a player's do.
     pub(crate) fn posed_size(&self) -> Option<(f32, f32)> {
-        let (width, height, _) = body_of(self.kind)?;
+        let (width, height, _) = self.size_now()?;
         if !self.is_mannequin() {
-            let sitting = camel::sitting_size(self);
-            return Some((width, sitting.map_or(height, |(height, _)| height)));
+            return Some((width, height));
         }
         let pose = self.metadata.iter().find(|(i, _)| *i == POSE);
         Some(match pose {

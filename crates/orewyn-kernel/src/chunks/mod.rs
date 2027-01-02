@@ -71,6 +71,7 @@ mod world;
 mod writer;
 mod writes;
 
+pub use crate::kernel::ticks::Active as ActiveChunks;
 pub use export::{ExportFormat, ExportJob, Exporter, Region};
 pub use factory::{CopyRequest, TemplateWorlds};
 pub(crate) use held::Write;
@@ -88,3 +89,4 @@ pub(crate) use state::{Reports, build, chunk_of};
 pub(crate) use stream::Stream;
 pub use template::{Template, storage_key};
 pub use world::{Report, WorldChunks};
+pub(crate) use writes::square;

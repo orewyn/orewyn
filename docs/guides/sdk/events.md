@@ -355,6 +355,7 @@ With `host:players/state` a plugin reads a player, and with `host:players/change
 | `ctx.set_health`, `set_food`, `set_saturation` | Heals and feeds |
 | `ctx.set_level`, `set_progress`, `give_experience`, `add_experience` | Changes experience |
 | `ctx.effects`, `add_effect`, `remove_effect`, `clear_effects` | Status effects; `add_effect(player, "speed", 1, 600, false)` takes the amplifier, the ticks or -1, and whether particles show |
+| `ctx.add_effect_from` | `add_effect` from the player or mob with a UUID, such as the axolotl that helped. The `source` condition of the advancement trigger `effects_changed` sees its type |
 | `ctx.attribute_value` | The value with what items, enchantments, effects, sprinting, creative mode and plugins add |
 | `ctx.attribute`, `set_attribute`, `reset_attribute` | Base values of any attribute of vanilla; `movement_speed` of a player is 0.1 |
 | `ctx.attribute_modifiers`, `add_attribute_modifier`, `remove_attribute_modifier` | [Modifiers](#attribute-modifiers) of those values, by ID |
@@ -591,11 +592,11 @@ Fire raises `burn` and `ignite`, not `spread`. `fade` is ice and snow that melt,
 
 | Event | Type | Fields | Cancel |
 |---|---|---|---|
-| `orewyn:world/lightning-strike` | `LightningStrike` | `position` (the block), `cause` (`LightningCause`: `Weather`, `Channeling`, `Command`, `Trap`) | yes; sets `harmless` |
+| `orewyn:world/lightning-strike` | `LightningStrike` | `position` (the block), `cause` (`LightningCause`: `Weather`, `Channeling`, `Command`) | yes; sets `harmless` |
 
-It is raised before a bolt comes down. A cancel leaves no bolt, and no skeleton trap or trident thunder of the same strike; the bolt that springs a trap (`Trap`) can be cancelled, but the skeletons still come. The manifest asks with `[plugin.events."orewyn:world/lightning-strike"]` and `sets = ["cancel"]`. While a plugin watches the event, a strike comes one tick later than in vanilla.
+It is raised before a bolt comes down. A cancel leaves no bolt and no trident thunder of the same strike. The manifest asks with `[plugin.events."orewyn:world/lightning-strike"]` and `sets = ["cancel"]`. While a plugin watches the event, a strike comes one tick later than in vanilla.
 
-`set_harmless(true)`, or `override_harmless`, keeps the bolt and takes its harm: it lights no fire and hurts nothing, and still powers a lightning rod that it strikes. The place, the cause and the skeleton trap of a storm strike stay, and so does the thunder of a trident. `set_harmless(false)` makes a harmless bolt a full one. The manifest asks with `sets = ["harmless"]` ([ADR-3708](../../adr/ADR-3708-plugins-make-lightning-harmless.md)).
+`set_harmless(true)`, or `override_harmless`, keeps the bolt and takes its harm: it lights no fire and hurts nothing, and still powers a lightning rod that it strikes. The place and the cause stay, and so does the thunder of a trident. `set_harmless(false)` makes a harmless bolt a full one. The manifest asks with `sets = ["harmless"]` ([ADR-3708](../../adr/ADR-3708-plugins-make-lightning-harmless.md)).
 
 ### End gateways
 

@@ -348,7 +348,7 @@ Not as in vanilla:
 
 - The wait for an egg is not saved, so it starts anew after a restart.
 - A goat born or summoned here saves its voice and horns for Orewyn, not as `IsScreamingGoat` and `HasLeftHorn` for vanilla.
-- A baby has half the box of its type and takes its variant or colour from one parent, so a lamb gets no mix of dyes. The name of a parent and its shorn wool are not taken.
+- A baby has the box and eye height of vanilla (half the grown one for the types that vanilla gives no size of their own) and takes its variant or colour from one parent, so a lamb gets no mix of dyes. The name of a parent and its shorn wool are not taken.
 - A leash that a player or a boat holds is not saved, so it is gone after a crash; a tie to a fence or a mob is saved with the animal, as `leash`.
 - A taut leash pulls straight towards its holder, without the springs that also turn the animal. Spawn eggs and `/summon` give grown animals only.
 - Minds are not saved, and the movement is in no replay.

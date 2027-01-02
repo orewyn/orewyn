@@ -1,12 +1,12 @@
 //! The size of each living entity that is no player, of version 26.4.1, for each entity type that
 //! has default attributes.
 //!
-//! `ponytail:` adults of the smallest size only, held in the source, so a version change means
+//! `ponytail:` adults of the smallest size only (babies are in `babies.rs`), held in the source, so a version change means
 //! updating them; let `cargo xtask extract-data` write them as a report.
 
 use std::sync::LazyLock;
 
-use crate::kernel::entities::{Entity, camel};
+use crate::kernel::entities::{Entity, babies, camel};
 use crate::kernel::entity_tracking::EntityKind;
 use crate::model::MetadataValue;
 
@@ -130,12 +130,25 @@ pub(crate) fn body_of(kind: EntityKind) -> Option<(f32, f32, f32)> {
     BY_KIND.get(usize::from(kind.0)).copied().flatten()
 }
 
+impl Entity {
+    /// The width, height and eye height of a living entity that is no player, as it is now:
+    /// young, sitting, or as big as its cube or puff makes it. A mannequin's pose is not in it.
+    pub(crate) fn size_now(&self) -> Option<(f32, f32, f32)> {
+        let adult = body_of(self.kind)?;
+        let (width, height, eyes) = match self.kind.info() {
+            Some(kind) if self.life.is_baby() => babies::baby_size(kind.name, adult),
+            _ => adult,
+        };
+        let (height, eyes) = camel::sitting_size(self).unwrap_or((height, eyes));
+        let scale = self.scale();
+        Some((width * scale, height * scale, eyes * scale))
+    }
+}
+
 /// How high above its feet the eyes of a living entity that is no player are, as it is now;
 /// `None` for an entity that lives not and for a player.
 pub(crate) fn living_eyes(entity: &Entity) -> Option<f32> {
-    let (.., eyes) = body_of(entity.kind)?;
-    let eyes = camel::sitting_size(entity).map_or(eyes, |(_, eyes)| eyes);
-    Some(eyes * entity.scale())
+    entity.size_now().map(|(.., eyes)| eyes)
 }
 
 /// How high above its feet the eyes of an entity that is no player are, as the `eyeHeight` of
@@ -165,8 +178,7 @@ pub(crate) fn eye_height(entity: &Entity) -> Option<f32> {
 pub(crate) fn target_size(kind: &str, entity: &Entity) -> Option<(f64, f64)> {
     if living_size(kind).is_some() {
         let (width, height) = entity.posed_size()?;
-        let scale = f64::from(entity.scale());
-        return Some((f64::from(width) * scale, f64::from(height) * scale));
+        return Some((f64::from(width), f64::from(height)));
     }
     if let Some(loose) = &entity.loose {
         let side = crate::kernel::drops::size_of(loose);
