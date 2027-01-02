@@ -201,28 +201,21 @@ async fn a_player_loses_what_a_vanilla_mob_loses() {
     }
 }
 
+/// Which mob comes of which is a plugin's: the instance springs no trap of its own.
 #[tokio::test]
-async fn a_skeleton_trap_springs_as_in_vanilla() {
-    let [(case, recorded)] = &*cases("trap") else {
-        panic!("one trap case");
-    };
+async fn a_summoned_skeleton_trap_horse_springs_nothing() {
+    let (case, _) = &cases("mobs")[0];
     let (instance, mut ann) = stage(case).await;
     let mut seen = Seen::default();
     let [x, y, z] = BOLT;
-    let trap = "{SkeletonTrap:1b}";
     let at = [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5];
-    scene::summon(&instance, "skeleton_horse", at, trap);
-    // Twelve blocks off, the horse waits.
-    ann.move_to(0.5, 63.0, 13.5).await.unwrap();
+    scene::summon(&instance, "skeleton_horse", at, "{SkeletonTrap:1b}");
+    // Within the ten blocks at which vanilla springs it.
+    ann.move_to(0.5, 63.0, 8.5).await.unwrap();
     let stats = instance.kernel_stats();
-    let end = stats.ticks() + 16;
-    let waits = ["skeleton_horse"];
-    seen.watch_until(&mut ann, |s| stats.ticks() >= end && s.told() == waits)
+    let end = stats.ticks() + 20;
+    seen.watch_until(&mut ann, |s| stats.ticks() >= end && !s.kinds.is_empty())
         .await;
     assert_eq!(seen.told(), ["skeleton_horse"]);
-    ann.move_to(0.5, 63.0, 8.5).await.unwrap();
-    let want = expected(recorded);
-    seen.watch_until(&mut ann, |s| s.told() == want).await;
-    assert_eq!(seen.told(), want, "{}", case["name"]);
     instance.shutdown().await;
 }

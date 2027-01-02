@@ -592,11 +592,11 @@ Fire raises `burn` and `ignite`, not `spread`. `fade` is ice and snow that melt,
 
 | Event | Type | Fields | Cancel |
 |---|---|---|---|
-| `orewyn:world/lightning-strike` | `LightningStrike` | `position` (the block), `cause` (`LightningCause`: `Weather`, `Channeling`, `Command`, `Trap`) | yes; sets `harmless` |
+| `orewyn:world/lightning-strike` | `LightningStrike` | `position` (the block), `cause` (`LightningCause`: `Weather`, `Channeling`, `Command`) | yes; sets `harmless` |
 
-It is raised before a bolt comes down. A cancel leaves no bolt, and no skeleton trap or trident thunder of the same strike; the bolt that springs a trap (`Trap`) can be cancelled, but the skeletons still come. The manifest asks with `[plugin.events."orewyn:world/lightning-strike"]` and `sets = ["cancel"]`. While a plugin watches the event, a strike comes one tick later than in vanilla.
+It is raised before a bolt comes down. A cancel leaves no bolt and no trident thunder of the same strike. The manifest asks with `[plugin.events."orewyn:world/lightning-strike"]` and `sets = ["cancel"]`. While a plugin watches the event, a strike comes one tick later than in vanilla.
 
-`set_harmless(true)`, or `override_harmless`, keeps the bolt and takes its harm: it lights no fire and hurts nothing, and still powers a lightning rod that it strikes. The place, the cause and the skeleton trap of a storm strike stay, and so does the thunder of a trident. `set_harmless(false)` makes a harmless bolt a full one. The manifest asks with `sets = ["harmless"]` ([ADR-3708](../../adr/ADR-3708-plugins-make-lightning-harmless.md)).
+`set_harmless(true)`, or `override_harmless`, keeps the bolt and takes its harm: it lights no fire and hurts nothing, and still powers a lightning rod that it strikes. The place and the cause stay, and so does the thunder of a trident. `set_harmless(false)` makes a harmless bolt a full one. The manifest asks with `sets = ["harmless"]` ([ADR-3708](../../adr/ADR-3708-plugins-make-lightning-harmless.md)).
 
 ### End gateways
 
