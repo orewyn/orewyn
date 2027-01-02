@@ -6,7 +6,6 @@ use crate::kernel::combat::Source;
 use crate::kernel::entities::{Cube, fleece};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::EquipmentSlot;
 use crate::model::item::ItemStack;
 
 impl State {
@@ -32,8 +31,7 @@ impl State {
         let (color, sheared) = fleece(e);
         let player = killer.filter(|k| self.roster.has(*k));
         let held = player
-            .and_then(|p| self.inventories.players.get(&p))
-            .and_then(|i| i.shown(EquipmentSlot::MainHand))
+            .and_then(|p| self.main_hand_of(p))
             .map(|h| LootStack {
                 item: h.kind.name.clone(),
                 count: h.count.into(),
