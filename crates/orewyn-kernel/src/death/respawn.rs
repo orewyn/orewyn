@@ -76,7 +76,7 @@ impl State {
         self.send_command(player, revive);
         // The client builds the level anew, with a clear sky.
         self.weather.shown.remove(&player);
-        self.actions.teleported(player);
+        self.player_teleported(player);
         if let Some((position, rotation)) = position {
             self.apply_client(player, ClientOp::Teleport { position, rotation });
         }

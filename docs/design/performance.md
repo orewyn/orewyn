@@ -754,6 +754,13 @@ A tick then reads only the entities that a step has work for: tracking takes tho
 | 10,000 | 0 | 10.2 ms | 0.11 ms |
 | 10,000 | 100 | 11.4 ms | 0.73 ms |
 
+A living mob that no player keeps active, or one with `NoAI` that stands still, is not marked as changed, so the tick does not index or publish it again ([issue 3820](https://github.com/orewyn/orewyn/issues/3820)). 10,000 living mobs with no player, in a kernel with no plugin, median of 400 ticks, three runs, release build, 4 shared cores, with a temporary timing case that is not committed:
+
+| Each tick | Before | After |
+|---|---|---|
+| `living` step | 2.2 to 2.3 ms | 1.5 to 1.7 ms |
+| Publishing | 5.1 to 5.6 ms | 1 µs |
+
 ### A plugin that follows blocks
 
 `cargo bench -p orewyn --bench calls` (after `cargo xtask plugins`) also reads 4,096 blocks of one section in one call of `test:sections`, a plugin on the SDK: with `ctx.block`, which copies the section once through `host:blocks/read.section` and keeps it until the call ends ([ADR-0575](../adr/ADR-0575-a-plugin-reads-a-section-in-one-call.md)), and with `ctx.blocks` of one position for each block, which is what `ctx.block` did before. Measured on 4 shared cores under a load of 9 to 12, five runs, median and range:
@@ -823,6 +830,20 @@ CPU for each tick, whole instance:
 - A cow whose mind is in a plugin allocates 11.6 times a tick, against 10.9 built in, at 800 cows with no client that sees them ([ADR-3181](../adr/ADR-3181-a-mob-s-block-question-allocates-nothing.md)). The step `native_mobs` takes 7.1 ms against 2.5 ms, on 4 cores, one run: `cargo bench -p orewyn --features metrics,testclient --bench mobs`.
 - Eight areas are not measured: the workers were still making terrain after four minutes, and meanwhile the median tick was 0.75 to 1.3 seconds. The measurement stops at 4 players.
 - Vanilla is not measured under this load.
+
+### Steps that call a plugin for its blocks
+
+Measured for issue [3991](https://github.com/orewyn/orewyn/issues/3991) on 2027-01-02: all of Fallow 0.1.1 on Orewyn `f3b664fb5`, an overworld, a Nether and an End that it generates, with two survival players who stand still in each. In the overworld, 8 smelting furnaces with 16 hoppers, a pair of observers that face each other and 24 mobs stand near a player. One run of 400 ticks, 4 shared cores, release build without link-time optimisation, with counters that are not committed.
+
+| Step | Time for each tick, all worlds | Of it, calls for claimed blocks | Calls for each tick |
+|---|---|---|---|
+| `blocks` | 16.2 ms | 10.3 ms | 7.7 |
+| `claimed_entities` | 1.4 ms | 1.0 ms | 2.0 |
+| The other steps from `push_carts` to `flight` | 1.0 ms | none | none |
+
+- The overworld and the Nether called a plugin in these two steps in every tick, and in no other step. The End called none.
+- Random ticks of lava in the Nether (`fallow:fire`) were 7.3 ms of the calls.
+- So worlds on the workers call their plugins from there, in turn ([ADR-3991](../adr/ADR-3991-worlds-call-their-plugins-in-turn.md)): left to the tick thread, the two steps would leave 5 % of the time to share. All of these calls are hooks that [ADR-0651](../adr/ADR-0651-block-hooks-post-their-changes-at-the-end.md) takes out of the tick.
 
 ### The spawn cycle
 

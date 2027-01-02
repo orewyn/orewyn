@@ -6,7 +6,7 @@ Each entry of vanilla, who owns it by [the line](../design/core.md#the-line), an
 
 ## Game rules
 
-The registry `minecraft:game_rule`. Rows: 12 done in Fallow, 1 not built by anybody in Fallow, 5 open in Fallow, 24 done in Orewyn.
+The registry `minecraft:game_rule`. Rows: 11 done in Fallow, 1 not built by anybody in Fallow, 6 open in Fallow, 24 done in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -31,7 +31,7 @@ The registry `minecraft:game_rule`. Rows: 12 done in Fallow, 1 not built by anyb
 | `max_command_sequence_length` | Fallow | done | `crates/orewyn/tests/it/functions.rs` |
 | `max_entity_cramming` | Orewyn | done | `crates/orewyn/tests/it/mobs_hurt/crowding.rs` |
 | `max_minecart_speed` | Fallow | nobody builds it | Vanilla registers it only with the minecart experiment |
-| `max_snow_accumulation_height` | Fallow | done | `crates/orewyn/tests/it/weather.rs` |
+| `max_snow_accumulation_height` | Fallow | open: [fallow#864](https://github.com/orewyn/fallow/issues/864) | Orewyn still piles up the snow: `crates/orewyn/tests/it/weather.rs` |
 | `mob_drops` | Orewyn | done | `crates/orewyn/tests/it/mobs_hurt.rs` |
 | `mob_explosion_drop_decay` | Orewyn | done | `crates/orewyn-kernel/src/entities/native/fuse.rs` |
 | `mob_griefing` | Orewyn | done | `crates/orewyn/tests/it/mobs/zombies.rs` |
@@ -282,7 +282,7 @@ The living entities of `reports/spawn.json` that have a mind. Rows: 6 done in Fa
 
 ## Blocks
 
-The block classes of `reports/block_classes.json`. Rows: 60 done in Fallow, 25 open in Fallow, 49 done in Orewyn.
+The block classes of `reports/block_classes.json`. Rows: 59 done in Fallow, 26 open in Fallow, 49 done in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -367,7 +367,7 @@ The block classes of `reports/block_classes.json`. Rows: 60 done in Fallow, 25 o
 | `JukeboxBlock` | Orewyn | done | `crates/orewyn/tests/it/jukeboxes.rs` |
 | `KelpBlock`, `TwistingVinesBlock`, `WeepingVinesBlock` | Fallow | open: [fallow#546](https://github.com/orewyn/fallow/issues/546) | Grows; shears do not stop the tip |
 | `KelpPlantBlock`, `TwistingVinesPlantBlock`, `WeepingVinesPlantBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/plants.rs` and `crates/orewyn/tests/it/vanilla/blocks/growth/columns.rs` |
-| `LayeredCauldronBlock` | Fallow | open: [fallow#624](https://github.com/orewyn/fallow/issues/624) | Fallow runs the clicks. Orewyn keeps the block, the filling by weather and drip and putting out who burns: `crates/orewyn/tests/it/environment/inside.rs` and `crates/orewyn/tests/it/weather.rs` |
+| `LayeredCauldronBlock` | Fallow | open: [fallow#624](https://github.com/orewyn/fallow/issues/624) | Fallow runs the clicks. Orewyn keeps the block and putting out who burns, and still fills it by weather (fallow#864) and drip: `crates/orewyn/tests/it/environment/inside.rs` and `crates/orewyn/tests/it/weather.rs` |
 | `LeavesBlock`, `MangroveLeavesBlock`, `TintedParticleLeavesBlock`, `UntintedParticleLeavesBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/decay.rs` and `crates/orewyn/tests/it/vanilla/blocks/growth/spread.rs` |
 | `LecternBlock` | Orewyn | done | `crates/orewyn/tests/it/displays/lecterns.rs` and `crates/orewyn/tests/vanilla/redstone/cases/lectern_pages.json` |
 | `LightBlock` | Fallow | done | Fallow `plugins/fallow-operator-tools/src/tools.rs`, Fallow `plugins/fallow-operator-tools/tests/it/instance.rs`. The rule of the core: `crates/orewyn/tests/it/game_master_blocks.rs` |
@@ -398,7 +398,7 @@ The block classes of `reports/block_classes.json`. Rows: 60 done in Fallow, 25 o
 | `SculkShriekerBlock` | Fallow | open: [fallow#262](https://github.com/orewyn/fallow/issues/262) |  |
 | `ShelfMushroomBlock` | Orewyn | done | bone meal: Fallow `plugins/fallow-growth`; its placement case `crates/orewyn/tests/it/vanilla/blocks/coverage.rs` |
 | `SlabBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/slabs.json` |
-| `SnowLayerBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/decay.rs` and `crates/orewyn/tests/it/weather.rs` |
+| `SnowLayerBlock` | Fallow | open: [fallow#864](https://github.com/orewyn/fallow/issues/864) | Fallow melts it: Fallow `plugins/fallow-growth/src/rules/decay.rs`. Orewyn still piles it up: `crates/orewyn/tests/it/weather.rs` |
 | `SoulFireBlock` | Orewyn | done | `crates/orewyn/tests/it/vanilla/blocks/fire.rs` |
 | `SpawnerBlock` | Fallow | done | `crates/orewyn/tests/it/spawning/plugin_spawner.rs` |
 | `SpongeBlock`, `WetSpongeBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/sponges.json` |
@@ -423,7 +423,7 @@ The block classes of `reports/block_classes.json`. Rows: 60 done in Fallow, 25 o
 
 ## Items
 
-The registry `minecraft:item`. Rows: 127 done in Fallow, 84 open in Fallow, 139 done in Orewyn.
+The registry `minecraft:item`. Rows: 126 done in Fallow, 85 open in Fallow, 139 done in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -722,7 +722,7 @@ The registry `minecraft:item`. Rows: 127 done in Fallow, 84 open in Fallow, 139 
 | `smithing_table` | Fallow | done | Places its block: see the row of `SmithingTableBlock` |
 | `smoker` | Fallow | done | Places its block: see the row of `SmokerBlock` |
 | `sniffer_egg` | Fallow | done | Places its block: see the row of `SnifferEggBlock` |
-| `snow` | Fallow | done | Places its block: see the row of `SnowLayerBlock` |
+| `snow` | Fallow | open: [fallow#864](https://github.com/orewyn/fallow/issues/864) | Places its block: see the row of `SnowLayerBlock` |
 | `podzol` | Orewyn | done | Places its block: see the row of `SnowyBlock` |
 | `soul_sand` | Orewyn | done | Places its block: see the row of `SoulSandBlock` |
 | `spawner` | Fallow | done | Places its block: see the row of `SpawnerBlock` |

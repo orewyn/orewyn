@@ -128,6 +128,11 @@ impl Front {
         usize::try_from(self.shared.online()).unwrap_or(usize::MAX)
     }
 
+    /// Whether the linked game instance `name` takes new players.
+    pub(super) fn takes_players(&self, name: &str) -> bool {
+        !self.shared.draining(name)
+    }
+
     /// Opens the game port.
     pub(super) async fn listen(&self) -> anyhow::Result<(SocketAddr, JoinHandle<()>)> {
         let shared = Arc::clone(&self.shared);

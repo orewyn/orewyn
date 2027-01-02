@@ -1,6 +1,7 @@
 //! The entities that plugins spawn, and the events of every entity
 //! ([ADR-0265](../../../../docs/adr/ADR-0265-plugin-entities.md)).
 
+use crate::kernel::blocks::sweeps::{Mover, forget};
 use orewyn_contracts::logs::{self, Quote};
 use orewyn_shared::world::MobBody;
 use uuid::Uuid;
@@ -100,6 +101,7 @@ impl State {
                 if let Some(e) = self.entities.all.get_mut(&id) {
                     e.position = position;
                     e.rotation = rotation;
+                    forget(self.chunks.values_mut(), Mover::Entity(id));
                     // It may be in another region now, which queries see.
                     self.store.touch_layout();
                 }
