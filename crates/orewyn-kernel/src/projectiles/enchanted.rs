@@ -101,7 +101,8 @@ impl State {
     }
 
     /// Water and powder snow put a burning arrow out. It takes the powder snow that it
-    /// flew through since `from` away where mobs may change blocks.
+    /// flew through since `from` away where mobs may change blocks, unless a plugin claims
+    /// it: that one is told instead.
     pub(super) fn douse(&mut self, id: EntityId, world: &str, shot: &mut Shot, from: [f64; 3]) {
         let Some(arrow) = shot.arrow.as_mut().filter(|a| a.enchanted.burning) else {
             return;
@@ -112,17 +113,26 @@ impl State {
         let physics: Option<&dyn Physics> = chunks.providers.physics.as_deref();
         let wet = physics.is_some_and(|p| p.wet(&Blocks(chunks), shot.flight.body()));
         let snow = powder_snow(chunks, from, shot.flight.position);
-        if let Some(at) = snow
-            && chunks.game_rules().bool(MOB_GRIEFING)
-        {
-            let changed = self.blocks.changed.entry(world.to_owned()).or_default();
-            Editor::new(chunks, changed).remove_broken(at);
-        }
+        let griefs = chunks.game_rules().bool(MOB_GRIEFING);
         if wet || snow.is_some() {
             arrow.enchanted.burning = false;
             if let Some(e) = self.entities.all.get_mut(&id) {
                 e.describe(vec![(SHARED, MetadataValue::Byte(0))]);
             }
+        }
+        if let Some(at) = snow {
+            self.melted_by_arrow(id, world, at, griefs);
+        }
+    }
+
+    /// Gives the snow that put an arrow out to the plugin that claims it, and else takes it
+    /// away where mobs may change blocks.
+    fn melted_by_arrow(&mut self, id: EntityId, world: &str, at: Pos, griefs: bool) {
+        if self.doused(world, at, id, griefs) {
+            self.run_douses();
+        } else if griefs && let Some(chunks) = self.chunks.get_mut(world) {
+            let changed = self.blocks.changed.entry(world.to_owned()).or_default();
+            Editor::new(chunks, changed).remove_broken(at);
         }
     }
 }

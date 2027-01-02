@@ -73,11 +73,11 @@ Integration tests assert what a client observes.
 
 ## Acceptance criteria
 
-- [ ] `cargo xtask check` passes, with the structure parity samples.
-- [ ] The full `structures` sets of all three dimensions pass, apart from listed load-order chunks.
-- [ ] Villages, strongholds, fortresses and end cities match vanilla, and so does every other vanilla structure.
+- [x] `cargo xtask check` passes, with the structure parity samples. Proof: [every check on main at 70452223](https://github.com/orewyn/orewyn/actions/runs/53218927135): lint and every test, with the recordings required. The samples are in Fallow, with the generator.
+- [ ] The full `structures` sets of all three dimensions pass, apart from listed load-order chunks. Open in [orewyn/fallow#401](https://github.com/orewyn/fallow/issues/401): [17 of 154 recordings differed](https://github.com/orewyn/fallow/issues/401#issuecomment-8172158637). Their bugs are fixed, and the sets have not run again since.
+- [ ] Villages, strongholds, fortresses and end cities match vanilla, and so does every other vanilla structure. Open in [orewyn/fallow#401](https://github.com/orewyn/fallow/issues/401) and [orewyn/fallow#348](https://github.com/orewyn/fallow/issues/348).
 - [x] The structure lookup works (`crates/orewyn/tests/it/harness/structures.rs`: the nearest villages and the stronghold of three seeds, as `/locate` of the vanilla server answered).
-- [ ] Docs, ADRs and the glossary are updated as listed.
+- [x] Docs, ADRs and the glossary are updated as listed. Checked on 2027-01-02: the guides, terms and records are there. Design pages have since been split and merged by topic.
 
 ## How to work and report
 

@@ -140,7 +140,11 @@ impl PluginCall {
             Self::Tick(input) => !input.decide.is_empty() || input.apply.is_some(),
             Self::Claimed { ask, .. } => !matches!(
                 ask,
-                Ask::Hook { .. } | Ask::Steps { .. } | Ask::Held(_) | Ask::HeldEnds(_)
+                Ask::Hook { .. }
+                    | Ask::Steps { .. }
+                    | Ask::Douses(_)
+                    | Ask::Held(_)
+                    | Ask::HeldEnds(_)
             ),
             Self::NestedCommand(_)
             | Self::Types { .. }

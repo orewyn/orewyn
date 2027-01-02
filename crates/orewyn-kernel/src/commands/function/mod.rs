@@ -5,9 +5,11 @@ mod apart;
 mod library;
 mod returns;
 mod run;
+mod runner;
 mod tags;
 
-pub(crate) use run::FunctionState;
+pub(crate) use run::{FunctionState, Then};
+pub(crate) use runner::Item;
 
 use crate::model::command::Invocation;
 use crate::model::function::Arguments;

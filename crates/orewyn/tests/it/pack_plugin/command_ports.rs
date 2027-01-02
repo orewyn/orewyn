@@ -4,6 +4,7 @@
 use crate::common::recipes;
 use crate::common::scene;
 use std::path::Path;
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Seen, TestClient};
@@ -11,6 +12,7 @@ use orewyn::tools::testclient::{Seen, TestClient};
 use super::{put, started_with};
 use crate::block_based_tests::{pack, wired};
 use crate::common::answers::seen_until;
+use crate::common::clock::ticks_pass;
 use crate::common::folders::pack_meta;
 use crate::common::worlds::{message, until};
 
@@ -39,6 +41,12 @@ fn packs(world: &Path) {
         ("chain", "return run say last\nsay after"),
         ("outer", "function t:value\nsay next"),
         ("asks", "port-test acme:none"),
+        ("deep", "say down\nfunction t:deep"),
+        ("back", "say back\nreturn run function t:back"),
+        ("waited", "say waited\nport-run function t:waited"),
+        ("one", "say one"),
+        ("many", &"function t:one\n".repeat(100)),
+        ("ordered", "function t:outer\nsay last"),
     ] {
         put(
             world,
@@ -70,6 +78,39 @@ async fn a_plugin_that_takes_function_and_return_runs_functions_and_ends_them() 
     let ended = says(&mut ann, "port-run function t:stop", &message("ran 3")).await;
     for got in [heard, next, ended] {
         assert!(!got.contains(&chat("after")), "{got:?}");
+    }
+    instance.shutdown().await;
+}
+
+/// Runs `line` and counts how often the chat says `text`, until nothing more comes.
+async fn count(client: &mut TestClient, line: &str, text: &str) -> usize {
+    let wanted = message(&format!("[Ann] {text}"));
+    let mut heard = says(client, line, &wanted).await;
+    loop {
+        let more = client.seen_for(Duration::from_secs(1)).await.unwrap();
+        if !more.contains(&wanted) {
+            return heard.iter().chain(&more).filter(|s| **s == wanted).count();
+        }
+        heard.extend(more);
+    }
+}
+
+#[tokio::test]
+async fn functions_that_run_through_a_plugin_go_as_far_as_the_sequence_limit() {
+    let (instance, mut ann, _folders) = ports("ports-deep").await;
+
+    // One function that runs 100 plugin commands, each of which runs another.
+    assert_eq!(count(&mut ann, "function t:many", "one").await, 100);
+    // What a called function runs comes before what follows the call.
+    let order = says(&mut ann, "function t:ordered", &message("[Ann] last")).await;
+    let at = |text: &str| order.iter().position(|s| *s == message(text));
+    assert!(at("[Ann] next") < at("[Ann] last"), "{order:?}");
+
+    scene::gamerule(&instance, "max_command_sequence_length", 200);
+    ticks_pass(&instance, 2).await;
+    for (name, text) in [("deep", "down"), ("back", "back"), ("waited", "waited")] {
+        let times = count(&mut ann, &format!("function t:{name}"), text).await;
+        assert!((60..200).contains(&times), "{name}: {times}");
     }
     instance.shutdown().await;
 }
