@@ -91,6 +91,7 @@ impl State {
             self.in_world(world, &watched, |reactor| {
                 reactor.moves(&active.blocks, times);
             });
+            self.ride_claimed_carts(world, &active.blocks, &watched);
         }
         self.run_claimed();
         for (world, ticking) in stormy {

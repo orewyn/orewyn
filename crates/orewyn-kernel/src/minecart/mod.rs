@@ -7,6 +7,7 @@
 //! the passenger controls are Fallow's ([fallow#299](https://github.com/orewyn/fallow/issues/299)).
 //! Plugins only list carts (`host:entities/read.placed`).
 
+mod claimed;
 mod damage;
 mod deeds;
 mod dispenser;

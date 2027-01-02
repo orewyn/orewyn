@@ -177,6 +177,7 @@ impl State {
             | Done::Used(_)
             | Done::Hold(_)
             | Done::Wear(_)
+            | Done::Moves(_)
             | Done::Dispense(_)
             | Done::Strike(_) => None,
         }

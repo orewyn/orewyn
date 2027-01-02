@@ -3,6 +3,7 @@
 
 use super::port::{Ask, Done, PluginAnswer, PluginCall};
 use crate::kernel::claims::Lent;
+use crate::kernel::claims::sound_moves;
 use crate::kernel::plugin::{PluginFault, PluginInstance};
 use orewyn_contracts::contracts::generated::orewyn_mobs_api::MobsApi;
 
@@ -86,6 +87,13 @@ fn claimed(
         Ask::Weather(columns) => plugin
             .weather_ticks(level, seed, &columns)
             .map(|()| Done::Hook),
+        Ask::Minecarts(carts) => plugin
+            .minecart_ticks(level, seed, &carts)
+            .and_then(|moves| {
+                let refused = || PluginFault::Failed("the moves are not sound".to_owned());
+                sound_moves(carts.len(), moves).ok_or_else(refused)
+            })
+            .map(Done::Moves),
         Ask::Douses(doused) => plugin
             .block_douses(level, seed, &doused)
             .map(|()| Done::Hook),

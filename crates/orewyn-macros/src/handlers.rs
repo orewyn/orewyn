@@ -52,9 +52,10 @@ const PLAIN: [&str; 32] = [
 ];
 
 /// The plain methods that are hooks of the `block-plugin` world.
-const BLOCKS: [&str; 38] = [
+const BLOCKS: [&str; 39] = [
     "random_tick",
     "weather_tick",
+    "minecart_tick",
     "scheduled_tick",
     "neighbour_changed",
     "shape_changed",
@@ -146,6 +147,7 @@ pub fn expand(args: TokenStream, item: TokenStream) -> Result<TokenStream> {
         handlers,
         blocks,
         composts,
+        minecarts,
         stations,
         strikes,
         state,
@@ -171,6 +173,7 @@ pub fn expand(args: TokenStream, item: TokenStream) -> Result<TokenStream> {
         impl ::orewyn::plugin::Handlers for #self_ty { #(#handlers)* }
         impl ::orewyn::plugin::BlockHandlers for #self_ty { #(#blocks)* }
         impl ::orewyn::plugin::CompostHandlers for #self_ty { #(#composts)* }
+        impl ::orewyn::plugin::MinecartHandlers for #self_ty { #(#minecarts)* }
         impl ::orewyn::plugin::StationHandlers for #self_ty { #(#stations)* }
         impl ::orewyn::plugin::StrikeHandlers for #self_ty { #(#strikes)* }
         impl ::orewyn::hooks::StateHooks for #self_ty { #(#state)* }

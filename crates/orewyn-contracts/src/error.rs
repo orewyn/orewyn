@@ -224,11 +224,13 @@ pub enum GraphError {
         /// The other.
         second: PluginId,
     },
-    /// Two plugins claim the weather ticks.
+    /// Two plugins claim what one plugin holds.
     #[error(
-        "{first} and {second} both claim the weather ticks; one plugin holds them, so disable one of them"
+        "{first} and {second} both claim the {claim}; one plugin holds them, so disable one of them"
     )]
-    WeatherConflict {
+    SoleConflict {
+        /// What both claim.
+        claim: &'static str,
         /// One plugin.
         first: PluginId,
         /// The other.

@@ -129,6 +129,54 @@ interface behaviour {
   /// differs for each world and tick. A call holds at most 256 columns.
   weather-ticks: func(target: world-handle, seed: u64, columns: list<weather-column>) -> result<_, string>;
 
+  /// A minecart that the plugin moves, as it is at the start of its move.
+  record minecart {
+    uuid: string,
+    /// Its entity type, such as `minecraft:chest_minecart`.
+    kind: string,
+    /// Its feet.
+    position: tuple<f64, f64, f64>,
+    /// In blocks per tick, with what pushes, hits and explosions added since its last move.
+    velocity: tuple<f64, f64, f64>,
+    yaw: f32,
+    pitch: f32,
+    on-ground: bool,
+    /// Whether the yaw is turned around, as the cart rides backwards.
+    flipped: bool,
+    /// Whether gravity leaves it alone (`NoGravity`).
+    weightless: bool,
+    /// Whether someone sits in it.
+    ridden: bool,
+    /// How full the slots of a chest or hopper cart are, as the comparator signal (0 to 15).
+    /// None for another cart and for one whose loot has yet to fill it.
+    fill: option<u8>,
+    /// What drives a furnace cart that has fuel, and zero for every other cart.
+    push: tuple<f64, f64, f64>,
+  }
+
+  /// Where a minecart is after its move.
+  record minecart-move {
+    position: tuple<f64, f64, f64>,
+    /// Each part is cut to 10 blocks per tick either way.
+    velocity: tuple<f64, f64, f64>,
+    yaw: f32,
+    pitch: f32,
+    on-ground: bool,
+    flipped: bool,
+    /// The push of a furnace cart with fuel; ignored for every other cart.
+    push: tuple<f64, f64, f64>,
+    /// Whether something stopped it sideways, which sets off a TNT cart that moves fast.
+    collided: bool,
+  }
+
+  /// The minecarts of one world in the chunks that tick, once in each tick, in the order in
+  /// which they appeared, at most 256 in a call. Only for a plugin with `minecarts = true`,
+  /// which then moves them: the core moves no cart by itself. The answer holds one move for
+  /// each cart, in the same order. A cart whose move is not given, because the call failed or
+  /// the answer is not sound (a number that is not finite, a position beyond 30 million
+  /// blocks, or another count), stays where it is.
+  minecart-ticks: func(target: world-handle, seed: u64, carts: list<minecart>) -> result<list<minecart-move>, string>;
+
   /// The random ticks of one world in this tick that picked a claimed block, as packed
   /// positions (see `host:blocks/level`) in the order of the picks. A block can have changed
   /// since it was picked: read it before acting. `seed` is for random draws, and differs for

@@ -1,8 +1,8 @@
 //! What a claimed block asks of its plugin, and what the plugin answers.
 
 use crate::kernel::claims::{
-    Answer as StationAnswer, ClickAt, Doused, Footstep, HeldCall, KeepOut, Question, Strike,
-    StrikeOutcome, WeatherColumn,
+    Answer as StationAnswer, CartMove, ClaimedCart, ClickAt, Doused, Footstep, HeldCall, KeepOut,
+    Question, Strike, StrikeOutcome, WeatherColumn,
 };
 use orewyn_contracts::BlockHook;
 use orewyn_contracts::contracts::Handle;
@@ -26,6 +26,8 @@ pub enum Ask {
     },
     /// The columns of weather ticks of the plugin that holds them.
     Weather(Vec<WeatherColumn>),
+    /// The minecarts of the plugin that moves them.
+    Minecarts(Vec<ClaimedCart>),
     /// Burning bodies that claimed blocks put out.
     Douses(Vec<Doused>),
     /// A player uses a claimed block.
@@ -108,4 +110,6 @@ pub enum Done {
     Hold(u32),
     /// The durability that each hold costs.
     Wear(Vec<u32>),
+    /// The move of each minecart.
+    Moves(Vec<CartMove>),
 }

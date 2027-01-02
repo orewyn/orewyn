@@ -100,6 +100,7 @@ impl Claims {
         let tick = BlockHook::BlockEntityTick as usize;
         let entities = owner.iter().any(|o| o.get(tick).is_some_and(|&o| o != 0));
         let weather = mine.iter().find(|(_, c)| c.weather).map(|&(n, _)| n);
+        let minecarts = mine.iter().find(|(_, c)| c.minecarts).map(|&(n, _)| n);
         // The ends of holds name their plugin, so they outlive the table.
         let holds = std::mem::take(&mut chunks.ticks.claimed.holds);
         chunks.ticks.claimed = Claimed {
@@ -112,6 +113,7 @@ impl Claims {
             douses: Vec::new(),
             holds,
             weather,
+            minecarts,
             columns: Vec::new(),
         };
     }
@@ -191,6 +193,8 @@ pub(crate) struct Claimed {
     pub(super) holds: Vec<HeldNote>,
     /// The plugin that holds the weather ticks.
     pub(super) weather: Option<u16>,
+    /// The plugin that moves the minecarts.
+    pub(super) minecarts: Option<u16>,
     /// The columns of weather ticks that wait for it, in the order of the picks.
     pub(super) columns: Vec<WeatherColumn>,
 }

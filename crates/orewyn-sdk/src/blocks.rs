@@ -53,6 +53,10 @@ mod biomes;
 #[cfg(orewyn_blocks)]
 pub mod level;
 #[cfg(orewyn_blocks)]
+mod minecart;
+#[cfg(orewyn_blocks)]
+pub use minecart::Minecart;
+#[cfg(orewyn_blocks)]
 mod moving;
 mod nearest;
 #[cfg(orewyn_blocks)]

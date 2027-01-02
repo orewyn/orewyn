@@ -1,6 +1,9 @@
 //! What a plugin that claims blocks is called for.
 
-use super::{Answer, ClickAt, HeldCall, Lent, Question, Strike, StrikeOutcome, WeatherColumn};
+use super::{
+    Answer, CartMove, ClaimedCart, ClickAt, HeldCall, Lent, Question, Strike, StrikeOutcome,
+    WeatherColumn,
+};
 use crate::kernel::claims::{Doused, Footstep};
 use crate::kernel::plugin::PluginFault;
 use orewyn_contracts::BlockHook;
@@ -48,6 +51,18 @@ pub trait ClaimedBlocks {
         seed: u64,
         columns: &[WeatherColumn],
     ) -> Result<(), PluginFault>;
+
+    /// Calls `minecart-ticks` with the minecarts of one world; the move of each.
+    ///
+    /// # Errors
+    ///
+    /// A trap, the plugin's error, or no behaviour.
+    fn minecart_ticks(
+        &mut self,
+        level: &Lent,
+        seed: u64,
+        carts: &[ClaimedCart],
+    ) -> Result<Vec<CartMove>, PluginFault>;
 
     /// Calls `douses` with the burning bodies that the claimed blocks of one world put out.
     ///

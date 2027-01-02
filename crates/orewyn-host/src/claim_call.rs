@@ -4,6 +4,7 @@
 mod build;
 mod compost;
 mod douse;
+mod minecarts;
 mod strike;
 mod uses;
 mod weather;

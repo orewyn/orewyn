@@ -240,7 +240,7 @@ The instance never turns a plugin off by itself. To turn it off, use its toggle 
 A plugin is critical while a world uses it:
 
 - a world names it as its `generator`;
-- it claims blocks or stations (`[blocks]`);
+- it claims blocks or stations (`[blocks]`), the weather ticks (`weather-ticks`) or the minecarts ([`minecarts`](sdk/blocks.md#minecarts));
 - it makes a required check: `closed = true` on an event, as a moderation plugin has;
 - a critical plugin requires it.
 

@@ -99,6 +99,49 @@ impl Winter {
 - A claimed tick costs what the handler does. With 1,089 chunks simulated and `random_tick_speed` 3, a tick had 67 columns: picking them took 0.09 ms, and the call of a test plugin that reads and sets the block under each took 1.5 ms (median, release build, 4 cores). Without a claim nothing changes.
 - While a plugin holds the claim, the instance forms no ice or snow and fills no cauldron, also when the plugin fails. Rain still puts out fire and wets farmland.
 
+## Minecarts
+
+A plugin can move the minecarts in place of the instance ([ADR-4072](../../adr/ADR-4072-a-plugin-moves-the-minecarts.md)). The claim is for every cart of every world:
+
+```toml
+[[plugin]]
+id = "acme:rails"
+version = "0.1.0"
+minecarts = true
+
+[plugin.permissions]
+request = ["host:blocks/behaviour", "host:blocks/read", "host:blocks/write", "host:log/write"]
+```
+
+One plugin holds the claim. Two stop the start with a message that names both. The plugin needs the `block-plugin` feature.
+
+Once in each tick, your handler gets the carts of one world that are in ticking chunks, at most 256 in a call. Change where each one is:
+
+```rust,ignore
+use orewyn::blocks::{Level, Minecart};
+use orewyn::prelude::*;
+
+#[orewyn::handlers(id = "acme:rails")]
+impl Rails {
+    #[orewyn::minecart_tick]
+    fn ride(&mut self, _ctx: &mut Ctx, level: &mut Level<'_>, carts: &mut [Minecart]) {
+        for cart in carts {
+            let [x, y, z] = cart.position.into();
+            let [vx, vy, vz] = cart.velocity.into();
+            cart.position = [x + vx, y + vy, z + vz].into();
+        }
+    }
+}
+```
+
+- The instance moves no cart: no gravity, no rails, no drag, no turning and no collision with blocks or carts. A cart that you leave as it is stays where it is, also when the call fails.
+- `velocity` holds what pushes, hits, explosions and `push-cart` added since your last call. Players and carts that meet still push each other.
+- The level reads and changes blocks as in every block hook, so you can read rails and power a detector rail. A cart that you move onto a block gives it the same contact as before.
+- The instance keeps seats, the check of a rider's moves, saving and damage.
+- The instance also keeps what the kinds do besides riding: the slots of chest and hopper carts, the fuel of a furnace cart, activator rails, the fuse of a TNT cart, and fire and lava. Set `collided` when something stopped the cart, so that a fast TNT cart explodes.
+- `push` drives a furnace cart that has fuel. `fill` says how full a chest or hopper cart is, and `ridden` whether someone sits in it.
+- Each part of `velocity` and `push` is cut to 10. The instance refuses the moves of a call if one is not finite or is beyond 30 million blocks.
+
 ## Hooks of your own blocks
 
 The blocks of the core react to a change before it returns. The hooks of your own claimed blocks run after your running hook returns, unless you make the change in order. Vanilla runs them inside the change, and a circuit can depend on that.

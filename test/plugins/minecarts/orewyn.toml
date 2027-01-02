@@ -1,0 +1,9 @@
+# The test plugin of claimed minecarts: carts over gold ride east.
+[[plugin]]
+id = "test:minecarts"
+version = "0.0.1"
+roles = ["game"]
+minecarts = true
+
+[plugin.permissions]
+request = ["host:blocks/behaviour", "host:blocks/read", "host:entities/write", "host:worlds/read", "host:display/write"]

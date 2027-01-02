@@ -194,8 +194,6 @@ pub const SETTINGS_SENDER: &str = "host:settings";
 /// The permission of a plugin that serves HTTP.
 pub const HTTP_PERMISSION: &str = "host:http/serve";
 
-pub use worlds::{Awaited, Job, Lists, PointSearch, Reading, Scene, Searchable, Seen, Sent};
-
 pub use blocks::causes::{AskedTick, Deed};
 pub use chunks::{
     ActiveChunks, ChunkWorld, CopyRequest, ExportFormat, ExportJob, Exporter, Near, Providers,
@@ -203,9 +201,10 @@ pub use chunks::{
     storage_key, valid_saved_id,
 };
 pub use claims::{
-    Answer, Brewed, Charted, ClaimedBlocks, ClickAt, ContainerChoice, CraftAnswer, Doused,
-    Footstep, Gift, HeldCall, Lent, Level, NaturalSpawn, Nearby, Offered, Question, Reaction,
-    Reforged, Reground, Smelted, Strike, StrikeOutcome, Travelling, WeatherColumn, side_of,
+    Answer, Brewed, CartMove, Charted, ClaimedBlocks, ClaimedCart, ClickAt, ContainerChoice,
+    CraftAnswer, Doused, Footstep, Gift, HeldCall, Lent, Level, NaturalSpawn, Nearby, Offered,
+    Question, Reaction, Reforged, Reground, Smelted, Strike, StrikeOutcome, Travelling,
+    WeatherColumn, side_of,
 };
 pub use commands::{AskKind, Asked, CommandEnv, Connections, Success, game_commands};
 pub use config::KernelConfig;
@@ -239,6 +238,7 @@ pub use tick::pool::{Pool, spawn_thread};
 pub use tick::{JOIN, LOGIN, PING};
 pub use ticking::{InstanceOp, StartArea, TickChange, TickSettings};
 pub use worlds::permissions::Expressions;
+pub use worlds::{Awaited, Job, Lists, PointSearch, Reading, Scene, Searchable, Seen, Sent};
 pub use worlds::{
     BoxMove, Catalog, ClientOp, ClientRow, DataOwner, DialogIds, Edited, EntityChange, EntityKey,
     EntityView, ExportRequest, Facing, FakeChange, FolderWrite, MAX_STORED_CHUNKS, NewWorld,

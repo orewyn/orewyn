@@ -14,7 +14,7 @@ pub(super) type Ticking = (String, Active, u32);
 
 impl State {
     /// Runs `run` on the blocks of a world.
-    pub(super) fn in_world(
+    pub(crate) fn in_world(
         &mut self,
         world: &str,
         watched: &Watched,

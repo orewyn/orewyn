@@ -26,6 +26,8 @@ pub fn critical<'a>(
         .collect();
     let weather = loaded.iter().filter(|m| m.weather_ticks);
     used.extend(weather.map(|m| (m.id.clone(), "claims the weather ticks".to_owned())));
+    let carts = loaded.iter().filter(|m| m.minecarts);
+    used.extend(carts.map(|m| (m.id.clone(), "claims the minecarts".to_owned())));
     let checks = loaded.iter().filter(|m| m.has_required_check());
     used.extend(checks.map(|m| (m.id.clone(), "makes a required check".to_owned())));
     used.extend(provides.clone());

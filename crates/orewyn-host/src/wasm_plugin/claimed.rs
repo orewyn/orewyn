@@ -25,6 +25,15 @@ impl crate::kernel::ClaimedBlocks for WasmPlugin {
         self.locked()?.weather_ticks(level, seed, columns)
     }
 
+    fn minecart_ticks(
+        &mut self,
+        level: &crate::kernel::Lent,
+        seed: u64,
+        carts: &[crate::kernel::ClaimedCart],
+    ) -> Result<Vec<crate::kernel::CartMove>, PluginFault> {
+        self.locked()?.minecart_ticks(level, seed, carts)
+    }
+
     fn block_strike(
         &mut self,
         level: &crate::kernel::Lent,
