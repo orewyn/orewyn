@@ -88,3 +88,4 @@ pub(crate) use state::{Reports, build, chunk_of};
 pub(crate) use stream::Stream;
 pub use template::{Template, storage_key};
 pub use world::{Report, WorldChunks};
+pub(crate) use writes::square;

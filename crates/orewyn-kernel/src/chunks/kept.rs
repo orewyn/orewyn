@@ -102,11 +102,6 @@ impl Kept {
     pub(crate) fn held(&self) -> impl Iterator<Item = (ChunkPos, TicketKind)> {
         self.all.keys().copied()
     }
-
-    /// Whether no chunk is kept.
-    pub(crate) fn is_empty(&self) -> bool {
-        self.all.is_empty()
-    }
 }
 
 impl WorldChunks {

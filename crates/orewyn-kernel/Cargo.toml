@@ -41,6 +41,10 @@ stateright = { workspace = true }
 tracing-subscriber = { workspace = true }
 
 [[bench]]
+name = "active"
+harness = false
+
+[[bench]]
 name = "states"
 harness = false
 
