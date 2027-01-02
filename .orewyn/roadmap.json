@@ -208,7 +208,8 @@
         { "title": "Ages that never run out on items that plugins place", "status": "open" },
         { "title": "Every entity type with its body and mind as in vanilla", "status": "open" },
         { "title": "Boats that break lily pads", "status": "built" },
-        { "title": "Shears and buckets take what a sulfur cube or copper golem wears", "status": "built" }
+        { "title": "Shears and buckets take what a sulfur cube or copper golem wears", "status": "built" },
+        { "title": "Plugin-built golems that count for data pack advancements", "status": "built" }
       ]
     },
     {
