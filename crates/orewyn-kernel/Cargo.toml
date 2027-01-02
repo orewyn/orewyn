@@ -58,6 +58,10 @@ name = "split"
 harness = false
 
 [[bench]]
+name = "views"
+harness = false
+
+[[bench]]
 name = "changed"
 harness = false
 

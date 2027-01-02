@@ -24,7 +24,8 @@ pub(super) async fn back_up_service(
     due.set_missed_tick_behavior(MissedTickBehavior::Delay);
     while stop.run_until_cancelled(due.tick()).await.is_some() {
         let (settings, source) = (settings.clone(), service_source(&database));
-        let made = tokio::task::spawn_blocking(move || create(&settings, &[source])).await;
+        let made =
+            tokio::task::spawn_blocking(move || create(&settings, &[source], || Ok(()))).await;
         match made.map_err(|e| e.to_string()).and_then(|made| made) {
             Ok(name) => tracing::info!(minecraft.backup.name = %name, "made a backup"),
             Err(why) => tracing::error!(exception.message = %why, "a backup failed"),

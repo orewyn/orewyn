@@ -26,4 +26,6 @@ pub enum BlockDeed {
     Used,
     /// The player used it, not using the item.
     UsedWithoutItem,
+    /// An allay of the player dropped an item at it.
+    AllayDroppedOn,
 }

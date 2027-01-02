@@ -47,6 +47,13 @@ pub enum Notice {
     IpPardoned(IpAddr),
     /// A game rule of the default world changed.
     RuleChanged(RuleState),
+    /// A game rule changed in the worlds of one save.
+    WorldRuleChanged {
+        /// The loaded worlds that share the rule, by ID.
+        worlds: Vec<String>,
+        /// The rule as it is now.
+        rule: RuleState,
+    },
     /// A backup started.
     BackupStarted,
     /// A backup ended: its name, or why it failed.

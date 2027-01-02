@@ -2,7 +2,9 @@
 
 use std::sync::Arc;
 
-use super::{BanRecord, IpBanRecord, ManagedPlayer, OperatorRecord, PlayerRef, RuleState};
+use super::{
+    BanRecord, IpBanRecord, ManagedPlayer, OperatorRecord, PlayerRef, RuleState, WorldStatus,
+};
 use crate::model::Setting;
 use crate::model::operations::{Backups, Profile};
 
@@ -23,6 +25,8 @@ pub enum ManagementReply {
     Done(bool),
     /// Game rules: all of them, or the one that a call changed.
     Rules(Vec<RuleState>),
+    /// The loaded worlds, by ID.
+    Worlds(Vec<WorldStatus>),
     /// A setting with its value.
     Setting(Setting),
     /// The difficulty of the default world.

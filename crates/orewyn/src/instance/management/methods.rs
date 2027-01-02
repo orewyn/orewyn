@@ -15,14 +15,15 @@ use super::profiler;
 use super::schema::{
     BACKUPS, INCOMING_IP_BAN, IP_BAN, KICK_PLAYER, OPERATOR, PLAYER, PLUGIN, PREGENERATION_RUN,
     PREGENERATION_START, PROFILE, SERVER_STATE, SYSTEM_MESSAGE, Schema, TYPED_RULE, UNTYPED_RULE,
-    USER_BAN,
+    USER_BAN, WORLD, WORLD_RULE,
 };
-use super::{rules, server, settings};
+use super::{rules, server, settings, worlds};
 
 /// Time for the kernel to answer a call.
 const CALL_TIMEOUT: Duration = Duration::from_secs(10);
 
 const PLUGINS: Schema = Schema::Array(&PLUGIN);
+const WORLDS: Schema = Schema::Array(&WORLD);
 const RUNS: Schema = Schema::Array(&PREGENERATION_RUN);
 const PLAYERS: Schema = Schema::Array(&PLAYER);
 const OPERATORS: Schema = Schema::Array(&OPERATOR);
@@ -37,6 +38,15 @@ methods! {
     @orewyn "plugins" "List the plugins and whether they run"
         None => "plugins" PLUGINS,
         |links, _| Box::pin(async move { Ok(plugins::list(&links.access)) });
+    @orewyn "worlds" "List the loaded worlds"
+        None => "worlds" WORLDS,
+        |links, _| Box::pin(worlds::list(links));
+    @orewyn "worlds/gamerules" "Get the game rules of a world and their current values"
+        Some(("world", Schema::String)) => "gamerules" RULES,
+        |links, param| Box::pin(worlds::game_rules(links, param));
+    @orewyn "worlds/gamerules/update" "Update a game rule of a world and of those that share its save"
+        Some(("gamerule", WORLD_RULE)) => "gamerule" TYPED_RULE,
+        |links, param| Box::pin(worlds::update(links, param));
     @orewyn "backups" "List the backups, whether one is running and how the last one ended"
         None => "backups" BACKUPS,
         |links, _| Box::pin(backups::list(links));
@@ -221,7 +231,10 @@ pub(super) async fn ask(
     kernel: &EdgeLink,
     call: ManagementCall,
 ) -> Result<ManagementReply, RpcError> {
-    match tokio::time::timeout(CALL_TIMEOUT, kernel.manage(call)).await {
+    // A save answers when it is written, which a backup may hold up for minutes.
+    let save = matches!(call, ManagementCall::Save);
+    let timeout = if save { Duration::MAX } else { CALL_TIMEOUT };
+    match tokio::time::timeout(timeout, kernel.manage(call)).await {
         Ok(Ok(reply)) => Ok(reply),
         Ok(Err(_)) | Err(_) => Err(RpcError::internal("The instance did not answer")),
     }

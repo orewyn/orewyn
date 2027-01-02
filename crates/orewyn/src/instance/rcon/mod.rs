@@ -116,8 +116,15 @@ impl Rcon {
 
     /// Runs a line at operator level 4, as standard input does.
     async fn run(&self, line: String) -> String {
+        // `save-all` answers when everything is written, which may take minutes.
+        let word = line.trim_start_matches('/').split_whitespace().next();
+        let timeout = if word == Some("save-all") {
+            Duration::MAX
+        } else {
+            COMMAND_TIMEOUT
+        };
         let said = self.console.rcon(line);
-        match tokio::time::timeout(COMMAND_TIMEOUT, said).await {
+        match tokio::time::timeout(timeout, said).await {
             Ok(Ok(said)) => said,
             Ok(Err(_)) | Err(_) => "The instance did not answer".to_owned(),
         }

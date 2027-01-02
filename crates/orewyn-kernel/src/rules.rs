@@ -137,10 +137,7 @@ impl State {
             );
         }
         let id = id_of(&self.commands.rules, world).to_owned();
-        // Management clients know the rules of the default world only.
-        if id == id_of(&self.commands.rules, self.worlds.default_world()) {
-            self.notify(Notice::RuleChanged(RuleState::new(rule, value)));
-        }
+        self.notify_rule(world, &id, RuleState::new(rule, value));
         for (other, chunks) in &mut self.chunks {
             if id_of(&self.commands.rules, other) == id {
                 chunks.set_rules(rules);
@@ -149,6 +146,21 @@ impl State {
         self.rules.0.insert(id, rules);
         self.settings_changed(world, "rule");
         Ok(())
+    }
+
+    /// Tells management clients of a rule that changed in `world`, whose rules are `id`.
+    fn notify_rule(&self, world: &str, id: &str, rule: RuleState) {
+        // Vanilla's notification knows the rules of the default world only.
+        if id == id_of(&self.commands.rules, self.worlds.default_world()) {
+            self.notify(Notice::RuleChanged(rule.clone()));
+        }
+        let mut worlds = self.worlds.list();
+        worlds.retain(|other| id_of(&self.commands.rules, other) == id);
+        // A world that is going may have left the directory already.
+        if worlds.is_empty() {
+            worlds.push(world.to_owned());
+        }
+        self.notify(Notice::WorldRuleChanged { worlds, rule });
     }
 
     /// Tells each client the rules of its world that it follows itself, when one changed

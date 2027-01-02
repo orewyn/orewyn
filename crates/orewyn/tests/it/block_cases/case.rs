@@ -38,8 +38,6 @@ pub enum Step {
         run: String,
         corners: [Pos; 2],
     },
-    /// The player, on fire, goes into the block.
-    Burn(Pos),
     /// The time of day, in ticks, from here on.
     Time(u64),
     /// So many ticks of scheduled block ticks.
@@ -144,7 +142,6 @@ fn step(v: &Value) -> Step {
             run: text(&v["run"]),
             corners: [pos(&v["at"]), pos(&v["against"])],
         },
-        "burn" => Step::Burn(pos(&v["at"])),
         "step" => Step::Ticks(count("ticks")),
         "time" => Step::Time(count("at_time")),
         "random" => Step::Random {
@@ -200,7 +197,7 @@ impl Case {
     pub fn area(&self) -> BTreeSet<Pos> {
         let named = self.steps.iter().flat_map(|(s, _)| match s {
             Step::Use(u) => vec![u.against],
-            Step::Break(at) | Step::Burn(at) | Step::Random { at, .. } => vec![*at],
+            Step::Break(at) | Step::Random { at, .. } => vec![*at],
             Step::Command { corners, .. } => corners.to_vec(),
             Step::Ticks(_) | Step::Time(_) | Step::Air { .. } => Vec::new(),
         });

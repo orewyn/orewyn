@@ -1,6 +1,5 @@
-//! What a death starts over in the statistics, and who is told of it.
+//! The facts and deeds of a death and of a kill.
 
-use crate::model::statistics::StatType;
 use crate::model::{Deed, DeedEntity};
 
 use crate::kernel::combat::Source;
@@ -18,12 +17,6 @@ impl State {
         victim: Option<Box<DeedEntity>>,
         last: Source,
     ) {
-        // As vanilla: phantoms start over.
-        if let Some(statistics) = self.statistics.get(&player) {
-            let mut statistics = statistics.lock();
-            statistics.reset(StatType::Custom, "minecraft:time_since_rest");
-            statistics.reset(StatType::Custom, "minecraft:time_since_death");
-        }
         // A mob counts by its type.
         let mob = killer.and_then(|k| k.mob);
         let slayer = killer.map(|k| k.id).filter(|k| self.roster.has(*k));

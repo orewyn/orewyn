@@ -63,7 +63,7 @@ use hits::Hits;
 use interaction::Hands;
 use items::{ClaimItems, KeepItems, SeeItems, UnwornItems};
 use life::{KeepAtDeath, NoDeath, NotYet, ToTheEnd};
-use lightning::LightningStop;
+use lightning::{LightningHarmless, LightningStop};
 use links::Links;
 use menu::{Operator, Shop};
 use message_click::Buttons;
@@ -529,6 +529,7 @@ orewyn::export!(
     Builds,
     Stop,
     LightningStop,
+    LightningHarmless,
     Send,
     Watch,
     NoRest,

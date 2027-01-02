@@ -4,6 +4,7 @@ mod access;
 mod lists;
 mod pregeneration;
 mod settings;
+mod worlds;
 
 use crate::model::{
     Kick, ManagedPlayer, ManagementCall, ManagementReply, Message, Notice, PlayerCommand,
@@ -11,6 +12,7 @@ use crate::model::{
 };
 use uuid::Uuid;
 
+use crate::kernel::saving::Asker;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::ClientOp;
@@ -36,7 +38,11 @@ impl State {
             ManagementCall::Operators(call) => self.manage_operators(call),
             ManagementCall::Bans(call) => self.manage_bans(call),
             ManagementCall::IpBans(call) => self.manage_ip_bans(call),
-            ManagementCall::Save => ManagementReply::Done(self.save_now()),
+            // A replay, where nobody waits: a client's save is taken before this.
+            ManagementCall::Save => {
+                self.ask_save(Asker::Nobody);
+                ManagementReply::Done(true)
+            }
             ManagementCall::Stop => {
                 self.stats.request_stop();
                 ManagementReply::Done(true)
@@ -53,6 +59,11 @@ impl State {
             }
             ManagementCall::GameRules => ManagementReply::Rules(self.default_rules()),
             ManagementCall::UpdateGameRule(rule) => self.update_rule(&rule),
+            ManagementCall::Worlds => ManagementReply::Worlds(self.world_statuses()),
+            ManagementCall::WorldGameRules(world) => self.world_rules(&world),
+            ManagementCall::UpdateWorldGameRule(world, rule) => {
+                self.update_world_rule(&world, &rule)
+            }
             ManagementCall::Setting(name) => self.setting(name),
             ManagementCall::SetSetting(setting) => self.change_setting(setting),
             ManagementCall::Difficulty(None) => self.default_difficulty(),

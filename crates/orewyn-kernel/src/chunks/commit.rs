@@ -22,7 +22,7 @@ impl WorldChunks {
         let Some(storage) = self.providers.storage.clone() else {
             return;
         };
-        for batch in self.batches(only) {
+        for batch in self.batches(only, true) {
             match storage.keep(&self.ctx.world, &batch.chunks) {
                 Ok(()) => {
                     for (pos, version) in batch.versions {
