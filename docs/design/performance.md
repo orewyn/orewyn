@@ -711,7 +711,7 @@ An event carries its type and its world as shared names ([issue 340](https://git
 |---|---|---|
 | A move that a WebAssembly plugin reacts to | 6.7 | 3.6 |
 | A move that a WebAssembly plugin decides and answers with a message | 13.2 | 10.0 |
-| A status ping with 1 handler | 52 | 41 |
+| A status ping with 1 handler | 52 | 40 |
 | Each further handler of a status ping | 16.5 | 13.4 |
 
 The tick time of these rows did not change beyond the noise. What is left for a watched move is the box of the event and the two names that each plugin copy gets as owned strings, because the WIT records hold strings.
