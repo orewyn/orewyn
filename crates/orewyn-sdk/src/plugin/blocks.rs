@@ -11,6 +11,18 @@ pub trait BlockHandlers: CompostHandlers + StationHandlers + StrikeHandlers {
     #[cfg(orewyn_blocks)]
     fn random_tick(&mut self, _ctx: &mut Ctx, _level: &mut Level<'_>, _at: BlockPos) {}
 
+    /// A weather tick picked a column (`#[orewyn::weather_tick]`), for the plugin that holds
+    /// the weather ticks. `at` is the first free block above the ground.
+    #[cfg(orewyn_blocks)]
+    fn weather_tick(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        _falls: crate::blocks::Falls,
+    ) {
+    }
+
     /// A scheduled tick of a claimed block is due (`#[orewyn::scheduled_tick]`).
     #[cfg(orewyn_blocks)]
     fn scheduled_tick(&mut self, _ctx: &mut Ctx, _level: &mut Level<'_>, _at: BlockPos) {}

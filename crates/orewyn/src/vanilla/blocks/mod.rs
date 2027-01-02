@@ -118,14 +118,6 @@ impl BlockBehaviour for VanillaBlocks {
         self.random_ticked(view, pos, state)
     }
 
-    fn rains_at(&self, view: &dyn BlockView, pos: Pos) -> bool {
-        self.world(view).rains_at(pos)
-    }
-
-    fn weather_tick(&self, view: &dyn BlockView, top: Pos, random: &mut TickRandom) -> Reaction {
-        self.weathered(view, top, random)
-    }
-
     fn lightning(
         &self,
         view: &dyn BlockView,

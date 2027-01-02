@@ -1,12 +1,12 @@
 //! Which block states of a world a plugin holds, by hook. The table is made again when the
 //! plugins that claim blocks change.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::packed;
 
-use orewyn_contracts::{BlockHook, ItemClaim, PluginId};
+use orewyn_contracts::{BlockHook, PluginId};
 
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::slot::PluginSlot;
@@ -14,41 +14,18 @@ use crate::kernel::slot::PluginSlot;
 use super::HeldNote;
 use super::douse::Douse;
 use super::steps::Step;
+use super::weather::WeatherColumn;
 
+mod claimant;
 mod items;
+
+use claimant::Claimant;
 
 /// The plugin that holds each hook of a state, as its number, or 0.
 type Owners = [u16; BlockHook::COUNT];
 
 /// A state whose hooks nobody claims.
 const NONE: Owners = [0; BlockHook::COUNT];
-
-/// A plugin that claims blocks or items, as the tables were made from it.
-#[derive(Debug)]
-struct Claimant {
-    id: PluginId,
-    blocks: BTreeMap<String, BTreeSet<BlockHook>>,
-    items: BTreeMap<String, ItemClaim>,
-    crafting: BTreeSet<String>,
-}
-
-impl Claimant {
-    fn new(slot: &PluginSlot) -> Self {
-        Self {
-            id: slot.manifest.id.clone(),
-            blocks: slot.manifest.blocks.clone(),
-            items: slot.manifest.items.clone(),
-            crafting: slot.manifest.crafting.clone(),
-        }
-    }
-
-    fn is(&self, slot: &PluginSlot) -> bool {
-        self.id == slot.manifest.id
-            && self.blocks == slot.manifest.blocks
-            && self.items == slot.manifest.items
-            && self.crafting == slot.manifest.crafting
-    }
-}
 
 /// The plugins that claim blocks, and what each has read of the worlds.
 #[derive(Default)]
@@ -122,6 +99,7 @@ impl Claims {
             .collect();
         let tick = BlockHook::BlockEntityTick as usize;
         let entities = owner.iter().any(|o| o.get(tick).is_some_and(|&o| o != 0));
+        let weather = mine.iter().find(|(_, c)| c.weather).map(|&(n, _)| n);
         // The ends of holds name their plugin, so they outlive the table.
         let holds = std::mem::take(&mut chunks.ticks.claimed.holds);
         chunks.ticks.claimed = Claimed {
@@ -133,6 +111,8 @@ impl Claims {
             steps: Vec::new(),
             douses: Vec::new(),
             holds,
+            weather,
+            columns: Vec::new(),
         };
     }
 }
@@ -209,6 +189,10 @@ pub(crate) struct Claimed {
     pub(super) douses: Vec<Douse>,
     /// The steps and ends of held uses that wait for the plugins.
     pub(super) holds: Vec<HeldNote>,
+    /// The plugin that holds the weather ticks.
+    pub(super) weather: Option<u16>,
+    /// The columns of weather ticks that wait for it, in the order of the picks.
+    pub(super) columns: Vec<WeatherColumn>,
 }
 
 impl Claimed {

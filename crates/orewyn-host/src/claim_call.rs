@@ -6,6 +6,7 @@ mod compost;
 mod douse;
 mod strike;
 mod uses;
+mod weather;
 
 use wasmtime::component::{ComponentNamedList, Lift, Lower};
 

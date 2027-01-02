@@ -19,6 +19,7 @@ mod traits;
 mod turn;
 mod use_item;
 mod view;
+mod weather;
 
 pub use building::Builds;
 pub use effects::{
@@ -41,6 +42,7 @@ pub use traits::Traits;
 pub use turn::{Built, DataPacks, JigsawStart, Stamps, StructureMirror, StructureRotation};
 pub use use_item::{BlockUse, DispenseAnswer, Dispensed, Held, ItemEdit, ItemFacts, ItemUse, Used};
 pub use view::BlockView;
+pub use weather::{Falls, Weathers};
 
 /// A block position `[x, y, z]`.
 pub type Pos = [i32; 3];
