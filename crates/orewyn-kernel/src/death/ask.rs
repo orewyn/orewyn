@@ -132,7 +132,7 @@ impl State {
                         player,
                         // The event names players only.
                         killer: killer
-                            .filter(|k| self.members.contains_key(k))
+                            .filter(|k| self.roster.has(*k))
                             .map(|k| self.handles.ensure(k)),
                         kind: text,
                         doomed,
