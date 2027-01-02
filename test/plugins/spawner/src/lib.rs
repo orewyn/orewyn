@@ -1,8 +1,12 @@
-//! The test plugin of spawners: it runs each spawner by the `SpawnData` and the
+//! The test plugin of spawners: it runs each spawner, and the spawner of a spawner minecart, by the `SpawnData` and the
 //! `MaxNearbyEntities` of its block entity, one mob in each tick, with no delay. It also
 //! runs the two weighted pressure plates, whose power is the number of entities on them: all
 //! of them on the light one, the living ones on the heavy one.
 #![no_std]
+
+extern crate alloc;
+
+mod cart;
 
 use orewyn::blocks::{Level, Pressing};
 use orewyn::chunks::tag::{Compound, Tag};
@@ -16,7 +20,9 @@ const REACH: f64 = 8.0;
 
 #[orewyn::plugin(id = "test:spawner")]
 #[derive(Default)]
-struct Spawner;
+struct Spawner {
+    cart: cart::Run,
+}
 
 fn compound<'a>(of: &'a Compound, name: &str) -> Option<&'a Compound> {
     match of.get(name) {
@@ -27,12 +33,17 @@ fn compound<'a>(of: &'a Compound, name: &str) -> Option<&'a Compound> {
 
 /// The light range of one limit of `custom_spawn_rules`; any light without one.
 fn limit(rules: &Compound, name: &str) -> (u8, u8) {
+    let level = |tag: Option<&Tag>, or: u8| match tag {
+        Some(Tag::Int(level)) => u8::try_from(*level).unwrap_or(or),
+        _ => or,
+    };
     match rules.get(name) {
-        Some(Tag::Int(level)) => {
-            let level = u8::try_from(*level).unwrap_or(15);
-            (level, level)
-        }
-        _ => (0, 15),
+        Some(Tag::Compound(range)) => (
+            level(range.get("min_inclusive"), 0),
+            level(range.get("max_inclusive"), 15),
+        ),
+        one @ Some(_) => (level(one, 15), level(one, 15)),
+        None => (0, 15),
     }
 }
 
@@ -43,14 +54,19 @@ fn spawn(level: &mut Level<'_>, at: BlockPos) -> Result<(), Error> {
     let Ok(spawner) = nbt::read_unnamed(&nbt) else {
         return Ok(());
     };
-    let Some(data) = compound(&spawner, "SpawnData") else {
-        return Ok(());
+    attempt(level, at, &spawner).map(drop)
+}
+
+/// Spawns by the spawner data, and answers whether a mob appeared.
+fn attempt(level: &mut Level<'_>, at: BlockPos, spawner: &Compound) -> Result<bool, Error> {
+    let Some(data) = compound(spawner, "SpawnData") else {
+        return Ok(false);
     };
     let Some(entity) = compound(data, "entity") else {
-        return Ok(());
+        return Ok(false);
     };
     let Some(Tag::String(id)) = entity.get("id") else {
-        return Ok(());
+        return Ok(false);
     };
     let kind = id.strip_prefix("minecraft:").unwrap_or(id);
     let most = match spawner.get("MaxNearbyEntities") {
@@ -63,7 +79,7 @@ fn spawn(level: &mut Level<'_>, at: BlockPos) -> Result<(), Error> {
     let low = [x - REACH, y - REACH, z - REACH];
     let high = [x + REACH, y + REACH, z + REACH];
     if level.count_entities(kind, low, high)? >= most {
-        return Ok(());
+        return Ok(false);
     }
     let light = compound(data, "custom_spawn_rules")
         .map(|rules| ["block_light_limit", "sky_light_limit"].map(|name| limit(rules, name)));
@@ -73,10 +89,10 @@ fn spawn(level: &mut Level<'_>, at: BlockPos) -> Result<(), Error> {
         let feet = [x + f64::from(east) + 0.5, y, z + 0.5];
         if level.spawn_natural(kind, feet, 0.0, data, light)? {
             level.effect(at, SMOKE, 0)?;
-            break;
+            return Ok(true);
         }
     }
-    Ok(())
+    Ok(false)
 }
 
 fn weigh(ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> Result<(), Error> {
@@ -94,6 +110,27 @@ fn weigh(ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> Result<(), Error
 
 #[orewyn::handlers]
 impl Spawner {
+    #[orewyn::command("spawner-cart <what:string>")]
+    fn spawner_cart(&mut self, ctx: &mut Ctx, cmd: &Command, what: &str) -> Result<(), Error> {
+        self.cart.command(ctx, cmd, what)
+    }
+
+    #[orewyn::data_read]
+    fn data_read(
+        &mut self,
+        ctx: &mut Ctx,
+        reply: &orewyn::Answer<alloc::vec::Vec<Tag>>,
+    ) -> Result<(), Error> {
+        self.cart.read(ctx, reply)
+    }
+
+    #[orewyn::visited]
+    fn visited(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) {
+        if let Err(why) = self.cart.visited(ctx, level, at) {
+            ctx.info(format!("no spawn: {why}"));
+        }
+    }
+
     #[orewyn::entity_inside]
     fn pressed(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) {
         if let Err(why) = weigh(ctx, level, at) {

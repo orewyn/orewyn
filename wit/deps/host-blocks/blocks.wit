@@ -244,6 +244,17 @@ interface write {
   /// The answer comes as that of `bone-meal` does: 1 when something grew, 0 when nothing did.
   grow-tree: func(target: world-handle, x: s32, y: s32, z: s32) -> result<u64, string>;
 
+  /// Asks for the blocks of the world outside a hook
+  /// ([ADR-3642](../../../docs/adr/ADR-3642-a-plugin-asks-for-a-call-with-the-blocks-of-a-world.md)).
+  /// Orewyn calls `visits` of `orewyn:block/behaviour` with `x y z` at the end of the tick, with
+  /// everything that a hook of a claimed block has: `host:blocks/level` spawns, counts, reads
+  /// and writes. The block does not need to be claimed, and the answer to a mob that may not
+  /// appear is `false` as for a spawner block. The plugin claims at least one block hook in
+  /// `[plugin.blocks]` that `orewyn:block/behaviour` answers, which no station hook is:
+  /// otherwise nothing happens. It counts with the changes of this kind, at most 256 in one
+  /// tick. Needs the permission `host:blocks/behaviour` too.
+  visit: func(target: world-handle, x: s32, y: s32, z: s32) -> result<_, string>;
+
   /// Plays a vanilla level event at the block at `x y z`: a sound or particles that the
   /// client knows by number, with what the event takes in `data`. Those near see and hear it.
   level-event: func(target: world-handle, x: s32, y: s32, z: s32, event: s32, data: s32) -> result<_, string>;

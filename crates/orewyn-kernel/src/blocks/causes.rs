@@ -50,6 +50,13 @@ pub enum Deed {
         /// The number of its request.
         ticket: u64,
     },
+    /// A call of `visits` of a plugin with the blocks of the world, at a position.
+    Visit {
+        /// The block.
+        pos: [i32; 3],
+        /// The plugin that asked.
+        plugin: String,
+    },
     /// A vanilla level event: a sound or particles.
     LevelEvent {
         /// The block where it happens.
@@ -147,6 +154,7 @@ impl State {
             } => {
                 self.grow_asked(world, pos, how, plugin, ticket);
             }
+            Deed::Visit { pos, plugin } => self.visit(world, pos, &plugin),
             Deed::LevelEvent {
                 pos,
                 event,

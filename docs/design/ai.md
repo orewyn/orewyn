@@ -167,7 +167,7 @@ The mobs that structure templates hold are a second source, such as the villager
 
 ## Monster spawners
 
-The instance runs no monster spawners: a plugin claims their `block-entity-tick`, as Fallow's `fallow:mobs/spawners` does ([ADR-3479](../adr/ADR-3479-plugins-alone-run-monster-spawners.md)). The instance keeps what the plugin needs ([guide](../guides/sdk/blocks.md#spawners)): the block entity, `spawn-natural` with the spawn rules of each type, `count-entities`, and the mob that a spawn egg gives a spawner. Without a plugin, a spawner keeps its settings and spawns nothing.
+The instance runs no monster spawners: a plugin claims their `block-entity-tick`, as Fallow's `fallow:mobs/spawners` does ([ADR-3479](../adr/ADR-3479-plugins-alone-run-monster-spawners.md)). The instance keeps what the plugin needs ([guide](../guides/sdk/blocks.md#spawners)): the block entity, `spawn-natural` with the spawn rules of each type, `count-entities`, and the mob that a spawn egg gives a spawner. For a spawner minecart the plugin asks for the same `level` with `visit` ([ADR-3642](../adr/ADR-3642-a-plugin-asks-for-a-call-with-the-blocks-of-a-world.md)). Without a plugin, a spawner keeps its settings and spawns nothing.
 
 ## Mobs of plugins
 

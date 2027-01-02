@@ -1,18 +1,21 @@
-//! A plugin runs the spawner of a spawner minecart, which the core only keeps (issue #3620).
+//! A plugin runs the spawner of a spawner minecart, which the core only keeps, in a visit of
+//! the block that the cart is in (issues #3620 and #3642, ADR-3642).
 
 use std::time::Duration;
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::{Other, TestClient};
+use orewyn::tools::testclient::{Fought, Other, TestClient};
 
 use crate::common::building::{item, joined, start_plugins, world};
-use crate::common::mobs::dropped;
+use crate::common::mobs::{dropped, shown};
 use crate::common::plugins::{self, Dir};
 use crate::common::scene;
-use crate::common::worlds::{entity_kind, join, messages_until, others_until};
+use crate::common::worlds::{
+    entity_kind, fought_until, join, messages_until, none_in, others_until, stays,
+};
 
 fn package() -> Dir {
-    scene::add(plugins::package_of("orewyn_test_entities"))
+    scene::add(plugins::package_of("orewyn_test_spawner"))
 }
 
 /// Where an entity of the type `wanted` appeared.
@@ -36,7 +39,11 @@ async fn placed(instance: &Instance) -> TestClient {
 #[tokio::test]
 async fn a_plugin_runs_the_spawner_of_a_spawner_minecart_that_the_world_keeps() {
     let dir = tempfile::tempdir().unwrap();
-    let extra = world("creative", 0.5, Some(&dir.path().join("world")));
+    // The spawn rules are those of the worlds that move by `vanilla:physics`.
+    let extra = format!(
+        "{}physics = \"vanilla:physics\"\n",
+        world("creative", 0.5, Some(&dir.path().join("world")))
+    );
     let plugins_dir = package();
     let start = || start_plugins(&plugins_dir, &extra);
 
@@ -48,13 +55,37 @@ async fn a_plugin_runs_the_spawner_of_a_spawner_minecart_that_the_world_keeps() 
     instance.shutdown().await;
 
     let instance = start().await;
+    scene::gamerule(&instance, "spawn_mobs", false);
+    scene::gamerule(&instance, "advance_time", false);
+    scene::time(&instance, 6000);
     let (mut ann, _) = join(&instance, "Ann").await;
     let got = others_until(&mut ann, |got| appeared(got, "spawner_minecart").is_some()).await;
     let (x, _, z) = appeared(&got, "spawner_minecart").unwrap();
     assert_eq!((x, z), (2.5, 2.5));
+    // The light limits hold, as for a spawner block: the sky of noon is too bright.
+    refused(&mut ann).await;
+    stays(&mut ann, 500, |c| shown(c, "husk") == 0).await;
+    scene::time(&instance, 18000);
+    // The sky darkens at the next tick.
+    stays(&mut ann, 500, |c| shown(c, "husk") == 0).await;
     ann.command("spawner-cart run").await.unwrap();
-    others_until(&mut ann, |got| appeared(got, "husk").is_some()).await;
+    fought_until(&mut ann, |heard| heard.iter().any(restarted)).await;
+    stays(&mut ann, 500, |c| shown(c, "husk") == 1).await;
+    // `MaxNearbyEntities` holds.
+    refused(&mut ann).await;
+    stays(&mut ann, 500, |c| shown(c, "husk") == 1).await;
     instance.shutdown().await;
+}
+
+fn restarted(heard: &Fought) -> bool {
+    matches!(heard, Fought::SpawnerRestarted(_))
+}
+
+/// Runs the spawner of the cart once, and no delay starts again.
+async fn refused(ann: &mut TestClient) {
+    ann.command("spawner-cart run").await.unwrap();
+    let read = async |c: &mut TestClient, time| c.fought_for(time).await;
+    none_in(ann, 1_000, read, restarted).await;
 }
 
 #[tokio::test]

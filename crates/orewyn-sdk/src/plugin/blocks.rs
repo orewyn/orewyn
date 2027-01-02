@@ -122,6 +122,11 @@ pub trait BlockHandlers: CompostHandlers + StationHandlers + StrikeHandlers {
     ) {
     }
 
+    /// The call that the plugin asked for with [`Ctx::visit`] (`#[orewyn::visited]`). `at`
+    /// is the position that it named, which need not hold a claimed block.
+    #[cfg(orewyn_blocks)]
+    fn visited(&mut self, _ctx: &mut Ctx, _level: &mut Level<'_>, _at: BlockPos) {}
+
     /// A moving block at a claimed block goes on (`#[orewyn::moving_tick]`).
     #[cfg(orewyn_blocks)]
     fn moving_tick(&mut self, _ctx: &mut Ctx, _level: &mut Level<'_>, _at: BlockPos) {}

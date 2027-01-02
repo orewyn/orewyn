@@ -150,7 +150,9 @@ pushes it and does not harm it.
 
 - A plain minecart shakes on a powered activator rail.
 - A spawner minecart keeps the data of a monster spawner and spawns nothing by itself. A plugin
-  reads and writes that data with `host:nbt` and decides when and what to spawn. No item places
+  reads and writes that data with `host:nbt`, decides when and what to spawn, and spawns in a
+  visit of the block that the cart is in
+  ([ADR-3642](../adr/ADR-3642-a-plugin-asks-for-a-call-with-the-blocks-of-a-world.md)). No item places
   one, and a broken one leaves a plain minecart.
 - A chest minecart has 27 slots and a hopper minecart 5. A use opens the screen. A cart that
   breaks drops what it holds, also in creative, unless `doEntityDrops` is off. The fuller a cart

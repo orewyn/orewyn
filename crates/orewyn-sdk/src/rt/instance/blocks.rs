@@ -36,6 +36,9 @@ forwarded! {
     /// See [`BlockHandlers::block_entity_tick`].
     #[cfg(orewyn_blocks)]
     fn block_entity_tick(ctx: &mut Ctx, level: &mut crate::blocks::Level<'_>, at: crate::BlockPos);
+    /// See [`BlockHandlers::visited`].
+    #[cfg(orewyn_blocks)]
+    fn visited(ctx: &mut Ctx, level: &mut crate::blocks::Level<'_>, at: crate::BlockPos);
     /// See [`BlockHandlers::entity_inside`].
     #[cfg(orewyn_blocks)]
     fn entity_inside(ctx: &mut Ctx, level: &mut crate::blocks::Level<'_>, at: crate::BlockPos);

@@ -274,6 +274,7 @@
         { "title": "A plugin runs lines as other entities, at their place and from their eyes", "status": "built" },
         { "title": "Plugins run command blocks and command block minecarts", "status": "built" },
         { "title": "Plugins run spawner minecarts", "status": "built" },
+        { "title": "Plugins spawn mobs as a spawner does from their own tick", "status": "built" },
         { "title": "Plugins take /title, /recipe, /dialog, /test, /function and /return", "status": "built" },
         { "title": "Data packs run in full through a plugin that takes /function and /execute", "status": "built" },
         { "title": "The versions an instance runs, from /version, which plugins may replace", "status": "built" },

@@ -97,6 +97,8 @@ pub enum EntityDeed {
         /// The block of the container.
         into: Pos,
     },
+    /// The clients hear that the delay of a spawner minecart started again.
+    RestartSpawner(Uuid),
     /// A new velocity for a minecart.
     Push {
         /// The cart.
@@ -210,6 +212,7 @@ impl State {
             EntityDeed::Take { uuid, count } => self.take_loose(world, uuid, count),
             EntityDeed::MoveInto { uuid, into } => self.move_loose_into(world, uuid, into),
             EntityDeed::Push { uuid, velocity } => self.push_cart(world, uuid, velocity),
+            EntityDeed::RestartSpawner(uuid) => self.restart_spawner(world, uuid),
             EntityDeed::CloudRadius { uuid, radius } => {
                 self.set_cloud_radius(world, uuid, radius);
             }
