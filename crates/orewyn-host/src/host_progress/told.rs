@@ -1,7 +1,7 @@
 //! The deeds that only a plugin knows of.
 
 use crate::kernel::{ClientOp, Worlds};
-use crate::model::{Deed, DeedBlock, DeedItem, ToldDeed};
+use crate::model::{Deed, DeedBlock, DeedItem, Handover, ToldDeed};
 use crate::plugin::contracts::{ContractError, Value};
 use crate::plugin::host::host_api::{bad, failed};
 use crate::plugin::host::host_entities::{any::uuid, living_kind};
@@ -24,6 +24,10 @@ pub(super) fn is(function: &str) -> bool {
             | "bee-nest-destroyed"
             | "kill-mob-near-sculk-catalyst"
             | "crafter-recipe-crafted"
+            | "interacted-with-entity"
+            | "thrown-item-picked-up-by-entity"
+            | "thrown-item-picked-up-by-player"
+            | "allay-drop-item-on-block"
     )
 }
 
@@ -38,6 +42,26 @@ pub(super) fn change(
             return Ok(told(Deed::UsedEnderEye { target: [*x, *z] }));
         }
         ("summoned-entity", [Value::Str(kind)]) => return Ok(told(summoned(kind)?)),
+        ("interacted-with-entity", [Value::Str(mob), Value::Bytes(item)]) => {
+            return handover(worlds, Handover::Used, mob, item);
+        }
+        ("thrown-item-picked-up-by-entity", [Value::Str(mob), Value::Bytes(item)]) => {
+            return handover(worlds, Handover::ToEntity, mob, item);
+        }
+        ("thrown-item-picked-up-by-player", [Value::Str(mob), Value::Bytes(item)]) => {
+            return handover(worlds, Handover::ToPlayer, mob, item);
+        }
+        (
+            "allay-drop-item-on-block",
+            [
+                Value::S32(x),
+                Value::S32(y),
+                Value::S32(z),
+                Value::Bytes(item),
+            ],
+        ) => {
+            return Ok(ClientOp::AllayDrop([*x, *y, *z], one_stack(worlds, item)?));
+        }
         ("hero-of-the-village", []) => ToldDeed::HeroOfTheVillage,
         ("voluntary-exile", []) => ToldDeed::VoluntaryExile,
         ("cured-zombie-villager", [Value::Str(zombie), Value::Str(villager)]) => {
@@ -65,6 +89,17 @@ pub(super) fn change(
         _ => return Err(bad(function)),
     };
     Ok(told(Deed::Told(deed)))
+}
+
+/// An item that passed between the player and the mob `mob`.
+fn handover(
+    worlds: &Worlds,
+    how: Handover,
+    mob: &str,
+    item: &[u8],
+) -> Result<ClientOp, ContractError> {
+    let item = one_stack(worlds, item)?;
+    Ok(ClientOp::Handover(how, uuid(mob)?, item))
 }
 
 fn told(deed: Deed) -> ClientOp {
