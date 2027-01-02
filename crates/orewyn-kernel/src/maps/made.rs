@@ -56,9 +56,9 @@ impl State {
         let made = maps.map(|shelf| shelf.of_loot.take()).unwrap_or_default();
         made.into_iter()
             .map(|made| New {
-                event: LOOT_MAP.to_owned(),
+                event: LOOT_MAP.into(),
                 body: Body::Custom(made.payload()),
-                world: made.world,
+                world: self.world_names.share(&made.world),
                 reply: None,
             })
             .collect()

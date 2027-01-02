@@ -22,6 +22,7 @@ mod stand;
 #[path = "load/steps.rs"]
 mod steps;
 
+use std::alloc::System;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::Duration;
@@ -29,9 +30,13 @@ use std::time::Duration;
 use common::{headless_with, joined, package_bytes, settings, step, temp, wasm};
 use orewyn::model::{Acted, ClientAction, Fed, Input, Movement};
 use orewyn::plugin::host::Headless;
+use stats_alloc::{INSTRUMENTED_SYSTEM, Region, StatsAlloc};
 use uuid::Uuid;
 
-const TICKS: usize = 1_000;
+#[global_allocator]
+static ALLOC: &StatsAlloc<System> = &INSTRUMENTED_SYSTEM;
+
+const TICKS: usize = 200;
 const WARM_UP: usize = 100;
 
 /// Blocks between two players: too far to see each other, so that a tick holds what the plugins
@@ -149,14 +154,20 @@ struct Cost {
     tick: Duration,
     /// The mean time that the tick spends in the plugin: its input, the call and the output.
     plugin: Duration,
+    /// The mean number of allocations in a tick, and the mean bytes.
+    allocations: f64,
+    bytes: f64,
 }
 
 impl Cost {
     fn print(&self, label: &str) {
         println!(
-            "  {label:<54} {:>8.1} us a tick, {:>8.2} us in the plugin",
+            "  {label:<54} {:>8.1} us a tick, {:>8.2} us in the plugin, \
+             {:>9.1} allocations and {:>10.0} bytes a tick",
             self.tick.as_nanos() as f64 / 1e3,
-            self.plugin.as_nanos() as f64 / 1e3
+            self.plugin.as_nanos() as f64 / 1e3,
+            self.allocations,
+            self.bytes
         );
     }
 }
@@ -173,13 +184,18 @@ fn cost(load: &Load, players: usize, between: impl Fn(&Headless, &mut [Fed], usi
     let mut queues = join(&h, players);
     let mut ticks = Vec::with_capacity(TICKS);
     let mut before = 0;
+    let (mut allocations, mut bytes) = (0, 0);
     for tick in 0..WARM_UP + TICKS {
         if tick == WARM_UP {
             before = in_plugins(&h);
         }
         between(&h, &mut queues, tick);
+        let region = Region::new(ALLOC);
         let took = step(&mut h);
+        let made = region.change();
         if tick >= WARM_UP {
+            allocations += made.allocations + made.reallocations;
+            bytes += made.bytes_allocated;
             ticks.push(took);
         }
     }
@@ -189,6 +205,8 @@ fn cost(load: &Load, players: usize, between: impl Fn(&Headless, &mut [Fed], usi
     Cost {
         tick: ticks[TICKS / 2],
         plugin,
+        allocations: allocations as f64 / TICKS as f64,
+        bytes: bytes as f64 / TICKS as f64,
     }
 }
 

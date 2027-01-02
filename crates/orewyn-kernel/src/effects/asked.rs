@@ -88,8 +88,8 @@ impl State {
                     }),
             };
             events.push(New {
-                event: CHANGE.to_owned(),
-                world,
+                event: CHANGE.into(),
+                world: self.world_names.share(&world),
                 body: Body::Effect(EffectCall {
                     player: self.handles.ensure(player),
                     change: change.clone(),

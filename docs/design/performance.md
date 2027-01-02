@@ -754,6 +754,23 @@ A tick then reads only the entities that a step has work for: tracking takes tho
 
 The copy of the section is 19 to 33 times faster for reads that stay in one section, 29 times at the medians. A lone read costs about ten times what it did, as it copies 16 KiB: `ctx.blocks` is the call for positions that lie far apart. The load raised all times; the issue measured 0.4 ms for the old way on an idle machine.
 
+#### Allocations of a watched event
+
+An event carries its type and its world as shared names ([issue 340](https://github.com/orewyn/orewyn/issues/340)): a host event's type is a static string, a world's name is one shared copy, and the definition of the event is shared with the catalog. An event that no plugin decides about is not merged. `crates/orewyn-kernel/tests/events_alloc.rs` holds such an event to the box of its parts.
+
+`--bench load` and `cargo bench -p orewyn --features metrics --bench kernel_events` count allocations. A watched move is the allocations of a tick with the plugin less those of a tick with no plugin, for each of 100 players. A status ping is one of 2,000 in bursts of 50 with one native handler, with what the caller allocates. Release build without link-time optimisation, 4 shared cores, two runs that agree; "before" is `8b9dc6e`.
+
+| Allocations | Before | After |
+|---|---|---|
+| A move that a WebAssembly plugin reacts to | 6.7 | 3.6 |
+| A move that a WebAssembly plugin decides and answers with a message | 13.2 | 10.0 |
+| A status ping with 1 handler | 52 | 40 |
+| Each further handler of a status ping | 16.5 | 13.4 |
+
+The tick time of these rows did not change beyond the noise. What is left for a watched move is the box of the event and the two names that each plugin copy gets as owned strings, because the WIT records hold strings.
+
+The first targets of the issue, half the allocations and a quarter less tick time, were dropped ([issue 3706](https://github.com/orewyn/orewyn/issues/3706)). The allocations over target are a few microseconds of a 50 ms tick, so reaching them would not show in the tick time, and most of what is left of a move is the plugin contract.
+
 ### A walking player with vanilla physics
 
 `world:player-walk`: players who walk in a flat world (`test:flat`), with and without the `physics` line, which turns the movement check of [ADR-0214](../adr/ADR-0214-player-movement-in-vanilla-physics.md) on. Release build, 4 shared cores, clients on the same machine, both runs on the same schedules.
