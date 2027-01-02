@@ -536,6 +536,25 @@ The instance runs no monster spawners. A plugin runs them with `"minecraft:spawn
 
 The mob is vanilla's, not your plugin's. The provider of the world's mobs moves it, and the world saves it. `test/plugins/spawner` is a small example.
 
+### Spawner minecarts
+
+A [spawner minecart](data.md#loose-items-and-minecarts) is no block, so no hook runs its spawner. Call `ctx.visit(world, pos)` from your tick or a command to get the same `level` at the end of the tick, in `#[orewyn::visited]`:
+
+```rust,ignore
+use orewyn::blocks::Level;
+use orewyn::prelude::*;
+
+#[orewyn::handlers(id = "acme:carts")]
+impl Carts {
+    #[orewyn::visited]
+    fn visited(&mut self, _: &mut Ctx, level: &mut Level<'_>, at: BlockPos) {
+        // Count and spawn here, as in `block_entity_tick`.
+    }
+}
+```
+
+Your plugin must claim a block hook, such as `"minecraft:spawner" = ["block-entity-tick"]`, and needs the permissions `host:blocks/behaviour` and `host:blocks/write`. The position need not hold a claimed block. When a mob appeared, call `ctx.restart_spawner(world, &cart)` so that the mob in the cage of the cart spins from the start. `test/plugins/spawner` runs a cart in `src/cart.rs`.
+
 ### Entities on a block
 
 `level.entities_on(at, which, min, max)` counts the entities that press the block at `at`, as a pressure plate, a button or a tripwire reads them. The box is in blocks from the lowest corner of the block. `which` is `Pressing::All`, `Living`, `Arrows`, `Minecarts` or `Standing`. It needs `host:entities/read`.
@@ -639,14 +658,14 @@ fn carve(level: &mut Level<'_>, at: BlockPos, carved: BlockState, item: &str) ->
 
 ## Build a mob from blocks
 
-A block with the claim `build` is the head of a pattern, such as the carved pumpkin of a golem ([ADR-3055](../../adr/ADR-3055-plugins-build-mobs-of-blocks.md)). The hook runs when a player sets the block, and when a dispenser sets a carved pumpkin or a wither skeleton skull into air. It runs before the core builds its own golem or wither.
+A block with the claim `build` is the head of a pattern, such as the carved pumpkin of a golem ([ADR-3055](../../adr/ADR-3055-plugins-build-mobs-of-blocks.md)). The hook runs when a player sets the block, and when a dispenser sets a carved pumpkin or a wither skeleton skull into air. It runs before the core builds the wither. The core builds no golem.
 
 ```toml
 [plugin.blocks]
 "minecraft:carved_pumpkin" = ["build"]
 ```
 
-Return `true` when you took the head. The core then builds nothing, and a dispenser uses up its item. Return `false` for a pattern that is not yours, and the core builds it as before.
+Return `true` when you took the head. The core then builds nothing, and a dispenser uses up its item. Return `false` for a pattern that is not yours, and the core builds the wither of it, or nothing.
 
 `head` is the state of the head. A dispenser has not set it, so read the block at `at` as `head` and not with `level.get`. `player` is who set it, or `None` for a dispenser.
 

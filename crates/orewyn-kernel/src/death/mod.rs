@@ -131,11 +131,13 @@ impl State {
         self.blocks.forget(player);
         self.portals.forget(player);
         let rules = self.rules_of(&world);
+        // Read before the gear drops.
+        let victim = killer.and_then(|_| self.deed_entity(player));
         self.drop_at_death(player, keep.unwrap_or_else(|| rules.bool(KEEP_INVENTORY)));
         if rules.bool(ENDER_PEARLS_VANISH_ON_DEATH) {
             self.vanish_pearls(player);
         }
-        self.note_death(player, killer, last);
+        self.note_death(player, killer, victim, last);
         // They act when the body goes, which is after the effects end.
         let effects = self.living(player).effects.clone();
         self.deaths.lingering.insert(player, effects);

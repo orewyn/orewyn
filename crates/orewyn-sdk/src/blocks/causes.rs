@@ -116,6 +116,22 @@ impl Ctx {
         Ok(Ticket(write::grow_tree(world.to_wit(), x, y, z)?))
     }
 
+    /// Asks for the blocks of a world outside a hook. Orewyn calls `#[orewyn::visited]` with
+    /// `at` at the end of the tick. Its `level` spawns, counts, reads and writes as in a
+    /// hook of a claimed block. Use it for what no block does, such as the spawner of a spawner
+    /// minecart.
+    ///
+    /// Your plugin must claim a hook of a block in `[plugin.blocks]` that is not a station
+    /// hook. Without one nothing happens. Needs `host:blocks/behaviour` too.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::explode`].
+    pub fn visit(&mut self, world: WorldHandle, at: impl Into<BlockPos>) -> Result<(), Error> {
+        let BlockPos { x, y, z } = at.into();
+        Ok(write::visit(world.to_wit(), x, y, z)?)
+    }
+
     /// Plays a vanilla level event at a block, such as 2003 for an eye of ender that
     /// shatters. `data` is what the event takes, or 0. Those near see and hear it, and nothing
     /// happens where no chunk is loaded. In a block hook,

@@ -52,6 +52,7 @@ impl State {
             r.operator = connection.operator;
             r.address = Some(connection.remote_ip);
         });
+        self.settle_view(entity);
         self.place_at_spawn(entity);
         // Before the command tree is sent: it is empty while the player waits.
         self.wait_for_permissions(entity);

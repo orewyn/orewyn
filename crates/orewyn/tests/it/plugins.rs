@@ -124,6 +124,7 @@ mod trades;
 mod travel;
 mod vanilla_recipes;
 mod vanish;
+mod view_distance;
 mod views;
 mod wasm_events;
 mod waypoints;

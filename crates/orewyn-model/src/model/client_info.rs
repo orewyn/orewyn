@@ -60,6 +60,26 @@ impl ClientInfo {
     }
 }
 
+/// The movement keys that a player holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[expect(clippy::struct_excessive_bools, reason = "independent keys")]
+pub struct HeldKeys {
+    /// Walk ahead.
+    pub forward: bool,
+    /// Walk back.
+    pub backward: bool,
+    /// Walk to the left.
+    pub left: bool,
+    /// Walk to the right.
+    pub right: bool,
+    /// Jump.
+    pub jump: bool,
+    /// Sneak.
+    pub sneak: bool,
+    /// The sprint key, which is not whether the player sprints.
+    pub sprint: bool,
+}
+
 /// A change of a client in play, which the edge tells the kernel.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -70,8 +90,8 @@ pub enum ClientChange {
     Info(ClientInfo),
     /// The client started or stopped flying.
     Flying(bool),
-    /// The client pressed or released the sneak key.
-    Sneaking(bool),
+    /// The movement keys that the client holds, sent when one is pressed or released.
+    Keys(HeldKeys),
     /// The client started or stopped sprinting.
     Sprinting(bool),
     /// The client started gliding with an elytra.
@@ -87,8 +107,6 @@ pub enum ClientChange {
     },
     /// The client opened the inventory of what it rides.
     VehicleInventory,
-    /// The client pressed or released the forward key.
-    Pushing(bool),
     /// The client of a rider let go of the jump key, having charged it this far, of 100.
     RidingJump(u8),
 }

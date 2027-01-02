@@ -100,6 +100,7 @@ impl State {
         // The tick takes in what is finished.
         self.pool.wake().lower();
         let mut viewers = self.viewer_chunks();
+        let mut radii = self.viewer_radii();
         let mut jobs = Vec::new();
         let ids: Vec<String> = self.chunks.keys().cloned().collect();
         for id in &ids {
@@ -110,7 +111,8 @@ impl State {
             let Some(chunks) = self.chunks.get_mut(id) else {
                 continue;
             };
-            let (mut report, gone) = chunks.advance_tick(&self.pool, &at);
+            let radii = radii.remove(id).unwrap_or_default();
+            let (mut report, gone) = chunks.advance_tick(&self.pool, &at, radii);
             let saves = chunks.saves_now();
             self.take_up_entities(id);
             if saves {
@@ -171,6 +173,36 @@ impl State {
             viewers.entry(world.to_owned()).or_default().push(at);
         }
         viewers
+    }
+
+    /// The view distance of each chunk of [`Self::viewer_chunks`] where it is not the
+    /// instance's: the most of those who stand in it.
+    fn viewer_radii(&self) -> BTreeMap<String, BTreeMap<ChunkPos, u32>> {
+        let mut radii: BTreeMap<String, BTreeMap<ChunkPos, u32>> = BTreeMap::new();
+        if self.play.views.all_alike() {
+            return radii;
+        }
+        let default = self.player_settings.view_distance;
+        let mut take = |world: &str, at: ChunkPos, radius: u32| {
+            let there = radii.entry(world.to_owned()).or_default();
+            let most = there.entry(at).or_insert(radius);
+            *most = radius.max(*most);
+        };
+        for (entity, world) in &self.members {
+            if let Some(p) = self.activity.positions.get(entity)
+                && !self.generates_nothing(*entity, world)
+            {
+                let radius = self.play.views.other(*entity).unwrap_or(default);
+                take(world, chunk_of(p.x, p.z), radius);
+            }
+        }
+        for (world, at) in self.portals.awaited() {
+            take(world, at, default);
+        }
+        for world in radii.values_mut() {
+            world.retain(|_, radius| *radius != default);
+        }
+        radii
     }
 
     /// Whether a spectator wants no chunks of its own, by `spectators_generate_chunks`. It

@@ -111,9 +111,10 @@ impl State {
     }
 
     fn add_players(&self, players: &[Player], scenes: &mut BTreeMap<String, Scene>) {
-        let view = self.player_settings.view_distance.clamp(2, 32);
-        let view_distance = u8::try_from(view).unwrap_or(32);
         for p in players {
+            let view = self.play.views.other(p.entity);
+            let view = view.unwrap_or(self.player_settings.view_distance);
+            let view_distance = u8::try_from(view.clamp(2, 32)).unwrap_or(32);
             let scene = scenes.entry(p.world.clone()).or_default();
             // For one tick after a respawn the tracker forgets the player, both ways.
             if self.deaths.is_revived(p.entity) {

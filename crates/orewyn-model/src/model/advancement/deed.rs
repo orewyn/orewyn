@@ -1,8 +1,12 @@
 //! What players do, as the kernel tells their advancements.
 
+mod blow;
+mod entity;
 mod item;
 mod place;
 
+pub use blow::DeedBlow;
+pub use entity::DeedEntity;
 pub use item::DeedItem;
 pub use place::{DeedBlock, Whereabouts};
 
@@ -15,17 +19,6 @@ pub struct Doer {
     pub equipment: [Option<DeedItem>; 6],
     /// The block that the player stands on, `None` in the air.
     pub stepping_on: Option<(DeedBlock, Whereabouts)>,
-}
-
-/// What a blow that hurt or killed was made of.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub struct DeedBlow {
-    /// The damage type, such as `minecraft:arrow`.
-    pub kind: String,
-    /// The type of the entity behind it, if any.
-    pub source: Option<String>,
-    /// The type of the entity that struck: an arrow, or the attacker itself.
-    pub direct: Option<String>,
 }
 
 /// How a block was used.
@@ -89,10 +82,10 @@ pub enum Deed {
         /// Where in the overworld it left.
         start: Whereabouts,
     },
-    /// The player hit another player, or another player hit them.
+    /// The player hit a mob or another player, or another player hit them.
     Hit {
-        /// Whether the player struck the blow.
-        struck: bool,
+        /// What the player struck; `None` when the player was hit.
+        struck: Option<Box<DeedEntity>>,
         /// The damage before armour and effects.
         dealt: f32,
         /// What it cost in health and absorption.
@@ -102,8 +95,8 @@ pub enum Deed {
     },
     /// The player killed an entity.
     Killed {
-        /// Its type, with its namespace.
-        kind: String,
+        /// What it was, as it died.
+        victim: Box<DeedEntity>,
         /// The blow that killed it.
         blow: DeedBlow,
     },
@@ -199,8 +192,8 @@ pub enum Deed {
     SleptInBed,
     /// Two animals that the player fed had a baby: their type, with its namespace.
     BredAnimals(String),
-    /// They tamed an animal of this type.
-    TamedAnimal(String),
+    /// They tamed this animal.
+    TamedAnimal(Box<DeedEntity>),
     /// The player enchanted an item at an enchanting table.
     Enchanted {
         /// The item with its enchantments.

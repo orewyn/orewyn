@@ -49,7 +49,7 @@ behaviour is not built:
 | Shulker box | Is placed in front with its contents: up from a floor, else the way the dispenser faces | Stays |
 | Armour stand | Stands in front, turned as the dispenser faces, with the name and `entity_data` of the item, and falls | Stays |
 | Armour, elytra, mob heads, shield | Is put on the player in front whose slot for it is free, else on such an armour stand; others see it and hear it. A shield needs a stand with arms | Thrown out |
-| Carved pumpkin | Where the air in front completes a snow, iron or copper golem, the blocks go and the golem appears ([golems](#golems-and-the-wither)). Else it is put on as armour | Stays |
+| Carved pumpkin | Where a plugin's `build` takes the head, it builds ([building](#the-wither)), as `fallow:mobs` does with golems. Else it is put on as armour | Stays |
 | Wither skeleton skull | Is set on the soul sand or soil of a wither's body in front, and as the third skull makes the wither. Else it is put on as armour. A peaceful world builds none | Stays |
 | Saddle, horse, wolf and nautilus armour, carpet, harness | Is put on the mob in front that takes it, as in vanilla: see below. It drops whole when that mob dies, and the mob no longer despawns | Thrown out |
 | Chest | Goes onto the tamed donkey, mule or llama in front that has none | Thrown out |
@@ -92,18 +92,18 @@ becomes a plain one. Infinity keeps only plain arrows. Mobs take no effects from
 
 Every behaviour of the vanilla data is built, and a test lists them. Cases: `tests/vanilla/transfer`.
 
-## Golems and the wither
+## The wither
 
-A player who sets the last block, or a dispenser, builds what vanilla's patterns name, turned any
-way that they are turned in: a carved pumpkin or jack o'lantern on two snow blocks, on a T of
-iron blocks with air beside its foot and above its arms, or on a block of copper, which leaves a
-copper chest of the same weathering; and three wither skeleton skulls on a T of soul sand or soil.
-The blocks go with vanilla's break effects and the mob appears. No wither is built in a peaceful
-world, and a player builds nothing out of blocks that they may not change. Commands, pistons and
-plugins that set the last block build nothing. A copper golem takes no weathering, its chest
-joins no chest beside it, the wither has no invulnerable start, and no advancement hears of the
-summoning. The code is `vanilla::blocks::families::golem`, behind `Builds` of the block
-providers. A plugin that claims `build` of a head is asked first and may build something else
+A player who sets the third skull, or a dispenser, builds the wither of three wither skeleton
+skulls on a T of soul sand or soil, turned any way that vanilla's pattern is turned in. The blocks
+go with vanilla's break effects and the wither appears. No wither is built in a peaceful world,
+and a player builds nothing out of blocks that they may not change. Commands, pistons and plugins
+that set the last block build nothing. The wither has no invulnerable start. The code is
+`vanilla::blocks::families::wither`, behind `Builds` of the block providers, until
+[fallow#309](https://github.com/orewyn/fallow/issues/309) takes it. Orewyn builds no golem: a
+plugin does, with the claim `build` of the head
+([ADR-1536](../adr/ADR-1536-plugins-alone-run-the-mobs.md)). A plugin that claims `build` of a head
+is asked first and may build something else
 ([ADR-3055](../adr/ADR-3055-plugins-build-mobs-of-blocks.md)).
 
 ## The crafter
@@ -150,7 +150,9 @@ pushes it and does not harm it.
 
 - A plain minecart shakes on a powered activator rail.
 - A spawner minecart keeps the data of a monster spawner and spawns nothing by itself. A plugin
-  reads and writes that data with `host:nbt` and decides when and what to spawn. No item places
+  reads and writes that data with `host:nbt`, decides when and what to spawn, and spawns in a
+  visit of the block that the cart is in
+  ([ADR-3642](../adr/ADR-3642-a-plugin-asks-for-a-call-with-the-blocks-of-a-world.md)). No item places
   one, and a broken one leaves a plain minecart.
 - A chest minecart has 27 slots and a hopper minecart 5. A use opens the screen. A cart that
   breaks drops what it holds, also in creative, unless `doEntityDrops` is off. The fuller a cart

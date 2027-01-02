@@ -3,6 +3,7 @@
 use orewyn_model::clock::sleep_blocking;
 use orewyn_model::clock::{Clock as _, SystemClock};
 use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
@@ -16,7 +17,7 @@ use rounds::Rounds;
 /// and file is written whole or not at all; the tick that panicked may be
 /// half applied.
 pub(super) fn run(state: &mut State, stop: &AtomicBool) {
-    let shared = std::sync::Arc::clone(&state.stats);
+    let shared = Arc::clone(&state.stats);
     let panicked = catch_unwind(AssertUnwindSafe(|| ticks(state, stop))).is_err();
     if panicked {
         shared.liveness.panicked();
@@ -32,7 +33,9 @@ pub(super) fn run(state: &mut State, stop: &AtomicBool) {
     }));
     let saved = catch_unwind(AssertUnwindSafe(|| {
         // No tick takes in another chunk, and the save has the cores for itself.
-        state.pool.stop_beside();
+        if let Some(pool) = Arc::get_mut(&mut state.pool) {
+            pool.stop_beside();
+        }
         let failed = state.save_all();
         state.report_unsaved(failed);
     }));

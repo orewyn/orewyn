@@ -11,8 +11,8 @@ use crate::common::building::{HOTBAR, item};
 use crate::common::inventory::{Player, some};
 use crate::common::plugins;
 use crate::common::worlds::{TWO_WORLDS, join, others_until};
-use crate::golems::creative;
 use crate::minecarts::{open, others, removed, spawned};
+use crate::wither::creative;
 
 /// A boat on the stone floor at x = 3, z = 0, set down by a command of the client.
 async fn set_on_land(ann: &mut TestClient, kind: &str) -> (i32, (f64, f64, f64)) {

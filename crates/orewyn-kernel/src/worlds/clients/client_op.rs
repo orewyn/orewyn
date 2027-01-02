@@ -63,6 +63,13 @@ pub enum ClientOp {
     },
     /// A spectator's view through the entity with this UUID; `None` gives its own view back.
     Camera(Option<Uuid>),
+    /// What `plugin` asks as the player's view distance; `None` takes its ask back.
+    ViewDistance {
+        /// The plugin that asks.
+        plugin: String,
+        /// The chunks that it asks for.
+        chunks: Option<u32>,
+    },
     /// What the plugin allows and denies to the player from now on.
     Permissions(PermissionEntries),
     /// A new game mode, with its vanilla abilities.

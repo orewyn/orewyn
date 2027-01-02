@@ -4,7 +4,7 @@ use crate::kernel::combat::Source;
 use crate::kernel::melee::Blow;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::{Deed, DeedBlow};
+use crate::model::{Deed, DeedBlow, DeedEntity};
 
 impl State {
     /// The type of a player or an entity, with its namespace.
@@ -29,27 +29,28 @@ impl State {
         }
     }
 
-    /// A blow hurt a player, which costs `taken`: told to it, and to a player who struck.
+    /// A blow hurt a player or a mob, which costs `taken`: told to a player who was hit,
+    /// and to a player who struck. Call it before the blow kills, which drops the gear.
     pub(crate) fn hit_deeds(&mut self, blow: &Blow, taken: f32) {
         let told = self.deed_blow(blow.source, blow.attacker);
-        let (dealt, what) = (blow.amount, told);
+        let dealt = blow.amount;
         let hit = |struck| Deed::Hit {
             struck,
             dealt,
             taken,
-            blow: what.clone(),
+            blow: told.clone(),
         };
-        self.deed(blow.target, || hit(false));
+        self.deed(blow.target, || hit(None));
         if let Some(attacker) = blow.attacker {
-            self.deed(attacker, || hit(true));
+            self.deed_about(attacker, blow.target, |struck| hit(Some(struck)));
         }
     }
 
-    /// `killer` killed something of the type `kind`, by the blow from `source`.
-    pub(crate) fn kill_deeds(&mut self, killer: EntityId, kind: &str, source: Source) {
+    /// `killer` killed `victim`, by the blow from `source`.
+    pub(crate) fn kill_deeds(&mut self, killer: EntityId, victim: Box<DeedEntity>, source: Source) {
         let blow = self.deed_blow(source, Some(killer));
-        let victim = kind.to_owned();
-        self.deed(killer, || Deed::Killed { kind: victim, blow });
+        let kind = victim.kind.clone();
+        self.deed(killer, || Deed::Killed { victim, blow });
         let Some(arrow) = source.arrow else {
             return;
         };
@@ -57,10 +58,10 @@ impl State {
         let flying = entity.and_then(|e| e.shot.as_mut()?.arrow.as_mut());
         let victims = match flying.filter(|_| arrow.pierces) {
             Some(flying) => {
-                flying.killed.push(kind.to_owned());
+                flying.killed.push(kind);
                 flying.killed.clone()
             }
-            None => vec![kind.to_owned()],
+            None => vec![kind],
         };
         let crossbow = arrow.crossbow;
         self.deed(killer, || Deed::KilledByArrow { victims, crossbow });

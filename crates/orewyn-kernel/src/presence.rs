@@ -168,6 +168,7 @@ impl State {
     fn abandon_login(&mut self, uuid: Uuid) {
         self.note(|| Input::LoginAbandoned { uuid });
         self.places.release(uuid);
+        self.forget_expected(uuid);
     }
 
     /// Drops everything that is kept for a player's entity.

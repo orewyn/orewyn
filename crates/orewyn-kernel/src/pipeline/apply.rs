@@ -26,6 +26,7 @@ impl State {
                     return Applied::Refused("the server is full".to_owned());
                 }
                 self.places.hold(l.profile.uuid);
+                self.expect_player(l.profile.uuid);
                 Applied::Ok(Vec::new())
             }
             Body::Client(e) => match self.apply_action(e) {

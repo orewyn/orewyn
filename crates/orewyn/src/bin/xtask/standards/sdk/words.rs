@@ -27,16 +27,16 @@ pub(super) const RULES: [(&str, &str); 9] = [
 
 /// How a call that changes or starts something begins. A read is a noun, or starts with `has`,
 /// `is`, `parse` or `with`. Add a verb only when no verb here says the same.
-pub(super) const VERBS: [&str; 85] = [
+pub(super) const VERBS: [&str; 87] = [
     "add", "after", "animate", "answer", "attach", "bite", "break", "build", "cancel", "claim",
     "clear", "close", "copy", "create", "damage", "delete", "describe", "detach", "dismount",
     "dress", "drive", "end", "equip", "every", "execute", "explode", "export", "fetch", "fill",
     "find", "give", "grant", "grow", "hide", "keep", "kick", "kill", "load", "locate", "log",
     "look", "merge", "migrate", "mount", "move", "open", "outline", "pause", "ping", "place",
-    "play", "push", "raise", "release", "reload", "remove", "render", "respond", "restore",
-    "resume", "revoke", "roll", "run", "save", "schedule", "select", "send", "set", "share",
-    "show", "sleep", "spawn", "spectate", "start", "step", "stop", "strike", "suggest", "summon",
-    "take", "teleport", "transfer", "turn", "wake", "write",
+    "play", "push", "raise", "release", "reload", "remove", "render", "respond", "restart",
+    "restore", "resume", "revoke", "roll", "run", "save", "schedule", "select", "send", "set",
+    "share", "show", "sleep", "spawn", "spectate", "start", "step", "stop", "strike", "suggest",
+    "summon", "take", "teleport", "transfer", "turn", "visit", "wake", "write",
 ];
 
 /// Calls that keep these names, although the first word is not in `VERBS`. `block` reads, but it
