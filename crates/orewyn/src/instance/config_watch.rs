@@ -45,28 +45,30 @@ impl ConfigWatch {
 
     /// Looks at the file once per `poll-ms` until `stop` is cancelled. A change applies
     /// once the file has stayed the same for `debounce-ms`.
-    pub(crate) async fn run(self, link: EdgeLink, stop: CancellationToken) {
-        stop.run_until_cancelled(self.follow(link)).await;
-    }
-
-    async fn follow(mut self, link: EdgeLink) {
+    pub(crate) async fn run(mut self, link: EdgeLink, stop: CancellationToken) {
         // The last text that was looked at, applied or refused.
         let mut seen = self.text.clone();
-        loop {
-            clock::sleep(self.timing.poll).await;
-            let Some(mut text) = self.read().await.filter(|t| *t != seen) else {
-                continue;
-            };
-            loop {
-                clock::sleep(self.timing.debounce).await;
-                match self.read().await {
-                    Some(now) if now != text => text = now,
-                    _ => break,
-                }
-            }
-            seen.clone_from(&text);
-            self.apply(&link, text).await;
+        while !stop.is_cancelled() {
+            let look = Box::pin(self.look(&link, &mut seen));
+            stop.run_until_cancelled(look).await;
         }
+    }
+
+    /// Waits for the next look, and applies the file when it differs from `seen`.
+    async fn look(&mut self, link: &EdgeLink, seen: &mut String) {
+        clock::sleep(self.timing.poll).await;
+        let Some(mut text) = self.read().await.filter(|t| t != seen) else {
+            return;
+        };
+        loop {
+            clock::sleep(self.timing.debounce).await;
+            match self.read().await {
+                Some(now) if now != text => text = now,
+                _ => break,
+            }
+        }
+        seen.clone_from(&text);
+        self.apply(link, text).await;
     }
 
     /// `None` while the file cannot be read, as between the two steps of some editors.
