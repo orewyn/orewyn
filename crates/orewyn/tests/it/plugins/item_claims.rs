@@ -5,7 +5,6 @@ use crate::common::folders::vanilla_advancements;
 use crate::common::scene;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 
-use crate::advancements::{earned, saved};
 use crate::bows::held_uses::shows;
 use crate::common;
 use common::building::{handled, joined, registry_id, standing, start_plugins, world};
@@ -69,5 +68,13 @@ async fn a_claimed_item_is_used_for_its_time_and_gives_only_what_its_plugin_give
     .await;
     instance.shutdown().await;
     // A claimed item is eaten for advancements as any other (issue #3724).
-    earned(&saved(&folder), "husbandry/balanced_diet", "golden_apple");
+    // Ann and Bob each have a file, in no set order, and only Ann ate.
+    let ate = std::fs::read_dir(folder.join("players/advancements"))
+        .unwrap()
+        .map(|file| std::fs::read_to_string(file.unwrap().path()).unwrap())
+        .map(|file| serde_json::from_str::<serde_json::Value>(&file).unwrap())
+        .any(|saved| {
+            saved["minecraft:husbandry/balanced_diet"]["criteria"]["golden_apple"].is_string()
+        });
+    assert!(ate, "the claimed golden apple earned nothing");
 }
