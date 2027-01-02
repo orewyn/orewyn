@@ -388,6 +388,7 @@
         { "title": "Panels run and follow pregeneration", "status": "built" },
         { "title": "Panels profile the plugins", "status": "built" },
         { "title": "Backups", "status": "built" },
+        { "title": "Backups share the files that did not change", "status": "built" },
         { "title": "Plugins run backups, pregeneration and the profiler", "status": "built" },
         { "title": "Panels start and follow backups", "status": "built" },
         { "title": "Metrics, logs and traces", "status": "built" },

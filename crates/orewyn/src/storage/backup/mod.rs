@@ -1,10 +1,12 @@
 //! Backups on disk. A backup is a folder that holds a copy of each world path and a manifest
 //! that says which worlds each copy is of. It is written under a `.partial` name and renamed
-//! when it is whole, so a folder with a manifest and no such name is complete.
+//! when it is whole, so a folder with a manifest and no such name is complete. A file that the
+//! backup before holds too is linked to it, so each looks whole and takes its space once.
 
 mod copy;
 mod pin;
 mod restore;
+mod share;
 
 pub use pin::pin;
 use pin::unpin;
@@ -77,7 +79,8 @@ fn free(base: &Path, name: &str) -> (String, PathBuf) {
 }
 
 /// Copies every source into a new backup of `folder` and returns its name, a database with
-/// `snapshot`. A source that is not there yet is left out. Where [`pin`] ran, only chunk files
+/// `snapshot`. A file that is the same as in the backup before is a hard link to that one,
+/// where the disk takes links. A source that is not there yet is left out. Where [`pin`] ran, only chunk files
 /// are read from the source itself, and what was pinned is removed afterwards.
 ///
 /// # Errors
@@ -117,8 +120,9 @@ fn make(
     std::fs::create_dir_all(folder)?;
     let (name, done) = free(folder, &stamp(OffsetDateTime::now_utc()));
     let partial = folder.join(format!("{name}{PARTIAL}"));
-    let made =
-        write(&partial, sources, snapshot, ready).and_then(|()| std::fs::rename(&partial, &done));
+    let before = share::Before::of(folder);
+    let made = write(&partial, sources, &before, snapshot, ready)
+        .and_then(|()| std::fs::rename(&partial, &done));
     if made.is_err() {
         // The error of the copy says more than one of the cleanup.
         let _ = std::fs::remove_dir_all(&partial);
@@ -129,17 +133,18 @@ fn make(
 fn write(
     into: &Path,
     sources: &[BackupSource],
+    before: &share::Before,
     snapshot: Snapshot<'_>,
     ready: impl FnOnce() -> io::Result<()>,
 ) -> io::Result<()> {
     std::fs::create_dir(into)?;
     let mut manifest = Manifest { copy: Vec::new() };
     for source in sources.iter().filter(|s| s.database) {
-        copy_source(into, source, snapshot, &mut manifest)?;
+        copy_source(into, source, before, snapshot, &mut manifest)?;
     }
     ready()?;
     for source in sources.iter().filter(|s| !s.database) {
-        copy_source(into, source, snapshot, &mut manifest)?;
+        copy_source(into, source, before, snapshot, &mut manifest)?;
     }
     let text = toml::to_string(&manifest).map_err(io::Error::other)?;
     std::fs::write(into.join(MANIFEST), text)
@@ -149,6 +154,7 @@ fn write(
 fn copy_source(
     into: &Path,
     source: &BackupSource,
+    before: &share::Before,
     snapshot: Snapshot<'_>,
     manifest: &mut Manifest,
 ) -> io::Result<()> {
@@ -159,19 +165,15 @@ fn copy_source(
     let name = manifest.copy.len().to_string();
     // The `path` may be a link to another disk.
     let from = source.path.canonicalize()?;
+    let to = into.join(&name);
+    let before = before.copy_of(source);
     if source.database {
-        snapshot(&from, &into.join(&name))?;
-    } else if from.join(copy::PINNED).is_dir() {
-        let to = into.join(&name);
-        copy::each(&from, &to, &|from, to| {
-            if copy::holds_chunks(from) {
-                std::fs::copy(from, to)?;
-            }
-            Ok(())
-        })?;
-        copy::tree(&from.join(copy::PINNED), &to)?;
+        snapshot(&from, &to)?;
+        if let Some(before) = &before {
+            share::database(&to, before)?;
+        }
     } else {
-        copy::tree(&from, &into.join(&name))?;
+        copy::world(&from, &to, before.as_deref())?;
     }
     manifest.copy.push(Copied {
         name,
