@@ -67,6 +67,16 @@ impl WorldChunks {
         }
     }
 
+    /// Loads one chunk before it returns, as far as it can get, for what a joining player
+    /// brings with it.
+    pub(crate) fn load_at_once(&mut self, pool: &Pool, pos: ChunkPos) {
+        if self.full(pos).is_none() {
+            self.pin(pos);
+            self.settle(pool, &[pos]);
+            self.unpin(pos);
+        }
+    }
+
     /// Takes chunks to `full` before it returns, as far as they can get there.
     pub(super) fn settle(&mut self, pool: &Pool, wanted: &[ChunkPos]) {
         let needs = plan::required(&self.pipeline, wanted.iter().copied());

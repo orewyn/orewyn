@@ -48,6 +48,7 @@ impl State {
             exposure: self.saved_exposure(entity),
             shoulders: self.saved_shoulders(entity),
             attributes: self.saved_player_attributes(entity),
+            root_vehicle: self.root_vehicle(entity).map(Box::new),
         })
     }
 }
