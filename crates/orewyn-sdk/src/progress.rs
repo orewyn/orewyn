@@ -93,7 +93,7 @@ pub struct StatisticAdd<'a> {
     pub kind: StatKind,
     /// The counter, such as `minecraft:jump`.
     pub key: &'a str,
-    /// How much to add, which may be negative.
+    /// How much to add, which can be negative.
     pub amount: i32,
 }
 

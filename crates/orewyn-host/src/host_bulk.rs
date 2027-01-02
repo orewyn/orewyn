@@ -82,7 +82,8 @@ fn add_statistics(
 fn add_one(worlds: &Worlds, by: &Sender<'_>, change: &Change<'_>) -> Result<(), ContractError> {
     let kind = StatType::ALL.get(usize::from(change.kind));
     let kind = kind.ok_or_else(|| failed("no such kind of statistic"))?;
-    let key = core::str::from_utf8(change.key).map_err(|_| failed("a key is UTF-8"))?;
+    let key =
+        core::str::from_utf8(change.key).map_err(|e| failed(format!("a key is UTF-8: {e}")))?;
     let (kind, key) = statistic(worlds, kind.name(), key)?;
     let op = ClientOp::Statistic {
         kind,
