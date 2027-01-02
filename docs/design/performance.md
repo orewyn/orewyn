@@ -528,6 +528,16 @@ The spawn cycle, the biomes and the path report are in the file too ([issue 2987
 | Instructions of the load (`running::load::load`) | 1.66 G | 1.31 G |
 | Time until the instance listens (median of 15 starts, three sittings) | 165 to 167 ms | 126 to 128 ms |
 
+Each table used to read the whole file of 4.4 MB for its one section, about 20 times in a start, and the start looked at every vanilla loot and advancement file for those that the filter of a data pack hides. Now a read takes the header and its section, and the folders are walked only when a pack has a filter ([issue 2782](https://github.com/orewyn/orewyn/issues/2782)). Release builds of 5ef2a4f without and with the change, one persistent world, no plugin directory, on a 4-core x86-64 cloud machine at 2.3 GHz. So a start without plugins listens within 100 ms.
+
+| | Before | After | Budget |
+|---|---|---|---|
+| Time until the instance listens (median of 15 starts, three sittings) | 105 to 107 ms | 89 to 93 ms | 100 ms, by hand |
+| Bytes that a start allocates | 164.7 MB | 80.2 MB | 90 MB |
+| Allocations of a start | 837,789 | 828,301 | 850,000 |
+
+The time depends on the machine, so no test holds it ([ADR-0208](../adr/ADR-0208-performance-does-not-block-merges.md)). `crates/orewyn/tests/memory_cost.rs` holds what a start allocates, which grows when a start parses a vanilla file again or reads more of the prepared file than it needs.
+
 What a format can save, on the same files (median of seven, one thread; "tree" is a generic tree of values, so a typed table is cheaper):
 
 | Files | Open and read | JSON to a tree | MessagePack to a tree | `postcard` to a tree | `postcard`, JSON kept as text |

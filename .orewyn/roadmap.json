@@ -336,6 +336,7 @@
         { "title": "A start keeps registries, tags and recipes in the prepared file", "status": "built" },
         { "title": "A start keeps what loot tables are made from in the prepared file", "status": "built" },
         { "title": "A start keeps spawn data, biomes and path rows in the prepared file", "status": "built" },
+        { "title": "An instance without plugins listens within 100 ms", "status": "built" },
         { "title": "A start keeps every vanilla table in the prepared file", "status": "open" },
         { "title": "Plugin settings in TOML or JSON", "status": "built" },
         { "title": "Plugin settings in YAML", "status": "built" },

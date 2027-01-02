@@ -132,6 +132,10 @@ impl Reading {
 
     /// The vanilla loot and advancement files that a filter hides. Their readers read the rest.
     fn hidden_changes(&mut self, version: &Path, packs: &Packs) -> io::Result<()> {
+        // Only a filter hides them, and looking at thousands of files takes time.
+        if !packs.filters() {
+            return Ok(());
+        }
         let mut files = Vec::new();
         for folder in Kind::folders() {
             let name = format!("data/minecraft/{folder}");

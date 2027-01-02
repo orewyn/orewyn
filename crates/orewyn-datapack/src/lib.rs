@@ -171,6 +171,11 @@ impl Packs {
         None
     }
 
+    /// Whether a pack has a filter, without which [`Self::hides`] holds for no file.
+    pub(crate) fn filters(&self) -> bool {
+        self.set().ordered.iter().any(Pack::filters)
+    }
+
     /// Whether the filter of a pack hides the file `path` of everything below that pack,
     /// the vanilla data too.
     #[must_use]
