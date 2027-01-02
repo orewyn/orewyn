@@ -175,6 +175,8 @@ pub enum Deed {
         /// What was caught: the loot of a bite, or the item that the bobber hung on.
         item: Option<DeedItem>,
     },
+    /// The player finished eating or drinking this stack.
+    ConsumedItem(DeedItem),
     /// A bucket was filled.
     FilledBucket(DeedItem),
     /// A tool wore.

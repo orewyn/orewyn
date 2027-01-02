@@ -18,8 +18,8 @@ impl State {
                 }
                 let (player, act) = (waiting.player, waiting.act.clone());
                 Some(New {
-                    event: act.event().to_owned(),
-                    world: self.members.get(&player).cloned().unwrap_or_default(),
+                    event: act.event().into(),
+                    world: self.world_of(player),
                     body: Body::Act(ActCall {
                         player: self.handles.ensure(player),
                         act,

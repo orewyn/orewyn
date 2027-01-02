@@ -9,9 +9,8 @@ use crate::plugin::Manifest;
 use crate::plugin::contracts::Registry;
 use wasmtime::Engine;
 use wasmtime::component::types::{ComponentFunc, ComponentInstance, ComponentItem};
-use wasmtime::component::{Component, Linker, LinkerInstance, Type, Val};
+use wasmtime::component::{Component, Linker, LinkerInstance, Val};
 
-use crate::plugin::host::allow::allow;
 use crate::plugin::host::ctx::Ctx;
 use crate::plugin::host::host_api::{self, HOST_CONTRACTS};
 use crate::plugin::host::host_data_packs::{self, PackFiles};
@@ -23,17 +22,23 @@ use crate::plugin::host::send;
 use crate::plugin::host::services::HostServices;
 use crate::plugin::host::val::answer;
 
+mod check;
 mod imports;
+mod shared;
+
+pub(crate) use shared::Links;
 
 /// The contract of the log import.
 const LOG: &str = "host:log/log";
 
-/// Builds the linker for one plugin.
+/// Builds the linker of a component whose imports the manifest allows. It asks `manifest` for
+/// the queue of the database only, so it serves every plugin of a component that does not
+/// import that.
 ///
 /// # Errors
 ///
-/// A reason that names the import that the plugin may not use.
-pub fn build(
+/// A reason that names the import that did not link.
+pub(crate) fn build(
     engine: &Engine,
     component: &Component,
     manifest: &Manifest,
@@ -47,49 +52,27 @@ pub fn build(
             return Err(format!("it imports `{name}`, which is not an interface"));
         };
         let funcs: Vec<(&str, ComponentFunc)> = functions(engine, &inst).collect();
-        if send::needs_no_permission(&mut linker, name, &funcs, worlds)? {
+        if funcs.is_empty() {
+            continue; // types only
+        }
+        let contract = name.split_once('@').map_or(name, |(c, _)| c);
+        if contract == send::SEND {
+            send::link_kernel(&mut linker, name, &funcs, worlds)?;
             continue;
         }
-        let (contract, version) = name.split_once('@').unwrap_or((name, ""));
-        let names: Vec<&str> = funcs.iter().map(|(n, _)| *n).collect();
-        allow(manifest, contract, version, name, &names)?;
         let mut def = linker
             .instance(name)
             .map_err(|e| format!("linking `{name}`: {e}"))?;
         for (f, ty) in funcs {
-            returns_result(&ty).map_err(|why| format!("it imports `{f}` of `{name}` {why}"))?;
             let f = f.to_owned();
-            let worldless = link_worldless(
-                &mut def,
-                contract,
-                &f,
-                &ty,
-                &manifest.id.to_string(),
-                &Files::of(services),
-            );
+            let worldless = link_worldless(&mut def, contract, &f, &ty, &Files::of(services));
             let result = if let Some(linked) = worldless {
                 linked
             } else if contract == host_api::DATABASE {
                 let queue = services.database.queue(manifest)?;
                 crate::plugin::host::host_database::link(&mut def, &f, queue, services, worlds)
-            } else if crate::plugin::host::host_instance::answers(contract, &f, services) {
-                crate::plugin::host::host_instance::link(&mut def, &f, services, worlds)
-            } else if crate::plugin::host::host_structures::answers(contract, &f) {
-                crate::plugin::host::host_structures::link(&mut def, &f, services, worlds)
-            } else if contract == host_api::IMAGES {
-                crate::plugin::host::host_images::link(&mut def, &f, services, worlds)
-            } else if contract == crate::plugin::host_contracts::CACHE {
-                crate::plugin::host::host_cache::link(&mut def, &f)
-            } else if contract == host_api::JOBS {
-                crate::plugin::host::host_jobs::link(&mut def, &f, services, worlds)
-            } else if contract == host_api::DATA_PACKS_MANAGE {
-                host_pack_manage::link(&mut def, &f, &services.reload, worlds)
-            } else if contract == host_api::CLUSTER {
-                crate::plugin::host::host_cluster::link(&mut def, &f, services, worlds)
-            } else if contract == host_api::PROFILES {
-                crate::plugin::host::host_profiles::link(&mut def, &f, services, worlds)
-            } else if contract == host_api::HTTP_SEND {
-                crate::plugin::host::host_fetch::link(&mut def, &f, services, worlds)
+            } else if let Some(linked) = link_service(&mut def, contract, &f, services, worlds) {
+                linked
             } else if HOST_CONTRACTS.iter().any(|(c, _)| *c == contract) {
                 imports::link_host(&mut def, contract, &f, &ty, worlds)
             } else {
@@ -99,6 +82,36 @@ pub fn build(
         }
     }
     Ok(linker)
+}
+
+/// Defines the imports that a service of the instance answers. `None`: not one of them.
+fn link_service(
+    def: &mut LinkerInstance<'_, Ctx>,
+    contract: &str,
+    function: &str,
+    services: &Arc<HostServices>,
+    worlds: &Arc<Worlds>,
+) -> Option<wasmtime::Result<()>> {
+    use crate::plugin::host::{host_cache, host_cluster, host_fetch, host_images};
+    use crate::plugin::host::{host_instance, host_jobs, host_profiles, host_structures};
+    Some(match contract {
+        _ if host_instance::answers(contract, function, services) => {
+            host_instance::link(def, function, services, worlds)
+        }
+        _ if host_structures::answers(contract, function) => {
+            host_structures::link(def, function, services, worlds)
+        }
+        host_api::IMAGES => host_images::link(def, function, services, worlds),
+        crate::plugin::host_contracts::CACHE => host_cache::link(def, function),
+        host_api::JOBS => host_jobs::link(def, function, services, worlds),
+        host_api::DATA_PACKS_MANAGE => {
+            host_pack_manage::link(def, function, &services.reload, worlds)
+        }
+        host_api::CLUSTER => host_cluster::link(def, function, services, worlds),
+        host_api::PROFILES => host_profiles::link(def, function, services, worlds),
+        host_api::HTTP_SEND => host_fetch::link(def, function, services, worlds),
+        _ => return None,
+    })
 }
 
 /// The functions of an interface, without its types.
@@ -112,16 +125,6 @@ fn functions<'a>(
             ComponentItem::ComponentFunc(ty) => Some((name, ty)),
             _ => None,
         })
-}
-
-/// Refuses an import that does not answer with the one `result` of every contract
-/// function (CWE-248): the host function would have nowhere to put its answer.
-fn returns_result(ty: &ComponentFunc) -> Result<(), &'static str> {
-    let mut results = ty.results();
-    match (results.next(), results.next()) {
-        (Some(Type::Result(_)), None) => Ok(()),
-        _ => Err("with a signature that is not the contract's: it must return one `result`"),
-    }
 }
 
 /// The files that a plugin reads with no world.
@@ -148,17 +151,13 @@ fn link_worldless(
     contract: &str,
     function: &str,
     ty: &ComponentFunc,
-    plugin: &str,
     files: &Files,
 ) -> Option<wasmtime::Result<()>> {
     Some(match contract {
-        LOG => {
-            let plugin = plugin.to_owned();
-            def.func_new(function, move |_, _, p, r| {
-                log(&plugin, p, r);
-                Ok(())
-            })
-        }
+        LOG => def.func_new(function, |cx, _, p, r| {
+            log(&cx.data().caller.plugin, p, r);
+            Ok(())
+        }),
         host_api::TELEMETRY => host_telemetry::link(def, function, ty),
         crate::plugin::host_contracts::CACHE => {
             crate::plugin::host::host_cache::link(def, function)
@@ -180,7 +179,6 @@ fn link_worldless(
 pub(crate) fn build_job(
     engine: &Engine,
     component: &Component,
-    plugin: &str,
     files: &Files,
 ) -> wasmtime::Result<Linker<Ctx>> {
     let mut linker: Linker<Ctx> = Linker::new(engine);
@@ -210,7 +208,7 @@ pub(crate) fn build_job(
         }
         let mut def = linker.instance(name)?;
         for (function, ty) in functions(engine, inst) {
-            if let Some(linked) = link_worldless(&mut def, contract, function, &ty, plugin, files) {
+            if let Some(linked) = link_worldless(&mut def, contract, function, &ty, files) {
                 linked?;
             }
         }

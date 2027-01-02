@@ -7,6 +7,8 @@
 pub mod file;
 pub mod json;
 pub mod region;
+#[cfg(feature = "trace")]
+pub mod trace;
 pub mod upgrade;
 mod whole;
 pub use orewyn_model::wire::zstd;

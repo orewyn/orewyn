@@ -64,7 +64,8 @@ Another part is not checked: the catalogue lists it, and a pack or plugin advanc
 | `recipe_unlocked` | A recipe new to the recipe book |
 | `recipe_crafted` | Taking a crafting result that the recipe book has. The ingredients are not known, so a condition on them is undecided. Taking the result of a smithing table tells its recipe |
 | `crafter_recipe_crafted` | The crafter block |
-| `consume_item`, `using_item` | Eating and using an item over time. A spyglass also tells the type of what the player looks at, `looking_at`: the first entity on the view within 100 blocks that no block hides. No other trigger tells it, and the ender dragon is one box, not its parts |
+| `consume_item` | Finishing a food or a drink, one that a plugin claims too, with the stack as it was before |
+| `using_item` | Each tick of a spyglass or a goat horn in use. A spyglass also tells the type of what the player looks at, `looking_at`: the first entity on the view within 100 blocks that no block hides. No other trigger tells it, and the ender dragon is one box, not its parts |
 | `player_hurt_entity`, `entity_hurt_player` | A blow that hurts a player, by a swing, a projectile or anything else, told to the player and to a player who struck. With it: the damage type, the direct entity and the one behind it. Whether a shield blocked it is not known. A player's blow on a mob is not told |
 | `player_killed_entity` | A player killing a mob or another player, with the killing blow |
 | `entity_killed_player` | A player killed by another player, with the killing blow |
@@ -83,7 +84,7 @@ Another part is not checked: the catalogue lists it, and a pack or plugin advanc
 | `avoid_vibration` | Vibrations |
 | `bred_animals` | A baby of two animals that the player fed. A condition on more than the type of the parents or the child is undecided |
 | `tame_animal`, `cured_zombie_villager`, `player_interacted_with_entity`, `thrown_item_picked_up_by_entity`, `thrown_item_picked_up_by_player`, `allay_drop_item_on_block`, `bee_nest_destroyed`, `hero_of_the_village`, `voluntary_exile` | Mobs and what players do with them |
-| `summoned_entity` | A golem or the wither built from blocks, told to the players within 5 blocks of a golem and 50 of the wither |
+| `summoned_entity` | A golem or the wither built from blocks, told to the players within 5 blocks of a golem and 50 of the wither. And a mob that a plugin built and [tells of](../adr/ADR-3696-plugins-tell-advancements-of-a-built-mob.md) |
 | `construct_beacon` | A beacon beginning to shine, told to the players near its pyramid |
 | `brewed_potion` | Taking a potion out of a bottle slot of a brewing stand |
 | `enchanted_item` | A press of an enchanting table's button |

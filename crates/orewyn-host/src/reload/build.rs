@@ -1,6 +1,7 @@
 //! Step 3 of a reload: compile the new packages through the cache, link
 //! them, and build the plan that the kernel applies at the tick boundary.
 
+use crate::plugin::host::linker::Links;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -109,6 +110,7 @@ fn compile_set(
     born: &Arc<Worlds>,
 ) -> Result<Compiled, String> {
     let env = Env {
+        links: Links::default(),
         engine: &ctx.engine,
         limits: ctx.limits,
         raised: &c.inputs.settings.raised,

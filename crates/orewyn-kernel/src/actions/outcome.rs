@@ -37,8 +37,8 @@ impl State {
                     action,
                 } = queued;
                 Some(New {
-                    event: action.event()?.to_owned(),
-                    world: self.members.get(&entity).cloned().unwrap_or_default(),
+                    event: action.event()?.into(),
+                    world: self.world_of(entity),
                     body: Body::Client(ClientEvent {
                         player: self.handles.ensure(entity),
                         seq,

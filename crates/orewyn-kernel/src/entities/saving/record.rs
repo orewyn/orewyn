@@ -131,8 +131,7 @@ impl State {
 
     /// The schema version of a component that a plugin of this instance defines.
     pub(super) fn component_version(&self, name: &str) -> Option<u32> {
-        let mut manifests = self.slots.iter().map(|s| &s.manifest);
-        manifests.find_map(|m| m.components.get(name).map(|c| c.version))
+        self.routes.component_version(name)
     }
 
     pub(super) fn revive_loose(&self, loose: &SavedLoose) -> Option<Loose> {

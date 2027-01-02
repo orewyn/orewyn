@@ -137,8 +137,8 @@ impl State {
             EdgeEvent::Switching { request, answer } => {
                 self.note(|| Input::Switching(request.clone()));
                 self.deferred.push(New {
-                    event: SWITCH.to_owned(),
-                    world: String::new(),
+                    event: SWITCH.into(),
+                    world: crate::kernel::events::WorldName::default(),
                     body: Body::Switch(request),
                     reply: Some(Reply::Switch(answer)),
                 });
