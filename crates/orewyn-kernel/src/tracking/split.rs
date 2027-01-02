@@ -26,7 +26,7 @@ impl Split for Tracking {
             // The tab list of the instance.
             tab: _tab,
             hidden,
-            nicknames,
+            profiles,
             // What the pass last told, and the rules of the plugins.
             outlines: _outlines,
             // What the pass last told.
@@ -46,7 +46,7 @@ impl Split for Tracking {
         Self {
             trackers: trackers.split(part),
             hidden: hidden.split(part),
-            nicknames: nicknames.split(part),
+            profiles: profiles.split(part),
             falls: falls.split(part),
             carts: carts.split(part),
             boats: boats.split(part),
@@ -66,7 +66,7 @@ impl Split for Tracking {
             trackers,
             tab: _tab,
             hidden,
-            nicknames,
+            profiles,
             outlines: _outlines,
             stances: _stances,
             falls,
@@ -82,7 +82,7 @@ impl Split for Tracking {
         } = other;
         self.trackers.join(trackers);
         self.hidden.join(hidden);
-        self.nicknames.join(nicknames);
+        self.profiles.join(profiles);
         self.falls.join(falls);
         self.carts.join(carts);
         self.boats.join(boats);

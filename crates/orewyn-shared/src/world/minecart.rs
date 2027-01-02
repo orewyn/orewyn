@@ -1,5 +1,6 @@
 //! A minecart as chunk data holds it.
 
+use crate::world::SavedEntity;
 use crate::world::prelude::*;
 use crate::world::{Rotation, Vec3};
 
@@ -13,6 +14,8 @@ pub enum CartKind {
     Chest,
     /// Keeps a command, which a plugin runs.
     Command,
+    /// Keeps the data of a monster spawner, which a plugin runs.
+    Spawner,
     /// Holds 5 slots and fills them as a hopper does, while it is enabled.
     Hopper {
         /// No powered activator rail has stopped it.
@@ -40,13 +43,15 @@ pub enum CartKind {
 }
 
 impl CartKind {
-    /// The entity type of the kind, which is also the item that places it.
+    /// The entity type of the kind, which for every kind but the spawner cart is also the
+    /// item that places it.
     #[must_use]
     pub const fn id(self) -> &'static str {
         match self {
             Self::Plain => "minecraft:minecart",
             Self::Chest => "minecraft:chest_minecart",
             Self::Command => "minecraft:command_block_minecart",
+            Self::Spawner => "minecraft:spawner_minecart",
             Self::Hopper { .. } => "minecraft:hopper_minecart",
             Self::Furnace { .. } => "minecraft:furnace_minecart",
             Self::Tnt { .. } => "minecraft:tnt_minecart",
@@ -60,6 +65,7 @@ impl CartKind {
             Self::Plain,
             Self::Chest,
             Self::Command,
+            Self::Spawner,
             Self::Hopper { enabled: true },
             Self::Furnace {
                 fuel: 0,
@@ -81,7 +87,7 @@ impl CartKind {
         // The second number is the fuel or the fuse, and the last three the push, or the
         // fall, power and speed factor.
         let (enabled, ticks, numbers) = match self {
-            Self::Plain | Self::Chest | Self::Command => (false, 0, [0.0; 3]),
+            Self::Plain | Self::Chest | Self::Command | Self::Spawner => (false, 0, [0.0; 3]),
             Self::Hopper { enabled } => (enabled, 0, [0.0; 3]),
             Self::Furnace { fuel, push } => (false, fuel, push.into()),
             Self::Tnt {
@@ -119,6 +125,8 @@ pub struct SavedCart {
     /// Every other field of the entity as network NBT, written back as it was. It is empty for a
     /// cart that the running world made.
     pub nbt: Vec<u8>,
+    /// Who sits in it, as vanilla's `Passengers`, in seat order.
+    pub riders: Vec<SavedEntity>,
 }
 
 /// By the bits of the numbers, so that a chunk stays `Eq`.
@@ -127,6 +135,7 @@ impl PartialEq for SavedCart {
         let turn = |r: Rotation| <[f32; 2]>::from(r).map(f32::to_bits);
         let bits = |v: Vec3| <[f64; 3]>::from(v).map(f64::to_bits);
         (self.flipped, self.kind, &self.nbt) == (other.flipped, other.kind, &other.nbt)
+            && self.riders == other.riders
             && turn(self.rotation) == turn(other.rotation)
             && bits(self.position) == bits(other.position)
             && bits(self.motion) == bits(other.motion)

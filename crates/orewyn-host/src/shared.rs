@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use wasmtime::Engine;
-use wasmtime::component::{Component, Linker};
+use wasmtime::component::{Component, InstancePre};
 
 use crate::config::PluginLimits;
 use crate::plugin::host::clock::Clock;
@@ -22,8 +22,8 @@ pub struct Shared {
     pub(crate) commit: &'static str,
     /// The compiled package.
     pub component: Component,
-    /// The imports, already checked.
-    pub linker: Linker<Ctx>,
+    /// The imports, already checked and linked.
+    pub pre: InstancePre<Ctx>,
     /// The plugin's manifest.
     pub manifest: Arc<crate::plugin::Manifest>,
     /// Time and memory limits.
@@ -47,7 +47,7 @@ pub struct Shared {
 impl Shared {
     /// The same code for copies that no tick waits for: with these imports, and the deadline of
     /// a job.
-    pub(crate) fn for_job(&self, linker: Linker<Ctx>) -> Arc<Self> {
+    pub(crate) fn for_job(&self, pre: InstancePre<Ctx>) -> Arc<Self> {
         let mut limits = self.limits;
         limits.soft_deadline = limits.job_deadline;
         limits.hard_deadline = limits.job_deadline;
@@ -56,7 +56,7 @@ impl Shared {
             engine: self.engine.clone(),
             commit: self.commit,
             component: self.component.clone(),
-            linker,
+            pre,
             manifest: Arc::clone(&self.manifest),
             limits,
             telemetry: Arc::clone(&self.telemetry),

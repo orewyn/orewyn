@@ -46,6 +46,8 @@ fn entity(e: CommandEntity) -> Tag {
         ("uuid".to_owned(), Tag::String(e.uuid)),
         ("kind".to_owned(), Tag::String(e.kind)),
         ("at".to_owned(), list(e.position.map(Tag::Double))),
+        ("world".to_owned(), Tag::String(e.world)),
+        ("facing".to_owned(), list(e.rotation.map(Tag::Float))),
     ]);
     if let Some(player) = e.player {
         out.insert("player".to_owned(), handle(player));

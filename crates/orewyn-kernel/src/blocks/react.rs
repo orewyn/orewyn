@@ -202,8 +202,8 @@ impl State {
             .filter_map(|d| {
                 d.change.blocks.first()?;
                 Some(New {
-                    event: EVENTS[index(d.change.cause)].1.to_owned(),
-                    world: d.world,
+                    event: EVENTS[index(d.change.cause)].1.into(),
+                    world: self.world_names.share(&d.world),
                     body: Body::Block(d.change),
                     reply: None,
                 })

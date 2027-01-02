@@ -94,9 +94,9 @@ impl State {
             world,
             position: ask.position,
             rotation: ask.rotation,
+            eyes: ask.eyes,
             heard: ask.heard,
             nested: true,
-            ..self.source(None)
         }
     }
 }

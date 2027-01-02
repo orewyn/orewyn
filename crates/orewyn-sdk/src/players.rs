@@ -1,6 +1,7 @@
 //! A player's health, food, experience, status effects, attributes and
 //! velocity. Needs `host:players/state` to read and `host:players/change` to
-//! change. [`Ctx::players`] lists who is online, and [`Ctx::set_nickname`] renames one.
+//! change. [`Ctx::players`] lists who is online, [`Ctx::set_nickname`] renames one
+//! and [`Ctx::set_skin`] gives one another skin.
 //!
 //! ```
 //! use orewyn::prelude::*;
@@ -22,6 +23,7 @@ mod nickname;
 mod online;
 mod post_effects;
 mod rest;
+mod skin;
 mod waypoint;
 
 pub use attributes::{AttributeModifier, ModifierOperation};

@@ -8,7 +8,7 @@ use crate::plugin::Manifest;
 use crate::plugin::contracts::{ContractError, Registry, Value};
 use wasmtime::component::Component;
 
-use super::build;
+use super::{build, check};
 use crate::plugin::host::HostServices;
 use crate::plugin::host::ctx::Caller;
 use crate::plugin::host::engine::HostEngine;
@@ -42,6 +42,8 @@ fn link(contract: &str, function: &str) -> Result<(), String> {
     let worlds = worlds(&handles);
     let registry = Arc::new(Registry::new(Arc::new(handles)));
     let services = Arc::new(HostServices::default());
+    let imports = check::imports(engine.engine(), &component)?;
+    check::allowed(&imports, &manifest)?;
     build(
         engine.engine(),
         &component,

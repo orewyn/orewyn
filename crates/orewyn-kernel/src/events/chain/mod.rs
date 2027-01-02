@@ -10,6 +10,7 @@ use orewyn_contracts::EventDef;
 
 use super::catalog::Catalog;
 use super::inspector::Inspector;
+use super::names::{EventName, WorldName};
 use super::resolve::{Decided, Defaults, Resolution};
 use super::state::{Core, Event, Raised, Reply};
 use super::wire::Body;
@@ -91,9 +92,9 @@ pub struct Chain<'a, D: Driver> {
 #[derive(Debug)]
 pub struct New {
     /// The event type.
-    pub event: String,
+    pub event: EventName,
     /// The world, or empty.
-    pub world: String,
+    pub world: WorldName,
     /// The input.
     pub body: Body,
     /// Where the edge waits for the answer.
@@ -155,7 +156,7 @@ impl<D: Driver> Chain<'_, D> {
     /// Runs a set of raised events, one batch for each event type in order
     /// of first appearance.
     pub(crate) fn run_set(&mut self, set: Vec<Event<Raised>>, next: &mut Vec<Event<Raised>>) {
-        let mut groups: Vec<(String, Vec<Event<Raised>>)> = Vec::new();
+        let mut groups: Vec<(EventName, Vec<Event<Raised>>)> = Vec::new();
         for e in set {
             match groups.iter_mut().find(|(t, _)| *t == e.core.event) {
                 Some((_, v)) => v.push(e),
@@ -164,10 +165,10 @@ impl<D: Driver> Chain<'_, D> {
         }
         for (ty, events) in groups {
             let catalog = self.driver.catalog();
-            let found = catalog.number(&ty).zip(catalog.get(&ty).cloned());
+            let found = catalog.number(&ty).zip(catalog.shared(&ty));
             let Some((number, def)) = found else {
                 tracing::warn!(
-                    plugin.event.id = ty,
+                    plugin.event.id = %ty,
                     "an event that nobody defines was dropped"
                 );
                 continue;

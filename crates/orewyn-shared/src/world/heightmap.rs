@@ -50,6 +50,8 @@ impl HeightmapKind {
     }
 }
 
+mod memory;
+
 /// The first value that does not fit in 9 bits.
 const TALL: u16 = 1 << 9;
 

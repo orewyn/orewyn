@@ -10,6 +10,7 @@ use crate::kernel::boat::drive::{TOO_FAST, WRONG, squared};
 use crate::kernel::boat::float::Sea;
 use crate::kernel::entities::camel;
 use crate::kernel::entities::{Entity, worn_slot};
+use crate::kernel::flight::{NORMAL_GRAVITY, Steered};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{AttributeState, DismountReason, PlayerCommand, Steering};
@@ -163,6 +164,16 @@ impl State {
             self.put_mount_back(player);
             return true;
         }
+        // One that flies stays up by itself.
+        let pull = (mount.flight.is_none() && !e.no_gravity())
+            .then(|| e.heeded_gravity().unwrap_or(NORMAL_GRAVITY));
+        let moved = Steered {
+            from,
+            to: to.position,
+            width: hull.width,
+            height: hull.height,
+            gravity: pull.unwrap_or(0.0),
+        };
         if let Some(e) = self.entities.all.get_mut(&mob) {
             e.position = to.position;
             e.velocity = [0.0; 3];
@@ -176,6 +187,8 @@ impl State {
         if mount.flight.is_none() {
             self.mob_fell(mob, from[1] - to.position[1]);
         }
+        self.note_vehicle_floating(player, &moved);
+        self.mob_scratched(mob, from);
         true
     }
 

@@ -19,18 +19,30 @@ pub(super) struct Method {
     pub(super) handler: for<'a> fn(&'a Links, Option<Value>) -> Reply<'a>,
 }
 
-/// A row of the table: the name without `minecraft:`, the description, the
-/// parameter, the result and the handler, with the values of vanilla.
+/// The namespace of a row: `minecraft`, or `orewyn` for a method that vanilla
+/// does not have.
+macro_rules! namespace {
+    () => {
+        "minecraft:"
+    };
+    (orewyn) => {
+        "orewyn:"
+    };
+}
+
+/// A row of the table: the name without its namespace, the description, the
+/// parameter, the result and the handler, with the values of vanilla. A row of
+/// Orewyn's own starts with `@orewyn`.
 macro_rules! methods {
     ($(
-        $name:literal $description:literal
+        $(@ $own:ident)? $name:literal $description:literal
         $param:expr => $result:literal $type:expr,
         $handler:expr;
     )+) => {
         /// Every method that this build serves.
         pub(super) const METHODS: &[Method] = &[$(
             Method {
-                name: concat!("minecraft:", $name),
+                name: concat!(namespace!($($own)?), $name),
                 description: $description,
                 param: $param,
                 result: ($result, $type),

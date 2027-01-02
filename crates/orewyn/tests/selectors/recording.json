@@ -97,6 +97,13 @@
     "Teleported Dot to -2.000000, 100.700000, -2.800000",
     "Teleported Dot to -1.300000, 100.000000, -3.000000",
     "Teleported Dot to 0.500000, 101.000000, 0.500000Teleported Dot to 4.500000, 101.000000, 0.500000Teleported Dot to 4.500000, 101.000000, 0.500000",
-    "Teleported Dot to 0.500000, 100.000000, 1.500000Teleported Dot to 3.500000, 100.000000, 0.500000Teleported Dot to 4.500000, 99.500028, -0.366041"
+    "Teleported Dot to 0.500000, 100.000000, 1.500000Teleported Dot to 3.500000, 100.000000, 0.500000Teleported Dot to 4.500000, 99.500028, -0.366041",
+    "Summoned new Cow",
+    "Summoned new Cow",
+    "Test passed. Count: 1",
+    "Test failed",
+    "Test passed. Count: 1",
+    "Test failed",
+    "Teleported Dot to 30.500000, 101.300000, 0.500000"
   ]
 }

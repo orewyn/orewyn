@@ -69,16 +69,23 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let temp = temp_path(path)?;
     let written = create_fresh(&temp).and_then(|mut file| {
         file.write_all(bytes)?;
-        file.sync_all()
+        file.sync_all()?;
+        #[cfg(feature = "trace")]
+        crate::trace::record(crate::trace::Step::SyncFile(temp.clone()));
+        Ok(())
     });
     if let Err(e) = written.and_then(|()| std::fs::rename(&temp, path)) {
         // The write failed already: a temporary file that stays behind is only clutter.
         let _ = std::fs::remove_file(&temp);
         return Err(e);
     }
+    #[cfg(feature = "trace")]
+    crate::trace::record(crate::trace::Step::Rename(path.to_owned()));
     // Only Unix can sync a folder.
     #[cfg(unix)]
     File::open(parent)?.sync_all()?;
+    #[cfg(all(unix, feature = "trace"))]
+    crate::trace::record(crate::trace::Step::SyncFolder(parent.to_owned()));
     Ok(())
 }
 
