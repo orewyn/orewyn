@@ -60,7 +60,7 @@ Another part is not checked: the catalogue lists it, and a pack or plugin advanc
 | `changed_dimension`, `nether_travel` | The player's dimension type changing. Where it left the overworld is not kept over a restart |
 | `filled_bucket` | A use that turns the held item into a bucket, and catching a fish, axolotl or tadpole with one |
 | `item_durability_changed` | A tool that wears |
-| `player_generates_container_loot` | Opening a container that fills from its loot table. Brushing is not built |
+| `player_generates_container_loot` | Opening a container that fills from its loot table, and a plugin telling of loot that it rolled itself |
 | `recipe_unlocked` | A recipe new to the recipe book |
 | `recipe_crafted` | Taking a crafting result that the recipe book has, or that a special recipe makes, such as the decorated pot's. Taking the result of a smithing table tells its recipe. With either: the stacks that it was made of |
 | `crafter_recipe_crafted` | A plugin that runs a crafter and tells of it, with the recipe and the ingredients |

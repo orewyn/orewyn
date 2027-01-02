@@ -134,6 +134,12 @@ interface write {
   /// `ingredients`, at most 9 stacks as `host:inventory` packs them.
   crafter-recipe-crafted: func(player: player-handle, recipe: string, ingredients: list<u8>) -> result<_, string>;
 
+  /// Tells the player's advancements that they generated the loot of the table `table`,
+  /// such as `minecraft:archaeology/desert_well`, which a plugin rolled itself, as for a
+  /// suspicious block. A `minecraft:player_generates_container_loot` criterion sees the
+  /// table. `host:loot/tables.fill` with an opener tells it by itself.
+  container-loot-generated: func(player: player-handle, table: string) -> result<_, string>;
+
   /// Shows a toast, as of a completed advancement. `icon` is an item ID, `title` the text
   /// of its second line, and `frame` `task`, `goal` or `challenge`, which picks the first
   /// line and the sound.
