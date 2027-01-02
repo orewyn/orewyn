@@ -92,8 +92,8 @@ fn full_chunk(x: i32) -> Chunk {
         delay: 3,
         priority: TickPriority::High,
     };
-    c.ticks.blocks = vec![tick("minecraft:sand")];
-    c.ticks.fluids = vec![tick("minecraft:water")];
+    c.ticks.make_mut().blocks = vec![tick("minecraft:sand")];
+    c.ticks.make_mut().fluids = vec![tick("minecraft:water")];
     let named = |v| NbtCompound::new().with("id", text(v));
     let opaque = NbtCompound::new()
         .with(ENTITIES_KEY, one(named("minecraft:pig")))

@@ -50,7 +50,7 @@ impl Control {
                 Ok(())
             }
             PlayerCommand::CloseMenu(id) => self.menu.close(io, &id).await,
-            PlayerCommand::TestStatus { test, size } => {
+            PlayerCommand::TestStatus(test, size) => {
                 crate::edge::states::testing::status(io, test.as_ref(), size).await
             }
             PlayerCommand::BlockScreen(screen) => self.chunks.block_screen(io, ctx, screen).await,

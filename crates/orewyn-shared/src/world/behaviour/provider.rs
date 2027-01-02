@@ -75,7 +75,7 @@ pub trait BlockBehaviour: Builds + Stamps + TakesHits + Send + Sync {
         Reaction::default()
     }
 
-    /// The fluid of a state as fluid ticks name it, such as `minecraft:flowing_water`.
+    /// The fluid of a state as fluid ticks name it, such as `minecraft:water`, flowing or not.
     fn fluid_of(&self, _state: u32) -> Option<&'static str> {
         None
     }

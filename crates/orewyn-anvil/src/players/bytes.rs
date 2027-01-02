@@ -15,25 +15,32 @@ use crate::world::{WorldFolder, decode_gzip_nbt};
 use orewyn_storage::file::{MAX_DAT, read_within};
 
 impl WorldFolder {
-    /// Replaces a player's file.
+    /// Replaces a player's file with `bytes`, which name worlds.
     ///
     /// # Errors
     ///
-    /// The file cannot be written.
+    /// The bytes are not a player file, or the file cannot be written.
     pub fn write_player_bytes(&self, uuid: Uuid, bytes: &[u8]) -> Result<(), AnvilError> {
         let path = self.player_dat(uuid);
+        let mut named = root(bytes, uuid)?;
+        self.worlds.to_dimensions(&mut named);
+        let bytes = &pack(&named, uuid)?;
         orewyn_storage::file::write_atomic(&path, bytes).map_err(|e| AnvilError::io(&path, e))
     }
 
-    /// The bytes of a player's file, or `None` if the world has none.
+    /// The bytes of a player's file, which name worlds, or `None` if the world has none.
     ///
     /// # Errors
     ///
-    /// The file exists but cannot be read.
+    /// The file exists but cannot be read, or is not a player file.
     pub fn read_player_bytes(&self, uuid: Uuid) -> Result<Option<Vec<u8>>, AnvilError> {
         let path = self.player_dat(uuid);
         match read_within(&path, MAX_DAT) {
-            Ok(bytes) => Ok(Some(bytes)),
+            Ok(bytes) => {
+                let mut named = root(&bytes, uuid)?;
+                self.worlds.to_worlds(&mut named);
+                pack(&named, uuid).map(Some)
+            }
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
             Err(e) => Err(AnvilError::io(&path, e)),
         }

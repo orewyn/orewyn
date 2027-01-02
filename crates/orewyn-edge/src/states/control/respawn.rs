@@ -1,8 +1,8 @@
 //! The commands that put the player somewhere else.
 
 use crate::model::{GameMode, PlayerCommand, WorldInfo};
-use crate::protocol::generated::play::clientbound::Respawn;
-use crate::protocol::{Uuid, marker};
+use crate::protocol::generated::play::clientbound::{Respawn, SetCamera};
+use crate::protocol::{Uuid, VarInt, marker};
 
 use super::Control;
 use crate::edge::states::menu::closed;
@@ -72,6 +72,32 @@ impl Control {
         }
         // Vanilla sends the level again after each respawn.
         self.tell_operator_level(io).await
+    }
+
+    /// Shows a world with no respawn: its chunks and entities take the place of the old
+    /// ones, and the client keeps its level and the name of it. The teleport follows.
+    /// Only a respawn changes the dimension type, with its sky and height.
+    pub(super) async fn move_seamlessly(
+        &mut self,
+        io: &mut Io<marker::Play>,
+        ctx: &EdgeContext,
+        player: Uuid,
+        to: &WorldInfo,
+    ) -> Result<(), EdgeError> {
+        if ctx.dimension_type(&to.id) != self.place.kind {
+            return self.respawn(io, ctx, player, to, true).await;
+        }
+        self.others.remove_shown(io, &mut self.board).await?;
+        self.chunks.forget_all(io).await?;
+        self.chunks.clear();
+        self.chunks.fakes.clear();
+        self.place.world.clone_from(&to.id);
+        self.place.at = None;
+        self.environment.left(io).await?;
+        // The camera may have followed an entity that is gone now.
+        let camera_id = VarInt(self.entity_id);
+        io.send(&SetCamera { camera_id }).await?;
+        world::default_spawn(io, to, &self.place.label).await
     }
 
     /// A setback or a revival: moves from before it count only once the client confirms.

@@ -158,6 +158,7 @@ impl State {
                         rotation,
                         cause: TeleportCause::Plugin,
                         moves: false,
+                        seamless: false,
                     };
                     self.ask_teleport(player, to);
                 }
@@ -170,7 +171,12 @@ impl State {
 
     /// A move that a plugin asked for: to the spawn point, or to a position of a world that
     /// is there, keeping the player's look.
-    fn move_asked(&mut self, player: EntityId, world: &str, at: Option<[f64; 3]>) {
+    fn move_asked(
+        &mut self,
+        player: EntityId,
+        world: &str,
+        (at, seamless): (Option<[f64; 3]>, bool),
+    ) {
         match at {
             Some(at) if self.worlds.row(world).is_some() => {
                 let look = self
@@ -184,6 +190,7 @@ impl State {
                     rotation: look,
                     cause: TeleportCause::Plugin,
                     moves: true,
+                    seamless,
                 };
                 self.ask_teleport(player, to);
             }
