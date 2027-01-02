@@ -36,13 +36,17 @@ pub enum Words<'a> {
     BlockPos(&'a str),
     /// Yaw and pitch.
     Rotation(&'a str),
+    /// A function or a tag (`#acme:all`). It runs, as the source, as `execute if function`
+    /// runs one, and the value says whether it passes: whether it returned other than 0.
+    Function(&'a str),
 }
 
 /// The answer of [`Ctx::resolve`](crate::Ctx), for `#[orewyn::resolved]`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Resolved {
     /// The ticket that the call returned, and one value for each of the words, in order:
-    /// [`Arg::Entities`], [`Arg::Players`], [`Arg::Position`] or [`Arg::Rotation`]. An error
+    /// [`Arg::Entities`], [`Arg::Players`], [`Arg::Position`], [`Arg::Rotation`] or, for a
+    /// function, [`Arg::Bool`]. An error
     /// says why the first word that failed did.
     pub answer: Answer<Vec<Arg>>,
     /// The waiting command that the words were part of.
@@ -110,6 +114,10 @@ fn value(value: &Tag) -> Option<Arg> {
         "players" => Arg::Players(all(held)?.iter().map(handle).collect::<Option<_>>()?),
         "position" => Arg::Position((doubles(held)?).into()),
         "rotation" => Arg::Rotation(rotation(held)?),
+        "bool" => match held {
+            Tag::Byte(v) => Arg::Bool(*v != 0),
+            _ => return None,
+        },
         _ => return None,
     })
 }
@@ -149,7 +157,8 @@ mod calls {
 
     impl Ctx {
         /// Resolves words as a command of `source` would, after this call and before
-        /// anything else goes on. `#[orewyn::resolved]` gets the values. A selector needs
+        /// anything else goes on. `#[orewyn::resolved]` gets the values. A function runs
+        /// then. A selector needs
         /// a level of 2, and the level is at most that. Needs `host:commands/run`. Over 128
         /// words, or words that match over 65,536 entities and players together, the
         /// answer is an error.
@@ -185,6 +194,7 @@ mod calls {
                     Words::Position(t) => ("position", t),
                     Words::BlockPos(t) => ("block_pos", t),
                     Words::Rotation(t) => ("rotation", t),
+                    Words::Function(t) => ("function", t),
                 };
                 if text.contains('\n') {
                     return Err(Error::new("a word holds no line break"));
@@ -225,6 +235,29 @@ mod calls {
             tag: u32,
         ) -> Result<(), Error> {
             ctx.run_line(source, line, self.console.unwrap_or(0), tag)
+        }
+
+        /// [`Ctx::resolve`] again, as part of the command that asked.
+        ///
+        /// # Errors
+        ///
+        /// As [`Ctx::resolve`].
+        pub fn resolve(
+            &self,
+            ctx: &mut Ctx,
+            source: &CommandSource,
+            words: &[Words<'_>],
+        ) -> Result<Ticket, Error> {
+            ctx.resolve_for(source, words, self.console.unwrap_or(0))
+        }
+
+        /// [`Command::set_result`](super::super::Command::set_result) for the command that
+        /// asked. Needs `host:display/write`.
+        pub fn set_result(&self, ctx: &mut Ctx, value: i32) {
+            if let Some(console) = self.console {
+                // Fails only without the grant.
+                let _ = ctx.command_result(console, value);
+            }
         }
     }
 

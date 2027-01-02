@@ -12,8 +12,10 @@ use orewyn::tools::testclient::{Seen, TestClient};
 use super::{put, started_with};
 use crate::block_based_tests::{pack, wired};
 use crate::common::answers::seen_until;
-use crate::common::clock::ticks_pass;
+use crate::common::clock::{self, ticks_pass};
 use crate::common::folders::pack_meta;
+use crate::common::logs;
+use crate::common::movement::PATIENCE;
 use crate::common::worlds::{message, until};
 
 /// Runs `line` and gathers what the client sees until `wanted` is among it.
@@ -48,6 +50,9 @@ fn packs(world: &Path) {
         ("back", "say back\nreturn run function t:back"),
         ("waited", "say waited\nport-run function t:waited"),
         ("one", "say one"),
+        ("quiet", "say quiet"),
+        ("chained", "return run port-execute t:value"),
+        ("unmet", "return run port-execute t:quiet"),
         ("many", &"function t:one\n".repeat(100)),
         ("ordered", "function t:outer\nsay last"),
     ] {
@@ -148,6 +153,32 @@ async fn a_plugin_sends_title_parts_counts_recipes_and_closes_dialogs() {
     let shown = |s: &Seen| matches!(s, Seen::RegistryDialog(_));
     seen_until(&mut ann, |got| got.iter().any(shown)).await;
     says(&mut ann, "port-dialog", &Seen::DialogCleared).await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_command_that_resolves_words_twice_answers_and_gives_a_result() {
+    logs::capture();
+    let (instance, mut ann, _folders) = ports("ports-execute").await;
+
+    // `port-run` takes the result as a command block does.
+    for (line, told) in [
+        ("port-execute t:value", "ran 41"),
+        ("port-execute t:quiet", "ran 0"),
+        ("port-execute t:value function t:value", "ran 7"),
+        ("function t:chained", "ran 41"),
+        ("function t:unmet", "ran 0"),
+    ] {
+        says(&mut ann, &format!("port-run {line}"), &message(told)).await;
+    }
+    // Standard input is answered, after both steps.
+    instance.command("port-execute t:value");
+    let said = |lines: &[String]| lines.iter().any(|l| l.contains("count 1"));
+    let deadline = clock::now() + PATIENCE;
+    while !said(&logs::lines()) {
+        assert!(clock::now() < deadline, "{:#?}", logs::lines());
+        ticks_pass(&instance, 1).await;
+    }
     instance.shutdown().await;
 }
 
