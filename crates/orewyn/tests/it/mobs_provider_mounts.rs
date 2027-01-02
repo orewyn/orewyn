@@ -3,6 +3,7 @@
 //! says so.
 
 mod camel;
+mod dismount;
 mod falls;
 mod outfit;
 mod taming;

@@ -80,7 +80,7 @@
         { "title": "Riding mounts and boats, with checked moves", "status": "built" },
         { "title": "Plugins seat riders on minecarts", "status": "built" },
         { "title": "Riders kept in their seats over a save", "status": "open" },
-        { "title": "Seats and dismount spots as in vanilla", "status": "open" },
+        { "title": "Seats and dismount spots as in vanilla", "status": "built" },
         { "title": "Hovering vehicles sent away as in vanilla", "status": "open" },
         { "title": "Fall damage of a ridden mount and its riders", "status": "built" },
         { "title": "Camels that sit and dash", "status": "built" }
