@@ -1,5 +1,8 @@
 //! A player builds a circuit and a client sees it work, with `vanilla:redstone` on and off.
 
+mod contacts;
+mod ore;
+
 use crate::common;
 use crate::common::clock;
 use crate::common::clock::InGame;

@@ -44,6 +44,7 @@ pub(crate) fn run(mut args: impl Iterator<Item = String>) -> anyhow::Result<()> 
             );
         },
     )?;
+    orewyn::instance::logging::flush();
     println!(
         "wrote {} chunks, skipped {} that were there already",
         report.written, report.skipped

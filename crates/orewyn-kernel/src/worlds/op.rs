@@ -197,6 +197,8 @@ pub enum Op {
         /// The change.
         change: super::HiddenChange,
     },
+    /// A change of who sees a player as something else.
+    Disguise(super::DisguiseChange),
     /// Spawn or change an NPC, or remove it.
     Npc {
         /// Which.
