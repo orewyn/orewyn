@@ -12,7 +12,7 @@ use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_api::{bad, failed};
 use crate::plugin::host::{host_hidden, host_items};
 
-mod look;
+pub(crate) mod look;
 
 /// The longest name that a game profile has.
 const MAX_NAME: usize = 16;

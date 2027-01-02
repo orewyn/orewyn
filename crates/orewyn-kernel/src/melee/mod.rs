@@ -58,7 +58,7 @@ pub(crate) struct Fighter {
     /// The highest point since the player last stood or floated.
     peak: Option<f64>,
     /// What the clients know about the status effects.
-    shown: Shown,
+    pub(crate) shown: Shown,
     /// The square of the horizontal distance of the last move.
     speed_sq: f64,
     /// What a spear reads: the way of the last move and the spear that is held up.

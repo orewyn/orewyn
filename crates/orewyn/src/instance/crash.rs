@@ -22,7 +22,7 @@ use crate::config::Config;
 use crate::kernel::KernelStats;
 
 use crate::instance::watchdog::{self, Failure};
-use crate::instance::{Instance, redact};
+use crate::instance::{Instance, logging, redact};
 
 /// Most reports of one process, so that a panic that a client can repeat does
 /// not fill the disk.
@@ -31,6 +31,8 @@ const MAX_REPORTS: u32 = 5;
 const MAX_REPLAY_BYTES: u64 = 256 << 20;
 /// Time for the replay writer to put the queued ticks on disk.
 const REPLAY_DRAIN: Duration = Duration::from_millis(200);
+/// Time that a panic waits for the log. The thread that panicked may hold up a tick.
+const LOG_DRAIN: Duration = Duration::from_millis(200);
 /// Time for the caller of [`CrashReporter::guard`] to put its terminal back.
 const EXIT_GRACE: Duration = Duration::from_secs(2);
 /// Longest the report may take before the process ends without it.
@@ -109,6 +111,7 @@ impl CrashReporter {
                 std::process::exit(1);
             });
             reporter.failed(failure);
+            logging::flush();
             let _ = tell.send(());
             clock::sleep_blocking(EXIT_GRACE);
             std::process::exit(1);
@@ -152,6 +155,8 @@ impl CrashReporter {
                 Ok(None) => {}
                 Err(e) => eprintln!("the crash report could not be written: {e}"),
             }
+            // A panic may end the process, so what led to it goes out now.
+            logging::flush_within(LOG_DRAIN);
         }));
     }
 

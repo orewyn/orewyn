@@ -319,4 +319,41 @@ interface write {
 
   /// Ends all outlines that this plugin gave the player.
   clear-player-outline-for-all: func(player: player-handle) -> result<_, string>;
+
+  /// Shows one viewer other items on a player than it has. `items` are packed item
+  /// entries whose slot is 0 main hand, 1 off hand, 2 feet, 3 legs, 4 chest or 5
+  /// head; an entry without an item shows the slot empty, and a slot without an entry
+  /// keeps what this plugin said of it before. Only what the viewer sees changes. It
+  /// lasts, also across reconnects of both, until this plugin clears it or stops.
+  /// Among plugins the last call for a slot wins.
+  show-player-gear: func(viewer: player-handle, player: player-handle, items: list<u8>) -> result<_, string>;
+
+  /// The same for everyone, also those who join later; it replaces what this plugin
+  /// said of these slots for single viewers.
+  show-player-gear-for-all: func(player: player-handle, items: list<u8>) -> result<_, string>;
+
+  /// Shows one viewer the player's own items again, also where this plugin dressed it
+  /// for everyone.
+  clear-player-gear: func(viewer: player-handle, player: player-handle) -> result<_, string>;
+
+  /// Takes away all that this plugin showed on a player.
+  clear-player-gear-for-all: func(player: player-handle) -> result<_, string>;
+
+  /// Lets one viewer see the player as another kind of entity: `kind` and `data` are
+  /// those of `host:npcs/write.look`, but for `ender_dragon`, which is refused. The viewer
+  /// sees it move, turn, sneak and swing with the player, and what it hits or uses is the
+  /// player. The player's own client, its health, hitbox and reach stay as they are. It
+  /// lasts until this plugin ends it or stops, or the player leaves. Among plugins the last
+  /// call wins.
+  disguise-player: func(viewer: player-handle, player: player-handle, kind: string, data: list<u8>) -> result<_, string>;
+
+  /// Ends the disguise for one viewer, also one given to everyone.
+  clear-player-disguise: func(viewer: player-handle, player: player-handle) -> result<_, string>;
+
+  /// Disguises the player for everyone, also those who join later; it replaces what this
+  /// plugin said for single viewers.
+  disguise-player-for-all: func(player: player-handle, kind: string, data: list<u8>) -> result<_, string>;
+
+  /// Ends all disguises that this plugin gave the player.
+  clear-player-disguise-for-all: func(player: player-handle) -> result<_, string>;
 }

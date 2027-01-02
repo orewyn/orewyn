@@ -1,13 +1,15 @@
-//! The functions that hide, show and outline: of players in `host:display`, of NPCs in
+//! The functions that hide, show, outline and dress: of players in `host:display`, of NPCs in
 //! `host:npcs` and of entities in `host:entities`
 //! ([ADR-0363](../../../docs/adr/ADR-0363-plugins-hide-entities-from-viewers.md),
 //! [ADR-0383](../../../docs/adr/ADR-0383-plugins-outline-entities-for-viewers.md)).
 
 use crate::kernel::{Hide, Look, Sender, Sight, Worlds};
-use crate::model::team_color_index;
+use crate::model::item::GEAR_SLOTS;
+use crate::model::{Equipped, team_color_index};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 
 use crate::plugin::host::host_api::failed;
+use crate::plugin::host::host_items;
 
 /// `unlist` takes a player's tab entry too.
 fn hidden(unlist: bool) -> Look {
@@ -25,6 +27,26 @@ fn outline(color: &str) -> Result<Look, ContractError> {
     let color = team_color_index(color);
     let color = color.ok_or_else(|| failed("no such outline colour"))?;
     Ok(Look::Outline(Some(color)))
+}
+
+/// The slots of a player that others see: both hands and the four of armour.
+const PLAYER_SLOTS: usize = 6;
+
+/// Packed items, each entry's slot its number in [`GEAR_SLOTS`]; one without an item shows
+/// the slot empty.
+fn gear(worlds: &Worlds, bytes: &[u8]) -> Result<Look, ContractError> {
+    let data = worlds.item_data().map_err(failed)?;
+    let mut shown: Vec<Equipped> = Vec::new();
+    for (number, stack) in host_items::read(&data, bytes, None)? {
+        let slot = GEAR_SLOTS.get(..PLAYER_SLOTS);
+        let slot = slot.and_then(|s| s.get(usize::from(number))).copied();
+        let slot = slot.ok_or_else(|| failed("a player's slot is 0 to 5"))?;
+        if shown.iter().any(|(s, _)| *s == slot) {
+            return Err(failed("an equipment slot is given once"));
+        }
+        shown.push((slot, stack));
+    }
+    Ok(Look::Gear(Some(shown)))
 }
 
 fn set(
@@ -56,6 +78,12 @@ pub(super) fn player(
         ("clear-player-outline", [Value::Handle(t)]) => (Some(first), *t, Ok(NO_OUTLINE)),
         ("outline-player-for-all", [Value::Str(c)]) => (None, first, outline(c)),
         ("clear-player-outline-for-all", []) => (None, first, Ok(NO_OUTLINE)),
+        ("show-player-gear", [Value::Handle(t), Value::Bytes(i)]) => {
+            (Some(first), *t, gear(worlds, i))
+        }
+        ("show-player-gear-for-all", [Value::Bytes(i)]) => (None, first, gear(worlds, i)),
+        ("clear-player-gear", [Value::Handle(t)]) => (Some(first), *t, Ok(Look::Gear(None))),
+        ("clear-player-gear-for-all", []) => (None, first, Ok(Look::Gear(None))),
         _ => return None,
     };
     Some(set(worlds, by, viewer, Hide::Player(target), look))

@@ -1865,6 +1865,56 @@ fn mark(ctx: &mut Ctx, seeker: PlayerHandle, hider: PlayerHandle, world: WorldHa
 
 The glowing effect, the stance and the team of the entity stay. The client takes the colour of an outline from the team, so the colour of the name changes with it; the prefix and suffix that a plugin's team gives stay. A client has one colour for each name, so an NPC with the name of a player shares it. A viewer gets no outline of what is hidden from it, and nobody is outlined for itself.
 
+## Other gear on a player
+
+A plugin shows chosen viewers other items in a player's hands and armour slots than the player has: team armour, a disguise, or no armour at all ([ADR-3727](../../adr/ADR-3727-plugins-show-viewers-other-gear-on-a-player.md)).
+
+```rust
+use orewyn::prelude::*;
+
+/// The enemy sees a red block on the player's head and no chestplate.
+fn disguise(ctx: &mut Ctx, enemy: PlayerHandle, player: PlayerHandle) -> Result<(), Error> {
+    let worn = [
+        (EquipmentSlot::Head, Some(Item::new("red_wool"))),
+        (EquipmentSlot::Chest, None),
+    ];
+    ctx.show_player_gear(enemy, player, &worn)
+}
+```
+
+| What | Calls | Permission |
+|---|---|---|
+| A player's gear | `show_player_gear`, `clear_player_gear`, `show_player_gear_for_all`, `clear_player_gear_for_all` | `host:display/write` |
+
+The slots are the main hand, off hand, feet, legs, chest and head. A slot with `None` shows as empty, and a slot that a call leaves out keeps what the plugin said of it before. `clear_player_gear` shows one viewer the real items again, in all slots. `..._for_all` also covers those who join later, and a call for one viewer makes an exception to it. A rule lasts, also across reconnects, until the plugin clears it or stops; among plugins the last call for a slot wins.
+
+Only what viewers see changes. The inventory, the armour value and what the player itself sees stay. The viewer's client never gets the real item of a covered slot. A plugin dresses at most 4096 players.
+
+## Disguises
+
+A plugin lets the viewers that it chooses see a player as another entity, for prop hunt and similar games.
+
+```rust
+use orewyn::npcs::NpcForm;
+use orewyn::prelude::*;
+
+/// Everyone sees the hider as a cow, but the seeker sees a sheep.
+fn hide(ctx: &mut Ctx, seeker: PlayerHandle, hider: PlayerHandle) -> Result<(), Error> {
+    ctx.disguise_player_for_all(hider, &NpcForm::new("cow"))?;
+    ctx.disguise_player(seeker, hider, &NpcForm::new("sheep").color("pink"))
+}
+```
+
+The calls are `disguise_player`, `clear_player_disguise`, `disguise_player_for_all` and `clear_player_disguise_for_all`, with the permission `host:display/write`. The look is an `NpcForm`, as for [`npc_look`](../../reference/contracts.md). An ender dragon is refused.
+
+The viewer sees the disguise move, turn, sneak and swing with the player, and what it hits or uses is the player. The player's own client, its health, hitbox and reach stay as they are. A disguise lasts until the plugin ends it or stops, or the player leaves. Among plugins the last call wins.
+
+- The client picks with the box of the kind. The instance checks reach against the box of the player.
+- A client cannot click some kinds, such as an item, a display or an experience orb, so nobody can hit a player who looks like one.
+- A kind that is not alive has no arm, equipment or scale.
+- The tab list entry and the locator bar stay. Take them away with the calls for [hiding](#hiding-players-npcs-and-entities) and the tab list.
+- The disguise has no name above its head, and plugin teams do not reach it.
+
 ## Rays
 
 With the permission `host:rays/read` (a `world-plugin` or `stateful-world-plugin` crate), a plugin asks what a line meets first: for a gun, a wand, a line of sight or "the block I look at". The answer comes in the call, also in a decide handler ([ADR-0370](../../adr/ADR-0370-plugins-trace-rays-in-the-call.md)).

@@ -2,6 +2,7 @@
 
 use super::{BanRecord, IpBanRecord, ManagedPlayer, OperatorRecord, PlayerRef, RuleState};
 use crate::model::Setting;
+use crate::model::operations::Backups;
 
 /// What the kernel answers to a [`ManagementCall`](super::ManagementCall).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -24,6 +25,8 @@ pub enum ManagementReply {
     Setting(Setting),
     /// The difficulty of the default world.
     Difficulty(crate::model::Difficulty),
+    /// The backups.
+    Backups(Backups),
     /// The pre-generation runs, by world.
     Pregeneration(Vec<crate::model::operations::RunProgress>),
     /// The call was refused, with why.
