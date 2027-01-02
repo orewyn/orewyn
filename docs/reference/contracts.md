@@ -769,6 +769,7 @@ Version 0.1.0; implemented by the host.
 - `bee-nest-destroyed(player: Handle, state: String, tool: Vec<u8>, bees: u32) -> ()`
 - `kill-mob-near-sculk-catalyst(player: Handle, mob: String) -> ()`
 - `crafter-recipe-crafted(player: Handle, recipe: String, ingredients: Vec<u8>) -> ()`
+- `container-loot-generated(player: Handle, table: String) -> ()`
 - `toast(player: Handle, icon: String, title: String, frame: String) -> ()`
 
 ## `host:rays/query`

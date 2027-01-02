@@ -28,6 +28,7 @@ pub(super) fn is(function: &str) -> bool {
             | "thrown-item-picked-up-by-entity"
             | "thrown-item-picked-up-by-player"
             | "allay-drop-item-on-block"
+            | "container-loot-generated"
     )
 }
 
@@ -40,6 +41,9 @@ pub(super) fn change(
     let deed = match (function, args) {
         ("used-ender-eye", [Value::S32(x), Value::S32(z)]) => {
             return Ok(told(Deed::UsedEnderEye { target: [*x, *z] }));
+        }
+        ("container-loot-generated", [Value::Str(table)]) => {
+            return Ok(told(Deed::ContainerLoot(namespaced(table))));
         }
         ("summoned-entity", [Value::Str(kind)]) => return Ok(told(summoned(kind)?)),
         ("interacted-with-entity", [Value::Str(mob), Value::Bytes(item)]) => {
@@ -104,6 +108,15 @@ fn handover(
 
 fn told(deed: Deed) -> ClientOp {
     ClientOp::Deed(Box::new(deed))
+}
+
+/// `id` with the namespace `minecraft` if it names none.
+fn namespaced(id: &str) -> String {
+    if id.contains(':') {
+        id.to_owned()
+    } else {
+        format!("minecraft:{id}")
+    }
 }
 
 /// A mob of the type `kind` that was built near the player.
