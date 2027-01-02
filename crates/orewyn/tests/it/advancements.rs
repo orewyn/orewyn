@@ -7,9 +7,11 @@ mod deeds;
 mod eating;
 mod falls;
 mod items;
+mod mobs;
 mod places;
 mod shots;
 mod spyglass;
+mod using;
 
 use crate::common::clock;
 use crate::common::clock::InGame;

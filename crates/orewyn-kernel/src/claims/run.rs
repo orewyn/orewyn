@@ -154,6 +154,7 @@ impl State {
         let id: PluginId = self.claims.id(owner).cloned()?;
         let handle = self.handles.ensure_world(world);
         // The hook reads what was applied so far, as the other calls of a phase do.
+        self.publish_spawned_names();
         self.worlds.publish_view();
         let wild = self.lend_wild(world);
         let slot = self

@@ -214,6 +214,8 @@ Version 0.1.0; implemented by the host.
 - `command-done(console: u32) -> ()`
 - `command-success(sender: String, executor: String, world: String, heard: u8, console: u32, text: Vec<u8>) -> ()`
 - `suggest(ticket: u32, words: String) -> ()`
+- `hurt-tilt(player: Handle, direction: f32) -> ()`
+- `totem(player: Handle, item: String) -> ()`
 - `action-bar(player: Handle, text: Vec<u8>) -> ()`
 - `title(player: Handle, title: Vec<u8>, subtitle: Vec<u8>, fade_in: u32, stay: u32, fade_out: u32) -> ()`
 - `clear-title(player: Handle) -> ()`
@@ -624,6 +626,7 @@ Version 0.3.0; implemented by the host.
 - `give-experience(player: Handle, points: u32) -> ()`
 - `add-experience(player: Handle, amount: i32, levels: bool) -> ()`
 - `add-effect(player: Handle, effect: String, amplifier: u32, duration: i32, particles: bool) -> ()`
+- `add-effect-from(player: Handle, effect: String, amplifier: u32, duration: i32, particles: bool, source: String) -> ()`
 - `remove-effect(player: Handle, effect: String) -> ()`
 - `clear-effects(player: Handle) -> ()`
 - `set-attribute(player: Handle, name: String, value: f64) -> ()`

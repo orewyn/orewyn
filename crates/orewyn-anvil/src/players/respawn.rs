@@ -3,7 +3,7 @@
 use crate::model::RespawnPoint;
 use crate::wire::{Nbt, NbtCompound};
 
-pub(super) const KEY: &str = "respawn";
+pub(crate) const KEY: &str = "respawn";
 
 pub(super) fn read(root: &NbtCompound) -> Option<RespawnPoint> {
     let respawn = root.get(KEY)?.as_compound()?;

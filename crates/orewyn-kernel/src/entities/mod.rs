@@ -11,6 +11,7 @@ pub(crate) mod act;
 mod anger;
 mod apply;
 mod attributes;
+mod babies;
 mod body;
 mod breeding;
 mod bucket;
@@ -61,7 +62,7 @@ mod shearing;
 mod shulker;
 pub mod sizes;
 mod snip;
-mod spawning;
+pub(crate) mod spawning;
 mod summon;
 mod sunburn;
 pub(crate) mod table;
@@ -133,6 +134,8 @@ pub(crate) struct Entities {
     pub doors: Doors,
     /// What is kept about the loose items and orbs among them.
     pub drops: crate::kernel::drops::Drops,
+    /// The entities that appeared and that no plugin can name yet.
+    pub(crate) spawned: Vec<crate::kernel::reads::Spawned>,
 }
 
 impl Entities {

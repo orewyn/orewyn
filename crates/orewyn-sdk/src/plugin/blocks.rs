@@ -56,7 +56,8 @@ pub trait BlockHandlers: CompostHandlers + StationHandlers + StrikeHandlers {
     #[cfg(orewyn_blocks)]
     fn block_entity_tick(&mut self, _ctx: &mut Ctx, _level: &mut Level<'_>, _at: BlockPos) {}
 
-    /// An entity is in a claimed block (`#[orewyn::entity_inside]`).
+    /// An entity is in a claimed block, or passed through it within the tick
+    /// (`#[orewyn::entity_inside]`).
     #[cfg(orewyn_blocks)]
     fn entity_inside(&mut self, _ctx: &mut Ctx, _level: &mut Level<'_>, _at: BlockPos) {}
 

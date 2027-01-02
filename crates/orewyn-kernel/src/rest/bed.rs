@@ -1,5 +1,6 @@
 //! Lying in a bed, which a plugin puts a player into, and the respawn point.
 
+use crate::kernel::blocks::sweeps::{Mover, forget};
 use orewyn_shared::world::behaviour::{Pos, Side};
 
 use crate::model::Deed;
@@ -54,6 +55,7 @@ impl State {
         self.resend_stance(player);
         if let Some(old) = self.activity.positions.get(&player).copied() {
             self.set_position(player, old.moved(Some(lying(head)), None));
+            forget(self.chunks.values_mut(), Mover::Entity(player));
         }
         if let Some(statistics) = self.statistics.get(&player) {
             statistics.lock().reset(

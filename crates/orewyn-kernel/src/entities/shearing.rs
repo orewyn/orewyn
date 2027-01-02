@@ -41,9 +41,8 @@ pub(super) fn byte(e: &Entity, index: u8, unset: i8) -> i8 {
 
 /// The box of a mob.
 fn body(e: &Entity) -> Option<Aabb> {
-    let (width, height, _) = living_size(e.kind.info()?.name)?;
-    let scale = if e.life.is_baby() { 0.5 } else { 1.0 };
-    let [width, height] = [width, height].map(|v| f64::from(v) * scale);
+    let (width, height, _) = e.size_now()?;
+    let [width, height] = [width, height].map(f64::from);
     Some(Aabb::of_entity(e.position.into(), width, height))
 }
 
