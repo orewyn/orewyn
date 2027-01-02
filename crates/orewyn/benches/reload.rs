@@ -19,7 +19,7 @@
 mod common;
 
 use common::{
-    headless, joined, ms, orewyn_plugin_manifest, package_bytes, stage, step, temp, wasm,
+    headless, joined, ms, orewyn_plugin_manifest, package_bytes, stage, stage_as, step, temp, wasm,
 };
 
 use std::path::Path;
@@ -154,23 +154,55 @@ fn cold_start_of_different_packages() {
     let _ = std::fs::remove_dir_all(cache);
 }
 
+/// The median tick that posts a save, and the median of the others, with `plugins` plugins
+/// of `bytes` of state each, out of step as on a live instance.
+fn save_ticks(plugins: u64, bytes: usize) -> (f64, f64) {
+    const EVERY: u64 = 20;
+    let dir = temp("save");
+    for i in 0..plugins {
+        // No events, so that ten of them do not conflict over the MOTD.
+        let m = format!(
+            "id = \"test:bench{i}/ballast-{bytes}\"\nversion = \"1.0.0\"\n\
+             [permissions]\nrequest = [\"host:log/write\"]\n"
+        );
+        stage_as(
+            &dir,
+            "orewyn_test_reload_counter_v1",
+            &m,
+            &format!("p{i}.wasm"),
+        );
+    }
+    let mut h = headless(&dir, Path::new(""), EVERY);
+    h.stepper.out_of_step(Duration::from_millis(20));
+    let (mut saves, mut others) = (Vec::new(), Vec::new());
+    let turns: Vec<u64> = (0..plugins).map(|i| i * EVERY / plugins).collect();
+    for tick in 1..=EVERY * 20 {
+        let took = ms(step(&mut h));
+        let posts = turns.contains(&(tick % EVERY));
+        if posts { &mut saves } else { &mut others }.push(took);
+        // The pace of a live instance, so that a save has ended before the next one.
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let _ = std::fs::remove_dir_all(dir);
+    (median(saves), median(others))
+}
+
+fn median(mut of: Vec<f64>) -> f64 {
+    of.sort_by(f64::total_cmp);
+    of.get(of.len() / 2).copied().unwrap_or_default()
+}
+
 fn periodic_save() {
-    println!("what a periodic save adds to a tick (save every tick against never):");
-    for bytes in [1_usize << 10, 1 << 20, 15 << 20] {
-        let mut out = Vec::new();
-        for every in [1_u64, 1_000_000] {
-            let dir = temp("save");
-            let m = orewyn_plugin_manifest(&format!("test:bench/ballast-{bytes}"), "");
-            stage(&dir, "orewyn_test_reload_counter_v1", &m);
-            let mut h = headless(&dir, Path::new(""), every);
-            step(&mut h);
-            let total: Duration = (0..10).map(|_| step(&mut h)).sum();
-            out.push(ms(total) / 10.0);
-            let _ = std::fs::remove_dir_all(dir);
-        }
+    println!("what a tick that posts a periodic save takes, against another tick:");
+    for (plugins, bytes) in [
+        (1, 1_usize << 10),
+        (1, 1 << 20),
+        (1, 15 << 20),
+        (10, 15 << 20),
+    ] {
+        let (save, other) = save_ticks(plugins, bytes);
         println!(
-            "  {bytes:>9} bytes: {:.2} ms with a save, {:.2} ms without",
-            out[0], out[1]
+            "  {plugins:>2} plugins of {bytes:>9} bytes: {save:.3} ms, other tick {other:.3} ms"
         );
     }
 }

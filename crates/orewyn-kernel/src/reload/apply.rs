@@ -212,14 +212,22 @@ impl State {
 }
 
 impl State {
-    /// Saves every plugin that has a save hook, every `save-interval-ticks` ticks.
+    /// Saves every plugin that has a save hook, every `save-interval-ticks` ticks. The tick
+    /// waits for no save, and the plugins take turns within the interval, so that their
+    /// states are not copied all at once. In step with the tick, all save in one tick and it
+    /// waits for each, so that every run has the same states.
     pub(crate) fn periodic_saves(&mut self) {
         let every = self.cfg.save_interval;
-        if every == 0 || !self.tick.is_multiple_of(every) {
+        if every == 0 {
             return;
         }
-        for slot in &mut self.slots {
-            slot.periodic_save();
+        let in_step = self.cfg.call_deadline.is_none();
+        let (now, count) = (self.tick % every, self.slots.len() as u64);
+        for (at, slot) in (0..).zip(&self.slots) {
+            let turn = if in_step { 0 } else { at * every / count };
+            if now == turn {
+                slot.periodic_save(in_step);
+            }
         }
     }
 

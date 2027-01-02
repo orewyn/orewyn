@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
 use orewyn_contracts::{DecisionKind, EventDef, Manifest, PluginId};
@@ -34,6 +35,8 @@ pub struct PluginSlot {
     pub(crate) ticks: bool,
     /// The last tick that a tick event of this plugin covers; `None` before the first tick.
     heard: Option<u64>,
+    /// Whether its last periodic save still runs or waits in the inbox.
+    saving: Arc<AtomicBool>,
     /// Traps so far.
     pub(crate) traps: u32,
     /// What its traps led to: a pause, and what waits for its end.
@@ -54,6 +57,7 @@ impl PluginSlot {
             deadline,
             ticks,
             heard: None,
+            saving: Arc::default(),
             traps: 0,
             pause: Pause::default(),
         }
