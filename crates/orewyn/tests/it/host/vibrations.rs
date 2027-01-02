@@ -15,6 +15,7 @@ use crate::common::movement::PATIENCE;
 use crate::common::worlds::{messages_until, nothing_for, others_until, until};
 use crate::common::{logs, plugins};
 mod glide;
+mod teleport;
 
 /// The directory of the package is last: the instance unloads a plugin whose package goes.
 async fn start() -> (Instance, TestClient, plugins::Dir) {
@@ -119,7 +120,6 @@ async fn steps_and_landings_reach_those_in_range_unless_she_sneaks() {
     );
     let far = |s: &Seen| matches!(s, Seen::Message(m) if m.starts_with("heard 3 "));
     nothing_for(&mut ann, 1000, far).await;
-
     ann.move_in_air(2.5, 64.0, 0.5).await.unwrap();
     ann.move_to(2.5, 63.0, 0.5).await.unwrap();
     let wanted = ["1 HitGround 2 from 5", "2 HitGround"];

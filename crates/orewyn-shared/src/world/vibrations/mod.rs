@@ -16,6 +16,9 @@ pub const MAX_LISTENERS: usize = 4096;
 /// The farthest a listener hears, in blocks: twice as far as a warden.
 pub const MAX_LISTEN_RANGE: u8 = 32;
 
+/// The most vibrations that one plugin makes in one tick.
+pub const MAX_EMITTED: usize = 1024;
+
 /// Where a listener is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Ear {
@@ -89,11 +92,13 @@ pub enum Vibration {
     BlockDestroy,
     /// A block was placed.
     BlockPlace,
+    /// Someone teleported.
+    Teleport,
 }
 
 impl Vibration {
     /// Every kind, in the order of the frequencies.
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Step,
         Self::HitGround,
         Self::ProjectileLand,
@@ -102,6 +107,7 @@ impl Vibration {
         Self::ContainerOpen,
         Self::BlockDestroy,
         Self::BlockPlace,
+        Self::Teleport,
     ];
 
     /// Vanilla's frequency, 1 to 15: the signal of a calibrated sculk sensor.
@@ -115,6 +121,7 @@ impl Vibration {
             Self::ContainerOpen => 10,
             Self::BlockDestroy => 12,
             Self::BlockPlace => 13,
+            Self::Teleport => 14,
         }
     }
 
@@ -134,6 +141,17 @@ pub struct Cause {
     pub kind: String,
     /// The number, when the plugin that listens spawned it.
     pub number: Option<u32>,
+}
+
+/// A vibration that a plugin makes with `host:vibrations/emit`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Emitted {
+    /// What made it.
+    pub vibration: Vibration,
+    /// Where it was made.
+    pub position: Vec3,
+    /// The UUID of the player or the entity who caused it, if anyone did.
+    pub by: Option<u128>,
 }
 
 /// A vibration that reached a listener.
@@ -183,5 +201,11 @@ mod tests {
             }),
         }));
         assert_eq!(decode(&encode(&heard)), Some(heard));
+        let emitted = Vec::from([Emitted {
+            vibration: Vibration::Teleport,
+            position: Vec3::new(1.0, 2.0, 3.0),
+            by: Some(7),
+        }]);
+        assert_eq!(decode(&encode(&emitted)), Some(emitted));
     }
 }

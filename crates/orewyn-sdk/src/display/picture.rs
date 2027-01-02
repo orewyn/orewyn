@@ -1,4 +1,4 @@
-//! What a hit and a totem look like, without either.
+//! What a hit, a totem and a teleport look like, without any of them.
 
 use crate::ctx::Ctx;
 use crate::error::Error;
@@ -26,5 +26,16 @@ impl Ctx {
     /// When the handle is stale or the instance does not know `item`.
     pub fn show_totem(&mut self, player: PlayerHandle, item: &str) -> Result<(), Error> {
         Ok(write::totem(player.to_wit(), item)?)
+    }
+
+    /// Shows the portal particles of a teleport around a player, as after a chorus fruit,
+    /// to the player and to everyone who sees them. It moves nobody: call it after the
+    /// teleport.
+    ///
+    /// # Errors
+    ///
+    /// When the handle is stale.
+    pub fn show_teleport_particles(&mut self, player: PlayerHandle) -> Result<(), Error> {
+        Ok(write::teleport_particles(player.to_wit())?)
     }
 }

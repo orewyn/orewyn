@@ -74,6 +74,7 @@ const WORLD_AWARE: &[&str] = &[
     "host:paths/find",
     "host:sensors/read",
     "host:vibrations/read",
+    "host:vibrations/write",
     "host:mobs/ground",
     "host:rays/read",
     "host:http/serve",

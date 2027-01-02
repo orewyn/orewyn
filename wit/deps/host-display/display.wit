@@ -64,6 +64,11 @@ interface write {
   /// others see nothing. It fails for an item that the instance does not know.
   totem: func(player: player-handle, item: string) -> result<_, string>;
 
+  /// Shows the portal particles of a teleport around a player, as after a chorus fruit, to
+  /// the player and to everyone who sees them. It moves nobody: call it after the
+  /// teleport.
+  teleport-particles: func(player: player-handle) -> result<_, string>;
+
   /// Text above the hotbar.
   action-bar: func(player: player-handle, text: list<u8>) -> result<_, string>;
 

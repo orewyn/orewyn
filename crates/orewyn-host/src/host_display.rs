@@ -120,6 +120,9 @@ pub(crate) fn call(
     if let Some(command) = board::command(worlds, by, function, rest) {
         return show(worlds, by, player, command?);
     }
+    if function == "teleport-particles" {
+        return done(worlds.client_op(by, player, ClientOp::TeleportParticles));
+    }
     if function == "totem" {
         return totem(worlds, by, player, rest);
     }

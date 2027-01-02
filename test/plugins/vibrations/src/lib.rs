@@ -1,10 +1,11 @@
 //! `/listen` spawns an armour stand and listens in a block, in the stand's head and far
 //! away, and tells whoever asked what each hears; `/deaf` takes the block's listener away,
-//! and `/dull` makes the two near ones such that sneaking past them earns nothing.
+//! `/dull` makes the two near ones such that sneaking past them earns nothing, and `/warped`
+//! shows the teleport particles of whoever asks and emits their teleport.
 #![no_std]
 
 use orewyn::prelude::*;
-use orewyn::vibrations::{Heard, Listener};
+use orewyn::vibrations::{Emitted, Heard, Listener, Vibration};
 
 #[orewyn::plugin]
 #[derive(Default)]
@@ -47,6 +48,20 @@ impl Vibrations {
     fn deaf(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
         ctx.remove_listeners(&[1])?;
         ctx.tell(cmd.player()?, "deaf")
+    }
+
+    #[orewyn::command("warped")]
+    fn warped(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        let world = ctx.world("orewyn:world")?;
+        let player = cmd.player()?;
+        ctx.show_teleport_particles(player)?;
+        let named = ctx.player_named("Ann")?;
+        let teleport = Emitted {
+            vibration: Vibration::Teleport,
+            position: Vec3::new(0.5, 63.0, 0.5),
+            by: named.map(|p| p.uuid.0),
+        };
+        ctx.raise_vibrations(world, &[teleport])
     }
 
     #[orewyn::heard]

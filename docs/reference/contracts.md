@@ -225,6 +225,7 @@ Version 0.1.0; implemented by the host.
 - `suggest(ticket: u32, words: String) -> ()`
 - `hurt-tilt(player: Handle, direction: f32) -> ()`
 - `totem(player: Handle, item: String) -> ()`
+- `teleport-particles(player: Handle) -> ()`
 - `action-bar(player: Handle, text: Vec<u8>) -> ()`
 - `title(player: Handle, title: Vec<u8>, subtitle: Vec<u8>, fade_in: u32, stay: u32, fade_out: u32) -> ()`
 - `clear-title(player: Handle) -> ()`
@@ -956,6 +957,12 @@ Version 0.1.0; implemented by the host.
 - `size(path: String) -> u64`
 - `read(path: String, offset: u64) -> Vec<u8>`
 - `blocks() -> Vec<u8>`
+
+## `host:vibrations/emit`
+
+Version 0.1.0; implemented by the host.
+
+- `emit(target: Handle, vibrations: Vec<u8>) -> ()`
 
 ## `host:vibrations/listen`
 

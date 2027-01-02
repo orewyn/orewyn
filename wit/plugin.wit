@@ -435,6 +435,7 @@ world world-plugin {
   import host:paths/query@0.1.0;
   import host:sensors/query@0.1.0;
   import host:vibrations/listen@0.1.0;
+  import host:vibrations/emit@0.1.0;
   import host:mobs/ground@0.1.0;
   import host:rays/query@0.1.0;
   import host:images/render@0.1.0;
