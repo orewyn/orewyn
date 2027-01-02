@@ -216,6 +216,8 @@ impl State {
 
     /// The player uses the item in a hand: a shield goes up.
     pub(crate) fn raise_shield(&mut self, player: EntityId, hand: Hand) {
+        // A switch before this use counts now, so the next tick does not lower this shield.
+        self.sync_held(player);
         let Some(stack) = self.stack_in(player, hand.slot()) else {
             return;
         };
