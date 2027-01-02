@@ -148,6 +148,9 @@ pub(super) fn events(
             let event = event(Trigger::KilledByArrow);
             vec![arrow_kill(event, victims, *crossbow)]
         }
+        Deed::Speared { count } => {
+            vec![event(Trigger::SpearMobs).with("count", Fact::Number(f64::from(*count)))]
+        }
         Deed::HitTarget {
             strength,
             projectile,

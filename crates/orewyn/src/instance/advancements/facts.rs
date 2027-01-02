@@ -220,6 +220,7 @@ pub(super) fn events(
         | Deed::Killed { .. }
         | Deed::KilledByPlayer(_)
         | Deed::KilledByArrow { .. }
+        | Deed::Speared { .. }
         | Deed::HitTarget { .. }
         | Deed::Summoned(_)
         | Deed::LightningStrike { .. }

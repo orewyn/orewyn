@@ -210,6 +210,7 @@
         { "title": "Advancements for where a killed mob was, what it wore and the variant of a tamed one", "status": "built" },
         { "title": "Advancements for each item used over time", "status": "built" },
         { "title": "Advancements for a player's blows on mobs, by hand, with a mace or with a projectile", "status": "built" },
+        { "title": "Advancement for the mobs that one spear charge hits", "status": "built" },
         { "title": "Gestures of the mobs that plugins run", "status": "built" },
         { "title": "Angry bees, lying cats, active creakings and angry wardens of plugin mobs", "status": "built" },
         { "title": "Names kept on boats and minecarts", "status": "built" },
