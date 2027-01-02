@@ -20,7 +20,7 @@ use crate::common::worlds::{seen, stays};
 async fn start(biome: &str) -> (Dir, Instance, TestClient) {
     logs::capture();
     let crops = "id = \"test:crops\"\nversion = \"1.0.0\"\nweather-ticks = true\n\
-         [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:blocks/write\", \"host:log/write\", \"host:players/state\"]\n";
+         [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:blocks/write\", \"host:log/write\", \"host:players/state\", \"host:display/write\", \"host:progress/write\"]\n";
     let dir = stage(&[
         ("orewyn_test_crops", &[crops.to_owned()]),
         ("orewyn_test_scene", &[scene::plugin()]),

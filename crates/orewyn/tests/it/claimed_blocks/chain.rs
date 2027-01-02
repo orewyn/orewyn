@@ -50,7 +50,7 @@ async fn alike(ann: &mut TestClient) {
 async fn a_set_of_a_plugin_moves_the_blocks_of_the_core_as_a_native_one_does() {
     logs::capture();
     let manifest = "id = \"test:crops\"\nversion = \"1.0.0\"\n\
-         [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:blocks/write\", \"host:log/write\", \"host:players/state\"]\n\
+         [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:blocks/write\", \"host:log/write\", \"host:players/state\", \"host:display/write\", \"host:progress/write\"]\n\
          [blocks]\n\"minecraft:dirt\" = [\"use\"]\n\
          [events.\"orewyn:block/grow\"]\nsets = [\"cancel\"]\n"
         .to_owned();
