@@ -211,6 +211,14 @@ interface behaviour {
   /// let the dispenser go on as for any block.
   dispense: func(target: world-handle, seed: u64, at: u64, facing: u8, item: string) -> result<option<dispense-answer>, string>;
 
+  /// The answer to `level.ask-dispense`, with what was asked. `none` where no plugin claims
+  /// the block, or the one that does lets the dispenser go on as for any block.
+  dispense-answered: func(target: world-handle, seed: u64, at: u64, facing: u8, item: string, answer: option<dispense-answer>) -> result<_, string>;
+
+  /// The answer to `level.ask-build`, with what was asked. True if something was built, which
+  /// uses up the head.
+  build-answered: func(target: world-handle, seed: u64, at: u64, head: u32, taken: bool) -> result<_, string>;
+
   /// A hopper, a dropper or a plugin puts one `item` into a claimed composter. True if it went
   /// in, which uses it up. The core's rule is not asked: the plugin sets the block itself.
   compost: func(target: world-handle, seed: u64, at: u64, item: string) -> result<bool, string>;

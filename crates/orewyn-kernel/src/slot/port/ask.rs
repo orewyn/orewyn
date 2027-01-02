@@ -1,8 +1,8 @@
 //! What a claimed block asks of its plugin, and what the plugin answers.
 
 use crate::kernel::claims::{
-    Answer as StationAnswer, ClickAt, Doused, Footstep, HeldCall, KeepOut, Question, Strike,
-    StrikeOutcome, WeatherColumn,
+    Answer as StationAnswer, Answered, ClickAt, Doused, Footstep, HeldCall, KeepOut, Question,
+    Strike, StrikeOutcome, WeatherColumn,
 };
 use orewyn_contracts::BlockHook;
 use orewyn_contracts::contracts::Handle;
@@ -10,6 +10,8 @@ use orewyn_shared::world::behaviour::{DispenseAnswer, Held};
 
 /// What a claimed block asks of its plugin.
 pub enum Ask {
+    /// The answer to what the plugin asked in an earlier call.
+    Answered(Answered),
     /// A block hook of the plugin.
     Hook {
         /// The hook.

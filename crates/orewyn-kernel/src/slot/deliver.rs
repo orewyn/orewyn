@@ -77,6 +77,7 @@ fn claimed(
         return Err(PluginFault::Failed("no behaviour".to_owned()));
     };
     match ask {
+        Ask::Answered(answered) => plugin.answered(level, seed, &answered).map(|()| Done::Hook),
         Ask::Hook { hook, starts } => plugin
             .block_hook(level, hook, seed, &starts)
             .map(|()| Done::Hook),

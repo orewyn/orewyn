@@ -68,7 +68,7 @@ the item report of the vanilla data. A stand keeps a slot shut that its `Disable
 recorded cases have no entities, so tests on a running instance cover what a dispenser puts on.
 Blocks are changed by the block providers
 (`BlockProvider::dispense`). A plugin that claims `dispense` of the block in front comes first, for every item ([ADR-2748](../adr/ADR-2748-plugins-say-what-a-dispenser-does-to-a-block.md)) and may refuse the dispense ([ADR-3489](../adr/ADR-3489-plugins-refuse-a-dispense.md)); entities through the store that items move by, so the simulation of
-the recorded cases has none. A projectile has no owner, and a cart takes no name or data from its
+the recorded cases has none. A plugin that runs a dispenser asks the same claims with `level.ask_dispense` and `level.ask_build` ([ADR-4071](../adr/ADR-4071-a-plugin-asks-what-a-claim-does-to-its-dispenser.md)). A projectile has no owner, and a cart takes no name or data from its
 item ([#2105](https://github.com/orewyn/orewyn/issues/2105)). Of the `entity_data` of a spawn egg, a mob runs the type, name, looks and `NoAI` only; the rest is
 kept and saved with it. A blue egg hatches cold chicks and a brown one warm ones, shot or thrown.
 A saddle goes on a pig or strider that is grown, a camel, a tamed horse, donkey or mule, and a

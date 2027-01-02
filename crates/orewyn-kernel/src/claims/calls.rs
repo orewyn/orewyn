@@ -1,6 +1,8 @@
 //! What a plugin that claims blocks is called for.
 
-use super::{Answer, ClickAt, HeldCall, Lent, Question, Strike, StrikeOutcome, WeatherColumn};
+use super::{
+    Answer, Answered, ClickAt, HeldCall, Lent, Question, Strike, StrikeOutcome, WeatherColumn,
+};
 use crate::kernel::claims::{Doused, Footstep};
 use crate::kernel::plugin::PluginFault;
 use orewyn_contracts::BlockHook;
@@ -23,6 +25,21 @@ pub trait ClaimedBlocks {
         seed: u64,
         starts: &[u64],
     ) -> Result<(), PluginFault>;
+
+    /// Calls `dispense-answered` or `build-answered` with the answer to a question of the
+    /// plugin.
+    ///
+    /// # Errors
+    ///
+    /// A trap, the plugin's error, or no behaviour.
+    fn answered(
+        &mut self,
+        _level: &Lent,
+        _seed: u64,
+        _answered: &Answered,
+    ) -> Result<(), PluginFault> {
+        Ok(())
+    }
 
     /// Calls `step-ons` or `fall-ons` with those on the claimed blocks of one world.
     ///

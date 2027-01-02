@@ -6,6 +6,15 @@ use super::WasmPlugin;
 use crate::kernel::{ClickAt, PluginFault, Strike, StrikeOutcome};
 
 impl crate::kernel::ClaimedBlocks for WasmPlugin {
+    fn answered(
+        &mut self,
+        level: &crate::kernel::Lent,
+        seed: u64,
+        answered: &crate::kernel::Answered,
+    ) -> Result<(), PluginFault> {
+        self.locked()?.answered(level, seed, answered)
+    }
+
     fn block_hook(
         &mut self,
         level: &crate::kernel::Lent,
