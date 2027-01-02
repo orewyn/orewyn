@@ -12,6 +12,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 mod carried;
+mod crews;
 mod exposure;
 pub(super) mod record;
 mod reload;
@@ -48,19 +49,22 @@ impl State {
         if any {
             self.move_points_into_copy(world);
         }
+        self.board_vehicles(world);
     }
 
-    /// The entities of a world that are saved and ride nothing, by their chunk.
+    /// The entities of a world that are saved and ride no entity, by their chunk. One in a
+    /// boat or a minecart is with the chunk of that.
     fn entities_by_chunk(&self, world: &str) -> BTreeMap<ChunkPos, Vec<EntityId>> {
         let mut by_chunk: BTreeMap<ChunkPos, Vec<EntityId>> = BTreeMap::new();
         let roots = self.entities.all.of(world);
         for (&id, e) in roots.filter(|(_, e)| {
-            // One in a boat rides nothing that is saved.
             e.vehicle
                 .is_none_or(|v| !self.entities.all.contains_key(&v))
         }) {
             if self.is_saved(id) {
-                let at = chunk_of(e.position[0], e.position[2]);
+                let hull = e.vehicle.and_then(|v| self.entities.riding.hull(v));
+                let [x, _, z] = hull.map_or(e.position, |h| h.position);
+                let at = chunk_of(x, z);
                 by_chunk.entry(at).or_default().push(id);
             }
         }
@@ -76,6 +80,7 @@ impl State {
         };
         let all = chunks.populated().chain(by_chunk.keys().copied()).collect();
         self.write_into(world, all, &by_chunk);
+        self.stow_crews(world, None);
     }
 
     /// [`Self::stow_entities`] for the chunks that are about to leave, in a tick that saves no
@@ -90,6 +95,7 @@ impl State {
         let populated = |pos: &ChunkPos| chunks.is_populated(*pos) || by_chunk.contains_key(pos);
         let leaving = gone.iter().copied().filter(populated).collect();
         self.write_into(world, leaving, &by_chunk);
+        self.stow_crews(world, Some(gone));
     }
 
     fn write_into(
@@ -103,6 +109,7 @@ impl State {
                 .get(&pos)
                 .into_iter()
                 .flatten()
+                .filter(|&&id| !self.sits_in_chunk_vehicle(id))
                 .filter_map(|&id| self.record(id))
                 .collect();
             if let Some(chunks) = self.chunks.get_mut(world) {

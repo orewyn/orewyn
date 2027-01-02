@@ -2,13 +2,14 @@
 //! and sees it hurt by a fall, by water over its head and by a block around its eyes.
 
 use crate::common::clock::hurry;
+use crate::common::scene;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
 use crate::looting;
-use crate::mobs_hurt::{config, next, ranch, spawned, until};
+use crate::mobs_hurt::{config, next, ranch, scene_ranch, spawned, until};
 use crate::mobs_provider_looks::at;
 use common::building::{joined, registry_id, rejoined, start};
 use common::mobs::{byte, dropped};
@@ -161,5 +162,27 @@ async fn a_chicken_that_falls_far_is_not_hurt() {
     let hurt = |o: &Other| *o == Other::Damaged(chicken);
     seen.extend(no_others_for(&mut ann, 1_000, hurt).await);
     assert!(!seen.contains(&Other::Damaged(chicken)), "{seen:#?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_cow_that_walks_through_a_berry_bush_is_scratched() {
+    let (instance, mut ann, cow) = scene_ranch(&config(None)).await;
+    ann.move_to(0.5, 63.0, 0.5).await.unwrap();
+    // She holds wheat in place of the sword.
+    scene::clear(&instance, "Ann");
+    scene::teleport(&instance, "@e[type=cow,limit=1]", [9.5, 63.0, 0.5]);
+    scene::stack(&instance, "Ann", "wheat");
+    let walks = |s: &[Other]| at(s, cow).is_some_and(|p| p.0 < 9.0);
+    next(&mut ann, walks).await;
+    // A cow sets out around bushes, so they grow up around it on its way.
+    scene::fill(&instance, [2, 62, -2], [10, 62, 2], "grass_block");
+    scene::fill(
+        &instance,
+        [2, 63, -2],
+        [10, 63, 2],
+        "sweet_berry_bush[age=3]",
+    );
+    hurt(&mut ann, cow).await;
     instance.shutdown().await;
 }

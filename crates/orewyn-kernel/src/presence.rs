@@ -137,8 +137,8 @@ impl State {
             EdgeEvent::Switching { request, answer } => {
                 self.note(|| Input::Switching(request.clone()));
                 self.deferred.push(New {
-                    event: SWITCH.to_owned(),
-                    world: String::new(),
+                    event: SWITCH.into(),
+                    world: crate::kernel::events::WorldName::default(),
                     body: Body::Switch(request),
                     reply: Some(Reply::Switch(answer)),
                 });
@@ -171,7 +171,7 @@ impl State {
     /// Drops everything that is kept for a player's entity.
     fn remove_player(&mut self, entity: EntityId) {
         // While its account name can still be read.
-        self.forget_nickname(entity);
+        self.forget_profile(entity);
         self.leave(entity);
         self.clients.remove(&entity);
         self.play.behind.remove(&entity);

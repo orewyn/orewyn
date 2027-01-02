@@ -103,7 +103,7 @@ pub(super) async fn serve<S>(socket: WebSocketStream<S>, links: Links, stop: Can
 where
     S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
 {
-    let mut notices = links.notices.subscribe();
+    let mut notices = links.access.notices().subscribe();
     let (mut sink, mut source) = socket.split();
     let (queue, mut waiting) = mpsc::channel::<Message>(QUEUE);
     let writer = tokio::spawn(async move {

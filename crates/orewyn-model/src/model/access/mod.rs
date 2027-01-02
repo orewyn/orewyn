@@ -9,6 +9,7 @@ mod bans;
 mod files;
 mod login;
 mod notices;
+mod plugins;
 #[cfg(test)]
 mod property_tests;
 mod records;
@@ -52,6 +53,8 @@ pub struct Access {
     live: Arc<LiveSettings>,
     /// Where the changes go that the cluster shares.
     shared: Mutex<Option<tokio::sync::mpsc::Sender<Vec<SharedEntry>>>>,
+    /// The plugins of the instance.
+    plugins: Mutex<plugins::Board>,
 }
 
 impl Access {
@@ -69,6 +72,7 @@ impl Access {
             notices: Notices::default(),
             live,
             shared: Mutex::default(),
+            plugins: Mutex::default(),
         })
     }
 
@@ -89,6 +93,7 @@ impl Access {
             notices: Notices::default(),
             live: Arc::new(self.live.detached()),
             shared: Mutex::default(),
+            plugins: Mutex::default(),
         }
     }
 

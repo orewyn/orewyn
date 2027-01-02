@@ -188,6 +188,7 @@ impl State {
             self.mob_fell(mob, from[1] - to.position[1]);
         }
         self.note_vehicle_floating(player, &moved);
+        self.mob_scratched(mob, from);
         true
     }
 

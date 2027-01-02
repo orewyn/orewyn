@@ -9,8 +9,8 @@ use std::path::Path;
 
 use anyhow::Result;
 
-use super::record::copy_world;
 use super::{Release, session, world};
+use crate::files::copy_world;
 use crate::reference::server::Server;
 
 /// Upgrades a copy of `input` into `out/forced` and `out/expected`.

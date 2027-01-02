@@ -161,6 +161,7 @@ impl WorldGenerator for WithCart {
                 motion: [0.0; 3].into(),
                 rotation: [0.0; 2].into(),
                 flipped: false,
+                riders: Vec::new(),
                 nbt,
             }]);
         }

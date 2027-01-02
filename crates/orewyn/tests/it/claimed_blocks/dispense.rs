@@ -13,7 +13,8 @@ use common::worlds::seen;
 
 const MOVERS: &str = "id = \"test:movers\"\nversion = \"1.0.0\"\n\
      [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:inventory/read\",\n\
-     \"host:inventory/write\", \"host:recipes/read\", \"host:log/write\", \"host:entities/write\"]\n\
+     \"host:inventory/write\", \"host:recipes/read\", \"host:log/write\", \"host:entities/write\",\n\
+     \"host:players/read\", \"host:progress/write\"]\n\
      [blocks]\n\"minecraft:pumpkin\" = [\"dispense\"]\n";
 
 async fn start(dir: &Dir) -> Instance {

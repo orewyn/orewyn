@@ -145,6 +145,8 @@ impl State {
             }
         }
         self.used(player, &eating.item);
+        // Before it is used up.
+        self.consume_deed(player, eating.slot);
         let kept = eating.claim.is_some_and(|c| !c.use_up);
         if !kept && self.game_mode(player) != GameMode::Creative {
             self.use_up(player, eating.slot, &eating.item);

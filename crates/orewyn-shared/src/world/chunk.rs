@@ -6,7 +6,7 @@ use alloc::collections::BTreeMap;
 
 use crate::world::dimension::Dimension;
 use crate::world::heightmap::Heightmaps;
-use crate::world::light::{ChunkLight, LIGHT_BYTES, SectionLight};
+use crate::world::light::ChunkLight;
 use crate::world::palette::Strategy;
 use crate::world::pos::{BlockPos, ChunkPos};
 use crate::world::section::ChunkSection;
@@ -54,7 +54,7 @@ pub struct Chunk {
     pub block_entities: Shared<BTreeMap<BlockPos, BlockEntity>>,
     /// Scheduled ticks. While a chunk is loaded in a running world, the kernel's queue holds
     /// them, and writes them here when it saves the chunk.
-    pub ticks: ChunkTicks,
+    pub ticks: Shared<ChunkTicks>,
     /// The falling blocks among its entities. `None` leaves the entities as `opaque` holds them. A
     /// running world states the list, empty when the last one has landed.
     pub falling: Option<Vec<SavedFall>>,
@@ -82,15 +82,6 @@ pub struct Chunk {
 }
 
 impl Chunk {
-    /// About how many bytes the chunk holds: two for each block and biome cell of its
-    /// sections, and its light. For limits, not for accounting.
-    #[must_use]
-    pub fn approx_bytes(&self) -> usize {
-        let data = |l: &&SectionLight| matches!(l, SectionLight::Data(_));
-        let light = self.light.sky.iter().chain(&self.light.block);
-        self.sections.len() * 8192 + light.filter(data).count() * LIGHT_BYTES
-    }
-
     /// A chunk at status `empty`: every block `air`, every biome `biome`, not lit.
     #[must_use]
     pub fn empty(
@@ -111,7 +102,7 @@ impl Chunk {
             heightmaps: Heightmaps::default(),
             light: ChunkLight::unlit(n).into(),
             block_entities: Shared::default(),
-            ticks: ChunkTicks::default(),
+            ticks: Shared::default(),
             falling: None,
             minecarts: None,
             boats: None,
