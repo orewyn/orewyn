@@ -52,10 +52,11 @@ use alloc::format;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
+use orewyn::chunks::db::{decode, encode};
 use orewyn::chunks::mobs::{
-    ANY_CLICK, BodyArmor, Breeding, Brushing, GearSlot, Healing, ListedMob, MobAction, MobHealth,
-    MobMind, MobRules, MobSenses, MobType, MobWorld, Mount, Repair, Shearing, SpawnGear, SpawnList,
-    SpawnPlace, Taming, Worn,
+    ANY_CLICK, BodyArmor, Breeding, Brushing, GearSlot, Healing, ListedMob, MobAction, MobBatch,
+    MobHealth, MobMind, MobRules, MobSenses, MobType, MobWorld, Mount, Repair, Shearing, SpawnGear,
+    SpawnList, SpawnPlace, Taming, Worn,
 };
 use orewyn::chunks::physics::Drive;
 use orewyn::chunks::spawning::Category;
@@ -412,8 +413,9 @@ impl Herd {
         world: WorldHandle,
         mobs: Vec<u8>,
     ) -> Result<Vec<u8>, String> {
-        golem::hands(ctx, &mobs).map_err(|e| e.to_string())?;
-        self.minds.think(world, &mobs, |kind, _seed| {
+        let batch: MobBatch = decode(&mobs).ok_or("the mobs are not valid")?;
+        golem::hands(ctx, &batch).map_err(|e| e.to_string())?;
+        let answers = self.minds.think_batch(world, &batch, |kind, _seed| {
             if let Some(dresser) = Dresser::new(kind) {
                 if kind == "bat" {
                     return Some(Box::new(Flapper::new(dresser)));
@@ -453,6 +455,7 @@ impl Herd {
                     still: mount(kind).is_some() || kind == "ocelot",
                 }),
             })
-        })
+        });
+        Ok(encode(&answers))
     }
 }
