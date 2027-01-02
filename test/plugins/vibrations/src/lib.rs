@@ -1,5 +1,6 @@
 //! `/listen` spawns an armour stand and listens in a block, in the stand's head and far
-//! away, and tells whoever asked what each hears; `/deaf` takes the block's listener away.
+//! away, and tells whoever asked what each hears; `/deaf` takes the block's listener away,
+//! and `/dull` makes the two near ones such that sneaking past them earns nothing.
 #![no_std]
 
 use orewyn::prelude::*;
@@ -27,6 +28,19 @@ impl Vibrations {
                 Listener::block(3, BlockPos::new(40, 63, 0)),
             ],
         )
+    }
+
+    #[orewyn::command("dull")]
+    fn dull(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        let world = ctx.world("orewyn:world")?;
+        ctx.set_listeners(
+            world,
+            &[
+                Listener::block(1, BlockPos::new(7, 63, 0)).unavoidable(),
+                Listener::mob(2, 7).unavoidable(),
+            ],
+        )?;
+        ctx.tell(cmd.player()?, "dull")
     }
 
     #[orewyn::command("deaf")]
