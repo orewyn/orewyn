@@ -68,7 +68,7 @@ The default world is flat, in `worlds/world` ([the flat world](worlds.md#the-fla
 
 An instance with one overworld that `fallow:world-gen` generates uses about 125 MB before a player joins and about 160 MB at view distance 8 once the chunks are made. While chunks generate it uses more, and more with more `tick.workers`: each thread runs a copy of the generator. All but one of the spare copies are dropped after 30 seconds with nothing to generate ([measurements](../design/performance.md#what-generator-copies-keep)).
 
-On Linux with glibc the `orewyn` binary caps glibc's arenas at one for each core and one more, unless `MALLOC_ARENA_MAX` or `GLIBC_TUNABLES` sets them ([ADR-3859](../adr/ADR-3859-one-arena-for-each-core-and-one-more.md), [measurements](../design/performance.md#allocator-arenas)).
+On Linux with glibc the `orewyn` binary caps glibc's arenas at one for each core and one more, unless `MALLOC_ARENA_MAX` or `GLIBC_TUNABLES` sets them ([ADR-4017](../adr/ADR-4017-one-arena-for-each-core-and-one-more.md), [measurements](../design/performance.md#allocator-arenas)).
 
 ## Plugins
 

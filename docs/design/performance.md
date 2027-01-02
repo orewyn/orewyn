@@ -659,7 +659,7 @@ Of the rested size, about 44 MB are pages of the binary. `MALLOC_ARENA_MAX=2 MAL
 
 ### Allocator arenas
 
-How many glibc arenas the binary allows ([ADR-3859](../adr/ADR-3859-one-arena-for-each-core-and-one-more.md), [issue 3859](https://github.com/orewyn/orewyn/issues/3859)). Measured on 2027-01-02 on one 4-core x86-64 cloud machine, release builds of `efceffe` with the [Fallow](https://github.com/orewyn/fallow) world generator (`769f46b`). "Lower trim" is `MALLOC_TRIM_THRESHOLD_=131072`. The cap before was 2 arenas. The rows for 5 and 8 arenas under "Pregeneration" are from a second sitting.
+How many glibc arenas the binary allows ([ADR-4017](../adr/ADR-4017-one-arena-for-each-core-and-one-more.md), [issue 3859](https://github.com/orewyn/orewyn/issues/3859)). Measured on 2027-01-02 on one 4-core x86-64 cloud machine, release builds of `efceffe` with the [Fallow](https://github.com/orewyn/fallow) world generator (`769f46b`). "Lower trim" is `MALLOC_TRIM_THRESHOLD_=131072`. The cap before was 2 arenas. The rows for 5 and 8 arenas under "Pregeneration" are from a second sitting.
 
 Pregeneration of 64 by 64 chunks, median of five seeds, and 12 players of the `explore` scenario of [gauge](https://github.com/orewyn/gauge) who fly into new land (60 s of warm-up, 90 s measured, players on the same machine), median of three runs. The tick is the 99th percentile of the tick duration, which gauge reads from histogram buckets. Memory is the peak resident size.
 

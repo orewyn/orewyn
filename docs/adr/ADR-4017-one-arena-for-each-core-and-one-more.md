@@ -1,4 +1,4 @@
-# ADR-3859. The binary caps the arenas of glibc at one for each core and one more
+# ADR-4017. The binary caps the arenas of glibc at one for each core and one more
 
 ## Context
 
