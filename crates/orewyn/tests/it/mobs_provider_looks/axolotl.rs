@@ -3,6 +3,7 @@
 //! breed on buckets of tropical fish that leave their water.
 
 use crate::common::clock::{self, InGame};
+use crate::common::scene;
 use std::path::Path;
 use std::time::Duration;
 
@@ -27,7 +28,10 @@ const BLUE: i32 = 4;
 const HELD: usize = 36;
 
 pub(super) async fn started(mode: &str, world: &Path) -> (Instance, TestClient) {
-    let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_herd"]);
+    let dir = scene::add(plugins::packages_of(&[
+        "orewyn_test_flat",
+        "orewyn_test_herd",
+    ]));
     let config = format!(
         "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\ngame-mode = \"{mode}\"\n\
          generator = \"test:flat\"\nphysics = \"vanilla:physics\"\nmobs = \"test:herd\"\n\
@@ -44,7 +48,7 @@ pub(super) async fn pool(instance: &Instance, client: &mut TestClient) {
     // `fill` is refused while a chunk of its box is not loaded, and it is asked for only once.
     let loaded = client.wait_for_chunks(25, Duration::from_secs(30)).await;
     assert!(loaded.unwrap(), "the chunks were not loaded");
-    instance.command("fill 3 60 -2 7 62 14 water");
+    scene::fill(instance, [3, 60, -2], [7, 62, 14], "water");
     let deadline = clock::now() + Duration::from_secs(30);
     while client.block_at(5, 61, 0) != state("water") {
         assert!(clock::now() < deadline, "the pool was not filled");
@@ -88,11 +92,11 @@ fn looks(seen: &[Other], mob: i32) -> (Option<i32>, bool) {
 async fn an_axolotl_swims_and_walks_and_lives_in_water_and_out_of_it() {
     let dir = tempfile::tempdir().unwrap();
     let (instance, mut ann) = started("creative", &dir.path().join("world")).await;
-    instance.command("summon axolotl -2.5 63 0.5");
+    scene::summon(&instance, "axolotl", [-2.5, 63.0, 0.5], "");
     let mut seen = next(&mut ann, |s| spawned(s, "axolotl").len() == 1).await;
     let walker = spawned(&seen, "axolotl")[0];
     pool(&instance, &mut ann).await;
-    instance.command("summon axolotl 5.5 61 0.5");
+    scene::summon(&instance, "axolotl", [5.5, 61.0, 0.5], "");
     let before = seen.clone();
     seen.extend(
         others_until(&mut ann, |got| {
@@ -109,7 +113,7 @@ async fn an_axolotl_swims_and_walks_and_lives_in_water_and_out_of_it() {
     };
     no_others_for(&mut ann, 22_000, harmed).await;
 
-    instance.command("give Ann compass");
+    scene::give(&instance, "Ann", "compass", 1);
     let gone_south = |got: &[Other]| {
         let far = |mob| at(got, mob).is_some_and(|p| p.2 > 2.0);
         far(walker) && far(swimmer)
@@ -127,10 +131,10 @@ async fn an_axolotl_swims_and_walks_and_lives_in_water_and_out_of_it() {
 async fn an_axolotl_plays_dead_and_keeps_the_variant_that_it_has() {
     let dir = tempfile::tempdir().unwrap();
     let (instance, mut ann) = started("creative", &dir.path().join("world")).await;
-    instance.command("summon axolotl 2.5 63 2.5");
+    scene::summon(&instance, "axolotl", [2.5, 63.0, 2.5], "");
     let mut seen = next(&mut ann, |s| spawned(s, "axolotl").len() == 1).await;
     let plain = spawned(&seen, "axolotl")[0];
-    instance.command("summon axolotl -2.5 63 2.5 {Variant:2}");
+    scene::summon(&instance, "axolotl", [-2.5, 63.0, 2.5], "{Variant:2}");
     let before = seen.clone();
     seen.extend(
         others_until(&mut ann, |got| {
@@ -140,7 +144,7 @@ async fn an_axolotl_plays_dead_and_keeps_the_variant_that_it_has() {
     );
     let gold = spawned(&seen, "axolotl")[1];
 
-    instance.command("give Ann feather");
+    scene::give(&instance, "Ann", "feather", 1);
     let both = |got: &[Other]| {
         let all = [seen.as_slice(), got].concat();
         looks(&all, plain) == (Some(BLUE), true) && looks(&all, gold) == (Some(GOLD), true)
@@ -165,13 +169,13 @@ async fn an_axolotl_plays_dead_and_keeps_the_variant_that_it_has() {
 async fn two_axolotls_fed_tropical_fish_breed_and_the_water_stays() {
     let dir = tempfile::tempdir().unwrap();
     let (instance, mut ann) = started("survival", &dir.path().join("world")).await;
-    instance.command("summon axolotl 1.5 63 1.5");
-    instance.command("summon axolotl 1.5 63 -0.5");
+    scene::summon(&instance, "axolotl", [1.5, 63.0, 1.5], "");
+    scene::summon(&instance, "axolotl", [1.5, 63.0, -0.5], "");
     let seen = next(&mut ann, |s| spawned(s, "axolotl").len() == 2).await;
     let parents = spawned(&seen, "axolotl");
     for parent in &parents {
-        instance.command("clear Ann");
-        instance.command("give Ann tropical_fish_bucket");
+        scene::clear(&instance, "Ann");
+        scene::give(&instance, "Ann", "tropical_fish_bucket", 1);
         holds(&mut ann, "tropical_fish_bucket", *parent).await;
         ann.use_entity(*parent, InteractionHand::MainHand)
             .await

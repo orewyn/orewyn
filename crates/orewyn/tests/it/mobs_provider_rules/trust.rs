@@ -1,6 +1,7 @@
 //! Cats and ocelots of a plugin's mobs (`test:herd`): salmon tames a cat, which sits, and
 //! cod wins the trust of an ocelot, which gets no owner.
 
+use crate::common::scene;
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{EntityDataValue, InteractionHand};
 use orewyn::tools::testclient::{Other, TestClient};
@@ -24,8 +25,8 @@ async fn offered(
     [kind, item]: [&str; 2],
     done: impl Fn(&[Other], i32) -> bool,
 ) -> Vec<Other> {
-    instance.command(&format!("give Ann {item}"));
-    instance.command(&format!("summon {kind} 1.5 63 0.5 {{}}"));
+    scene::stack(instance, "Ann", item);
+    scene::summon(instance, kind, [1.5, 63.0, 0.5], "{}");
     let wanted = entity_kind(kind);
     let spawned = |got: &[Other]| {
         got.iter().find_map(|o| match o {

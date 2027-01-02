@@ -2,27 +2,28 @@
 //! players are kept by UUID, so that a reconnect changes nothing.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use uuid::Uuid;
 
 use super::scene::Player;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::kernel::worlds::{EntityKey, HiddenChange, HiddenSubject, Look};
+use crate::kernel::worlds::{EntityKey, HiddenChange, HiddenSubject, Look, Sight};
 
 /// The most players, NPCs and entities that one plugin has rules about, of each kind.
 const MAX_SUBJECTS: usize = 4096;
 
 /// Whom a rule is about, by what stays the same across reconnects and respawns.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub(super) enum Subject {
+pub(crate) enum Subject {
     Player(Uuid),
     Npc { world: String, number: u32 },
     Entity { world: String, number: u32 },
 }
 
 /// What one plugin says about one subject: what every viewer sees, and who differs.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 struct Rule<V> {
     everyone: V,
     viewers: BTreeMap<Uuid, V>,
@@ -36,8 +37,8 @@ impl<V: Copy> Rule<V> {
 
 /// The rules of each plugin. The default value says nothing; of what several plugins say,
 /// the greatest counts.
-#[derive(Debug, Default)]
-pub(super) struct Rules<V>(BTreeMap<String, BTreeMap<Subject, Rule<V>>>);
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Rules<V>(BTreeMap<String, BTreeMap<Subject, Rule<V>>>);
 
 impl<V: Copy + Ord + Default> Rules<V> {
     /// What holds for `viewer` of `subject`, by the rules as they stand.
@@ -98,6 +99,16 @@ impl<V: Copy + Ord + Default> Rules<V> {
     }
 }
 
+impl Rules<Sight> {
+    /// Whether `/list` names `player` to `viewer`: all but those unlisted for it. The
+    /// console, `None`, and a player itself are told of everyone.
+    pub(crate) fn lists(&self, viewer: Option<Uuid>, player: Uuid) -> bool {
+        viewer.is_none_or(|v| {
+            v == player || self.value(v, &Subject::Player(player)) != Sight::Unlisted
+        })
+    }
+}
+
 /// What holds between a viewer and an entity; pairs that no rule speaks of are not in it.
 pub(super) type Resolved<V> = BTreeMap<(EntityId, EntityId), V>;
 
@@ -127,7 +138,7 @@ impl State {
         let room = match change.look {
             Look::Sight(sight) => {
                 self.tracking.tab.changed();
-                let rules = &mut self.tracking.hidden.rules;
+                let rules = Arc::make_mut(&mut self.tracking.hidden.rules);
                 rules.set(plugin, viewer, &subject, sight)
             }
             Look::Outline(color) => self.tracking.outlines.set(plugin, viewer, &subject, color),

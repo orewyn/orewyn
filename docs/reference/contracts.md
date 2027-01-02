@@ -661,6 +661,7 @@ Version 0.3.0; implemented by the host.
 Version 0.3.0; implemented by the host.
 
 - `online() -> Vec<player-row>`
+- `listed-to(viewer: Option<Handle>) -> Vec<player-row>`
 
 ## `host:players/state`
 

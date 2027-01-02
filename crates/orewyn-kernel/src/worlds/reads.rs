@@ -94,6 +94,23 @@ impl Worlds {
         players.map(|(e, _)| self.handles.ensure(*e)).collect()
     }
 
+    /// The handles of the players who are online and that `/list` names to `viewer`,
+    /// or to the console for `None`.
+    ///
+    /// # Errors
+    ///
+    /// When the handle of `viewer` is not live.
+    pub fn listed_to(&self, viewer: Option<Handle>) -> Result<Vec<Handle>, String> {
+        let viewer = viewer.map(|v| self.player(v)).transpose()?;
+        let Ok(d) = self.dir.read() else {
+            return Ok(Vec::new());
+        };
+        let uuid = viewer.and_then(|v| d.player_client.get(&v)).map(|r| r.uuid);
+        let listed = d.player_client.iter();
+        let listed = listed.filter(|(_, row)| d.sight.lists(uuid, row.uuid));
+        Ok(listed.map(|(e, _)| self.handles.ensure(*e)).collect())
+    }
+
     /// The row of a world by ID.
     #[must_use]
     pub fn row(&self, id: &str) -> Option<WorldRow> {

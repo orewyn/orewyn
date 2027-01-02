@@ -1,6 +1,7 @@
 //! The armour of a plugin's wolf (`test:herd`): its owner puts it on and repairs it, and it
 //! takes the hits for the wolf until it is worn out.
 
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -39,11 +40,11 @@ async fn offer(instance: &Instance, ann: &mut TestClient, wolf: i32, slot: u8) {
 async fn the_armor_of_a_wolf_takes_its_hits_and_is_repaired_with_a_scute() {
     let (instance, mut ann) = herd_world().await;
     let wolf = mobs_taming::tame(&instance, &mut ann, "").await;
-    instance.command("clear Ann");
-    instance.command("give Ann diamond_sword");
+    scene::clear(&instance, "Ann");
+    scene::give(&instance, "Ann", "diamond_sword", 1);
     // 4 of its 64 points are left, less than one hit of the sword takes.
-    instance.command("give Ann wolf_armor[damage=60]");
-    instance.command("give Ann armadillo_scute");
+    scene::give(&instance, "Ann", "wolf_armor[damage=60]", 1);
+    scene::give(&instance, "Ann", "armadillo_scute", 1);
     let armor = Some(item("wolf_armor"));
 
     offer(&instance, &mut ann, wolf, 1).await;

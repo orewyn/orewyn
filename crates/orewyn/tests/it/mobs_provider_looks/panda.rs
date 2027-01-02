@@ -1,6 +1,7 @@
 //! A panda run by the plugin of a world's mobs (`test:herd`): a client sees it start to sit,
 //! roll, sneeze, lie on its back and eat, and stop again, and sees the genes of its data.
 
+use crate::common::scene;
 use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::Other;
 
@@ -33,12 +34,17 @@ fn shows(seen: &[Other], mob: i32, flags: i8, counter: i32) -> bool {
 async fn a_panda_starts_and_stops_what_the_plugin_says_and_shows_its_genes() {
     let dir = tempfile::tempdir().unwrap();
     let (instance, mut ann) = started(&dir.path().join("world")).await;
-    instance.command("summon panda 1.5 63 2.5 {MainGene:\"playful\",HiddenGene:\"weak\"}");
+    scene::summon(
+        &instance,
+        "panda",
+        [1.5, 63.0, 2.5],
+        "{MainGene:\"playful\",HiddenGene:\"weak\"}",
+    );
     let mut seen = next(&mut ann, |s| !spawned(s, "panda").is_empty()).await;
     let panda = spawned(&seen, "panda")[0];
     for (item, flags, counter) in [("feather", ALL_FLAGS, 1), ("bone", 0, 0)] {
-        instance.command("clear Ann");
-        instance.command(&format!("give Ann {item}"));
+        scene::clear(&instance, "Ann");
+        scene::stack(&instance, "Ann", item);
         let before = seen.clone();
         let all = |got: &[Other]| [before.as_slice(), got].concat();
         seen.extend(next(&mut ann, |got| shows(&all(got), panda, flags, counter)).await);
