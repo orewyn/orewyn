@@ -15,12 +15,11 @@ use crate::kernel::EventSettings;
 use crate::kernel::config::KernelConfig;
 use crate::kernel::events::inspector::Inspector;
 use crate::kernel::handles::SharedHandles;
-use crate::kernel::stats::KernelStats;
 use crate::kernel::store::Store;
 use crate::kernel::tick::{State, pool};
 use crate::kernel::worlds::Worlds;
 use crate::kernel::{actions, blocks, chunks, portals};
-use crate::kernel::{replay::Recorder, slot::PluginSlot};
+use crate::kernel::{replay::Recorder, slot::PluginSlot, stats::KernelStats};
 
 /// What the kernel needs to start.
 pub struct KernelParts {
@@ -185,7 +184,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         advancements: BTreeMap::new(),
         bodies: BTreeMap::new(),
         cameras: BTreeMap::new(),
-        moves: BTreeMap::new(),
+        moves: crate::kernel::movement::Moves::default(),
         tracking: crate::kernel::tracking::Tracking::default(),
         vibrations: crate::kernel::vibrations::Vibrations::default(),
         entities: crate::kernel::entities::Entities::default(),
@@ -210,6 +209,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         activity: crate::kernel::region::Activity::new(parts.config.simulation_distance),
         spawning: crate::kernel::entities::spawning::Scratch::default(),
         members: BTreeMap::new(),
+        roster: Arc::default(),
         world_names: crate::kernel::events::WorldNames::default(),
         chunks: chunks::build(parts.chunk_worlds, &parts.worlds),
         templates: parts.templates,

@@ -86,6 +86,7 @@ impl State {
         self.members.insert(entity, world.clone());
         self.worlds.place(entity, &world);
         self.set_world_component(entity, &world);
+        self.relist_players();
         let player = self.handles.ensure(entity);
         self.raise(ENTERED, player, &world, "");
     }
@@ -107,6 +108,7 @@ impl State {
         self.forget_rest(entity);
         self.vibrations.forget(entity);
         self.entities.riding.dismount(entity);
+        self.entities.riding.forget_unspawned(entity);
         self.forget_spread(entity);
         self.rules.forget_player(entity);
         self.play.views.forget(entity);
@@ -116,6 +118,7 @@ impl State {
             let player = self.handles.ensure(entity);
             self.raise(LEFT, player, &world, "");
         }
+        self.relist_players();
         self.worlds.forget(entity);
         self.portals.forget(entity);
         self.deaths.forget(entity);
@@ -125,6 +128,7 @@ impl State {
     /// Makes a player a member of a world.
     pub(crate) fn enter_world(&mut self, entity: EntityId, world: &str) {
         self.members.insert(entity, world.to_owned());
+        self.relist_players();
         self.play.floating.remove(&entity);
         self.fakes.forget(entity);
         // The respawn drops the client's chunks. A world that unloads takes the last chunks

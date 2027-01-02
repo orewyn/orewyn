@@ -39,7 +39,10 @@ impl State {
                 }
                 return;
             }
-            let m = last.get(&player).map_or(m, |p| merged(*p, m));
+            let m = last.get(&player).map_or(m, |p| {
+                self.moves.replaced(player, p, &m);
+                merged(*p, m)
+            });
             last.insert(player, m);
         } else if let ClientAction::Attack { target, head } = action {
             self.melee_attack(player, (target, head), None);
