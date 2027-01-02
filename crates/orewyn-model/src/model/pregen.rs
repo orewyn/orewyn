@@ -6,6 +6,9 @@ use std::io;
 
 use orewyn_shared::world::ChunkPos;
 
+/// The largest radius of a run, in blocks.
+pub const MAX_RADIUS: u32 = 1_000_000;
+
 /// The rows that are worked through together. The chunks around the ones that are generated are
 /// then still in memory when their turn comes.
 const BAND: u64 = 16;

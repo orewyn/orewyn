@@ -186,7 +186,7 @@ pub use look::{EntityLook, Hooked};
 pub use management::{
     BanEdit, BanRecord, IpBanEdit, IpBanRecord, Kick, ListCall, ManagedPlayer, ManagementCall,
     ManagementReply, Message, Notice, OperatorEdit, OperatorRecord, PlayerRef, PluginState,
-    PluginStatus, RuleData, RuleState, SystemMessage,
+    PluginStatus, PregenerationArea, PregenerationCall, RuleData, RuleState, SystemMessage,
 };
 pub use marks::{SCRIPT_BARRIER, marked_tick, tick_mark};
 pub use menu::{
