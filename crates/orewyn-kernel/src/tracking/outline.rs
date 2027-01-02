@@ -56,7 +56,7 @@ impl State {
             if hidden.hides(viewer, entity) {
                 continue;
             }
-            if let Some(name) = self.team_name_of(entity) {
+            if let Some(name) = self.team_name_of(viewer, entity) {
                 now.insert((viewer, entity), Outline { name, color });
             }
         }
@@ -74,7 +74,11 @@ impl State {
     }
 
     /// What a team names an entity by: a player's or an NPC's name, else the UUID.
-    fn team_name_of(&self, entity: EntityId) -> Option<String> {
+    fn team_name_of(&self, viewer: EntityId, entity: EntityId) -> Option<String> {
+        // The viewer has a player who looks like something else by its UUID.
+        if let Some(uuid) = self.disguised_uuid(viewer, entity) {
+            return Some(uuid.to_string());
+        }
         if let Some(e) = self.entities.all.get(&entity) {
             return Some(e.uuid.to_string());
         }

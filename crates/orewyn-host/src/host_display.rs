@@ -9,6 +9,7 @@ use crate::plugin::host::host_worlds::done;
 use crate::plugin::host::{host_hidden, host_items};
 
 pub(super) mod board;
+mod disguise;
 pub(super) mod environment;
 mod fakes;
 pub(super) mod particles;
@@ -95,6 +96,9 @@ pub(crate) fn call(
     rest: &[Value],
 ) -> Result<Value, ContractError> {
     if let Some(done) = host_hidden::player(worlds, by, function, player, rest) {
+        return done;
+    }
+    if let Some(done) = disguise::call(worlds, by, function, player, rest) {
         return done;
     }
     if let Some(done) = sound::call(worlds, by, function, player, rest) {

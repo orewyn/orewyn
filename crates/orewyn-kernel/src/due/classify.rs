@@ -92,6 +92,7 @@ pub(super) const fn if_full(command: &PlayerCommand) -> IfFull {
         | C::Board(_)
         | C::Nickname(_)
         | C::Outline(..)
+        | C::Disguise(..)
         | C::OpenMenu(_)
         | C::CloseMenu(_)
         | C::ShowDialog(_)

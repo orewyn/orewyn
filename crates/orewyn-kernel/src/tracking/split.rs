@@ -29,6 +29,7 @@ impl Split for Tracking {
             profiles,
             // What the pass last told, and the rules of the plugins.
             outlines: _outlines,
+            disguises: _disguises,
             // What the pass last told.
             stances: _stances,
             falls,
@@ -68,6 +69,7 @@ impl Split for Tracking {
             hidden,
             profiles,
             outlines: _outlines,
+            disguises: _disguises,
             stances: _stances,
             falls,
             carts,
