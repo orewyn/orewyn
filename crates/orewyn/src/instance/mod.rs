@@ -7,6 +7,7 @@
 mod admin;
 mod advancements;
 mod backup;
+mod beside;
 mod cluster;
 mod commands;
 pub mod convert;
@@ -23,6 +24,8 @@ pub mod fuzz;
 mod game_tests;
 mod guard;
 mod hardcore;
+mod health;
+mod http_endpoint;
 mod item_data;
 #[cfg(feature = "java")]
 mod java;

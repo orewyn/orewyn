@@ -1,9 +1,11 @@
 //! A player's status effects.
 
+use alloc::string::ToString;
 use alloc::vec::Vec;
 
 pub use orewyn_shared::world::StatusEffect;
 
+use crate::Uuid;
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::PlayerHandle;
@@ -46,6 +48,33 @@ impl Ctx {
         let (player, amplifier) = (player.to_wit(), u32::from(amplifier));
         Ok(change::add_effect(
             player, effect, amplifier, duration, particles,
+        )?)
+    }
+
+    /// As [`Self::add_effect`], from the player or mob whose UUID is `source`. The
+    /// advancement trigger `effects_changed` sees it, so a `source` condition can match.
+    /// A `source` that no player or mob has is none.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::add_effect`].
+    pub fn add_effect_from(
+        &mut self,
+        player: PlayerHandle,
+        effect: &str,
+        amplifier: u8,
+        duration: i32,
+        particles: bool,
+        source: Uuid,
+    ) -> Result<(), Error> {
+        let (player, amplifier) = (player.to_wit(), u32::from(amplifier));
+        Ok(change::add_effect_from(
+            player,
+            effect,
+            amplifier,
+            duration,
+            particles,
+            &source.to_string(),
         )?)
     }
 

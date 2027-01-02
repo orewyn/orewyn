@@ -10,4 +10,5 @@ mod reach;
 mod run;
 mod world;
 
+pub use active::Active;
 pub(crate) use world::{Reach, WorldTicks};

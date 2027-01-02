@@ -9,13 +9,13 @@ use super::{
     PlayerContainerClick, PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag,
     PlayerContainerOpen, PlayerCustomClick, PlayerDamage, PlayerDamageItem, PlayerDeath,
     PlayerDialogAnswer, PlayerDig, PlayerDismount, PlayerDropItem, PlayerEffectChange,
-    PlayerGameMode, PlayerHeldSlot, PlayerIgnite, PlayerInteractEntity, PlayerJoin, PlayerJump,
-    PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMenuText, PlayerMenuTrade, PlayerMount,
-    PlayerMove, PlayerPayload, PlayerPickupItem, PlayerPlaceBlock, PlayerPong, PlayerPortal,
-    PlayerPush, PlayerResourcePack, PlayerRespawn, PlayerRespawnPoint, PlayerSettings, PlayerSleep,
-    PlayerSwapHands, PlayerSwing, PlayerSwitch, PlayerTeleport, PlayerToggleFlight,
-    PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint, PlayerUseBucket, PlayerUseItem,
-    PlayerUseOnBlock, PlayerVehicleMove, PlayerWake, StatisticChange, StatusPing,
+    PlayerGameMode, PlayerHeldSlot, PlayerIgnite, PlayerInput, PlayerInteractEntity, PlayerJoin,
+    PlayerJump, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMenuText, PlayerMenuTrade,
+    PlayerMount, PlayerMove, PlayerPayload, PlayerPickupItem, PlayerPlaceBlock, PlayerPong,
+    PlayerPortal, PlayerPush, PlayerResourcePack, PlayerRespawn, PlayerRespawnPoint,
+    PlayerSettings, PlayerSleep, PlayerSwapHands, PlayerSwing, PlayerSwitch, PlayerTeleport,
+    PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint, PlayerUseBucket,
+    PlayerUseItem, PlayerUseOnBlock, PlayerVehicleMove, PlayerWake, StatisticChange, StatusPing,
 };
 
 /// An event of one of the types that the SDK knows.
@@ -148,6 +148,8 @@ pub enum Raised {
     PlayerDismount(PlayerDismount),
     /// `orewyn:player/vehicle-move`.
     PlayerVehicleMove(PlayerVehicleMove),
+    /// `orewyn:player/input`.
+    PlayerInput(PlayerInput),
     /// `orewyn:player/toggle-sneak`.
     PlayerToggleSneak(PlayerToggleSneak),
     /// `orewyn:player/toggle-sprint`.

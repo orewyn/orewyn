@@ -59,6 +59,9 @@ pub(crate) struct Boat {
     pub bubble_changed: bool,
     /// Where it was when the tick began, from which a rider's moves are measured.
     start: [f64; 3],
+    /// Where it was when it last felt the blocks, from where it breaks lily pads. A teleport
+    /// clears it.
+    pub felt: Option<[f64; 3]>,
     water: float::Water,
     /// Ticks that it has been under water.
     drowned: u32,
@@ -92,6 +95,7 @@ impl Boat {
             bubble: surroundings::Bubble::default(),
             bubble_changed: false,
             start: position,
+            felt: None,
             water: float::Water::default(),
             drowned: 0,
             nbt: Vec::new(),

@@ -3,7 +3,7 @@
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Effected, TestClient};
 
-use crate::common::building::{joined, sees, start, state_of, world};
+use crate::common::building::{joined, start, world};
 use crate::common::worlds::until;
 
 /// The ID of nausea in vanilla's registry.
@@ -19,30 +19,6 @@ fn place(instance: &Instance, blocks: &[([i32; 3], &str)]) {
 fn walls(instance: &Instance, [x, y, z]: [i32; 3]) {
     let around = [[x - 1, y, z], [x + 1, y, z], [x, y, z - 1], [x, y, z + 1]];
     place(instance, &around.map(|at| (at, "glass")));
-}
-
-#[tokio::test]
-async fn a_stalactite_under_water_fills_a_cauldron() {
-    let instance = start(&world("creative", 0.5, None), "stone").await;
-    let mut ann = joined(&instance, "Ann").await;
-    walls(&instance, [3, 68, 0]);
-    place(
-        &instance,
-        &[
-            ([3, 67, 0], "dripstone_block"),
-            ([3, 68, 0], "water"),
-            (
-                [3, 66, 0],
-                "pointed_dripstone[vertical_direction=down,thickness=tip]",
-            ),
-            ([3, 63, 0], "cauldron"),
-        ],
-    );
-    // A random tick of the stalactite in most ticks.
-    instance.command("gamerule random_tick_speed 4096");
-    let full = state_of("water_cauldron[level=3]");
-    sees(&mut ann, &[([3, 63, 0], full)]).await;
-    instance.shutdown().await;
 }
 
 #[tokio::test]

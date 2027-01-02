@@ -39,18 +39,3 @@ pub fn lightning_target(
     }
     surface
 }
-
-/// Whether a strike brings a skeleton horse trap. Such a strike does no harm.
-///
-/// `difficulty` is the effective (regional) difficulty at the target. `on_rod` says that the block
-/// below is a lightning rod.
-pub fn skeleton_trap(
-    spawn_mobs: bool,
-    difficulty: f32,
-    on_rod: bool,
-    random: &mut TickRandom,
-) -> bool {
-    // A number from 0 to 1 in millionths.
-    let roll = f64::from(random.next_below(1_000_000)) / 1e6;
-    spawn_mobs && roll < f64::from(difficulty) * 0.01 && !on_rod
-}

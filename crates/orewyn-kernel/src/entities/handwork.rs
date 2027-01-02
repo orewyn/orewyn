@@ -1,6 +1,5 @@
 //! What a player takes from a mob with shears or a brush, by the rules of the mob's provider.
 
-use super::sizes::living_size;
 use crate::kernel::entity_acts::SHEAR;
 use crate::kernel::inventory::Wanted;
 use crate::kernel::store::EntityId;
@@ -70,14 +69,10 @@ impl State {
         let Some(e) = self.entities.all.get(&target) else {
             return false;
         };
-        let Some(kind) = e.kind.info().map(|k| k.name) else {
-            return false;
-        };
         let own = e.steered || e.owner.is_some() || e.wounds.is_dying();
-        let (world, at, baby) = (e.world().clone(), e.position, e.life.is_baby());
-        let scale = if baby { 0.5 } else { 1.0 };
-        let (width, height, _) = living_size(kind).unwrap_or_default();
-        let [width, height] = [width, height].map(|v| f64::from(v) * scale);
+        let (world, at) = (e.world().clone(), e.position);
+        let (width, height, _) = e.size_now().unwrap_or_default();
+        let [width, height] = [width, height].map(f64::from);
         let near = self.members.get(&player) == Some(&world)
             && self.use_reaches(player, Aabb::of_entity(at.into(), width, height));
         if own || !near {

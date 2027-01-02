@@ -1,5 +1,6 @@
 //! What a world keeps for the blocks that change it themselves.
 
+use super::sweeps::Corners;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -20,6 +21,10 @@ pub(crate) struct LiveState {
     pub(crate) due: BTreeSet<Pos>,
     /// The entities in each block that entities matter to, as the last tick left them.
     pub(crate) touching: BTreeMap<Pos, Vec<Toucher>>,
+    /// The entities that passed through each such block since the last look, until the next.
+    pub(crate) passed: BTreeMap<Pos, Vec<Toucher>>,
+    /// Where the entities that touch blocks were at the last sweep.
+    pub(crate) swept: Corners,
     /// The blocks that sitting cats reached into at the last tick, which hold chests shut.
     pub(crate) cat_seats: BTreeSet<Pos>,
     /// The number of players who have each open container open, for trapped chests.

@@ -67,15 +67,15 @@ Where Orewyn differs: minecarts neither push nor crowd, boats push but do not cr
 
 A player is told of rain and thunder when they change, and on entering a world where it rains, as vanilla does. A new world starts clear on the client, so a clear one says nothing. [`/weather`](../guides/commands.md#weather) sets them. They dim the sky light of the day as vanilla does: rain takes 3 and thunder 5 from noon, so a thunderstorm darkens the day.
 
-Each chunk within the simulation distance gets a weather tick of one column with one chance in 48, `random_tick_speed` times a tick. There, where the biome is cold and the block light low, water freezes from the edges, snow falls into layers up to `max_snow_accumulation_height` while it rains, and rain or snow fills cauldrons. These three leave for a plugin ([ADR-3980](../adr/ADR-3980-plugins-do-what-the-weather-leaves-on-blocks.md)). Snow and ice melt by random ticks in block light. Rain puts out fire and burning players, and wets farmland.
+Each chunk within the simulation distance gets a weather tick of one column with one chance in 48, `random_tick_speed` times a tick. There, where the biome is cold and the block light low, water freezes from the edges, snow falls into layers up to `max_snow_accumulation_height` while it rains, and rain or snow fills cauldrons. These three leave for a plugin ([ADR-3980](../adr/ADR-3980-plugins-do-what-the-weather-leaves-on-blocks.md)). A plugin melts snow and ice in block light and wets farmland in rain. Rain puts out burning players.
 
 Vanilla draws these from unseeded generators, so there is no seed to match.
 
-In a thunderstorm the sky is as dark to monsters as at night, riptide and conduits take rain for water, and a channeling trident that hits under an open sky calls a bolt. Lightning strikes ticking chunks in vanilla's chance, is drawn to a lightning rod within 128 blocks or to an exposed living entity, and starts fire on normal and hard and powers rods. It harms players, turns pigs into zombified piglins and villagers into witches, charges creepers, recolours mooshrooms, removes turtles (leaving a bowl) and loose items, and damages carts. Now and then it leaves a skeleton horse whose trap springs when a player comes within 10 blocks ([ADR-0427](../adr/ADR-0427-the-kernel-runs-lightning.md)). Cases of all of it are recorded from vanilla.
+In a thunderstorm the sky is as dark to monsters as at night, riptide and conduits take rain for water, and a channeling trident that hits under an open sky calls a bolt. Lightning strikes ticking chunks in vanilla's chance, is drawn to a lightning rod within 128 blocks or to an exposed living entity, and starts fire on normal and hard and powers rods. It harms players, turns pigs into zombified piglins and villagers into witches, charges creepers, recolours mooshrooms, removes turtles (leaving a bowl) and loose items, and damages carts. Cases of all of it are recorded from vanilla ([ADR-0427](../adr/ADR-0427-the-kernel-runs-lightning.md)). A strike leaves no skeleton trap: which mobs come is a plugin's ([ADR-3622](../adr/ADR-3622-a-plugin-brings-the-skeleton-trap.md)).
 
 A plugin hears of a strike before it happens and can cancel it (`orewyn:world/lightning-strike`, [ADR-0433](../adr/ADR-0433-plugins-decide-lightning-strikes.md)) or make its bolt harmless ([ADR-3708](../adr/ADR-3708-plugins-make-lightning-harmless.md)). A villager that a bolt spares without fire, within sight of a player, earns that player `lightning_rod_with_villager_no_fire`, and a channeled bolt on a villager earns its thrower `very_very_frightening`.
 
-Not built yet: bolts and traps are not saved, and the helmets and bows of the skeletons of a trap are never enchanted. The ice and snow of the weather raise no plugin event.
+Not built yet: bolts are not saved. The ice and snow of the weather raise no plugin event.
 
 ## Local difficulty
 
@@ -83,7 +83,7 @@ The difficulty of a place, vanilla's `DifficultyInstance`, is `orewyn_shared::wo
 
 The inhabited time is vanilla's `InhabitedTime`: it grows while a player who is no spectator is within 128 blocks of the middle of a chunk that is simulated. The kernel counts it once a second, in steps of 20 ticks, and not while the ticks are frozen ([ADR-0698](../adr/ADR-0698-the-kernel-counts-inhabited-time.md)). It is saved in the chunk when the chunk unloads and at a flush, such as `/save-all` and a stop; an autosave writes it only for a chunk that changed otherwise. A crash loses what was counted since. Slime worlds keep it, Polar worlds do not.
 
-It decides the skeleton traps of [lightning](#weather) and how often [phantoms](#phantoms) come. A plugin reads it with `ctx.local_difficulty` (`host:worlds/read.local-difficulty`), for loaded chunks. What it does to the gear and ranks of monsters is a plugin's ([#2107](https://github.com/orewyn/orewyn/issues/2107)).
+It decides how often [phantoms](#phantoms) come. A plugin reads it with `ctx.local_difficulty` (`host:worlds/read.local-difficulty`), for loaded chunks. What it does to the gear and ranks of monsters is a plugin's ([#2107](https://github.com/orewyn/orewyn/issues/2107)).
 
 ## Sleeping
 

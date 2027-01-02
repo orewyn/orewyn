@@ -12,15 +12,15 @@ use crate::BlockPos;
 use crate::handles::PlayerHandle;
 pub use crate::world::orewyn::player::events::ExperienceCause;
 
-/// `orewyn:player/step-on-block`: a player steps on a pressure plate or a tripwire, or
-/// tramples farmland. A cancel leaves the block as it is until the player steps off.
+/// `orewyn:player/step-on-block`: a player steps on a pressure plate or a tripwire. A
+/// cancel leaves the block as it is until the player steps off.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlayerStepOnBlock {
     /// The player.
     pub player: PlayerHandle,
     /// The block.
     pub block: BlockPos,
-    /// Its ID, such as `minecraft:farmland`.
+    /// Its ID, such as `minecraft:tripwire`.
     pub block_id: String,
 }
 

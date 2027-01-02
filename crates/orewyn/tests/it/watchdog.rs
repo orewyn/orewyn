@@ -15,6 +15,11 @@ use orewyn::tools::testclient::TestClient;
 
 use crate::crash::{ALONE, WAITED_FOR, reports, run_alone, write_config};
 
+/// A plugin that hears status pings.
+pub(crate) const STATUS_MANIFEST: &str = "id = \"test:bomb\"\nversion = \"1.0.0\"\n\
+         [provides]\n\"test:engine-collision/api\" = \"1.0.0\"\n\
+         [events.\"orewyn:status/ping\"]\n";
+
 #[derive(Clone, Copy)]
 enum Fail {
     Hang,
@@ -26,9 +31,7 @@ struct Broken(Fail);
 
 impl NativePlugin for Broken {
     fn manifest(&self) -> &'static str {
-        "id = \"test:bomb\"\nversion = \"1.0.0\"\n\
-         [provides]\n\"test:engine-collision/api\" = \"1.0.0\"\n\
-         [events.\"orewyn:status/ping\"]\n"
+        STATUS_MANIFEST
     }
 
     fn start(self: Box<Self>, _: &NativeContext) -> Result<Box<dyn PluginInstance>, String> {

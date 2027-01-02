@@ -134,6 +134,8 @@ These keys can change without a restart. The change lasts until the instance sto
 
 The `serversettings` methods are those of the [management protocol](operations.md#management-protocol). On a game instance, `motd`, `allow-transfers`, `enable-status`, `hide-online-players`, `player-idle-timeout` and `worlds.view-distance` cannot be changed this way.
 
+`worlds.view-distance` is the distance of every player. A client that sets a shorter one in its options gets that many chunks. A plugin can give one player a shorter or longer one ([the guide](sdk/data.md#view-distance)), up to `plugin-limits.view-distance`, which is 16 by default. Raise it only for a plugin that needs more: a view distance of `n` loads (2n+1)² chunks for a player.
+
 ## Links, the code of conduct and the resource pack
 
 ```toml
@@ -178,7 +180,7 @@ approve-all-permissions = false
 permissions = { approved = ["host:players/read"] }
 ```
 
-The same table [turns off parts of vanilla survival](plugins.md#turn-off-parts-of-vanilla-survival), such as `"vanilla:growth" = false`, for an instance that runs no survival game.
+The same table [turns off parts of vanilla survival](plugins.md#turn-off-parts-of-vanilla-survival), such as `"vanilla:redstone" = false`, for an instance that runs no survival game.
 
 A plugin's own settings are not in `orewyn.toml`. Each plugin has a folder, `<plugins.dir>/<namespace>.<name>/`, whose `config.toml` holds the values it reads. The plugin's defaults are written there, and a change reaches the plugin with no restart. See the [plugin guide](plugins.md).
 

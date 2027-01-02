@@ -90,6 +90,18 @@ impl Ports {
         }
     }
 
+    #[orewyn::command("port-tilt <direction:int>")]
+    fn tilt(&mut self, ctx: &mut Ctx, cmd: &Command, direction: i32) -> Result<(), Error> {
+        let direction = f32::from(i16::try_from(direction).unwrap_or_default());
+        ctx.show_hurt_tilt(cmd.player()?, direction)
+    }
+
+    #[orewyn::command("port-totem <item:text>")]
+    fn totem(&mut self, ctx: &mut Ctx, cmd: &Command, item: &str) -> Result<(), Error> {
+        let shown = ctx.show_totem(cmd.player()?, item);
+        tell(ctx, if shown.is_ok() { "shown" } else { "no such item" })
+    }
+
     #[orewyn::command("port-recipe <change:give|take> <id:text>")]
     fn recipe(
         &mut self,

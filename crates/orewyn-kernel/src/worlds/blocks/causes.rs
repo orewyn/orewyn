@@ -69,6 +69,7 @@ impl Worlds {
             // The host checks what it names before it asks.
             Deed::Break(_)
             | Deed::Grow { .. }
+            | Deed::Visit { .. }
             | Deed::LevelEvent { .. }
             | Deed::Entity(_)
             | Deed::Schedule(..) => false,

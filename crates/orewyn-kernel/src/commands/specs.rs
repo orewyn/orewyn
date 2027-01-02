@@ -50,8 +50,8 @@ impl SpecTables {
     }
 
     /// Drops the table of a player who left.
-    pub(crate) fn forget(&mut self, player: EntityId) {
-        let players = self.players.get_mut();
+    pub(crate) fn forget(&self, player: EntityId) {
+        let players = self.players.lock();
         players
             .unwrap_or_else(PoisonError::into_inner)
             .remove(&player);

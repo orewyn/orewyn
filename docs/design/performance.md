@@ -657,6 +657,35 @@ Each spare copy of a plugin generator holds its linear memory, about 22 MB resid
 
 Of the rested size, about 44 MB are pages of the binary. `MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072` takes 3 % off the size before the change.
 
+### Allocator arenas
+
+How many glibc arenas the binary allows ([ADR-4017](../adr/ADR-4017-one-arena-for-each-core-and-one-more.md), [issue 3859](https://github.com/orewyn/orewyn/issues/3859)). Measured on 2027-01-02 on one 4-core x86-64 cloud machine, release builds of `efceffe` with the [Fallow](https://github.com/orewyn/fallow) world generator (`769f46b`). "Lower trim" is `MALLOC_TRIM_THRESHOLD_=131072`. The cap before was 2 arenas. The rows for 5 and 8 arenas under "Pregeneration" are from a second sitting.
+
+Pregeneration of 64 by 64 chunks, median of five seeds, and 12 players of the `explore` scenario of [gauge](https://github.com/orewyn/gauge) who fly into new land (60 s of warm-up, 90 s measured, players on the same machine), median of three runs. The tick is the 99th percentile of the tick duration, which gauge reads from histogram buckets. Memory is the peak resident size.
+
+| Allocator | Pregeneration, chunks/s | Peak | Flying, 99th percentile tick | Chunks/s | Peak |
+|---|---|---|---|---|---|
+| glibc, 2 arenas | 207 | 388 MB | 30 ms | 216 | 992 MB |
+| glibc, 4 arenas (one for each core) | 213 | 405 MB | 30 ms | 222 | 1,020 MB |
+| **glibc, 5 arenas** | 213 | 414 MB | 30 ms | 223 | 1,035 MB |
+| glibc, 8 arenas | 218 | 465 MB | | | |
+| glibc, 32 arenas (its own default) | 225 | 502 MB | 30 ms | 219 | 1,102 MB |
+| glibc, 2 arenas, lower trim | 198 | 359 MB | 40 ms | 209 | 955 MB |
+| glibc, 4 arenas, lower trim | 205 | 369 MB | 30 ms | 214 | 982 MB |
+| mimalloc | 230 | 528 MB | 30 ms | 215 | 1,228 MB |
+
+The differences in chunks a second are close to the spread between runs. A stand-alone program that only allocates shows what they hide: each thread keeps 256 live blocks and replaces one at a time. Nanoseconds for one allocation and one free:
+
+| Arenas | 16 to 916 bytes, 1 thread | 4 threads | 2 to 8 KB, 1 thread | 4 threads |
+|---|---|---|---|---|
+| 2 | 34 | 116 | 122 | 1,546 |
+| 4 | 21 | 30 | 122 | 587 |
+| **5** | 21 | 26 | 122 | 140 |
+| 8 | 25 | 21 | 124 | 163 |
+| 4, lower trim | 22 | 27 | 146 | 560 |
+
+Not measured: 16 cores or more, where the cap is 17 or more and the memory it costs is unknown.
+
 ### The items of loot
 
 `loot::Items` keeps each default component of the items once, as JSON text, and not as a tree of JSON values for each item ([ADR-2687](../adr/ADR-2687-loot-keeps-item-defaults-as-text.md)). `crates/orewyn-behaviour/tests/item_defaults_alloc.rs` holds what it keeps to 1 MB. The server figures are from the start measured above, at 7b53319.
@@ -754,6 +783,13 @@ A tick then reads only the entities that a step has work for: tracking takes tho
 | 10,000 | 0 | 10.2 ms | 0.11 ms |
 | 10,000 | 100 | 11.4 ms | 0.73 ms |
 
+A living mob that no player keeps active, or one with `NoAI` that stands still, is not marked as changed, so the tick does not index or publish it again ([issue 3820](https://github.com/orewyn/orewyn/issues/3820)). 10,000 living mobs with no player, in a kernel with no plugin, median of 400 ticks, three runs, release build, 4 shared cores, with a temporary timing case that is not committed:
+
+| Each tick | Before | After |
+|---|---|---|
+| `living` step | 2.2 to 2.3 ms | 1.5 to 1.7 ms |
+| Publishing | 5.1 to 5.6 ms | 1 µs |
+
 ### A plugin that follows blocks
 
 `cargo bench -p orewyn --bench calls` (after `cargo xtask plugins`) also reads 4,096 blocks of one section in one call of `test:sections`, a plugin on the SDK: with `ctx.block`, which copies the section once through `host:blocks/read.section` and keeps it until the call ends ([ADR-0575](../adr/ADR-0575-a-plugin-reads-a-section-in-one-call.md)), and with `ctx.blocks` of one position for each block, which is what `ctx.block` did before. Measured on 4 shared cores under a load of 9 to 12, five runs, median and range:
@@ -823,6 +859,20 @@ CPU for each tick, whole instance:
 - A cow whose mind is in a plugin allocates 11.6 times a tick, against 10.9 built in, at 800 cows with no client that sees them ([ADR-3181](../adr/ADR-3181-a-mob-s-block-question-allocates-nothing.md)). The step `native_mobs` takes 7.1 ms against 2.5 ms, on 4 cores, one run: `cargo bench -p orewyn --features metrics,testclient --bench mobs`.
 - Eight areas are not measured: the workers were still making terrain after four minutes, and meanwhile the median tick was 0.75 to 1.3 seconds. The measurement stops at 4 players.
 - Vanilla is not measured under this load.
+
+### Steps that call a plugin for its blocks
+
+Measured for issue [3991](https://github.com/orewyn/orewyn/issues/3991) on 2027-01-02: all of Fallow 0.1.1 on Orewyn `f3b664fb5`, an overworld, a Nether and an End that it generates, with two survival players who stand still in each. In the overworld, 8 smelting furnaces with 16 hoppers, a pair of observers that face each other and 24 mobs stand near a player. One run of 400 ticks, 4 shared cores, release build without link-time optimisation, with counters that are not committed.
+
+| Step | Time for each tick, all worlds | Of it, calls for claimed blocks | Calls for each tick |
+|---|---|---|---|
+| `blocks` | 16.2 ms | 10.3 ms | 7.7 |
+| `claimed_entities` | 1.4 ms | 1.0 ms | 2.0 |
+| The other steps from `push_carts` to `flight` | 1.0 ms | none | none |
+
+- The overworld and the Nether called a plugin in these two steps in every tick, and in no other step. The End called none.
+- Random ticks of lava in the Nether (`fallow:fire`) were 7.3 ms of the calls.
+- So worlds on the workers call their plugins from there, in turn ([ADR-3991](../adr/ADR-3991-worlds-call-their-plugins-in-turn.md)): left to the tick thread, the two steps would leave 5 % of the time to share. All of these calls are hooks that [ADR-0651](../adr/ADR-0651-block-hooks-post-their-changes-at-the-end.md) takes out of the tick.
 
 ### The spawn cycle
 

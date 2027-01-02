@@ -85,6 +85,7 @@ pub(crate) fn player_settings(config: &Config) -> crate::kernel::PlayerSettings 
             })
             .collect(),
         view_distance: config.worlds.view_distance,
+        view_distance_limit: config.plugin_limits.view_distance,
         pinned_spawns: config
             .worlds
             .worlds

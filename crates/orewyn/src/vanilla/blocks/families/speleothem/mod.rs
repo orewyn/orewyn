@@ -1,9 +1,7 @@
 //! Pointed dripstone, icicles and sulfur spikes, as in vanilla. A column hangs from a ceiling or
 //! stands on a floor, narrows to its tip, falls, grows and, for dripstone, drips into cauldrons.
 
-mod drip;
 mod fall;
-mod grow;
 
 use orewyn_shared::world::behaviour::{Pos, Side};
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
@@ -17,48 +15,27 @@ use crate::vanilla::worldgen::features::State;
 #[derive(Clone, Copy)]
 struct Kind {
     name: &'static str,
-    /// The block above a column that lets it grow.
-    grows_on: &'static str,
-    /// How long growth can make a column.
-    max_length: u32,
-    /// Whether it grows upward from the floor below.
-    stalagmites: bool,
-    /// Whether two tips that meet join.
-    merges: bool,
     /// The level event of a falling one that breaks.
     landing: i32,
 }
 
 const DRIPSTONE: Kind = Kind {
     name: "minecraft:pointed_dripstone",
-    grows_on: "minecraft:dripstone_block",
-    max_length: 7,
-    stalagmites: true,
-    merges: true,
     landing: 1045,
 };
 
 const SPIKE: Kind = Kind {
     name: "minecraft:sulfur_spike",
-    grows_on: "minecraft:sulfur",
-    max_length: 2,
-    stalagmites: true,
-    merges: true,
     landing: 1052,
 };
 
 const ICICLE: Kind = Kind {
     name: "minecraft:icicle",
-    grows_on: "minecraft:packed_ice",
-    max_length: 4,
-    stalagmites: false,
-    merges: false,
     landing: 1055,
 };
 
-pub(crate) use drip::dripping;
+use fall::fall;
 pub(crate) use fall::land;
-use fall::{fall, melt, melts};
 
 pub(crate) struct Speleothem;
 
@@ -114,14 +91,6 @@ fn thickness(w: &World<'_>, name: &str, pos: Pos, tip: Side, merge: bool) -> &'s
     } else {
         "base"
     }
-}
-
-/// The state of a speleothem of `kind` at `pos`, as growth and merging set it.
-fn made(w: &World<'_>, kind: Kind, pos: Pos, tip: Side, thickness: &str) -> Option<State> {
-    let state = w.data.states.default_state(kind.name)?;
-    let state = w.with(state, "vertical_direction", look::name(tip));
-    let state = w.with(state, "thickness", thickness);
-    Some(w.with_bool(state, "waterlogged", w.water_source(pos)))
 }
 
 /// Whether a column starts here: a stalactite or stalagmite with nothing of its own behind.
@@ -201,29 +170,5 @@ impl Family for Speleothem {
             Some(Side::Down) => fall(w, pos),
             _ => Reaction::default(),
         }
-    }
-
-    fn ticks_randomly(&self) -> bool {
-        true
-    }
-
-    fn random_tick(
-        &self,
-        w: &World<'_>,
-        pos: Pos,
-        state: State,
-        random: &mut TickRandom,
-    ) -> Reaction {
-        let kind = kind(w, state);
-        if kind.name == ICICLE.name && !starts(w, pos, state) && melts(w, pos) {
-            return melt(w, pos, state);
-        }
-        let mut reaction = if kind.name == DRIPSTONE.name {
-            drip::transfer(w, pos, state, random)
-        } else {
-            Reaction::default()
-        };
-        grow::grow(w, kind, pos, state, random, &mut reaction);
-        reaction
     }
 }

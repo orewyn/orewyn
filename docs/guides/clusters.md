@@ -354,6 +354,8 @@ Restart one game instance at a time, and wait until the proxy logs that it is li
 
 Set systemd or your container runtime to restart each instance that fails, and give a stop 2 minutes. [Restart policy](operations.md#restart-policy) has a unit file, a Compose file and what a restart costs in each mode. The instances can start in any order.
 
+To let an orchestrator see which instance is alive and takes players, turn on [health checks](operations.md#health-checks) on each one. A proxy is ready while a game instance can take a player, and a service instance while its storage answers.
+
 ## When a proxy stops
 
 A proxy that stops, such as for an upgrade, disconnects its players unless it knows where to send them ([ADR-0492](../adr/ADR-0492-a-stopping-proxy-transfers-its-players.md)):

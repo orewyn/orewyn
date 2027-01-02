@@ -18,7 +18,7 @@ pub use crate::advancements::ListedAdvancement;
 #[cfg(orewyn_worlds)]
 pub use crate::blocks::Explosion;
 pub use crate::blocks::{BiomeId, BlockState, BoxMove, HeightKind};
-pub use crate::clients::{Abilities, ClientInfo, GameMode, Ride, Stance};
+pub use crate::clients::{Abilities, ClientInfo, GameMode, HeldKeys, Ride, Stance};
 pub use crate::cmd::Command;
 pub use crate::commands::Level;
 pub use crate::components::{Row, Rows};
@@ -46,15 +46,15 @@ pub use crate::events::{
     PlayerDeath, PlayerDialogAnswer, PlayerDied, PlayerDig, PlayerDismount, PlayerDropItem,
     PlayerDropped, PlayerEditBook, PlayerEditSign, PlayerEditStand, PlayerEffectChange,
     PlayerEnchantItem, PlayerExertion, PlayerExperience, PlayerFell, PlayerFish, PlayerGameMode,
-    PlayerHeldSlot, PlayerHit, PlayerHurt, PlayerIgnite, PlayerInteract, PlayerInteractEntity,
-    PlayerInteracted, PlayerJoin, PlayerJump, PlayerLeashEntity, PlayerLogin, PlayerMenuClick,
-    PlayerMenuClosed, PlayerMenuText, PlayerMenuTrade, PlayerMessageClick, PlayerMined,
-    PlayerMount, PlayerMove, PlayerPayload, PlayerPickedUp, PlayerPickupItem, PlayerPlaceBlock,
-    PlayerPlaceHanging, PlayerPong, PlayerPortal, PlayerPush, PlayerQuit, PlayerRenameItem,
-    PlayerResourcePack, PlayerRespawn, PlayerRespawnPoint, PlayerSetCommand, PlayerSettings,
-    PlayerShearEntity, PlayerShoot, PlayerSignAnswer, PlayerSleep, PlayerStepOnBlock,
-    PlayerSwapHands, PlayerSwing, PlayerSwitch, PlayerTakeLecternBook, PlayerTeleport,
-    PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint,
+    PlayerHeldSlot, PlayerHit, PlayerHurt, PlayerIgnite, PlayerInput, PlayerInteract,
+    PlayerInteractEntity, PlayerInteracted, PlayerJoin, PlayerJump, PlayerLeashEntity, PlayerLogin,
+    PlayerMenuClick, PlayerMenuClosed, PlayerMenuText, PlayerMenuTrade, PlayerMessageClick,
+    PlayerMined, PlayerMount, PlayerMove, PlayerPayload, PlayerPickedUp, PlayerPickupItem,
+    PlayerPlaceBlock, PlayerPlaceHanging, PlayerPong, PlayerPortal, PlayerPush, PlayerQuit,
+    PlayerRenameItem, PlayerResourcePack, PlayerRespawn, PlayerRespawnPoint, PlayerSetCommand,
+    PlayerSettings, PlayerShearEntity, PlayerShoot, PlayerSignAnswer, PlayerSleep,
+    PlayerStepOnBlock, PlayerSwapHands, PlayerSwing, PlayerSwitch, PlayerTakeLecternBook,
+    PlayerTeleport, PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint,
     PlayerUnleashEntity, PlayerUseBucket, PlayerUseItem, PlayerUseItemOnBlock, PlayerUseOnBlock,
     PlayerUsed, PlayerUsedRecipe, PlayerVehicleMove, PlayerWake, PortalKind, ProjectileHit,
     Reaction, RecipeLoad, SampleEntry, StandAction, StatisticChange, StatusPing, StatusView, Step,

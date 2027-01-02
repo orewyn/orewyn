@@ -1,12 +1,14 @@
 //! A client earns advancements by what it does, sees the toast and the message, and
 //! finds them again after a restart.
 
+mod blows;
 mod crafting;
 mod creatures;
 mod deeds;
 mod eating;
 mod falls;
 mod items;
+mod mobs;
 mod places;
 mod shots;
 mod spyglass;

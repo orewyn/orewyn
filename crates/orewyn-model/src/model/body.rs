@@ -2,6 +2,7 @@
 //! ([ADR-0340](../../../../docs/adr/ADR-0340-plugins-change-the-player-s-body.md)).
 
 use std::collections::BTreeMap;
+use uuid::Uuid;
 
 use super::{AttributeModifier, Effect, EffectInstance};
 
@@ -115,8 +116,8 @@ pub enum BodyChange {
         /// Whether `amount` counts whole levels rather than points.
         levels: bool,
     },
-    /// Gives an effect.
-    AddEffect(EffectInstance),
+    /// Gives an effect, from the player or mob with the UUID if one is named.
+    AddEffect(EffectInstance, Option<Uuid>),
     /// Takes an effect.
     RemoveEffect(Effect),
     /// Takes every effect.

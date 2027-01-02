@@ -48,6 +48,8 @@ fn the_security_defaults_are_pinned() {
         ("query.bind", "\"127.0.0.1\""),
         ("metrics.enabled", "false"),
         ("metrics.bind", "\"127.0.0.1\""),
+        ("health.enabled", "false"),
+        ("health.bind", "\"127.0.0.1\""),
         ("otlp.logs", "false"),
         ("otlp.metrics", "false"),
         ("otlp.traces", "false"),
