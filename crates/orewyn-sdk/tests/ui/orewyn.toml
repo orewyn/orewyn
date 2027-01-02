@@ -15,6 +15,9 @@ sets = ["motd"]
 
 [plugin.events."orewyn:world/permissions-wanted"]
 
+[plugin.events."orewyn:player/spectate-end"]
+react = true
+
 [plugin.events."orewyn:player/connection"]
 react = true
 

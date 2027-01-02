@@ -59,6 +59,8 @@ pub struct ClientRow {
     pub rotation: [f32; 2],
     /// What the player sits on, as of the start of this tick.
     pub ride: Option<crate::model::Ride>,
+    /// What it views through as a spectator.
+    pub camera: Option<Uuid>,
     /// Health, food, experience, effects and attributes, as of the start of this tick.
     pub vitals: Vitals,
     /// Where the player respawns, if not at the world's spawn, as of the start of this tick.

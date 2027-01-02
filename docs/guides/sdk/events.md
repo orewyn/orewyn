@@ -359,6 +359,17 @@ ctx.give_recipe(player, "minecraft:chest")?;
 
 `grant_criterion` and `revoke_criterion` work on one criterion, `revoke_advancement` on all. A statistic is one that vanilla has: a kind and a block, item, entity type or custom statistic.
 
+A plugin that rolls the loot of a block itself, such as a brushed suspicious block, tells the advancements with `raise_player_generates_container_loot` and the loot table. A fill with `fill_loot` and an opener tells it by itself.
+
+```rust
+# use orewyn::prelude::*;
+# fn brushed(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+ctx.raise_player_generates_container_loot(player, "minecraft:archaeology/desert_well")?;
+# Ok(())
+# }
+# let _ = brushed;
+```
+
 A plugin that runs a thrown eye of ender tells the advancements of it with `raise_used_ender_eye` and the place that the eye flies towards. A `minecraft:used_ender_eye` criterion then matches as in vanilla: its `distance`, a number or `min` and `max`, is measured on the ground from the player to that place.
 
 ```rust
@@ -569,8 +580,35 @@ fn watch(ctx: &mut Ctx, player: PlayerHandle, what: &Entity) -> Result<(), Error
 
 - Only a spectator views through something. Set the mode first: both changes apply after the call, in the order asked. While a plugin watches `orewyn:player/game-mode`, the mode changes only after that event, so call `spectate` when you hear it.
 - The player goes to the target, also in another world, and follows it.
-- The view ends when the player sneaks, is teleported or leaves spectator mode, or the target leaves the world ([spectating](../run.md#spectating)). No event tells of this.
+- The view ends when the player sneaks, is teleported or leaves spectator mode, or the target leaves the world ([spectating](../run.md#spectating)).
 - Nothing happens when nobody has the UUID, or what has it is hidden from the player. The player's own UUID gives its own view back.
+
+`orewyn:player/spectate-start` (`PlayerSpectateStart`) tells that a view began, by a click, `/spectate` or `ctx.spectate`. `orewyn:player/spectate-end` (`PlayerSpectateEnd`) tells that it ended, with a `SpectateEndReason`:
+
+| Reason | The view ended because |
+|---|---|
+| `Sneak` | The spectator sneaked |
+| `Teleport` | The spectator was teleported, or moved to another world |
+| `GameMode` | The spectator left spectator mode |
+| `TargetLeft` | The target left the world of the spectator, or is hidden from it now |
+| `Stopped` | `/spectate` or a plugin gave the spectator its own view back |
+| `Switched` | The spectator views through another target now. A `spectate-start` follows |
+
+Both take only `#[orewyn::react]`, with `react = true` in the manifest. A player that leaves the instance raises only `orewyn:player/leave`. `ctx.spectating(player)` gives the UUID that a player views through, or `None`; it needs `host:clients/read` ([ADR-3736](../../adr/ADR-3736-plugins-hear-spectator-views.md)).
+
+```rust
+# use orewyn::prelude::*;
+# struct KillCam;
+# #[orewyn::handlers]
+# impl KillCam {
+#[orewyn::react("orewyn:player/spectate-end")]
+fn keep_watching(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerSpectateEnd>) {
+    if r.event.reason == SpectateEndReason::Sneak {
+        let _ = ctx.spectate(r.event.player, r.event.target);
+    }
+}
+# }
+```
 
 ### Vehicles
 

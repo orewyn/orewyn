@@ -138,6 +138,7 @@ Version 0.1.0; implemented by the host.
 - `held-keys(player: Handle) -> keys-row`
 - `rotation(player: Handle) -> (f32, f32)`
 - `riding(player: Handle) -> String`
+- `spectating(player: Handle) -> String`
 - `operator-level(player: Handle) -> u32`
 - `has-permission(player: Handle, permission: String) -> bool`
 
@@ -769,6 +770,7 @@ Version 0.1.0; implemented by the host.
 - `bee-nest-destroyed(player: Handle, state: String, tool: Vec<u8>, bees: u32) -> ()`
 - `kill-mob-near-sculk-catalyst(player: Handle, mob: String) -> ()`
 - `crafter-recipe-crafted(player: Handle, recipe: String, ingredients: Vec<u8>) -> ()`
+- `container-loot-generated(player: Handle, table: String) -> ()`
 - `toast(player: Handle, icon: String, title: String, frame: String) -> ()`
 
 ## `host:rays/query`

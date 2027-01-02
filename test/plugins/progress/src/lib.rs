@@ -9,6 +9,7 @@
 extern crate alloc;
 
 mod handover;
+mod told;
 
 use alloc::format;
 use alloc::vec::Vec;
@@ -33,11 +34,6 @@ const TIMES: [&str; 5] = [
     "minecraft:time_since_rest",
     "minecraft:sneak_time",
 ];
-/// Earned by an eye of ender that flies at least 100 blocks on the ground.
-const EYE: &str = "test:eye";
-const EYE_JSON: &str = r#"{"criteria":{"far":{"trigger":"minecraft:used_ender_eye",
-    "conditions":{"distance":{"min":100}}}}}"#;
-
 /// Earned by a trade with a villager that gives at least 2 emeralds.
 const TRADE: &str = "test:trade";
 const TRADE_JSON: &str = r#"{"criteria":{"paid":{"trigger":"minecraft:villager_trade",
@@ -128,8 +124,10 @@ fn act(ctx: &mut Ctx, player: PlayerHandle, slot: u8) -> Result<(), Error> {
         8 => ctx.give_recipe(player, "chest"),
         0 => ctx.take_recipe(player, "*"),
         // Spawn is at 0.5, 0.5: the near one is far only if its height counted.
-        5 => ctx.raise_used_ender_eye(player, BlockPos::new(300, 0, 0)),
-        6 => ctx.raise_used_ender_eye(player, BlockPos::new(50, 1000, 0)),
+        // Spawn is at 0.5, 0.5: the near one is far only if its height counted. Only the
+        // desert well's loot counts.
+        5 => told::tell(ctx, player, "desert_well", BlockPos::new(300, 0, 0)),
+        6 => told::tell(ctx, player, "desert_pyramid", BlockPos::new(50, 1000, 0)),
         _ => {
             let wrong: [Result<(), Error>; 5] = [
                 ctx.grant_advancement(player, "test:nowhere"),
@@ -157,8 +155,9 @@ struct Progress {
 impl Progress {
     #[orewyn::react("orewyn:advancement/load")]
     fn load(&mut self, ctx: &mut Ctx, _event: &Reaction<'_, AdvancementLoad>) {
-        let own = [(EYE, EYE_JSON), (TRADE, TRADE_JSON), (SHEAR, SHEAR_JSON)];
-        for (name, json) in own.into_iter().chain(handover::ADVANCEMENTS) {
+        let own = [(TRADE, TRADE_JSON), (SHEAR, SHEAR_JSON)];
+        let others = handover::ADVANCEMENTS.into_iter().chain(told::ADVANCEMENTS);
+        for (name, json) in own.into_iter().chain(others) {
             if let Err(e) = ctx.add_advancement(name, json) {
                 ctx.warn(e.message());
             }

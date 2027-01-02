@@ -36,6 +36,21 @@ impl Ctx {
         Ok(write::used_ender_eye(player.to_wit(), target.x, target.z)?)
     }
 
+    /// Raises the `minecraft:player_generates_container_loot` trigger. Call it when your
+    /// plugin rolled the loot table `table` for a player, such as for a brushed suspicious
+    /// block. [`Ctx::fill_loot`] with an opener raises it by itself.
+    ///
+    /// # Errors
+    ///
+    /// A stale handle, or the permission is missing.
+    pub fn raise_player_generates_container_loot(
+        &mut self,
+        player: PlayerHandle,
+        table: &str,
+    ) -> Result<(), Error> {
+        Ok(write::container_loot_generated(player.to_wit(), table)?)
+    }
+
     /// Raises the `minecraft:player_sheared_equipment` trigger. Call it when your plugin
     /// sheared `item` off a mob for a player. `mob` is the UUID of the mob in the player's
     /// world, and a criterion sees its type. Nothing happens when there is no such mob.
