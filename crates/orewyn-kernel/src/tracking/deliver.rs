@@ -6,7 +6,7 @@ use std::sync::Arc;
 use crate::model::{EntitySpawn, EntityUpdate, Metadata, Tracked};
 use orewyn_shared::world::ChunkPos;
 
-use super::outbox::Outbox;
+use super::outbox::{Numbers, Outbox};
 use super::scene::Scene;
 use super::source::Source;
 use crate::kernel::entity_tracking::{Entry, Report, Sent, Tracker, Update, Watcher};
@@ -66,8 +66,9 @@ impl State {
             let tracker = trackers.entry(world.clone()).or_default();
             let report = self.run_tracker(&world, tracker, &scene);
             let mut reseat = Reseat::new();
+            let numbers = out.numbered(&scene.watchers, report);
             for entry in report.entries() {
-                self.tell(&scene, report, entry, out, &mut reseat);
+                self.tell(&scene, (report, entry), &numbers, out, &mut reseat);
             }
             let appeared = super::leashes::appeared(report);
             self.seat(&scene, tracker, &changed, &reseat, out);
@@ -126,8 +127,8 @@ impl State {
     fn tell(
         &self,
         scene: &Scene,
-        report: &Report,
-        entry: &Entry,
+        (report, entry): (&Report, &Entry),
+        numbers: &Numbers,
         out: &mut Outbox,
         reseat: &mut Reseat,
     ) {
@@ -161,8 +162,9 @@ impl State {
         }
         if let Some(update) = entry.update {
             let update = Arc::new(update_of(id, update, self.changes_of(id, source)));
-            for &client in report.viewers(entry) {
-                out.then(client, Tracked::Update(Arc::clone(&update)));
+            for (&client, &place) in report.viewers(entry).iter().zip(report.places(entry)) {
+                let update = Tracked::Update(Arc::clone(&update));
+                out.then_numbered(numbers.at(place), client, update);
             }
         }
         for &client in report.disappeared(entry) {
