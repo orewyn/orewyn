@@ -4,6 +4,7 @@
 //! ([ADR-2601](../../../docs/adr/ADR-2601-plugins-read-more-merged-tags.md)).
 
 mod components;
+mod items;
 mod registries;
 #[cfg(test)]
 mod tests;
@@ -11,7 +12,6 @@ mod tests;
 use orewyn_shared::world::BlockPos;
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
-use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
@@ -150,19 +150,7 @@ impl Facts for VanillaFacts {
 
     fn item(&self, name: &str) -> Result<String, String> {
         let kind = self.item_kind(name)?;
-        let mut out = format!(
-            "max-stack={}\nmax-damage={}",
-            kind.max_stack, kind.max_damage
-        );
-        if let Some(food) = kind.food {
-            // Writing to a `String` cannot fail.
-            let _ = write!(
-                out,
-                "\nfood-nutrition={}\nfood-saturation={}\nfood-always-eat={}",
-                food.nutrition, food.saturation, food.always_eat
-            );
-        }
-        Ok(out)
+        Ok(items::lines(kind, &self.items.recipes.brewing))
     }
 
     fn tag(&self, registry: &str, tag: &str) -> Result<String, String> {

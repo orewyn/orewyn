@@ -3,6 +3,7 @@
 
 use super::container::Kind;
 use super::layout::Open;
+use orewyn_shared::world::behaviour::Pos;
 
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::store::EntityId;
@@ -24,6 +25,19 @@ pub(crate) enum Holding {
 }
 
 impl WorldChunks {
+    /// The minecart or chest boat with slots that reaches into the block at `pos`, which is
+    /// not the cart `skip`.
+    pub(crate) fn vehicle_container(&self, pos: Pos, skip: Option<u64>) -> Option<(Holding, Kind)> {
+        // ponytail: the oldest of several carts, where vanilla picks one at random.
+        let min = pos.map(f64::from);
+        let cube = [min, min.map(|v| v + 1.0)];
+        let cart = self.carts.container_in(cube, skip);
+        cart.map(|(n, kind)| (Holding::Cart(n), kind)).or_else(|| {
+            let boat = self.boats.container_in(cube);
+            boat.map(|(n, kind)| (Holding::Boat(n), kind))
+        })
+    }
+
     /// What the slots of a vehicle hold.
     pub(crate) fn vehicle_contents(&self, held: Holding, items: &ItemData) -> ContainerData {
         let found = match held {

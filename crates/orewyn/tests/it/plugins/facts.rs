@@ -51,6 +51,8 @@ async fn a_plugin_reads_the_facts_of_blocks_items_and_biomes() {
             "[Some(\"minecraft:chest\"), Some(\"minecraft:sign\"), None]",
             "tags false/false false/false false/false false/false",
             "skeleton stray wither_skeleton skeleton_horse bogged parched",
+            "1600 0 false false false, 0 20 false false false, 0 0 true false false, \
+             0 0 false false true",
         ]
     );
 }
@@ -76,7 +78,7 @@ async fn a_plugin_reads_what_a_data_pack_adds_to_a_tag() {
     );
     let said = told(&world).await;
     assert_eq!(
-        said[said.len() - 2..],
+        said[said.len() - 3..said.len() - 1],
         [
             "tags true/true true/true true/true true/true",
             "skeleton stray wither_skeleton skeleton_horse bogged parched pig",

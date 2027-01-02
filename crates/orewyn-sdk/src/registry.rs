@@ -80,6 +80,16 @@ pub struct ItemProperties {
     pub max_damage: u32,
     /// What it gives when eaten, for food.
     pub food: Option<Food>,
+    /// How long it burns in a furnace, in ticks. It is 0 for no fuel.
+    pub fuel: u32,
+    /// How many brews it fuels in a brewing stand. It is 0 for no fuel of one.
+    pub brewing_fuel: u16,
+    /// Whether the bottle slots of a brewing stand take it.
+    pub brewing_bottle: bool,
+    /// Whether the ingredient slot of a brewing stand takes it.
+    pub brewing_ingredient: bool,
+    /// Whether a jukebox plays it.
+    pub jukebox: bool,
 }
 
 /// The climate of a biome.

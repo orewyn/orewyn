@@ -51,6 +51,8 @@ impl State {
             stands: std::mem::take(&mut self.inventories.stands),
             writes: !matches!(ask, Ask::Station { .. }),
             written: BTreeSet::new(),
+            vehicles_read: Vec::new(),
+            vehicles_written: Vec::new(),
             wild,
             campfires: std::mem::take(&mut self.inventories.campfires),
             discs: BTreeSet::new(),

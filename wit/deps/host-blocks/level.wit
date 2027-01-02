@@ -202,7 +202,8 @@ interface level {
   /// The container block at `at` as it is now, the writes of this call included: one byte with
   /// its number of slots (54 for a double chest), then the slots that hold something, packed
   /// as in `host:inventory/read`. Needs the permission `host:inventory/read` too. Fails where
-  /// the chunk is not loaded or the block holds no items.
+  /// the chunk is not loaded or the block holds no items. Where no container block is at
+  /// `at`, it is the minecart or chest boat with slots that reaches into the block.
   container: func(target: world-handle, at: u64) -> result<list<u8>, string>;
 
   /// Sets slots of the container at `at`, 0 first; an entry with count 0 empties its slot,

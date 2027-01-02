@@ -2,7 +2,6 @@
 
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::loot::ContainerLoot;
-use uuid::Uuid;
 
 use super::container::Kind;
 use super::explore::Explorer;
@@ -118,28 +117,31 @@ impl State {
             explorer: explorer.as_ref().map(Explorer::lend),
         };
         fill(&*book, &*format, &items.table, loot, size, &mut data)?;
-        let vehicle = match (held, unfilled) {
+        match (held, unfilled) {
             (Holding::Cart(n), Unfilled::Cart(v)) => {
                 *chunks.carts.get_mut(n)? = v;
                 chunks.set_cart_contents(n, items, &data);
-                Carts::uuid(world, n)
             }
             (Holding::Boat(n), Unfilled::Boat(v)) => {
                 *chunks.boats.get_mut(n)? = v;
                 chunks.set_boat_contents(n, items, &data);
-                Boats::uuid(world, n)
             }
             _ => return None,
-        };
-        self.note_loot(vehicle);
+        }
+        self.vehicle_flow(world, held, Cause::Loot);
         self.generated_loot(opener, &used.table);
         Some(used.table)
     }
 
-    /// Tells plugins that what a vehicle holds now came from its loot table.
-    fn note_loot(&mut self, vehicle: Uuid) {
+    /// Names why the items of a minecart or chest boat of `world` change in this tick.
+    pub(crate) fn vehicle_flow(&mut self, world: &str, held: Holding, cause: Cause) {
+        let vehicle = match held {
+            Holding::Cart(n) => Carts::uuid(world, n),
+            Holding::Boat(n) => Boats::uuid(world, n),
+            Holding::Mount(_) => return,
+        };
         let holder = Holder::Entity(vehicle);
-        self.inventories.flow.note(holder, None, Cause::Loot);
+        self.inventories.flow.note(holder, None, cause);
     }
 }
 

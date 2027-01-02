@@ -647,7 +647,11 @@ fn pull(level: &mut Level<'_>, at: BlockPos) -> Result<(), Error> {
 
 All the ticks of one world come in one call, with one deadline and one limit of 32,768 writes. Keep the work of each block small. A trap keeps the writes that were made before it, and a paused plugin leaves its blocks still.
 
-Your plugin decides the rules of each side of a container, such as which slot of a furnace takes fuel. Keep your own cooldowns. A minecart or boat with a chest is no block: reach its slots with `ctx.fetch_item_slots` and `ctx.set_item_slot`.
+Your plugin decides the rules of each side of a container, such as which slot of a furnace takes fuel. Keep your own cooldowns. 
+
+Where no container block is at a position, `level.container` and `level.set_container` reach the chest or hopper minecart or the chest boat that is in that block, as the core's hoppers do. The oldest one answers when there are several. One that still holds a loot table answers without the loot, and the [claimant](#containers-with-a-loot-table) is asked right after the call. Outside a hook, reach its slots with `ctx.fetch_item_slots` and `ctx.set_item_slot`.
+
+For the slot rules of vanilla, `ctx.item_properties` says whether an item is furnace fuel, whether a brewing stand takes it as fuel, bottle or ingredient, and whether a jukebox plays it.
 
 ### Containers without a screen
 
