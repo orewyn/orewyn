@@ -40,7 +40,6 @@ struct Fluids {
 
 impl orewyn_shared::world::behaviour::Builds for Fluids {}
 
-impl orewyn_shared::world::behaviour::TakesHits for Fluids {}
 impl orewyn_shared::world::behaviour::Weathers for Fluids {}
 
 impl Stamps for Fluids {}

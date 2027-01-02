@@ -12,7 +12,6 @@ mod level;
 mod lightning;
 mod placement;
 mod provider;
-mod shot;
 mod side;
 mod snapshot;
 mod traits;
@@ -35,7 +34,6 @@ pub use level::{
 pub use lightning::Lightning;
 pub use placement::{Placed, Placement};
 pub use provider::BlockBehaviour;
-pub use shot::{HitBy, TakesHits};
 pub use side::Side;
 pub use snapshot::Snapshot;
 pub use traits::Traits;
