@@ -11,6 +11,7 @@ mod convert_resume;
 #[path = "reference/diff.rs"]
 mod diff;
 mod linear_storage;
+mod player_dimensions;
 mod polar_losses;
 mod prepared_data;
 mod read_only;

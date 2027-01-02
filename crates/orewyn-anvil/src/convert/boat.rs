@@ -13,7 +13,7 @@ pub(super) fn read(chunk: &mut NbtCompound) -> Option<Vec<SavedBoat>> {
     entity_list::take(chunk, boat)
 }
 
-pub(super) fn boat(nbt: &NbtCompound) -> Option<SavedBoat> {
+pub(crate) fn boat(nbt: &NbtCompound) -> Option<SavedBoat> {
     let entity = Entity::decode(nbt);
     let kind = BoatKind::of(entity.id.as_deref()?)?;
     if !entity.passengers.is_empty() {
@@ -38,7 +38,7 @@ pub(super) fn write(
     entity_list::append(boats, out, what, |boat| compound(boat, what))
 }
 
-pub(super) fn compound(boat: &SavedBoat, what: &str) -> Result<NbtCompound, AnvilError> {
+pub(crate) fn compound(boat: &SavedBoat, what: &str) -> Result<NbtCompound, AnvilError> {
     let mut entity = entity_list::loaded(&boat.nbt, what, "a boat")?;
     entity.id = Some(boat.kind.id().to_owned());
     entity.base.pos = Some(boat.position.into());

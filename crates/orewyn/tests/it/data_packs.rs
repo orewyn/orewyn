@@ -5,8 +5,9 @@ use std::path::Path;
 
 use crate::common;
 
+use crate::common::scene::start;
 use common::answers::up_to_now;
-use common::building::{joined, start, world};
+use common::building::{joined, world};
 use common::folders::pack_meta;
 use common::lists::Lists;
 use common::logs;
@@ -29,7 +30,7 @@ fn files(folder: &Path, name: &str) {
         &format!("{name}/data/t/tags/function/all.json"),
         &tag,
     );
-    let say = format!("say {name}");
+    let say = format!("scene tell @a {name}");
     for function in [name, "who"] {
         let file = format!("{name}/data/t/function/{function}.mcfunction");
         put(folder, &file, &say);
@@ -87,7 +88,7 @@ async fn the_packs_are_those_of_level_dat_in_its_order() {
     let mut heard = up_to_now(&instance, &mut ann).await;
     heard.retain(|s| matches!(s, Seen::Message(_)));
     // The tag adds up in the order of the packs, and the last pack wins `t:who`.
-    let said = ["b", "a", "c", "c"].map(|n| message(&format!("[Rcon] {n}")));
+    let said = ["b", "a", "c", "c"].map(message);
     assert_eq!(heard, said);
     assert!(logs::has_line(&[
         "a data pack is left out",

@@ -3,12 +3,12 @@
 use crate::common;
 
 use common::building::{
-    HOTBAR, assert_blocks, inventory, item, joined, passes, start, state_of, world,
+    HOTBAR, assert_blocks, inventory, item, joined, passes, seen_until_ack, start, state_of, world,
 };
-use common::worlds::{entity_kind, seen_until, watch};
+use common::worlds::{seen_until, stays};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
-use orewyn::tools::testclient::{Other, Seen, TestClient};
+use orewyn::tools::testclient::{Seen, TestClient};
 
 /// The block beside the player, on the floor.
 const AT: [i32; 3] = [2, 63, 0];
@@ -21,39 +21,14 @@ async fn with_block(mode: &str, block: &str) -> (Instance, TestClient) {
     (instance, ann)
 }
 
-/// Uses `name` on the block and returns the kinds of the entities that appear, once `items`
-/// items are among them.
-async fn use_on_block(
-    instance: &Instance,
-    ann: &mut TestClient,
-    name: &str,
-    items: usize,
-) -> Vec<i32> {
-    ann.set_creative_slot(HOTBAR, item(name)).await.unwrap();
-    ann.use_item_on(AT, BlockFace::Up, 1).await.unwrap();
-    let item = entity_kind("item");
-    let of_items = |o: &&Other| matches!(o, Other::Spawned { kind, .. } if *kind == item);
-    let got = watch(instance, ann, |got| {
-        got.iter().filter(of_items).count() >= items
-    })
-    .await;
-    got.iter()
-        .filter_map(|o| match o {
-            Other::Spawned { kind, .. } => Some(*kind),
-            _ => None,
-        })
-        .collect()
-}
-
 #[tokio::test]
-async fn shears_take_honeycomb_from_a_full_beehive() {
+async fn shears_leave_a_full_beehive_full_without_a_plugin() {
     let (instance, mut ann) = with_block("creative", "beehive[honey_level=5]").await;
-    let spawned = use_on_block(&instance, &mut ann, "shears", 3).await;
-    let combs = spawned.iter().filter(|k| **k == entity_kind("item"));
-    assert_eq!(combs.count(), 3, "{spawned:?}");
-    let empty = state_of("beehive[facing=north,honey_level=0]");
-    seen_until(&mut ann, |c, _| c.block_at(AT[0], AT[1], AT[2]) == empty).await;
-    assert_blocks(&ann, &[(AT, empty)]);
+    ann.set_creative_slot(HOTBAR, item("shears")).await.unwrap();
+    ann.use_item_on(AT, BlockFace::Up, 1).await.unwrap();
+    seen_until_ack(&mut ann, 1).await;
+    let full = state_of("beehive[facing=north,honey_level=5]");
+    stays(&mut ann, 1_500, |c| c.block_at(AT[0], AT[1], AT[2]) == full).await;
     instance.shutdown().await;
 }
 

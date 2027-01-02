@@ -2,6 +2,7 @@
 
 use orewyn_shared::world::{ChunkSection, WireView};
 
+use crate::vanilla::light::bits::{ONES, nibbles_equal};
 use crate::vanilla::light::props::LightProps;
 
 /// Whether every block of the chunk section is air.
@@ -22,7 +23,12 @@ pub fn only_air(props: &LightProps, section: &ChunkSection) -> bool {
                 .ok()
                 .and_then(|i| palette.get(i))
                 .is_some_and(|v| air(*v));
-            is_air && (all_are(bits, words, first) || every_block(section, air))
+            is_air
+                && (all_are(bits, words, first)
+                    || match bits {
+                        4 => all_nibbles(words, palette.iter().map(|v| air(*v))),
+                        _ => every_block(section, air),
+                    })
         }
         WireView::Direct { .. } => every_block(section, air),
     }
@@ -30,6 +36,23 @@ pub fn only_air(props: &LightProps, section: &ChunkSection) -> bool {
 
 fn every_block(section: &ChunkSection, air: impl Fn(u32) -> bool) -> bool {
     (0..4096).all(|i| air(section.blocks.get(i)))
+}
+
+/// Whether every 4 bit entry of `words` is an index for which `wanted` is true.
+fn all_nibbles(words: &[u64], wanted: impl Iterator<Item = bool>) -> bool {
+    let indices = wanted
+        .take(16)
+        .enumerate()
+        .fold(0u16, |m, (i, w)| m | u16::from(w) << i);
+    words.iter().all(|word| {
+        let mut left = indices;
+        let mut found = 0;
+        while left != 0 {
+            found |= nibbles_equal(*word, left.trailing_zeros() as usize);
+            left &= left - 1;
+        }
+        found == ONES
+    })
 }
 
 /// Whether all 4096 entries of `bits` bits in `words` are `index`.
@@ -67,6 +90,21 @@ mod tests {
                 );
                 entries[at] = index;
             }
+        }
+    }
+
+    #[test]
+    fn words_of_4_bit_entries_are_checked_against_every_wanted_index() {
+        let wanted = || [true, false, true].into_iter();
+        let mut entries = [0u32; 4096];
+        for (i, entry) in entries.iter_mut().enumerate() {
+            *entry = if i % 3 == 0 { 2 } else { 0 };
+        }
+        assert!(all_nibbles(&pack(4, &entries), wanted()));
+        for (at, other) in [(0, 1), (2047, 1), (4095, 3)] {
+            let mut entries = entries;
+            entries[at] = other;
+            assert!(!all_nibbles(&pack(4, &entries), wanted()), "{at}");
         }
     }
 }

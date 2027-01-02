@@ -11,6 +11,7 @@ mod trap;
 
 pub(crate) use ask::Cause;
 
+mod split;
 use std::collections::{BTreeMap, BTreeSet};
 
 use orewyn_shared::world::ticks::TickRandom;
@@ -18,6 +19,7 @@ use uuid::Uuid;
 
 use crate::kernel::entities::{Entity, SPAWNED};
 use crate::kernel::entity_tracking::EntityKind;
+use crate::kernel::numbered::Numbered;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -30,7 +32,7 @@ pub(crate) struct Lightning {
     bolts: BTreeMap<EntityId, Bolt>,
     /// The age of each skeleton horse that is still a trap.
     traps: BTreeMap<EntityId, u32>,
-    made: u64,
+    made: Numbered,
     /// The strikes that wait for the next tick, when plugins hear of them.
     asked: Vec<ask::Asked>,
     /// The strikes that the plugins are deciding on.
@@ -66,8 +68,7 @@ impl State {
         let Some(kind) = EntityKind::by_name("lightning_bolt") else {
             return;
         };
-        self.weather.lightning.made += 1;
-        let made = self.weather.lightning.made;
+        let made = self.weather.lightning.made.next(world);
         let hash = crate::model::hash_bytes(world.as_bytes()) ^ SALT;
         let entity = Entity::new(world.to_owned(), Uuid::from_u64_pair(hash, made), kind, at);
         let id = self.staged.spawn(&mut self.store, world);

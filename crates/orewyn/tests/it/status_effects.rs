@@ -3,8 +3,10 @@
 
 use crate::common;
 use crate::common::fights::{effects_until, no_effect_for};
-use crate::mobs_hurt::{config, next, ranch};
-use common::building::{item, joined, start, world};
+use crate::common::scene;
+use crate::common::scene_fight;
+use crate::mobs_hurt::{config, next, scene_ranch};
+use common::building::{item, joined, world};
 use common::setups::told;
 use common::worlds::{join, others_until};
 use orewyn::instance::Instance;
@@ -20,9 +22,8 @@ const HEALTH_BOOST: i32 = 20;
 const ABSORPTION: i32 = 21;
 const SPEED_COLOR: i32 = 0xff33_ebff_u32.cast_signed();
 
-// twin: `game_rules_player::survivor_on_stone` needs the scene plugin, which this start lacks
 async fn ann() -> (Instance, TestClient) {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let ann = joined(&instance, "Ann").await;
     (instance, ann)
 }
@@ -75,7 +76,7 @@ async fn an_effect_starts_and_ends_with_its_speed_and_particles() {
     let mut bob = joined(&instance, "Bob").await;
     settled(&mut ann).await;
     settled(&mut bob).await;
-    instance.command("effect give Ann speed 2 1");
+    scene::effect(&instance, "Ann", "speed", 2, 1);
     let got = effects_until(&mut ann, |g| {
         started(g, SPEED).is_some() && !modifiers(g).is_empty() && colors(g).is_some()
     })
@@ -108,13 +109,13 @@ async fn an_effect_starts_and_ends_with_its_speed_and_particles() {
 #[tokio::test]
 async fn poison_hurts_and_clear_takes_the_effects_away() {
     let (instance, mut ann) = ann().await;
-    instance.command("effect give Ann poison infinite 3 true");
+    scene_fight::hidden_effect(&instance, "Ann", "poison", -1, 3);
     let hurt = |g: &[Effected]| health(g).is_some_and(|h| h < 20.0);
     let got = effects_until(&mut ann, |g| started(g, POISON).is_some() && hurt(g)).await;
     // No particles were asked for.
     assert_eq!(started(&got, POISON), Some((3, -1, 4)), "{got:?}");
     assert!(hurt(&got), "{got:?}");
-    instance.command("effect clear Ann poison");
+    scene::cure(&instance, "Ann", "poison");
     let ended = Effected::Ended(POISON);
     let got = effects_until(&mut ann, |g| g.contains(&ended)).await;
     assert!(got.contains(&ended), "{got:?}");
@@ -124,8 +125,8 @@ async fn poison_hurts_and_clear_takes_the_effects_away() {
 #[tokio::test]
 async fn health_boost_and_absorption_change_the_hearts() {
     let (instance, mut ann) = ann().await;
-    instance.command("effect give Ann health_boost 30");
-    instance.command("effect give Ann absorption 30 1");
+    scene::effect(&instance, "Ann", "health_boost", 30, 0);
+    scene::effect(&instance, "Ann", "absorption", 30, 1);
     let got = effects_until(&mut ann, |g| {
         started(g, HEALTH_BOOST).is_some()
             && started(g, ABSORPTION).is_some()
@@ -135,7 +136,7 @@ async fn health_boost_and_absorption_change_the_hearts() {
     assert!(started(&got, HEALTH_BOOST).is_some(), "{got:?}");
     assert!(started(&got, ABSORPTION).is_some(), "{got:?}");
     assert!(got.contains(&Effected::Absorption(8.0)), "{got:?}");
-    instance.command("effect clear Ann");
+    scene::cure(&instance, "Ann", "");
     let got = effects_until(&mut ann, |g| {
         g.contains(&Effected::Ended(HEALTH_BOOST)) && g.contains(&Effected::Absorption(0.0))
     })
@@ -148,10 +149,10 @@ async fn health_boost_and_absorption_change_the_hearts() {
 #[tokio::test]
 async fn a_player_who_returns_has_its_effects_still() {
     let dir = tempfile::tempdir().unwrap();
-    let instance = start(&world("survival", 0.5, Some(dir.path())), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, Some(dir.path())), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;
-    instance.command("effect give Ann speed infinite");
+    scene::effect(&instance, "Ann", "speed", -1, 0);
     effects_until(&mut ann, |g| started(g, SPEED).is_some()).await;
     drop(ann);
     let left = |o: &Other| matches!(o, Other::Unlisted(_));
@@ -166,9 +167,9 @@ async fn a_player_who_returns_has_its_effects_still() {
 #[tokio::test]
 async fn death_ends_the_effects() {
     let (instance, mut ann) = ann().await;
-    instance.command("effect give Ann speed infinite");
+    scene::effect(&instance, "Ann", "speed", -1, 0);
     effects_until(&mut ann, |g| colors(g) == Some([SPEED_COLOR].as_slice())).await;
-    instance.command("effect give Ann instant_damage 1 5");
+    scene::effect(&instance, "Ann", "instant_damage", 1, 5);
     let got = effects_until(&mut ann, |g| {
         g.contains(&Effected::Ended(SPEED)) && colors(g) == Some([].as_slice())
     })
@@ -181,7 +182,7 @@ async fn death_ends_the_effects() {
 #[tokio::test]
 async fn a_golden_apple_gives_its_effects_and_they_show() {
     let (instance, mut ann) = ann().await;
-    instance.command("give Ann golden_apple");
+    scene::stack(&instance, "Ann", "golden_apple");
     let apple = item("golden_apple");
     told(
         &mut ann,
@@ -217,24 +218,23 @@ fn described(seen: &[Other], id: i32, index: u8) -> Option<&EntityDataValue> {
 
 #[tokio::test]
 async fn effect_gives_a_mob_effects_takes_them_away_and_kills_it() {
-    let (instance, mut ann, cow) = ranch(&config(None)).await;
+    let (instance, mut ann, cow) = scene_ranch(&config(None)).await;
     let flags = |seen: &[Other], wanted: i8| {
         let value = described(seen, cow, FLAGS);
         matches!(value, Some(EntityDataValue::Byte { value }) if *value & INVISIBLE == wanted)
     };
 
-    instance.command("effect give @e[type=cow] invisibility infinite");
+    scene::effect(&instance, "@e[type=cow]", "invisibility", -1, 0);
     next(&mut ann, |s| flags(s, INVISIBLE)).await;
-    // Without targets it acts on who runs it, a mob too.
-    instance.command("execute as @e[type=cow] run effect clear");
+    scene::cure(&instance, "@e[type=cow]", "");
     next(&mut ann, |s| flags(s, 0)).await;
 
-    instance.command("effect give @e[type=cow] instant_damage 1 0");
+    scene::effect(&instance, "@e[type=cow]", "instant_damage", 1, 0);
     next(&mut ann, |s| {
         matches!(described(s, cow, HEALTH), Some(EntityDataValue::Float { value }) if *value < 10.0)
     })
     .await;
-    instance.command("effect give @e[type=cow] instant_damage 1 10");
+    scene::effect(&instance, "@e[type=cow]", "instant_damage", 1, 10);
     let gone = |o: &Other| matches!(o, Other::Removed(ids) if ids.contains(&cow));
     next(&mut ann, |s| s.iter().any(gone)).await;
     instance.shutdown().await;

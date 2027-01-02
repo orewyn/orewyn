@@ -5,7 +5,8 @@ use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
-use common::building::{joined, rejoined, start};
+use crate::common::scene::start;
+use common::building::{joined, rejoined};
 use common::mobs::removed;
 use common::worlds::{no_others_for, watch};
 

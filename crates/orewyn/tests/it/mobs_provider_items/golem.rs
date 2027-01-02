@@ -2,6 +2,7 @@
 //! puts in its hand, show that it weathered, also after a restart, and drop all it held when
 //! it dies.
 
+use crate::common::scene;
 use std::path::Path;
 
 use orewyn::instance::Instance;
@@ -26,7 +27,10 @@ const DOES: u8 = 17;
 const MAIN_HAND: u8 = 0;
 
 async fn started(world: &Path) -> (Instance, TestClient) {
-    let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_herd"]);
+    let dir = scene::add(plugins::packages_of(&[
+        "orewyn_test_flat",
+        "orewyn_test_herd",
+    ]));
     let config = format!("{WORLD}path = {:?}\n", world.display());
     let instance = plugins::start(&dir, &config).await;
     let (ann, _) = join(&instance, "Ann").await;
@@ -67,9 +71,9 @@ async fn a_golem_keeps_what_it_is_handed_and_shows_that_it_weathered() {
     let dir = tempfile::tempdir().unwrap();
     let world = dir.path().join("world");
     let (instance, mut ann) = started(&world).await;
-    instance.command("summon copper_golem 1.5 63 2.5");
+    scene::summon(&instance, "copper_golem", [1.5, 63.0, 2.5], "");
     let mut seen = next(&mut ann, |s| !spawned(s, "copper_golem").is_empty()).await;
-    instance.command("give Ann diamond");
+    scene::give(&instance, "Ann", "diamond", 1);
     let before = seen.clone();
     seen.extend(
         next(&mut ann, |s| {
@@ -77,16 +81,16 @@ async fn a_golem_keeps_what_it_is_handed_and_shows_that_it_weathered() {
         })
         .await,
     );
-    instance.command("clear Ann");
-    instance.command("give Ann feather");
+    scene::clear(&instance, "Ann");
+    scene::give(&instance, "Ann", "feather", 1);
     let before = seen.clone();
     seen.extend(next(&mut ann, |s| weathered(&[before.as_slice(), s].concat())).await);
 
     // With nothing in Ann's hand the plugin says nothing, so what shows is what was saved.
-    instance.command("clear Ann");
+    scene::clear(&instance, "Ann");
     // A player who leaves before the clear has run keeps the feather, and the stick then goes
     // to another slot. Commands run in turn, so the clear has run once the armor stand shows.
-    instance.command("summon armor_stand 3 63 3");
+    scene::summon(&instance, "armor_stand", [3.0, 63.0, 3.0], "");
     next(&mut ann, |s| !spawned(s, "armor_stand").is_empty()).await;
     drop(ann);
     instance.shutdown().await;
@@ -94,7 +98,7 @@ async fn a_golem_keeps_what_it_is_handed_and_shows_that_it_weathered() {
     let mut seen = next(&mut ann, |s| weathered(s) && holds_diamond(s)).await;
 
     // A mob's gear drops by chance, but what it keeps drops for certain.
-    instance.command("give Ann stick");
+    scene::give(&instance, "Ann", "stick", 1);
     let before = seen.clone();
     seen.extend(
         next(&mut ann, |s| {

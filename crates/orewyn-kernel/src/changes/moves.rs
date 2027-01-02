@@ -26,6 +26,10 @@ impl State {
                 self.move_to(player, &to.world, to.position, to.rotation);
             }
             TeleportCause::Plugin if to.moves => {
+                if to.seamless {
+                    // `move_to` then finds the player in that world and only places them.
+                    self.change_world(player, &to.world, true);
+                }
                 self.move_to(player, &to.world, to.position, to.rotation);
                 self.portals.rest(player);
             }

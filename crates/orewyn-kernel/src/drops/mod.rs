@@ -4,6 +4,7 @@
 
 mod experience;
 mod harm;
+mod loose;
 mod merge;
 mod pickup;
 mod step;
@@ -11,8 +12,12 @@ mod thrown;
 pub(crate) use step::block_of;
 
 pub(crate) use harm::{Danger, HEALTH};
+mod split;
+use loose::AGELESS;
+pub(crate) use loose::{Content, Loose};
 pub(crate) use step::size_of;
 
+use crate::kernel::numbered::Numbered;
 use crate::model::MetadataValue;
 use crate::model::item::ItemStack;
 use orewyn_shared::world::behaviour::Pos;
@@ -34,41 +39,11 @@ const EYES: f64 = 1.62;
 /// Keeps the random source of drops apart from those of the ticks.
 const SALT: u64 = 0xD809;
 
-/// What a loose entity is.
-#[derive(Debug, Clone)]
-pub(crate) enum Content {
-    Item(ItemStack),
-    Orb(u32),
-}
-
-/// The part of an entity that the kernel moves, and lets players pick up.
-#[derive(Debug, Clone)]
-pub(crate) struct Loose {
-    pub content: Content,
-    /// Ticks that it has been simulated.
-    pub age: u32,
-    /// Ticks until a player can pick it up.
-    pub delay: u32,
-    /// The damage it can still take.
-    // ponytail: not saved, so a reload heals it. Upgrade path: `Health` in `SavedLoose`.
-    pub health: i32,
-}
-
-impl Loose {
-    /// The stack of an item entity; `None` for an orb.
-    pub(crate) fn item(&self) -> Option<&ItemStack> {
-        match &self.content {
-            Content::Item(stack) => Some(stack),
-            Content::Orb(_) => None,
-        }
-    }
-}
-
 /// What the kernel keeps about loose entities between ticks.
 #[derive(Debug, Default)]
 pub(crate) struct Drops {
     /// How many were made, which numbers them.
-    made: u64,
+    made: Numbered,
     /// The pickups of this tick, for tracking to show.
     pub collected: Vec<Collected>,
     /// The tick from which each player takes the next orb.
@@ -116,8 +91,8 @@ fn unit(random: &mut TickRandom) -> f64 {
 
 impl State {
     /// A random source that is its own for each new drop.
-    fn drop_random(&self) -> TickRandom {
-        TickRandom::new(&[self.tick, SALT, self.entities.drops.made])
+    fn drop_random(&self, world: &str) -> TickRandom {
+        TickRandom::new(&[self.tick, SALT, self.entities.drops.made.last(world)])
     }
 
     /// Puts a loose entity into a world.
@@ -132,9 +107,9 @@ impl State {
         let Some(kind) = EntityKind::by_name(kind) else {
             return;
         };
-        self.entities.drops.made += 1;
+        let made = self.entities.drops.made.next(world);
         let hash = crate::model::hash_bytes(world.as_bytes()) ^ SALT;
-        let uuid = Uuid::from_u64_pair(hash, self.entities.drops.made);
+        let uuid = Uuid::from_u64_pair(hash, made);
         let id = self.staged.spawn(&mut self.store, world);
         let mut entity = Entity::new(world.to_owned(), uuid, kind, position);
         entity.velocity = velocity;
@@ -147,13 +122,30 @@ impl State {
 
     /// Throws a stack from a player's hands, the way the player looks.
     pub(crate) fn throw_item(&mut self, player: EntityId, stack: ItemStack) {
+        self.throw_from_hands(player, stack, THROWN_DELAY, None);
+    }
+
+    /// Throws a stack as [`State::throw_item`] does, but for the player alone, who can pick
+    /// it up at once: what vanilla's `/give` does with what does not fit.
+    pub(crate) fn throw_owned_item(&mut self, player: EntityId, stack: ItemStack) {
+        let owner = self.uuid_of(player);
+        self.throw_from_hands(player, stack, 0, owner);
+    }
+
+    fn throw_from_hands(
+        &mut self,
+        player: EntityId,
+        stack: ItemStack,
+        delay: u32,
+        owner: Option<Uuid>,
+    ) {
         let (Some(world), Some(at)) = (
             self.members.get(&player).cloned(),
             self.activity.positions.get(&player).copied(),
         ) else {
             return;
         };
-        let mut random = self.drop_random();
+        let mut random = self.drop_random(&world);
         let (yaw, pitch) = (
             f64::from(at.yaw).to_radians(),
             f64::from(at.pitch).to_radians(),
@@ -167,13 +159,14 @@ impl State {
             yaw.cos() * pitch.cos() * 0.3 + turn.sin() * spread,
         ];
         let [x, y, z] = at.block();
-        self.spawn_item(
-            &world,
-            [x, y + EYES - 0.3, z],
-            velocity,
-            stack,
-            THROWN_DELAY,
-        );
+        let loose = Loose {
+            content: Content::Item(stack),
+            age: 0,
+            delay: i32::try_from(delay).unwrap_or(i32::MAX),
+            owner,
+            health: HEALTH,
+        };
+        self.spawn_loose(&world, [x, y + EYES - 0.3, z], velocity, loose);
     }
 
     /// Throws a stack from where a player died, in any direction.
@@ -184,7 +177,7 @@ impl State {
         ) else {
             return;
         };
-        let mut random = self.drop_random();
+        let mut random = self.drop_random(&world);
         let power = unit(&mut random) * 0.5;
         let turn = unit(&mut random) * std::f64::consts::TAU;
         let velocity = [-turn.sin() * power, 0.2, turn.cos() * power];
@@ -201,7 +194,7 @@ impl State {
     /// Drops a stack from the block at `pos`, which is where containers spill what they held
     /// and where broken blocks drop their loot.
     pub(crate) fn drop_from_block(&mut self, world: &str, [x, y, z]: Pos, stack: ItemStack) {
-        let mut random = self.drop_random();
+        let mut random = self.drop_random(world);
         let mut within = || 0.25 + unit(&mut random) * 0.5;
         let position = [
             f64::from(x) + within(),
@@ -213,7 +206,7 @@ impl State {
 
     /// Drops a stack at `position`, where a mob died.
     pub(crate) fn drop_from_mob(&mut self, world: &str, position: [f64; 3], stack: ItemStack) {
-        let random = self.drop_random();
+        let random = self.drop_random(world);
         self.pop_item(world, position, stack, random);
     }
 
@@ -236,7 +229,7 @@ impl State {
 
     /// Drops a stack from a mob, as vanilla does.
     pub(crate) fn drop_from_entity(&mut self, world: &str, at: [f64; 3], stack: ItemStack) {
-        let mut random = self.drop_random();
+        let mut random = self.drop_random(world);
         let mut aside = || unit(&mut random) * 0.2 - 0.1;
         let velocity = [aside(), 0.2, aside()];
         self.spawn_item(world, at, velocity, stack, BLOCK_DELAY);

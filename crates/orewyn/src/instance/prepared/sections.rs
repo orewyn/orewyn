@@ -7,10 +7,14 @@ use orewyn_model::model::{NetworkData, RegistryReport};
 use orewyn_shared::world::BlockRegistry;
 
 use crate::model::item::ItemFiles;
+use orewyn_shared::world::paths::PathReport;
+
+use crate::vanilla::blocks::BlockBiomes;
 use crate::vanilla::light::LightProps;
 use crate::vanilla::loot::LootFiles;
 use crate::vanilla::physics::CollisionReport;
 use crate::vanilla::reports::{BehaviourTable, PickTable};
+use crate::vanilla::spawning::SpawnFiles;
 use crate::vanilla::worldgen::features::StateRegistry;
 
 /// A section that holds a `T`.
@@ -39,7 +43,7 @@ sections! {
     BLOCKS: BlockRegistry = "blocks";
     /// The block states of features, with their flags, classes and block entities.
     STATES: StateRegistry = "states";
-    /// What items, paintings and trades take from the vanilla files.
+    /// What items and paintings take from the vanilla files.
     ITEMS: ItemFiles = "items";
     /// What the blocks take from `reports/behaviour.json`.
     BEHAVIOUR: BehaviourTable = "behaviour";
@@ -49,6 +53,13 @@ sections! {
     LIGHT: LightProps = "light";
     /// The shapes of `reports/collision.json`.
     COLLISION: CollisionReport = "collision";
+    /// What the blocks take from the biome files.
+    BIOMES: BlockBiomes = "biomes";
+    /// What the spawn cycle takes from `reports/spawn.json`, the biomes, variants, dimension
+    /// types and structures.
+    SPAWN: SpawnFiles = "spawning";
+    /// The rows of `reports/path.json`.
+    PATHS: PathReport = "paths";
     /// The registries and tags of `network.json`.
     NETWORK: NetworkData = "network";
     /// The registries of `reports/registries.json`.

@@ -18,34 +18,37 @@ interface run {
   /// three little-endian `u32`, then the last thing that the command told its source, also
   /// where `heard` is 2, as UTF-8. Where the line calls functions, the result is the sum of what they
   /// return. A line is at most 32 KiB; a command that runs commands does so at
-  /// most 32 deep and 65536 a tick, and beyond that a line is not run.
-  run: func(line: string, sender: string, executor: string, %world: string, place: list<u8>, level: u8, heard: u8, console: u32, tag: u32) -> result<_, string>;
+  /// most 32 deep and 65536 a tick, and beyond that a line is not run. `origin` is that of
+  /// the source that the instance gave the plugin, or 0: a line that asks no more than that
+  /// source had is not one that the plugin asks a higher level for, and it keeps what the
+  /// source was given, also after the command has ended.
+  run: func(line: string, sender: string, executor: string, %world: string, place: list<u8>, level: u8, origin: u32, heard: u8, console: u32, tag: u32) -> result<_, string>;
 
   /// Resolves words that the plugin parsed itself, as a command of the source would. `words`
   /// is one `kind word` line for each, where kind is `entity`, `entities`, `player`,
   /// `players`, `position`, `block_pos` or `rotation`; `sender`, `executor`, `world`, `place`,
-  /// `level` and `console` are those of `run`. The answer comes after this call, as one
-  /// message from `host:commands/resolve`: a network NBT compound with `tag`, `console` and
+  /// `level`, `origin` and `console` are those of `run`. The answer comes after this call, as
+  /// one message from `host:commands/resolve`: a network NBT compound with `tag`, `console` and
   /// either `values` or `error`. At most 32 KiB; it counts as a line of `run`. Over 128 words,
   /// or words that match over 65536 entities and players together, the answer is an `error`.
-  resolve: func(words: string, sender: string, executor: string, %world: string, place: list<u8>, level: u8, console: u32, tag: u32) -> result<_, string>;
+  resolve: func(words: string, sender: string, executor: string, %world: string, place: list<u8>, level: u8, origin: u32, console: u32, tag: u32) -> result<_, string>;
 
   /// Lists the commands that a source may run, as `help` does: each command of the instance
   /// and of every plugin that the level allows, without the syntaxes that need a player
-  /// where `sender` is empty. `sender`, `level` and `console` are those of `run`. The answer
+  /// where `sender` is empty. `sender`, `level`, `origin` and `console` are those of `run`. The answer
   /// comes after this call, as one message from `host:commands/list`: a network NBT compound
   /// with `tag`, `console` and either `commands` or `error`. Each command is a compound with
   /// `name`, `aliases`, `description` and `ways`, where a way is the words after the name,
   /// such as `<player> [reason]`. It counts as a line of `run`. A plugin gets at most 64 lists
   /// in a tick; after that the answer is an `error`.
-  %list: func(sender: string, level: u8, console: u32, tag: u32) -> result<_, string>;
+  %list: func(sender: string, level: u8, origin: u32, console: u32, tag: u32) -> result<_, string>;
 
   /// Runs a function or a function tag, as the built-in `function` does, also where a plugin
   /// takes that name. `function` is its ID, with `#` for a tag, and `arguments` is the SNBT
   /// compound of a macro, or empty. The other arguments are those of `run`. A `return` in the
   /// function ends it. Where `console` waits for a result and has none, it gets what the
   /// function returns, or 0.
-  function: func(function: string, arguments: string, sender: string, executor: string, %world: string, place: list<u8>, level: u8, heard: u8, console: u32, tag: u32) -> result<_, string>;
+  function: func(function: string, arguments: string, sender: string, executor: string, %world: string, place: list<u8>, level: u8, origin: u32, heard: u8, console: u32, tag: u32) -> result<_, string>;
 
   /// Ends the function that runs the command which asks for this, with `value`, as
   /// `return <value>` does; `return fail` is 0. Outside a function nothing happens.
@@ -53,5 +56,5 @@ interface run {
 
   /// Runs `line` and ends the function that runs the command which asks for this, with the
   /// result of the line, as `return run` does. The arguments are those of `run`.
-  return-run: func(line: string, sender: string, executor: string, %world: string, place: list<u8>, level: u8, heard: u8, console: u32) -> result<_, string>;
+  return-run: func(line: string, sender: string, executor: string, %world: string, place: list<u8>, level: u8, origin: u32, heard: u8, console: u32) -> result<_, string>;
 }

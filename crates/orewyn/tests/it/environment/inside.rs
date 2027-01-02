@@ -1,12 +1,13 @@
 //! Wither roses and cauldrons act on who is in them (issue #2901).
 
 use crate::common::clock;
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::tools::testclient::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::{Effected, Fought, Other, TestClient};
 
-use crate::common::building::{joined, start, state, state_of, with_mobs, world};
+use crate::common::building::{joined, state, state_of, with_mobs, world};
 use crate::common::worlds::{others_until, until};
 use crate::environment::{hurt, standing, watch};
 use crate::minecarts::others;
@@ -27,7 +28,7 @@ async fn becomes(client: &mut TestClient, [x, y, z]: [i32; 3], want: Option<u32>
 #[tokio::test]
 async fn a_wither_rose_withers() {
     let (instance, mut ann) = standing("survival").await;
-    instance.command("setblock 0 63 0 wither_rose");
+    scene::block(&instance, [0, 63, 0], "wither_rose");
     let withered = |e: &Effected| matches!(e, Effected::Started { effect, duration: 40, .. } if *effect == WITHER);
     let read = async |c: &mut TestClient, time| c.effected_for(time).await;
     let got = until(&mut ann, read, |got| got.iter().any(withered)).await;
@@ -39,8 +40,8 @@ async fn a_wither_rose_withers() {
 #[tokio::test]
 async fn a_wither_rose_does_nothing_in_a_peaceful_world() {
     let (instance, mut ann) = standing("survival").await;
-    instance.command("difficulty peaceful");
-    instance.command("setblock 0 63 0 wither_rose");
+    scene::difficulty(&instance, "peaceful");
+    scene::block(&instance, [0, 63, 0], "wither_rose");
     let got = watch(&mut ann, 1500).await;
     assert!(
         !got.iter().any(|f| matches!(f, Fought::Health(_))),
@@ -53,12 +54,12 @@ async fn a_wither_rose_does_nothing_in_a_peaceful_world() {
 /// and the block is `left`.
 async fn put_out(cauldron: &str, left: Option<u32>) {
     let (instance, mut ann) = standing("survival").await;
-    instance.command("setblock 0 63 0 fire");
+    scene::block(&instance, [0, 63, 0], "fire");
     let mut got = Vec::new();
     while !got.contains(&Fought::Burning(true)) {
         got.extend(watch(&mut ann, 100).await);
     }
-    instance.command(&format!("setblock 0 63 0 {cauldron}"));
+    scene::block(&instance, [0, 63, 0], cauldron);
     let mut got = Vec::new();
     while !got.contains(&Fought::Burning(false)) {
         got.extend(watch(&mut ann, 100).await);
@@ -82,7 +83,7 @@ async fn a_powder_snow_cauldron_puts_out_a_burning_player_and_melts() {
 
 /// An instance with the vanilla mobs, and Ann in survival in it.
 async fn with_pigs() -> (Instance, TestClient) {
-    let instance = start(&with_mobs(&world("survival", 0.5, None)), "stone").await;
+    let instance = scene::start(&with_mobs(&world("survival", 0.5, None)), "stone").await;
     let ann = joined(&instance, "Ann").await;
     (instance, ann)
 }
@@ -90,8 +91,8 @@ async fn with_pigs() -> (Instance, TestClient) {
 #[tokio::test]
 async fn a_wither_rose_withers_a_mob() {
     let (instance, mut ann) = with_pigs().await;
-    instance.command("setblock 3 63 0 wither_rose");
-    instance.command("summon pig 3.5 63 0.5 {NoAI:1b}");
+    scene::block(&instance, [3, 63, 0], "wither_rose");
+    scene::summon(&instance, "pig", [3.5, 63.0, 0.5], "{NoAI:1b}");
     let shown =
         |e: &Effected| matches!(e, Effected::Particles { colors, .. } if !colors.is_empty());
     let read = async |c: &mut TestClient, time| c.effected_for(time).await;
@@ -101,7 +102,7 @@ async fn a_wither_rose_withers_a_mob() {
 }
 
 /// Whether an entity is shown with flames: the first bit of its shared flags.
-fn burns(seen: &[Other]) -> bool {
+pub(crate) fn burns(seen: &[Other]) -> bool {
     seen.iter().any(|o| {
         matches!(o, Other::Described { values, .. } if values.iter().any(|(index, value)| {
             *index == 0 && matches!(value, EntityDataValue::Byte { value } if value & 1 == 1)
@@ -112,11 +113,11 @@ fn burns(seen: &[Other]) -> bool {
 #[tokio::test]
 async fn a_water_cauldron_puts_out_a_burning_mob_and_loses_a_level() {
     let (instance, mut ann) = with_pigs().await;
-    instance.command("setblock 3 63 0 fire");
-    instance.command("summon pig 3.5 63 0.5 {NoAI:1b}");
+    scene::block(&instance, [3, 63, 0], "fire");
+    scene::summon(&instance, "pig", [3.5, 63.0, 0.5], "{NoAI:1b}");
     let got = others_until(&mut ann, burns).await;
     assert!(burns(&got), "{got:?}");
-    instance.command("setblock 3 63 0 water_cauldron[level=3]");
+    scene::block(&instance, [3, 63, 0], "water_cauldron[level=3]");
     becomes(&mut ann, [3, 63, 0], state_of("water_cauldron[level=2]")).await;
     instance.shutdown().await;
 }

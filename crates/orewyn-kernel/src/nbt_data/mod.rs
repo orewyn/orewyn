@@ -2,8 +2,11 @@
 //! storage, as vanilla's `/data` does
 //! ([ADR-0727](../../../../docs/adr/ADR-0727-plugins-read-and-change-data-as-nbt.md)).
 
+mod boat;
 mod changes;
 mod entity;
+mod fall;
+mod placed;
 mod player;
 mod storage;
 

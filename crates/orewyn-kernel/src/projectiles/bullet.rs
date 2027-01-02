@@ -1,7 +1,8 @@
 //! The bullet of a shulker, as vanilla's `ShulkerBullet`: it follows its target one axis at
-//! a time, gives Levitation where it hits, and a player's hit takes it down
-//! ([ADR-2876](../../../../docs/adr/ADR-2876-plugins-shoot-shulker-bullets.md)).
+//! a time and gives Levitation where it hits. A player's hit, a shot or a blast takes it
+//! down ([ADR-2876](../../../../docs/adr/ADR-2876-plugins-shoot-shulker-bullets.md)).
 
+use orewyn_shared::world::SavedBullet;
 use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::ticks::TickRandom;
 
@@ -25,15 +26,51 @@ const PICK: f64 = 1.0;
 /// Keeps the random source of bullets apart from those of the ticks.
 const SALT: u64 = 0x5_4b1e;
 
+impl Shot {
+    /// What a chunk holds of the way of a bullet; `None` for every other shot.
+    pub(super) fn bullet_record(&self) -> Option<SavedBullet> {
+        let way = || self.seek.as_ref().map(|s| s.saved()).unwrap_or_default();
+        (self.kind == Thrown::ShulkerBullet).then(way)
+    }
+}
+
 impl State {
     /// What a bullet that leaves `start` for `target` knows about its way.
     pub(super) fn seek(&self, world: &str, start: [f64; 3], target: EntityId) -> Option<Box<Seek>> {
         let body = self.body_box(world, target)?;
         let chunks = self.chunks.get(world)?;
-        let mut random = TickRandom::new(&[self.tick, SALT, self.projectiles.made]);
-        let mut seek = Box::new(Seek::new(target));
+        let uuid = self.uuid_of(target);
+        let uuid = uuid.or_else(|| self.entities.all.get(&target).map(|e| e.uuid))?;
+        let mut random = TickRandom::new(&[self.tick, SALT, self.projectiles.made.last(world)]);
+        let mut seek = Box::new(Seek::new(uuid));
         seek.turn(chunks, start, &body, &mut || unit(&mut random));
         Some(seek)
+    }
+
+    /// The box of whom `seek` is after.
+    fn seek_box(&self, world: &str, seek: &Seek) -> Option<Aabb> {
+        self.body_box(world, self.any_by_uuid(seek.target)?)
+    }
+
+    /// The box of `id` if it is a bullet that can still be taken down: one whose hit waits
+    /// for the plugins is past that.
+    pub(super) fn bullet_box(&self, id: EntityId) -> Option<Aabb> {
+        let e = self.entities.all.get(&id)?;
+        let shot = e.shot.as_ref()?;
+        (shot.kind == Thrown::ShulkerBullet && !shot.wait.waiting)
+            .then(|| Aabb::of_entity(e.position.into(), SIZE, SIZE))
+    }
+
+    /// Takes down the bullet `id`, if it is one that still can be.
+    pub(crate) fn take_down(&mut self, id: EntityId) {
+        let there = self.bullet_box(id).and_then(|_| self.entities.all.get(&id));
+        let Some((world, at)) = there.map(|e| (e.world().clone(), e.position)) else {
+            return;
+        };
+        self.remove_entity(id);
+        let sound = "entity.shulker_bullet.hurt";
+        self.sound_near(&world, at, sound, SoundCategory::Hostile, (1.0, 1.0));
+        self.particles_near(&world, "crit", at, ([0.2; 3], 0.0), 15);
     }
 
     /// Steers a bullet before its move. `false` for one that is gone, as all are in peaceful.
@@ -45,10 +82,7 @@ impl State {
             self.remove_entity(id);
             return false;
         }
-        let there = shot
-            .seek
-            .as_ref()
-            .and_then(|s| self.body_box(world, s.target));
+        let there = shot.seek.as_ref().and_then(|s| self.seek_box(world, s));
         if let Some(seek) = shot.seek.as_mut().filter(|_| there.is_some()) {
             seek.steer(&mut shot.flight.velocity);
         } else {
@@ -65,7 +99,7 @@ impl State {
         let Some(seek) = shot.seek.as_mut() else {
             return;
         };
-        let body = self.body_box(world, seek.target);
+        let body = self.seek_box(world, seek);
         let Some((body, chunks)) = body.zip(self.chunks.get(world)) else {
             return;
         };
@@ -114,9 +148,6 @@ impl State {
 
     /// The attack packet of a player on a shulker bullet, which takes it down. `false` if
     /// `target` is none.
-    ///
-    /// `ponytail:` only a player's hit does: arrows and blasts pass a bullet by. Upgrade
-    /// path: put it into what a shot can meet and a blast hurts.
     pub(crate) fn swat_bullet(&mut self, player: EntityId, target: EntityId) -> bool {
         let Some(e) = self.entities.all.get(&target) else {
             return false;
@@ -125,22 +156,16 @@ impl State {
         if shot.is_none_or(|s| s.kind != Thrown::ShulkerBullet) {
             return false;
         }
-        // One whose hit waits for the plugins is past taking down.
-        let waits = shot.is_some_and(|s| s.wait.waiting);
-        let (world, at) = (e.world().clone(), e.position);
-        let body = Aabb::of_entity(at.into(), SIZE, SIZE).shrunk(-PICK);
-        let may = !waits
-            && self.members.get(&player) == Some(&world)
+        let world = e.world();
+        let may = self.members.get(&player) == Some(world)
             && self.mode_of(player) != GameMode::Spectator
             && !self.deaths.is_dead(player)
-            && self.attack_reaches(player, body);
-        if !may {
-            return true;
+            && self
+                .bullet_box(target)
+                .is_some_and(|body| self.attack_reaches(player, body.shrunk(-PICK)));
+        if may {
+            self.take_down(target);
         }
-        self.remove_entity(target);
-        let sound = "entity.shulker_bullet.hurt";
-        self.sound_near(&world, at, sound, SoundCategory::Hostile, (1.0, 1.0));
-        self.particles_near(&world, "crit", at, ([0.2; 3], 0.0), 15);
         true
     }
 }

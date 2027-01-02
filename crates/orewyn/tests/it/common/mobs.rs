@@ -1,5 +1,6 @@
 //! What clients see of mobs and of what they drop.
 
+use super::scene;
 use crate::common::clock;
 use std::time::Duration;
 
@@ -90,7 +91,10 @@ pub fn riders(got: &[Other], vehicle: i32) -> Option<&[i32]> {
 
 /// A flat survival world whose mobs `test:herd` provides, and Ann in it.
 pub async fn herd_world() -> (Instance, TestClient) {
-    let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_herd"]);
+    let dir = scene::add(plugins::packages_of(&[
+        "orewyn_test_flat",
+        "orewyn_test_herd",
+    ]));
     let config = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\ngame-mode = \"survival\"\n\
                   generator = \"test:flat\"\nphysics = \"vanilla:physics\"\nmobs = \"test:herd\"\n\
                   spawn = [0.5, 63.0, 0.5]\n";

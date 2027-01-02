@@ -200,6 +200,7 @@ impl State {
                 rotation: spot.rotation,
                 cause: TeleportCause::SpectatorMenu,
                 moves: true,
+                seamless: false,
             };
             self.ask_teleport(player, to);
         }

@@ -69,8 +69,9 @@ impl State {
         let targets = |_: usize, _: &ItemStack| Vec::new();
         let unlocked = self.unlocked_only(player);
         let anvil = self.anvil_forge(player, open.as_ref());
-        let claimed = self.claimed_answers(player, open.as_ref());
+        let claimed = self.claimed_answers(player, open.as_ref(), layout.grid.as_ref(), &slots);
         let trade = self.trading(player, open.as_ref());
+        let crafter = open.as_ref().and_then(|o| self.crafter_screen(o));
         let mut board = Board {
             slots: std::mem::take(&mut slots),
             cursor: None,
@@ -108,7 +109,6 @@ impl State {
                 selected: o.choice,
             });
         let smithing = self.smithing_sets(open.as_ref());
-        let crafter = open.as_ref().and_then(|o| self.crafter_screen(o));
         let (beacon, page) = self.lectern_and_beacon(open.as_ref());
         let loom = open.as_ref().filter(|o| o.kind == Kind::Loom);
         let loom = loom.map(|o| self.marked_pattern(player, o));

@@ -2,7 +2,7 @@
 
 use super::super::events::handle_to_wit;
 use crate::kernel::events::wire::{
-    CommandCall, CommandEntity, CommandSource, CommandValue, ConsoleCommand, Heard,
+    CommandCall, CommandEntity, CommandProfile, CommandSource, CommandValue, ConsoleCommand, Heard,
 };
 use crate::model::CommandSuggest;
 use crate::plugin::host::bindings::orewyn::player::events as pe;
@@ -59,11 +59,20 @@ fn command_source(s: &CommandSource) -> pe::CommandSource {
         position: (x, y, z),
         rotation: (s.rotation[0], s.rotation[1]),
         level: s.level,
+        origin: s.origin,
         heard: match s.heard {
             Heard::All => pe::CommandHeard::All,
             Heard::NoFailures => pe::CommandHeard::NoFailures,
             Heard::Nothing => pe::CommandHeard::Nothing,
         },
+    }
+}
+
+fn command_profile(p: &CommandProfile) -> pe::CommandProfile {
+    pe::CommandProfile {
+        uuid: p.uuid.clone(),
+        name: p.name.clone(),
+        player: p.player.map(handle_to_wit),
     }
 }
 
@@ -95,11 +104,9 @@ fn command_value(value: &CommandValue) -> pe::CommandValue {
             pe::CommandValue::Entities(all.iter().map(command_entity).collect())
         }
         CommandValue::Holders(names) => pe::CommandValue::Holders(names.clone()),
-        CommandValue::Profile(p) => pe::CommandValue::Profile(pe::CommandProfile {
-            uuid: p.uuid.clone(),
-            name: p.name.clone(),
-            player: p.player.map(handle_to_wit),
-        }),
+        CommandValue::Profiles(all) => {
+            pe::CommandValue::Profiles(all.iter().map(command_profile).collect())
+        }
         CommandValue::Absent => pe::CommandValue::Absent,
     }
 }

@@ -5,7 +5,6 @@ use crate::tag::bytes_or_none;
 use crate::wire::{Nbt, NbtCompound};
 
 mod gear;
-mod trades;
 
 const DAMAGE: &str = "minecraft:damage";
 

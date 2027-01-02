@@ -2,9 +2,11 @@
 //! (issues #643, #644 and #675 for crossbows). The submodule holds the other items that
 //! are used over time.
 
-use crate::common::answers::{seen_until, up_to_now};
+use crate::common::answers::seen_until;
 use crate::common::clock::InGame;
 use crate::common::fights::no_fight_for;
+use crate::common::scene;
+use crate::common::scene_fight;
 use crate::common::worlds::{fought_until, no_others_for};
 use std::time::Duration;
 
@@ -13,7 +15,7 @@ use orewyn::protocol::generated::types::{BlockFace, InteractionHand, PlayerActio
 use orewyn::tools::testclient::{Dropped, Fought, Other, Seen, TestClient};
 
 use crate::common;
-use common::building::{HOTBAR, handled, joined, start, until_holds, world};
+use common::building::{HOTBAR, handled, joined, until_holds, world};
 use common::worlds::others_until;
 
 pub(crate) mod held_uses;
@@ -23,14 +25,14 @@ const EAST: f32 = -90.0;
 
 /// Ann with what `gives` gives her, and Bob `east` blocks along the x axis.
 async fn duel(east: f64, gives: &[&str]) -> (Instance, TestClient, TestClient) {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     bob.move_to(east, 63.0, 0.5).await.unwrap();
     handled(&mut bob).await;
     for item in gives {
-        instance.command(&format!("give Ann {item}"));
+        scene::stack(&instance, "Ann", item);
     }
     // Each `give` fills the next slot of the hotbar.
     let last = gives
@@ -197,10 +199,10 @@ fn farthest(got: &[Other]) -> f64 {
 /// Shoots Bob with what Ann holds while `pvp` is off: it flies on past them, as in
 /// vanilla, and they lose no health.
 async fn flies_past(instance: Instance, mut ann: TestClient, mut bob: TestClient, ms: u64) {
-    instance.command("gamerule pvp false");
+    scene::gamerule(&instance, "pvp", false);
     // A wall behind Bob, so that what passes them stops where Ann still sees it.
-    instance.command("fill 10 63 -2 10 68 3 stone");
-    up_to_now(&instance, &mut ann).await;
+    scene::fill(&instance, [10, 63, -2], [10, 68, 3], "stone");
+    scene_fight::done(&instance, &mut ann).await;
     shoot(&mut ann, (EAST, -2.0), ms).await;
     let flown = others_until(&mut ann, |got| farthest(got) > 8.0).await;
     let far = farthest(&flown);

@@ -78,7 +78,7 @@ impl Dir {
         self
     }
 
-    pub(super) fn plugin_tables(&self) -> String {
+    pub fn plugin_tables(&self) -> String {
         let mut out = String::new();
         for (id, requested) in &self.requested {
             let approved: Vec<String> = requested

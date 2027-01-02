@@ -5,7 +5,9 @@ use orewyn_shared::world::{SavedEntity, SavedLoose, SavedNatural, SavedOwner, Sa
 use super::exposure;
 use crate::kernel::drops::{CONTENT, Content, Loose};
 use crate::kernel::entities::camel;
+use crate::kernel::entities::sizes::body_of;
 use crate::kernel::entities::{Entity, living_size};
+use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{Metadata, MetadataValue};
@@ -13,6 +15,12 @@ use crate::model::{Metadata, MetadataValue};
 /// Whether an entity of this type is a mob that despawns unless it is persistent.
 pub(crate) fn is_mob(kind: &str) -> bool {
     !matches!(kind, "armor_stand" | "mannequin") && living_size(kind).is_some()
+}
+
+/// [`is_mob`] of a kind, without a search by name.
+pub(crate) fn is_mob_kind(kind: EntityKind) -> bool {
+    let named = |name| !matches!(name, "armor_stand" | "mannequin");
+    body_of(kind).is_some() && kind.info().is_some_and(|k| named(k.name))
 }
 
 impl State {
@@ -29,7 +37,6 @@ impl State {
         // As vanilla, a knot is never saved: its mobs keep the fence.
         !self.entities.knots.contains(&id)
             && !e.wounds.is_dying()
-            && e.shot.as_ref().is_none_or(|s| s.is_saved())
             && (e.owner.is_some()
                 || e.kind
                     .info()
@@ -143,6 +150,7 @@ impl State {
             content,
             age: loose.age,
             delay: loose.delay,
+            owner: loose.owner.map(uuid::Uuid::from_bytes),
             health: crate::kernel::drops::HEALTH,
         })
     }
@@ -158,5 +166,6 @@ fn record_loose(loose: &Loose) -> SavedLoose {
         value,
         age: loose.age,
         delay: loose.delay,
+        owner: loose.owner.map(uuid::Uuid::into_bytes),
     }
 }

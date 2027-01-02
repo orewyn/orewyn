@@ -107,22 +107,15 @@ impl State {
         }
     }
 
-    /// Acts on what a click took on a trade screen. For a plugin's screen it keeps the
-    /// uses and tells the plugin, and for a villager's it is [`State::traded`].
-    pub(super) fn took_trade(
-        &mut self,
-        player: EntityId,
-        villager: EntityId,
-        offers: Vec<Offer>,
-        done: &[usize],
-    ) {
+    /// Acts on what a click took on a trade screen: keeps the uses and tells the plugin.
+    pub(super) fn took_trade(&mut self, player: EntityId, offers: Vec<Offer>, done: &[usize]) {
         let Some(shop) = self.inventory(player).shop.as_mut() else {
-            self.traded(player, villager, offers, done);
             return;
         };
-        shop.menu.offers.clone_from(&offers);
+        let count = offers.len();
+        shop.menu.offers = offers;
         let menu = shop.menu.id.clone();
-        for offer in 0..offers.len() {
+        for offer in 0..count {
             let times = done.iter().filter(|&&i| i == offer).count();
             if times > 0 {
                 let trade = MenuTrade {

@@ -21,7 +21,9 @@ use common::worlds::join;
 /// An instance with `test:horde` on a flat stone floor with physics, and the folder of
 /// its package, which the instance watches.
 async fn start(providers: WorldProviders, extra: &str) -> (Instance, plugins::Dir) {
-    let dir = scene::add(plugins::package_of("orewyn_test_horde"));
+    // The outposts of `test:stock` have a list of their own.
+    let packages = plugins::packages_of(&["orewyn_test_horde", "orewyn_test_stock"]);
+    let dir = scene::add(packages).file("test:stock", "config.toml", "outposts = true\n");
     let world = with_mobs(&world("creative", 0.5, None))
         // Mobs appear more than 24 blocks away, so the client looks farther.
         .replace("view-distance = 2", "view-distance = 5");

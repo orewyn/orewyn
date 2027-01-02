@@ -15,9 +15,10 @@ use orewyn::vanilla::worldgen::features::StateRegistry;
 
 use super::flat::{Flat, registry};
 use super::logs;
+use super::scene;
 pub use super::setups::{
-    give_ann, hold_in_survival, inventory, mob_world, rejoined, settles, standing, start_plugins,
-    with_mobs,
+    give_ann, hold_in_survival, hostile, inventory, mob_world, rejoined, settles, standing,
+    start_plugins, stocked, with_mobs,
 };
 use super::worlds::{join, seen, seen_until};
 
@@ -96,8 +97,8 @@ pub async fn start(extra: &str, ground: &str) -> Instance {
 /// Starts a world where nothing changes by itself: no random tick ages copper or dries
 /// farmland between a click and the look at its block.
 pub async fn start_still(mode: &str) -> Instance {
-    let instance = start(&world(mode, 0.5, None), "stone").await;
-    instance.command("gamerule random_tick_speed 0");
+    let instance = scene::start(&world(mode, 0.5, None), "stone").await;
+    scene::gamerule(&instance, "random_tick_speed", 0);
     instance
 }
 

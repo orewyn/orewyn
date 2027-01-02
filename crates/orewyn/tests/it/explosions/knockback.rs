@@ -1,8 +1,7 @@
 //! The push of an explosion, which Blast Protection shortens (issue #2862).
 
-use crate::common::answers::command_seen;
-use crate::common::building::handled;
-use crate::common::building::{joined, start, world};
+use crate::common::building::{HOTBAR, handled, joined, until_holds, world};
+use crate::common::scene;
 use crate::common::worlds::fought_until;
 use crate::common::worlds::others_until;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
@@ -33,18 +32,19 @@ fn zombie(got: &[Other], east: bool) -> Option<i32> {
 
 #[tokio::test]
 async fn blast_protection_shortens_the_push_of_a_player() {
-    let instance = start(&world("survival", 0.5, None), "dirt").await;
+    let instance = scene::start(&world("survival", 0.5, None), "dirt").await;
     let mut ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;
-    let give = "give Ann diamond_chestplate[enchantments={blast_protection:4}]";
-    command_seen(&instance, &mut ann, give).await;
+    let armor = r#"diamond_chestplate[enchantments={"minecraft:blast_protection":4}]"#;
+    scene::give(&instance, "Ann", armor, 1);
+    until_holds(&mut ann, HOTBAR, "diamond_chestplate").await;
     // A right click puts the chestplate on.
     ann.use_item(InteractionHand::MainHand, (0.0, 0.0), 1)
         .await
         .unwrap();
     handled(&mut ann).await;
-    instance.command("setblock 0 63 6 tnt");
-    instance.command("setblock 1 63 6 redstone_block");
+    scene::block(&instance, [0, 63, 6], "tnt");
+    scene::block(&instance, [1, 63, 6], "redstone_block");
     let done = |got: &[Fought]| push_of(got, None).is_some();
     let (armored, bare) = tokio::join!(fought_until(&mut ann, done), fought_until(&mut bob, done));
     let (armored, bare) = (pushed(&armored, None), pushed(&bare, None));
@@ -55,17 +55,18 @@ async fn blast_protection_shortens_the_push_of_a_player() {
 
 #[tokio::test]
 async fn blast_protection_shortens_the_push_of_a_mob() {
-    let instance = start(&world("creative", 0.5, None), "dirt").await;
+    let instance = scene::start(&world("creative", 0.5, None), "dirt").await;
     let mut ann = joined(&instance, "Ann").await;
     // The TNT's fuse is 80 ticks; the zombies come late, so that they do not walk far.
     let stats = instance.kernel_stats();
     let late = stats.ticks() + 66;
-    instance.command("setblock 0 63 8 tnt");
-    instance.command("setblock 0 62 8 redstone_block");
+    scene::block(&instance, [0, 63, 8], "tnt");
+    scene::block(&instance, [0, 62, 8], "redstone_block");
     others_until(&mut ann, |_| stats.ticks() >= late).await;
     let armor = "equipment:{chest:{id:\"diamond_chestplate\",components:{\"minecraft:enchantments\":{\"minecraft:blast_protection\":4}}}}";
-    instance.command(&format!("summon zombie -5.5 63 8.5 {{IsBaby:0b,{armor}}}"));
-    instance.command("summon zombie 6.5 63 8.5 {IsBaby:0b}");
+    let data = format!("{{IsBaby:0b,{armor}}}");
+    scene::summon(&instance, "zombie", [-5.5, 63.0, 8.5], &data);
+    scene::summon(&instance, "zombie", [6.5, 63.0, 8.5], "{IsBaby:0b}");
     let seen = others_until(&mut ann, |got| {
         zombie(got, false).is_some() && zombie(got, true).is_some()
     })

@@ -42,6 +42,12 @@ pub(crate) struct Source {
 }
 
 impl Source {
+    /// What a plugin's source of this one carries back: its level, and above it what the
+    /// instance gives its lines.
+    pub(super) fn origin(&self) -> u32 {
+        u32::from(self.level) | u32::from(self.given.unwrap_or(0)) << 8
+    }
+
     /// The level that decides what it may run. Standard input and RCON rank above every
     /// level, so they also have the permissions that no level has.
     pub(super) const fn rank(&self) -> u8 {

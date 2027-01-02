@@ -19,6 +19,8 @@ use crate::items::Item;
 #[cfg(orewyn_blocks)]
 use crate::loot::ContainerLoot;
 use crate::plugin::StationHandlers;
+#[cfg(orewyn_blocks)]
+use crate::recipe::Crafted;
 
 forwarded! {
     /// The station hooks of a plugin, object-safe. Not for plugin code.
@@ -46,6 +48,9 @@ forwarded! {
         item: &Item,
         seed: u32,
     ) -> [Option<EnchantOffer>; 3];
+    /// See [`StationHandlers::craft`].
+    #[cfg(orewyn_blocks)]
+    fn craft(ctx: &mut Ctx, level: &mut Level<'_>, grid: &[Option<Item>]) -> Option<Crafted>;
     /// See [`StationHandlers::smith`].
     #[cfg(orewyn_blocks)]
     fn smith(

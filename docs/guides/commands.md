@@ -100,7 +100,7 @@ A written book from a data pack, a loot table or a vanilla world can hold `selec
 - A lectern also fills in a book that it gets from block data, a structure, an item or a plugin. It has no `@s` then.
 - A lectern of a saved world keeps its book as it is, as in vanilla.
 - An `nbt` component shows the values that its path leads to in the data of the entities of `entity`, of the block entity at `block`, or of the command storage `storage`, as in vanilla: coloured SNBT, without colours with `plain`, or read as a text component with `interpret`. It needs level 2 only for a selector.
-  - A player's data is what its player file holds, and `UUID` and `SelectedItem`.
+  - A player's data is what its player file holds, with world IDs for the dimension names, and `UUID` and `SelectedItem`.
   - The keys of a compound are in the order that the instance holds them, which can differ from vanilla's.
   - A command storage is what [`host:nbt`](sdk/data.md#nbt-of-entities-players-and-storage) put there. A storage that nothing was put in is empty.
 - A page whose filled text is over 32,767 characters of JSON leaves the whole book as written.
@@ -130,12 +130,12 @@ Unlike vanilla, Tab does not complete sound names, and the source of `stopsound`
 | `@a` | Every player |
 | `@e` | Every entity |
 
-As in vanilla, `@e` and `@n` find no dead player, and the others do. They also find minecarts, boats, armour stands, item frames, paintings and end crystals. `tp` moves those inside their own world, `tag` changes their tags, and `tag=` and `name=` read what is saved on them. A selector needs [`orewyn:selector`](#the-rights-of-operators), which operators of level 2 have. It takes vanilla's options in brackets, such as `@e[type=item,distance=..5,limit=2]`: `x`, `y`, `z`, `dx`, `dy`, `dz`, `distance`, `limit`, `sort`, `type` (also `#tag`), `name`, `gamemode`, `level`, `x_rotation`, `y_rotation`, `tag`, `team` (a team that a plugin made, [teams](sdk/data.md#teams)) and `scores` (`scores={kills=1..,deaths=0}`, on the [scoreboard](sdk/data.md#the-scoreboard) of the instance). Once a place or a distance is asked for, only the world of the command is searched.
+As in vanilla, `@e` and `@n` find no dead player, and the others do. They also find minecarts, boats, armour stands, item frames, paintings, end crystals, falling blocks and primed TNT. `tp` moves those inside their own world and `tag` changes their tags, except for a falling block and primed TNT. `tag=` and `name=` read what is saved on them. A selector needs [`orewyn:selector`](#the-rights-of-operators), which operators of level 2 have. It takes vanilla's options in brackets, such as `@e[type=item,distance=..5,limit=2]`: `x`, `y`, `z`, `dx`, `dy`, `dz`, `distance`, `limit`, `sort`, `type` (also `#tag`), `name`, `gamemode`, `level`, `x_rotation`, `y_rotation`, `tag`, `team` (a team that a plugin made, [teams](sdk/data.md#teams)) and `scores` (`scores={kills=1..,deaths=0}`, on the [scoreboard](sdk/data.md#the-scoreboard) of the instance). Once a place or a distance is asked for, only the world of the command is searched.
 
 Where Orewyn differs:
 
 - `advancements`, `nbt` and `predicate` are refused.
-- Falling blocks and the NPCs of plugins are not found.
+- The NPCs of plugins are not found.
 - An entity that is no player is named after its type, such as `Item`.
 
 ## Tags
@@ -162,7 +162,7 @@ As in vanilla, once `as`, `at` or another step with targets has run, failures ar
 
 A function is a file of commands, `<world>/datapacks/<pack>/data/<namespace>/function/<path>.mcfunction`, in a [data pack](worlds.md#data-packs) of the default world. `function <namespace>:<path>` runs it, and `function #<namespace>:<name>` runs the functions of the tag `data/<namespace>/tags/function/<name>.json`. The functions of `#minecraft:load` run once when the instance starts, those of `#minecraft:tick` every tick. An advancement that [rewards a function](worlds.md#data-packs) runs it in the tick after, as the player who earned it, at [the level of functions](#the-operator-level-of-functions). Only the `function` folders are read for this: recipes, loot tables and the rest of a pack are not. Files are read at the start, so a change needs a restart.
 
-A file is written as in vanilla: one command a line without `/`, `#` starts a comment, a line that ends in `\` goes on with the next. A function runs as who called it, at least at [the level of functions](#the-operator-level-of-functions), and what its commands answer is told to nobody; `say` and `tellraw` still speak. A tick function and a load function run as the server at the world spawn.
+A file is written as in vanilla: one command a line without `/`, `#` starts a comment, a line that ends in `\` goes on with the next. A function runs as who called it, at least at [the level of functions](#the-operator-level-of-functions) and less what [plugins deny to that player](#permissions-of-single-players), and what its commands answer is told to nobody; `say` and `tellraw` still speak. A tick function and a load function run as the server at the world spawn.
 
 - A **macro** line starts with `$` and takes `$(name)` from the arguments: `function t:greet {who:"Ann",count:3}`. Without them the function does not run.
 - `return <value>` and `return fail` end the function; `function` then answers `Function t:x returned <value>`, `fail` being 0. `return run <command>` returns what the command answers.
@@ -311,11 +311,19 @@ An alias has the permission of its command. A form that everyone may run and a f
 A permission plugin allows or denies each permission to single players or to groups that it keeps, as on Bukkit:
 
 - A player to whom a command is allowed sees and runs it without being an operator.
-- A player to whom it is denied neither sees nor runs it, operators included, also not through `/execute run`.
+- A player to whom it is denied neither sees nor runs it, operators included, also not through `/execute run` or a function that they call.
 - `fallow:command.*` covers every permission that starts so, and `*` covers all. The entry that holds the most of a name counts, and a denial before an allowance that holds as much.
 - Where the plugin says nothing, the operator level decides.
 
-Standard input and RCON are not players and run everything. Signs and functions run commands up to their own level for everyone. 
+Standard input and RCON are not players and run everything. Signs, lecterns and what the instance starts run commands up to their own level whatever is denied: tick and load functions, the reward functions of advancements, and every function that these call. A plugin command that one of these starts keeps that for the functions and lines that its plugin runs with the command's source, also later ([ADR-3597](../adr/ADR-3597-a-plugin-s-source-keeps-its-origin.md)).
+
+A function that a player calls keeps what is denied to that player, operators included ([ADR-3566](../adr/ADR-3566-a-function-keeps-the-denials-of-the-player-who-calls-it.md)):
+
+- This covers `function` and `execute if function`, also through `execute`, `return run`, a tag or another function.
+- A denied line fails, and the lines after it run. A denied [right of operators](#the-rights-of-operators), such as `orewyn:selector`, is denied there too.
+- A command that no plugin says anything about runs up to [the level of functions](#the-operator-level-of-functions), also for a player below it. So `orewyn:command.function` gives a player who is no operator the commands in functions that are not denied to them.
+- A plugin command in such a function passes the denials on to the lines that its plugin runs for the player with the command's source, also after the command has ended ([ADR-3597](../adr/ADR-3597-a-plugin-s-source-keeps-its-origin.md)). A line with a source that the plugin made itself after the command counts as the plugin's own.
+- A command that makes the instance start a function, such as one that grants an advancement, goes round a denial. Deny that command too.
 ### The rights of operators
 
 What an operator level gives besides commands is a permission too. A permission plugin allows or denies each, and [`commands.permissions`](#turn-commands-off-and-change-levels) changes its level:

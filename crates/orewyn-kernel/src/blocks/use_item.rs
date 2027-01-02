@@ -151,7 +151,7 @@ impl State {
         off_hand.is_some_and(|i| i.kind.name == "minecraft:shield")
     }
 
-    /// The deed of an axe or honeycomb on the block it is about to change: vanilla's
+    /// The deed of an axe on the block it is about to change: vanilla's
     /// advancements ask for the block as it was.
     pub(super) fn transforming(
         &mut self,
@@ -161,9 +161,7 @@ impl State {
         reaction: &Reaction,
     ) {
         let held = self.inventory(player).hotbar(hotbar).cloned();
-        let transforms = held
-            .as_ref()
-            .is_some_and(|i| i.kind.name == "minecraft:honeycomb" || i.kind.name.ends_with("_axe"));
+        let transforms = held.as_ref().is_some_and(|i| i.kind.name.ends_with("_axe"));
         if transforms && reaction.blocks.iter().any(|(pos, _)| *pos == block) {
             self.block_deed(player, BlockDeed::ItemUsedOn, block, held.as_ref());
         }

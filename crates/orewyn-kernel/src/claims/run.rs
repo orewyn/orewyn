@@ -5,15 +5,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use orewyn_contracts::logs::{self, Quote};
-use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::HeldNote;
+use super::douse::Douse;
 use super::level::{Level, Stock};
 use super::steps::Step;
 use super::table::Start;
 use crate::kernel::commands::{Run, Source};
-use crate::kernel::item_flow::Cause;
 use crate::kernel::plugin::PluginFault;
 use crate::kernel::slot::port::{Ask, Done};
 use crate::kernel::tick::State;
@@ -36,6 +35,7 @@ struct Due {
     world: String,
     starts: Vec<Start>,
     steps: Vec<Step>,
+    douses: Vec<Douse>,
     holds: Vec<HeldNote>,
 }
 
@@ -63,6 +63,7 @@ impl State {
                     let claimed = &c.ticks.claimed;
                     !claimed.starts.is_empty()
                         || !claimed.steps.is_empty()
+                        || !claimed.douses.is_empty()
                         || !claimed.holds.is_empty()
                 })
                 .map(|(w, c)| {
@@ -71,6 +72,7 @@ impl State {
                         world: w.clone(),
                         starts: std::mem::take(&mut claimed.starts),
                         steps: std::mem::take(&mut claimed.steps),
+                        douses: std::mem::take(&mut claimed.douses),
                         holds: std::mem::take(&mut claimed.holds),
                     }
                 })
@@ -79,32 +81,44 @@ impl State {
                 break;
             }
             called = true;
-            for Due {
-                world,
-                mut starts,
-                mut steps,
-                mut holds,
-            } in due
-            {
-                // Each plugin's starts and steps, in the order they happened.
-                starts.sort_by_key(|s| s.owner);
-                for same in starts.chunk_by(|a, b| (a.owner, a.hook) == (b.owner, b.hook)) {
-                    // Containers are filled in the kernel, with no call to cut.
-                    for batch in same.chunks(BATCH) {
-                        self.call_batch(&world, batch);
-                    }
-                }
-                steps.sort_by_key(|s| (s.owner, s.hook));
-                for same in steps.chunk_by(|a, b| (a.owner, a.hook) == (b.owner, b.hook)) {
-                    self.call_steps(&world, same);
-                }
-                holds.sort_by(|a, b| (&a.plugin, a.ended).cmp(&(&b.plugin, b.ended)));
-                for same in holds.chunk_by(|a, b| (&a.plugin, a.ended) == (&b.plugin, b.ended)) {
-                    self.call_holds(&world, same);
-                }
+            for due in due {
+                self.call_due(due);
             }
         }
         called
+    }
+
+    /// Calls the plugins with what waits in one world.
+    fn call_due(&mut self, due: Due) {
+        let Due {
+            world,
+            mut starts,
+            mut steps,
+            mut douses,
+            mut holds,
+        } = due;
+        // Each plugin's starts and steps, in the order they happened.
+        starts.sort_by_key(|s| s.owner);
+        for same in starts.chunk_by(|a, b| (a.owner, a.hook) == (b.owner, b.hook)) {
+            // Containers are filled in the kernel, with no call to cut.
+            for batch in same.chunks(BATCH) {
+                self.call_batch(&world, batch);
+            }
+        }
+        steps.sort_by_key(|s| (s.owner, s.hook));
+        for same in steps.chunk_by(|a, b| (a.owner, a.hook) == (b.owner, b.hook)) {
+            self.call_steps(&world, same);
+        }
+        douses.sort_by_key(|d| d.owner);
+        for same in douses.chunk_by(|a, b| a.owner == b.owner) {
+            for batch in same.chunks(BATCH) {
+                self.call_douses(&world, batch);
+            }
+        }
+        holds.sort_by(|a, b| (&a.plugin, a.ended).cmp(&(&b.plugin, b.ended)));
+        for same in holds.chunk_by(|a, b| (&a.plugin, a.ended) == (&b.plugin, b.ended)) {
+            self.call_holds(&world, same);
+        }
     }
 
     fn call_batch(&mut self, world: &str, starts: &[Start]) {
@@ -125,14 +139,6 @@ impl State {
             starts: words,
         };
         self.lend(world, owner, ask);
-    }
-
-    fn call_steps(&mut self, world: &str, steps: &[Step]) {
-        let Some(&Step { owner, hook, .. }) = steps.first() else {
-            return;
-        };
-        let steps = steps.iter().map(|s| s.footstep.clone()).collect();
-        self.lend(world, owner, Ask::Steps { hook, steps });
     }
 
     /// Asks the plugin of the number `owner` with the blocks of a world lent to it.
@@ -221,27 +227,5 @@ impl State {
             self.block_entity_written(world, pos);
         }
         done
-    }
-
-    /// Takes back what was lent beside the chunks, and does what follows the writes of
-    /// containers: viewers see them, furnaces, brewing stands, campfires and jukeboxes go on
-    /// with them, and composters take their items.
-    fn take_back(&mut self, stock: Stock) {
-        self.inventories.furnaces = stock.furnaces;
-        self.inventories.stands = stock.stands;
-        self.take_back_wild(stock.wild);
-        self.inventories.campfires = stock.campfires;
-        for pos in stock.discs {
-            self.play_disc(&stock.world, pos);
-        }
-        for (pos, stack) in stock.fed {
-            self.compost(&stock.world, pos, stack);
-        }
-        for pos in stock.written {
-            let chunk = ChunkPos::of_block(pos[0], pos[2]);
-            self.blocks.stored.insert((stock.world.clone(), chunk));
-            self.block_flow(&stock.world, pos, None, Cause::Plugin);
-            self.block_entity_written(&stock.world, pos);
-        }
     }
 }

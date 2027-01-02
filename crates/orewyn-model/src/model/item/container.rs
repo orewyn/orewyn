@@ -22,7 +22,6 @@ pub trait ContainerFormat:
     + crate::model::SignFormat
     + super::KeptFormat
     + super::GearFormat
-    + super::TradeFormat
     + super::HiveFormat
     + super::ShoulderFormat
     + super::SpawnerFormat
@@ -120,6 +119,10 @@ pub trait ContainerFormat:
 
     /// The block entity of a comparator, `old`, with its output set.
     fn with_comparator_output(&self, old: &[u8], output: u8) -> Vec<u8>;
+
+    /// The block entity data that the falling block entity of the network NBT `nbt` carries,
+    /// in the form that [`Self::with_data`] takes; `None` where it carries none.
+    fn fallen_data(&self, nbt: &[u8]) -> Option<Vec<u8>>;
 
     /// The data tag that a command writes, such as `{Lock:"key"}`, in the stored form.
     ///

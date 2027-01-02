@@ -1,11 +1,12 @@
 //! How the bullet of a shulker finds its way: along one axis for a while, round what is in
 //! the way, and straight at its target once it is near.
 
+use orewyn_shared::world::SavedBullet;
 use orewyn_shared::world::behaviour::{BlockView, Pos, Side};
 use orewyn_shared::world::physics::Aabb;
+use uuid::Uuid;
 
 use crate::kernel::chunks::WorldChunks;
-use crate::kernel::store::EntityId;
 
 /// The speed that it works up to, and how fast that grows.
 const SPEED: f64 = 0.15;
@@ -14,6 +15,7 @@ const GROWS: f64 = 1.025;
 const EASES: f64 = 0.2;
 /// The target is this near or nearer: the bullet goes straight at it.
 const NEAR: f64 = 2.0;
+/// In the order of vanilla's numbers of a direction, which `Dir` is saved as.
 const SIDES: [Side; 6] = [
     Side::Down,
     Side::Up,
@@ -26,7 +28,8 @@ const SIDES: [Side; 6] = [
 /// What a bullet keeps about its way.
 #[derive(Debug, Clone)]
 pub(super) struct Seek {
-    pub target: EntityId,
+    /// By UUID, so that it is found again after a reload.
+    pub target: Uuid,
     /// The velocity that it works towards.
     heading: [f64; 3],
     /// The side that it goes to; `None` once it goes straight at its target.
@@ -77,13 +80,35 @@ fn is_air(chunks: &WorldChunks, pos: Pos) -> bool {
 }
 
 impl Seek {
-    pub(super) const fn new(target: EntityId) -> Self {
+    pub(super) const fn new(target: Uuid) -> Self {
         Self {
             target,
             heading: [0.0; 3],
             side: None,
             steps: 0,
         }
+    }
+
+    /// What is saved of a bullet that has this way.
+    pub(super) fn saved(&self) -> SavedBullet {
+        let side = self.side.and_then(|s| SIDES.iter().position(|&o| o == s));
+        SavedBullet {
+            target: Some(self.target.into_bytes()),
+            heading: self.heading.into(),
+            side: side.and_then(|s| u8::try_from(s).ok()),
+            steps: self.steps,
+        }
+    }
+
+    /// The way of a saved bullet; `None` for one that has no target.
+    pub(super) fn revive(saved: &SavedBullet) -> Option<Box<Self>> {
+        let side = saved.side.and_then(|s| SIDES.get(usize::from(s)));
+        Some(Box::new(Self {
+            target: Uuid::from_bytes(saved.target?),
+            heading: <[f64; 3]>::from(saved.heading).map(|v| v.clamp(-1.0, 1.0)),
+            side: side.copied(),
+            steps: saved.steps,
+        }))
     }
 
     /// Speeds the heading up and eases `velocity` towards it.

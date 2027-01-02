@@ -108,6 +108,17 @@ impl Ctx {
         Ok((!id.is_empty()).then(|| Uuid::sent(&id)))
     }
 
+    /// The address that the player online with this name connected from, or `None` if
+    /// nobody online has the name.
+    ///
+    /// # Errors
+    ///
+    /// When the permission is missing.
+    pub fn player_address(&self, name: &str) -> Result<Option<String>, Error> {
+        let address = read::address(name)?;
+        Ok((!address.is_empty()).then_some(address))
+    }
+
     /// Makes a player an operator, of the config's level for `None`. Needs
     /// `host:access/write`, as every change here.
     ///

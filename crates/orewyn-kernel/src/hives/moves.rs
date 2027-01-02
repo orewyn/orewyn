@@ -1,53 +1,25 @@
 //! A bee going into its hive and coming out of it.
 
 use orewyn_shared::world::SavedEntity;
-use orewyn_shared::world::behaviour::{BlockView, Pos};
+use orewyn_shared::world::behaviour::Pos;
 use uuid::Uuid;
 
-use super::{FULL, PLUGIN_ROOM, ROOM, WITH_NECTAR, WITHOUT, door};
+use super::PLUGIN_ROOM;
 use crate::kernel::entities::Entity;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::Occupant;
-use orewyn_contracts::Part;
 
 impl State {
-    /// Lets a bee out of the hive at `pos`. With `orderly`, it needs a free entrance and
-    /// leaves its nectar as honey. Returns whether it is out.
-    pub(super) fn free_bee(
-        &mut self,
-        world: &str,
-        pos: Pos,
-        bee: &Occupant,
-        orderly: bool,
-    ) -> bool {
-        let facing = self.hive_facing(world, pos);
-        let out = if orderly {
-            let Some(facing) = facing.as_deref() else {
-                return false;
-            };
-            let out = door(pos, facing);
-            let blocked = self.chunks.get(world).is_none_or(|c| {
-                let state = c.state(out);
-                state.is_none_or(|s| c.traits(s).is_some_and(|t| t.full_cube))
-            });
-            if blocked {
-                return false;
-            }
-            out
-        } else {
-            pos
-        };
-        let [x, y, z] = out.map(f64::from);
-        let Some(nectar) = self.revive_bee(world, bee, [x + 0.5, y + 0.2, z + 0.5], !orderly)
-        else {
-            return false;
-        };
-        if orderly && nectar {
-            self.add_honey(world, pos);
+    /// Lets a bee out of the broken hive at `pos`, with its nectar.
+    fn free_bee(&mut self, world: &str, pos: Pos, bee: &Occupant) {
+        let [x, y, z] = pos.map(f64::from);
+        if self
+            .revive_bee(world, bee, [x + 0.5, y + 0.2, z + 0.5], true)
+            .is_some()
+        {
+            self.hive_sound(world, pos, "exit");
         }
-        self.hive_sound(world, pos, "exit");
-        true
     }
 
     /// Brings the bee back at `at`, with its nectar if it `keeps` it. Returns whether it
@@ -80,29 +52,6 @@ impl State {
         true
     }
 
-    /// A bee brought its nectar: one level of honey, now and then two.
-    fn add_honey(&mut self, world: &str, pos: Pos) {
-        let level = self.honey(world, pos);
-        if level >= FULL {
-            return;
-        }
-        let two = level + 1 < FULL && self.tick.is_multiple_of(100);
-        let level = level + if two { 2 } else { 1 };
-        self.set_property(world, pos, "honey_level", &level.to_string());
-        self.tell_comparators(world, pos);
-    }
-
-    /// Takes the bee `id` into the hive at `pos`, if it has room, unless
-    /// `vanilla:hives` is off.
-    pub(crate) fn enter_hive(&mut self, world: &str, pos: Pos, id: EntityId) {
-        if !self.cfg.parts.on(Part::Hives) {
-            return;
-        }
-        let nectar = self.entities.all.get(&id).is_some_and(Entity::has_nectar);
-        let min_ticks = if nectar { WITH_NECTAR } else { WITHOUT };
-        self.stow_bee(world, pos, id, min_ticks, ROOM);
-    }
-
     /// A plugin takes the living entity with `uuid` into the hive at `pos`. Nothing
     /// happens to one that carries another.
     pub(crate) fn plugin_enter_hive(&mut self, world: &str, pos: Pos, uuid: Uuid, min_ticks: u32) {
@@ -111,7 +60,7 @@ impl State {
         };
         let free = self.entities.all.get(&id);
         if free.is_some_and(|e| e.world() == world && e.riders.is_empty()) && self.is_living(id) {
-            self.stow_bee(world, pos, id, min_ticks, PLUGIN_ROOM);
+            self.stow_bee(world, pos, id, min_ticks);
         }
     }
 
@@ -141,9 +90,9 @@ impl State {
         self.hive_sound(world, pos, "exit");
     }
 
-    fn stow_bee(&mut self, world: &str, pos: Pos, id: EntityId, min_ticks: u32, room: usize) {
+    fn stow_bee(&mut self, world: &str, pos: Pos, id: EntityId, min_ticks: u32) {
         let mut inside = self.occupants(world, pos);
-        if inside.len() >= room || self.hive_facing(world, pos).is_none() {
+        if inside.len() >= PLUGIN_ROOM || self.hive_facing(world, pos).is_none() {
             return;
         }
         // Its lead stays outside.
@@ -177,7 +126,7 @@ impl State {
             return;
         };
         for bee in inside {
-            self.free_bee(world, pos, &bee, false);
+            self.free_bee(world, pos, &bee);
         }
     }
 }

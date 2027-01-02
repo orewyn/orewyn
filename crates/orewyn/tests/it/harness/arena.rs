@@ -1,5 +1,5 @@
-//! The arena of the harness: a native mob and a plugin mob each find their way around a wall
-//! to a player (`cargo xtask plugins` builds the plugin; `cargo xtask extract-data` makes the
+//! The arena of the harness: a plugin mob finds its way around a wall to a player
+//! (`cargo xtask plugins` builds the plugin; `cargo xtask extract-data` makes the
 //! data).
 
 use orewyn::tools::harness::prelude::*;
@@ -31,15 +31,6 @@ fn walked_around(view: &View, kind: &str) {
         (4.0..5.0).contains(&x) && (-3.0..4.0).contains(&z)
     };
     assert!(!seen.iter().any(in_wall), "{seen:?}");
-}
-
-#[test]
-fn a_native_mob_follows_its_food_around_a_wall() {
-    walled()
-        .console(2, "scene give alice 1 minecraft:carrot")
-        .console(3, "scene summon orewyn:world minecraft:pig 8.5 64 0.5")
-        .steps(80)
-        .assert(|view| walked_around(view, "pig"));
 }
 
 #[test]
@@ -89,6 +80,9 @@ fn bats_and_glow_squid_spawn_in_the_dark_of_the_arena() {
     Scenario::new()
         .arena()
         .seed(1)
+        // No mob appears by itself but by the lists of the world's mobs plugin.
+        .plugin(package("orewyn_test_herd"))
+        .mobs("test:herd")
         .player("alice")
         .watch_entities("alice")
         // A closed room and a lake under the floor, each within what one fill may change.

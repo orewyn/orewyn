@@ -27,8 +27,9 @@ pub(crate) async fn pressed(
 }
 
 use crate::block_based_tests::block;
-use common::building::{handled, joined, place, start, state_of, world};
+use common::building::{handled, joined, place, state_of, world};
 use common::lists::Lists;
+use common::scene;
 use orewyn::instance::Instance;
 use orewyn::model::Structure;
 use orewyn::storage::anvil::{read_structure, write_structure};
@@ -66,7 +67,7 @@ async fn placed(name: &str) -> (Instance, TestClient, PathBuf) {
     write_structure(&file(&folder, "pair"), &pair(), 1).unwrap();
     let lists = Lists::new(name);
     let extra = lists.toml() + &world("creative", 0.5, Some(&folder));
-    let instance = start(&extra, "stone").await;
+    let instance = scene::start(&extra, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     place(&mut ann, "structure_block", [1, 62, 2], 1).await;
     handled(&mut ann).await;

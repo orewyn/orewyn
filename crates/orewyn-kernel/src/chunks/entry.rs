@@ -6,7 +6,8 @@ use std::sync::{Arc, OnceLock};
 use orewyn_shared::world::poi::Point;
 use orewyn_shared::world::{Chunk, ChunkPos};
 
-use super::tickets::Wants;
+use super::parsed::ParsedContainers;
+use super::shape::Wants;
 use super::ticking::Ticking;
 use super::tiles::Place;
 
@@ -47,6 +48,8 @@ pub(super) struct Entry {
     pub points: OnceLock<Vec<Point>>,
     /// The states in each section that random ticks reach, once they have looked.
     pub ticking: Option<Ticking>,
+    /// The containers that were read from their block entities.
+    pub parsed: ParsedContainers,
     /// See [`Entry::lacked`].
     pub lacks: AtomicU64,
 }

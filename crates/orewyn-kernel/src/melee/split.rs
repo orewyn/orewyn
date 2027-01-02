@@ -15,8 +15,7 @@ impl Split for Melee {
             fighters,
             asked,
             dying,
-            // The deaths of mobs, by number: they split with the entities.
-            fallen: _,
+            fallen,
             waiting,
             numbered,
             // By the number of an action, which only the tick thread queues and reads.
@@ -27,7 +26,9 @@ impl Split for Melee {
             fighters: fighters.split(part),
             asked: rows(asked, |blow| part.has(blow.target)),
             dying: rows(dying, |death| part.has(death.id)),
-            fallen: BTreeMap::new(),
+            fallen: fallen
+                .extract_if(.., |_, death| part.has(death.id))
+                .collect(),
             waiting: waiting
                 .extract_if(.., |_, blow| part.has(blow.target))
                 .collect(),

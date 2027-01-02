@@ -82,6 +82,7 @@ pub use nbt_data::NbtTarget;
 mod minecart;
 mod movement;
 mod npcs;
+mod numbered;
 mod pace;
 pub mod path;
 mod paths;
@@ -122,6 +123,7 @@ mod slot;
 mod spawners;
 mod spectate;
 mod split;
+pub use split::bench::MobWorlds;
 mod spread;
 mod statistics;
 mod stats;
@@ -201,9 +203,9 @@ pub use chunks::{
     valid_saved_id,
 };
 pub use claims::{
-    Answer, Brewed, Charted, ClaimedBlocks, ClickAt, ContainerChoice, Footstep, Gift, HeldCall,
-    Lent, Level, NaturalSpawn, Nearby, Offered, Question, Reaction, Reforged, Reground, Smelted,
-    Strike, StrikeOutcome, Travelling, side_of,
+    Answer, Brewed, Charted, ClaimedBlocks, ClickAt, ContainerChoice, CraftAnswer, Doused,
+    Footstep, Gift, HeldCall, Lent, Level, NaturalSpawn, Nearby, Offered, Question, Reaction,
+    Reforged, Reground, Smelted, Strike, StrikeOutcome, Travelling, side_of,
 };
 pub use commands::{AskKind, Asked, CommandEnv, Connections, Success, game_commands};
 pub use config::KernelConfig;

@@ -86,6 +86,13 @@ macro_rules! __export_blocks {
             ) -> Result<(), $crate::__private::String> {
                 $crate::rt::blocks::fall_ons(target, seed, falls)
             }
+            fn douses(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                doused: $crate::__private::Vec<$crate::world::exports::orewyn::block::behaviour::Doused>,
+            ) -> Result<(), $crate::__private::String> {
+                $crate::rt::blocks::douses(target, seed, doused)
+            }
             fn use_block(
                 target: $crate::world::host::types::handles::WorldHandle,
                 seed: u64,

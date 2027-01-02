@@ -88,8 +88,8 @@ fn a_section_that_is_no_table_is_made_again() {
     let sections = [("other", &b"kept"[..]), ("blocks", &b"\xff"[..])];
     orewyn_prepared::write(&file(dir.path()), &identity, &sections).unwrap();
     assert_eq!(blocks(dir.path(), "minecraft:air"), "minecraft:air");
-    let made = orewyn_prepared::read(&file(dir.path()), &identity).unwrap();
-    assert_eq!(made.section("other").unwrap(), Some(&b"kept"[..]));
+    let mut made = orewyn_prepared::read(&file(dir.path()), &identity).unwrap();
+    assert_eq!(made.section("other").unwrap(), Some(b"kept".to_vec()));
 }
 
 #[test]
@@ -204,6 +204,9 @@ fn the_loot_tables_of_the_file_equal_those_of_the_json_files() {
     assert!(built(files) == built(read()), "the loot tables differ");
 }
 
+/// What the sections that `orewyn` defines itself are read with.
+const READ_BY_OREWYN: [&str; 2] = ["orewyn-behaviour", "orewyn-shared"];
+
 #[test]
 fn the_code_hash_covers_the_crate_of_each_section() {
     let covered: Vec<&str> = env!("OREWYN_CODE_CRATES").split(',').collect();
@@ -217,6 +220,11 @@ fn the_code_hash_covers_the_crate_of_each_section() {
             covered.contains(&name.as_str()),
             "build.rs covers no {name}"
         );
+        // `orewyn` stands on every crate, most of which build no section.
+        if name == "orewyn" {
+            crates.extend(READ_BY_OREWYN.map(String::from));
+            continue;
+        }
         // What it stands on also decides what it builds.
         let manifest = std::fs::read_to_string(root.join(&name).join("Cargo.toml")).unwrap();
         let manifest: toml::Table = manifest.parse().unwrap();

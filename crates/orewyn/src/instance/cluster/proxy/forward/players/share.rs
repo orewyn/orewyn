@@ -81,7 +81,7 @@ impl Shared {
                     loaded.remove(at);
                 }
             }
-            PlayerCommand::Respawn(_) => loaded.clear(),
+            PlayerCommand::Respawn(_) | PlayerCommand::MoveSeamlessly(_) => loaded.clear(),
             PlayerCommand::Others(changes) => {
                 for change in changes {
                     if let Tracked::Update(update) = change {

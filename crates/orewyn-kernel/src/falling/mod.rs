@@ -4,10 +4,9 @@
 //! the block provider's to say.
 //!
 //! Water and lava currents carry primed TNT and no falling block, as in vanilla.
-//!
-//! `ponytail:` a falling block moves only down. Upgrade path: the entity framework of 0.3.0.
 
 mod ended;
+mod saved;
 mod step;
 mod tnt;
 mod weigh;
@@ -17,11 +16,11 @@ pub(crate) use tnt::FUSE;
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::physics::Aabb;
-use orewyn_shared::world::{Chunk, ChunkPos, SavedFall};
+use orewyn_shared::world::{ChunkPos, SavedFall};
 use uuid::Uuid;
 
-use crate::kernel::chunks::WorldChunks;
 use crate::kernel::entities::Gravity;
 use crate::kernel::store::EntityId;
 use crate::kernel::vehicle::{block_of, chunk_at};
@@ -31,7 +30,7 @@ use crate::kernel::vehicle::{block_of, chunk_at};
 pub(crate) struct Faller {
     pub state: u32,
     pub position: [f64; 3],
-    /// Blocks per tick. A falling block moves sideways only when an explosion pushed it.
+    /// Blocks per tick. A falling block moves sideways only when something pushed it.
     pub velocity: [f64; 3],
     /// Ticks until primed TNT explodes; `None` for a falling block.
     pub fuse: Option<u16>,
@@ -47,11 +46,11 @@ pub(crate) struct Faller {
     /// What the block that it is in keeps of its speed.
     slowed: Option<f64>,
     /// What the saved entity had that the kernel does not read.
-    nbt: Vec<u8>,
+    pub(crate) nbt: Vec<u8>,
 }
 
 impl Faller {
-    fn saved(&self) -> SavedFall {
+    pub(crate) fn saved(&self) -> SavedFall {
         SavedFall {
             state: self.state,
             position: self.position.into(),
@@ -76,6 +75,9 @@ pub(crate) struct Fallers {
     pub(crate) struck: Vec<Struck>,
     /// The blocks that ended as items since the last look: where, and their state.
     pub(crate) dropped: Vec<([f64; 3], u32)>,
+    /// The blocks with data of their own that landed since the last look: where, their
+    /// state, and the NBT of the entity that they were.
+    pub(crate) placed: Vec<(Pos, u32, Vec<u8>)>,
 }
 
 /// A heavy block that landed: where, and what it does to who is there.
@@ -163,6 +165,34 @@ impl Fallers {
         self.all.len()
     }
 
+    /// The number of the block in the air that clients know by `uuid`.
+    pub(crate) fn find(&self, world: &str, uuid: Uuid) -> Option<u64> {
+        self.all
+            .keys()
+            .copied()
+            .find(|&id| Self::uuid(world, id) == uuid)
+    }
+
+    pub(crate) fn get(&self, id: u64) -> Option<&Faller> {
+        self.all.get(&id)
+    }
+
+    /// Puts `new` onto the block `id`. Returns its chunks before and after, which have a
+    /// change to save.
+    pub(crate) fn load(&mut self, id: u64, new: &SavedFall) -> Option<[ChunkPos; 2]> {
+        let f = self.all.get_mut(&id)?;
+        let from = chunk_at(f.position);
+        f.state = new.state;
+        f.position = new.position.into();
+        f.velocity = new.motion.into();
+        f.fuse = new.fuse;
+        f.time = new.time;
+        f.gravity = Gravity::stored(&new.nbt);
+        f.nbt.clone_from(&new.nbt);
+        let to = self.moved(id, from).unwrap_or(from);
+        Some([from, to])
+    }
+
     /// Every falling block with its number.
     pub(crate) fn iter(&self) -> impl Iterator<Item = (u64, &Faller)> {
         self.all.iter().map(|(&id, f)| (id, f))
@@ -175,66 +205,5 @@ impl Fallers {
         bytes[6] = 0x30 | (bytes[6] & 0x0f);
         bytes[8] = 0x80 | (bytes[8] & 0x3f);
         Uuid::from_bytes(bytes)
-    }
-
-    /// Takes up the falling blocks of a chunk that reached `full`.
-    pub(crate) fn open(&mut self, falls: &[SavedFall]) {
-        for f in falls {
-            self.add(Faller {
-                state: f.state,
-                position: f.position.into(),
-                velocity: f.motion.into(),
-                fuse: f.fuse,
-                owner: None,
-                gravity: Gravity::stored(&f.nbt),
-                time: f.time,
-                column: 0,
-                distance: 0.0,
-                slowed: None,
-                nbt: f.nbt.clone(),
-            });
-        }
-    }
-
-    /// Every block in the air as chunk data holds it.
-    pub(crate) fn all_saved(&self) -> impl Iterator<Item = SavedFall> {
-        self.all.values().map(Faller::saved)
-    }
-
-    /// Whether a chunk has or had a falling block since it loaded.
-    pub(crate) fn tracks(&self, pos: ChunkPos) -> bool {
-        self.chunks.contains_key(&pos)
-    }
-
-    /// Writes the falling blocks of a chunk into the copy that is saved.
-    pub(crate) fn save(&self, pos: ChunkPos, chunk: &mut Chunk) {
-        if let Some(saved) = self.saved(pos) {
-            chunk.falling = Some(saved);
-        }
-    }
-
-    /// The falling blocks of a chunk as chunk data holds them; `None` leaves the chunk's.
-    pub(crate) fn saved(&self, pos: ChunkPos) -> Option<Vec<SavedFall>> {
-        let ids = self.chunks.get(&pos)?;
-        let saved = ids.iter().filter_map(|id| self.all.get(id));
-        Some(saved.map(Faller::saved).collect())
-    }
-
-    /// Drops the falling blocks of a chunk that left memory.
-    pub(crate) fn close(&mut self, pos: ChunkPos) {
-        for id in self.chunks.remove(&pos).unwrap_or_default() {
-            self.all.remove(&id);
-        }
-    }
-}
-
-impl WorldChunks {
-    /// Takes up the falling blocks of a chunk that reached `full`.
-    pub(crate) fn open_falls(&mut self, pos: ChunkPos) {
-        if let Some(chunk) = self.full(pos)
-            && let Some(falls) = &chunk.falling
-        {
-            self.falls.open(falls);
-        }
     }
 }

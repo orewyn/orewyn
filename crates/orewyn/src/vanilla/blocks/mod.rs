@@ -28,6 +28,9 @@ use orewyn_shared::world::behaviour::{
 };
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
+use crate::vanilla::worldgen::features::flag;
+#[cfg(feature = "instance")]
+pub(crate) use biomes::{BlockBiomes, read_biomes};
 #[cfg(feature = "instance")]
 pub(crate) use data::{BEHAVIOUR, BlockTables, COLLISION, LIGHT, read_report};
 pub use data::{Data, LoadError};
@@ -48,6 +51,10 @@ impl BlockBehaviour for VanillaBlocks {
 
     fn live(&self) -> Option<&dyn LiveBlocks> {
         self.live.as_deref()
+    }
+
+    fn is_inert(&self, state: u32) -> bool {
+        self.known(state) && self.data.states.has(state, flag::AIR)
     }
 
     fn place(&self, view: &dyn BlockView, p: &Placement<'_>) -> Placed {
@@ -180,7 +187,7 @@ impl BlockBehaviour for VanillaBlocks {
         dispensed: &Dispensed<'_>,
         _: &mut TickRandom,
     ) -> Used {
-        dispense::dispense(&self.world(view), dispensed, !self.left_out.hives)
+        dispense::dispense(&self.world(view), dispensed)
     }
 
     fn land(&self, view: &dyn BlockView, fall: &Fall, random: &mut TickRandom) -> Landing {

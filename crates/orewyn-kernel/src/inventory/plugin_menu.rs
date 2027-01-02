@@ -187,13 +187,10 @@ impl State {
                 };
                 title = named.unwrap_or(title);
                 let mut id = None;
-                if let Kind::Merchant(villager) = open.kind {
+                if matches!(open.kind, Kind::Merchant(_)) {
                     let shop = inventory.and_then(|i| i.shop.as_ref());
                     id = shop.map(|s| s.id().clone());
-                    let named = shop.map(|s| s.title().clone());
-                    title = named
-                        .or_else(|| self.merchant_title(villager))
-                        .unwrap_or(title);
+                    title = shop.map_or(title, |s| s.title().clone());
                 }
                 (Some(Cow::Borrowed(name)), title, id)
             }

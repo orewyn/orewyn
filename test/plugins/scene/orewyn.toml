@@ -5,12 +5,15 @@ version = "0.0.1"
 
 [plugin.permissions]
 request = [
+    "host:access/read",
+    "host:access/write",
     "host:blocks/read",
     "host:blocks/write",
     "host:dialogs/write",
     "host:display/write",
     "host:entities/any",
     "host:entities/write",
+    "host:instance/manage",
     "host:inventory/read", "host:inventory/write",
     "host:log/write",
     "host:clients/manage",

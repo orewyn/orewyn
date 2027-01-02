@@ -5,8 +5,9 @@ use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
 
 use super::experience::ann_in;
 use crate::common;
-use common::building::{dig, item, start, world};
+use common::building::{dig, item, world};
 use common::inventory::Player;
+use common::scene;
 
 const BANNER: &str =
     r#"white_banner{patterns:[{pattern:"minecraft:stripe_top",color:"red"}],CustomName:"Flag"}"#;
@@ -31,9 +32,9 @@ async fn take(ann: &mut Player, at: [i32; 3], name: &str) -> String {
 
 /// Sets `block`, breaks it in survival and returns what the item that Ann gets keeps.
 async fn broken(block: &str, name: &str) -> String {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = ann_in(&instance, "netherite_axe").await;
-    instance.command(&format!("setblock 2 63 0 {block}"));
+    scene::block(&instance, [2, 63, 0], block);
     ann.wait(300).await;
     let kept = take(&mut ann, [2, 63, 0], name).await;
     instance.shutdown().await;
@@ -63,10 +64,10 @@ async fn a_head_keeps_its_profile() {
 
 #[tokio::test]
 async fn a_banner_whose_support_goes_keeps_its_patterns() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = ann_in(&instance, "netherite_axe").await;
-    instance.command("setblock 2 63 0 dirt");
-    instance.command(&format!("setblock 2 64 0 {BANNER}"));
+    scene::block(&instance, [2, 63, 0], "dirt");
+    scene::block(&instance, [2, 64, 0], BANNER);
     ann.wait(300).await;
     let kept = take(&mut ann, [2, 63, 0], "white_banner").await;
     assert!(kept.contains("BannerPatterns"), "{kept}");

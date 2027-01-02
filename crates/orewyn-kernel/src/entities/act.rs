@@ -80,7 +80,7 @@ impl State {
     /// The player or entity with `uuid`.
     pub(crate) fn any_by_uuid(&self, uuid: Uuid) -> Option<EntityId> {
         let player = self.players.get(&uuid).copied();
-        player.or_else(|| self.entities.by_uuid.get(&uuid).copied())
+        player.or_else(|| self.entities.all.id_of(uuid))
     }
 
     /// Whether it is a living entity that is no player, as vanilla counts them.
@@ -160,6 +160,7 @@ impl State {
         } else {
             let to = Teleport {
                 moves: world != own,
+                seamless: false,
                 world,
                 position,
                 rotation,

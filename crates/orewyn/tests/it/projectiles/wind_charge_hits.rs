@@ -1,5 +1,7 @@
 //! A player who hits a wind charge in flight sends it the way they look (issue #3107).
 
+use crate::common::plugins::patient;
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -19,7 +21,8 @@ const UP: f32 = -90.0;
 /// Ann with a wind charge and Bob 9 blocks to the east, in a world with ticks long enough
 /// for a hit to fall into the one that it is meant for.
 async fn pair() -> (Instance, TestClient, TestClient) {
-    let mut config = plain(&world("survival", 0.5, None));
+    let mut config = plain(&(scene::line() + &world("survival", 0.5, None)));
+    patient(&mut config);
     config.tick_length = Duration::from_millis(250);
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
@@ -29,7 +32,7 @@ async fn pair() -> (Instance, TestClient, TestClient) {
     let mut bob = joined(&instance, "Bob").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     bob.move_to(9.5, 63.0, 0.5).await.unwrap();
-    instance.command("give Ann wind_charge");
+    scene::stack(&instance, "Ann", "wind_charge");
     (instance, ann, bob)
 }
 

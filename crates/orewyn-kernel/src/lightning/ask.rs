@@ -3,7 +3,8 @@
 
 use super::bolt::block_at;
 use crate::kernel::events::chain::{Applied, New};
-use crate::kernel::events::wire::{Body, LightningCall, LightningCause};
+use crate::kernel::events::resolve::Resolution;
+use crate::kernel::events::wire::{Body, Datum, LightningCall, LightningCause};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::SoundCategory;
@@ -37,7 +38,7 @@ pub(crate) enum Cause {
 #[derive(Debug)]
 pub struct Asked {
     number: u64,
-    world: String,
+    pub(super) world: String,
     at: [f64; 3],
     cause: Cause,
 }
@@ -46,34 +47,38 @@ impl State {
     /// A bolt is about to come down at `at`.
     pub(crate) fn lightning_strikes(&mut self, world: &str, at: [f64; 3], cause: Cause) {
         if !self.watched(STRIKE) {
-            return self.bring_down(world, at, cause);
+            return self.bring_down(world, at, cause, None);
         }
         let lightning = &mut self.weather.lightning;
-        lightning.made += 1;
+        let number = lightning.made.next(world);
         lightning.asked.push(Asked {
-            number: lightning.made,
+            number,
             world: world.to_owned(),
             at,
             cause,
         });
     }
 
-    fn bring_down(&mut self, world: &str, at: [f64; 3], cause: Cause) {
-        match cause {
-            Cause::Weather { trap: true } => {
-                self.set_trap(world, at.map(f64::floor));
-                self.summon_lightning(world, at, true, None);
-            }
-            Cause::Weather { trap: false } | Cause::Command => {
-                self.summon_lightning(world, at, false, None);
-            }
-            Cause::Channeling { by, category } => {
-                self.summon_lightning(world, at, false, by);
-                let sound = "item.trident.thunder";
-                self.sound_near(world, at, sound, category, (THUNDER_VOLUME, 1.0));
-            }
-            Cause::Spring => self.summon_lightning(world, at, true, None),
-            Cause::Plugin { harmless } => self.summon_lightning(world, at, harmless, None),
+    /// `harmless` is what the plugins decided; without a decision, the cause does.
+    fn bring_down(&mut self, world: &str, at: [f64; 3], cause: Cause, harmless: Option<bool>) {
+        let of_cause = match cause {
+            Cause::Weather { trap } => trap,
+            Cause::Channeling { .. } | Cause::Command => false,
+            Cause::Spring => true,
+            Cause::Plugin { harmless } => harmless,
+        };
+        let visual_only = harmless.unwrap_or(of_cause);
+        let by = match cause {
+            Cause::Channeling { by, .. } => by,
+            _ => None,
+        };
+        if matches!(cause, Cause::Weather { trap: true }) {
+            self.set_trap(world, at.map(f64::floor));
+        }
+        self.summon_lightning(world, at, visual_only, by);
+        if let Cause::Channeling { category, .. } = cause {
+            let sound = "item.trident.thunder";
+            self.sound_near(world, at, sound, category, (THUNDER_VOLUME, 1.0));
         }
     }
 
@@ -108,13 +113,26 @@ impl State {
     }
 
     /// Brings down a strike that nothing cancelled.
-    pub(crate) fn apply_lightning(&mut self, call: &LightningCall) -> Applied {
+    pub(crate) fn apply_lightning(
+        &mut self,
+        world: &str,
+        call: &LightningCall,
+        res: &Resolution,
+    ) -> Applied {
         let offered = &mut self.weather.lightning.offered;
-        let Some(index) = offered.iter().position(|a| a.number == call.number) else {
+        let Some(index) = offered
+            .iter()
+            .position(|a| a.world == world && a.number == call.number)
+        else {
             return Applied::Refused("the strike is gone".to_owned());
         };
         let a = offered.remove(index);
-        self.bring_down(&a.world, a.at, a.cause);
+        let harmless = res.fields.iter().find(|f| f.field == "harmless");
+        let harmless = harmless.and_then(|f| match f.values.first() {
+            Some(Datum::Int(v)) => Some(*v != 0),
+            _ => None,
+        });
+        self.bring_down(&a.world, a.at, a.cause, harmless);
         Applied::Ok(Vec::new())
     }
 }

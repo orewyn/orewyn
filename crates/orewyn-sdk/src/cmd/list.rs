@@ -112,7 +112,13 @@ mod calls {
     fn fetch(source: &CommandSource, console: u32) -> Result<Ticket, Error> {
         let [sender, _] = super::super::run::uuids(source);
         let tag = NEXT.fetch_add(1, Ordering::Relaxed);
-        crate::world::host::commands::run::list(&sender, source.level, console, tag)?;
+        crate::world::host::commands::run::list(
+            &sender,
+            source.level,
+            source.origin.0,
+            console,
+            tag,
+        )?;
         Ok(Ticket(TICKET | u64::from(tag)))
     }
 

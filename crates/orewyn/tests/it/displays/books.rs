@@ -8,15 +8,16 @@ use orewyn::protocol::VarInt;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::EditBook;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 
-use crate::common::building::{joined, start, state_of, world};
+use crate::common::building::{joined, state_of, world};
 use crate::common::inventory::{Player, some};
 use crate::common::recipes;
+use crate::common::scene;
 use crate::give_components::components;
 
 const LECTERN: [i32; 3] = [1, 63, 1];
 
 pub(crate) async fn setup(storage: Option<&std::path::Path>) -> (Instance, Player) {
-    let instance = start(&world("survival", 0.5, storage), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, storage), "stone").await;
     let ann = Player::new(joined(&instance, "Ann").await);
     (instance, ann)
 }
@@ -25,7 +26,7 @@ pub(crate) async fn setup(storage: Option<&std::path::Path>) -> (Instance, Playe
 /// something for the instance to send them once more.
 async fn rejoin(instance: &Instance) -> Player {
     let mut ann = Player::new(joined(instance, "Ann").await);
-    instance.command("give Ann stick");
+    scene::give(instance, "Ann", "stick", 1);
     ann.until(|a| !a.own.slots.is_empty()).await;
     ann
 }
@@ -53,7 +54,7 @@ async fn read(player: &mut Player, hand: InteractionHand) -> Vec<Vec<String>> {
 
 /// Gives Ann a book and quill, which she signs as "Mine" with two pages.
 async fn sign(instance: &Instance, ann: &mut Player) {
-    instance.command("give Ann writable_book");
+    scene::give(instance, "Ann", "writable_book", 1);
     ann.until(|a| a.own.at(36) == some("writable_book", 1))
         .await;
     edit(ann, &["first", "second"], Some("Mine")).await;
@@ -63,7 +64,7 @@ async fn sign(instance: &Instance, ann: &mut Player) {
 #[tokio::test]
 async fn a_signed_book_opens_when_it_is_used_and_another_player_reads_it() {
     let (instance, mut ann) = setup(None).await;
-    instance.command("give Ann writable_book");
+    scene::give(&instance, "Ann", "writable_book", 1);
     ann.until(|a| a.own.at(36) == some("writable_book", 1))
         .await;
     edit(&mut ann, &["draft"], None).await;
@@ -83,13 +84,13 @@ async fn a_signed_book_opens_when_it_is_used_and_another_player_reads_it() {
     assert!(books[0].concat().contains("second"), "{books:?}");
     assert!(read(&mut ann, InteractionHand::OffHand).await.is_empty());
 
-    instance.command("gamemode spectator Ann");
+    scene::gamemode(&instance, "Ann", "spectator");
     ann.until(|a| a.heard.mode == Some(3)).await;
     assert!(read(&mut ann, InteractionHand::MainHand).await.is_empty());
-    instance.command("gamemode survival Ann");
+    scene::gamemode(&instance, "Ann", "survival");
 
     let mut bob = Player::new(joined(&instance, "Bob").await);
-    instance.command("setblock 1 63 1 lectern");
+    scene::block(&instance, LECTERN, "lectern");
     ann.until(|a| a.client.block_at(1, 63, 1) != state_of("air"))
         .await;
     ann.use_on(LECTERN).await;
@@ -104,7 +105,7 @@ async fn a_signed_book_opens_when_it_is_used_and_another_player_reads_it() {
 /// Puts the book in window slot `source` and a new book and quill on the crafting grid,
 /// and takes the copy, if there is one, into the slot `to`.
 async fn copy(instance: &Instance, ann: &mut Player, source: i16, to: i16) {
-    instance.command("give Ann writable_book");
+    scene::give(instance, "Ann", "writable_book", 1);
     let blank = |a: &Player| (36..45).find(|s| a.own.at(*s) == some("writable_book", 1));
     ann.until(|a| blank(a).is_some()).await;
     let quill = i16::try_from(blank(ann).unwrap()).unwrap();
@@ -145,7 +146,7 @@ async fn copies_count_generations_and_a_copy_of_a_copy_cannot_be_copied() {
 async fn a_book_over_the_limits_is_refused() {
     let dir = tempfile::tempdir().unwrap();
     let (instance, mut ann) = setup(Some(dir.path())).await;
-    instance.command("give Ann writable_book");
+    scene::give(&instance, "Ann", "writable_book", 1);
     ann.until(|a| a.own.at(36) == some("writable_book", 1))
         .await;
     // `edit_book` of slot 0 with no page and a title of 33 characters.
@@ -178,7 +179,7 @@ async fn a_written_book_survives_a_restart() {
     sign(&instance, &mut ann).await;
     instance.shutdown().await;
 
-    let instance = start(&world("survival", 0.5, Some(dir.path())), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, Some(dir.path())), "stone").await;
     let mut ann = rejoin(&instance).await;
     ann.until(|a| a.own.at(36) == some("written_book", 1)).await;
     let kept = components(&ann, 36);

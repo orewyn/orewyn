@@ -68,7 +68,10 @@ async fn the_config_of_a_vanilla_folder_starts_and_the_folder_stays() {
     // The written config names the plugin that makes new chunks, which is not installed here.
     assert!(text.contains("fallow:world-gen"), "{text}");
     assert!(text.contains("chat-signing = \"require\""), "{text}");
-    let text = text.replace("fallow:world-gen", "orewyn:flat");
+    assert!(text.contains("mobs = \"fallow:mobs\""), "{text}");
+    let text = text
+        .replace("fallow:world-gen", "orewyn:flat")
+        .replace("mobs = \"fallow:mobs\"\n", "");
     let mut config = Config::from_toml(&format!("data-dir = {DATA:?}\n{text}")).unwrap();
     config.plugins.dir = temp.path().join("plugins");
     let instance = Instance::start(&config)

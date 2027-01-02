@@ -54,11 +54,15 @@ fn rising(random: &mut TickRandom) -> [f64; 3] {
 
 impl State {
     /// What the item says of a rocket: its burn and the metadata that shows it.
-    pub(super) fn rocket_of(&mut self, stack: &ItemStack) -> (Rocket, Vec<(u8, MetadataValue)>) {
+    pub(super) fn rocket_of(
+        &mut self,
+        world: &str,
+        stack: &ItemStack,
+    ) -> (Rocket, Vec<(u8, MetadataValue)>) {
         let format = self.inventories.data.format.as_ref();
         let (flight, stars) = format.map_or((1, 0), |f| f.fireworks(&stack.components));
-        self.projectiles.made += 1;
-        let mut random = TickRandom::new(&[self.tick, SALT, self.projectiles.made]);
+        let made = self.projectiles.made.next(world);
+        let mut random = TickRandom::new(&[self.tick, SALT, made]);
         let rocket = Rocket {
             life: 0,
             lifetime: lifetime(flight, &mut random),
@@ -90,8 +94,9 @@ impl State {
         let at: [f64; 3] = std::array::from_fn(|a| {
             f64::from(used.block[a]) + f64::from(used.cursor[a]) + OFF_FACE * f64::from(out[a])
         });
-        let (rocket, metadata) = self.rocket_of(stack);
-        let mut random = TickRandom::new(&[self.tick, SALT, self.projectiles.made, 1]);
+        let (rocket, metadata) = self.rocket_of(&world, stack);
+        let made = self.projectiles.made.last(&world);
+        let mut random = TickRandom::new(&[self.tick, SALT, made, 1]);
         let velocity = rising(&mut random);
         if self.spawn_rocket(&world, player, at, velocity, rocket, metadata) {
             self.used(player, ROCKET);
@@ -116,7 +121,7 @@ impl State {
         let Some(kind) = EntityKind::by_name(Thrown::Rocket.entity()) else {
             return false;
         };
-        let made = self.projectiles.made;
+        let made = self.projectiles.made.last(world);
         let hash = crate::model::hash_bytes(world.as_bytes()) ^ SALT;
         let uuid = Uuid::from_u64_pair(hash, made);
         let mut entity = Entity::new(world.to_owned(), uuid, kind, at);
@@ -147,9 +152,10 @@ impl State {
     /// The metadata of a rocket that a crossbow shot.
     pub(super) fn angled_rocket(
         &mut self,
+        world: &str,
         stack: &ItemStack,
     ) -> (Rocket, Vec<(u8, MetadataValue)>) {
-        let (rocket, mut metadata) = self.rocket_of(stack);
+        let (rocket, mut metadata) = self.rocket_of(world, stack);
         metadata.push((ANGLED, MetadataValue::Bool(true)));
         (rocket, metadata)
     }
@@ -169,7 +175,7 @@ impl State {
             let Some(physics) = chunks.providers.physics.as_ref().map(Arc::clone) else {
                 return;
             };
-            let in_the_way = self.in_the_way(world, &shot);
+            let in_the_way = self.in_the_way(id, world, &shot);
             let (targets, boxes): (Vec<EntityId>, Vec<Aabb>) = in_the_way.into_iter().unzip();
             let Some(chunks) = self.chunks.get(world) else {
                 return;

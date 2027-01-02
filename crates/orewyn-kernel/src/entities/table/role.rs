@@ -4,7 +4,7 @@ use orewyn_shared::world::mobs::Life;
 
 use super::Entity;
 use crate::kernel::crowding::crowds;
-use crate::kernel::entities::saving::is_mob;
+use crate::kernel::entities::saving::is_mob_kind;
 use crate::kernel::inventory::blocked::sitting_cat;
 
 /// What a step of the tick asks entities for.
@@ -71,8 +71,8 @@ impl Role {
             Self::PicksUp => e.gear.as_ref().is_some_and(|g| g.picks_up),
             Self::Leashed => e.leash.is_some(),
             Self::Ridden => !e.riders.is_empty(),
-            Self::Crowding => e.has_body() && e.kind.info().is_some_and(|k| crowds(k.name)),
-            Self::Mob => e.kind.info().is_some_and(|k| is_mob(k.name)),
+            Self::Crowding => e.has_body() && crowds(e.kind),
+            Self::Mob => is_mob_kind(e.kind),
             Self::Seat => sitting_cat(e).is_some(),
         }
     }

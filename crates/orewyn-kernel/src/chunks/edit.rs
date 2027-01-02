@@ -8,7 +8,6 @@ use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::{BlockBehaviour, BlockView, Pos, Traits};
 use orewyn_shared::world::game_rules::GameRules;
-use orewyn_shared::world::poi::poi_of_state;
 use orewyn_shared::world::{BlockPos, BlockRegistry, Chunk, ChunkPos};
 
 use super::world::WorldChunks;
@@ -136,7 +135,8 @@ impl WorldChunks {
         let registry = self.settings.blocks.clone()?;
         let same_block = registry.block_name(old) == registry.block_name(state);
         // A point that stops being one, or becomes another, loses its claims.
-        let same_point = poi_of_state(&registry, old) == poi_of_state(&registry, state);
+        let point = |s| self.states.get(s).and_then(|s| s.poi);
+        let same_point = point(old) == point(state);
         let entry = self.entries.get_mut(&cp)?;
         let chunk: &mut Chunk = Arc::make_mut(entry.chunk.as_mut()?);
         chunk.set_block(x, y, z, state)?;

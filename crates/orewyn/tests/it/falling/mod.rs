@@ -4,13 +4,16 @@
 mod recorded;
 mod water;
 
+use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common::building::{
-    assert_blocks, dig, item, joined, passes, place, start, state, with_mobs, world,
+    assert_blocks, dig, item, joined, passes, place, state, with_mobs, world,
 };
 use crate::common::mobs::{dropped, removed as gone, spawned as mobs};
+use crate::common::scene;
+use crate::common::scene::start;
 use crate::common::worlds::{entity_kind, no_others_for, others, others_until, stays, watch};
 
 /// The falling blocks among them: entity ID, height and block state.
@@ -144,14 +147,11 @@ async fn a_block_in_the_air_is_saved_and_falls_on_after_a_restart() {
     instance.shutdown().await;
 }
 
-/// The items that drop when the blocks of `setup` are set in this order, of which `count`
-/// are expected.
-async fn drops_of(setup: &[&str], count: usize) -> Vec<i32> {
+/// The items that drop after `setup`, of which `count` are expected.
+async fn drops_of(setup: impl FnOnce(&Instance), count: usize) -> Vec<i32> {
     let instance = start(&world("creative", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    for command in setup {
-        instance.command(command);
-    }
+    setup(&instance);
     let done = |got: &[Other]| fell(got) && dropped(got).len() >= count;
     let got = others_until(&mut ann, done).await;
     assert!(!spawned(&got).is_empty(), "{got:?}");
@@ -163,37 +163,43 @@ async fn drops_of(setup: &[&str], count: usize) -> Vec<i32> {
 
 #[tokio::test]
 async fn an_icicle_that_cannot_land_drops_itself() {
-    let icicle = "setblock 3 70 0 icicle[vertical_direction=down,thickness=tip]";
-    let setup = ["setblock 3 71 0 stone", icicle, "setblock 3 71 0 air"];
-    let got = drops_of(&setup, 1).await;
+    let setup = |instance: &Instance| {
+        scene::block(instance, [3, 71, 0], "stone");
+        let icicle = "icicle[vertical_direction=down,thickness=tip]";
+        scene::block(instance, [3, 70, 0], icicle);
+        scene::block(instance, [3, 71, 0], "air");
+    };
+    let got = drops_of(setup, 1).await;
     assert_eq!(got, [item("icicle")]);
 }
 
 #[tokio::test]
 async fn nothing_drops_where_entities_drop_nothing() {
-    let setup = [
-        "gamerule entity_drops false",
-        "setblock 3 63 0 torch",
-        "setblock 3 68 0 sand",
-    ];
-    let got = drops_of(&setup, 0).await;
+    let setup = |instance: &Instance| {
+        scene::gamerule(instance, "entity_drops", false);
+        scene::block(instance, [3, 63, 0], "torch");
+        scene::block(instance, [3, 68, 0], "sand");
+    };
+    let got = drops_of(setup, 0).await;
     assert_eq!(got, Vec::<i32>::new());
 }
 
 #[tokio::test]
 async fn suspicious_sand_breaks_without_a_drop() {
-    let got = drops_of(&["setblock 3 68 0 suspicious_sand"], 0).await;
+    let setup = |instance: &Instance| scene::block(instance, [3, 68, 0], "suspicious_sand");
+    let got = drops_of(setup, 0).await;
     assert_eq!(got, Vec::<i32>::new());
 }
 
 #[tokio::test]
 async fn a_falling_anvil_kills_a_cow() {
-    let instance = start(&with_mobs(&world("creative", 0.5, None)), "stone").await;
+    let config = with_mobs(&world("creative", 0.5, None));
+    let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     // Walls, so that the cow stays where the anvil comes down.
-    instance.command("fill 2 63 -1 4 64 1 glass");
-    instance.command("fill 3 63 0 3 64 0 air");
-    instance.command("summon cow 3.5 63 0.5");
+    scene::fill(&instance, [2, 63, -1], [4, 64, 1], "glass");
+    scene::fill(&instance, [3, 63, 0], [3, 64, 0], "air");
+    scene::summon(&instance, "cow", [3.5, 63.0, 0.5], "");
     let got = others_until(&mut ann, |got| mobs(got, "cow") > 0).await;
     assert_eq!(mobs(&got, "cow"), 1, "{got:?}");
     let another = |o: &Other| mobs(std::slice::from_ref(o), "cow") > 0;
@@ -204,7 +210,7 @@ async fn a_falling_anvil_kills_a_cow() {
         _ => None,
     });
     // Seven blocks: two for each after the first, more than the 10 that a cow has.
-    instance.command("setblock 3 70 0 anvil");
+    scene::block(&instance, [3, 70, 0], "anvil");
     let got = others_until(&mut ann, |got| gone(got, id.unwrap())).await;
     assert!(gone(&got, id.unwrap()), "{got:?}");
     instance.shutdown().await;

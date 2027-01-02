@@ -1,7 +1,10 @@
-//! `orewyn:world/lightning-strike`: a plugin sees a strike and its cancel leaves no bolt
-//! (issue #926).
+//! `orewyn:world/lightning-strike`: a plugin sees a strike, and its cancel leaves no bolt
+//! (issue #926) or its bolt harmless (issue #3708).
 
-use crate::common::clock::count_ticks;
+use std::time::Duration;
+
+use crate::common::clock::{self, count_ticks};
+use crate::common::scene;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, Seen};
 
@@ -9,7 +12,7 @@ use crate::bows::shoot;
 use crate::common;
 use crate::common::answers::up_to_now;
 use crate::enchanted_tools::{ann, equip};
-use common::building::{joined, providers, world};
+use common::building::{joined, providers, state_of, world};
 use common::clients::only;
 use common::mobs::spawned;
 use common::plugins;
@@ -19,7 +22,7 @@ use common::worlds::{no_others_for, others_until};
 /// The directory of the plugins must live as long as the instance.
 async fn flat(game_mode: &str) -> (plugins::Dir, Instance) {
     common::logs::capture();
-    let dir = only("test:lightning-stop");
+    let dir = scene::add(only("test:lightning-stop"));
     let config = plugins::config(&dir, &world(game_mode, 0.5, None));
     let providers = providers("stone");
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)
@@ -36,8 +39,8 @@ fn bolt(o: &Other) -> bool {
 async fn a_cancelled_strike_leaves_no_bolt() {
     let (_dir, instance) = flat("creative").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("summon lightning_bolt 0.5 63 0.5");
-    instance.command("summon lightning_bolt 5.5 63 0.5");
+    scene::summon(&instance, "lightning_bolt", [0.5, 63.0, 0.5], "");
+    scene::summon(&instance, "lightning_bolt", [5.5, 63.0, 0.5], "");
     // The second is let through, and comes after the first would have.
     let got = others_until(&mut ann, |got| got.iter().any(bolt)).await;
     let came: Vec<f64> = got
@@ -63,7 +66,7 @@ async fn a_cancelled_strike_leaves_no_bolt() {
 #[tokio::test]
 async fn a_cancelled_channeled_strike_has_no_bolt_and_no_thunder() {
     let (_dir, instance) = flat("").await;
-    instance.command("gamerule spawn_monsters false");
+    scene::gamerule(&instance, "spawn_monsters", false);
     let mut ann = ann(&instance).await;
     let mut bob = joined(&instance, "Bob").await;
     ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();
@@ -81,5 +84,59 @@ async fn a_cancelled_channeled_strike_has_no_bolt_and_no_thunder() {
         |s| matches!(s, Seen::PlayedSound { name, .. } if name == "minecraft:item.trident.thunder"),
     );
     assert!(!thunder);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_storm_strike_that_a_plugin_makes_harmless_is_seen_and_lights_no_fire() {
+    common::logs::capture();
+    let dir = scene::add(only("test:lightning-stop"));
+    // A chunk gets a strike in one of 100,000 ticks, so many of them have to tick.
+    let far = world("creative", 0.5, None).replace("view-distance = 2", "view-distance = 16");
+    let extra = format!("{far}\n[regions]\nsimulation-distance-chunks = 16\n");
+    let config = plugins::config(&dir, &extra);
+    let providers = providers("stone");
+    let instance = Instance::start_full(&config, Vec::new(), None, &providers)
+        .await
+        .inspect(count_ticks)
+        .expect("instance starts");
+    scene::difficulty(&instance, "normal");
+    scene::gamerule(&instance, "spawn_monsters", false);
+    scene::gamerule(&instance, "fire_spread_radius_around_player", -1);
+    let mut ann = joined(&instance, "Ann").await;
+    scene::weather(&instance, "thunder 20000");
+
+    let deadline = clock::now() + Duration::from_secs(120);
+    let got = others_until(&mut ann, |got| {
+        got.iter().any(bolt) || clock::now() >= deadline
+    })
+    .await;
+    let (x, y, z) = got
+        .iter()
+        .find_map(|o| match o {
+            Other::Spawned { position, .. } if bolt(o) => Some(*position),
+            _ => None,
+        })
+        .expect("a strike in the storm");
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "a block of the loaded chunks"
+    )]
+    let [x, y, z] = [x, y, z].map(|v| v.floor() as i32);
+    // Its fire would come in its first tick, and rain takes 30 ticks to put it out.
+    let stats = instance.kernel_stats();
+    let end = stats.ticks() + 10;
+    others_until(&mut ann, |_| stats.ticks() >= end).await;
+    let fire = state_of("fire");
+    for (dx, dy, dz) in
+        (-1..=1).flat_map(|dx| (-1..=1).flat_map(move |dy| (-1..=1).map(move |dz| (dx, dy, dz))))
+    {
+        let found = ann.block_at(x + dx, y + dy, z + dz);
+        assert!(
+            found.is_some(),
+            "Ann has no blocks where the bolt came down"
+        );
+        assert_ne!(found, fire, "fire by the bolt at {x} {y} {z}");
+    }
     instance.shutdown().await;
 }

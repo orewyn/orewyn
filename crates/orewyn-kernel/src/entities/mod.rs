@@ -45,6 +45,8 @@ mod native;
 mod noticed;
 mod offspring;
 mod op;
+mod owned;
+pub(crate) use owned::Owned;
 pub(crate) mod outfit;
 mod parts;
 mod pet_armor;
@@ -53,6 +55,7 @@ mod points;
 mod rules;
 pub(crate) mod saving;
 mod shear_yield;
+mod split;
 use shear_yield::fleece;
 mod shearing;
 mod shulker;
@@ -73,7 +76,6 @@ pub(crate) mod wounds;
 mod zombies;
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::Mutex;
 
 pub use act::{Act, Origin};
 pub(crate) use cubes::Cube;
@@ -81,11 +83,10 @@ pub use deeds::EntityDeed;
 pub(crate) use gravity::Gravity;
 pub use living::walker;
 pub use op::EntityOp;
-use orewyn_shared::world::mobs::MobMind;
 pub(crate) use parts::{Kept, Natural};
 pub(crate) use plugins::{REMOVED, SPAWNED};
 pub use sizes::living_size;
-pub(crate) use sizes::{eye_height, kind_size, target_size};
+pub(crate) use sizes::{eye_height, kind_size, living_eyes, target_size};
 pub use table::MeasuredEntities;
 pub(crate) use table::{Entity, Role};
 use uuid::Uuid;
@@ -93,7 +94,6 @@ pub(crate) use zombies::Doors;
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::pool::Pace;
-use crate::kernel::worlds::EntityKey;
 
 /// The [`Pace`] of each step of the mobs that runs on the workers.
 #[derive(Debug, Default)]
@@ -108,9 +108,6 @@ pub(crate) struct Entities {
     pub all: table::Tables,
     /// The tags of these and of the players.
     pub tags: tags::Tags,
-    /// The minds of the vanilla mobs that act.
-    pub minds: Mutex<BTreeMap<EntityId, Box<dyn MobMind>>>,
-    by_uuid: BTreeMap<Uuid, EntityId>,
     /// The clicks that the minds of a plugin have not answered yet.
     pub(crate) clicks: BTreeMap<EntityId, clicked::Clicked>,
     /// The note blocks of each world that played since the minds of a plugin last chose.
@@ -118,7 +115,7 @@ pub(crate) struct Entities {
     /// The tick of the last shot of each mob that shot.
     pub(crate) shots: BTreeMap<EntityId, u64>,
     /// Those that plugins spawned, by their names for them.
-    pub owned: BTreeMap<EntityKey, EntityId>,
+    pub owned: Owned,
     /// What one mob of each step on the workers cost so far.
     pub paces: Paces,
     /// The vehicles whose riders changed since the last tracking.
@@ -140,7 +137,7 @@ pub(crate) struct Entities {
 impl Entities {
     /// An entity by its UUID.
     pub(crate) fn find(&self, uuid: Uuid) -> Option<(EntityId, &Entity)> {
-        let &id = self.by_uuid.get(&uuid)?;
+        let id = self.all.id_of(uuid)?;
         Some((id, self.all.get(&id)?))
     }
 

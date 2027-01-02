@@ -32,7 +32,7 @@ pub struct WorldTable {
     pub lighting: String,
     /// The plugin that provides `orewyn:physics/api`. Empty: moves are trusted.
     pub physics: String,
-    /// The plugin that provides `orewyn:mobs/api`, or `vanilla:mobs`. Empty: mobs stand still.
+    /// The plugin that provides `orewyn:mobs/api`. Empty: mobs stand still.
     pub mobs: String,
     /// The storage settings, for example the folder of an Anvil world.
     pub path: String,
@@ -116,7 +116,6 @@ impl WorldTable {
             storage: "vanilla:anvil".to_owned(),
             lighting: "vanilla:lighting".to_owned(),
             physics: "vanilla:physics".to_owned(),
-            mobs: "vanilla:mobs".to_owned(),
             path: "worlds/world".to_owned(),
             ..Self::default()
         }

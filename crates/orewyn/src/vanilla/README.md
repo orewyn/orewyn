@@ -11,7 +11,6 @@ Purpose: the first-party vanilla providers, which make an Orewyn world behave li
 |---|---|
 | `blocks` | `vanilla:blocks`: placement states, shape updates, support rules |
 | `spawning` | `vanilla:spawning`: the natural spawn cycle and despawning ([ADR-0275](../../../../docs/adr/ADR-0275-the-spawn-cycle.md)) |
-| `mobs` | `vanilla:mobs`: the vanilla mobs that act, on shared behaviours ([AI design](../../../../docs/design/ai.md#vanilla-mobs)) |
 | `redstone` | The parity redstone engine of `vanilla:redstone`, on its own `Host` trait |
 
 These modules depend on `orewyn_shared::world` and `orewyn-behaviour`. Must not depend on the protocol, the network, the storage formats, the kernel, the plugin model or the host. Besides that, `blocks` uses `light`, `physics` and `rules`, `blocks` and `spawning` use `worldgen` for the Java random sources and the block state registry. `cargo xtask check` enforces both (step "layering").

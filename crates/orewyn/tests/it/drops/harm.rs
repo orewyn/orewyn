@@ -126,16 +126,13 @@ impl Well {
         })
         .await;
         assert!(destroyed.iter().all(|id| gone(&got, id)), "{got:?}");
-        let counted = |s: &Seen| matches!(s, Seen::Message(m) if m.starts_with("Test "));
-        self.ann
-            .command("execute if entity @e[type=item]")
-            .await
-            .unwrap();
+        let counted = |s: &Seen| matches!(s, Seen::Message(m) if m.starts_with("Count: ") || m.contains("No entity was found"));
+        self.ann.command("scene count @e[type=item]").await.unwrap();
         let read = async |c: &mut TestClient, time| c.seen_for(time).await;
         let said = until(&mut self.ann, read, |got| got.iter().any(counted)).await;
         let expected = match left {
-            0 => "Test failed".to_owned(),
-            n => format!("Test passed. Count: {n}"),
+            0 => "No entity was found".to_owned(),
+            n => format!("Count: {n}"),
         };
         let expected = Seen::Message(expected);
         assert!(said.contains(&expected), "{said:?}");

@@ -16,11 +16,14 @@ impl State {
         call: &NbtCall,
     ) -> Result<Option<Vec<u8>>, String> {
         let id = self.any_by_uuid(uuid);
-        // A cart is no entity of the store.
-        if id.is_none()
-            && let Some(done) = self.cart_data_call(uuid, call)
-        {
-            return done;
+        // Carts, boats, what is in the air and what is placed are no entities of the store.
+        if id.is_none() {
+            let done = self.cart_data_call(uuid, call);
+            let done = done.or_else(|| self.boat_data_call(uuid, call));
+            let done = done.or_else(|| self.fall_data_call(uuid, call));
+            if let Some(done) = done.or_else(|| self.placed_data_call(uuid, call)) {
+                return done;
+            }
         }
         let saved = id.and_then(|id| Some((id, self.record(id)?)));
         let (id, saved) = saved.ok_or_else(|| format!("no entity {uuid}"))?;
@@ -37,14 +40,18 @@ impl State {
         let new = format
             .entity_of_data(&saved, &new)
             .ok_or("an entity cannot be read from it")?;
-        let numbers = [new.position, new.motion].map(<[f64; 3]>::from);
-        let turn = <[f32; 2]>::from(new.rotation);
-        if !numbers.as_flattened().iter().all(|v| v.is_finite())
-            || !turn.iter().all(|v| v.is_finite())
-        {
-            return Err("a position, a motion and a rotation are finite".to_owned());
-        }
+        finite(new.position.into(), new.motion.into(), new.rotation.into())?;
         self.load_entity(id, &saved, &new);
         Ok(None)
+    }
+}
+
+/// Refuses a change that would put an entity nowhere.
+pub(super) fn finite(position: [f64; 3], motion: [f64; 3], turn: [f32; 2]) -> Result<(), String> {
+    let numbers = position.iter().chain(&motion);
+    if numbers.copied().all(f64::is_finite) && turn.into_iter().all(f32::is_finite) {
+        Ok(())
+    } else {
+        Err("a position, a motion and a rotation are finite".to_owned())
     }
 }

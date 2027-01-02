@@ -16,8 +16,8 @@ Each plugin ID is a key under `[plugins]` in `orewyn.toml`. A plugin that has no
 ```toml
 [plugins]
 dir = "plugins"
-"vanilla:mobs" = false          # turns off vanilla:mobs and all its children
-"vanilla:mobs/phantom" = true   # except this child
+"fallow:mobs" = false          # turns off fallow:mobs and all its children
+"fallow:mobs/spawners" = true  # except this child
 ```
 
 ## Turn off parts of vanilla survival
@@ -31,13 +31,10 @@ Orewyn still holds most of vanilla survival itself. Each part has an ID under `[
 
 | ID | What `false` stops |
 |---|---|
-| `vanilla:mobs` | What mobs do; natural spawning, the animals of new chunks and phantoms. `/summon`, spawn eggs and the spawn rules of plugins still work. `vanilla:mobs/<name>` stops only what that mob does. |
 | `vanilla:redstone` | Circuits, pistons, hoppers and dispensers. |
 | `vanilla:growth` | Plants and grass growing and spreading, leaf decay, farmland drying, ice and snow forming and melting, dripstone, coral dying, eggs hatching. A plant still breaks when its support goes. |
-| `vanilla:copper` | Copper ageing. An axe and wax still work. |
-| `vanilla:hives` | Bees going into hives and coming out by themselves, and shears and bottles taking the honey of a full hive. A broken hive still lets its bees out. A plugin can [run hives](sdk/data.md#beehives). |
+| `vanilla:copper` | Copper ageing. |
 | `vanilla:commands` | Every built-in command but `help`, `list`, `stop`, `op`, `deop`, `kick`, the bans, the whitelist, `save-*`, `backup`, `pregenerate`, `profiler`, `instance`, `transfer` and `setidletimeout`; also functions. Commands of plugins stay. |
-| `vanilla:trading` | The trade of villagers: a use of one neither draws offers nor opens a screen. A plugin can [trade with them](sdk/events.md#trade-screen). |
 
 These are read at start: a change needs a restart.
 
@@ -318,7 +315,7 @@ The instance refuses `worlds` and `scope` in a plugin's table (`the plugin now r
 | Contract | Permission | What it does |
 |---|---|---|
 | `host:worlds/read` | `host:worlds/read` | `all`, `default-world`, `lookup`, `id`, `kind`, `spawn`, `time`, `weather`, `difficulty`, `rule`, `border`, `player-count`, `world-of` |
-| `host:worlds/manage` | `host:worlds/manage` | `create` a temporary world (empty or from a template), `reset` it, `unload` it, `move-player`, `move-player-to`, `keep-chunk` and `release-chunk` (at most 256 chunks for each plugin, [ADR-0368](../adr/ADR-0368-world-and-chunk-events.md)), `add-forced-chunk` and `remove-forced-chunk` (the chunks of `/forceload`, saved and without a limit, [ADR-0812](../adr/ADR-0812-plugins-force-load-chunks.md)), and set the [settings of a world](worlds.md#settings-of-a-world) |
+| `host:worlds/manage` | `host:worlds/manage` | `create` a temporary world (empty or from a template), `reset` it, `unload` it, `move-player`, `move-player-to`, [`move-player-seamlessly`](worlds.md#move-with-no-loading-screen), `keep-chunk` and `release-chunk` (at most 256 chunks for each plugin, [ADR-0368](../adr/ADR-0368-world-and-chunk-events.md)), `add-forced-chunk` and `remove-forced-chunk` (the chunks of `/forceload`, saved and without a limit, [ADR-0812](../adr/ADR-0812-plugins-force-load-chunks.md)), and set the [settings of a world](worlds.md#settings-of-a-world) |
 | `host:saved-worlds/manage` | `host:saved-worlds/manage` | `create`, `load`, `copy` and `all`: worlds that outlast a restart ([worlds guide](worlds.md#saved-worlds)) |
 | `host:saved-worlds/delete` | `host:saved-worlds/delete` | `delete-world`: delete a saved world and its files |
 | `host:templates/write` | `host:templates/write` | `save-template`: write a copy of a template as a new template ([worlds guide](worlds.md#templates-and-copies)) |
@@ -357,7 +354,7 @@ The instance refuses `worlds` and `scope` in a plugin's table (`the plugin now r
 | `host:recipes/read` | `host:recipes/read` | `cooking`: what the recipes of the instance make of one item in a furnace, blast furnace, smoker or campfire, those of plugins included; decide may call it |
 | `host:advancements/read` | `host:advancements/read` | `all`: every advancement that the instance awards, with its parent and criteria; decide may call it |
 | `host:inventory/read` | `host:inventory/read` | `player` (slots 5 to 45: armour, main part, hotbar, off hand), `selected` (the held hotbar slot) and `container` (a chest, barrel, furnace or other container block in a loaded chunk, both halves of a double chest); decide may call them |
-| `host:inventory/write` | `host:inventory/write` | `set` slots, `give` (what does not fit drops at the player's feet), `take` a count of an item, `clear`, `select` a hotbar slot, `set-container` and `clear-container`, at the end of the tick, at most 4096 calls and 4 MiB of components for each plugin and tick. A `set` leaves a slot alone that a player changed under it, so writing back what was just read never duplicates; contents kept over ticks overwrite, and a move between two places is not atomic ([ADR-0339](../adr/ADR-0339-plugins-change-inventories.md)) |
+| `host:inventory/write` | `host:inventory/write` | `set` slots, `give` (what does not fit drops at the player's feet), `give-owned` (as `give`, but the drop belongs to the player, [ADR-3655](../adr/ADR-3655-give-owned-reserves-the-overflow.md)), `take` a count of an item, `clear`, `select` a hotbar slot, `set-container` and `clear-container`, at the end of the tick, at most 4096 calls and 4 MiB of components for each plugin and tick. A `set` leaves a slot alone that a player changed under it, so writing back what was just read never duplicates; contents kept over ticks overwrite, and a move between two places is not atomic ([ADR-0339](../adr/ADR-0339-plugins-change-inventories.md)) |
 | `host:maps/write` | `host:maps/write` | `create` a blank map of a world at a scale and get its number, for the `minecraft:map_id` of a filled map, at most 64 in a tick ([maps](sdk/data.md#make-maps)); draw on a map and put cursors on it, for everyone or one player, at most 512 changes in a tick, and read what it shows ([drawing](sdk/data.md#draw-on-maps)); decide cannot call it |
 | `host:tests/run` | `host:tests/run` | `run` a game test of a data pack at a test instance block, or the block that is there, and read how it ended; `reset`, `clear` and `stop`, at most 64 changes in a tick ([game tests](sdk/data.md#run-game-tests), [ADR-0822](../adr/ADR-0822-plugins-run-the-tests-of-data-packs.md)); decide cannot call it |
 | `host:npcs/write` | `host:npcs/write` | `spawn` a player NPC in a world, or change the one with this number (name of 1 to 16 characters, place, signed skin, skin layers, sneaking), and `remove` it. `look` makes it any other kind of entity, with a size, a pose and the look of that kind ([NPCs of other kinds](sdk/data.md#npcs-of-other-kinds)). `hide`, `show`, `hide-from-all` and `show-to-all` decide who sees it ([ADR-0363](../adr/ADR-0363-plugins-hide-entities-from-viewers.md)); `outline`, `clear-outline`, `outline-for-all` and `clear-outline-for-all` give it a glowing outline ([outlines](sdk/data.md#outlines)). `equip` dresses it with packed items, `name-shown` hides or shows its name tag, `viewer-skin` shows each viewer their own skin on it, `animate` swings an arm or flashes it, and `turn` turns it for one viewer ([ADR-0376](../adr/ADR-0376-npcs-are-clicked-dressed-and-animated.md)). A hit or a use of it is the event `orewyn:player/attack` or `interact-entity` ([events](sdk/events.md#fights)). At most 256 for each plugin. It goes when its world unloads or its plugin is disabled. SDK: `ctx.spawn_npc` with `orewyn::npcs::Npc` ([guide](sdk/data.md#player-npcs)). |

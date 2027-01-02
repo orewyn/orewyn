@@ -13,6 +13,14 @@ pub trait BlockBehaviour: Builds + Stamps + TakesHits + Send + Sync {
     /// Whether this provider answers for the block, such as `minecraft:oak_stairs`.
     fn claims(&self, block: &str) -> bool;
 
+    /// Whether a state never answers an update: [`Self::neighbour_changed`],
+    /// [`Self::update_shape`] and the ticks after an update do nothing for it, and it has no
+    /// live hook. Such as air, which is most of what is around a changed block. The kernel
+    /// asks once for each state.
+    fn is_inert(&self, _state: u32) -> bool {
+        false
+    }
+
     /// The states that using an item places.
     fn place(&self, view: &dyn BlockView, placement: &Placement<'_>) -> Placed;
 
@@ -67,7 +75,7 @@ pub trait BlockBehaviour: Builds + Stamps + TakesHits + Send + Sync {
         Reaction::default()
     }
 
-    /// The fluid of a state as fluid ticks name it, such as `minecraft:flowing_water`.
+    /// The fluid of a state as fluid ticks name it, such as `minecraft:water`, flowing or not.
     fn fluid_of(&self, _state: u32) -> Option<&'static str> {
         None
     }

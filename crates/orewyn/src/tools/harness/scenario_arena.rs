@@ -7,8 +7,8 @@ use crate::tools::harness::scenario_api::Scenario;
 
 impl Scenario {
     /// Every world, but a [`Scenario::generated_world`], is an arena: an endless flat floor of stone with `vanilla:physics`, on which
-    /// players and mobs stand at `y = 64`. The worlds are lit, so closed rooms are dark and mobs
-    /// spawn by themselves as in vanilla. Build walls and pools on it with
+    /// players and mobs stand at `y = 64`. The worlds are lit, so closed rooms are dark, and the
+    /// mobs that the plugin of [`Scenario::mobs`] lists spawn there by vanilla's rules. Build walls and pools on it with
     /// [`Scenario::console`] and `setblock` or `fill`. It takes the place of
     /// [`Scenario::generator`].
     #[must_use]
@@ -19,7 +19,7 @@ impl Scenario {
     }
 
     /// The plugin that runs the mobs of every world (`mobs = "..."`), a provider of
-    /// `orewyn:mobs/api`. Without it a world with `vanilla:physics` has `vanilla:mobs`.
+    /// `orewyn:mobs/api`. Without it no mob appears by itself and a summoned mob stands still.
     #[must_use]
     pub fn mobs(mut self, plugin_id: &str) -> Self {
         self.plan.mobs = Some(plugin_id.to_owned());

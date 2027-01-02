@@ -18,9 +18,11 @@ use crate::model::{StructureEntity, StructureThing, each_rider};
 /// Keeps the random source of the new UUIDs apart from the others.
 const COPY: u64 = 0x57E;
 
-/// A new random UUID.
-fn new_uuid(random: &mut TickRandom) -> [u8; 16] {
-    Uuid::from_u64_pair(random.next_u64(), random.next_u64()).into_bytes()
+/// A new random UUID of an entity of `world`. The world is part of it: two worlds with one
+/// seed and one clock draw the same numbers.
+fn new_uuid(world: &str, random: &mut TickRandom) -> [u8; 16] {
+    let world = crate::model::hash_bytes(world.as_bytes());
+    Uuid::from_u64_pair(world ^ random.next_u64(), random.next_u64()).into_bytes()
 }
 
 /// Whether it, and what rides it, is somewhere and goes somewhere.
@@ -42,31 +44,34 @@ fn finite(thing: &mut StructureThing) -> bool {
     }
 }
 
-/// Whether a plugin with `host:entities/write` alone may not place it: a block in the air
-/// lands and primed TNT explodes, which changes blocks, and a loose item or orb is picked up.
-fn gives(thing: &mut StructureThing) -> bool {
+/// The most blocks a tick that a loaded entity moves along an axis.
+const FASTEST: f64 = 10.0;
+
+/// Stops it along each axis that is faster than that, as vanilla does when it loads one: a
+/// move of any length would be swept block by block.
+fn slow(thing: &mut StructureThing) {
+    let cap = |v: &mut Vec3| {
+        let slowed = <[f64; 3]>::from(*v).map(|a| if a.abs() > FASTEST { 0.0 } else { a });
+        *v = slowed.into();
+    };
     match thing {
-        StructureThing::Fall(_) => true,
-        StructureThing::Entity(entity) => {
-            let mut loose = false;
-            each_rider(entity, &mut |e| loose |= e.loose.is_some());
-            loose
-        }
-        _ => false,
+        StructureThing::Cart(e) => cap(&mut e.motion),
+        StructureThing::Boat(e) => cap(&mut e.motion),
+        StructureThing::Fall(e) => cap(&mut e.motion),
+        StructureThing::Placed(_) => {}
+        StructureThing::Entity(entity) => each_rider(entity, &mut |e| cap(&mut e.motion)),
     }
 }
 
 impl State {
     /// Places the entities of `structure` as new ones, flipped and turned like its blocks.
     /// One whose chunk is not loaded is left out, as its blocks wait for it.
-    /// `by_plugin` leaves out what changes blocks or gives a player something.
     pub(crate) fn stamp_entities(
         &mut self,
         world: &str,
         origin: Pos,
         entities: &[StructureEntity],
         how: &Stamp,
-        by_plugin: bool,
     ) {
         let (Some(format), Some(chunks)) = (self.container_format(world), self.chunks.get(world))
         else {
@@ -81,17 +86,15 @@ impl State {
             let Some(mut thing) = format.read_entity(&entity.nbt, &blocks) else {
                 continue;
             };
-            if by_plugin && gives(&mut thing) {
-                continue;
-            }
             // Two loads in one tick, or after a restart, must not give one UUID twice.
-            let copy = self.blocks.copied_entities.take();
+            let copy = self.blocks.copied_entities.next(world);
             let mut random = TickRandom::new(&[seed, COPY, now, copy, index]);
             thing.moved(|p| {
                 let at = turned_point(p, how);
                 [0, 1, 2].map(|i| at[i] + f64::from(origin[i]))
             });
             // A file can hold anything.
+            slow(&mut thing);
             if !finite(&mut thing) {
                 continue;
             }
@@ -109,7 +112,7 @@ impl State {
             let block = [0, 1, 2].map(|i| origin[i].saturating_add(turned[i]));
             match thing {
                 StructureThing::Placed(mut placed) => {
-                    placed.uuid = new_uuid(&mut random);
+                    placed.uuid = new_uuid(world, &mut random);
                     self.stamp_placed(world, block, placed, how);
                 }
                 StructureThing::Cart(mut cart) => {
@@ -137,7 +140,7 @@ impl State {
                 }
                 StructureThing::Entity(mut entity) => {
                     each_rider(&mut entity, &mut |e| {
-                        e.uuid = new_uuid(&mut random);
+                        e.uuid = new_uuid(world, &mut random);
                         e.rotation.yaw = turned_yaw(e.rotation.yaw, how);
                     });
                     self.stamp_saved(world, *entity, &mut random);

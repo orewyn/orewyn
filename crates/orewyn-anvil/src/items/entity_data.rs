@@ -1,11 +1,14 @@
 //! An entity or a player as vanilla's `saveWithoutId` writes it.
 
-use orewyn_shared::world::SavedEntity;
+use orewyn_shared::world::{BlockRegistry, SavedBoat, SavedEntity, SavedFall, SavedPlaced};
 use uuid::Uuid;
 
 use super::VanillaContainers;
 use crate::PlayerData;
 use crate::convert::entities::compound;
+use crate::convert::{
+    PLUGIN_VALUES, boat_compound, boat_of, fall_compound, fall_of, placed_compound, placed_of,
+};
 use crate::model::SavedPlayer;
 use crate::model::item::DataFormat;
 use crate::tag::uuid_ints;
@@ -25,13 +28,65 @@ impl DataFormat for VanillaContainers {
     fn entity_of_data(&self, old: &SavedEntity, data: &[u8]) -> Option<SavedEntity> {
         let whole = compound::write(old, "the data of an entity").ok()?;
         let mut new = crate::model::compound(data).ok()?;
-        for key in ["id", "orewyn", "Passengers"] {
-            new.remove(key);
-            if let Some(kept) = whole.get(key) {
-                new.insert(key, kept.clone());
-            }
-        }
+        keep(&mut new, &whole, &["id", "orewyn", "Passengers"]);
         compound::read(&new)
+    }
+
+    fn placed_data(&self, placed: &SavedPlaced) -> Option<Vec<u8>> {
+        let mut data = placed_compound(placed)?;
+        data.remove("id");
+        data.remove(PLUGIN_VALUES);
+        Some(encode_to_vec(&data))
+    }
+
+    fn placed_of_data(&self, old: &SavedPlaced, data: &[u8]) -> Option<SavedPlaced> {
+        let whole = placed_compound(old)?;
+        let mut new = crate::model::compound(data).ok()?;
+        keep(
+            &mut new,
+            &whole,
+            &["id", "UUID", PLUGIN_VALUES, "Passengers"],
+        );
+        placed_of(&new)
+    }
+
+    fn boat_data(&self, boat: &SavedBoat, uuid: Uuid) -> Option<Vec<u8>> {
+        let mut data = boat_compound(boat, "the data of a boat").ok()?;
+        data.remove("id");
+        let parts = uuid_ints(*uuid.as_bytes()).to_vec();
+        data.insert("UUID", Nbt::IntArray(parts));
+        Some(encode_to_vec(&data))
+    }
+
+    fn boat_of_data(&self, old: &SavedBoat, data: &[u8]) -> Option<SavedBoat> {
+        let whole = boat_compound(old, "the data of a boat").ok()?;
+        let mut new = crate::model::compound(data).ok()?;
+        keep(&mut new, &whole, &["id", "UUID", "Passengers"]);
+        let new = boat_of(&new)?;
+        Some(SavedBoat {
+            leash: old.leash,
+            ..new
+        })
+    }
+
+    fn fall_data(&self, blocks: &BlockRegistry, fall: &SavedFall, uuid: Uuid) -> Option<Vec<u8>> {
+        let mut data = fall_compound(blocks, fall, "the data of a falling block").ok()?;
+        data.remove("id");
+        let parts = uuid_ints(*uuid.as_bytes()).to_vec();
+        data.insert("UUID", Nbt::IntArray(parts));
+        Some(encode_to_vec(&data))
+    }
+
+    fn fall_of_data(
+        &self,
+        blocks: &BlockRegistry,
+        old: &SavedFall,
+        data: &[u8],
+    ) -> Option<SavedFall> {
+        let whole = fall_compound(blocks, old, "the data of a falling block").ok()?;
+        let mut new = crate::model::compound(data).ok()?;
+        keep(&mut new, &whole, &["id", "UUID", "Passengers"]);
+        fall_of(blocks, &new, "the data of a falling block")
     }
 
     fn player_data(&self, player: &SavedPlayer, uuid: Uuid) -> Vec<u8> {
@@ -50,6 +105,16 @@ impl DataFormat for VanillaContainers {
             data.insert(key, Nbt::Int(value));
         }
         Some(encode_to_vec(&data))
+    }
+}
+
+/// Makes `keys` of `new` what they are in `old`, present or not.
+fn keep(new: &mut NbtCompound, old: &NbtCompound, keys: &[&str]) {
+    for &key in keys {
+        new.remove(key);
+        if let Some(kept) = old.get(key) {
+            new.insert(key, kept.clone());
+        }
     }
 }
 

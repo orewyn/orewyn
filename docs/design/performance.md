@@ -424,6 +424,15 @@ Most of each of those ticks was not loading but random ticks, which read a block
 
 All chunks were sent 15 to 16 seconds after the join, before and after, at both view distances. With the mobs, the ticks are as long before as after the chunks have loaded: what is over 10 ms is the steady cost of the mobs and their drops, not the join.
 
+Since then the kernel asks for less in each tick: the blocks that entities are in are read through a view that keeps the last chunk section, the size of an entity type is found once, and crowding keeps one list of cells. The same join on a 4-core x86-64 cloud machine, release builds without link-time optimisation, 5 runs each, with 284 saved mobs that no plugin runs ([ADR-1536](../adr/ADR-1536-plugins-alone-run-the-mobs.md)):
+
+| Ticks after the client logs in | Median tick, before | Median tick, after | 99th percentile, before | 99th percentile, after | Ticks over 10 ms, before | Ticks over 10 ms, after |
+|---|---|---|---|---|---|---|
+| 121 to 720 | 6.6 to 7.0 ms | 6.2 to 6.4 ms | 8.2 to 9.0 ms | 7.8 to 8.3 ms | 0 to 2 of 600 | 0 to 1 of 600 |
+| 1 to 120 | 6.8 to 7.5 ms | 6.2 to 6.6 ms | 26 to 35 ms | 26 to 33 ms | 5 to 6 of 120 | 5 to 6 of 120 |
+
+The slow ticks right after a join are there without any saved entity too (4 to 5 of 120): they are the first scheduled block ticks and the first sight of the chunks, not the mobs.
+
 ### CPU and memory of the tick
 
 What [ADR-0118](../adr/ADR-0118-ticks-cost-what-changed.md) and typed contract calls changed. Release build with the system allocator, 4 cores, 20 TPS, view distance 10, `test:flat` where the row says world, one run of 200 to 240 ticks each. CPU is of the whole process for each 50 ms tick; memory is the peak.
@@ -436,6 +445,18 @@ What [ADR-0118](../adr/ADR-0118-ticks-cost-what-changed.md) and typed contract c
 | 100 players who move, one query plugin, no world | 3.9 ms | 1.1 ms | 34 MB | 34 MB |
 
 The walking row was measured with the `metrics` feature, and both sides sent the same bytes. What is left of it is making, compressing and sending chunk packets.
+
+### Containers that the tick reads
+
+A hopper reads containers in every tick in which it is not cooling down. Reading the saved bytes of a chest against taking its kept contents ([ADR-1518](../adr/ADR-1518-containers-are-decoded-once.md): a comparison of the bytes and a clone), release build, 4-core x86-64 cloud machine, mean of 100,000 reads:
+
+| Stacks | Bytes | Decoded each time | Kept |
+|---|---|---|---|
+| 0 | 37 | 0.37 µs | 0.01 µs |
+| 5 | 252 | 3.3 µs | 0.12 µs |
+| 27 | 1,198 | 17 µs | 0.68 µs |
+
+100 empty hoppers under 100 empty chests used 217 ms of CPU in 10 s before and 206 ms after, whole process, one run each, which is within what one run can tell apart.
 
 ### The start of an instance
 
@@ -516,6 +537,27 @@ What the loot tables are made from is in the file too ([issue 2986](https://gith
 | Of that, reading the files, or their section | 192 M | 59 M |
 | Instructions up to the start of the plugin host | 1.47 G | 1.31 G |
 | Time until the instance listens (median of 15 starts, three sittings, twice) | 171 to 182 ms | 144 to 148 ms |
+
+The spawn cycle, the biomes and the path report are in the file too ([issue 2987](https://github.com/orewyn/orewyn/issues/2987)): `reports/spawn.json`, `reports/path.json`, and what the spawn cycle and the block rules read of the biome, mob variant, dimension type, timeline and structure files. Parsing was the smaller cost. The height predicates of features and the spawn facts of block states looked up a tag for each state or block; both depend on tags, so they are still built at each start, and now look each tag up once. Release builds of 8b9dc6e without and with the change, one world with `vanilla:physics`, no plugin directory, on a 4-core x86-64 cloud machine, both with the earlier tables in the file. For the instructions, both builds ran with the pooling allocator of Wasmtime switched off, which valgrind cannot map, so the count goes past the start of the plugin host. The path report is read only when a plugin asks for paths, so this start does not read it.
+
+| | Before | After |
+|---|---|---|
+| Instructions of the spawn cycle (`spawning::read`) | 133 M | 11 M |
+| Of that, the facts of block states (`states::tagged`) | 102 M | 4 M |
+| Instructions of the height predicates (`HeightPredicates::new`) | 214 M | 5 M |
+| Instructions of the block data (`blocks::Data::from_tables`) | 81 M | 53 M |
+| Instructions of the load (`running::load::load`) | 1.66 G | 1.31 G |
+| Time until the instance listens (median of 15 starts, three sittings) | 165 to 167 ms | 126 to 128 ms |
+
+Each table used to read the whole file of 4.4 MB for its one section, about 20 times in a start, and the start looked at every vanilla loot and advancement file for those that the filter of a data pack hides. Now a read takes the header and its section, and the folders are walked only when a pack has a filter ([issue 2782](https://github.com/orewyn/orewyn/issues/2782)). Release builds of 5ef2a4f without and with the change, one persistent world, no plugin directory, on a 4-core x86-64 cloud machine at 2.3 GHz. So a start without plugins listens within 100 ms.
+
+| | Before | After | Budget |
+|---|---|---|---|
+| Time until the instance listens (median of 15 starts, three sittings) | 105 to 107 ms | 89 to 93 ms | 100 ms, by hand |
+| Bytes that a start allocates | 164.7 MB | 80.2 MB | 90 MB |
+| Allocations of a start | 837,789 | 828,301 | 850,000 |
+
+The time depends on the machine, so no test holds it ([ADR-0208](../adr/ADR-0208-performance-does-not-block-merges.md)). `crates/orewyn/tests/memory_cost.rs` holds what a start allocates, which grows when a start parses a vanilla file again or reads more of the prepared file than it needs.
 
 What a format can save, on the same files (median of seven, one thread; "tree" is a generic tree of values, so a typed table is cheaper):
 
@@ -608,8 +650,17 @@ Since [ADR-0551](../adr/ADR-0551-entities-indexed-by-role.md) the steps of the t
 
 - The first call after a pause no longer wakes the epoch clock, which took 17 to 25 µs of the caller's time ([ADR-0314](../adr/ADR-0314-the-epoch-clock-dozes-between-calls.md)). With 100 players a tick of this benchmark takes about 4 ms, so there too the clock slept before each call.
 - A move that no plugin watches is not an event.
-- The rest of the tick is not the plugins: about 0.1 ms with 10 players and 3.9 ms with 100, most of it in the tracking of players, which looks at every pair ([issue 387](https://github.com/orewyn/orewyn/issues/387)).
+- The rest of the tick is not the plugins. Without a plugin, 100 players who stand 1,024 blocks apart and move took 1.5 ms a tick at `a1cd6ab`, of which 0.42 ms is the tracking of players (the step `player_tracking`).
+- Tracking looks at every pair in view ([ADR-3661](../adr/ADR-3661-tracking-has-no-time-target-of-its-own.md)), so a crowd in one place costs more than its share. The same benchmark with temporary cases that are not committed, players two blocks apart, one run each on 4 shared cores, medians:
+
+  | Players together | Tracking | Whole tick |
+  |---|---|---|
+  | 100, who stand still | 0.29 ms | 1.1 ms |
+  | 64, who walk | 0.33 ms | 1.0 ms |
+  | 128, who walk | 1.0 ms | 2.4 ms |
+  | 256, who walk | 3.8 ms | 6.6 ms |
 - `cargo bench -p orewyn --bench bystanders`: one player moves, one native plugin decides and reacts, and other plugins do not listen. A tick with 1, 64 and 1,024 such plugins took 30, 48 and 473 µs before the kernel had a table of who hears what, and 35, 35 and 36 µs with it ([ADR-0573](../adr/ADR-0573-one-table-says-which-plugin-hears-an-event.md); 4 shared cores, one run each).
+- A tick still copied the list of running plugins, which `host:instance` reads, and asked every plugin whether its pause had ended. The list is now shared, and a tick without a paused plugin asks none ([issue 339](https://github.com/orewyn/orewyn/issues/339)). In `--bench bystanders`, each tick has about 100 instructions less for each plugin that does not listen (callgrind; what is left is the save every `save-interval-ticks`). The median tick with 1,024 such plugins went from 248 to 339 µs to 237 to 264 µs, with 233 to 255 µs for one (three runs of each build in turn, 4 shared cores).
 - Float maths in a plugin costs no check for NaN values any more ([ADR-0570](../adr/ADR-0570-nan-bits-are-the-processors.md)). The terrain step of world generation as WebAssembly went from 13.7 to 9.3 ms a chunk (median of 18 rounds each).
 - Building a plugin for speed pays for heavy maths only: with `opt-level = 3` in place of `"s"` the terrain step went from 12.3 to 9.6 ms a chunk (median of 12 rounds each), and the two plugins of the table above that handle moves showed no clear difference (two runs each). The [generator guide](../guides/sdk/generators.md#build-and-test) says so.
 - The SDK gives a plugin a `memcmp` that compares eight bytes at a time ([issue 1571](https://github.com/orewyn/orewyn/issues/1571)). In a small WebAssembly module built as a plugin is (`opt-level = "s"`), 1,000 lookups in an ordered map with 1,000 block-like names went from 0.71 to 0.22 ms, and comparing equal ranges of 1 KiB from 1.25 to 0.18 µs each. Two ranges of four bytes that differ in the last one take about a seventh longer (6.6 to 7.5 ns).
@@ -625,6 +676,14 @@ Since [ADR-0551](../adr/ADR-0551-entities-indexed-by-role.md) the steps of the t
 | Allocations | 6.5 | 1.2 |
 | Bytes | 2,536 | 524 |
 
+Later, with air passed over ([issue 382](https://github.com/orewyn/orewyn/issues/382)). Median of five runs of each build, the two taking turns, on 4 shared cores of another machine, so compare the columns and not the two tables:
+
+| For each changed block | Before | After |
+|---|---|---|
+| Time | 2.55 µs | 1.64 µs |
+| Allocations and bytes | 1.24, 471 | 1.24, 471 |
+
+- A neighbour or shape update of air does nothing. A provider says which states are inert (`BlockBehaviour::is_inert`), and the kernel passes a run of their updates over with one search of the chunk map.
 - A heightmap changes in place, and a column is scanned only when the changed block was its top for that map.
 - The vanilla provider finds the growth rules of a block once, when it reads its data, and not by class name on every update.
 - The hooks around a change read its neighbours [without a search for each read](#block-reads). Their provider is [found by the state number](#finding-who-answers-for-a-block).
@@ -786,7 +845,7 @@ Measured in December 2026 on one core of a 4-core container, on 36 chunks of see
 
 | Work for one chunk | Orewyn | Java | Orewyn before |
 |---|---|---|---|
-| Initial light | 0.05 to 0.10 ms, by terrain: see the next table | 0.12 to 0.32 ms | 3.7 ms |
+| Initial light | 0.04 to 0.07 ms, by terrain: see the next table | 0.12 to 0.32 ms | 3.7 ms |
 | Build and serialise the chunk packet (36 to 45 kB; 57 kB with the open sky) | 0.009 to 0.011 ms | not measured | 0.29 ms |
 | Frame and compress it, once | 0.17 to 0.29 ms (libdeflate) | 0.39 to 0.98 ms (`Deflater`), for each player | 0.33 ms, for each player |
 | Compressed bytes on the wire | 1,971 to 4,505 | 1,994 to 4,486 | 2,121 |
@@ -797,13 +856,26 @@ Measured in December 2026 on one core of a 4-core container, on 36 chunks of see
 | Chunk model to NBT bytes | 0.12 ms | 0.10 ms for the tree to bytes alone | 0.77 ms |
 | Compress and write to the region file | about 0.3 ms | 0.44 ms to compress alone | 0.49 ms |
 
-Light depends on the terrain, so it is measured on three places of seed 1 ([ADR-0182](../adr/ADR-0182-light-spreads-only-where-it-can-matter.md)). The vanilla engine is given twice: all 64 chunks lit in one run, its best case and what a busy server does, and one chunk at a time.
+Light depends on the terrain, so it is measured on three places of seed 1 ([ADR-0182](../adr/ADR-0182-light-spreads-only-where-it-can-matter.md)): 36 chunks of each, as vanilla generates them without features. The vanilla engine is given twice: all 64 chunks lit in one run, its best case and what a busy server does, and one chunk at a time. Measured in January 2027 on one core of a 4-core 2.3 GHz Xeon, release build, vanilla 26.4.1 on JDK 25, the best of 7 runs of each side in turns. The machine's speed varied by half between runs, so only the best runs are compared.
 
-| Light for one chunk | Orewyn | Vanilla, one run | Vanilla, one at a time | Orewyn before ADR-0182 |
+| Light for one chunk | Orewyn | Vanilla, one run | Vanilla, one at a time | Orewyn before [issue 329](https://github.com/orewyn/orewyn/issues/329) |
 |---|---|---|---|---|
-| Ocean | 0.052 ms | 0.318 ms | 0.664 ms | 0.185 ms |
-| Land with hills and caves | 0.091 ms | 0.124 ms | 0.158 ms | 0.231 ms |
-| Coast | 0.100 ms | 0.190 ms | 0.317 ms | 0.268 ms |
+| Ocean | 0.043 ms | 0.316 ms | 0.637 ms | 0.047 ms |
+| Land with hills and caves | 0.061 ms | 0.122 ms | 0.153 ms | 0.080 ms |
+| Coast | 0.066 ms | 0.189 ms | 0.298 ms | 0.090 ms |
+
+**Light on land is 2.0 times faster than the vanilla engine's best case, with no margin**: ocean is 7 times and coast 2.9 times faster. Each chunk is still lit with its eight neighbours ([ADR-3695](../adr/ADR-3695-a-wave-of-chunks-is-still-lit-one-chunk-at-a-time.md)).
+
+To measure it, record the terrain of the three places, run the test, then run vanilla on the files that the test writes. The recording replaces the terrain recording of seed 1, so record that one again afterwards.
+
+```sh
+cargo xtask reference-chunks --accept-eula --set terrain --seed 1 --places '0,0;20,20;150,-20'
+cargo test --release -p orewyn --all-features --test it initial_light_cost -- --ignored --nocapture
+CP="$(find .cache/libraries .cache/versions -name '*.jar' | tr '\n' ':')"
+for place in ocean land coast; do
+  java -cp "$CP" crates/orewyn/java/LightBench.java target/light-$place.bin 100 together
+done
+```
 
 The chunk packet is measured on the same three places with `packet_cost` ([ADR-0183](../adr/ADR-0183-the-chunk-packet-leaves-out-the-open-sky.md)).
 

@@ -299,6 +299,8 @@ fn switch(&mut self, _: &mut Ctx, ev: &PlayerSwitch) -> Decisions<PlayerSwitch> 
 decide = { loading-screen = ["cancel"] }
 ```
 
+A plugin on a game instance [changes a player's world](worlds.md#move-with-no-loading-screen) with no loading screen without a proxy.
+
 `ev.from` and `ev.to` name the instances. Each instance still saves its own player data: with a [service instance](#players-across-instances) the player keeps position and inventory.
 
 The screen shows in spite of `skip_loading_screen` in two cases:
@@ -347,6 +349,10 @@ Stop a game instance as usual, with `stop` or `SIGTERM`. It first asks its proxi
 3. Start the new version. The proxy links to it by itself.
 
 Restart one game instance at a time, and wait until the proxy logs that it is linked. With only one game instance the players wait at the proxy, and are disconnected if it is not back within 60 seconds. A proxy of the release before moves the players only when the link ends.
+
+## Restart policies
+
+Set systemd or your container runtime to restart each instance that fails, and give a stop 2 minutes. [Restart policy](operations.md#restart-policy) has a unit file, a Compose file and what a restart costs in each mode. The instances can start in any order.
 
 ## When a proxy stops
 

@@ -1,5 +1,5 @@
 //! The crafting, cooking and stonecutting recipes of the data. A type that is neither built
-//! nor listed in [`LATER`] is an error, so a new Minecraft version cannot add one unseen.
+//! nor listed in [`OF_PLUGINS`] is an error, so a new Minecraft version cannot add one unseen.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -14,10 +14,11 @@ use serde_json::Value;
 use super::Tags;
 use super::load::Built;
 
-/// The recipe types that are not built, with the milestone that builds each.
-const LATER: [(&str, &str); 1] = [
-    // A larger map needs the saved data of maps.
-    ("minecraft:crafting_special_mapextending", "0.5.2"),
+/// The recipe types that the instance does not build, as a plugin answers their grids
+/// ([ADR-3623](../../../../../docs/adr/ADR-3623-a-plugin-answers-a-crafting-grid-that-no-recipe-takes.md)).
+const OF_PLUGINS: [&str; 1] = [
+    // Zooming a map out reads its saved data.
+    "minecraft:crafting_special_mapextending",
 ];
 
 pub(super) struct Reader<'a> {
@@ -222,7 +223,7 @@ impl Reader<'_> {
             "minecraft:blasting" => CookingKind::Blasting,
             "minecraft:smoking" => CookingKind::Smoking,
             "minecraft:campfire_cooking" => CookingKind::Campfire,
-            other if LATER.iter().any(|l| l.0 == other) => return Ok(()),
+            other if OF_PLUGINS.contains(&other) => return Ok(()),
             other => {
                 out.special.push(self.special(other, recipe)?);
                 return Ok(());

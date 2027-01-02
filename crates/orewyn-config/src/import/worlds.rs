@@ -6,7 +6,7 @@ use std::path::Path;
 use toml::{Table, Value};
 
 use super::Draft;
-use crate::config::{DIMENSION_TYPES, FALLOW_GENERATOR, PRESETS};
+use crate::config::{DIMENSION_TYPES, FALLOW_GENERATOR, FALLOW_MOBS, PRESETS};
 
 /// The ID of each dimension, in the order of [`DIMENSION_TYPES`].
 const DIMENSIONS: [&str; 3] = [
@@ -48,7 +48,6 @@ pub(super) fn apply(draft: &mut Draft, server: &Path) {
         ("storage", "vanilla:anvil"),
         ("lighting", "vanilla:lighting"),
         ("physics", "vanilla:physics"),
-        ("mobs", "vanilla:mobs"),
         ("path", path.as_str()),
     ] {
         shared.insert(key.to_owned(), value.into());
@@ -72,6 +71,7 @@ pub(super) fn apply(draft: &mut Draft, server: &Path) {
         let mut table = shared.clone();
         table.insert("type".to_owned(), dimension.into());
         table.insert("generator".to_owned(), FALLOW_GENERATOR.into());
+        table.insert("mobs".to_owned(), FALLOW_MOBS.into());
         draft.set("level-name", &["worlds", id], table);
     }
     preset(draft);

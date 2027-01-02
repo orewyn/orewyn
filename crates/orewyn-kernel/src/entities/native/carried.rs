@@ -105,7 +105,7 @@ impl State {
         let mut loose: Vec<MobItem> = (lying.into_iter())
             .filter_map(|id| {
                 let e = self.entities.all.get(&id)?;
-                let loose = e.loose.as_ref().filter(|l| l.delay == 0)?;
+                let loose = e.loose.as_ref().filter(|l| l.delay <= 0)?;
                 let stack = loose.item().filter(|s| wanted.contains(&s.kind.name))?;
                 Some(MobItem {
                     id: e.uuid.as_u128(),

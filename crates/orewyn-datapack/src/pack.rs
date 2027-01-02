@@ -70,6 +70,11 @@ impl Pack {
         self.source.path()
     }
 
+    /// Whether it has a filter.
+    pub(crate) fn filters(&self) -> bool {
+        !self.filter.is_empty()
+    }
+
     /// Whether the filter hides the file `data/<namespace>/<path>` of the packs below.
     pub(crate) fn hides(&self, file: &str) -> bool {
         let named = file.strip_prefix("data/").and_then(|f| f.split_once('/'));

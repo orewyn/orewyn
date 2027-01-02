@@ -124,7 +124,7 @@ impl Reload {
             combat: Arc::new(CombatData::load_with(&version, &content)?),
             command_tags: commands::command_tags(&content.tags),
             functions: Arc::new(functions::of(&packs, parts)),
-            paths: self.paths(&version, &content),
+            paths: self.paths(&config.data_dir, &content),
             items,
             facts,
             providers,
@@ -136,9 +136,9 @@ impl Reload {
         self.0.tagged.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn paths(&self, version: &Path, content: &Content) -> Option<Arc<PathStates>> {
-        let report = std::fs::read_to_string(version.join("reports/path.json")).ok()?;
-        let states = PathStates::from_report(&report, &self.0.blocks, &content.tags);
+    fn paths(&self, data_dir: &Path, content: &Content) -> Option<Arc<PathStates>> {
+        let report = crate::instance::prepared::paths(data_dir).ok()?;
+        let states = PathStates::new(&report, &self.0.blocks, &content.tags);
         states.ok().map(Arc::new)
     }
 

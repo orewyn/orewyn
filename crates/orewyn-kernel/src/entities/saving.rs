@@ -18,7 +18,7 @@ mod reload;
 mod restore;
 mod revive;
 
-pub(crate) use record::is_mob;
+pub(crate) use record::{is_mob, is_mob_kind};
 
 use orewyn_shared::world::{ChunkPos, SavedEntity};
 

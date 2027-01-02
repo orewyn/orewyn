@@ -16,9 +16,7 @@ impl VanillaBlocks {
         random: &mut TickRandom,
     ) -> Used {
         let w = self.world(view);
-        if let done @ Used::Done { .. } =
-            families::hand::use_block(&w, used, random, !self.left_out.hives)
-        {
+        if let done @ Used::Done { .. } = families::hand::use_block(&w, used, random) {
             return done;
         }
         let state = w.get(used.pos);

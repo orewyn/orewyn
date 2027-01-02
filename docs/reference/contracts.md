@@ -14,6 +14,7 @@ Version 0.1.0; implemented by the host.
 - `whitelist() -> String`
 - `whitelist-on() -> bool`
 - `find(name: String) -> String`
+- `address(name: String) -> String`
 
 ## `host:access/write`
 
@@ -141,12 +142,12 @@ Version 0.1.0; implemented by the host.
 
 Version 0.1.0; implemented by the host.
 
-- `run(line: String, sender: String, executor: String, world: String, place: Vec<u8>, level: u8, heard: u8, console: u32, tag: u32) -> ()`
-- `resolve(words: String, sender: String, executor: String, world: String, place: Vec<u8>, level: u8, console: u32, tag: u32) -> ()`
-- `list(sender: String, level: u8, console: u32, tag: u32) -> ()`
-- `function(function: String, arguments: String, sender: String, executor: String, world: String, place: Vec<u8>, level: u8, heard: u8, console: u32, tag: u32) -> ()`
+- `run(line: String, sender: String, executor: String, world: String, place: Vec<u8>, level: u8, origin: u32, heard: u8, console: u32, tag: u32) -> ()`
+- `resolve(words: String, sender: String, executor: String, world: String, place: Vec<u8>, level: u8, origin: u32, console: u32, tag: u32) -> ()`
+- `list(sender: String, level: u8, origin: u32, console: u32, tag: u32) -> ()`
+- `function(function: String, arguments: String, sender: String, executor: String, world: String, place: Vec<u8>, level: u8, origin: u32, heard: u8, console: u32, tag: u32) -> ()`
 - `return-value(value: i32) -> ()`
-- `return-run(line: String, sender: String, executor: String, world: String, place: Vec<u8>, level: u8, heard: u8, console: u32) -> ()`
+- `return-run(line: String, sender: String, executor: String, world: String, place: Vec<u8>, level: u8, origin: u32, heard: u8, console: u32) -> ()`
 
 ## `host:data-packs/files`
 
@@ -455,6 +456,7 @@ Version 0.1.0; implemented by the host.
 
 - `set(player: Handle, items: Vec<u8>) -> ()`
 - `give(player: Handle, items: Vec<u8>) -> ()`
+- `give-owned(player: Handle, items: Vec<u8>) -> ()`
 - `take(player: Handle, item: String, count: u32) -> ()`
 - `clear(player: Handle) -> ()`
 - `select(player: Handle, slot: u8) -> ()`
@@ -659,6 +661,7 @@ Version 0.3.0; implemented by the host.
 Version 0.3.0; implemented by the host.
 
 - `online() -> Vec<player-row>`
+- `listed-to(viewer: Option<Handle>) -> Vec<player-row>`
 
 ## `host:players/state`
 
@@ -932,6 +935,7 @@ Version 0.6.0; implemented by the host.
 - `set-spawn(target: Handle, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> ()`
 - `move-player(player: Handle, target: Handle) -> ()`
 - `move-player-to(player: Handle, target: Handle, x: f64, y: f64, z: f64) -> ()`
+- `move-player-seamlessly(player: Handle, target: Handle, x: f64, y: f64, z: f64) -> ()`
 - `keep-chunk(target: Handle, x: i32, z: i32) -> ()`
 - `release-chunk(target: Handle, x: i32, z: i32) -> ()`
 - `add-forced-chunk(target: Handle, x: i32, z: i32) -> ()`

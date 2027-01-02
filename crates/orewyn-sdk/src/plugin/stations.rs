@@ -19,6 +19,8 @@ use crate::handles::PlayerHandle;
 use crate::items::Item;
 #[cfg(orewyn_blocks)]
 use crate::loot::ContainerLoot;
+#[cfg(orewyn_blocks)]
+use crate::recipe::Crafted;
 
 /// The station hooks of a plugin. Every method has a default that answers nothing.
 pub trait StationHandlers {
@@ -59,6 +61,19 @@ pub trait StationHandlers {
         _seed: u32,
     ) -> [Option<EnchantOffer>; 3] {
         [None, None, None]
+    }
+
+    /// What a crafting grid makes that no recipe takes (`#[orewyn::craft]`), for a plugin
+    /// that names an item of the grid in `crafting`. `grid` has 4 cells or 9, row by row from
+    /// the top left, one of each item.
+    #[cfg(orewyn_blocks)]
+    fn craft(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut Level<'_>,
+        _grid: &[Option<Item>],
+    ) -> Option<Crafted> {
+        None
     }
 
     /// What a claimed smithing table makes (`#[orewyn::smith]`). `items` are the template,

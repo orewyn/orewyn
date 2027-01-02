@@ -18,7 +18,7 @@ use crate::kernel::inventory::container::Kind;
 use crate::kernel::tick::State;
 use crate::model::SoundCategory;
 use crate::model::item::ItemEntity;
-use crate::model::item::{ContainerData, ItemData, ItemStack};
+use crate::model::item::{ContainerData, ItemData, ItemStack, Made};
 
 /// Half the width of an item entity, which is also half its height.
 const ITEM: f64 = 0.125;
@@ -56,6 +56,10 @@ impl Store for Running<'_> {
 
     fn claimed(&mut self, pos: Pos) -> bool {
         self.state.claimed_station(self.world, pos)
+    }
+
+    fn plugin_craft(&mut self, slots: &[Option<ItemStack>]) -> Option<Made> {
+        self.state.plugin_craft(self.world, slots, 3)
     }
 
     fn claimed_dispense(&mut self, front: Pos, facing: Side, item: &str) -> Option<DispenseAnswer> {

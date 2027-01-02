@@ -82,6 +82,7 @@ pub mod reference;
 pub mod reload;
 pub mod replays;
 pub mod scene;
+pub mod scene_fight;
 pub mod sets;
 pub mod setups;
 pub mod sky;

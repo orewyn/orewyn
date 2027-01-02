@@ -12,10 +12,16 @@ use crate::kernel::chunks::WorldChunks;
 use crate::kernel::slot::PluginSlot;
 
 use super::HeldNote;
+use super::douse::Douse;
 use super::steps::Step;
+
+mod items;
 
 /// The plugin that holds each hook of a state, as its number, or 0.
 type Owners = [u16; BlockHook::COUNT];
+
+/// A state whose hooks nobody claims.
+const NONE: Owners = [0; BlockHook::COUNT];
 
 /// A plugin that claims blocks or items, as the tables were made from it.
 #[derive(Debug)]
@@ -23,12 +29,7 @@ struct Claimant {
     id: PluginId,
     blocks: BTreeMap<String, BTreeSet<BlockHook>>,
     items: BTreeMap<String, ItemClaim>,
-}
-
-/// Whether the slot runs a plugin that claims blocks. A plugin that claims runs once for the
-/// instance.
-fn claims(slot: &PluginSlot) -> bool {
-    !slot.manifest.blocks.is_empty() || !slot.manifest.items.is_empty()
+    crafting: BTreeSet<String>,
 }
 
 impl Claimant {
@@ -37,6 +38,7 @@ impl Claimant {
             id: slot.manifest.id.clone(),
             blocks: slot.manifest.blocks.clone(),
             items: slot.manifest.items.clone(),
+            crafting: slot.manifest.crafting.clone(),
         }
     }
 
@@ -44,6 +46,7 @@ impl Claimant {
         self.id == slot.manifest.id
             && self.blocks == slot.manifest.blocks
             && self.items == slot.manifest.items
+            && self.crafting == slot.manifest.crafting
     }
 }
 
@@ -59,7 +62,7 @@ pub(crate) struct Claims {
 impl Claims {
     /// Takes the claimants from the running plugins.
     pub(crate) fn update<'a>(&mut self, slots: &(impl Iterator<Item = &'a PluginSlot> + Clone)) {
-        let now = || slots.clone().filter(|s| claims(s));
+        let now = || slots.clone().filter(|s| s.manifest.claims());
         // The stamp stays while the claims do, so a reload of another plugin drops no start.
         let same = now().count() == self.claimants.len()
             && self.claimants.iter().zip(now()).all(|(c, s)| c.is(s));
@@ -93,24 +96,6 @@ impl Claims {
         u16::try_from(at + 1).ok()
     }
 
-    /// How a plugin has an item eaten or drunk. The last one wins, as for blocks.
-    pub(crate) fn item(&self, name: &str) -> Option<ItemClaim> {
-        let mut claimants = self.claimants.iter().rev();
-        claimants.find_map(|c| c.items.get(name).copied())
-    }
-
-    /// The number of the plugin that claims the `loot` hook of a vehicle type, such as
-    /// `minecraft:chest_minecart`. The last one wins, as for blocks.
-    pub(crate) fn vehicle_loot(&self, kind: &str) -> Option<u16> {
-        let claimed = |c: &&Claimant| {
-            c.blocks
-                .get(kind)
-                .is_some_and(|h| h.contains(&BlockHook::Loot))
-        };
-        let at = self.claimants.iter().rposition(|c| claimed(&c))?;
-        u16::try_from(at + 1).ok()
-    }
-
     /// Makes the table of a world again, if the claimants changed since it was made.
     pub(crate) fn apply(&self, chunks: &mut WorldChunks) {
         if chunks.ticks.claimed.stamp == self.stamp {
@@ -135,6 +120,7 @@ impl Claims {
             active,
             starts: Vec::new(),
             steps: Vec::new(),
+            douses: Vec::new(),
             holds,
         };
     }
@@ -158,7 +144,7 @@ fn owners(chunks: &WorldChunks, claimants: &[(u16, &Claimant)]) -> Vec<Owners> {
     let count = u32::try_from(registry.state_count()).unwrap_or(u32::MAX);
     let all: Vec<Owners> = (0..count)
         .map(|state| {
-            let mut owners = Owners::default();
+            let mut owners = NONE;
             let name = registry.block_name(state);
             for (number, c) in claimants {
                 for &hook in name.and_then(|n| c.blocks.get(n)).into_iter().flatten() {
@@ -170,7 +156,7 @@ fn owners(chunks: &WorldChunks, claimants: &[(u16, &Claimant)]) -> Vec<Owners> {
             owners
         })
         .collect();
-    if all.iter().all(|o| *o == Owners::default()) {
+    if all.iter().all(|o| *o == NONE) {
         return Vec::new();
     }
     all
@@ -208,6 +194,8 @@ pub(crate) struct Claimed {
     pub(super) starts: Vec<Start>,
     /// The players and mobs on claimed blocks that wait for the plugins, in that order.
     pub(super) steps: Vec<Step>,
+    /// The burning bodies that claimed blocks put out, in that order.
+    pub(super) douses: Vec<Douse>,
     /// The steps and ends of held uses that wait for the plugins.
     pub(super) holds: Vec<HeldNote>,
 }
