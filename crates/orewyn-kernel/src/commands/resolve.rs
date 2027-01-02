@@ -61,6 +61,7 @@ fn value(value: CommandValue) -> Option<Tag> {
         CommandValue::Players(all) => compound([("players", list(all.into_iter().map(handle)))]),
         CommandValue::Position(p) => compound([("position", list(p.map(Tag::Double)))]),
         CommandValue::Rotation(r) => compound([("rotation", list(r.map(Tag::Float)))]),
+        CommandValue::Bool(b) => compound([("bool", Tag::Byte(b.into()))]),
         _ => return None,
     })
 }
@@ -69,6 +70,9 @@ impl State {
     /// One `kind text` line resolved.
     fn resolve_line(&mut self, by: &Source, line: &str) -> Result<CommandValue, String> {
         let (name, text) = line.split_once(' ').unwrap_or((line, ""));
+        if name == "function" {
+            return self.function_check(by, text).map(CommandValue::Bool);
+        }
         let kind = kind(name).ok_or_else(|| format!("No words of the kind {name}"))?;
         self.value(by, &kind, text)
     }
