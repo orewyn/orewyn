@@ -27,7 +27,7 @@ pub(crate) struct Rest {
     /// Who lies in a bed.
     asleep: BTreeMap<EntityId, Asleep>,
     /// Where each player respawns, if not at the world's spawn.
-    points: crate::kernel::tracked::Tracked<RespawnPoint>,
+    points: crate::kernel::store::Noted<RespawnPoint>,
     /// Dead players whose respawn waits for a chunk, and the tick to stop waiting.
     waiting: BTreeMap<EntityId, u64>,
     /// The players that are being placed around the world spawn.

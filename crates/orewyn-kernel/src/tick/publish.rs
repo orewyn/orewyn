@@ -52,6 +52,7 @@ impl State {
         self.inventories.players.take_touched(into);
         self.melee.fighters.take_touched(into);
         self.rest.take_touched(into);
+        self.cameras.take_touched(into);
         self.entities.riding.take_touched(into);
         self.projectiles.take_touched(into);
         self.tracking.take_touched(into);
@@ -85,6 +86,7 @@ impl State {
             ..body.stance
         };
         let ride = self.ride_of(entity);
+        let camera = self.cameras.get(&entity).map(|c| c.target);
         let at = self.activity.positions.get(&entity);
         let position = at.map_or([0.0; 3], |p| [p.x, p.y, p.z]);
         let rotation = at.map_or([0.0, 0.0], |p| [p.yaw, p.pitch]);
@@ -103,6 +105,7 @@ impl State {
                 || row.rotation.map(f32::to_bits) != rotation.map(f32::to_bits)
                 || row.vitals != vitals
                 || row.ride != ride
+                || row.camera != camera
                 || row.respawn.as_ref() != respawn
                 || row.waypoint != waypoint
                 || row.shoulders != shoulders
@@ -117,6 +120,7 @@ impl State {
             row.rotation = rotation;
             row.vitals = vitals;
             row.ride.clone_from(&ride);
+            row.camera = camera;
             row.respawn = respawn.cloned();
             row.waypoint = waypoint;
             row.shoulders.clone_from(&shoulders);

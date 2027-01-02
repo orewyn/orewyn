@@ -88,7 +88,7 @@ pub(crate) struct State {
     /// What plugins are told of statistics and advancements.
     pub news: crate::kernel::plugin_progress::News,
     /// The pose of each player.
-    pub bodies: crate::kernel::tracked::Tracked<crate::kernel::tracking::Body>,
+    pub bodies: crate::kernel::store::Noted<crate::kernel::tracking::Body>,
     /// What each client knows about the other players.
     pub tracking: crate::kernel::tracking::Tracking,
     /// The listeners of plugins and the vibrations on their way to them.

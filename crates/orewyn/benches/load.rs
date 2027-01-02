@@ -23,6 +23,8 @@ mod posts;
 mod stand;
 #[path = "load/steps.rs"]
 mod steps;
+#[path = "load/walk.rs"]
+mod walk;
 
 use std::alloc::System;
 use std::collections::BTreeMap;
@@ -30,10 +32,11 @@ use std::path::Path;
 use std::time::Duration;
 
 use common::{headless_with, joined, package_bytes, settings, step, temp, wasm};
-use orewyn::model::{Acted, ClientAction, Fed, Input, Movement};
+use orewyn::model::{Fed, Input};
 use orewyn::plugin::host::Headless;
 use stats_alloc::{INSTRUMENTED_SYSTEM, Region, StatsAlloc};
 use uuid::Uuid;
+use walk::act;
 
 #[global_allocator]
 static ALLOC: &StatsAlloc<System> = &INSTRUMENTED_SYSTEM;
@@ -129,25 +132,6 @@ fn join(h: &Headless, players: usize) -> Vec<Fed> {
     (0..players)
         .map(|i| h.link.feed(joined(i as u128 + 1, format!("p{i}"))))
         .collect()
-}
-
-/// Every player moves once, to a position that no plugin of [`LOADS`] cancels, and the
-/// commands of the last tick leave the queues.
-fn act(h: &Headless, queues: &mut [Fed], tick: usize) {
-    let x = (tick % 1_000) as f64 * 0.01;
-    for (i, queue) in queues.iter_mut().enumerate() {
-        let to = Movement {
-            position: Some([x, 64.0, i as f64 * APART]),
-            rotation: None,
-            on_ground: true,
-            horizontal_collision: false,
-        };
-        let action = Acted::new(uuid(i), ClientAction::Move(to)).unwrap();
-        let _ = h.link.feed(Input::Acted(action));
-        if let Fed::Commands(commands) = queue {
-            while commands.try_recv().is_ok() {}
-        }
-    }
 }
 
 /// What one tick costs, and the calls of the plugin in it.

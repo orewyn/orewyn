@@ -26,7 +26,7 @@ use crate::kernel::tick::State;
 pub(super) struct Waypoints {
     told: roster::Roster,
     /// The icons that differ from the default.
-    icons: crate::kernel::tracked::Tracked<WaypointIcon>,
+    icons: crate::kernel::store::Noted<WaypointIcon>,
 }
 
 /// Takes a waypoint off a client's bar.

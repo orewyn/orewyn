@@ -18,7 +18,7 @@ mod split;
 #[derive(Debug, Default)]
 pub(crate) struct Activity {
     /// Where each player is, as the client last said.
-    pub(crate) positions: crate::kernel::tracked::Tracked<Position>,
+    pub(crate) positions: crate::kernel::store::Noted<Position>,
     /// The sections that hold a loaded circuit block, by world.
     circuits: BTreeMap<String, BTreeSet<Section>>,
     /// The sections that chunk tickets keep active with no player, by world.

@@ -37,6 +37,18 @@ impl Ctx {
         Ok(manage::set_camera(player.to_wit(), &target.to_string())?)
     }
 
+    /// What a player views through as a spectator, as of the start of this tick. It is `None`
+    /// with its own view. It needs `host:clients/read`. You can call it in decide.
+    ///
+    /// # Errors
+    ///
+    /// When the handle is stale.
+    #[cfg(orewyn_worlds)]
+    pub fn spectating(&self, player: PlayerHandle) -> Result<Option<Uuid>, Error> {
+        let text = crate::world::host::clients::read::spectating(player.to_wit())?;
+        Ok(text.parse().ok())
+    }
+
     /// Gives a spectator its own view back, where the camera was. Nothing happens for a player
     /// who views through nothing.
     ///

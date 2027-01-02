@@ -45,6 +45,8 @@
 //! ```
 
 #[cfg(orewyn_blocks)]
+mod asks;
+#[cfg(orewyn_blocks)]
 mod cause;
 mod fetch;
 mod ticks;

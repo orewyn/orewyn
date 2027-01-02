@@ -14,6 +14,7 @@ struct Idle {
 impl orewyn::plugin::StationHandlers for Idle {}
 
 impl orewyn::plugin::BlockHandlers for Idle {}
+impl orewyn::plugin::AskHandlers for Idle {}
 impl orewyn::plugin::CompostHandlers for Idle {}
 impl orewyn::plugin::StrikeHandlers for Idle {}
 

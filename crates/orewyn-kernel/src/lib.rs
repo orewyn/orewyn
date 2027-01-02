@@ -135,7 +135,6 @@ pub(crate) mod testing;
 mod tick;
 mod ticking;
 mod ticks;
-mod tracked;
 mod tracking;
 mod trap_pause;
 mod traps;
@@ -204,9 +203,10 @@ pub use chunks::{
     storage_key, valid_saved_id,
 };
 pub use claims::{
-    Answer, Brewed, Charted, ClaimedBlocks, ClickAt, ContainerChoice, CraftAnswer, Doused,
-    Footstep, Gift, HeldCall, Lent, Level, NaturalSpawn, Nearby, Offered, Question, Reaction,
-    Reforged, Reground, Smelted, Strike, StrikeOutcome, Travelling, WeatherColumn, side_of,
+    Answer, Answered, Brewed, Charted, ClaimedBlocks, ClickAt, ContainerChoice, CraftAnswer,
+    Doused, Footstep, Gift, HeldCall, Lent, Level, NaturalSpawn, Nearby, Offered, Question,
+    Reaction, Reforged, Reground, Smelted, Strike, StrikeOutcome, Travelling, WeatherColumn,
+    side_of,
 };
 pub use commands::{AskKind, Asked, CommandEnv, Connections, Success, game_commands};
 pub use config::KernelConfig;
@@ -230,9 +230,8 @@ pub use projectiles::is_projectile;
 pub use query::{QueryState, matching_rows, pack_column};
 pub use runner::{Kernel, KernelParts, Recording};
 pub use save_health::SaveStats;
-pub use slot::PluginSlot;
-pub use slot::deliver::deliver_mobs;
 pub use slot::port::{PluginAnswer, PluginCall};
+pub use slot::{PluginSlot, deliver::deliver_mobs};
 pub use stats::{Gauges, KernelStats, PluginTime};
 pub use step_times::StepTimes;
 pub use store::{ComponentArray, ComponentView, EntityId, Store, StoreError};

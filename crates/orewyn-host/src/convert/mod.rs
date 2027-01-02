@@ -15,6 +15,7 @@ mod life;
 mod pack;
 mod rest;
 mod ride;
+mod spectate;
 
 use crate::plugin::host::bindings::orewyn::plugin::types as wit;
 use crate::plugin::host::bindings::orewyn::status::ping;

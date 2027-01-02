@@ -2,6 +2,9 @@
 //! client's settings, teleports and game mode
 //! ([ADR-0360](../../../../docs/adr/ADR-0360-player-change-events.md)).
 
+mod spectate;
+pub use spectate::{PlayerSpectateEnd, PlayerSpectateStart, SpectateEndReason};
+
 use super::decl::event;
 use alloc::string::String;
 
@@ -206,6 +209,8 @@ pub(super) fn change(r: pe::ChangeRequest) -> Raised {
         pe::PlayerChange::Jump => Raised::PlayerJump(PlayerJump { player }),
         pe::PlayerChange::Mount(on) => super::ride::mount(player, on),
         pe::PlayerChange::Dismount(d) => super::ride::dismount(player, d),
+        pe::PlayerChange::SpectateStart(target) => spectate::start(player, &target),
+        pe::PlayerChange::SpectateEnd(end) => spectate::end(player, &end),
         pe::PlayerChange::Settings => Raised::PlayerSettings(PlayerSettings { player }),
         pe::PlayerChange::Push(p) => Raised::PlayerPush(PlayerPush {
             player,

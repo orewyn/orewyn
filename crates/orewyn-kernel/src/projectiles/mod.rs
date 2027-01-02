@@ -151,7 +151,7 @@ pub(crate) struct Projectiles {
     /// The last move of each player: the tick, the way and whether it ended on the ground.
     moves: BTreeMap<EntityId, (u64, [f64; 3], bool)>,
     /// The bows that are drawn.
-    draws: crate::kernel::tracked::Tracked<Draw>,
+    draws: crate::kernel::store::Noted<Draw>,
     /// The area effect clouds that lingering potions left.
     clouds: BTreeMap<EntityId, cloud::Cloud>,
     /// The players who spin with a Riptide trident, with the tick at which each stops.

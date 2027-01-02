@@ -36,7 +36,7 @@ pub(crate) struct PlayerTables {
     pub(super) streams: BTreeMap<EntityId, Stream>,
     pub(super) statistics: BTreeMap<EntityId, Statistics>,
     pub(super) advancements: BTreeMap<EntityId, Watched>,
-    pub(super) bodies: crate::kernel::tracked::Tracked<Body>,
+    pub(super) bodies: crate::kernel::store::Noted<Body>,
     pub(super) cameras: Cameras,
     pub(super) melee: Melee,
     pub(super) deaths: Deaths,

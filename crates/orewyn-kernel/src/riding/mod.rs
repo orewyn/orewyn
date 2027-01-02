@@ -39,7 +39,7 @@ pub(crate) struct Hull {
 pub(crate) struct Riding {
     /// The riders of each vehicle, the one who steers first.
     riders: BTreeMap<EntityId, Vec<EntityId>>,
-    seats: crate::kernel::tracked::Tracked<EntityId>,
+    seats: crate::kernel::store::Noted<EntityId>,
     hulls: BTreeMap<EntityId, Hull>,
     /// The type ID and the UUID of each vehicle that a player got on.
     labels: BTreeMap<EntityId, (&'static str, Uuid)>,

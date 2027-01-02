@@ -130,6 +130,16 @@ pub(super) fn link(def: &mut LinkerInstance<'_, Ctx>, function: &str) -> wasmtim
         "can-change" => call(def, function, |l, (w, at): (WitWorld, u64)| {
             l.can_change(w.into(), at)
         }),
+        "ask-dispense" => call(
+            def,
+            function,
+            |l, (w, at, facing, item): (WitWorld, u64, u8, String)| {
+                l.ask_dispense(w.into(), at, facing, item)
+            },
+        ),
+        "ask-build" => call(def, function, |l, (w, at, head): (WitWorld, u64, u32)| {
+            l.ask_build(w.into(), at, head)
+        }),
         other => link_moving(def, other),
     }
 }

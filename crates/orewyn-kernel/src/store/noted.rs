@@ -1,6 +1,6 @@
 //! A map by player that notes which rows were handed out to be changed, so that a
 //! publication looks at those and no call site has to say so
-//! ([ADR-3779](../../../docs/adr/ADR-3779-a-post-publishes-the-players-that-changed.md)).
+//! ([ADR-3779](../../../../docs/adr/ADR-3779-a-post-publishes-the-players-that-changed.md)).
 
 use std::collections::btree_map::{self, Entry};
 use std::collections::{BTreeMap, BTreeSet};
@@ -10,14 +10,14 @@ use crate::kernel::split::{Part, Split};
 use crate::kernel::store::EntityId;
 
 #[derive(Debug, Clone)]
-pub(crate) struct Tracked<V> {
+pub(crate) struct Noted<V> {
     map: BTreeMap<EntityId, V>,
     touched: BTreeSet<EntityId>,
     /// Every row was handed out.
     all: bool,
 }
 
-impl<V> Default for Tracked<V> {
+impl<V> Default for Noted<V> {
     fn default() -> Self {
         Self {
             map: BTreeMap::new(),
@@ -28,7 +28,7 @@ impl<V> Default for Tracked<V> {
 }
 
 /// Reads go to the map. Changes go through the methods below, which note them.
-impl<V> Deref for Tracked<V> {
+impl<V> Deref for Noted<V> {
     type Target = BTreeMap<EntityId, V>;
 
     fn deref(&self) -> &Self::Target {
@@ -36,7 +36,7 @@ impl<V> Deref for Tracked<V> {
     }
 }
 
-impl<'a, V> IntoIterator for &'a Tracked<V> {
+impl<'a, V> IntoIterator for &'a Noted<V> {
     type Item = (&'a EntityId, &'a V);
     type IntoIter = btree_map::Iter<'a, EntityId, V>;
 
@@ -45,7 +45,7 @@ impl<'a, V> IntoIterator for &'a Tracked<V> {
     }
 }
 
-impl<V> Extend<(EntityId, V)> for Tracked<V> {
+impl<V> Extend<(EntityId, V)> for Noted<V> {
     fn extend<I: IntoIterator<Item = (EntityId, V)>>(&mut self, rows: I) {
         for (key, value) in rows {
             self.insert(key, value);
@@ -53,7 +53,7 @@ impl<V> Extend<(EntityId, V)> for Tracked<V> {
     }
 }
 
-impl<V> Tracked<V> {
+impl<V> Noted<V> {
     #[expect(
         clippy::trivially_copy_pass_by_ref,
         reason = "the signature of the map"
@@ -108,7 +108,7 @@ impl<V> Tracked<V> {
     }
 }
 
-impl<V> Split for Tracked<V> {
+impl<V> Split for Noted<V> {
     fn split(&mut self, part: &Part) -> Self {
         Self {
             map: self.map.split(part),
@@ -127,7 +127,7 @@ impl<V> Split for Tracked<V> {
 mod tests {
     use super::*;
 
-    fn taken<V>(map: &mut Tracked<V>) -> Vec<EntityId> {
+    fn taken<V>(map: &mut Noted<V>) -> Vec<EntityId> {
         let mut into = BTreeSet::new();
         map.take_touched(&mut into);
         into.into_iter().collect()
@@ -136,7 +136,7 @@ mod tests {
     #[test]
     fn notes_the_rows_that_were_handed_out() {
         let [a, b, c] = [1, 2, 3].map(EntityId);
-        let mut map = Tracked::default();
+        let mut map = Noted::default();
         map.extend([(a, 1), (b, 2)]);
         assert_eq!(taken(&mut map), [a, b]);
         assert_eq!(map.get(&a), Some(&1));

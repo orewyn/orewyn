@@ -62,7 +62,6 @@ impl Stepper {
 
     /// Applies what arrived since the last tick, as an instance does while it waits for the
     /// next one.
-    // test surface: a benchmark times what one action costs between two ticks.
     pub fn take_in(&mut self) {
         self.state.next_point();
     }
