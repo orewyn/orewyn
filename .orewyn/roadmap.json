@@ -77,7 +77,8 @@
         { "title": "A block change passes over the updates of air", "status": "built" },
         { "title": "A container that the tick reads is decoded once", "status": "built" },
         { "title": "Container minecarts and chest boats are decoded once", "status": "open" },
-        { "title": "Worlds from before 1.18", "status": "open" }
+        { "title": "Worlds from before 1.18", "status": "open" },
+        { "title": "A day that a plugin runs is told to clients once a second", "status": "built" }
       ]
     },
     {

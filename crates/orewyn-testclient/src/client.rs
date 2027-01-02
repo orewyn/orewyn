@@ -15,7 +15,7 @@ use tokio::io::AsyncWriteExt as _;
 use tokio::net::TcpStream;
 
 use crate::tools::testclient::capture::Captured;
-use crate::tools::testclient::commands::Sky;
+use crate::tools::testclient::commands::{Sky, TimeTold};
 use crate::tools::testclient::error::ClientError;
 
 /// How long the client waits for each packet.
@@ -63,7 +63,7 @@ pub struct TestClient {
     pub(crate) tree: Vec<String>,
     pub(crate) restricted: Vec<String>,
     /// The last `(game time, day time)`.
-    pub(crate) time: Option<(i64, i64)>,
+    pub(crate) time: TimeTold,
     /// Whether recipe book packets are seen. Every join sends them, so other tests turn this off.
     pub recipe_book: bool,
     /// The last world border.
@@ -125,7 +125,7 @@ impl TestClient {
             operator_level: None,
             tree: Vec::new(),
             restricted: Vec::new(),
-            time: None,
+            time: TimeTold::default(),
             border: None,
             sky: Sky::default(),
             ticking: (None, None),
