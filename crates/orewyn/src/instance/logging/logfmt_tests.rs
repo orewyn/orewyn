@@ -3,16 +3,13 @@
 use tracing_subscriber::layer::SubscriberExt as _;
 
 use super::super::levels::tests::Sink;
-use super::*;
+use super::super::writer::tests::log_to;
 
 fn logged(ansi: bool, log: impl FnOnce()) -> String {
     let sink = Sink::default();
-    let to = sink.clone();
-    let layer = tracing_subscriber::fmt::layer()
-        .event_format(Logfmt)
-        .with_ansi(ansi)
-        .with_writer(move || to.clone());
+    let (layer, queue) = log_to(sink.clone(), ansi);
     tracing::subscriber::with_default(tracing_subscriber::registry().with(layer), log);
+    assert!(queue.flush(std::time::Duration::from_mins(1)));
     let line = sink.text();
     // The time is first and the only part that changes.
     let (time, rest) = line.split_once(' ').unwrap_or_default();

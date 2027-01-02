@@ -1,16 +1,15 @@
 //! One log line in logfmt: `time`, `level`, `target` and `msg`, then the
 //! attributes ([telemetry](../../../../../docs/design/telemetry.md#logs)).
 
+use std::borrow::Cow;
 use std::fmt::{self, Write as _};
 
 use opentelemetry::Context;
-use opentelemetry::trace::TraceContextExt as _;
+use opentelemetry::trace::{SpanId, TraceContextExt as _, TraceId};
 use tracing::field::{Field, Visit};
-use tracing::{Event, Level, Subscriber};
+use tracing::{Event, Level};
 use tracing_subscriber::fmt::format::Writer;
 use tracing_subscriber::fmt::time::{FormatTime as _, SystemTime};
-use tracing_subscriber::fmt::{FmtContext, FormatEvent, FormatFields};
-use tracing_subscriber::registry::LookupSpan;
 
 use crate::plugin::logs::OwnAttributes;
 
@@ -18,65 +17,103 @@ const RESET: &str = "\u{1b}[0m";
 const DIM: &str = "\u{1b}[2m";
 const BOLD: &str = "\u{1b}[1m";
 
-/// The event format of every text output.
-#[derive(Debug, Clone, Copy)]
-pub(super) struct Logfmt;
+/// One event as its thread saw it. The log thread writes it as a line, so what
+/// can only be asked on the thread that logs it is held here.
+#[derive(Debug)]
+pub(super) struct Record {
+    time: String,
+    pub(super) level: Level,
+    target: &'static str,
+    message: String,
+    attributes: Vec<(Cow<'static, str>, String)>,
+    /// The trace and the span that the line belongs to, when they are exported.
+    trace: Option<(TraceId, SpanId)>,
+}
 
-impl<S, N> FormatEvent<S, N> for Logfmt
-where
-    S: Subscriber + for<'a> LookupSpan<'a>,
-    N: for<'a> FormatFields<'a> + 'static,
-{
-    fn format_event(
-        &self,
-        _: &FmtContext<'_, S, N>,
-        mut to: Writer<'_>,
-        event: &Event<'_>,
-    ) -> fmt::Result {
-        let ansi = to.has_ansi_escapes();
-        let mut fields = Fields {
+impl Record {
+    pub(super) fn of(event: &Event<'_>) -> Self {
+        let mut record = Self::new(*event.metadata().level(), event.metadata().target());
+        let cx = Context::current();
+        let span = cx.span();
+        let span = span.span_context();
+        if span.is_valid() && span.is_sampled() {
+            record.trace = Some((span.trace_id(), span.span_id()));
+        }
+        event.record(&mut record);
+        record
+    }
+
+    /// A line of the log itself, with one attribute.
+    pub(super) fn own(level: Level, message: &str, name: &'static str, value: u64) -> Self {
+        let mut record = Self::new(level, "orewyn::instance::logging");
+        message.clone_into(&mut record.message);
+        record.attribute(name.into(), value.to_string());
+        record
+    }
+
+    fn new(level: Level, target: &'static str) -> Self {
+        let mut time = String::new();
+        // A clock that cannot be written leaves the time empty, not the line out.
+        let _ = SystemTime.format_time(&mut Writer::new(&mut time));
+        Self {
+            time,
+            level,
+            target,
             message: String::new(),
-            attributes: String::new(),
-            scratch: String::new(),
-            ansi,
-        };
-        event.record(&mut fields);
+            attributes: Vec::new(),
+            trace: None,
+        }
+    }
+
+    fn attribute(&mut self, name: Cow<'static, str>, value: String) {
+        self.attributes.push((name, value));
+    }
+
+    /// The bytes that the record holds while it waits, about.
+    pub(super) fn size(&self) -> usize {
+        let attributes: usize = self
+            .attributes
+            .iter()
+            .map(|(name, value)| name.len() + value.len() + size_of_val(name) + size_of_val(value))
+            .sum();
+        size_of::<Self>() + self.time.len() + self.message.len() + attributes
+    }
+
+    /// The line, with its newline. `ansi` paints it for a terminal.
+    pub(super) fn line(&self, ansi: bool) -> String {
         let mut line = String::new();
         key(&mut line, "time", ansi);
-        SystemTime.format_time(&mut Writer::new(&mut line))?;
+        line.push_str(&self.time);
         line.push(' ');
-        let level = *event.metadata().level();
         key(&mut line, "level", ansi);
-        painted(&mut line, level_name(level), ansi.then(|| colour(level)));
+        let colour = ansi.then(|| colour(self.level));
+        painted(&mut line, level_name(self.level), colour);
         line.push(' ');
         key(&mut line, "target", ansi);
-        value(&mut line, event.metadata().target());
+        value(&mut line, self.target);
         line.push(' ');
         key(&mut line, "msg", ansi);
         let mut message = String::new();
-        value(&mut message, &fields.message);
+        value(&mut message, &self.message);
         painted(&mut line, &message, ansi.then_some(BOLD));
-        trace(&mut line, ansi)?;
-        writeln!(to, "{line}{}", fields.attributes)
-    }
-}
-
-/// The trace and the span that the line belongs to, when they are exported.
-fn trace(line: &mut String, ansi: bool) -> fmt::Result {
-    let cx = Context::current();
-    let span = cx.span();
-    let span = span.span_context();
-    if span.is_valid() && span.is_sampled() {
-        for (name, id) in [
-            ("trace_id", span.trace_id().to_string()),
-            ("span_id", span.span_id().to_string()),
-        ] {
-            line.push(' ');
-            key(line, name, ansi);
-            line.write_str(&id)?;
+        if let Some((trace, span)) = self.trace {
+            for (name, id) in [
+                ("trace_id", trace.to_string()),
+                ("span_id", span.to_string()),
+            ] {
+                line.push(' ');
+                key(&mut line, name, ansi);
+                line.push_str(&id);
+            }
         }
+        for (name, text) in &self.attributes {
+            line.push(' ');
+            key(&mut line, name, ansi);
+            value(&mut line, text);
+        }
+        line.push('\n');
+        line
     }
-    Ok(())
 }
 
 const fn level_name(level: Level) -> &'static str {
@@ -144,36 +181,19 @@ pub(crate) fn escape(out: &mut String, text: &str) {
     }
 }
 
-/// The message and the attributes of one event.
-struct Fields {
-    message: String,
-    /// Each with a space before it.
-    attributes: String,
-    scratch: String,
-    ansi: bool,
-}
-
-impl Fields {
-    fn attribute(&mut self, name: &str, text: &str) {
-        self.attributes.push(' ');
-        key(&mut self.attributes, name, self.ansi);
-        value(&mut self.attributes, text);
-    }
-}
-
-impl Visit for Fields {
+impl Visit for Record {
     fn record_str(&mut self, field: &Field, text: &str) {
         if field.name() == "message" {
             text.clone_into(&mut self.message);
         } else {
-            self.attribute(field.name(), text);
+            self.attribute(field.name().into(), text.to_owned());
         }
     }
 
     fn record_error(&mut self, field: &Field, error: &(dyn std::error::Error + 'static)) {
         if let Some(own) = error.downcast_ref::<OwnAttributes>() {
             for (name, value) in &own.0 {
-                self.attribute(name, &value.to_string());
+                self.attribute(name.clone().into(), value.to_string());
             }
         } else {
             self.record_debug(field, &format_args!("{error}"));
@@ -181,11 +201,7 @@ impl Visit for Fields {
     }
 
     fn record_debug(&mut self, field: &Field, shown: &dyn fmt::Debug) {
-        let mut text = std::mem::take(&mut self.scratch);
-        text.clear();
-        let _ = write!(text, "{shown:?}");
-        self.record_str(field, &text);
-        self.scratch = text;
+        self.record_str(field, &format!("{shown:?}"));
     }
 }
 
