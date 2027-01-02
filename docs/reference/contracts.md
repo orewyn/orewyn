@@ -266,6 +266,9 @@ Version 0.1.0; implemented by the host.
 - `tab-header-all(header: Vec<u8>, footer: Vec<u8>) -> ()`
 - `tab-entry(player: Handle, entry: Vec<u8>) -> ()`
 - `tab-entry-for(viewer: Handle, player: Handle, entry: Vec<u8>) -> ()`
+- `add-chat-words(player: Handle, words: String) -> ()`
+- `remove-chat-words(player: Handle, words: String) -> ()`
+- `set-chat-words(player: Handle, words: String) -> ()`
 - `server-links(player: Handle, links: String) -> ()`
 - `clear-server-links(player: Handle) -> ()`
 - `server-links-for-everyone(links: String) -> ()`

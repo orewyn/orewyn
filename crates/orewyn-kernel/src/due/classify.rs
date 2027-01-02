@@ -36,6 +36,7 @@ pub(super) const fn if_full(command: &PlayerCommand) -> IfFull {
         C::Weather(_) => Held::Weather,
         C::Time(time) => return if_full_time(time),
         C::ServerLinks(_) => Held::ServerLinks,
+        C::ChatWords(_) => Held::ChatWords,
         C::TabList { .. } => Held::TabList,
         C::Vanished(_) => Held::Vanished,
         C::Experience(_) => Held::Experience,
@@ -104,7 +105,7 @@ pub(super) const fn if_full(command: &PlayerCommand) -> IfFull {
         | C::CloseWindow(_)
         | C::Advancements(_)
         | C::Others(_)
-        | C::StopSound { .. }
+        | C::StopSound(_)
         | C::Cooldown(..)
         | C::OpenBook(_)
         | C::ReadBook(_)
