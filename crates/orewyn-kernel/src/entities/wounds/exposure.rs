@@ -6,9 +6,7 @@
 //! Powder snow puts a burning mob out and stays: a plugin that claims it is told, and melts
 //! it ([ADR-3681](../../../../../docs/adr/ADR-3681-plugins-melt-powder-snow.md)).
 //!
-//! `ponytail:` a burning mob does not look for water, and sweet berry
-//! bushes scratch only players. Upgrade path: the panic goal of 26.4.1, and the player code of
-//! [`crate::kernel::environment`] for any body.
+//! `ponytail:` a burning mob does not look for water. Upgrade path: the panic goal of 26.4.1.
 
 use crate::kernel::entities::Role;
 use orewyn_contracts::BlockHook;
@@ -184,6 +182,26 @@ impl State {
         self.footstep(id, at, BlockHook::FallOn, fallen);
         let counted = fallen * landing.shorter + landing.extra;
         self.fall_on_mob(id, counted, landing);
+    }
+
+    /// Scratches a mob that moved in a sweet berry bush, as it does a player. Foxes and bees
+    /// are at home there, and what flies through blocks touches none.
+    pub(crate) fn mob_scratched(&mut self, id: EntityId, from: [f64; 3]) {
+        let Some((cells, feet, [width, height, _])) = self.mob_body(id) else {
+            return;
+        };
+        if !cells.thorns([from, feet], width, height) {
+            return;
+        }
+        let spared = self.entities.all.get(&id).is_none_or(|e| {
+            let name = e.kind.info().map(|k| k.name);
+            let body = e.living.as_deref();
+            matches!(name, Some("fox" | "bee"))
+                || body.is_some_and(|m| matches!(m.aloft, Aloft::Ghosts { .. }))
+        });
+        if let Some(data) = self.player_settings.combat.clone().filter(|_| !spared) {
+            self.hurt_mob(&data, id, "sweet_berry_bush", 1.0);
+        }
     }
 
     pub(crate) fn hurt_mob(&mut self, data: &CombatData, id: EntityId, kind: &str, amount: f32) {

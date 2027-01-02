@@ -21,9 +21,11 @@ pub(super) fn uuid(text: &str) -> Result<Option<Uuid>, ContractError> {
         .map_err(|_| failed(format!("not a UUID: {text}")))
 }
 
-/// `x`, `y`, `z`, yaw and pitch, five finite little-endian `f64`.
-fn place(bytes: &[u8]) -> Option<([f64; 3], [f32; 2])> {
-    let (all, []) = bytes.as_chunks::<8>() else {
+/// `x`, `y`, `z`, yaw and pitch, five finite little-endian `f64`, then the anchor: 0 for
+/// the feet, 1 for the eyes.
+fn place(bytes: &[u8]) -> Option<([f64; 3], [f32; 2], bool)> {
+    let (&anchor, numbers) = bytes.split_last()?;
+    let (all, []) = numbers.as_chunks::<8>() else {
         return None;
     };
     let [x, y, z, yaw, pitch] = <[[u8; 8]; 5]>::try_from(all).ok()?.map(f64::from_le_bytes);
@@ -32,7 +34,7 @@ fn place(bytes: &[u8]) -> Option<([f64; 3], [f32; 2])> {
         clippy::cast_possible_truncation,
         reason = "Java keeps angles as floats"
     )]
-    finite.then_some(([x, y, z], [yaw as f32, pitch as f32]))
+    (finite && anchor <= 1).then_some(([x, y, z], [yaw as f32, pitch as f32], anchor == 1))
 }
 
 /// How much of a command is heard: 0 all, 1 no failures, and else nothing.
@@ -55,7 +57,7 @@ fn asked(
     if line.len() > MAX_LINE {
         return Err(failed("a command line is at most 32 KiB"));
     }
-    let (position, rotation) = place(at).ok_or_else(|| bad("run"))?;
+    let (position, rotation, eyes) = place(at).ok_or_else(|| bad("run"))?;
     Ok(Asked {
         plugin: by.plugin.to_owned(),
         line: line.clone(),
@@ -64,6 +66,7 @@ fn asked(
         world: world.clone(),
         position,
         rotation,
+        eyes,
         level,
         origin,
         heard: Heard::All,
@@ -140,7 +143,7 @@ fn function_or_return(
             let none = String::new();
             Asked {
                 kind: AskKind::Return(*value),
-                ..asked(by, [&none, &none, &none, &none], &[0; 40], [0, 0, 0], 0)?
+                ..asked(by, [&none, &none, &none, &none], &[0; 41], [0, 0, 0], 0)?
             }
         }
         _ => return Err(bad(function)),
@@ -218,7 +221,7 @@ pub(crate) fn call(
                 ..asked(
                     by,
                     [&none, sender, &none, &none],
-                    &[0; 40],
+                    &[0; 41],
                     [*origin, *console, *tag],
                     *level,
                 )?

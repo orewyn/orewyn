@@ -4,7 +4,7 @@
 use std::net::SocketAddr;
 use std::sync::Arc;
 
-use crate::model::access::Notices;
+use crate::model::access::{Access, Notices};
 use crate::model::{EdgeLink, Notice};
 use tokio_util::sync::{CancellationToken, DropGuard};
 use tokio_util::task::TaskTracker;
@@ -38,9 +38,10 @@ impl Listeners {
     pub(crate) fn serve_management(
         &mut self,
         kernel: EdgeLink,
-        notices: Notices,
+        access: Arc<Access>,
         front: bool,
     ) -> ManagementServer {
+        let notices = access.notices().clone();
         let stop = CancellationToken::new();
         let tasks = TaskTracker::new();
         let (mut address, mut control) = (None, None);
@@ -68,7 +69,7 @@ impl Listeners {
                 loaded,
                 management::Links {
                     kernel,
-                    notices: notices.clone(),
+                    access,
                     control: shared,
                     front,
                 },

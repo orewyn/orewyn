@@ -12,6 +12,7 @@ mod method;
 mod methods;
 mod notifications;
 mod params;
+mod plugins;
 mod rules;
 mod schema;
 mod served;
@@ -28,7 +29,7 @@ use std::time::Duration;
 use crate::clock::Clock;
 use crate::config::{ManagementSettings, SECRET_LENGTH, is_management_secret};
 use crate::model::EdgeLink;
-use crate::model::access::Notices;
+use crate::model::access::Access;
 use anyhow::Context as _;
 use tokio::io::{AsyncRead, AsyncWrite};
 use tokio::net::{TcpListener, TcpStream};
@@ -64,7 +65,8 @@ const HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
 #[derive(Clone)]
 pub(crate) struct Links {
     pub(crate) kernel: EdgeLink,
-    pub(crate) notices: Notices,
+    /// The lists, their notices and the plugins.
+    pub(crate) access: Arc<Access>,
     pub(crate) control: Arc<Control>,
     /// Whether players connect to this instance. A game instance has its
     /// players through a proxy, which holds the server list and their views.
@@ -218,7 +220,7 @@ pub(crate) async fn serve(
     tasks: TaskTracker,
 ) {
     let management = Arc::new(management);
-    let (control, notices) = (Arc::clone(&links.control), links.notices.clone());
+    let (control, notices) = (Arc::clone(&links.control), links.access.notices().clone());
     let until = stop.clone();
     tasks.spawn(async move { control.run(notices, until).await });
     let clients = Arc::new(Semaphore::new(MAX_CONNECTIONS));

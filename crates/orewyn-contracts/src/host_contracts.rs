@@ -59,6 +59,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:players/state", "host:players/state"),
     ("host:players/change", "host:players/change"),
     ("host:players/nickname", "host:players/nickname"),
+    ("host:players/skin", "host:players/skin"),
     ("host:schedule/timers", "host:schedule/timers"),
     ("host:commands/run", "host:commands/run"),
     ("host:tests/run", "host:tests/run"),
