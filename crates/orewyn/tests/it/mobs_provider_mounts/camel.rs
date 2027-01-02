@@ -1,6 +1,5 @@
 //! A camel that a client rides sits down, gets up and dashes, and is hit as high as it is.
 
-use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{
     EntityDataValue, InteractionHand, Pose,
 };
@@ -64,14 +63,18 @@ async fn a_camel_sits_gets_up_when_pushed_and_dashes_with_the_jump_key() {
     instance.shutdown().await;
 }
 
-/// Gets off, and goes out of the way of what flies at the camel.
-async fn step_off(instance: &Instance, ann: &mut TestClient, camel: i32) {
+/// Gets off, and walks out of the way of what flies at the camel.
+async fn step_off(ann: &mut TestClient) {
     ann.sneak(true).await.unwrap();
-    riders(ann, camel, 0).await;
+    // A move before the teleport of getting off is confirmed counts for nothing.
+    let (id, at) = loop {
+        if let Seen::Teleport { id, position, .. } = next_seen(ann).await {
+            break (id, position);
+        }
+    };
+    ann.confirm_teleport(id, at).await.unwrap();
     ann.sneak(false).await.unwrap();
-    // Not by walking: a move that crosses the teleport of getting off counts for nothing.
-    instance.command("tp Ann 0.5 63 5.5");
-    while !matches!(next_seen(ann).await, Seen::Teleport { position, .. } if position.2 > 5.0) {}
+    ann.move_to(0.5, 63.0, 5.5).await.unwrap();
 }
 
 /// Throws a snowball level to the east, which flies one and a half blocks above the floor.
@@ -91,7 +94,7 @@ async fn a_snowball_passes_over_a_sitting_camel_and_hits_it_once_it_stands() {
     appears(&mut bob, camel).await;
     hold(&mut ann, "paper").await;
     shows(&mut bob, camel, posed(Pose::Sitting)).await;
-    step_off(&instance, &mut ann, camel).await;
+    step_off(&mut ann).await;
 
     throw_over(&mut bob).await;
     let hurt = |o: &Other| matches!(o, Other::Damaged(id) if *id == camel);
@@ -104,7 +107,7 @@ async fn a_snowball_passes_over_a_sitting_camel_and_hits_it_once_it_stands() {
     ann.push_forward(true).await.unwrap();
     shows(&mut bob, camel, posed(Pose::Standing)).await;
     ann.push_forward(false).await.unwrap();
-    step_off(&instance, &mut ann, camel).await;
+    step_off(&mut ann).await;
 
     throw_over(&mut bob).await;
     until_seen(&mut bob, |got| got.contains(&Other::Damaged(camel))).await;
