@@ -86,6 +86,39 @@ fn count(&mut self, ctx: &mut Ctx) {
 
 The system runs after the other events of the tick, so it sees what your handlers kept in `self`.
 
+## Many players at once
+
+Each host call costs the tick some time. A system that does the same for every player asks and writes for all of them in one call:
+
+| One player | All players at once | Permission |
+|---|---|---|
+| `ctx.stance(player)` | `ctx.stances(&players)` | `host:clients/read` |
+| `ctx.bed(player)` | `ctx.beds(&players)` | `host:players/state` |
+| `ctx.add_statistic(..)` | `ctx.add_statistics(&changes)` | `host:progress/write` |
+
+Use these in a `#[orewyn::tick]` system, and for what many events of one tick ask for: a reaction keeps what happened, and the tick handles it all together. In a handler for one player, keep the calls for one player. Each result is the same as from the calls for one player, in the order of the list. `stances` and `beds` fail as a whole on a stale handle, so drop a player at `orewyn:world/player-left`. `add_statistics` applies every change that it can and then reports the first refused one ([ADR-4074](../../adr/ADR-4074-one-host-call-for-many-players.md)).
+
+```rust
+# use orewyn::prelude::*;
+fn sneak_time(ctx: &mut Ctx) -> Result<(), Error> {
+    let players = ctx.online_players()?;
+    let stances = ctx.stances(&players)?;
+    let changes: Vec<_> = players
+        .iter()
+        .zip(stances)
+        .filter(|(_, stance)| stance.sneaking)
+        .map(|(&player, _)| StatisticAdd {
+            player,
+            kind: StatKind::Custom,
+            key: "minecraft:sneak_time",
+            amount: 1,
+        })
+        .collect();
+    ctx.add_statistics(&changes)
+}
+# let _ = sneak_time;
+```
+
 ## Timers
 
 A `world-plugin` or `stateful-world-plugin` crate with `host:schedule/timers` in `[plugin.permissions] request` runs code later or on a repeat. `ctx.after(name, ticks)` runs the timer handler once, `ticks` ticks from now; `ctx.every(name, ticks)` runs it every `ticks` ticks until it is cancelled; `ctx.cancel(name)` cancels one and returns `false` when nothing was pending. No decide handler may call them. The handler is a method of the `#[orewyn::handlers]` block, `#[orewyn::timer] fn timer(&mut self, ctx: &mut Ctx, name: &str)`, and it gets every timer that is due for the copy.
@@ -326,6 +359,17 @@ ctx.give_recipe(player, "minecraft:chest")?;
 
 `grant_criterion` and `revoke_criterion` work on one criterion, `revoke_advancement` on all. A statistic is one that vanilla has: a kind and a block, item, entity type or custom statistic.
 
+A plugin that rolls the loot of a block itself, such as a brushed suspicious block, tells the advancements with `raise_player_generates_container_loot` and the loot table. A fill with `fill_loot` and an opener tells it by itself.
+
+```rust
+# use orewyn::prelude::*;
+# fn brushed(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+ctx.raise_player_generates_container_loot(player, "minecraft:archaeology/desert_well")?;
+# Ok(())
+# }
+# let _ = brushed;
+```
+
 A plugin that runs a thrown eye of ender tells the advancements of it with `raise_used_ender_eye` and the place that the eye flies towards. A `minecraft:used_ender_eye` criterion then matches as in vanilla: its `distance`, a number or `min` and `max`, is measured on the ground from the player to that place.
 
 ```rust
@@ -536,8 +580,35 @@ fn watch(ctx: &mut Ctx, player: PlayerHandle, what: &Entity) -> Result<(), Error
 
 - Only a spectator views through something. Set the mode first: both changes apply after the call, in the order asked. While a plugin watches `orewyn:player/game-mode`, the mode changes only after that event, so call `spectate` when you hear it.
 - The player goes to the target, also in another world, and follows it.
-- The view ends when the player sneaks, is teleported or leaves spectator mode, or the target leaves the world ([spectating](../run.md#spectating)). No event tells of this.
+- The view ends when the player sneaks, is teleported or leaves spectator mode, or the target leaves the world ([spectating](../run.md#spectating)).
 - Nothing happens when nobody has the UUID, or what has it is hidden from the player. The player's own UUID gives its own view back.
+
+`orewyn:player/spectate-start` (`PlayerSpectateStart`) tells that a view began, by a click, `/spectate` or `ctx.spectate`. `orewyn:player/spectate-end` (`PlayerSpectateEnd`) tells that it ended, with a `SpectateEndReason`:
+
+| Reason | The view ended because |
+|---|---|
+| `Sneak` | The spectator sneaked |
+| `Teleport` | The spectator was teleported, or moved to another world |
+| `GameMode` | The spectator left spectator mode |
+| `TargetLeft` | The target left the world of the spectator, or is hidden from it now |
+| `Stopped` | `/spectate` or a plugin gave the spectator its own view back |
+| `Switched` | The spectator views through another target now. A `spectate-start` follows |
+
+Both take only `#[orewyn::react]`, with `react = true` in the manifest. A player that leaves the instance raises only `orewyn:player/leave`. `ctx.spectating(player)` gives the UUID that a player views through, or `None`; it needs `host:clients/read` ([ADR-3736](../../adr/ADR-3736-plugins-hear-spectator-views.md)).
+
+```rust
+# use orewyn::prelude::*;
+# struct KillCam;
+# #[orewyn::handlers]
+# impl KillCam {
+#[orewyn::react("orewyn:player/spectate-end")]
+fn keep_watching(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerSpectateEnd>) {
+    if r.event.reason == SpectateEndReason::Sneak {
+        let _ = ctx.spectate(r.event.player, r.event.target);
+    }
+}
+# }
+```
 
 ### Vehicles
 
@@ -916,7 +987,7 @@ blocks = ["minecraft:copper_block"]
 - `shear-entity` is also raised when the owner of a tamed mob takes its armour off with shears. `drops` is then the armour.
 - `leash-entity` also covers moving a leash to a fence (`fence` is set) and back into the hand. `unleash-entity` is raised once for each lead that comes off, by hand, with shears or with the knot.
 - To run fishing yourself, see [Run fishing](#run-fishing).
-- `state` of `fish` is `Cast`, `Bite`, `ReelIn` or `Miss`. Orewyn raises `Cast` and `ReelIn`: no fish bites by itself. `catch` and `experience` are set on `ReelIn` of a line with a bite.
+- `state` of `fish` is `Cast` or `ReelIn`. No fish bites by itself. `catch` and `experience` are set on `ReelIn` of a line with a bite.
 - `speed` is in thousandths of a block per tick, at most 10000. A full bow shoots at 3000. A dispenser and a mob raise no `shoot`.
 - A cancelled `projectile-hit` takes the effects of the hit. The projectile flies through an entity. On a block, an arrow or a trident sticks and does nothing, and anything else is gone.
 - `break-entity` is a frame, a painting or an armour stand that no online player breaks, or a boat, a minecart or an end crystal that an explosion would harm. `cause` is `Explosion`, `Projectile` (a dispenser, a mob or an absent player) or `Support` (nothing holds it, or a block is in its box). `loss` is `Item` when a shot only knocks the item out of a frame, else `All`. A cancel keeps it. One without support is asked about again 100 ticks later. What an online player caused to a frame, painting or stand raises `break-hanging` or `edit-stand` instead. A boat, a minecart and an end crystal are asked about for each explosion, also one that a player caused: `player` then names them. A cancel keeps them from the harm and not from the push, and a kept TNT minecart is not lit.
@@ -979,13 +1050,12 @@ The test plugin [`command-blocks`](../../../test/plugins/command-blocks/src/lib.
 
 | Event | SDK type | Fields | Cancel |
 |---|---|---|---|
-| `orewyn:player/sleep` | `PlayerSleep` | `player`, `bed` | never raised |
 | `orewyn:player/wake` | `PlayerWake` | `player`, `bed`, `reason` (`WakeReason`) | only `Asked` |
 | `orewyn:player/respawn-point` | `PlayerRespawnPoint` | `player`, `block` | yes |
 
-The instance runs no vanilla beds, so it raises no `sleep` and no `wake` for `Day`; a plugin that runs beds decides that itself. `bed` is the head of the bed, `block` the respawn anchor. A `wake` for `Hurt`, `Moved` or `BedGone` tells of a player who is up already, so a cancel does nothing. A player who leaves the instance raises none.
+The instance runs no vanilla beds, so a plugin that runs beds decides itself who lies down and who gets up in the morning. `bed` is the head of the bed, `block` the respawn anchor. A `wake` for `Hurt`, `Moved` or `BedGone` tells of a player who is up already, so a cancel does nothing. A player who leaves the instance raises none.
 
-A plugin also does these itself, with `host:players/state` to read and `host:players/change` to change. What a plugin does raises none of the three events.
+A plugin also does these itself, with `host:players/state` to read and `host:players/change` to change. What a plugin does raises neither event.
 
 ```rust
 # use orewyn::prelude::*;

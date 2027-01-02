@@ -198,7 +198,7 @@ impl State {
             self.events
                 .list_players(tab.for_everyone(&self.tracking.hidden, &self.tracking.profiles));
         }
-        let mut out = Outbox::default();
+        let mut out = Outbox::new(players);
         let mut commands = Vec::new();
         for me in players {
             if tab

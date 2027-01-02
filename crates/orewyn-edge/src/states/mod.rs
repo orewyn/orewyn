@@ -11,6 +11,7 @@ pub(crate) mod book;
 mod border;
 mod budget;
 pub(crate) mod chat;
+mod chat_words;
 pub(crate) mod chunks;
 mod clicks;
 pub(crate) mod client_info;

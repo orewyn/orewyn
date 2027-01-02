@@ -10,12 +10,8 @@ use orewyn_contracts::contracts::Handle;
 pub enum FishState {
     /// The line is about to be cast.
     Cast,
-    /// A fish is about to bite.
-    Bite,
     /// The player reels the line in.
     ReelIn,
-    /// The fish is about to get away.
-    Miss,
 }
 
 /// What happens to the item of an armour stand or a frame.

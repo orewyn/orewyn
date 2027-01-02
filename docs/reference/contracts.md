@@ -134,9 +134,11 @@ Version 0.1.0; implemented by the host.
 - `latency(player: Handle) -> i32`
 - `view-distance(player: Handle) -> u32`
 - `stance(player: Handle) -> stance-row`
+- `stances(players: Vec<u8>) -> Vec<u8>`
 - `held-keys(player: Handle) -> keys-row`
 - `rotation(player: Handle) -> (f32, f32)`
 - `riding(player: Handle) -> String`
+- `spectating(player: Handle) -> String`
 - `operator-level(player: Handle) -> u32`
 - `has-permission(player: Handle, permission: String) -> bool`
 
@@ -266,6 +268,9 @@ Version 0.1.0; implemented by the host.
 - `tab-header-all(header: Vec<u8>, footer: Vec<u8>) -> ()`
 - `tab-entry(player: Handle, entry: Vec<u8>) -> ()`
 - `tab-entry-for(viewer: Handle, player: Handle, entry: Vec<u8>) -> ()`
+- `add-chat-words(player: Handle, words: String) -> ()`
+- `remove-chat-words(player: Handle, words: String) -> ()`
+- `set-chat-words(player: Handle, words: String) -> ()`
 - `server-links(player: Handle, links: String) -> ()`
 - `clear-server-links(player: Handle) -> ()`
 - `server-links-for-everyone(links: String) -> ()`
@@ -713,6 +718,7 @@ Version 0.3.0; implemented by the host.
 - `name(player: Handle) -> String`
 - `respawn-point(player: Handle) -> Option<respawn-point-row>`
 - `bed(player: Handle) -> Option<(i32, i32, i32)>`
+- `beds(players: Vec<u8>) -> Vec<u8>`
 - `shoulder(player: Handle, left: bool) -> Option<Vec<u8>>`
 - `vitals(player: Handle) -> vitals-row`
 - `cooldown(player: Handle, group: String) -> u32`
@@ -747,6 +753,7 @@ Version 0.1.0; implemented by the host.
 - `revoke(player: Handle, name: String, criterion: String) -> ()`
 - `set-statistic(player: Handle, kind: String, key: String, value: i32) -> ()`
 - `add-statistic(player: Handle, kind: String, key: String, amount: i32) -> ()`
+- `add-statistics(changes: Vec<u8>) -> ()`
 - `give-recipe(player: Handle, name: String) -> ()`
 - `take-recipe(player: Handle, name: String) -> ()`
 - `used-ender-eye(player: Handle, x: i32, z: i32) -> ()`
@@ -763,6 +770,7 @@ Version 0.1.0; implemented by the host.
 - `bee-nest-destroyed(player: Handle, state: String, tool: Vec<u8>, bees: u32) -> ()`
 - `kill-mob-near-sculk-catalyst(player: Handle, mob: String) -> ()`
 - `crafter-recipe-crafted(player: Handle, recipe: String, ingredients: Vec<u8>) -> ()`
+- `container-loot-generated(player: Handle, table: String) -> ()`
 - `toast(player: Handle, icon: String, title: String, frame: String) -> ()`
 
 ## `host:rays/query`

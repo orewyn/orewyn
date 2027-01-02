@@ -9,6 +9,7 @@ use crate::kernel::combat::{Cause, Enchantment, Source};
 use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::tick::world::Held;
 
 use super::blow::Blow;
 use crate::kernel::inventory::enchantments::ARMOR;
@@ -102,8 +103,20 @@ impl State {
             };
             let mut back = Blow::new(attacker, source, damage);
             back.attacker = Some(blow.target);
-            self.strike(back);
+            self.strike_back(blow.target, back);
             self.wear_worn(blow.target, slot, THORNS_WEAR);
+        }
+    }
+
+    /// Lands the thorns of `wearer`. An attacker in another world is hurt when the step
+    /// ends, since the part of this world does not hold them.
+    pub(crate) fn strike_back(&mut self, wearer: EntityId, back: Blow) {
+        let attacker = back.target;
+        let here =
+            self.members.contains_key(&attacker) || self.entities.all.get(&attacker).is_some();
+        match self.members.get(&wearer).filter(|_| !here).cloned() {
+            Some(world) => self.at_step_end(&world, Held::Strike(Box::new(back))),
+            None => self.strike(back),
         }
     }
 

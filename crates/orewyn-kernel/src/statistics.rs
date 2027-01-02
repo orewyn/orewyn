@@ -22,18 +22,20 @@ impl State {
         &mut self,
         player: EntityId,
         kind: StatType,
-        key: &str,
+        number: i32,
         amount: i32,
     ) {
         let Some(statistics) = self.statistics.get(&player) else {
             return;
         };
-        let value = {
+        let counted = {
             let mut statistics = statistics.lock();
-            statistics.add(kind, key, amount);
-            statistics.get(kind, key)
+            let value = statistics.add_number(kind, number, amount);
+            value.zip(statistics.name_of(kind, number).cloned())
         };
-        self.tell_statistic(player, kind, key, value, amount);
+        if let Some((value, key)) = counted {
+            self.tell_statistic(player, kind, key, value, amount);
+        }
     }
 
     /// Takes over what the store had, all of it new to the client that joined.
@@ -50,6 +52,9 @@ impl State {
             || store.map_or_else(Statistics::default, |s| s.statistics(uuid)),
             |s| s.statistics.clone(),
         );
+        if let Some(ids) = &self.player_settings.statistic_keys {
+            statistics.use_ids(ids);
+        }
         statistics.mark_all_changed();
         let statistics = Shared::new(statistics);
         self.worlds

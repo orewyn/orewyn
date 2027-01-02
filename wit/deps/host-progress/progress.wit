@@ -42,6 +42,14 @@ interface write {
   /// Adds to a statistic, which may be negative.
   add-statistic: func(player: player-handle, kind: string, key: string, amount: s32) -> result<_, string>;
 
+  /// `add-statistic` for many counters of many players in one call. `changes` is a list of
+  /// entries, little-endian: the player handle (8 bytes), the kind as one byte (0 `mined`
+  /// to 8 `custom`, in the order of `read.statistic`), the length of the key as `u16`, the
+  /// key, and the amount as `s32`. At most 65536 entries. The entries apply in order. An
+  /// entry that `add-statistic` would refuse changes nothing and does not stop the others;
+  /// the error then names the first one. A list that cannot be read changes nothing.
+  add-statistics: func(changes: list<u8>) -> result<_, string>;
+
   /// Unlocks a recipe in the player's recipe book, such as `minecraft:chest`, or every one
   /// for `*`. A recipe that the book does not show is an error: the book has the crafting,
   /// smelting, blasting and smoking recipes. One that the player has already does nothing.
@@ -125,6 +133,12 @@ interface write {
   /// Tells the player's advancements that a crafter near them made the recipe `recipe` of
   /// `ingredients`, at most 9 stacks as `host:inventory` packs them.
   crafter-recipe-crafted: func(player: player-handle, recipe: string, ingredients: list<u8>) -> result<_, string>;
+
+  /// Tells the player's advancements that they generated the loot of the table `table`,
+  /// such as `minecraft:archaeology/desert_well`, which a plugin rolled itself, as for a
+  /// suspicious block. A `minecraft:player_generates_container_loot` criterion sees the
+  /// table. `host:loot/tables.fill` with an opener tells it by itself.
+  container-loot-generated: func(player: player-handle, table: string) -> result<_, string>;
 
   /// Shows a toast, as of a completed advancement. `icon` is an item ID, `title` the text
   /// of its second line, and `frame` `task`, `goal` or `challenge`, which picks the first

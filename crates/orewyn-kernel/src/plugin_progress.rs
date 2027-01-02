@@ -2,6 +2,8 @@
 //! tell them of a change
 //! ([ADR-0379](../../../docs/adr/ADR-0379-plugins-change-progress.md)).
 
+use std::sync::Arc;
+
 use crate::kernel::events::chain::{Applied, New};
 use crate::kernel::events::wire::Body;
 use crate::kernel::split::{Part, Split, rows};
@@ -29,7 +31,7 @@ const TIMES: [&str; 5] = [
 /// What the next tick tells plugins.
 #[derive(Debug, Default)]
 pub(crate) struct News {
-    pub(crate) statistics: Vec<(EntityId, StatType, String, i32, i32)>,
+    pub(crate) statistics: Vec<(EntityId, StatType, Arc<str>, i32, i32)>,
     /// The player, the event and the rest of its payload.
     pub(crate) facts: Vec<(EntityId, &'static str, Vec<u8>)>,
     pub(crate) completed: Vec<(EntityId, String, Option<Announcement>)>,
@@ -45,14 +47,14 @@ impl State {
         &mut self,
         player: EntityId,
         kind: StatType,
-        key: &str,
+        key: Arc<str>,
         value: i32,
         amount: i32,
     ) {
-        if key.ends_with("_one_cm") || TIMES.contains(&key) || !self.watched(STATISTIC) {
+        if key.ends_with("_one_cm") || TIMES.contains(&&*key) || !self.watched(STATISTIC) {
             return;
         }
-        let change = (player, kind, key.to_owned(), value, amount);
+        let change = (player, kind, key, value, amount);
         self.news.statistics.push(change);
     }
 
@@ -75,7 +77,7 @@ impl State {
         &mut self,
         player: EntityId,
         kind: StatType,
-        key: &str,
+        number: i32,
         value: i32,
         add: bool,
     ) {
@@ -85,10 +87,10 @@ impl State {
         let amount = if add {
             value
         } else {
-            value.saturating_sub(statistics.lock().get(kind, key))
+            value.saturating_sub(statistics.lock().get_number(kind, number))
         };
         if amount != 0 {
-            self.add_statistic(player, kind, key, amount);
+            self.add_statistic(player, kind, number, amount);
         }
     }
 

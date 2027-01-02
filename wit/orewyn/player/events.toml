@@ -382,16 +382,6 @@ kinds   = ["override", "set"]
 timeout = "open"
 check   = "world"
 
-# A player is about to lie down in a bed.
-[event."orewyn:player/sleep"]
-world = true
-
-[event."orewyn:player/sleep".field.cancel]
-type    = "flag"
-merge   = "veto"
-kinds   = ["allow", "cancel"]
-timeout = "open"
-
 # A player gets up. A cancel holds only when the player asked to.
 [event."orewyn:player/wake"]
 world = true
@@ -528,6 +518,12 @@ world = true
 world = true
 
 [event."orewyn:player/dismount"]
+world = true
+
+[event."orewyn:player/spectate-start"]
+world = true
+
+[event."orewyn:player/spectate-end"]
 world = true
 
 [event."orewyn:player/settings"]
@@ -762,8 +758,8 @@ merge   = "set-ops"
 kinds   = ["add", "remove"]
 timeout = "open"
 
-# A line is about to be cast or reeled in. The core raises no `bite` or `miss`. `catch` and
-# `experience` start as what a reel brings up.
+# A line is about to be cast or reeled in. `catch` and `experience` start as what a
+# reel brings up.
 [event."orewyn:player/fish"]
 world = true
 

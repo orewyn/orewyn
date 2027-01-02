@@ -163,3 +163,6 @@ fn a_manifest_over_the_limit_is_not_read() {
     let error = restore(&backups, "a", |_| None).err().unwrap();
     assert!(error.to_string().contains("size limit"), "{error}");
 }
+
+#[cfg(unix)]
+mod sharing;

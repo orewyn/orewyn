@@ -1,5 +1,5 @@
 //! An `[items]` claim: a plugin makes any item edible and decides what finishing it does
-//! (issue #3377).
+//! (issue #3377). One on cooldown is not eaten (issue #4095).
 
 use crate::common::folders::vanilla_advancements;
 use crate::common::scene;
@@ -8,8 +8,9 @@ use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use crate::bows::held_uses::shows;
 use crate::common;
 use common::building::{handled, joined, registry_id, standing, start_plugins, world};
-use common::clients::only;
+use common::clients::{only, only_in};
 use common::inventory::{Player, some};
+use common::packages::packages_of;
 
 async fn hears(ann: &mut Player, line: &str) {
     let mut told = Vec::new();
@@ -77,4 +78,23 @@ async fn a_claimed_item_is_used_for_its_time_and_gives_only_what_its_plugin_give
             saved["minecraft:husbandry/balanced_diet"]["criteria"]["golden_apple"].is_string()
         });
     assert!(ate, "the claimed golden apple earned nothing");
+}
+
+#[tokio::test]
+async fn a_claimed_item_on_cooldown_is_not_eaten() {
+    // `test:vitals` puts the group on cooldown, and `test:items-claim` claims the stick.
+    let packages = packages_of(&["orewyn_test_clients", "orewyn_test_vitals"]);
+    let dir = scene::add(only_in(packages, "test:items-claim"));
+    let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
+    let mut ann = standing(&instance, "Ann", 300).await;
+    ann.client.command("body dash").await.unwrap();
+    hears(&mut ann, "done dash").await;
+
+    let stick = r#"stick[use_cooldown={seconds:1,cooldown_group:"test:dash"}]"#;
+    scene::give(&instance, "Ann", stick, 1);
+    ann.until(|p| p.own.at(36) == some("stick", 1)).await;
+    use_item(&mut ann, 1).await;
+    // Longer than the 20 ticks that the claim takes.
+    ann.stays(2000, |p| p.own.at(36) == some("stick", 1)).await;
+    instance.shutdown().await;
 }

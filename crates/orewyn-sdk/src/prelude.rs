@@ -52,14 +52,14 @@ pub use crate::events::{
     PlayerMined, PlayerMount, PlayerMove, PlayerPayload, PlayerPickedUp, PlayerPickupItem,
     PlayerPlaceBlock, PlayerPlaceHanging, PlayerPong, PlayerPortal, PlayerPush, PlayerQuit,
     PlayerRenameItem, PlayerResourcePack, PlayerRespawn, PlayerRespawnPoint, PlayerSetCommand,
-    PlayerSettings, PlayerShearEntity, PlayerShoot, PlayerSignAnswer, PlayerSleep,
-    PlayerStepOnBlock, PlayerSwapHands, PlayerSwing, PlayerSwitch, PlayerTakeLecternBook,
-    PlayerTeleport, PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint,
-    PlayerUnleashEntity, PlayerUseBucket, PlayerUseItem, PlayerUseItemOnBlock, PlayerUseOnBlock,
-    PlayerUsed, PlayerUsedRecipe, PlayerVehicleMove, PlayerWake, PortalKind, ProjectileHit,
-    Reaction, RecipeLoad, SampleEntry, StandAction, StatisticChange, StatusPing, StatusView, Step,
-    TargetEntity, TeleportCause, TextKind, TypedText, Value, Verdict, WakeReason, WorldEvent,
-    WorldEventKind, WorldSetting,
+    PlayerSettings, PlayerShearEntity, PlayerShoot, PlayerSignAnswer, PlayerSpectateEnd,
+    PlayerSpectateStart, PlayerStepOnBlock, PlayerSwapHands, PlayerSwing, PlayerSwitch,
+    PlayerTakeLecternBook, PlayerTeleport, PlayerToggleFlight, PlayerToggleGlide,
+    PlayerToggleSneak, PlayerToggleSprint, PlayerUnleashEntity, PlayerUseBucket, PlayerUseItem,
+    PlayerUseItemOnBlock, PlayerUseOnBlock, PlayerUsed, PlayerUsedRecipe, PlayerVehicleMove,
+    PlayerWake, PortalKind, ProjectileHit, Reaction, RecipeLoad, SampleEntry, SpectateEndReason,
+    StandAction, StatisticChange, StatusPing, StatusView, Step, TargetEntity, TeleportCause,
+    TextKind, TypedText, Value, Verdict, WakeReason, WorldEvent, WorldEventKind, WorldSetting,
 };
 pub use crate::handles::{PlayerHandle, WorldHandle};
 pub use crate::hooks::StateHooks;
@@ -72,7 +72,7 @@ pub use crate::npcs::{Npc, NpcAnimation};
 #[cfg(orewyn_worlds)]
 pub use crate::players::{OnlinePlayer, RespawnPoint, StatusEffect, Vitals};
 pub use crate::plugin::{Handlers, Plugin};
-pub use crate::progress::{Advancement, Frame, StatKind};
+pub use crate::progress::{Advancement, Frame, StatKind, StatisticAdd};
 pub use crate::random::Random;
 pub use crate::registry::{BiomeClimate, BlockProperties, ItemProperties, TagRegistry};
 pub use crate::resource_packs::ResourcePack;

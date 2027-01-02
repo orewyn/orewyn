@@ -1,8 +1,7 @@
 //! Events: what the host raises, and the decisions a plugin returns.
 //!
-//! A handler gets one typed event and returns [`Decisions`] for it. The builder of each
-//! event has one method for each decision kind that each field's merge rule permits, and no
-//! other. A Cancel on a field that has no Veto rule does not compile:
+//! A handler gets one typed event and returns [`Decisions`] for it, with one method for each
+//! decision kind that each field's merge rule permits. A Cancel with no Veto rule does not compile:
 //!
 //! ```
 //! use orewyn::prelude::*;
@@ -89,8 +88,8 @@ pub use build::{
 };
 pub use change::{
     GameModeCause, PlayerGameMode, PlayerInput, PlayerJump, PlayerPush, PlayerSettings,
-    PlayerSwapHands, PlayerTeleport, PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak,
-    PlayerToggleSprint, TeleportCause,
+    PlayerSpectateEnd, PlayerSpectateStart, PlayerSwapHands, PlayerTeleport, PlayerToggleFlight,
+    PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint, SpectateEndReason, TeleportCause,
 };
 pub use chat::{CHAT_FIELDS, PlayerChat};
 pub use command::{
@@ -151,7 +150,7 @@ pub use progress::{AdvancementDone, AdvancementRevoke, StatisticChange};
 pub use raised::Raised;
 pub use recipe::RecipeLoad;
 pub use resource_pack::{PackState, PlayerResourcePack};
-pub use rest::{PlayerRespawnPoint, PlayerSleep, PlayerWake, REST_FIELDS, WakeReason};
+pub use rest::{PlayerRespawnPoint, PlayerWake, REST_FIELDS, WakeReason};
 pub use ride::{DismountReason, PlayerDismount, PlayerMount, PlayerVehicleMove};
 pub use set_command::{CommandBlockMode, CommandHolder, PlayerSetCommand};
 pub use status::{PING_FIELDS, SampleEntry, StatusPing, StatusView};

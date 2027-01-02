@@ -9,6 +9,7 @@ use crate::plugin::host::host_worlds::done;
 use crate::plugin::host::{host_hidden, host_items};
 
 pub(super) mod board;
+mod chat_words;
 mod disguise;
 pub(super) mod environment;
 mod fakes;
@@ -102,6 +103,9 @@ pub(crate) fn call(
         return done;
     }
     if let Some(done) = sound::call(worlds, by, function, player, rest) {
+        return done.map(|()| Value::Unit);
+    }
+    if let Some(done) = chat_words::call(worlds, by, function, player, rest) {
         return done.map(|()| Value::Unit);
     }
     if let Some(done) = tab::call(worlds, by, function, player, rest) {

@@ -16,7 +16,7 @@ impl State {
         victim: &DeedEntity,
         source: Source,
     ) {
-        if !self.members.contains_key(&killer) {
+        if !self.roster.has(killer) {
             return;
         }
         let blow = self.deed_blow(source, Some(killer));

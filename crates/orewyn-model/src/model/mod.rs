@@ -135,7 +135,7 @@ pub use chat::{
     ChatForm, ChatKind, ChatLine, ChatMessage, ChatSender, CommandLine, CommandMessage, SignedChat,
 };
 pub use chunk_change::ChunkChange;
-pub use client::{Abilities, GameMode};
+pub use client::{Abilities, GameMode, SpectateEndReason};
 pub use client_info::{ClientChange, ClientInfo, HeldKeys, Steering};
 pub use combat::{CombatCommand, DeathMessage, Hurt};
 pub use command_block::{CommandBlockMode, CommandHolder, CommandSet};
@@ -214,7 +214,7 @@ pub use setting::{Setting, SettingName};
 pub use sign::{
     SignClick, SignClicks, SignEdit, SignFace, SignFormat, SignLines, SignState, SignSubmit,
 };
-pub use sound::{MAX_SOUND_NAME, NamedSound, SoundCategory, SoundFrom, is_sound_name};
+pub use sound::{MAX_SOUND_NAME, NamedSound, SoundCategory, SoundFrom, Stopped, is_sound_name};
 pub use spawns::Spawns;
 pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};
 pub use status_effect::{
