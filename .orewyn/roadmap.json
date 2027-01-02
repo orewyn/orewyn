@@ -47,6 +47,7 @@
         { "title": "Mobs sense on the workers", "status": "built" },
         { "title": "Worlds tick side by side", "status": "open" },
         { "title": "A player who stands still costs the tick less", "status": "built" },
+        { "title": "A mob that stands still far from every player is not indexed or published again", "status": "built" },
         { "title": "A border crossing costs about the same however many players there are", "status": "built" },
         { "title": "A tick without carts or acting blocks does not look at every player for them", "status": "built" },
         { "title": "The steps of an idle tick take a few microseconds", "status": "open" },
