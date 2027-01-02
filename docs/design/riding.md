@@ -31,7 +31,7 @@ Players and mobs ride. A mob in a boat or minecart is saved with it, as vanilla'
 
 A player who leaves takes the vehicle along, as in vanilla ([ADR-3938](../adr/ADR-3938-a-vehicle-leaves-with-its-only-player.md), [`riding/rejoin.rs`](../../crates/orewyn-kernel/src/riding/rejoin.rs)). The player file keeps it as vanilla's `RootVehicle`: the root vehicle with everything else that sits on it, and `Attach`, what the player sat on. The vehicle leaves the world and no chunk saves it. When the player joins, it comes back and the player gets on, ahead of any mob. A vanilla player file loads the same way.
 
-The vehicle stays in the world, and the player is not seated again, when another player sits on it, when a plugin owns it, and when it is a player or a placed entity. A vehicle that cannot be put back stays in the player file.
+The vehicle stays in the world, and the player is not seated again, when another player sits on it, when a plugin owns it, and when it is not a boat, a minecart or a mob. A vehicle that cannot be put back stays in the player file.
 
 A mob that turns into another, by shears, by lightning or because the provider of its mobs says so, gives it its seat and its riders (`hand_over_rides`), as vanilla's `convertTo` does.
 

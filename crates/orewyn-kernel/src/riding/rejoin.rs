@@ -9,6 +9,7 @@ use uuid::Uuid;
 
 mod join;
 
+use crate::kernel::entities::saving::is_mob_kind;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::{Vehicle, chunk_at};
@@ -31,8 +32,8 @@ impl State {
         std::iter::successors(under(rider), |&id| under(id)).last()
     }
 
-    /// The vehicle that leaves with `player`: one that carries no other player, as in
-    /// vanilla. One of a plugin, a placed entity or a player stays.
+    /// The vehicle that leaves with `player`: a boat, a minecart or a mob that carries no
+    /// other player, as in vanilla. One of a plugin stays.
     fn leaves_with(&self, player: EntityId) -> Option<EntityId> {
         self.player_settings.store.as_ref()?;
         let root = self.root_of(player)?;
@@ -43,7 +44,8 @@ impl State {
         let alone = players.next().is_some() && players.next().is_none();
         let own = self.entities.all.get(&root);
         let free = match own {
-            Some(e) => e.owner.is_none() && self.is_saved(root),
+            // Only a mob is a vehicle in vanilla: anything else that is sat on stays.
+            Some(e) => e.owner.is_none() && is_mob_kind(e.kind) && self.is_saved(root),
             None => {
                 self.tracking.boat_world(root).is_some() || self.tracking.cart_world(root).is_some()
             }
