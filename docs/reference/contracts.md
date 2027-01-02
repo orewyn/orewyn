@@ -84,6 +84,7 @@ Version 0.2.0; implemented by the host.
 - `spawn-falling-block(target: Handle, x: i32, y: i32, z: i32, state: u32) -> ()`
 - `bone-meal(target: Handle, x: i32, y: i32, z: i32) -> u64`
 - `grow-tree(target: Handle, x: i32, y: i32, z: i32) -> u64`
+- `visit(target: Handle, x: i32, y: i32, z: i32) -> ()`
 - `level-event(target: Handle, x: i32, y: i32, z: i32, event: i32, data: i32) -> ()`
 - `level-event-except(target: Handle, x: i32, y: i32, z: i32, event: i32, data: i32, except: Handle) -> ()`
 
@@ -331,6 +332,7 @@ Version 0.1.0; implemented by the host.
 - `spawn(target: Handle, number: u32, kind: String, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> ()`
 - `spawn-mob(target: Handle, number: u32, kind: String, x: f64, y: f64, z: f64, yaw: f32, pitch: f32, health: f32, loot: String) -> ()`
 - `restore(target: Handle, x: i32, y: i32, z: i32, entities: Vec<u8>) -> ()`
+- `restart-spawner(target: Handle, uuid: String) -> ()`
 - `restore-tagged(target: Handle, x: i32, y: i32, z: i32, entities: Vec<u8>, tag: u32) -> ()`
 - `remove-restored(target: Handle, tag: u32) -> ()`
 - `remove-placed(target: Handle, uuid: String) -> ()`

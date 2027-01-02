@@ -30,6 +30,13 @@ pub(crate) fn call(
         let ticket = worlds.grow(by, world, [*x, *y, *z], how);
         return ticket.map(Value::U64).map_err(failed);
     }
+    if let ("visit", [Value::S32(x), Value::S32(y), Value::S32(z)]) = (function, args) {
+        let deed = Deed::Visit {
+            pos: [*x, *y, *z],
+            plugin: by.plugin.to_owned(),
+        };
+        return done(worlds.cause(by, world, deed));
+    }
     if let (
         "level-event-except",
         [

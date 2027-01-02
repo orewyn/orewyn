@@ -116,6 +116,13 @@ interface write {
   /// for each plugin and tick, with riders stacked at most 4 deep.
   restore: func(target: world-handle, x: s32, y: s32, z: s32, entities: list<u8>) -> result<_, string>;
 
+  /// Tells the clients that see the spawner minecart with `uuid` in a world that its delay
+  /// started again, as vanilla does, so that the mob in its cage spins from the start. It
+  /// applies at the end of the tick, and does nothing when the cart is gone, its chunk is not
+  /// loaded or `uuid` names something else. It counts with the changes that a plugin causes, at
+  /// most 256 in one tick.
+  restart-spawner: func(target: world-handle, uuid: string) -> result<_, string>;
+
   /// As `restore`, and notes on each entity, riders too, that this plugin placed
   /// it with `tag`, so that `remove-restored` takes it away. The note is saved
   /// with the entity and stays after the plugin stops.

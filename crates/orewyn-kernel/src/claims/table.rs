@@ -96,6 +96,17 @@ impl Claims {
         u16::try_from(at + 1).ok()
     }
 
+    /// The number of the plugin that may visit a position: one that claims a hook of
+    /// `orewyn:block/behaviour`, so that it exports `visits`.
+    pub(crate) fn visitor(&self, id: &str) -> Option<u16> {
+        let behaves = |c: &&Claimant| c.blocks.values().flatten().any(|h| !h.station());
+        let at = self
+            .claimants
+            .iter()
+            .position(|c| c.id.to_string() == id && behaves(&c))?;
+        u16::try_from(at + 1).ok()
+    }
+
     /// Makes the table of a world again, if the claimants changed since it was made.
     pub(crate) fn apply(&self, chunks: &mut WorldChunks) {
         if chunks.ticks.claimed.stamp == self.stamp {
