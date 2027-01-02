@@ -28,6 +28,8 @@ On a terminal the level and the keys have colours. `log.color = "always"` keeps 
 
 The log goes to standard output and to `logs/latest.log` (`log.dir`; empty writes no file). Before `latest.log` grows over `log.max-size-kib` (10240), and at the first line of a new day, it is renamed to `YYYY-MM-DD-N.log`; `N` counts up within a day, and days are UTC. The oldest rotated files over `log.max-files` (30) are deleted, so the directory holds about `max-size-kib` × (`max-files` + 1) at most. Other files in it are left alone. A restart goes on with `latest.log`.
 
+A thread of its own writes the log, so a slow disk or terminal does not slow the game. If it cannot keep up, lines of `info` and below are dropped, and a warning says how many (`minecraft.operation.dropped`). Warnings and errors are never dropped. A stop, a crash and the watchdog write out the lines that still wait. A process that is killed loses them.
+
 ```toml
 [log]
 level = "info" # off, error, warn, info, debug or trace

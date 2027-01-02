@@ -1,11 +1,9 @@
 //! The attributes that effects change and that a client has to learn: it moves, fills
 //! its attack indicator and draws its hearts by them.
 
-use std::collections::BTreeMap;
-
 use crate::kernel::combat::Living;
 use crate::model::{AttributeKind, AttributeModifier, AttributeState};
-use crate::model::{Effect, EffectInstance, Effects, Operation};
+use crate::model::{Effect, Effects, Operation};
 
 /// The effects that change an attribute: the attribute, the amount per level and whether
 /// it multiplies.
@@ -24,15 +22,10 @@ const BY_EFFECT: [(Effect, &str, f64, bool); 12] = [
     (Effect::Invisibility, "waypoint_transmit_range", -1.0, true),
 ];
 
-type Known = BTreeMap<Effect, EffectInstance>;
-
-/// The attributes that clients are told of whose modifiers differ between two sets of
-/// effects.
-pub(super) fn changed(before: &Known, after: &Known) -> Vec<&'static str> {
-    let level = |of: &Known, e| of.get(&e).map(|i| i.amplifier);
-    let differ = BY_EFFECT
-        .iter()
-        .filter(|row| level(before, row.0) != level(after, row.0));
+/// The attributes that clients are told of and that the effects in `levels`, as their
+/// bits, change.
+pub(super) fn changed(levels: u64) -> Vec<&'static str> {
+    let differ = BY_EFFECT.iter().filter(|row| levels & row.0.bit() != 0);
     let mut all: Vec<&str> = differ.filter_map(|row| told(row.1)).collect();
     all.dedup();
     all
@@ -79,6 +72,9 @@ pub(crate) fn modifiers(
 
 /// What the client is told about `attributes`.
 pub(super) fn states(living: &Living, attributes: &[&str], sprinting: bool) -> Vec<AttributeState> {
+    if attributes.is_empty() {
+        return Vec::new();
+    }
     // An update replaces all modifiers, also the one of sprinting that the client added.
     let all = modifiers(&living.effects, sprinting);
     attributes
