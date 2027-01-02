@@ -47,6 +47,7 @@ impl State {
         self.publish_loose();
         self.publish_carts();
         self.publish_clouds();
+        self.publish_leashes();
         self.publish_tags();
         self.publish_chunked_tags();
         self.publish_eyes(&changed);

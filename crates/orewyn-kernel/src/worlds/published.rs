@@ -12,7 +12,9 @@ use super::{Worlds, lock_err};
 use crate::model::item::ItemStack;
 use orewyn_contracts::contracts::Handle;
 
+mod leashes;
 mod wanted;
+pub use leashes::{SeenLeash, SeenLeashEnd};
 pub use wanted::Wanted;
 
 /// One placed entity, cart or boat as the last tick left it.
@@ -94,6 +96,7 @@ pub(super) struct Reads {
     loose: Wanted<Lists<SeenItem>>,
     carts: Wanted<Lists<SeenCart>>,
     clouds: Wanted<Lists<SeenCloud>>,
+    leashes: Wanted<Lists<SeenLeash>>,
 }
 
 impl Reads {
@@ -105,6 +108,7 @@ impl Reads {
             loose: self.loose.freeze(),
             carts: self.carts.freeze(),
             clouds: self.clouds.freeze(),
+            leashes: self.leashes.freeze(),
         }
     }
 
@@ -116,6 +120,7 @@ impl Reads {
             loose: self.loose.publish(),
             carts: self.carts.publish(),
             clouds: self.clouds.publish(),
+            leashes: self.leashes.publish(),
         }
     }
 
@@ -125,6 +130,7 @@ impl Reads {
             || self.loose.changed()
             || self.carts.changed()
             || self.clouds.changed()
+            || self.leashes.changed()
     }
 
     pub(super) fn connect(&mut self, mark: &Mark) {
@@ -133,6 +139,7 @@ impl Reads {
         self.loose.connect(mark);
         self.carts.connect(mark);
         self.clouds.connect(mark);
+        self.leashes.connect(mark);
     }
 }
 
@@ -170,6 +177,18 @@ spots! {
     SeenCloud in clouds: |s| s.uuid.as_u128();
 }
 
+impl Spot for SeenLeash {
+    fn published(worlds: &Worlds) -> &Wanted<Lists<Self>> {
+        &worlds.reads.leashes
+    }
+    fn position(&self) -> [f64; 3] {
+        self.held.position
+    }
+    fn uuid(&self) -> u128 {
+        self.held.uuid
+    }
+}
+
 /// The things of one kind of each world.
 pub type Lists<T> = BTreeMap<String, Vec<T>>;
 
@@ -183,6 +202,7 @@ impl Worlds {
             "items" => self.reads.loose.want(),
             "carts" => self.reads.carts.want(),
             "clouds" => self.reads.clouds.want(),
+            "leashes" => self.reads.leashes.want(),
             _ => {}
         }
     }

@@ -211,7 +211,7 @@ pub use commands::{AskKind, Asked, CommandEnv, Connections, Success, game_comman
 pub use config::KernelConfig;
 pub use entities::EntityDeed;
 pub use entities::tags::{LONGEST as LONGEST_TAG, is_word as is_tag_word};
-pub use entities::{Act, EntityOp, Origin, walker};
+pub use entities::{Act, EntityOp, LeashAct, Origin, walker};
 pub use event_settings::EventSettings;
 pub use handles::{SharedHandles, Target};
 pub use inventory::{FillTarget, craft_grid};
@@ -247,4 +247,4 @@ pub use worlds::{
 };
 pub use worlds::{DisguiseChange, HiddenChange, HiddenSubject, Hide, Look, Sight};
 pub use worlds::{IdleView, MAX_SOUNDS_PER_TICK, SoundOrigin, SoundSource};
-pub use worlds::{SeenCart, SeenCloud, SeenItem, SeenMob, Spot};
+pub use worlds::{SeenCart, SeenCloud, SeenItem, SeenLeash, SeenLeashEnd, SeenMob, Spot};

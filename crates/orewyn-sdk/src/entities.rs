@@ -50,6 +50,8 @@ mod mob;
 #[cfg(orewyn_worlds)]
 mod near;
 #[cfg(orewyn_worlds)]
+pub use leashes::{Leash, LeashEnd};
+#[cfg(orewyn_worlds)]
 pub use near::NearMob;
 #[cfg(orewyn_worlds)]
 mod mounts;

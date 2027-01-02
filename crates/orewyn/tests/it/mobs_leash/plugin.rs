@@ -16,7 +16,7 @@ use crate::common::worlds::messages_until;
 use crate::mobs_hurt::{next, spawned};
 
 /// A creative world with the plugins that tie leashes and hear of them.
-fn world(storage: Option<&Path>) -> (plugins::Dir, String) {
+pub(super) fn world(storage: Option<&Path>) -> (plugins::Dir, String) {
     let dir = plugins::packages_of(&[
         "orewyn_test_flat",
         "orewyn_test_herd",
@@ -36,7 +36,7 @@ fn world(storage: Option<&Path>) -> (plugins::Dir, String) {
 }
 
 /// Two cows with the tags `a` and `b`, the first on Ann's lead.
-async fn cows(instance: &Instance, ann: &mut TestClient) -> (i32, i32) {
+pub(super) async fn cows(instance: &Instance, ann: &mut TestClient) -> (i32, i32) {
     instance.command("summon cow 1.5 63 0.5 {Tags:[\"a\"]}");
     let seen = next(ann, |s| !spawned(s, "cow").is_empty()).await;
     let a = spawned(&seen, "cow")[0];

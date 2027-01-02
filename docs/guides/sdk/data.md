@@ -1659,10 +1659,10 @@ fn launch(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
 | `tags_any` | Lists the tags, sorted. A new tag is in the list from the next tick. |
 | `eye_height_any` | How high its eyes are above its feet. [Eyes](#eyes) has the rules. |
 | `mount_any`, `dismount_any` | Puts a player or an entity on another one, or takes it off. [Riders](#riders) has the rules. |
-| `set_leash_any`, `remove_leash_any` | Ties the leash of a mob or boat to a holder, or takes it off. [Leashes](#leashes) has the rules. |
+| `set_leash_any`, `remove_leash_any`, `set_leash_lengths_any` | Ties the leash of a mob or boat to a holder, takes it off, or gives it other lengths. [Leashes](#leashes) has the rules. |
 | `riding_any` | The world, the vehicle and the riders of a player or an entity, from the last tick. |
 
-Each change applies at the end of the tick and does nothing when no entity has the UUID, and the list of such a UUID is empty. NPCs and falling blocks are not reached this way ([ADR-0642](../../adr/ADR-0642-plugins-act-on-any-entity.md)). Minecarts, boats and [placed entities](#placed-entities) take `teleport_any` inside their world, `turn_any`, `remove_any`, `kill_any` (which removes them without drops), `push_any` (not placed entities), `equip_any` (armour stands), `play_swing_any` (armour stands), `mount_any`, `dismount_any`, `riding_any`, `set_leash_any` and `remove_leash_any` (boats) and the tag methods ([ADR-2769](../../adr/ADR-2769-acts-and-tags-reach-chunk-entities.md)). Their tags are saved as vanilla's `Tags`.
+Each change applies at the end of the tick and does nothing when no entity has the UUID, and the list of such a UUID is empty. NPCs and falling blocks are not reached this way ([ADR-0642](../../adr/ADR-0642-plugins-act-on-any-entity.md)). Minecarts, boats and [placed entities](#placed-entities) take `teleport_any` inside their world, `turn_any`, `remove_any`, `kill_any` (which removes them without drops), `push_any` (not placed entities), `equip_any` (armour stands), `play_swing_any` (armour stands), `mount_any`, `dismount_any`, `riding_any`, `set_leash_any`, `remove_leash_any` and `set_leash_lengths_any` (boats) and the tag methods ([ADR-2769](../../adr/ADR-2769-acts-and-tags-reach-chunk-entities.md)). Their tags are saved as vanilla's `Tags`.
 
 ### Leashes
 
@@ -1678,6 +1678,17 @@ fn pass_on(ctx: &mut Ctx, led: Uuid, to: Uuid, player: Uuid) -> Result<(), Error
     ctx.set_leash_any(led, to, Some(player))
 }
 ```
+
+`leashes_near` lists the leashes whose mob or boat is near a point, whoever tied them, with both ends: UUID, type, feet, velocity, yaw and size. It needs `host:entities/read`.
+
+```rust
+fn led_by(ctx: &Ctx, world: WorldHandle, at: Vec3, player: Uuid) -> Result<usize, Error> {
+    let near = ctx.leashes_near(world, at, 16.0)?;
+    Ok(near.iter().filter(|l| l.holder.uuid == player).count())
+}
+```
+
+A leash breaks beyond 12 blocks and pulls beyond 6, less the widths of both ends. `set_leash_lengths_any` gives the leash of a mob or boat other lengths for as long as one holder holds it, at most 64 blocks. Give them before you tie what is further away than 12 blocks. With `None` for the elastic length the instance does not pull, so your plugin can pull as it likes with `push_any`, such as with springs. The lengths are not saved: give them again after a restart ([ADR-4088](../../adr/ADR-4088-plugins-read-leashes-and-set-their-lengths.md)).
 
 A leash that a mob holds is saved with what it holds. A leash that a boat or a player holds is not saved.
 

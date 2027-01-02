@@ -153,6 +153,6 @@ pub fn fall_damage(living: &Living, distance: f64, block_modifier: f32) -> f32 {
     clippy::cast_possible_truncation,
     reason = "vanilla narrows the same way"
 )]
-pub(super) fn narrow(value: f64) -> f32 {
+pub(crate) fn narrow(value: f64) -> f32 {
     value as f32
 }

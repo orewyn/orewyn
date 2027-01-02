@@ -3,7 +3,7 @@
 
 use orewyn_shared::world::behaviour::Pos;
 
-use super::{LEAD, SNAP};
+use super::LEAD;
 use crate::kernel::entity_acts::{Asking, Intent};
 use crate::kernel::events::wire::{EntityAct, HitTarget, LEASH, UNLEASH};
 use crate::kernel::store::EntityId;
@@ -171,10 +171,7 @@ impl State {
                 }
             }
         };
-        if self
-            .leash_length(change.mob, holder)
-            .is_none_or(|d| d > SNAP)
-        {
+        if !self.leash_reaches(change.mob, holder) {
             if made {
                 self.remove_knot(holder);
             }

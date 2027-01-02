@@ -1,6 +1,8 @@
 //! The calls of `host:entities/any` that take or give floats.
 
-use crate::kernel::{Act, Origin};
+use uuid::Uuid;
+
+use crate::kernel::{Act, LeashAct, Origin};
 use crate::plugin::contracts::{ContractError, Handle};
 use crate::plugin::host::host_api::failed;
 use crate::plugin::host::host_entities::any;
@@ -47,6 +49,12 @@ pub(super) fn any(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
             let push = Act::Body(host_players::set_velocity([x, y, z])?);
             act(call, &uuid, None, push)
         }),
+        "set-leash-lengths" => import.answer(
+            |call, (uuid, holder, snap, elastic): (String, String, f32, f32)| {
+                let asked = lengths(any::uuid(&holder)?, snap, elastic)?;
+                act(call, &uuid, None, Act::Leash(asked))
+            },
+        ),
         "set-attribute" => import.answer(|call, (uuid, name, value): (String, String, f64)| {
             let set = Act::Body(host_players::set_attribute(&name, value)?);
             act(call, &uuid, None, set)
@@ -102,4 +110,22 @@ fn strike(
 fn act(call: &Call<'_>, uuid: &str, to: Option<Handle>, act: Act) -> Result<(), ContractError> {
     let (worlds, by) = call.by();
     any::ask(worlds, &by, uuid, to, act)
+}
+
+/// The longest leash that a plugin can ask for, in blocks.
+const LONGEST_LEASH: f32 = 64.0;
+
+/// The lengths of `set-leash-lengths`; an `elastic` of 0 never pulls.
+fn lengths(holder: Uuid, snap: f32, elastic: f32) -> Result<LeashAct, ContractError> {
+    let snaps = snap > 0.0 && snap <= LONGEST_LEASH;
+    if !snaps || !(0.0..=snap).contains(&elastic) {
+        return Err(failed(
+            "a leash breaks above 0 and at most at 64 blocks, and pulls at 0 to that length",
+        ));
+    }
+    Ok(LeashAct::Lengths {
+        holder,
+        snap: snap.into(),
+        elastic: (elastic > 0.0).then_some(elastic.into()),
+    })
 }

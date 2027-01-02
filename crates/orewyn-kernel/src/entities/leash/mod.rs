@@ -1,7 +1,8 @@
 //! Leashes, as in vanilla 26.4.1: a mob follows whoever holds it, a knot on a fence holds it in
 //! place, and one pulled too far breaks. Only the fence of a knot is saved ([ADR-0394](../../../../../docs/adr/ADR-0394-leash-knots-come-with-leashing.md)).
 //!
-//! A plugin can also tie a leash to a mob or a boat, which then holds it.
+//! A plugin can also tie a leash to a mob or a boat, which then holds it, read every leash and
+//! give one its own lengths ([ADR-4088](../../../../../docs/adr/ADR-4088-plugins-read-leashes-and-set-their-lengths.md)).
 //!
 //! `ponytail:` a taut leash pulls straight towards its holder, and no spring turns what it
 //! pulls. Upgrade path: vanilla's elastic springs.
@@ -9,13 +10,17 @@
 mod awaited;
 mod change;
 mod holder;
+mod lengths;
 mod plugin;
+mod read;
 mod tether;
 mod tick;
 mod use_leash;
 
 pub(crate) use awaited::Awaited;
 pub(crate) use change::{Leashing, Moved, Tie};
+pub(crate) use lengths::Lengths;
+pub use plugin::LeashAct;
 
 use orewyn_shared::world::behaviour::Pos;
 
@@ -25,10 +30,6 @@ use crate::model::item::ItemStack;
 use crate::model::{NamedSound, SoundCategory};
 
 const LEAD: &str = "minecraft:lead";
-/// A leash longer than this breaks.
-const SNAP: f64 = 12.0;
-/// A leash longer than this, less the widths of both ends, pulls.
-const ELASTIC: f64 = 6.0;
 /// The box of a knot, which sits this high in its fence block.
 const KNOT_WIDTH: f64 = 0.375;
 const KNOT_HEIGHT: f64 = 0.5;
@@ -144,6 +145,9 @@ impl State {
         if let Some(e) = self.entities.all.get_mut(&new).filter(|_| held.is_some()) {
             e.leash = held;
             self.entities.leashes_changed.insert(new);
+            if let Some(lengths) = self.entities.leash_lengths.remove(&old) {
+                self.entities.leash_lengths.insert(new, lengths);
+            }
         }
     }
 }

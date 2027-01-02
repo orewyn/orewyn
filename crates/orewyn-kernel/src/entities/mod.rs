@@ -78,7 +78,7 @@ mod zombies;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-pub use act::{Act, Origin};
+pub use act::{Act, LeashAct, Origin};
 pub(crate) use cubes::Cube;
 pub use deeds::EntityDeed;
 pub(crate) use gravity::Gravity;
@@ -130,6 +130,8 @@ pub(crate) struct Entities {
     pub leashes_changed: BTreeSet<EntityId>,
     /// Those whose saved holder has not loaded yet.
     pub(crate) awaited: BTreeMap<EntityId, leash::Awaited>,
+    /// The lengths that plugins gave leashes, by what hangs on them.
+    pub(crate) leash_lengths: BTreeMap<EntityId, leash::Lengths>,
     /// The doors that monsters are breaking.
     pub doors: Doors,
     /// What is kept about the loose items and orbs among them.

@@ -68,6 +68,10 @@ interface read {
   /// the radius of each, the ticks until it ends by age, and whether it is dragon breath.
   /// The bytes are the SDK's list of `EffectCloud`.
   clouds: func(target: world-handle, x: f64, y: f64, z: f64, radius: f64) -> result<list<u8>, string>;
+
+  /// As `items`, the leashes whose mob or boat is within the radius, whoever tied them, each
+  /// with both ends. The bytes are the SDK's list of `Leash`.
+  leashes: func(target: world-handle, x: f64, y: f64, z: f64, radius: f64) -> result<list<u8>, string>;
 }
 
 /// Spawns, moves and removes entities. Needs the permission
@@ -310,8 +314,8 @@ interface write {
 /// applies after the plugin calls of this tick, in the order asked, and does
 /// nothing when no entity has the UUID by then. NPCs are not found this way.
 /// Minecarts, boats and placed entities take `teleport`, `turn`, `remove`, `kill`,
-/// `push`, `equip`, `swing`, `mount`, `dismount`, `leash`, `unleash` and the tags as each
-/// says; the other calls
+/// `push`, `equip`, `swing`, `mount`, `dismount`, `leash`, `unleash`, `set-leash-lengths` and
+/// the tags as each says; the other calls
 /// do nothing to them.
 ///
 /// orewyn:contract host
@@ -357,6 +361,12 @@ interface any {
   /// Takes the leash off a mob or boat, without a drop. `by` is as for `leash`, with
   /// `orewyn:player/unleash-entity`.
   unleash: func(uuid: string, by: string) -> result<_, string>;
+
+  /// Gives the leash of a mob or boat its own lengths for as long as `holder` holds it, which
+  /// may be from a later call: it breaks beyond `snap` blocks, above 0 and at most 64, and
+  /// pulls beyond `elastic`, at most `snap`. With an `elastic` of 0 it never pulls, and the
+  /// plugin can `push` what hangs on it. They are not saved.
+  set-leash-lengths: func(uuid: string, holder: string, snap: f32, elastic: f32) -> result<_, string>;
 
   /// Gives the entity a velocity in blocks per tick, each from -3.9 to 3.9. A placed
   /// entity has none.

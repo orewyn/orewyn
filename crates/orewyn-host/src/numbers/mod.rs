@@ -12,6 +12,7 @@ mod entities;
 mod entities_any;
 mod ground;
 mod instance;
+mod leashes;
 mod loot;
 mod online;
 mod operate;
@@ -137,7 +138,7 @@ pub(crate) fn link(
         "host:advancements/read" => advancements::link(import),
         "host:display/write" => display::link(import),
         "host:entities/read" => match import.function {
-            "mobs" | "items" | "carts" | "clouds" => deeds::reads(import),
+            "mobs" | "items" | "carts" | "clouds" | "leashes" => deeds::reads(import),
             _ => entities::entities(import),
         },
         "host:entities/write" => match import.function {

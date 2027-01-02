@@ -3,6 +3,7 @@
 
 mod equip;
 mod origin;
+pub use crate::kernel::entities::leash::LeashAct;
 pub use origin::Origin;
 
 use crate::kernel::blocks::sweeps::{Mover, forget};
@@ -49,13 +50,8 @@ pub enum Act {
     },
     /// What it holds and wears, by slot; `None` empties one.
     Equip(Vec<(EquipmentSlot, Option<ItemStack>)>),
-    /// Tie it to the player, mob or boat `holder`, or take its leash off.
-    Leash {
-        /// Who holds it then.
-        holder: Option<Uuid>,
-        /// The player in whose name, whom the plugins are asked about.
-        by: Option<Uuid>,
-    },
+    /// What is asked of its leash.
+    Leash(LeashAct),
     /// Put it on the player or entity with this UUID.
     Mount(Uuid),
     /// Take it off what it rides.
@@ -91,8 +87,8 @@ impl State {
 
     /// Does nothing when no player or entity has the UUID.
     pub(crate) fn apply_any_act(&mut self, uuid: Uuid, act: Act) {
-        if let Act::Leash { holder, by } = act {
-            return self.plugin_leash(uuid, holder, by);
+        if let Act::Leash(asked) = act {
+            return self.leash_act(uuid, asked);
         }
         let Some(id) = self.any_by_uuid(uuid) else {
             if let Some(id) = self.chunked_id(uuid) {
@@ -126,7 +122,7 @@ impl State {
                 self.show_swing(id, hand, animation);
             }
             // A player stays, and only what lives has an arm.
-            Act::Remove | Act::Swing { .. } | Act::Leash { .. } => {}
+            Act::Remove | Act::Swing { .. } | Act::Leash(_) => {}
             Act::Tag { tag, add: true } => {
                 self.entities.tags.add(id, &tag);
             }

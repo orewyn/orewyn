@@ -3,7 +3,6 @@
 
 use orewyn_shared::world::game_rules::ENTITY_DROPS;
 
-use super::{ELASTIC, SNAP};
 use crate::kernel::drops::block_of;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -27,6 +26,7 @@ impl State {
             self.entities.knots.remove(&knot);
             self.remove_entity(knot);
         }
+        self.drop_stale_lengths();
         self.find_awaited();
         for (mob, holder) in self.leashed() {
             self.tick_leash(mob, holder);
@@ -60,6 +60,7 @@ impl State {
     /// into, and a chunk that is saved keeps the fence.
     pub(crate) fn forget_leash(&mut self, mob: EntityId) {
         self.entities.awaited.remove(&mob);
+        self.entities.leash_lengths.remove(&mob);
         if let Some(e) = self.entities.all.get_mut(&mob) {
             e.leash = None;
         }
@@ -72,14 +73,18 @@ impl State {
         let (world, position, width) = (t.world.into_owned(), t.position, t.width);
         let end = self.holder(holder, &world);
         let length = self.leash_length(mob, holder);
-        let (Some(end), Some(length)) = (end, length.filter(|&d| d <= SNAP)) else {
+        let (snap, elastic) = self.leash_limits(mob, holder);
+        let (Some(end), Some(length)) = (end, length.filter(|&d| d <= snap)) else {
             if end.is_some() {
                 self.lead_sound(&world, position, "break");
             }
             self.release(mob);
             return;
         };
-        let stretch = length - (ELASTIC - end.width - width);
+        let Some(elastic) = elastic else {
+            return;
+        };
+        let stretch = length - (elastic - end.width - width);
         if stretch <= 0.0 {
             return;
         }

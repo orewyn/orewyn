@@ -1,17 +1,61 @@
-//! A leash that a plugin ties or takes off (`host:entities/any`). In the name of a player the
+//! A leash that a plugin ties, takes off or gives other lengths (`host:entities/any`). In the name of a player the
 //! plugins are asked first, as for that player's own click.
 
 use uuid::Uuid;
 
-use super::{Leashing, SNAP, Tie};
+use super::{Leashing, Lengths, Tie};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
+/// What a plugin asks of the leash of one mob or boat.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum LeashAct {
+    /// Tie it to the player, mob or boat `holder`, or take its leash off.
+    Tie {
+        /// Who holds it then.
+        holder: Option<Uuid>,
+        /// The player in whose name, whom the plugins are asked about.
+        by: Option<Uuid>,
+    },
+    /// Give it these lengths for as long as `holder` holds it.
+    Lengths {
+        /// For whom.
+        holder: Uuid,
+        /// The length at which it breaks.
+        snap: f64,
+        /// The length from which it pulls; `None` never pulls.
+        elastic: Option<f64>,
+    },
+}
+
 impl State {
+    pub(crate) fn leash_act(&mut self, leashed: Uuid, asked: LeashAct) {
+        match asked {
+            LeashAct::Tie { holder, by } => self.plugin_leash(leashed, holder, by),
+            LeashAct::Lengths {
+                holder,
+                snap,
+                elastic,
+            } => self.give_lengths(leashed, holder, snap, elastic),
+        }
+    }
+
+    fn give_lengths(&mut self, leashed: Uuid, holder: Uuid, snap: f64, elastic: Option<f64>) {
+        let ends = self.leash_end(leashed).zip(self.leash_end(holder));
+        if let Some((held, holder)) = ends.filter(|&(h, _)| self.leashable(h).is_some()) {
+            let lengths = Lengths {
+                holder,
+                snap,
+                elastic,
+            };
+            self.entities.leash_lengths.insert(held, lengths);
+        }
+    }
+
     /// Ties the mob or boat `leashed` to `holder`, or takes its leash off without one. No
     /// lead is spent or dropped. Does nothing when an end is missing or cannot be on a leash,
     /// or when the two are too far apart.
-    pub(crate) fn plugin_leash(&mut self, leashed: Uuid, holder: Option<Uuid>, by: Option<Uuid>) {
+    fn plugin_leash(&mut self, leashed: Uuid, holder: Option<Uuid>, by: Option<Uuid>) {
         let Some(mob) = self.leash_end(leashed) else {
             return;
         };
@@ -22,9 +66,7 @@ impl State {
         let to = holder.map(|uuid| self.leash_end(uuid));
         let fits = match to {
             None => from.is_some(),
-            Some(to) => to.is_some_and(|to| {
-                to != mob && self.leash_length(mob, to).is_some_and(|d| d <= SNAP)
-            }),
+            Some(to) => to.is_some_and(|to| to != mob && self.leash_reaches(mob, to)),
         };
         if !fits {
             return;

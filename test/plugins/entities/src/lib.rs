@@ -33,6 +33,8 @@ pub struct Stand {
     /// The third player, who sees the displays.
     displays: Option<Scene>,
     seen_in_query: bool,
+    /// Where `springs` looks for what happy ghasts hold, in this world.
+    springs: Option<WorldHandle>,
 }
 
 fn said<T>(result: Result<T, Error>) -> String {
@@ -185,6 +187,36 @@ impl Stand {
         to: &[orewyn::cmd::Entity],
     ) -> Result<(), Error> {
         leash::tie(ctx, who, to, by)
+    }
+
+    #[orewyn::command("leads <who:entities>")]
+    fn leads(
+        &mut self,
+        ctx: &mut Ctx,
+        _cmd: &Command,
+        who: &[orewyn::cmd::Entity],
+    ) -> Result<(), Error> {
+        leash::leads(ctx, who)
+    }
+
+    #[orewyn::command("lengths <who:entities> <to:entities> <snap:int> <elastic:int>")]
+    fn lengths(
+        &mut self,
+        ctx: &mut Ctx,
+        _cmd: &Command,
+        who: &[orewyn::cmd::Entity],
+        to: &[orewyn::cmd::Entity],
+        snap: i32,
+        elastic: i32,
+    ) -> Result<(), Error> {
+        let blocks = |n: i32| u16::try_from(n).map_or(0.0, f32::from);
+        leash::lengths(ctx, who, to, (blocks(snap), blocks(elastic)))
+    }
+
+    #[orewyn::command("springs")]
+    fn springs(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
+        self.springs = Some(ctx.world("orewyn:world")?);
+        Ok(())
     }
 
     #[orewyn::command("seat <who:entities> <on:entities>")]
@@ -364,6 +396,11 @@ impl Stand {
 
     #[orewyn::tick]
     fn run(&mut self, ctx: &mut Ctx) {
+        if let Some(world) = self.springs
+            && let Err(e) = leash::springs(ctx, world, AT)
+        {
+            ctx.info(e.message());
+        }
         if let Some((player, world, at)) = self.displays
             && ctx.tick().saturating_sub(at) == 10
         {

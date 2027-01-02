@@ -49,7 +49,7 @@ impl State {
                 self.tag_chunked(id, &tag, add);
             }
             // What has health, effects or attributes.
-            Act::Body(_) | Act::Strike { .. } | Act::Leash { .. } => {}
+            Act::Body(_) | Act::Strike { .. } | Act::Leash(_) => {}
         }
     }
 

@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use uuid::Uuid;
 
-use crate::kernel::{Act, LONGEST_TAG, Sender, Worlds, is_tag_word};
+use crate::kernel::{Act, LONGEST_TAG, LeashAct, Sender, Worlds, is_tag_word};
 use crate::model::{AttributesRead, BodyChange, EquipmentSlot, Hand, SwingAnimation, SwingKind};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_api::{bad, failed};
@@ -41,14 +41,14 @@ pub(crate) fn call(
         }
         ("add-tag", [Value::Str(name)]) => tag(name, true)?,
         ("remove-tag", [Value::Str(name)]) => tag(name, false)?,
-        ("leash", [Value::Str(holder), Value::Str(by)]) => Act::Leash {
+        ("leash", [Value::Str(holder), Value::Str(by)]) => Act::Leash(LeashAct::Tie {
             holder: Some(self::uuid(holder)?),
             by: player(by)?,
-        },
-        ("unleash", [Value::Str(by)]) => Act::Leash {
+        }),
+        ("unleash", [Value::Str(by)]) => Act::Leash(LeashAct::Tie {
             holder: None,
             by: player(by)?,
-        },
+        }),
         ("mount", [Value::Str(vehicle)]) => Act::Mount(self::uuid(vehicle)?),
         ("dismount", []) => Act::Dismount,
         ("swing", [Value::Bool(off), Value::Str(animation), Value::U32(ticks)]) => {
