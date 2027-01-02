@@ -14,11 +14,26 @@ use crate::compression::Compression;
 use crate::error::AnvilError;
 use crate::poi::PoiChunk;
 use crate::upgrade::{self, Backup, Upgrade};
-use crate::world::{Regions, WorldFolder};
+use crate::world::{Regions, Staged, WorldFolder};
 
 pub use orewyn_shared::world::provider::ENTITIES_KEY;
 /// The key of a chunk's points of interest: the `Sections` compound of a POI chunk.
 pub const POI_KEY: &str = "orewyn:poi";
+
+/// The entries of a save that wait for [`Pending::commit`].
+#[derive(Default)]
+pub(crate) struct Pending {
+    entities: Staged,
+    poi: Staged,
+}
+
+impl Pending {
+    /// Makes the entries visible, with two syncs for each region file.
+    pub(crate) fn commit(self) -> Result<(), AnvilError> {
+        self.entities.commit()?;
+        self.poi.commit()
+    }
+}
 
 /// The entity and POI regions of one dimension.
 ///
@@ -87,9 +102,10 @@ impl Sidecars {
         chunk: &mut NbtCompound,
         points: &[Point],
         now: u32,
+        pending: &mut Pending,
     ) -> Result<(), AnvilError> {
         if let Some(value) = chunk.remove(ENTITIES_KEY) {
-            self.split_entities(pos, data_version, value, now)?;
+            self.split_entities(pos, data_version, value, now, &mut pending.entities)?;
         }
         let carried = chunk.remove(POI_KEY);
         let disk = self.poi.read_nbt(pos.x, pos.z)?;
@@ -106,7 +122,16 @@ impl Sidecars {
             Some(nbt) => match PoiChunk::decode(nbt, "poi") {
                 Ok(held) if held.data_version == Some(data_version) => held,
                 // What Orewyn cannot read, or of another version, is kept as it is.
-                _ => return write_changed(&self.poi, pos, disk.as_ref(), nbt, now),
+                _ => {
+                    return stage_changed(
+                        &self.poi,
+                        pos,
+                        disk.as_ref(),
+                        nbt,
+                        now,
+                        &mut pending.poi,
+                    );
+                }
             },
             None => PoiChunk {
                 data_version: Some(data_version),
@@ -119,7 +144,7 @@ impl Sidecars {
             stored
         };
         match new {
-            Some(new) => write_changed(&self.poi, pos, disk.as_ref(), &new, now),
+            Some(new) => stage_changed(&self.poi, pos, disk.as_ref(), &new, now, &mut pending.poi),
             None => Ok(()),
         }
     }
@@ -132,6 +157,7 @@ impl Sidecars {
         data_version: i32,
         value: Nbt,
         now: u32,
+        staged: &mut Staged,
     ) -> Result<(), AnvilError> {
         let disk = self.entities.read_nbt(pos.x, pos.z)?;
         // ponytail: a block that falls through such a chunk, or an entity placed in it, is not
@@ -145,11 +171,11 @@ impl Sidecars {
             return Ok(());
         }
         if matches!(&value, Nbt::List(list) if list.items().is_empty()) {
-            return self.entities.delete_chunk(pos.x, pos.z);
+            return self.entities.stage_delete(pos.x, pos.z, staged);
         }
         let mut new = entry(disk.as_ref(), data_version, "Entities", value);
         new.insert("Position", Nbt::IntArray(vec![pos.x, pos.z]));
-        write_changed(&self.entities, pos, disk.as_ref(), &new, now)
+        stage_changed(&self.entities, pos, disk.as_ref(), &new, now, staged)
     }
 
     /// The points of interest of a chunk.
@@ -190,17 +216,20 @@ fn entry(disk: Option<&NbtCompound>, data_version: i32, key: &str, value: Nbt) -
     out
 }
 
-fn write_changed(
+fn stage_changed(
     regions: &Regions,
     pos: ChunkPos,
     disk: Option<&NbtCompound>,
     new: &NbtCompound,
     now: u32,
+    staged: &mut Staged,
 ) -> Result<(), AnvilError> {
     if disk == Some(new) {
         return Ok(());
     }
-    let mut bytes = Vec::new();
+    let (mut bytes, mut packed) = (Vec::new(), Vec::new());
     new.encode_named("", &mut bytes);
-    regions.write_chunk(pos.x, pos.z, &bytes, regions.compression(), now)
+    let compression = regions.compression();
+    regions.pack(&bytes, compression, &mut packed);
+    regions.stage_packed(&[(pos.x, pos.z, &packed)], compression, now, staged)
 }
