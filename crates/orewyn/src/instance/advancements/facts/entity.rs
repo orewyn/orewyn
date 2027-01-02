@@ -4,7 +4,7 @@ use orewyn_shared::world::BiomeRegistry;
 
 use super::{distance, id, place, worn};
 use crate::model::item::ItemData;
-use crate::model::{Deed, DeedEntity, Doer};
+use crate::model::{Deed, DeedEntity, DeedVehicle, Doer};
 use crate::vanilla::progress::{Fact, Trigger, TriggerEvent};
 
 /// `entity` as a condition reads it, with how far it is from the player.
@@ -31,6 +31,16 @@ pub(super) fn described(
     let component = format!("{}/variant", entity.kind);
     let variant = Fact::Text(variant.clone().into());
     fact.with("components", Fact::record([(component, variant)]))
+}
+
+/// The vehicle as a condition on `vehicle` and its `passenger` reads it.
+pub(super) fn vehicle(vehicle: &DeedVehicle) -> Fact {
+    let riders = vehicle.passengers.iter();
+    let riders = riders.map(|kind| Fact::record([("type", id(kind))]));
+    Fact::record([
+        ("type", id(&vehicle.kind)),
+        ("passenger", Fact::List(riders.collect())),
+    ])
 }
 
 /// Two animals of a type had a baby of it.

@@ -15,7 +15,15 @@ impl Compiler<'_> {
                 "location" => field(&["location"], c.location(value)?),
                 "stepping_on" => field(&["stepping_on"], c.location(value)?),
                 "distance" => field(&["distance"], c.ranges(value)?),
-                "vehicle" | "passenger" => field(&[name], c.entity(value)?),
+                "vehicle" => field(&[name], c.entity(value)?),
+                // Holds when one of those who sit there is as asked, as vanilla.
+                "passenger" => field(
+                    &[name],
+                    Pred::Each {
+                        parts: vec![c.entity(value)?],
+                        distinct: false,
+                    },
+                ),
                 "flags" => field(&[name], c.flags(value)?),
                 "equipment" => field(&[name], c.equipment(value)?),
                 "components" => field(&[name], c.components(value)?),

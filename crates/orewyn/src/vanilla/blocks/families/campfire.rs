@@ -1,16 +1,11 @@
-//! Campfires: they face the way who places them looks, smoke high over a hay bale, and a shovel or
-//! water puts them out.
+//! Campfires: they face the way who places them looks, and smoke high over a hay bale.
 
-use orewyn_shared::world::behaviour::{BlockUse, Effect, Held, Pos, Side, Used};
-use orewyn_shared::world::ticks::Reaction;
+use orewyn_shared::world::behaviour::{Pos, Side};
 
 use crate::vanilla::blocks::family::{Family, Place};
 use crate::vanilla::blocks::level::World;
 use crate::vanilla::blocks::look;
 use crate::vanilla::worldgen::features::State;
-
-/// The level event of a fire that a shovel puts out.
-const DOUSED: i32 = 1009;
 
 pub(crate) struct Campfire;
 
@@ -35,26 +30,5 @@ impl Family for Campfire {
         } else {
             state
         }
-    }
-}
-
-/// A shovel on a lit campfire puts it out.
-pub(crate) fn use_block(w: &World<'_>, used: &BlockUse<'_>) -> Used {
-    let state = w.get(used.pos);
-    let shovel = used.item.is_some_and(|i| i.ends_with("_shovel"));
-    if !shovel || !w.is(state, "CampfireBlock") || w.prop(state, "lit") != "true" {
-        return Used::NotMine;
-    }
-    let event = Effect::Level {
-        event: DOUSED,
-        data: 0,
-    };
-    Used::Done {
-        reaction: Reaction {
-            blocks: vec![(used.pos, w.with(state, "lit", "false"))],
-            effects: vec![(used.pos, event)],
-            ..Reaction::default()
-        },
-        held: Held::Damage(1),
     }
 }
