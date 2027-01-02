@@ -29,15 +29,17 @@ impl State {
         }
     }
 
-    /// A blow hurt a player or a mob, which costs `taken`: told to a player who was hit,
-    /// and to a player who struck. Call it before the blow kills, which drops the gear.
-    pub(crate) fn hit_deeds(&mut self, blow: &Blow, taken: f32) {
+    /// A blow hurt a player or a mob, which costs `taken`, or a shield stopped it: told to
+    /// a player who was hit, and to a player who struck. Call it before the blow kills,
+    /// which drops the gear.
+    pub(crate) fn hit_deeds(&mut self, blow: &Blow, taken: f32, blocked: bool) {
         let told = self.deed_blow(blow.source, blow.attacker);
         let dealt = blow.amount;
         let hit = |struck| Deed::Hit {
             struck,
             dealt,
             taken,
+            blocked,
             blow: told.clone(),
         };
         self.deed(blow.target, || hit(None));

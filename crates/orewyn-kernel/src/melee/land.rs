@@ -44,8 +44,14 @@ impl State {
         self.react_to(blow, &hit, &outcome);
         if outcome.success {
             self.wear_weapon(blow);
+        }
+        // As vanilla, one that the shield stops fully is told too.
+        let blocked = hit.shield.is_some();
+        if outcome.success || blocked {
             let taken = outcome.resolved.health + outcome.resolved.absorbed;
-            self.hit_deeds(blow, taken);
+            self.hit_deeds(blow, taken, blocked);
+        }
+        if outcome.success {
             self.after_hit(blow);
             let living = self.living(blow.target);
             let (effects, health) = (living.effects.clone(), living.health);

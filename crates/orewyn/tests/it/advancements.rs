@@ -10,6 +10,7 @@ mod falls;
 mod items;
 mod mobs;
 mod places;
+mod shields;
 mod shots;
 mod spyglass;
 mod using;

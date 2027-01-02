@@ -40,12 +40,13 @@ fn hit(
     event: impl Fn(Trigger) -> TriggerEvent,
     source: Fact,
     struck: Option<Fact>,
-    (dealt, taken): (f32, f32),
+    (dealt, taken, blocked): (f32, f32, bool),
 ) -> TriggerEvent {
     let by = source.get("source_entity").cloned();
     let damage = Fact::record([
         ("dealt", Fact::Number(dealt.into())),
         ("taken", Fact::Number(taken.into())),
+        ("blocked", Fact::Bool(blocked)),
         ("source_entity", by.unwrap_or(Fact::Absent)),
         ("type", source),
     ]);
@@ -125,6 +126,7 @@ pub(super) fn events(
             struck,
             dealt,
             taken,
+            blocked,
             blow,
         } => {
             let source = match struck {
@@ -132,7 +134,7 @@ pub(super) fn events(
                 None => damage_source(blow),
             };
             let struck = struck.as_ref().map(|s| described(biomes, items, doer, s));
-            vec![hit(event, source, struck, (*dealt, *taken))]
+            vec![hit(event, source, struck, (*dealt, *taken, *blocked))]
         }
         Deed::Killed { victim, blow } => vec![
             event(Trigger::PlayerKilledEntity)
