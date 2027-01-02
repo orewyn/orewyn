@@ -9,6 +9,7 @@ use crate::vanilla::blocks::by_state::ByState;
 use crate::vanilla::blocks::families;
 use crate::vanilla::blocks::families::fluid::Holds;
 use crate::vanilla::blocks::sounds::Sounds;
+#[cfg(feature = "instance")]
 use crate::vanilla::light::LightProps;
 use crate::vanilla::physics::Shapes;
 use crate::vanilla::reports::Row;
@@ -65,6 +66,7 @@ pub struct Data {
     /// The blocks that each item places: the standing block, then its wall form.
     pub(crate) items: BTreeMap<String, Vec<String>>,
     pub(crate) air: u32,
+    #[cfg(feature = "instance")]
     pub(crate) light: LightProps,
     pub(crate) sounds: Sounds,
     /// The family of each state.
@@ -90,6 +92,7 @@ impl Data {
         let states = Arc::clone(&library_of(vanilla_dir, tags)?.shared.registry);
         let BlockTables {
             behaviour,
+            #[cfg(feature = "instance")]
             light,
             collision,
             biomes,
@@ -110,6 +113,7 @@ impl Data {
             .map_err(|e| bad(COLLISION, &e.to_string()))?;
         let blocks = tags.registry("block");
         Ok(Self {
+            #[cfg(feature = "instance")]
             light,
             families: families::by_state(&states),
             holds: Holds::new(&states, &blocks),
