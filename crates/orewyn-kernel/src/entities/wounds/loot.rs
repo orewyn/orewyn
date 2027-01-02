@@ -30,7 +30,7 @@ impl State {
             return Vec::new();
         };
         let (color, sheared) = fleece(e);
-        let player = killer.filter(|k| self.members.contains_key(k));
+        let player = killer.filter(|k| self.roster.has(*k));
         let held = player
             .and_then(|p| self.inventories.players.get(&p))
             .and_then(|i| i.shown(EquipmentSlot::MainHand))

@@ -16,7 +16,7 @@ pub(crate) struct Slayer {
 impl State {
     pub(crate) fn slayer(&self, id: Option<EntityId>) -> Option<Slayer> {
         let id = id?;
-        let there = self.members.contains_key(&id) || self.entities.all.get(&id).is_some();
+        let there = self.roster.has(id) || self.entities.all.get(&id).is_some();
         let living = Some(id).filter(|&id| self.is_living(id));
         let mob = living.and_then(|id| self.entities.all.get(&id)?.kind.info());
         Some(Slayer {

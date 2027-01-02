@@ -12,6 +12,7 @@ impl Split for Riding {
             labels,
             reins,
             dashes,
+            unspawned,
             changed,
         } = self;
         Self {
@@ -21,6 +22,7 @@ impl Split for Riding {
             labels: labels.split(part),
             reins: reins.split(part),
             dashes: dashes.split(part),
+            unspawned: unspawned.split(part),
             changed: changed.split(part),
         }
     }
@@ -33,6 +35,7 @@ impl Split for Riding {
             labels,
             reins,
             dashes,
+            unspawned,
             changed,
         } = other;
         self.riders.join(riders);
@@ -41,6 +44,7 @@ impl Split for Riding {
         self.labels.join(labels);
         self.reins.join(reins);
         self.dashes.join(dashes);
+        self.unspawned.join(unspawned);
         self.changed.join(changed);
     }
 }
