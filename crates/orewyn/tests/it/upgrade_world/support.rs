@@ -43,7 +43,11 @@ pub fn config_at(world: &Path, worlds: &str, spawn: [i32; 3]) -> Config {
 }
 
 pub async fn start(world: &Path) -> Instance {
-    Instance::start(&config(world, ""))
+    start_config(&config(world, "")).await
+}
+
+pub async fn start_config(config: &Config) -> Instance {
+    Instance::start(config)
         .await
         .inspect(count_ticks)
         .expect("instance starts")

@@ -24,6 +24,7 @@
       "summary": "Vanilla worlds load, save and upgrade.",
       "items": [
         { "title": "Anvil worlds load and save", "status": "built" },
+        { "title": "Vanilla keeps the players and the flowing fluids of a saved world", "status": "open" },
         { "title": "A choice of region file compression", "status": "built" },
         { "title": "Overworld, Nether and End", "status": "built" },
         { "title": "Light", "status": "built" },

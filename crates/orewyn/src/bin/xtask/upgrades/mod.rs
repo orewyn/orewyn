@@ -10,7 +10,7 @@
 mod fixture;
 mod java;
 mod record;
-mod session;
+pub(crate) mod session;
 mod upgrade;
 mod world;
 
