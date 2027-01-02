@@ -4,6 +4,7 @@ pub use crate::model::Difficulty;
 
 /// A damage type, as an index into [`crate::kernel::combat::CombatData`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[cfg_attr(test, derive(Default))]
 pub struct DamageKind(pub(super) u16);
 
 macro_rules! tags {
