@@ -81,6 +81,7 @@
         { "title": "Game modes", "status": "built" },
         { "title": "Saved player data", "status": "built" },
         { "title": "Players of a vanilla world come back where they were, and vanilla finds them there", "status": "built" },
+        { "title": "Maps and lodestone compasses work the same in Orewyn and vanilla", "status": "built" },
         { "title": "Post effects on a player's screen", "status": "built" },
         { "title": "Saved attributes of players and mobs", "status": "built" },
         { "title": "Saved clouds and firework rockets", "status": "built" },
