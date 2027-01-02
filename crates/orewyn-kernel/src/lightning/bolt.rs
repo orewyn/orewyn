@@ -3,7 +3,7 @@
 use orewyn_shared::world::behaviour::{BlockView as _, Lightning as Part, Pos};
 use orewyn_shared::world::ticks::Reaction;
 
-use super::Bolt;
+use super::{Bolt, rod};
 use crate::kernel::blocks::react::Reactor;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::tick::State;
@@ -67,12 +67,11 @@ impl State {
         let changed = self.blocks.changed.entry(world.to_owned()).or_default();
         let mut editor = Editor::new(chunks, changed);
         // A rod takes its power before its plugin hears of the strike, which may change it.
-        if part == Part::Struck
-            && let Some(state) = editor.chunks.state(pos)
-        {
-            editor.live(state, |live, level| live.lightning(level, pos));
-        }
         if part == Part::Struck {
+            if let Some(state) = editor.chunks.state(pos) {
+                editor.live(state, |live, level| live.lightning(level, pos));
+            }
+            rod::power(&mut editor, pos);
             self.strike_claimed(world, pos);
         }
         let Some(chunks) = self.chunks.get_mut(world) else {

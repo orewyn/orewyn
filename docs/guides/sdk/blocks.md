@@ -204,7 +204,7 @@ Set blocks and play effects with `level`. Return what only the core can do:
 
 ### Lightning
 
-A block that claims `lightning-strike` hears that a bolt came down on it. The plugin can change the block and the blocks around it with `level`. Orewyn does not read what the hook returns. It lights fire and powers and sparks a lightning rod either way, and it cleans no copper ([ADR-3411](../../adr/ADR-3411-plugins-claim-lightning-strikes.md)).
+A block that claims `lightning-strike` hears that a bolt came down on it. The plugin can change the block and the blocks around it with `level`. Orewyn does not read what the hook returns. It lights fire and powers and sparks a lightning rod either way, and it cleans no copper ([ADR-3411](../../adr/ADR-3411-plugins-claim-lightning-strikes.md)). It also schedules a tick of the rod that it powers. To end the pulse, claim `scheduled-tick` of the rod: without a redstone plugin that does so, the rod stays powered.
 
 ```rust,ignore
 #[orewyn::lightning_struck]
