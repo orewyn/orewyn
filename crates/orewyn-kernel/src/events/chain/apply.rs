@@ -1,6 +1,8 @@
 //! Applying one event: re-check against live state, drop what fails, raise
 //! children and run them depth-first.
 
+use std::sync::Arc;
+
 use orewyn_contracts::EventDef;
 
 use super::{Applied, Chain, Driver, New, Raise};
@@ -77,11 +79,11 @@ impl<D: Driver> Chain<'_, D> {
     ) {
         for c in children {
             let new = New {
-                event: c.event,
+                event: c.event.into(),
                 world: if c.world.is_empty() {
-                    parent.core.world.clone()
+                    Arc::clone(&parent.core.world)
                 } else {
-                    c.world
+                    c.world.into()
                 },
                 body: Body::Custom(c.payload),
                 reply: None,
@@ -101,7 +103,7 @@ impl<D: Driver> Chain<'_, D> {
                     chain.join(" > ")
                 );
                 tracing::warn!(
-                    plugin.event.id = child.core.event,
+                    plugin.event.id = %child.core.event,
                     exception.message = %why,
                     "a child event was dropped"
                 );

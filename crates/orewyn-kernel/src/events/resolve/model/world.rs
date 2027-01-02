@@ -42,8 +42,8 @@ pub(super) fn event() -> EventDef {
 
 pub(super) fn defaults() -> Defaults {
     let mut defaults = Defaults::default();
-    defaults.one.insert("amount".to_owned(), Datum::Int(1));
-    defaults.many.insert("tags".to_owned(), vec![tag("a")]);
+    defaults.one.insert("amount".into(), Datum::Int(1));
+    defaults.many.insert("tags".into(), vec![tag("a")]);
     defaults
 }
 

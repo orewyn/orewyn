@@ -59,7 +59,7 @@ fn an_atomic_write_replaces_a_link_at_its_temporary_name() {
 
 #[test]
 fn a_nbt_write_replaces_a_link_at_its_temporary_name() {
-    let planted = Planted::at("level.dat_new");
+    let planted = Planted::at("level.dat.tmp");
     let path = planted.path("level.dat");
     write_gzip_nbt(&path, &NbtCompound::new()).unwrap();
     assert_replaced(&planted, &path);
@@ -94,7 +94,7 @@ fn a_session_lock_that_is_a_link_is_not_taken() {
 
 #[test]
 fn an_upgrade_backup_replaces_a_link_at_its_temporary_name() {
-    let planted = Planted::at("upgrade-backup/1/level.partial");
+    let planted = Planted::at("upgrade-backup/1/level.dat.tmp");
     let file = planted.path("level.dat");
     std::fs::write(&file, "world").unwrap();
     let backup = Backup::new(planted.world.path(), 1);

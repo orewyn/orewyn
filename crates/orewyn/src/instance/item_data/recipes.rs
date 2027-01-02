@@ -225,7 +225,7 @@ impl Reader<'_> {
             "minecraft:campfire_cooking" => CookingKind::Campfire,
             other if OF_PLUGINS.contains(&other) => return Ok(()),
             other => {
-                out.special.push(self.special(other, recipe)?);
+                out.special.push((id.into(), self.special(other, recipe)?));
                 return Ok(());
             }
         };

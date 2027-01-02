@@ -9,6 +9,7 @@
 )]
 
 mod blending_storage;
+mod compasses;
 mod entities;
 mod formats;
 mod helpers;

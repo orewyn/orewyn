@@ -17,6 +17,7 @@ mod book;
 mod container;
 mod convert;
 pub mod crafting;
+mod dimensions;
 mod effects;
 pub mod entity;
 mod experience;
@@ -84,3 +85,5 @@ pub use world::{Regions, WorldFolder, read_gzip_nbt};
 mod link_tests;
 #[cfg(test)]
 mod size_tests;
+#[cfg(all(test, unix))]
+mod sync_tests;

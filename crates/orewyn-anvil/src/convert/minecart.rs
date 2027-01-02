@@ -3,6 +3,7 @@
 use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 use orewyn_shared::world::{CartKind, SavedCart};
 
+use super::entities::compound::{passengers, riders};
 use super::entity_list;
 use crate::entity::Entity;
 use crate::error::AnvilError;
@@ -16,18 +17,17 @@ const FUSE: &str = "fuse";
 const EXPLOSION_POWER: &str = "explosion_power";
 const EXPLOSION_SPEED: &str = "explosion_speed_factor";
 
-/// Takes the minecarts out of the entity list. A cart with riders stays where it is, so that
-/// nothing of them is lost.
+/// Takes the minecarts out of the entity list, each with its riders.
 pub(super) fn read(chunk: &mut NbtCompound) -> Option<Vec<SavedCart>> {
     entity_list::take(chunk, cart)
 }
 
 pub(crate) fn cart(nbt: &NbtCompound) -> Option<SavedCart> {
-    let entity = Entity::decode(nbt);
+    let mut entity = Entity::decode(nbt);
     let kind = CartKind::of(entity.id.as_deref()?)?;
-    if !entity.passengers.is_empty() {
-        return None;
-    }
+    // One with a rider that cannot be read stays where it is, so that nothing is lost.
+    let riders = riders(nbt)?;
+    entity.passengers.clear();
     let number = |key| match entity.extra.get(key) {
         Some(Nbt::Double(v)) => *v,
         _ => 0.0,
@@ -57,7 +57,9 @@ pub(crate) fn cart(nbt: &NbtCompound) -> Option<SavedCart> {
             speed: float(EXPLOSION_SPEED, 1.0),
             fall: entity.base.fall_distance.unwrap_or_default(),
         },
-        other @ (CartKind::Plain | CartKind::Chest | CartKind::Command) => other,
+        other @ (CartKind::Plain | CartKind::Chest | CartKind::Command | CartKind::Spawner) => {
+            other
+        }
     };
     Some(SavedCart {
         kind,
@@ -66,6 +68,7 @@ pub(crate) fn cart(nbt: &NbtCompound) -> Option<SavedCart> {
         rotation: entity.base.rotation.unwrap_or_default().into(),
         flipped: matches!(entity.extra.get(FLIPPED), Some(Nbt::Byte(1))),
         nbt: encode_to_vec(&entity.encode()),
+        riders,
     })
 }
 
@@ -99,6 +102,7 @@ pub(crate) fn compound(cart: &SavedCart, what: &str) -> Result<NbtCompound, Anvi
     entity.base.pos = Some(cart.position.into());
     entity.base.motion = Some(cart.motion.into());
     entity.base.rotation = Some(cart.rotation.into());
+    entity.passengers = passengers(&cart.riders, what)?;
     entity
         .extra
         .insert(FLIPPED, Nbt::Byte(i8::from(cart.flipped)));
@@ -115,7 +119,7 @@ pub(crate) fn compound(cart: &SavedCart, what: &str) -> Result<NbtCompound, Anvi
             entity.extra.insert(FUSE, Nbt::Int(i32::from(fuse)));
             entity.base.fall_distance = Some(fall);
         }
-        CartKind::Plain | CartKind::Chest | CartKind::Command => {}
+        CartKind::Plain | CartKind::Chest | CartKind::Command | CartKind::Spawner => {}
     }
     Ok(entity.encode())
 }

@@ -124,8 +124,12 @@ impl State {
             pregeneration: _,
             health: _,
             tap: _,
+            // A cache that the next tick fills again.
+            spawning: _,
             intake: _,
             backlog: _,
+            // Only a cache: a part makes its own.
+            world_names: _,
         } = self;
         // The tables of the entities first: what else is keyed by entity asks them.
         part.entities = entities.all.split(part);

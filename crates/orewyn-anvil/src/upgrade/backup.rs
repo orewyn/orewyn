@@ -1,13 +1,11 @@
 //! The originals of the files that an upgrade changes, in `<world>/upgrade-backup/<version>/`.
 //! A file is copied once, before the first change, so a second run keeps the first copy.
 
-use std::fs::File;
-use std::io;
 use std::path::{Path, PathBuf};
 
 use crate::error::AnvilError;
 use crate::region::external_files;
-use orewyn_storage::file::create_fresh;
+use orewyn_storage::file::{copy_atomic, create_dir_synced};
 
 /// The folder of the backups inside a world.
 const FOLDER: &str = "upgrade-backup";
@@ -73,16 +71,10 @@ impl Backup {
     }
 }
 
-/// Copies a file through a temporary name, so that a half copy is never taken for a backup.
+/// Copies a file with [`copy_atomic`], so that a half copy is never taken for a backup and a
+/// finished one is on disk.
 fn copy_file(from: &Path, to: &Path) -> Result<(), AnvilError> {
-    if let Some(dir) = to.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| AnvilError::io(dir, e))?;
-    }
-    let tmp = to.with_extension("partial");
-    File::open(from)
-        .and_then(|mut from| io::copy(&mut from, &mut create_fresh(&tmp)?))
-        .map_err(|e| AnvilError::io(from, e))?;
-    std::fs::rename(&tmp, to).map_err(|e| AnvilError::io(to, e))
+    copy_atomic(from, to).map_err(|e| AnvilError::io(from, e))
 }
 
 /// Copies a file or a folder with all it holds.
@@ -90,7 +82,7 @@ pub(super) fn copy_tree(from: &Path, to: &Path) -> Result<(), AnvilError> {
     if !from.is_dir() {
         return copy_file(from, to);
     }
-    std::fs::create_dir_all(to).map_err(|e| AnvilError::io(to, e))?;
+    create_dir_synced(to).map_err(|e| AnvilError::io(to, e))?;
     for entry in std::fs::read_dir(from).map_err(|e| AnvilError::io(from, e))? {
         let entry = entry.map_err(|e| AnvilError::io(from, e))?;
         copy_tree(&entry.path(), &to.join(entry.file_name()))?;

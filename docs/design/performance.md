@@ -442,6 +442,8 @@ Two costs of those ticks are gone since: a chunk's `InhabitedTime` is found with
 
 The median tick of that world is about 10 ms there, so the count over 10 ms swings widely between runs (33 to 97 after). The target of at most 1 of the 120 is not met.
 
+Stored chunks are inflated with libdeflate into a buffer of each thread, not with a streaming decoder into a vector that grows ([ADR-3932](../adr/ADR-3932-stored-chunks-are-read-with-libdeflate.md)). For 1025 full chunks around a plains village of seed 1 that vanilla 26.4.1 saved (49 KB of NBT each), one thread of a 4-core 2.1 GHz Xeon, best of 30 runs: 71 µs a chunk before, 41 µs after.
+
 ### CPU and memory of the tick
 
 What [ADR-0118](../adr/ADR-0118-ticks-cost-what-changed.md) and typed contract calls changed. Release build with the system allocator, 4 cores, 20 TPS, view distance 10, `test:flat` where the row says world, one run of 200 to 240 ticks each. CPU is of the whole process for each 50 ms tick; memory is the peak.
@@ -454,6 +456,15 @@ What [ADR-0118](../adr/ADR-0118-ticks-cost-what-changed.md) and typed contract c
 | 100 players who move, one query plugin, no world | 3.9 ms | 1.1 ms | 34 MB | 34 MB |
 
 The walking row was measured with the `metrics` feature, and both sides sent the same bytes. What is left of it is making, compressing and sending chunk packets.
+
+### A player who crosses a chunk border
+
+A crossing moves the tickets of one viewer. A chunk of the old view with no step left to take is not in the queue, so the distance to its nearest viewer is not worked out. With all chunks finished, one crossing in `orewyn-kernel` (release without LTO, 4-core Xeon, median of 200; the other players stand in distinct chunks nearby):
+
+| View distance | 1 player | 200 players before | 200 players after |
+|---|---|---|---|
+| 8 | 0.041 ms | 0.237 ms | 0.048 ms |
+| 16 | 0.171 ms | 0.693 ms | 0.181 ms |
 
 ### Containers that the tick reads
 
@@ -629,10 +640,22 @@ What the measurements say:
 - Before, the chunks were 18 MB of 127 MB of heap. Fixed tables and what each worker copied were the rest, so memory grew with the core count and not with the world.
 - Of the 24 KB of the lit chunk, block states are 17.7 KB (eight chunk sections of a dozen states, 2 KiB each at vanilla's 4 bits, with their palettes), light 3 KB, the six heightmaps 1.8 KB and the fixed part of 24 chunk sections 1.2 KB. A section of one biome or one state holds nothing more than the fixed part. A heightmap keeps 9 bits a column in 288 bytes, and 16 bits only where a value is 512 or more, as in a tall dimension of a data pack.
 - A player costs about 40 KB of resident memory, almost none of it heap that stays: it is what the join allocates (4.8 MB in 543 allocations) and the allocator keeps.
-- The resident size under load is three times the heap in use. The difference is memory that the terrain and light steps allocate and free for each chunk (17 MB a chunk for terrain) and glibc keeps for each thread. The two environment variables in the table give most of it back, for about a tenth more CPU while chunks generate ([run guide](../guides/run.md#memory)). The lasting fix is for those steps to reuse their buffers.
+- When these figures were taken, the terrain step ran in the core and glibc kept what it freed for each thread. It is a plugin now (below).
 - Not measured: the memory of the vanilla server under the same load after these changes, and the heap of a world with entities, which do not exist yet.
 
 Since [ADR-0551](../adr/ADR-0551-entities-indexed-by-role.md) the steps of the tick for living mobs, loose items, projectiles, despawning, wounds, effects, ageing, anger, mob pickup and riders visit only the entities with that role. The effect on the tick time of a survival world is not measured yet.
+
+### What generator copies keep
+
+Each spare copy of a plugin generator holds its linear memory, about 22 MB resident for `fallow:world-gen`. Release builds of 5ef2a4f without and with [ADR-3895](../adr/ADR-3895-idle-spare-copies-are-dropped.md), `fallow:world-gen` of the same SDK, seed 1, view distance 8, one player at spawn, 289 chunks received, 4-core x86-64 Linux, one run each. "Made" is resident when the chunks have arrived, "rested" is resident 75 s later. Heap in use (`malloc_stats`) is 79 MB in every run.
+
+| `tick.workers` | Made, before | 20 s later, before | Made, after | Rested, after |
+|---|---|---|---|---|
+| 2 | 182 MB | 182 MB | 183 MB | 159 MB |
+| 4 | 233 MB | 233 MB | 228 MB | 160 MB |
+| 8 | 331 MB | 331 MB | 329 MB | 164 MB |
+
+Of the rested size, about 44 MB are pages of the binary. `MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072` takes 3 % off the size before the change.
 
 ### The items of loot
 
@@ -742,6 +765,23 @@ A tick then reads only the entities that a step has work for: tracking takes tho
 
 The copy of the section is 19 to 33 times faster for reads that stay in one section, 29 times at the medians. A lone read costs about ten times what it did, as it copies 16 KiB: `ctx.blocks` is the call for positions that lie far apart. The load raised all times; the issue measured 0.4 ms for the old way on an idle machine.
 
+#### Allocations of a watched event
+
+An event carries its type and its world as shared names ([issue 340](https://github.com/orewyn/orewyn/issues/340)): a host event's type is a static string, a world's name is one shared copy, and the definition of the event is shared with the catalog. An event that no plugin decides about is not merged. `crates/orewyn-kernel/tests/events_alloc.rs` holds such an event to the box of its parts.
+
+`--bench load` and `cargo bench -p orewyn --features metrics --bench kernel_events` count allocations. A watched move is the allocations of a tick with the plugin less those of a tick with no plugin, for each of 100 players. A status ping is one of 2,000 in bursts of 50 with one native handler, with what the caller allocates. Release build without link-time optimisation, 4 shared cores, two runs that agree; "before" is `8b9dc6e`.
+
+| Allocations | Before | After |
+|---|---|---|
+| A move that a WebAssembly plugin reacts to | 6.7 | 3.6 |
+| A move that a WebAssembly plugin decides and answers with a message | 13.2 | 10.0 |
+| A status ping with 1 handler | 52 | 40 |
+| Each further handler of a status ping | 16.5 | 13.4 |
+
+The tick time of these rows did not change beyond the noise. What is left for a watched move is the box of the event and the two names that each plugin copy gets as owned strings, because the WIT records hold strings.
+
+The first targets of the issue, half the allocations and a quarter less tick time, were dropped ([issue 3706](https://github.com/orewyn/orewyn/issues/3706)). The allocations over target are a few microseconds of a 50 ms tick, so reaching them would not show in the tick time, and most of what is left of a move is the plugin contract.
+
 ### A walking player with vanilla physics
 
 `world:player-walk`: players who walk in a flat world (`test:flat`), with and without the `physics` line, which turns the movement check of [ADR-0214](../adr/ADR-0214-player-movement-in-vanilla-physics.md) on. Release build, 4 shared cores, clients on the same machine, both runs on the same schedules.
@@ -784,6 +824,17 @@ CPU for each tick, whole instance:
 - Eight areas are not measured: the workers were still making terrain after four minutes, and meanwhile the median tick was 0.75 to 1.3 seconds. The measurement stops at 4 players.
 - Vanilla is not measured under this load.
 
+### The spawn cycle
+
+The spawn step keeps what it can from one tick to the next ([ADR-1519](../adr/ADR-1519-the-spawn-cycle-keeps-its-lists.md)). Measured with 8 players who stand at the spawn of a flat survival world on hard with `vanilla:physics` and view distance 8, release build with `metrics`, 4 cores, clients on the same machine, three runs of 400 ticks. The mobs of no plugin spawn there, so the figures are the step without new mobs.
+
+| µs a tick | Before | After |
+|---|---|---|
+| Step `spawning` | 566 to 584 | 238 to 263 |
+| Whole tick | 1,130 to 1,141 | 798 to 811 |
+
+A sample of the allocations in the step found none; the whole tick went from 456 to 288.
+
 ### Speedup per core
 
 `core:cores` runs eight flat survival worlds with two players and 100 cows each, and ten plugins of which two are heavy, on 1, 2 and 4 workers ([ADR-0579](../adr/ADR-0579-speedup-per-core-is-measured-per-step.md)). The targets for 4 cores are:
@@ -806,7 +857,20 @@ Neither is met yet. Measured on 4 cores of a 2.1 GHz x86-64 machine, the clients
 | `environment` | 1.04 | 0.95 | 0.95 |
 | `find_touching` | 0.79 | 0.96 | 0.94 |
 
-The other steps run on one thread. In `living` and `native_mobs`, what each mob needs is still gathered and applied on the tick thread. Numbers from before 2026-12-26 put all players and mobs in one world: the plugin that spreads them did not start.
+The other steps run on one thread. In `living` and `native_mobs`, what each mob needs was still gathered and applied on the tick thread (the senses of mobs are made on the workers since [ADR-1655](../adr/ADR-1655-mobs-sense-on-the-workers.md)). Numbers from before 2026-12-26 put all players and mobs in one world: the plugin that spreads them did not start.
+
+### What mobs sense
+
+800 animals in a pen with `test:herd` on 1 and 4 workers, milliseconds a tick, one run each on 4 cores (`mobs` benchmark changed to set `tick.workers`), before and after [ADR-1655](../adr/ADR-1655-mobs-sense-on-the-workers.md):
+
+| Herd | Step | Before, 1 worker | Before, 4 | After, 1 worker | After, 4 |
+|---|---|---|---|---|---|
+| 800 cows | `native_mobs` | 7.0 | 7.3 | 5.2 | 5.5 |
+| 800 cows | `living` | 1.5 | 1.5 | 1.4 | 1.4 |
+| 400 cows, 400 sheep | `native_mobs` | not measured | not measured | 11.8 | 9.9 |
+| 50 cows | `native_mobs` | 0.56 | 0.53 | 0.57 | 0.56 |
+
+The target of 4 workers at 40% of 1 is not reached. At 800 cows the rest of `native_mobs` is about 2.7 ms in the call of the plugin, which is one thread, about 1 ms that gathers what the world has in common, and the senses (about 0.5 ms), the list of mobs that act and what they do, each under 0.3 ms. `living` moves each body in about 1 µs, which the workers hardly speed up.
 
 ### Temporary worlds from templates
 
@@ -940,6 +1004,18 @@ Measured on the same 4-core machine, release build, seed 1, with `cargo test --r
 | Tick time, median / p99 | 0.06 / 58 ms at 1 player, 12 / 71 ms at 4, 44 / 167 ms at 16 |
 
 The demand passes what 4 cores make between 4 and 8 players who all fly: the packet and byte counts stop growing with the players at 16, and the tick is over its 50 ms at the 99th percentile. The median tick grows faster than linearly in that range (exponent 2.7). These figures are from before [ADR-0550](../adr/ADR-0550-chunks-are-made-beside-the-ticks.md): since then no tick waits for a chunk. The scenario has not been measured again.
+
+### The epoch clock in an instance that sleeps between ticks
+
+Measured for issue [343](https://github.com/orewyn/orewyn/issues/343) on 2027-01-02: the `load` benchmark with a pause of 50 ms before each tick (a change that is not committed), a query plugin called each tick, the median of the mean time in the plugin of three runs, 4 shared cores, release build. "Parks at once" is the clock before [ADR-0314](../adr/ADR-0314-the-epoch-clock-dozes-between-calls.md), "dozes" is the clock of that record, and "never parks" is the same clock with no limit on its quiet looks.
+
+| Players | Parks at once | Dozes | Never parks | Dozes, with no pause |
+|---|---|---|---|---|
+| 1 | 84 µs | 55 µs | 67 µs | 4.8 µs |
+| 32 | 88 µs | 66 µs | 77 µs | 8.8 µs |
+
+- The clock that dozes costs nothing that shows against one that never parks. The rest of the difference to a tick with no pause is not the clock: the benchmark does not say what it is.
+- With no plugin call the thread of the clock was not woken at all. With one call each 50 ms it was woken about 480 times a second and used about 2 ms of CPU a second, against 0.3 ms for the clock that parks at once.
 
 ## Scheduled ticks
 

@@ -135,7 +135,7 @@ straight shape of the way the player looked.
 
 ## Minecarts
 
-`orewyn::kernel::minecart` runs the plain, chest, hopper, furnace and TNT minecarts with vanilla's old
+`orewyn::kernel::minecart` runs the plain, chest, hopper, furnace, TNT, command block and spawner minecarts with vanilla's old
 minecart physics ([ADR-0395](../adr/ADR-0395-minecarts.md),
 [ADR-0396](../adr/ADR-0396-minecart-kinds.md)). Their items put them on a rail. A cart rides slopes
 and curves, is sped up and braked by powered rails, presses detector rails, is pushed by players
@@ -149,6 +149,9 @@ only wobbles it. An explosion also pushes it. A wind burst
 pushes it and does not harm it.
 
 - A plain minecart shakes on a powered activator rail.
+- A spawner minecart keeps the data of a monster spawner and spawns nothing by itself. A plugin
+  reads and writes that data with `host:nbt` and decides when and what to spawn. No item places
+  one, and a broken one leaves a plain minecart.
 - A chest minecart has 27 slots and a hopper minecart 5. A use opens the screen. A cart that
   breaks drops what it holds, also in creative, unless `doEntityDrops` is off. The fuller a cart
   is, the sooner it stops.

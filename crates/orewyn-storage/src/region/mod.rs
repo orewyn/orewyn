@@ -5,6 +5,7 @@ mod compression;
 mod container;
 mod error;
 mod format;
+mod inflate;
 mod lz4;
 
 pub use compression::{Compression, MAX_DECOMPRESSED};

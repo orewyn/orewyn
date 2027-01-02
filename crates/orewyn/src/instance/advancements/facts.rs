@@ -218,12 +218,13 @@ pub(super) fn events(
         | Deed::Summoned(_)
         | Deed::LightningStrike { .. }
         | Deed::ChanneledLightning { .. } => strikes::events(&event, doer, deed),
-        Deed::FilledBucket(_)
+        Deed::ConsumedItem(_)
+        | Deed::FilledBucket(_)
         | Deed::Fished { .. }
         | Deed::Durability { .. }
         | Deed::ConstructBeacon(_)
         | Deed::ContainerLoot(_)
-        | Deed::Crafted(_)
+        | Deed::Crafted { .. }
         | Deed::Unlocked(_)
         | Deed::Traded { .. }
         | Deed::ShearedEquipment(..) => items::events(data, &event, deed),

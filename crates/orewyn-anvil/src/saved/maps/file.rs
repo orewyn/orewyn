@@ -97,7 +97,11 @@ fn keeping<T>(
     list(known.chain(unread).collect())
 }
 
-pub(super) fn encode(map: &MapData, old: Option<&NbtCompound>) -> Vec<(&'static str, Nbt)> {
+pub(super) fn encode(
+    map: &MapData,
+    dimension: &str,
+    old: Option<&NbtCompound>,
+) -> Vec<(&'static str, Nbt)> {
     let frames = map.frames.iter().map(|f| {
         let compound = NbtCompound::new()
             .with("entity_id", Nbt::Int(f.entity))
@@ -107,7 +111,7 @@ pub(super) fn encode(map: &MapData, old: Option<&NbtCompound>) -> Vec<(&'static 
     });
     let colors = map.colors.iter().map(|c| c.cast_signed()).collect();
     vec![
-        ("dimension", Nbt::String(map.dimension.clone())),
+        ("dimension", Nbt::String(dimension.to_owned())),
         ("xCenter", Nbt::Int(map.center[0])),
         ("zCenter", Nbt::Int(map.center[1])),
         ("scale", Nbt::Byte(map.scale.cast_signed())),
