@@ -13,6 +13,7 @@
 /// }
 /// impl Handlers for Quiet {}
 /// impl orewyn::plugin::StationHandlers for Quiet {}
+/// impl orewyn::plugin::AskHandlers for Quiet {}
 /// impl orewyn::plugin::CompostHandlers for Quiet {}
 /// impl orewyn::plugin::StrikeHandlers for Quiet {}
 /// impl orewyn::plugin::BlockHandlers for Quiet {}
