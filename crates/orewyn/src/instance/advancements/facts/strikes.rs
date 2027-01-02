@@ -131,9 +131,7 @@ pub(super) fn events(
                 Some(_) => own_blow(items, doer, blow),
                 None => damage_source(blow),
             };
-            let struck = struck
-                .as_ref()
-                .map(|s| described(biomes, items, doer, s));
+            let struck = struck.as_ref().map(|s| described(biomes, items, doer, s));
             vec![hit(event, source, struck, (*dealt, *taken))]
         }
         Deed::Killed { victim, blow } => vec![

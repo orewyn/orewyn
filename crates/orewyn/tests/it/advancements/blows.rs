@@ -6,8 +6,8 @@ use orewyn::tools::testclient::{Other, TestClient};
 use super::{earned, saved};
 use crate::bows::shoot;
 use crate::common::building::{joined, mob_world, registry_id};
-use crate::common::scene;
 use crate::common::folders::vanilla_advancements;
+use crate::common::scene;
 use crate::common::worlds::seen;
 use crate::environment::teleported;
 use crate::mobs_hurt::until;
@@ -19,17 +19,10 @@ const WEST: (f32, f32) = (90.0, 17.0);
 /// A cow that `NoAI` keeps where it is hit, and the number that the client knows it by.
 async fn cow(instance: &Instance, ann: &mut TestClient, x: f64, z: f64) -> i32 {
     let wanted = registry_id("entity_type", "cow");
-    instance.command(&format!("summon cow {x} 63 {z} {{NoAI:1b}}"));
+    scene::summon(instance, "cow", [x, 63.0, z], "{NoAI:1b}");
     let mut got = Vec::new();
     until(ann, &mut got, |s| spawned(s, wanted).is_some()).await;
     spawned(&got, wanted).unwrap()
-}
-
-/// Ann holds only `item`.
-async fn hold(instance: &Instance, ann: &mut TestClient, item: &str) {
-    instance.command("clear Ann");
-    instance.command(&format!("give Ann {item}"));
-    seen(ann, 600).await;
 }
 
 fn spawned(seen: &[Other], wanted: i32) -> Option<i32> {
@@ -53,19 +46,23 @@ async fn an_arrow_a_trident_and_a_mace_smash_on_mobs_earn_their_advancements() {
     let mut ann = joined(&instance, "Ann").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
 
+    // Into the hotbar, in this order.
+    for item in ["bow", "arrow", "trident", "mace"] {
+        scene::give(&instance, "Ann", item, 1);
+        seen(&mut ann, 300).await;
+    }
+
     cow(&instance, &mut ann, 3.5, 0.5).await;
-    hold(&instance, &mut ann, "bow").await;
-    instance.command("give Ann arrow");
-    seen(&mut ann, 600).await;
     shoot(&mut ann, EAST, 1_300).await;
     seen(&mut ann, 600).await;
 
     cow(&instance, &mut ann, -2.5, 0.5).await;
-    hold(&instance, &mut ann, "trident").await;
+    ann.select_slot(2).await.unwrap();
+    seen(&mut ann, 600).await;
     shoot(&mut ann, WEST, 1_300).await;
     seen(&mut ann, 600).await;
 
-    hold(&instance, &mut ann, "mace").await;
+    ann.select_slot(3).await.unwrap();
     // A mace is ready again after 34 ticks.
     seen(&mut ann, 2_000).await;
     let target = cow(&instance, &mut ann, 0.5, 1.8).await;
