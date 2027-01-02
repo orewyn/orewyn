@@ -41,6 +41,8 @@ pub struct Teleport {
     /// Whether it takes the player to `world`; otherwise it moves them within the world they
     /// are in.
     pub(crate) moves: bool,
+    /// Whether such a move spares the client the loading screen.
+    pub(crate) seamless: bool,
 }
 
 /// What a player changed, or is about to.

@@ -25,16 +25,17 @@ impl State {
     /// switches away sends no release, so the hand is looked at. The dead and spectators
     /// use nothing.
     pub(crate) fn used_hand(&self, player: EntityId) -> Option<Hand> {
-        if self.deaths.is_dead(player) || self.mode_of(player) == GameMode::Spectator {
-            return None;
-        }
-        self.eating_hand(player)
+        let hand = self
+            .eating_hand(player)
             .or_else(|| self.draw_hand(player))
             .or_else(|| self.emptying_hand(player))
             .or_else(|| self.held_use_hand(player))
             .or_else(|| self.charge_hand(player))
             .or_else(|| self.block_hold_hand(player))
-            .or_else(|| self.shield_hand(player))
+            .or_else(|| self.shield_hand(player))?;
+        // Asked last: nearly every player uses nothing, and these look the player up.
+        let uses = !self.deaths.is_dead(player) && self.mode_of(player) != GameMode::Spectator;
+        uses.then_some(hand)
     }
 
     /// The hand of the shield that is up and still held.

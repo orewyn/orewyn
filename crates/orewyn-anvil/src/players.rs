@@ -71,6 +71,7 @@ pub struct PlayerData {
 
 mod attributes;
 mod bytes;
+mod dimensions;
 mod from_saved;
 mod inventory;
 mod last_death;
@@ -84,6 +85,7 @@ pub use bytes::{
     ProgressFile, decode_player, encode_player, player_nbt, player_of_nbt, player_values,
     progress_text, with_player_values, with_progress_text,
 };
+pub(crate) use dimensions::SaveWorlds;
 use inventory::{read_items, write_items};
 use tags::{read_tags, write_tags};
 
@@ -170,7 +172,9 @@ impl WorldFolder {
         if !path.exists() {
             return Ok(None);
         }
-        Ok(read(&read_gzip_nbt(&path)?, items))
+        let mut root = read_gzip_nbt(&path)?;
+        self.worlds.to_worlds(&mut root);
+        Ok(read(&root, items))
     }
 
     /// Writes the data of a player into its file.
@@ -192,6 +196,7 @@ impl WorldFolder {
             NbtCompound::new()
         };
         write(&mut root, data, data_version);
+        self.worlds.to_dimensions(&mut root);
         write_gzip_nbt(&path, &root)
     }
 }

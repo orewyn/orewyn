@@ -71,15 +71,40 @@ impl Worlds {
         world: Handle,
         at: Option<(f64, f64, f64)>,
     ) -> Result<(), String> {
-        let entity = self.player(player)?;
-        let id = self.known_world(world)?;
         let at = at.map(|(x, y, z)| [x, y, z]);
+        self.ask_move(by, player, world, (at, false))
+    }
+
+    /// Asks to move a player to a position with no loading screen.
+    ///
+    /// # Errors
+    ///
+    /// A stale handle, or a world that does not exist yet.
+    pub fn move_player_seamlessly(
+        &self,
+        by: &Sender<'_>,
+        player: Handle,
+        world: Handle,
+        (x, y, z): (f64, f64, f64),
+    ) -> Result<(), String> {
+        self.ask_move(by, player, world, (Some([x, y, z]), true))
+    }
+
+    fn ask_move(
+        &self,
+        by: &Sender<'_>,
+        player: Handle,
+        world: Handle,
+        (at, seamless): (Option<[f64; 3]>, bool),
+    ) -> Result<(), String> {
+        let entity = self.player(player)?;
+        let world = self.known_world(world)?;
         self.push(
             by,
             Op::Move {
                 entity,
-                world: id,
-                at,
+                world,
+                at: (at, seamless),
             },
         )
     }
