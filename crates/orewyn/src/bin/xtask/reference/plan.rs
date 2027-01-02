@@ -1,5 +1,7 @@
 //! The fixed seeds and chunk sets, so every machine records the same chunks.
 
+use anyhow::{Context, Result};
+
 /// The reference seeds.
 pub const SEEDS: [i64; 3] = [12_345, -7_788_990_011, 424_242_424_242];
 
@@ -51,6 +53,21 @@ pub fn batches(seed: i64, spawn_chunk: (i32, i32), quick: bool) -> Vec<Batch> {
     out
 }
 
+/// The squares of 8 by 8 chunks that `--places` names by their smallest corners, as
+/// `x,z;x,z`: terrain to measure on, in place of the usual chunks.
+pub fn places(text: &str) -> Result<Vec<Batch>> {
+    let corner = |pair: &str| {
+        let (x, z) = pair.split_once(',')?;
+        let (x, z): (i32, i32) = (x.parse().ok()?, z.parse().ok()?);
+        Some(Batch {
+            min: (x, z),
+            max: (x.checked_add(7)?, z.checked_add(7)?),
+        })
+    };
+    let square = |pair| corner(pair).with_context(|| format!("{pair:?} is not a chunk `x,z`"));
+    text.split(';').map(square).collect()
+}
+
 /// `SplitMix64`: a fixed, portable sequence.
 fn split_mix(state: &mut u64) -> u64 {
     *state = state.wrapping_add(0x9E37_79B9_7F4A_7C15);
@@ -76,6 +93,14 @@ mod tests {
             assert_eq!(far.min, far.max);
             assert!(far.min.0.abs() <= 6_250 && far.min.1.abs() <= 6_250);
         }
+    }
+
+    #[test]
+    fn a_place_is_a_square_of_8_by_8_chunks() {
+        let squares = places("0,0;150,-20").unwrap_or_default();
+        let corners: Vec<_> = squares.iter().map(|b| (b.min, b.max)).collect();
+        assert_eq!(corners, [((0, 0), (7, 7)), ((150, -20), (157, -13))]);
+        assert!(places("150").is_err());
     }
 
     #[test]

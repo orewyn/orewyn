@@ -6,7 +6,7 @@ use std::sync::{Arc, OnceLock};
 use orewyn_shared::world::poi::Point;
 use orewyn_shared::world::{Chunk, ChunkPos};
 
-use super::tickets::Wants;
+use super::shape::Wants;
 use super::ticking::Ticking;
 use super::tiles::Place;
 
