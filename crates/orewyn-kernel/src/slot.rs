@@ -70,6 +70,18 @@ impl PluginSlot {
         })
     }
 
+    /// Whether the plugin hears the tick in `tick`, when players were online since the
+    /// last one or are `online` now. A tick that it sleeps through is not counted in its
+    /// next one.
+    pub(crate) fn wakes(&mut self, tick: u64, online: bool) -> bool {
+        let sub = self.manifest.events.get(crate::kernel::tick::TICK);
+        let wakes = online || sub.is_none_or(|sub| sub.when.is_none());
+        if !wakes {
+            self.heard = Some(tick);
+        }
+        wakes
+    }
+
     /// The plugin ID.
     #[must_use]
     pub fn id(&self) -> &PluginId {

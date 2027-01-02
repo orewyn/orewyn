@@ -69,6 +69,15 @@ fn generated(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
 
 The tick is the event `orewyn:instance/tick`. `#[orewyn::tick]` subscribes to it and runs for it. There is nothing to decide. A plugin without the subscription is not called for the tick, even when its manifest has a query. Its queries are there in each call that it does get.
 
+A tick system that has nothing to do without players can sleep while nobody is online. Say so in the manifest:
+
+```toml
+[plugin.events."orewyn:instance/tick"]
+when = "players-online"
+```
+
+The plugin then hears the tick while a player is online, and once more in the tick after the last one left. The ticks that it sleeps through are not counted. Its events, messages and timers still arrive, so use a timer for work that cannot wait for a player ([ADR-4111](../../adr/ADR-4111-a-subscription-to-the-tick-can-sleep-while-nobody-is-online.md)).
+
 `ctx.tick()` is the number of the tick. `ctx.elapsed_ticks()` is how many ticks the event stands for: 1, or more when the plugin was behind, for example after a [pause](../plugins.md#a-plugin-that-keeps-trapping). Missed ticks do not queue up, so a system that counts time adds `ctx.elapsed_ticks()` and not 1.
 
 ```rust

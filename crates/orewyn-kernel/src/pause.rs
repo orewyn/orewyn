@@ -13,6 +13,8 @@ pub(crate) struct PlayState {
     empty_ticks: u64,
     /// Whether the worlds stood still in the last tick.
     paused: bool,
+    /// Whether a player was online at the end of the last tick.
+    pub(crate) online: bool,
     /// Whether the simulation distance changed since the start.
     pub(crate) distance_changed: bool,
     /// The settings that players' queues have not taken.
@@ -64,6 +66,7 @@ impl Split for PlayState {
             // Whether the instance is paused is decided on the tick thread.
             empty_ticks,
             paused,
+            online,
             distance_changed,
             due,
             behind,
@@ -73,6 +76,7 @@ impl Split for PlayState {
         Self {
             empty_ticks: *empty_ticks,
             paused: *paused,
+            online: *online,
             distance_changed: *distance_changed,
             due: due.split(part),
             behind: behind.split(part),
@@ -85,6 +89,7 @@ impl Split for PlayState {
         let Self {
             empty_ticks: _,
             paused: _,
+            online: _,
             distance_changed,
             due,
             behind,

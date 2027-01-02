@@ -1,4 +1,4 @@
-//! The `items` and `blocks` of an event subscription.
+//! The keys of an event subscription that only one event takes.
 
 use std::collections::BTreeSet;
 
@@ -7,9 +7,15 @@ use crate::plugin::manifest::{EventSub, is_identifier};
 /// The only event that is about one item and one block which a subscription can choose.
 const ITEM_ON_BLOCK: &str = "orewyn:player/use-item-on-block";
 
+/// The only event that a subscription can hear while players are online alone.
+const TICK: &str = "orewyn:instance/tick";
+
 /// `items` names items and `blocks` names blocks, on the event of an item used on a block
-/// alone.
+/// alone. `when` is for the tick alone.
 pub(super) fn check(id: &str, sub: &EventSub) -> Result<(), String> {
+    if sub.when.is_some() && id != TICK {
+        return Err(format!("{id}: only {TICK} takes `when`"));
+    }
     names(
         id,
         "items",
