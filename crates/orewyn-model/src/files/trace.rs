@@ -1,4 +1,4 @@
-//! The steps by which [`write_atomic`](crate::write_atomic) put files on disk, so that the
+//! The steps by which [`write_atomic`](super::write_atomic) put files on disk, so that the
 //! test of a writer can tell a synced write from one that a crash can lose. No test can see
 //! a sync from outside the process.
 
@@ -20,7 +20,7 @@ thread_local! {
     static STEPS: RefCell<Vec<Step>> = const { RefCell::new(Vec::new()) };
 }
 
-pub(crate) fn record(step: Step) {
+pub(super) fn record(step: Step) {
     STEPS.with_borrow_mut(|steps| steps.push(step));
 }
 

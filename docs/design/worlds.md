@@ -286,7 +286,7 @@ Planned build order: the chunk model, generation contract, storage and lighting,
 
 ## Linear region files ([ADR-0251](../adr/ADR-0251-linear-region-files.md))
 
-The files of a world folder that are written whole (player files, `level.dat`, the other NBT files, the statistics, the advancements and the `.mcc` file of a very large chunk) are written to a temporary file, which is synced before it takes the old name, and then the folder is synced. After a crash or a power loss each of them has its old content or its new content.
+The files of a world folder that are written whole (player files, `level.dat`, the other NBT files, the statistics, the advancements and the `.mcc` file of a very large chunk) and the access lists (operators, whitelist and bans) are written to a temporary file, which is synced before it takes the old name, and then the folder is synced. After a crash or a power loss each of them has its old content or its new content. The copies that an upgrade keeps in `upgrade-backup/` are made the same way, and they and their folders are on disk before the upgrade changes the file that they are a copy of.
 
 `linear:storage` is `vanilla:anvil` with `r.<x>.<z>.linear` in place of `region/r.<x>.<z>.mca`. Everything else of the world folder is as Anvil has it. Behind both is the trait `orewyn::storage::anvil::RegionContainer`. A Linear file is rewritten whole, to a temporary file that is renamed, so a kill leaves the old one. An open region keeps its chunks compressed in buckets of 16, and only changed buckets are compressed again. A bucket is unpacked once, when it is first needed. The chunks of a region are at most 512 MiB together ([ADR-0528](../adr/ADR-0528-bound-a-linear-region-as-a-whole.md)).
 
