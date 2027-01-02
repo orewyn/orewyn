@@ -45,6 +45,7 @@
         { "title": "A border crossing costs about the same however many players there are", "status": "built" },
         { "title": "A tick without carts or acting blocks does not look at every player for them", "status": "built" },
         { "title": "The steps of an idle tick take a few microseconds", "status": "open" },
+        { "title": "A plugin that does not listen costs a tick nothing", "status": "built" },
         { "title": "Full speed while land is generated for flying players", "status": "built" },
         { "title": "Terrain is made ahead of moving players", "status": "built" },
         { "title": "Whole-file worlds hold each chunk once and are written off the tick", "status": "built" },
