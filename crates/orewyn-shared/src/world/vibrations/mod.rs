@@ -34,6 +34,9 @@ pub struct Listener {
     pub ear: Ear,
     /// How many blocks far it hears, 1 to [`MAX_LISTEN_RANGE`].
     pub range: u8,
+    /// Whether a player who sneaks past it earns `avoid_vibration`, as past vanilla's
+    /// sculk sensor and warden, and not past its shrieker and allay.
+    pub avoidable: bool,
 }
 
 impl Listener {
@@ -44,6 +47,7 @@ impl Listener {
             id,
             ear: Ear::Block(position),
             range: 8,
+            avoidable: true,
         }
     }
 
@@ -54,7 +58,15 @@ impl Listener {
             id,
             ear: Ear::Mob(number),
             range: 16,
+            avoidable: true,
         }
+    }
+
+    /// The listener as a sculk shrieker or an allay: whoever sneaks past it earns nothing.
+    #[must_use]
+    pub const fn unavoidable(mut self) -> Self {
+        self.avoidable = false;
+        self
     }
 }
 
@@ -155,6 +167,8 @@ mod tests {
         let listeners = Vec::from([
             Listener::block(1, BlockPos::new(-3, 64, 9)),
             Listener::mob(2, 7),
+            Listener::block(3, BlockPos::new(0, 0, 0)).unavoidable(),
+            Listener::mob(4, 7).unavoidable(),
         ]);
         assert_eq!(decode(&encode_listeners(&listeners)), Some(listeners));
         let heard = Vec::from(Vibration::ALL.map(|vibration| Heard {

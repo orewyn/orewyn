@@ -54,6 +54,8 @@
         { "title": "A mob that stands still far from every player is not indexed or published again", "status": "built" },
         { "title": "A border crossing costs about the same however many players there are", "status": "built" },
         { "title": "A tick without carts or acting blocks does not look at every player for them", "status": "built" },
+        { "title": "Chunk threads do not wait for each other in the allocator", "status": "built" },
+        { "title": "The allocator setting is measured on 16 cores and more", "status": "open" },
         { "title": "The steps of an idle tick take a few microseconds", "status": "open" },
         { "title": "A plugin that does not listen costs a tick nothing", "status": "built" },
         { "title": "Full speed while land is generated for flying players", "status": "built" },
@@ -229,6 +231,7 @@
         { "title": "Boats that break lily pads", "status": "built" },
         { "title": "Shears and buckets take what a sulfur cube or copper golem wears", "status": "built" },
         { "title": "Plugin-built golems that count for data pack advancements", "status": "built" },
+        { "title": "The advancement for sneaking past a plugin's listener", "status": "built" },
         { "title": "Blocks hear of what passes through them within a tick", "status": "built" }
       ]
     },

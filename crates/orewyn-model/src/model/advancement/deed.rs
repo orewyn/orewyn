@@ -195,6 +195,8 @@ pub enum Deed {
     ShearedEquipment(String, DeedItem),
     /// The player lay down in a bed.
     SleptInBed,
+    /// Sneaking, they made no vibration that a listener would have taken.
+    AvoidedVibration,
     /// Two animals that the player fed had a baby: their type, with its namespace.
     BredAnimals(String),
     /// They tamed this animal.
