@@ -6,7 +6,6 @@ use orewyn_shared::world::physics::Physics;
 
 use super::launch::RADIANS;
 use super::{Enchanted, Shot, step::Blocks};
-use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::combat::{Shooting, cos, sin};
 use crate::kernel::store::EntityId;
@@ -100,9 +99,8 @@ impl State {
             .unwrap_or_default()
     }
 
-    /// Water and powder snow put a burning arrow out. It takes the powder snow that it
-    /// flew through since `from` away where mobs may change blocks, unless a plugin claims
-    /// it: that one is told instead.
+    /// Water and powder snow put a burning arrow out. The plugin that claims the powder
+    /// snow that it flew through since `from` is told; the snow stays.
     pub(super) fn douse(&mut self, id: EntityId, world: &str, shot: &mut Shot, from: [f64; 3]) {
         let Some(arrow) = shot.arrow.as_mut().filter(|a| a.enchanted.burning) else {
             return;
@@ -121,18 +119,8 @@ impl State {
             }
         }
         if let Some(at) = snow {
-            self.melted_by_arrow(id, world, at, griefs);
-        }
-    }
-
-    /// Gives the snow that put an arrow out to the plugin that claims it, and else takes it
-    /// away where mobs may change blocks.
-    fn melted_by_arrow(&mut self, id: EntityId, world: &str, at: Pos, griefs: bool) {
-        if self.doused(world, at, id, griefs) {
+            self.doused(world, at, id, griefs);
             self.run_douses();
-        } else if griefs && let Some(chunks) = self.chunks.get_mut(world) {
-            let changed = self.blocks.changed.entry(world.to_owned()).or_default();
-            Editor::new(chunks, changed).remove_broken(at);
         }
     }
 }

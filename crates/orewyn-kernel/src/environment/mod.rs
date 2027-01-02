@@ -78,9 +78,9 @@ impl State {
         }
         let harms = exposure.tick(&at, age);
         let after = *exposure;
-        // Powder snow puts the fire out, and a player who was alight melts it.
+        // Powder snow puts the fire out and stays: a plugin melts it (ADR-3681).
         if before.burning() && at.powder_snow {
-            self.melt_powder_snow(player);
+            self.doused_player(player);
         }
         self.show_exposure(player, &before, &after);
         if let Some(pos) = at.cauldron {
