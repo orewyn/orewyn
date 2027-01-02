@@ -12,8 +12,9 @@ use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 use orewyn::tools::testclient::{Other, TestClient};
 
 use super::{GROUND, earned, saved};
-use crate::common::building::{give_ann, joined, place, start, with_mobs, world};
+use crate::common::building::{give_ann, joined, place, with_mobs, world};
 use crate::common::inventory::Player;
+use crate::common::scene::start;
 
 /// On top of the ground.
 const ABOVE: [i32; 3] = [2, 63, 0];

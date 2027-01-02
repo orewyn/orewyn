@@ -141,5 +141,27 @@ mod calls {
                 z,
             )?)
         }
+
+        /// As [`Self::move_player_to`], with no loading screen. The screen still shows
+        /// when the world is of another dimension type.
+        ///
+        /// # Errors
+        ///
+        /// When a handle is stale.
+        pub fn move_player_seamlessly(
+            &mut self,
+            player: PlayerHandle,
+            world: WorldHandle,
+            at: impl Into<Vec3>,
+        ) -> Result<(), Error> {
+            let Vec3 { x, y, z } = at.into();
+            Ok(manage::move_player_seamlessly(
+                player.to_wit(),
+                world.to_wit(),
+                x,
+                y,
+                z,
+            )?)
+        }
     }
 }

@@ -9,38 +9,47 @@ use crate::kernel::combat::{Exposure, Surroundings};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
-use super::surroundings::{DEFLATE, WIDTH, cells};
+use super::surroundings::{Cells, DEFLATE, WIDTH, cells};
 
 /// The least sideways move in a berry bush that scratches.
 const STIRS: f64 = 0.003;
 
+impl Cells<'_> {
+    /// Whether a move scratches: sideways, and into a grown sweet berry bush.
+    pub(crate) fn thorns(&self, [from, to]: [[f64; 3]; 2], width: f64, height: f64) -> bool {
+        if (to[0] - from[0]).abs() < STIRS && (to[2] - from[2]).abs() < STIRS {
+            return false;
+        }
+        let body = Aabb::of_entity(to.into(), width, height).shrunk(DEFLATE);
+        cells(body).any(|pos| {
+            self.name(pos).is_some_and(|(state, name)| {
+                name == "minecraft:sweet_berry_bush" && self.property(state, "age") != Some("0")
+            })
+        })
+    }
+}
+
 impl State {
     /// Takes away, without drops, the powder snow that a burning player is in, as vanilla does; not
-    /// where the player may not change blocks.
+    /// where the player may not change blocks. Snow that a plugin claims is the plugin's.
     pub(super) fn melt_powder_snow(&mut self, player: EntityId) {
         let Some(p) = self.activity.positions.get(&player) else {
             return;
         };
         let height = self.player_height(player);
-        let body = Aabb::of_entity([p.x, p.y, p.z].into(), WIDTH, height).shrunk(DEFLATE);
         let Some(cells_of) = self.cells_of(player) else {
             return;
         };
-        let snow: Vec<_> = cells(body)
-            .filter(|&pos| {
-                let name = cells_of.name(pos);
-                name.is_some_and(|(_, name)| name == "minecraft:powder_snow")
-            })
-            .collect();
-        for pos in snow {
-            if self.may_change_all(player, [pos]).is_err() {
-                continue;
-            }
-            let Some(world) = self.members.get(&player) else {
+        for pos in cells_of.powder_snow([p.x, p.y, p.z], WIDTH, height) {
+            let may = self.may_change_all(player, [pos]).is_ok();
+            let Some(world) = self.members.get(&player).cloned() else {
                 return;
             };
-            if let Some(chunks) = self.chunks.get_mut(world) {
-                let changed = self.blocks.changed.entry(world.clone()).or_default();
+            if self.doused(&world, pos, player, may) || !may {
+                continue;
+            }
+            if let Some(chunks) = self.chunks.get_mut(&world) {
+                let changed = self.blocks.changed.entry(world).or_default();
                 Editor::new(chunks, changed).remove_broken(pos);
             }
         }
@@ -74,19 +83,9 @@ impl State {
 
     /// A move inside a grown sweet berry bush scratches.
     pub(crate) fn scratched(&mut self, player: EntityId, from: [f64; 3], to: [f64; 3]) {
-        if (to[0] - from[0]).abs() < STIRS && (to[2] - from[2]).abs() < STIRS {
-            return;
-        }
         let height = self.player_height(player);
-        let body = Aabb::of_entity(to.into(), WIDTH, height).shrunk(DEFLATE);
-        let bushed = self.cells_of(player).is_some_and(|c| {
-            cells(body).any(|pos| {
-                c.name(pos).is_some_and(|(state, name)| {
-                    name == "minecraft:sweet_berry_bush" && c.property(state, "age") != Some("0")
-                })
-            })
-        });
-        if bushed {
+        let cells = self.cells_of(player);
+        if cells.is_some_and(|c| c.thorns([from, to], WIDTH, height)) {
             self.harm(player, "sweet_berry_bush", 1.0);
         }
     }

@@ -16,6 +16,7 @@ use super::building::{HOTBAR, assert_blocks, item, joined, providers, start, sta
 use super::inventory::Player;
 use super::movement::PATIENCE;
 use super::plugins::{self, Dir};
+use super::scene;
 use super::worlds::{join, seen};
 
 /// `config`, a [`world`], with the vanilla physics and the bodies of the vanilla mobs.
@@ -76,7 +77,7 @@ pub async fn start_plugins(dir: &Dir, extra: &str) -> Instance {
 /// Gives Ann each of `items`, and waits 300 ms after each.
 pub async fn give_ann(instance: &Instance, ann: &mut Player, items: &[&str]) {
     for item in items {
-        instance.command(&format!("give Ann {item}"));
+        scene::stack(instance, "Ann", item);
         ann.wait(300).await;
     }
 }

@@ -21,6 +21,7 @@ cargo xtask reference-chunks --accept-eula
 | `--preset <name>` | Record an overworld of a [world preset](worlds.md#world-presets), into `reference/preset_<name>/<set>/<seed>/`: `flat`, `flat_features` (a flat world with features and lakes), `large_biomes`, `amplified` or `single_biome_surface` |
 | `--entities` | Record entity and POI files instead, into `data/vanilla/<version>/reference-entities/`, and check that vanilla reopens them after Orewyn rewrote them. It also records, for three seeds, the chunks of an area with the animals that vanilla placed while it generated them, into `reference-animals/<seed>/` |
 | `--quick` | A small chunk set: enough for the sample of `cargo xtask check`, and to try the recorder |
+| `--places <x,z;x,z>` | Squares of 8 by 8 chunks at these chunks, in place of the usual ones: terrain to measure on ([performance](../design/performance.md#lighting-chunk-packets-and-region-files)) |
 | `--java <path>` | The Java binary (default: `$JAVA` or `java`) |
 | `--set light` | Make the `light` sets of one dimension from its `features` sets (see [the client tests](#the-client-tests)) |
 | `--verify <world>` | Do not record: open a copy of a world folder in the vanilla server, force every stored chunk of one dimension (`--dimension`, the overworld by default) to load and fail if the log has a warning or error |
@@ -71,6 +72,14 @@ The task copies the world (vanilla never changes yours), starts the vanilla serv
 ## The client tests
 
 Two tests use the `light` sets. `crates/orewyn/tests/it/reference_worlds/light.rs` lights the recorded chunks of every seed of every dimension with `vanilla:lighting` and compares each cell with vanilla's light. It takes up to 256 chunks of each seed, or all with `OREWYN_PARITY_ALL=1`. In `reference_worlds.rs`, in each dimension a test client joins an instance that serves a copy of the recorded world without its light, and must see the recorded blocks, biomes and light exactly, and in the overworld it must join at vanilla's world spawn. It takes one seed of each dimension. Without a recording a test says so and passes; with `OREWYN_PARITY_REQUIRE=1` it fails.
+
+## The round-trip world
+
+```
+cargo xtask reference-world --accept-eula
+```
+
+The task runs a flat vanilla server with a test client as the player `Capture`, and records `data/vanilla/<version>/reference-world/`: a player with items in the hotbar, the inventory, the armour slot, the off hand and the ender chest, containers and entities that hold items with components, the time of day 13000, and a scheduled block tick and fluid tick that are pending because ticks are frozen. `crates/orewyn/tests/it/upgrade_world/round_trip.rs` opens a copy with Orewyn, expects both ticks to run, and compares the containers, the items and the time that Orewyn saves with the recording.
 
 ## Reference upgrades
 

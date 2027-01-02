@@ -77,7 +77,6 @@ mod management;
 mod maps;
 mod melee;
 mod nbt_data;
-mod nicknames;
 pub use nbt_data::NbtTarget;
 mod minecart;
 mod movement;
@@ -97,6 +96,7 @@ mod plugin_input;
 mod plugin_progress;
 mod presence;
 mod profiler;
+mod profiles;
 pub mod projectiles;
 mod query;
 mod reads;
@@ -203,9 +203,9 @@ pub use chunks::{
     valid_saved_id,
 };
 pub use claims::{
-    Answer, Brewed, Charted, ClaimedBlocks, ClickAt, ContainerChoice, CraftAnswer, Footstep, Gift,
-    HeldCall, Lent, Level, NaturalSpawn, Nearby, Offered, Question, Reaction, Reforged, Reground,
-    Smelted, Strike, StrikeOutcome, Travelling, side_of,
+    Answer, Brewed, Charted, ClaimedBlocks, ClickAt, ContainerChoice, CraftAnswer, Doused,
+    Footstep, Gift, HeldCall, Lent, Level, NaturalSpawn, Nearby, Offered, Question, Reaction,
+    Reforged, Reground, Smelted, Strike, StrikeOutcome, Travelling, side_of,
 };
 pub use commands::{AskKind, Asked, CommandEnv, Connections, Success, game_commands};
 pub use config::KernelConfig;

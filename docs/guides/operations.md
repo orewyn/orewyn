@@ -187,6 +187,14 @@ A connected client gets `minecraft:notification/players/joined` and `/left`, and
 | `activity` | A player tried to log in; at most once every 30 seconds |
 | `status` | Every `management.status-heartbeat-interval` seconds, with what `server/status` answers; never at 0, the default |
 
+Orewyn has its own methods, which vanilla does not, in the namespace `orewyn:`. The name without it is not accepted.
+
+| Method | What it does |
+|---|---|
+| `orewyn:plugins` | Lists each plugin by ID with its `version`, its `state` (`on`, `off` or `paused`), the `reason` when it is not on, and the `permissions` that wait for approval |
+
+`orewyn:notification/plugins/changed` comes when a plugin is turned on or off, reloaded, paused or resumed, and when a reload is refused. Its parameter has `plugins`, each one that changed as `orewyn:plugins` lists it, and `refused`, the reason of a refused reload. A reason has no secrets and no addresses; for a config file that does not parse, the log says more.
+
 As in vanilla, the listener opens before the worlds load. Until the instance has started, `server/status` answers `started: false`, `rpc.discover` answers, and every other method is refused with `Invalid Request`.
 
 Differences from vanilla:
@@ -215,12 +223,83 @@ A panic writes a text report to `crash-reports/` (`crash-report-dir`): the versi
 
 ## A hung or crashed tick
 
-An instance that no longer ticks ends with status 1, so that a service manager restarts it:
+An instance that no longer ticks ends with status 1, so that a [service manager restarts it](#restart-policy):
 
 - One tick that runs longer than `max-tick-time-ms` (60000, as vanilla's `max-tick-time`; at least 1000; 0 turns the limit off) writes a crash report. Nothing that only the tick holds is saved, so changes since the last save are lost.
 - A panic of the kernel thread writes a crash report, then saves as a stop does, also with the limit off. The tick that panicked may be half saved.
 
 A panic elsewhere, such as in one connection, writes a report and leaves the process running. A proxy does not tick and has no such limit.
+
+## Restart policy
+
+Let systemd or your container runtime start a stopped instance again. The signals and exit statuses are the same in every `mode`:
+
+| The process | Ends with |
+|---|---|
+| gets `SIGTERM` or `SIGINT`, or a standalone or game instance runs `stop`, and everything is saved | status 0 |
+| cannot save something during a stop, [has a hung or crashed tick](#a-hung-or-crashed-tick), or cannot start | status 1 |
+| is killed, such as by the kernel when memory runs out | a signal, no status |
+
+What a restart costs depends on the mode:
+
+| `mode` | While it restarts |
+|---|---|
+| `standalone` | Players are disconnected and join again |
+| `game` | The proxy [moves its players](clusters.md#restart-a-game-instance). A killed or hung instance loses what it had not saved, and its players go to [the fallback](clusters.md#when-a-game-instance-is-lost) |
+| `proxy` | Its players [are sent to another proxy or disconnected](clusters.md#when-a-proxy-stops). A killed proxy disconnects them. Run two |
+| `service` | Play goes on. Nobody can join or change instance ([what waits](clusters.md#back-up-the-service-instance)) |
+
+Restart every mode on failure, and start the instances in any order: each one waits for the others. A proxy and a service instance have no tick, so `max-tick-time-ms` does not apply to them.
+
+A stop takes time: a game instance waits up to 10 seconds for its players to move, then up to 10 seconds for connections to close, then saves. A service manager that kills the process before the save is done loses data, so give it 2 minutes.
+
+### systemd
+
+```ini
+[Unit]
+Description=Orewyn
+Wants=network-online.target
+After=network-online.target
+# Give up after 5 starts in 10 minutes, such as on a config that is wrong.
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+User=orewyn
+# The folder of orewyn.toml. Each instance needs its own.
+WorkingDirectory=/srv/orewyn
+ExecStart=/usr/local/bin/orewyn
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=120
+
+[Install]
+WantedBy=multi-user.target
+```
+
+- `Restart=on-failure` starts the instance again after status 1 or a kill, and leaves it stopped after `stop`. With `Restart=always`, `stop` restarts it, and only `systemctl stop` keeps it down.
+- After 5 starts in 10 minutes the unit stays failed. Read `journalctl -u orewyn`, repair the cause, then run `systemctl reset-failed orewyn` and `systemctl start orewyn`.
+- The unit has no [console](#console). Use [RCON](#rcon) for commands.
+
+### Docker
+
+```yaml
+services:
+  game-1:
+    image: my-orewyn # Orewyn publishes no image
+    working_dir: /srv/orewyn
+    volumes: ["./game-1:/srv/orewyn"]
+    restart: unless-stopped
+    stop_grace_period: 2m
+```
+
+- The image needs the CA certificates of its system, such as the package `ca-certificates`. Without them the instance does not start.
+- `restart: unless-stopped` also starts the instance after a reboot. It starts it again after `stop` too, so stop it with `docker compose stop`.
+- `restart: on-failure` leaves it stopped after `stop`, but Docker does not start it again after its daemon restarts.
+- Docker kills a container 10 seconds after `docker stop` unless you set `stop_grace_period`, or `--stop-timeout` with `docker run`.
+- Start `orewyn` as the entry point in exec form (`ENTRYPOINT ["orewyn"]`). A shell in between does not pass `SIGTERM` on.
+
+In Kubernetes, a Deployment or StatefulSet always restarts its pods, also after `stop`. Set `terminationGracePeriodSeconds: 120`, because the default is 30.
 
 ## What is redacted
 

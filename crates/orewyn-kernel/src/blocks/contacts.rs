@@ -3,8 +3,8 @@
 //! they run, as vanilla's ask where entities are then.
 //!
 //! `ponytail:` players, mobs, item entities, experience orbs, minecarts, falling blocks and arrows
-//! only, each where it is at the end of the tick and not along its path. Mobs have the size of an
-//! adult. Upgrade path: the entity sizes and movement of the entity framework (milestone 0.3.0).
+//! only, each where it is at the end of the tick and not along its path. Upgrade path: sweep each
+//! box from where the last look found it (#3716).
 
 use std::collections::BTreeMap;
 
@@ -15,6 +15,7 @@ use super::touchers::{Of, cart_toucher, signalled};
 use super::write::Editor;
 use crate::kernel::acts::Acts;
 use crate::kernel::acts::STEP;
+use crate::kernel::chunks::WorldChunks;
 use crate::kernel::minecart::Cart;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::block_of;
@@ -31,35 +32,62 @@ pub(super) fn blocks_in(min: [f64; 3], max: [f64; 3]) -> impl Iterator<Item = Po
     (x0..=x1).flat_map(move |x| (y0..=y1).flat_map(move |y| (z0..=z1).map(move |z| [x, y, z])))
 }
 
-/// Notes the blocks that `t` is in and that ask about it.
+/// The blocks that the boxes are in and that ask about them, each with the number of its box,
+/// in the order of the boxes and of the blocks of each.
+fn asking(editor: &Editor<'_>, boxes: &[(Toucher, Of)]) -> Vec<(usize, Pos, u32)> {
+    // Boxes are small and entities stand together, so most blocks are in the chunk section of
+    // the one before, and most have its state, such as air.
+    let near = editor.chunks.near();
+    let mut last = None;
+    let mut found = Vec::new();
+    for (number, (t, _)) in boxes.iter().enumerate() {
+        for pos in blocks_in(t.min, t.max) {
+            let Some(state) = near.state(pos) else {
+                continue;
+            };
+            let asks = match last {
+                Some((seen, asks)) if seen == state => asks,
+                _ => editor.touches(state),
+            };
+            last = Some((state, asks));
+            if asks {
+                found.push((number, pos, state));
+            }
+        }
+    }
+    found
+}
+
+/// Notes each box in the blocks that ask about it.
 fn note(
     editor: &mut Editor<'_>,
     acts: &mut Acts,
     items: &ItemData,
-    (mut t, of): (Toucher, Of),
+    mut boxes: Vec<(Toucher, Of)>,
     watched: bool,
 ) {
-    let (player, mut unread) = match of {
-        Of::Player(player) => (Some(player), None),
-        Of::Cart(number) => (None, Some(number)),
-        Of::Other => (None, None),
-    };
-    for pos in blocks_in(t.min, t.max) {
-        let state = editor.chunks.state(pos);
-        let Some(state) = state.filter(|s| editor.touches(*s)) else {
+    let found = asking(editor, &boxes);
+    // The cart whose slots have been read for its signal.
+    let mut read = None;
+    for (number, pos, state) in found {
+        let Some((t, of)) = boxes.get_mut(number) else {
             continue;
         };
         let registry = editor.chunks.registry();
         let block = registry.and_then(|r| r.block_name(state));
-        let presses = match (player.filter(|_| watched), block) {
-            (Some(p), Some(block)) => acts.presses(p, pos, block, &t),
+        let presses = match (&*of, block) {
+            (Of::Player(p), Some(block)) if watched => acts.presses(*p, pos, block, t),
             _ => true,
         };
         if presses {
-            if let Some(cart) = unread.take().and_then(|n| editor.chunks.carts.get(n)) {
-                t = signalled(t, cart, Some(items));
+            if let Of::Cart(cart) = *of
+                && read != Some(cart)
+                && let Some(found) = editor.chunks.carts.get(cart)
+            {
+                read = Some(cart);
+                *t = signalled(*t, found, Some(items));
             }
-            editor.chunks.live.touching.entry(pos).or_default().push(t);
+            editor.chunks.live.touching.entry(pos).or_default().push(*t);
         }
     }
 }
@@ -114,6 +142,12 @@ impl Editor<'_> {
     }
 }
 
+/// Whether a block of the world can act on what is in it.
+fn acts(chunks: &WorldChunks) -> bool {
+    let mut providers = chunks.providers.blocks.iter();
+    !chunks.ticks.claimed.active.is_empty() || providers.any(|p| p.live().is_some())
+}
+
 impl State {
     /// Notes which entities are in the blocks that they matter to, for the block ticks that
     /// ask.
@@ -122,30 +156,32 @@ impl State {
     /// them is most of the step. Upgrade path: the boxes of all worlds in one batch.
     pub(crate) fn find_touching(&mut self) {
         let watched = self.watched(STEP);
-        let entities = self.footprint_entities();
-        let mut found: BTreeMap<String, Vec<(Toucher, Of)>> = self
-            .touchers(&entities)
-            .into_iter()
-            .map(|(world, t)| (world.to_owned(), t))
-            .collect();
+        let mut found = self.touchers_of_acting_worlds();
         let mut seats = self.cat_seats();
         for (world, chunks) in &mut self.chunks {
             chunks.live.touching.clear();
             chunks.live.cat_seats = seats.remove(world).unwrap_or_default();
-            // A world without blocks that act has nothing to touch.
-            if chunks.ticks.claimed.active.is_empty()
-                && chunks.providers.blocks.iter().all(|p| p.live().is_none())
-            {
+            if !acts(chunks) {
                 continue;
             }
             let changed = self.blocks.changed.entry(world.clone()).or_default();
             let mut editor = Editor::new(chunks, changed);
             let data = &self.inventories.data;
-            for (t, of) in found.remove(world).unwrap_or_default() {
-                note(&mut editor, &mut self.acts, data, (t, of), watched);
-            }
+            let boxes = found.remove(world).unwrap_or_default();
+            note(&mut editor, &mut self.acts, data, boxes, watched);
         }
         self.acts.stepped_off();
+    }
+
+    /// The boxes that can touch a block, by world. None when no block of any world acts:
+    /// finding them costs a look at every player.
+    fn touchers_of_acting_worlds(&mut self) -> BTreeMap<String, Vec<(Toucher, Of)>> {
+        if !self.chunks.values().any(acts) {
+            return BTreeMap::new();
+        }
+        let entities = self.footprint_entities();
+        let found = self.touchers(&entities).into_iter();
+        found.map(|(world, t)| (world.to_owned(), t)).collect()
     }
 
     /// Finds the entities where they are now and tells the blocks that they are in.

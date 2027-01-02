@@ -29,7 +29,7 @@ public final class LightCost {
                     }
                 }
             }
-            var world = LightOracle.world(LightOracle.factory(), blocks, mx, mz, true, true);
+            var world = LightOracle.world(LightOracle.factory(), blocks, mx, mz, true, LightOracle.Kind.OVERWORLD);
             for (int n = in.readInt(); n > 0; n--) {
                 String name = in.readUTF();
                 apply(world, changes(in));

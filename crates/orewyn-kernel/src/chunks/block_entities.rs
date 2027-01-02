@@ -65,6 +65,7 @@ impl WorldChunks {
         };
         let pos = BlockPos { x, y, z };
         if chunk.block_entities.contains_key(&pos) {
+            entry.parsed.forget(pos);
             if let Some(gone) = Arc::make_mut(chunk).block_entities.make_mut().remove(&pos) {
                 self.taken.insert(pos, gone.nbt);
             }

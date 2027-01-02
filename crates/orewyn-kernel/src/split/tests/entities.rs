@@ -153,14 +153,16 @@ fn the_other_tables_keyed_by_entity_come_back_equal() {
         let mut tracking = Tracking::default();
         for (world, id) in [("a", MOB_A), ("b", MOB_B)] {
             tracking.status(world.to_owned(), id, 1);
-            tracking.nicknames.set(id, Some(("p", "n".to_owned())));
+            tracking
+                .profiles
+                .set_nickname(id, Some(("p", "n".to_owned())));
         }
         let mut again = tracking.split(&part_of("a", 0, &mut Entities::default()));
         assert!(
-            again.nicknames.get(MOB_A).is_none(),
+            again.profiles.nickname(MOB_A).is_none(),
             "no entity of the part"
         );
         tracking.join(std::mem::take(&mut again));
-        assert_eq!(tracking.nicknames.get(MOB_B), Some("n"));
+        assert_eq!(tracking.profiles.nickname(MOB_B), Some("n"));
     }
 }

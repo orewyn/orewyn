@@ -144,6 +144,14 @@ The player keeps their skin, UUID, team, scores and outlines, and sees their own
 
 A nickname is 1 to 16 visible ASCII characters and not the name of another player who is online. The call fails otherwise. A nickname that a player types is command text, which [moderation plugins](../events.md) check. [`test/plugins/nick`](../../../test/plugins/nick/src/lib.rs) is a plugin with `/nick`.
 
+## Skins
+
+`ctx.set_skin(player, Some(&skin))` has others see the player with another skin, on the body and in the tab list. `None` gives the player's own skin back, and so do a quit and a stop of the plugin. Set a skin that should last again at the join. It needs `host:players/skin`.
+
+A `Skin` is the signed `textures` property of a Mojang profile. Get it from a [profile lookup](#look-up-profiles), or put its value and signature in the plugin or its settings. The call fails for a value or a signature that is not base64 or is too long. A client shows a default skin when the signature is wrong.
+
+The player keeps their UUID, names, teams and outlines. Their own client still shows their own skin, so tell them that the change worked. `ctx.skin(player)` reads the skin that a plugin gave, and `ctx.client_info(player)?.skin` the one that they joined with.
+
 ## Blocks, items and biomes
 
 With the permission `host:registry/read` (a `world-plugin` or `stateful-world-plugin` crate), a plugin asks what the running version knows, instead of copying lists ([ADR-0371](../../adr/ADR-0371-plugins-read-block-and-item-facts.md)):
@@ -972,7 +980,7 @@ With the permission `host:blocks/write` a plugin also causes what the game would
 | Call | What happens |
 |---|---|
 | `ctx.explode(world, at, Explosion { power, fire, breaks_blocks })` | An explosion of at most power 16 (TNT has 4). It always hurts and pushes; broken blocks drop their loot |
-| `ctx.strike_lightning(world, at, harmless)` | A bolt. A harmless one lights no fire and hurts nothing, but still powers a lightning rod. Plugins hear it as `orewyn:world/lightning-strike` with the cause `command`, and may cancel it |
+| `ctx.strike_lightning(world, at, harmless)` | A bolt. A harmless one lights no fire and hurts nothing, but still powers a lightning rod. Plugins hear it as `orewyn:world/lightning-strike` with the cause `command`, and may cancel it or set `harmless` |
 | `ctx.break_naturally(world, pos)` | The block breaks into what its loot table gives without a tool, and drops what it holds |
 | `ctx.bone_meal(world, pos)` | One dose of bone meal, with its chance to fail. Returns a ticket |
 | `ctx.grow_tree(world, pos)` | The plugin that claims `grow-tree` of the sapling, propagule, azalea or mushroom there grows its tree at once, where it has room; Orewyn grows none. Set the sapling with `ctx.set_blocks` first to grow one anywhere. Returns a ticket |

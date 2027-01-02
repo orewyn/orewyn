@@ -65,6 +65,11 @@ impl<V> Default for Fleet<V> {
 }
 
 impl<V: Vehicle> Fleet<V> {
+    /// Whether the world has none of the family.
+    pub(crate) fn is_empty(&self) -> bool {
+        self.all.is_empty()
+    }
+
     /// Adds a vehicle and returns its number.
     pub(crate) fn add(&mut self, vehicle: V) -> u64 {
         let id = self.next;

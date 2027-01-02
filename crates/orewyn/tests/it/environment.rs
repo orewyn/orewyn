@@ -14,7 +14,7 @@ use common::building::{joined, passes, world};
 use common::fights::no_fight_for;
 use common::worlds::{fought_until, seen, seen_until};
 
-mod inside;
+pub(crate) mod inside;
 
 /// A player on a stone floor whose top is at y = 63.
 pub async fn standing(mode: &str) -> (Instance, TestClient) {

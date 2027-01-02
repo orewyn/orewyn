@@ -124,7 +124,9 @@ impl Control {
             return Ok(Some(command));
         };
         match command {
-            PlayerCommand::Respawn(world) => arriving.world = Some(world),
+            PlayerCommand::Respawn(world) | PlayerCommand::MoveSeamlessly(world) => {
+                arriving.world = Some(world);
+            }
             PlayerCommand::Teleport { position, rotation } => {
                 self.place_arrived(io, ctx, player, (position, rotation))
                     .await?;

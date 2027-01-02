@@ -14,6 +14,7 @@ use crate::kernel::replay::ChunkJobs;
 use crate::kernel::tick::pool::Pool;
 
 mod between;
+mod order;
 mod queue;
 use queue::Queue;
 
@@ -107,13 +108,8 @@ impl WorldChunks {
         if room == 0 || self.behind.is_empty() {
             return;
         }
-        let waiting = self.behind.iter().map(|(_, pos)| *pos);
-        let ready: Vec<Job> = waiting
-            .filter(|pos| !self.flights.out.contains_key(pos))
-            .filter_map(|pos| self.job(pos))
-            .take(room)
-            .collect();
         let threads = pool.beside_threads();
+        let ready = self.ready_jobs(room, threads);
         for job in ready {
             self.note_out(job.pos, None);
             self.flights.queue.push(job);

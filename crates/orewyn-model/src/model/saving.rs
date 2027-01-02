@@ -26,7 +26,7 @@ impl Held {
     /// Whether [`Self::apply`] would change `chunk`.
     #[must_use]
     pub fn changes(&self, chunk: &Chunk) -> bool {
-        self.ticks.as_ref().is_some_and(|t| *t != chunk.ticks)
+        self.ticks.as_ref().is_some_and(|t| *t != *chunk.ticks)
             || self
                 .inhabited_time
                 .is_some_and(|t| t != chunk.inhabited_time())
@@ -38,7 +38,7 @@ impl Held {
     /// Writes what is stated into `chunk`.
     pub fn apply(&self, chunk: &mut Chunk) {
         if let Some(ticks) = &self.ticks {
-            chunk.ticks = ticks.clone();
+            chunk.ticks = ticks.clone().into();
         }
         if let Some(time) = self.inhabited_time {
             // Data that is no compound is kept as it is.

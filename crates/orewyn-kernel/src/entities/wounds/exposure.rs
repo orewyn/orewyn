@@ -3,12 +3,15 @@
 //! ([ADR-0493](../../../../../docs/adr/ADR-0493-mobs-share-the-exposure-of-players.md)). The
 //! world border hurts only players, as vanilla does.
 //!
-//! `ponytail:` a burning mob neither looks for water nor melts powder snow, and sweet berry
-//! bushes scratch only players. Upgrade path: the panic goal of 26.4.1, and the player code of
-//! [`crate::kernel::environment`] for any body.
+//! Powder snow puts a burning mob out and stays: a plugin that claims it is told, and melts
+//! it ([ADR-3681](../../../../../docs/adr/ADR-3681-plugins-melt-powder-snow.md)).
+//!
+//! `ponytail:` a burning mob does not look for water. Upgrade path: the panic goal of 26.4.1.
 
 use crate::kernel::entities::Role;
 use orewyn_contracts::BlockHook;
+use orewyn_shared::world::behaviour::BlockView;
+use orewyn_shared::world::game_rules::MOB_GRIEFING;
 use orewyn_shared::world::physics::Aloft;
 
 use super::{
@@ -75,6 +78,21 @@ impl State {
         Some(at)
     }
 
+    /// Tells who claims the powder snow that put a burning mob out.
+    fn doused_mob(&mut self, id: EntityId) {
+        let Some((cells, feet, [width, height, _])) = self.mob_box(id) else {
+            return;
+        };
+        let snow = cells.powder_snow(feet, width, height);
+        let griefs = cells.chunks.game_rules().bool(MOB_GRIEFING);
+        let Some(world) = self.entities.all.get(&id).map(|e| e.world().clone()) else {
+            return;
+        };
+        for pos in snow {
+            self.doused(&world, pos, id, griefs);
+        }
+    }
+
     fn expose_mob(&mut self, data: &CombatData, id: EntityId) {
         let Some(mut at) = self.around_mob(id) else {
             return;
@@ -93,8 +111,9 @@ impl State {
         at.water_breathing |= gills;
         at.water_breathing |= e.kind.info().is_some_and(|k| breathes_anywhere(k.name));
         show_swimming(e, at.eyes_in_water);
-        // Only a burning mob uses up a cauldron.
-        at.cauldron = at.cauldron.filter(|_| e.wounds.exposure.burning());
+        // Only a burning mob uses up a cauldron or is put out.
+        let burning = e.wounds.exposure.burning();
+        at.cauldron = at.cauldron.filter(|_| burning);
         let mut harms = e.wounds.exposure.tick_as(&at, self.tick, FIRE_IMMUNE);
         // Vanilla puts a fire immune mob out at once, so it shows no flames.
         if e.kind.info().is_some_and(|k| fire_immune(k.name)) {
@@ -105,6 +124,9 @@ impl State {
         let world = e.world().clone();
         if let Some(pos) = at.cauldron {
             self.lower_cauldron(&world, pos);
+        }
+        if burning && at.powder_snow {
+            self.doused_mob(id);
         }
         if at.wither_rose {
             self.wither_mob(id);
@@ -160,6 +182,26 @@ impl State {
         self.footstep(id, at, BlockHook::FallOn, fallen);
         let counted = fallen * landing.shorter + landing.extra;
         self.fall_on_mob(id, counted, landing);
+    }
+
+    /// Scratches a mob that moved in a sweet berry bush, as it does a player. Foxes and bees
+    /// are at home there, and what flies through blocks touches none.
+    pub(crate) fn mob_scratched(&mut self, id: EntityId, from: [f64; 3]) {
+        let Some((cells, feet, [width, height, _])) = self.mob_body(id) else {
+            return;
+        };
+        if !cells.thorns([from, feet], width, height) {
+            return;
+        }
+        let spared = self.entities.all.get(&id).is_none_or(|e| {
+            let name = e.kind.info().map(|k| k.name);
+            let body = e.living.as_deref();
+            matches!(name, Some("fox" | "bee"))
+                || body.is_some_and(|m| matches!(m.aloft, Aloft::Ghosts { .. }))
+        });
+        if let Some(data) = self.player_settings.combat.clone().filter(|_| !spared) {
+            self.hurt_mob(&data, id, "sweet_berry_bush", 1.0);
+        }
     }
 
     pub(crate) fn hurt_mob(&mut self, data: &CombatData, id: EntityId, kind: &str, amount: f32) {
