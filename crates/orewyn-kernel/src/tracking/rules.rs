@@ -12,7 +12,7 @@ use crate::kernel::tick::State;
 use crate::kernel::worlds::{EntityKey, HiddenChange, HiddenSubject, Look, Sight};
 
 /// The most players, NPCs and entities that one plugin has rules about, of each kind.
-const MAX_SUBJECTS: usize = 4096;
+pub(super) const MAX_SUBJECTS: usize = 4096;
 
 /// Whom a rule is about, by what stays the same across reconnects and respawns.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -29,9 +29,9 @@ struct Rule<V> {
     viewers: BTreeMap<Uuid, V>,
 }
 
-impl<V: Copy> Rule<V> {
+impl<V: Clone> Rule<V> {
     fn value(&self, viewer: Uuid) -> V {
-        *self.viewers.get(&viewer).unwrap_or(&self.everyone)
+        self.viewers.get(&viewer).unwrap_or(&self.everyone).clone()
     }
 }
 
@@ -40,7 +40,7 @@ impl<V: Copy> Rule<V> {
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Rules<V>(BTreeMap<String, BTreeMap<Subject, Rule<V>>>);
 
-impl<V: Copy + Ord + Default> Rules<V> {
+impl<V: Clone + Ord + Default> Rules<V> {
     /// What holds for `viewer` of `subject`, by the rules as they stand.
     pub(super) fn value(&self, viewer: Uuid, subject: &Subject) -> V {
         let rules = self.0.values().filter_map(|s| s.get(subject));
@@ -48,9 +48,9 @@ impl<V: Copy + Ord + Default> Rules<V> {
     }
 
     /// Whether a plugin said `value` of `subject` for everyone, whatever single viewers get.
-    pub(super) fn for_everyone(&self, subject: &Subject, value: V) -> bool {
+    pub(super) fn for_everyone(&self, subject: &Subject, value: &V) -> bool {
         let mut rules = self.0.values().filter_map(|s| s.get(subject));
-        rules.any(|r| r.everyone == value)
+        rules.any(|r| r.everyone == *value)
     }
 
     /// Sets what holds for `viewer`, or everyone; `false` when the plugin has no room for
@@ -97,6 +97,13 @@ impl<V: Copy + Ord + Default> Rules<V> {
     pub(super) fn drop_plugin(&mut self, plugin: &str) {
         self.0.remove(plugin);
     }
+
+    /// Forgets what every plugin said about `subject`.
+    pub(super) fn forget(&mut self, subject: &Subject) {
+        for subjects in self.0.values_mut() {
+            subjects.remove(subject);
+        }
+    }
 }
 
 impl Rules<Sight> {
@@ -142,18 +149,19 @@ impl State {
                 rules.set(plugin, viewer, &subject, sight)
             }
             Look::Outline(color) => self.tracking.outlines.set(plugin, viewer, &subject, color),
+            Look::Gear(items) => self.tracking.gear.set(plugin, viewer, &subject, items),
         };
         if !room {
             tracing::warn!(
                 plugin.id = plugin,
                 minecraft.operation.limit = MAX_SUBJECTS,
-                "too many hidden or outlined"
+                "too many hidden, outlined or dressed"
             );
         }
     }
 
     /// The rules as they hold now between the players and the entities that are here.
-    pub(super) fn resolve_rules<V: Copy + Ord + Default>(
+    pub(super) fn resolve_rules<V: Clone + Ord + Default>(
         &self,
         rules: &Rules<V>,
         players: &[Player],
@@ -168,7 +176,7 @@ impl State {
                     let value = rule.value(viewer.uuid);
                     if value != V::default() {
                         let best = resolved.entry((viewer.entity, entity)).or_default();
-                        *best = value.max(*best);
+                        *best = value.max(std::mem::take(best));
                     }
                 }
             }

@@ -2,9 +2,11 @@
 //! was recorded from the vanilla server 26.4.1.
 
 pub(crate) mod access;
+mod backups;
 mod lists;
 mod plugins;
 mod pregeneration;
+mod profiler;
 mod schema;
 mod settings;
 mod start;

@@ -337,6 +337,26 @@ ctx.raise_used_ender_eye(player, stronghold)?;
 # let _ = thrown;
 ```
 
+A plugin that runs what vanilla would tells the advancements of it in the same way (permission `host:progress/write`):
+
+| Call | Trigger | What you pass |
+|---|---|---|
+| `raise_hero_of_the_village` | `hero_of_the_village` | Nothing more than the player. Call it for each hero of a won raid |
+| `raise_voluntary_exile` | `voluntary_exile` | Nothing more than the player |
+| `raise_cured_zombie_villager` | `cured_zombie_villager` | The UUIDs of the zombie and the villager, while both are in the player's world |
+| `raise_bee_nest_destroyed` | `bee_nest_destroyed` | The block state, the tool, or `None` for a bare hand, and the number of bees |
+| `raise_kill_mob_near_sculk_catalyst` | `kill_mob_near_sculk_catalyst` | The UUID of the dead mob, within a second of its death. Only a mob that a player killed counts |
+| `raise_crafter_recipe_crafted` | `crafter_recipe_crafted` | The recipe's ID and the ingredients |
+
+```rust
+# use orewyn::prelude::*;
+# fn harvested(ctx: &mut Ctx, player: PlayerHandle, tool: &Item) -> Result<(), Error> {
+ctx.raise_bee_nest_destroyed(player, "minecraft:bee_nest", Some(tool), 3)?;
+# Ok(())
+# }
+# let _ = harvested;
+```
+
 | Event | Raised |
 |---|---|
 | `orewyn:advancement/done` | For every completion, by play or by a grant, recipe advancements too. A cancel stops the chat message; the rewards are given all the same |
@@ -693,7 +713,7 @@ A plugin makes any item edible or drinkable, and decides what finishing it does,
 | `needs-hunger` | `false` | only a player with room in the food bar starts it (creative players always do) |
 | `use-up` | `true` | the item is used up and leaves its bowl or bottle |
 
-Hear the end of a use as `orewyn:player/consume-item`. `stack` has the components, such as `suspicious_stew_effects` or `ominous_bottle_amplifier`. A claimed item that is vanilla food still feeds. Orewyn gives it no effect, drinks no potion and clears nothing: the player gets only what the plugin gives. When two plugins claim an item, the last one wins.
+Hear the end of a use as `orewyn:player/consume-item`. `stack` has the components, such as `suspicious_stew_effects` or `ominous_bottle_amplifier`. Orewyn gives no food an effect; a potion that no plugin claims gives its effects. A claimed item that is vanilla food still feeds, and Orewyn drinks no potion for it: the player gets only what the plugin gives. When two plugins claim an item, the last one wins.
 
 The client animates its own player only for an item that has a `consumable` component. Foods and potions have it. For another item, set the component on the stacks that you give. The instance times the use by `ticks`, so set `consume_seconds` to the same time.
 

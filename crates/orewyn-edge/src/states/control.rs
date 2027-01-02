@@ -117,6 +117,7 @@ impl Control {
             PlayerCommand::LowDiskSpace => Ok(io.send(&LowDiskSpaceWarning).await?),
             PlayerCommand::MoveVehicle(at) => world::move_vehicle(io, at).await,
             PlayerCommand::Turn(to) => self.turn(io, to).await,
+            PlayerCommand::TurnView(view) => teleport::turn_view(io, ctx, &self.others, view).await,
             PlayerCommand::Respawn(w) => self.respawn(io, ctx, player, &w, true).await,
             PlayerCommand::MoveSeamlessly(w) => self.move_seamlessly(io, ctx, player, &w).await,
             c @ (PlayerCommand::Teleport { .. } | PlayerCommand::Revive { .. }) => {
@@ -145,6 +146,7 @@ impl Control {
             PlayerCommand::Suggestions { id, found } => commands::suggestions(io, id, &found).await,
             c @ (PlayerCommand::Others(_)
             | PlayerCommand::Outline(..)
+            | PlayerCommand::Disguise(..)
             | PlayerCommand::Vanished(_)
             | PlayerCommand::Nickname(_)) => self.tracked(io, ctx, player, c).await,
             PlayerCommand::TabList { header, footer } => {

@@ -29,7 +29,7 @@ use crate::entities::EntityData;
 /// ```
 #[derive(Debug, Clone, PartialEq)]
 pub struct NpcForm {
-    pub(super) kind: String,
+    pub(crate) kind: String,
     pub(super) values: Compound,
     #[cfg(orewyn_worlds)]
     pub(super) display: Option<EntityData>,

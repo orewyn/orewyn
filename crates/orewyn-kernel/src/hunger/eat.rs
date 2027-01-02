@@ -1,5 +1,5 @@
-//! Eating and drinking: a food is used for its ticks, then it does what it does to effects.
-//! A plugin feeds.
+//! Eating and drinking: a food is used for its ticks. A potion gives its effects; what a food
+//! gives and feeds is a plugin's.
 
 use crate::model::{CombatCommand, GameMode, Hand, PlayerCommand};
 use orewyn_contracts::ItemClaim;
@@ -128,22 +128,10 @@ impl State {
     }
 
     fn consume(&mut self, player: EntityId, eating: &Eating) {
-        let roll = chance(self.tick, player);
-        // What a claimed item does is its plugin's.
-        let own = eating.food.filter(|_| eating.claim.is_none());
-        // Read before it is used up.
-        let potion = own
+        // What a claimed item does is its plugin's. Read before it is used up.
+        let potion = (eating.food.filter(|_| eating.claim.is_none()))
             .filter(|f| f.name == "potion")
             .and_then(|_| self.held_potion(player, eating.slot));
-        if let Some(food) = own {
-            if food.clears_effects() {
-                self.take_effects(player, None);
-            } else {
-                for change in food.effect_changes(&self.fighter(player).living, roll) {
-                    self.change_effect(player, change);
-                }
-            }
-        }
         self.used(player, &eating.item);
         // Before it is used up.
         self.consume_deed(player, eating.slot);
@@ -178,12 +166,4 @@ impl State {
             }
         }
     }
-}
-
-/// A uniform number in `0..1` for the side effect of a food: from the tick and the player, so
-/// that a replay agrees.
-#[expect(clippy::cast_precision_loss, reason = "24 bits fit an f32")]
-fn chance(tick: u64, player: EntityId) -> f32 {
-    let mixed = (tick ^ player.0.rotate_left(32)).wrapping_mul(0x9E37_79B9_7F4A_7C15);
-    (mixed >> 40) as f32 / (1_u32 << 24) as f32
 }

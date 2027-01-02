@@ -5,7 +5,7 @@
 
 use orewyn_shared::world::mobs::MobAttributes;
 
-use super::{Cube, Entity};
+use super::Entity;
 use crate::kernel::combat::Changed;
 use crate::kernel::entities::walker;
 use crate::kernel::store::EntityId;
@@ -119,7 +119,7 @@ impl State {
             .or_else(|| {
                 let mobs = self.chunks.get(e.world())?.providers.mobs.as_ref()?;
                 let of_type = mobs.health(e.kind.info()?.name, e.tame.is_some())?;
-                Some(Cube::of(e).map_or(of_type, Cube::health))
+                Some(e.health_of_size(of_type))
             })
     }
 

@@ -81,6 +81,7 @@ pub(super) const fn if_full(command: &PlayerCommand) -> IfFull {
         | C::Disconnect(_)
         | C::Teleport { .. }
         | C::Turn(_)
+        | C::TurnView(_)
         | C::MoveVehicle(_)
         | C::Blocks(_)
         | C::BlockAck(_)
@@ -92,6 +93,7 @@ pub(super) const fn if_full(command: &PlayerCommand) -> IfFull {
         | C::Board(_)
         | C::Nickname(_)
         | C::Outline(..)
+        | C::Disguise(..)
         | C::OpenMenu(_)
         | C::CloseMenu(_)
         | C::ShowDialog(_)

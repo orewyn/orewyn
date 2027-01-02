@@ -46,13 +46,13 @@ An item predicate reads `items`, `count`, and these components of a stack ([ADR-
 | `components` | `minecraft:damage`, `minecraft:item_name` and `minecraft:banner_patterns`, each exactly |
 | `predicates` | `minecraft:enchantments` by name and level, and `minecraft:jukebox_playable` without a song |
 
-Another part is not checked: the catalogue lists it, and a pack or plugin advancement that has one is refused. Every part that vanilla's advancements use is checked. `husbandry/repair_wolf_armor` and `husbandry/silk_touch_nest` wait for their mobs to do their part. `adventure/voluntary_exile` is earned for a kill of a raider that wears the ominous banner, which the plugin that runs the raid gives its captain. The weapon of a blow is told without components, so a condition on them is undecided.
+Another part is not checked: the catalogue lists it, and a pack or plugin advancement that has one is refused. Every part that vanilla's advancements use is checked. `husbandry/repair_wolf_armor` waits for its mob to do its part. `adventure/voluntary_exile` is earned for a kill of a raider that wears the ominous banner, which the plugin that runs the raid gives its captain. The weapon of a blow is told without components, so a condition on them is undecided.
 
 ### What feeds each trigger
 
 | Trigger | Fed by, or what it waits for |
 |---|---|
-| `tick`, `location` | Once a second for each player. A location's biome, dimension and the structures with a piece there are known. The structures are read through the world's spawning provider, so a world without one has none. `stepping_on` is the block under the middle of the feet of a player on the ground |
+| `tick`, `location` | Once a second for each player. A location's biome, dimension and the structures with a piece there are known. The player's `vehicle` is known on every trigger, with its type and the type of each `passenger`. The structures are read through the world's spawning provider, so a world without one has none. `stepping_on` is the block under the middle of the feet of a player on the ground |
 | `inventory_changed` | A slot of the player's inventory that changed since the last tick |
 | `placed_block` | Placing a block |
 | `item_used_on_block`, `any_block_use`, `default_block_use` | Using a block: an item on it, either way, and a use that does not use the item. Whether a campfire's smoke reaches the block, up to five blocks above a lit one, is told with it. Binding a compass to a lodestone is one of these uses |
@@ -63,7 +63,10 @@ Another part is not checked: the catalogue lists it, and a pack or plugin advanc
 | `player_generates_container_loot` | Opening a container that fills from its loot table. Brushing is not built |
 | `recipe_unlocked` | A recipe new to the recipe book |
 | `recipe_crafted` | Taking a crafting result that the recipe book has, or that a special recipe makes, such as the decorated pot's. Taking the result of a smithing table tells its recipe. With either: the stacks that it was made of |
-| `crafter_recipe_crafted` | The crafter block |
+| `crafter_recipe_crafted` | A plugin that runs a crafter and tells of it, with the recipe and the ingredients |
+| `hero_of_the_village`, `voluntary_exile` | A plugin that runs a raid and tells of it |
+| `cured_zombie_villager` | A plugin that cures a zombie villager and tells of it, with both entities |
+| `bee_nest_destroyed` | A plugin that breaks a nest or a hive and tells of it, with the block, the tool and the number of bees |
 | `consume_item` | Finishing a food or a drink, one that a plugin claims too, with the stack as it was before |
 | `using_item` | Each tick of any use over time: food, drink, a bow, crossbow or trident, a shield, a spyglass, a goat horn, a spear, a bundle or an item that a plugin holds in use. A spyglass also tells the type of what the player looks at, `looking_at`: the first entity on the view within 100 blocks that no block hides. No other trigger tells it, and the ender dragon is one box, not its parts |
 | `player_hurt_entity`, `entity_hurt_player` | A blow that hurts a player or a mob, by a swing, a projectile or anything else, told to a player who was hit and to a player who struck. With it: the damage type, the direct entity and the one behind it. What was struck is told as a killed entity is. A direct entity that is the player is also told with what it holds and wears. And whether a shield blocked it: one that a shield stops fully is told too |
@@ -76,7 +79,7 @@ Another part is not checked: the catalogue lists it, and a pack or plugin advanc
 | `killed_by_arrow` | An arrow of a player's bow or crossbow killing. One that pierces tells all that it has killed |
 | `levitation` | Each tick of a player with levitation, with the way and the time since it started |
 | `spear_mobs` | A spear that is held up hurting, pushing or unhorsing someone, with how many players and mobs it has met since it was raised. `count` is the least that holds, and a jab does not feed it |
-| `kill_mob_near_sculk_catalyst` | Telling advancements of mobs |
+| `kill_mob_near_sculk_catalyst` | A plugin whose catalyst blooms and tells of it, with a mob that a player [killed](../adr/ADR-3745-plugins-tell-advancements-of-raids-cures-and-hives.md) and the killing blow |
 | `shot_crossbow` | Shooting a loaded crossbow |
 | `effects_changed` | A status effect that the player got, kept longer or lost, told with those it has then. Its source is the one that a plugin named with `add-effect-from`; any other change has none |
 | `channeled_lightning`, `lightning_strike` | A bolt that a trident called, and a bolt that goes out near the player |
@@ -85,12 +88,13 @@ Another part is not checked: the catalogue lists it, and a pack or plugin advanc
 | `avoid_vibration` | A sneaking player who moves or shoots within range of a plugin's [listener](../guides/sdk/data.md#hear-vibrations) that counts and hears no other, as vanilla's sculk sensors and warden count |
 | `bred_animals` | A baby of two animals that the player fed. A condition on more than the type of the parents or the child is undecided |
 | `tame_animal` | Taming an animal, told as a killed entity is |
-| `cured_zombie_villager`, `player_interacted_with_entity`, `thrown_item_picked_up_by_entity`, `thrown_item_picked_up_by_player`, `allay_drop_item_on_block`, `bee_nest_destroyed`, `hero_of_the_village`, `voluntary_exile` | Mobs and what players do with them |
+| `player_interacted_with_entity`, `thrown_item_picked_up_by_entity`, `thrown_item_picked_up_by_player`, `allay_drop_item_on_block` | Mobs and what players do with them |
 | `summoned_entity` | A golem or the wither built from blocks, told to the players within 5 blocks of a golem and 50 of the wither. And a mob that a plugin built and [tells of](../adr/ADR-3696-plugins-tell-advancements-of-a-built-mob.md) |
 | `construct_beacon` | A beacon beginning to shine, told to the players near its pyramid |
 | `brewed_potion` | Taking a potion out of a bottle slot of a brewing stand |
 | `enchanted_item` | A press of an enchanting table's button |
-| `started_riding`, `ride_entity_in_lava` | Riding |
+| `started_riding` | A player getting on a vehicle or mob, and anyone getting on [beside them](../adr/ADR-3732-riding-is-looked-for-each-tick.md). Not a join that finds them seated |
+| `ride_entity_in_lava` | Each tick of a ride through lava after the first, with where it went in and how far the player is from there |
 | `slept_in_bed` | Lying down in a bed |
 | `slide_down_block` | Moving down in the air against the side of a honey block, which also starts the fall again |
 | `fall_from_height` | A fall that ends alive: a landing, or what starts it again, such as water or a ladder. A teleport ends it untold |

@@ -75,6 +75,7 @@ pub use nbt_data::{
 };
 pub use player_data::full_health;
 pub use plugin_folder::{FolderChange, PluginFolder};
+pub mod health;
 mod identifier;
 mod jigsaw_block;
 mod live_tags;
@@ -86,6 +87,7 @@ mod refused;
 mod region;
 mod registries;
 mod reply;
+mod resource_pack;
 mod ride;
 pub mod rules;
 pub mod saving;
@@ -119,13 +121,11 @@ mod world_info;
 mod world_set;
 pub mod world_storage;
 pub mod world_upgrade;
-
-pub mod health;
-mod resource_pack;
 pub use action::{Acted, ClientAction, CommandSuggest, CreativeItem, CustomClick, SignCommand};
 pub use advancement::{
     AdvancementCommand, AdvancementDisplay, AdvancementFrame, AdvancementNode, AdvancementScreen,
-    BlockDeed, Deed, DeedBlock, DeedBlow, DeedEntity, DeedItem, Doer, Whereabouts,
+    BlockDeed, Deed, DeedBlock, DeedBlow, DeedEntity, DeedItem, DeedVehicle, Doer, ToldDeed,
+    Whereabouts,
 };
 pub use attribute::{
     ATTRIBUTES, AttributeKind, AttributesRead, SavedAttribute, loaded_attributes, saved_attributes,
@@ -193,8 +193,8 @@ pub use menu::{
     MENU_ROWS, MENU_TEXT, Menu, MenuClick, MenuId, MenuItem, MenuScreen, MenuText, MenuTrade,
     OpenSlots, Station, TradeMenu, Trader,
 };
-pub use movement::Movement;
-pub use npc::{Npc, NpcForm, NpcLook, SignedSkin};
+pub use movement::{Movement, ViewTurn};
+pub use npc::{Disguise, Npc, NpcForm, NpcLook, SignedSkin};
 pub use player_data::{
     BlockPlace, RespawnPoint, RootVehicle, SavedExposure, SavedFood, SavedItems, SavedPlayer,
     Shoulders,

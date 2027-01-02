@@ -55,6 +55,10 @@ async fn every_method_and_notification_of_vanilla_is_served_as_vanillas() {
     assert_eq!(
         added,
         [
+            "orewyn:backups",
+            "orewyn:backups/start",
+            "orewyn:notification/backups/ended",
+            "orewyn:notification/backups/started",
             "orewyn:notification/plugins/changed",
             "orewyn:notification/pregeneration/ended",
             "orewyn:notification/pregeneration/progress",
@@ -64,6 +68,9 @@ async fn every_method_and_notification_of_vanilla_is_served_as_vanillas() {
             "orewyn:pregeneration/pause",
             "orewyn:pregeneration/resume",
             "orewyn:pregeneration/start",
+            "orewyn:profiler",
+            "orewyn:profiler/start",
+            "orewyn:profiler/stop",
         ]
     );
     for (name, schema) in ours["components"]["schemas"].as_object().unwrap() {

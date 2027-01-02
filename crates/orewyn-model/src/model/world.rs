@@ -1,5 +1,7 @@
 //! What the kernel tells the edge about a player.
 use crate::model::{Abilities, ChunkChange, GameMode, TestDescription, Text, WorldInfo, command};
+use orewyn_shared::world::Chunk;
+use std::sync::Arc;
 /// What the kernel asks the edge to do for one player.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum PlayerCommand {
@@ -112,14 +114,11 @@ pub enum PlayerCommand {
         z: i32,
     },
     /// Chunks to show, nearest first. The edge paces them by the client's rate.
-    Chunks(
-        #[serde(with = "crate::model::chunk_bytes::many")]
-        Vec<std::sync::Arc<orewyn_shared::world::Chunk>>,
-    ),
+    Chunks(#[serde(with = "crate::model::chunk_bytes::many")] Vec<Arc<Chunk>>),
     /// Chunks that left the view, as `(x, z)`.
     Forget(Vec<(i32, i32)>),
     /// Blocks changed in a chunk that the client has.
-    ChunkChanged(std::sync::Arc<ChunkChange>),
+    ChunkChanged(Arc<ChunkChange>),
     /// Fake blocks of this player that change.
     FakeBlocks(Box<crate::model::FakeBlocks>),
     /// The crack of digging on a block (a stage above 9 is none), under its own negative ID.
@@ -173,6 +172,8 @@ pub enum PlayerCommand {
     Board(Box<crate::model::board::BoardCommand>),
     /// Outlines the entity with this kernel ID, or ends it.
     Outline(u64, Option<crate::model::Outline>),
+    /// Shows the player with this kernel ID as another kind, or as itself, when next in view.
+    Disguise(u64, Option<Arc<crate::model::Disguise>>),
     /// What is new of a filled map.
     Map(Box<crate::model::map::MapUpdate>),
     /// Open a menu, or change the one that is open.
@@ -244,4 +245,6 @@ pub enum PlayerCommand {
     ReadBook(crate::model::Hand),
     /// As `Respawn`, with no loading screen where the client's level fits.
     MoveSeamlessly(WorldInfo),
+    /// Turn the player by parts or towards something.
+    TurnView(crate::model::ViewTurn),
 }

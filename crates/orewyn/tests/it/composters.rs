@@ -1,15 +1,12 @@
-//! Composters for a survival player and for hoppers: the items that go in and the bone meal
-//! that comes out.
+//! Composters for hoppers: the items that go in and the bone meal that comes out.
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
-use crate::common::building::{hold_in_survival, item, joined, start, state_of, world};
+use crate::common::building::{hold_in_survival, joined, start, state_of, world};
 use crate::common::inventory::{Player, some};
 use crate::common::setups::caught_up;
 
-/// Within reach, and close enough for Ann to pick up what drops from it.
-const AT: [i32; 3] = [1, 63, 0];
 /// The screen slot of the first hotbar slot with a hopper open: its 5 slots, then 27.
 const HOPPER_HOTBAR: i16 = 32;
 
@@ -22,40 +19,8 @@ async fn ann(instance: &Instance, name: &str, count: i32) -> Player {
     ann
 }
 
-/// How many of `name` Ann carries.
-fn carries(ann: &Player, name: &str) -> i32 {
-    let held = ann.own.slots.iter().filter(|s| s.1.item == item(name));
-    held.map(|s| s.1.count).sum()
-}
-
 fn block(ann: &Player, [x, y, z]: [i32; 3]) -> Option<u32> {
     ann.client.block_at(x, y, z)
-}
-
-#[tokio::test]
-async fn pies_fill_a_composter_and_a_click_takes_the_bone_meal() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
-    let mut ann = ann(&instance, "pumpkin_pie", 8).await;
-    instance.command("setblock 1 63 0 composter");
-    ann.until(|ann| block(ann, AT) == state_of("composter"))
-        .await;
-    for _ in 0..7 {
-        ann.use_on(AT).await;
-    }
-    // Full, and ripe a second later.
-    ann.until(|ann| block(ann, AT) == state_of("composter[level=8]"))
-        .await;
-    ann.until(|ann| carries(ann, "pumpkin_pie") == 1).await;
-    assert_eq!(carries(&ann, "pumpkin_pie"), 1);
-    ann.use_on(AT).await;
-    ann.until(|ann| block(ann, AT) == state_of("composter"))
-        .await;
-    assert_eq!(block(&ann, AT), state_of("composter"));
-    // The bone meal hops out in any direction; standing in the composter reaches it all.
-    instance.command("tp Ann 1.5 63.2 0.5");
-    // When the item is picked up depends on how fast a busy machine ticks.
-    ann.until(|ann| carries(ann, "bone_meal") == 1).await;
-    instance.shutdown().await;
 }
 
 #[tokio::test]

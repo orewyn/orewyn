@@ -106,6 +106,7 @@ None now.
 - **review**: secrets (keys, shared secrets, passwords, tokens) never reach a log, an error message, a replay, a crash report or a `Debug` output. A type that holds key material writes its own `Debug`. Compare secrets in constant time.
 - **test** (`net/auth_session.rs` in `crates/orewyn-net/tests/it`; `config/secure_defaults.rs`, `log_files.rs` in `crates/orewyn/tests/it`): an error of the session or profile service holds no URL, which names the player and the server ID and can hold a credential. The forwarding secret and a database URL other than a `sqlite:` path are given to the redaction module, and the database settings leave the URL out of `Debug`. A custom `services-discovery-url` is a `secret::Secret`, so `Debug` of the config file, of the settings and of the session client shows none of it (CWE-532).
 - **test** (`crates/orewyn/tests/it/log_files.rs`, [ADR-0331](../adr/ADR-0331-log-files-that-rotate.md)): every line of standard output and of the log files goes through the one redaction module; player addresses are shown only with `log.player-addresses = true`, which the instance logs as a warning at start.
+- **test** (`instance/logging/writer/tests.rs`, [ADR-3864](../adr/ADR-3864-a-log-thread-behind-a-bounded-queue.md)): the lines that wait for the log thread are bounded in bytes, so a peer that causes lines while an output stalls cannot fill the memory or hold up the tick. Lines of `info` and below are dropped and counted; warnings and errors wait past the hard limit. Each line is cleaned before it reaches an output.
 - **test** (`instance/logging/file.rs`): the log files take a bounded disk, `log.max-size-kib` times `log.max-files` plus the current one, so a peer that causes lines cannot fill it. Only files with the name of a rotated log are deleted.
 - **test** (`crates/orewyn/tests/it/config/parse_errors.rs`, [ADR-0626](../adr/ADR-0626-a-parse-error-never-quotes-the-line.md)): a config, a plugin's `config.toml` or a plugin's JSON or YAML file (`orewyn-config/src/plugin_values/json.rs`, `yaml/tests.rs`) that does not parse is told by line, column and reason. The line is never quoted and no value of it is repeated (CWE-209, CWE-532).
 - **review**: randomness for keys, salts, nonces and IDs comes from `getrandom`. A seeded generator is for game logic only.
@@ -183,7 +184,9 @@ The listener of [ADR-0253](../adr/ADR-0253-the-management-protocol.md) answers t
 - **review**: the secret is redacted from logs and crash reports; a refusal logs the address, which the log redacts, and no header.
 - **review** ([ADR-0316](../adr/ADR-0316-save-stop-message-and-follow-over-management.md)): a client with the secret can stop the instance and make it save. A save runs on the tick thread, as the periodic save does, so a client that asks again and again slows the game; the secret is the limit. Before the start only the status and `rpc.discover` are answered.
 - **test** (`management/pregeneration.rs`, [ADR-3744](../adr/ADR-3744-pregeneration-over-management.md)): a client with the secret starts, pauses, resumes and cancels pre-generation runs. An unknown world, a radius outside 1 to 1,000,000 blocks and a second run of a world are refused. A run fills the disk and takes CPU, as one of an operator does; the secret is the limit. A run sends at most one progress notification every 5 seconds.
+- **review** ([ADR-0304](../adr/ADR-0304-the-plugin-profiler.md)): `orewyn:profiler/stop` tells a client the ID of each plugin and what it cost. The methods take no parameter, one run exists at a time, and its report has one row for each plugin.
 - **review** ([ADR-3740](../adr/ADR-3740-orewyns-own-management-methods.md)): `orewyn:plugins` and its notification tell a client which plugins are installed, their versions and the permissions they ask for. The reasons are text of plugins and errors, cut to the length of a log message, with secrets and addresses redacted; a config file that does not parse is not quoted. A read takes no tick, and the queue limits above hold for the notification.
+- **test** (`crates/orewyn-kernel/tests/it/backups.rs`) and **review** ([ADR-3742](../adr/ADR-3742-backups-over-the-management-protocol.md)): a client with the secret can start a backup, which takes disk and CPU, and read the backup names and why the last one failed, with secrets and addresses redacted; that text may hold a path on the machine. It cannot restore or delete one, or name a path. One backup runs at a time and `backup.keep` bounds how many stay. A start saves on the tick thread, as `server/save` does. The names are listed from disk on that thread, once after each backup.
 
 ### The link between a proxy and a game instance
 
@@ -259,7 +262,7 @@ The six questions for the connection of a proxy to a Paper or vanilla server ([A
 
 `/backup`, its schedule and `orewyn restore` ([ADR-0452](../adr/ADR-0452-backups-copy-the-world-folders.md)). The [six questions](#before-you-merge-a-change):
 
-- **review**: only an operator of level 4, the console and RCON start or list backups; a restore needs the shell of the machine and a stopped instance.
+- **review**: only an operator of level 4, the console, RCON, a plugin with `host:instance/backups` and a [management client](#the-management-protocol) start or list backups; a restore needs the shell of the machine and a stopped instance.
 - **test** (`storage/backup/tests.rs`): a restore takes only the name of a listed backup, and writes only to paths of the config, never to one that a file of the backup names.
 - **review**: one copy runs at a time, and `backup.keep` bounds how many stay. The copy follows no link inside a world: it fails there.
 - **test** (`config/backup.rs`): the backup folder neither holds nor is inside a world path, so a backup never copies itself.
@@ -476,6 +479,14 @@ Plugins hide players, NPCs and entities from chosen viewers ([ADR-0363](../adr/A
 - **review**: hiding is not a secret from the instance: chat, messages and sounds at a place can still tell of a hidden player.
 
 Outlines ([ADR-0383](../adr/ADR-0383-plugins-outline-entities-for-viewers.md)) follow the same rules: at most 4096 for each plugin, only of what the plugin may already show, a colour from a fixed list, and no new listener, file or key.
+
+Other gear on a player ([ADR-3727](../adr/ADR-3727-plugins-show-viewers-other-gear-on-a-player.md)) too: at most 4096 players for each plugin and slot, packed items within their limits, and no new listener, file or key.
+
+Disguises ([ADR-3725](../adr/ADR-3725-plugins-show-a-player-as-another-entity.md)) are display only. The [six questions](#before-you-merge-a-change):
+
+- **review**: a look is at most 16 KiB, checked before it is read, as that of an NPC. The kernel keeps at most 4096 disguised players for each plugin, and forgets them when the player leaves or the plugin stops.
+- **test**: a viewer gets only the data that the kind has, and no arm swing for a kind that is not alive, which would end its connection.
+- **review**: only a plugin with `host:display/write` can call it. An ender dragon is refused. Hits and reach stay those of the player. It adds no listener, key or log line beside the warning at the limit.
 
 ### Cookies and transfers
 

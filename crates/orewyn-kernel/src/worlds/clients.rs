@@ -7,7 +7,7 @@
 mod client_op;
 mod shared;
 mod sound;
-pub use client_op::{ClientOp, PostEffectChange};
+pub use client_op::{ClientOp, Facing, PostEffectChange, ViewAsk};
 pub use shared::Shared;
 pub use sound::SoundSource;
 

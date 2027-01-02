@@ -17,13 +17,15 @@ mod shape;
 mod shown;
 mod strider;
 
+pub(super) use effects::HEALTH;
+
 pub(crate) use death::{Blaster, Dying, Fallen};
 pub(crate) use shape::{mob_box, mob_size};
 
 use crate::kernel::combat::{Exposure, MAX_AIR};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::{Effects, MetadataValue};
+use crate::model::{DeedBlow, DeedEntity, Effects, MetadataValue};
 
 /// The ticks for which a hurt animal runs, as long as vanilla remembers the damage.
 const PANIC: u8 = 40;
@@ -57,6 +59,8 @@ pub(crate) struct Wounds {
     dark: u8,
     /// The ticks since it died.
     dead: Option<u8>,
+    /// The mob and the blow as a player's kill left them, for a plugin that tells of it.
+    pub slain: Option<Box<(Box<DeedEntity>, DeedBlow)>>,
     /// Its fire, air, cold and fall.
     pub exposure: Exposure,
     /// Its status effects.

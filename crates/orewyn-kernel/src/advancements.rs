@@ -16,8 +16,10 @@ use crate::model::{BlockDeed, Deed, DeedBlock, DeedItem, Doer, PlayerAdvancement
 mod here;
 mod others;
 mod rewards;
+mod riding;
 mod smoke;
 mod strikes;
+mod told;
 mod watch;
 
 /// The advancements of one player who is online, and what was last seen of them.
@@ -33,6 +35,10 @@ pub(crate) struct Watched {
     left_overworld: Option<Whereabouts>,
     /// Where and when the levitation of the player started.
     levitating: Option<(u64, [f64; 3])>,
+    /// The vehicle and who sat on it at the last tick; `None` before the first.
+    seats: Option<(Option<EntityId>, Vec<EntityId>)>,
+    /// Where the vehicle took the player into lava.
+    entered_lava: Option<Whereabouts>,
     /// The function rewards that the next tick raises.
     pub(crate) functions: Vec<String>,
 }
@@ -60,6 +66,8 @@ impl State {
                 last: None,
                 left_overworld: None,
                 levitating: None,
+                seats: None,
+                entered_lava: None,
                 functions: Vec::new(),
             };
             self.advancements.insert(player, watched);
@@ -92,10 +100,12 @@ impl State {
         let at = self.whereabouts(player, at)?;
         let equipment = self.worn_by_player(player);
         let stepping_on = self.stepping_on(player);
+        let vehicle = self.deed_vehicle(player);
         Some(Doer {
             at,
             equipment,
             stepping_on,
+            vehicle,
         })
     }
 
