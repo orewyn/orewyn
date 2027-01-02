@@ -13,9 +13,15 @@ use crate::common::worlds::TWO_WORLDS;
 
 /// Starts the binary with `toml`, with its console and what it prints piped.
 pub(crate) fn spawn(dir: &Path, toml: &str) -> tokio::process::Child {
+    command(dir, toml).spawn().unwrap()
+}
+
+/// What [`spawn`] starts, for a test that sets more of its environment.
+pub(crate) fn command(dir: &Path, toml: &str) -> tokio::process::Command {
     let config = dir.join("orewyn.toml");
     std::fs::write(&config, toml).unwrap();
-    tokio::process::Command::new(env!("CARGO_BIN_EXE_orewyn"))
+    let mut command = tokio::process::Command::new(env!("CARGO_BIN_EXE_orewyn"));
+    command
         .arg("--config")
         .arg(&config)
         .current_dir(dir)
@@ -23,9 +29,8 @@ pub(crate) fn spawn(dir: &Path, toml: &str) -> tokio::process::Child {
         .env_remove("RUST_LOG")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .kill_on_drop(true)
-        .spawn()
-        .unwrap()
+        .kill_on_drop(true);
+    command
 }
 
 /// Runs the binary with `toml`, types `typed` and then `stop` at its console,
