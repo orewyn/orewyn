@@ -42,6 +42,14 @@ interface write {
   /// Adds to a statistic, which may be negative.
   add-statistic: func(player: player-handle, kind: string, key: string, amount: s32) -> result<_, string>;
 
+  /// `add-statistic` for many counters of many players in one call. `changes` is a list of
+  /// entries, little-endian: the player handle (8 bytes), the kind as one byte (0 `mined`
+  /// to 8 `custom`, in the order of `read.statistic`), the length of the key as `u16`, the
+  /// key, and the amount as `s32`. At most 65536 entries. The entries apply in order. An
+  /// entry that `add-statistic` would refuse changes nothing and does not stop the others;
+  /// the error then names the first one. A list that cannot be read changes nothing.
+  add-statistics: func(changes: list<u8>) -> result<_, string>;
+
   /// Unlocks a recipe in the player's recipe book, such as `minecraft:chest`, or every one
   /// for `*`. A recipe that the book does not show is an error: the book has the crafting,
   /// smelting, blasting and smoking recipes. One that the player has already does nothing.

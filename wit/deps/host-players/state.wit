@@ -40,6 +40,12 @@ interface state {
   /// The head of the bed that the player lies in, as `x`, `y` and `z`, or `none`.
   bed: func(player: player-handle) -> result<option<tuple<s32, s32, s32>>, string>;
 
+  /// `bed` of many players in one call. `players` holds at most 65536 player handles of
+  /// 8 bytes each, as `online` returns them. The result has 13 bytes for each, in order: 1
+  /// when the player lies in a bed, else 0, then the head of the bed as three
+  /// little-endian `s32`, all zero without one. A stale handle fails the call.
+  beds: func(players: list<u8>) -> result<list<u8>, string>;
+
   /// What sits on the left or the right shoulder, as the binary NBT compound of the
   /// entity with its `id` and `UUID`, or `none`.
   shoulder: func(player: player-handle, left: bool) -> result<option<list<u8>>, string>;
