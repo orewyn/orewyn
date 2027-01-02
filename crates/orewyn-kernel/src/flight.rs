@@ -10,7 +10,7 @@ use crate::kernel::tick::State;
 use crate::kernel::worlds::ClientOp;
 
 /// Ticks in the air before the kick, at normal gravity.
-const ALLOWED: u32 = 80;
+const ALLOWED: f64 = 80.0;
 /// The gravity of a player and of a mob, in blocks a tick each tick.
 pub(crate) const NORMAL_GRAVITY: f64 = 0.08;
 /// Vanilla never sends away who floats with less gravity than this.
@@ -28,7 +28,7 @@ const BELOW: f64 = 0.55 + 0.0625;
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Float {
     ticks: u32,
-    allowed: u32,
+    allowed: f64,
     /// Whether it is their vehicle that floats.
     steered: bool,
 }
@@ -45,14 +45,9 @@ pub(crate) struct Steered {
 }
 
 /// The ticks that what `gravity` pulls may float: longer the weaker the pull.
-fn allowed(gravity: f64) -> Option<u32> {
-    let ticks = f64::from(ALLOWED) * (NORMAL_GRAVITY / gravity).max(1.0);
-    #[allow(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "at most 80 * 8000"
-    )]
-    (gravity >= NO_GRAVITY).then(|| ticks.ceil() as u32)
+fn allowed(gravity: f64) -> Option<f64> {
+    let ticks = ALLOWED * (NORMAL_GRAVITY / gravity).max(1.0);
+    (gravity >= NO_GRAVITY).then(|| ticks.ceil())
 }
 
 impl State {
@@ -77,7 +72,7 @@ impl State {
     }
 
     /// Keeps the count of one who still floats, and drops that of one who does not.
-    fn keep_floating(&mut self, player: EntityId, allowed: Option<u32>, steered: bool) {
+    fn keep_floating(&mut self, player: EntityId, allowed: Option<f64>, steered: bool) {
         let Some(allowed) = allowed else {
             self.play.floating.remove(&player);
             return;
@@ -159,7 +154,7 @@ impl State {
         let mut long = Vec::new();
         for (player, float) in &mut self.play.floating {
             float.ticks += 1;
-            if float.ticks > float.allowed {
+            if f64::from(float.ticks) > float.allowed {
                 long.push(*player);
             }
         }
