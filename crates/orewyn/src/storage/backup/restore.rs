@@ -15,7 +15,39 @@ pub struct Restored {
     pub previous: Option<PathBuf>,
 }
 
-/// Puts the copies of a backup back. `target` gives the path of a world by its ID. What is at
+/// One copy that a backup holds.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Held {
+    /// Its place in the manifest.
+    index: usize,
+    /// The IDs of the worlds, or what else it is of, as [`super::BackupSource::worlds`].
+    pub worlds: Vec<String>,
+    /// A `SQLite` database.
+    pub database: bool,
+}
+
+/// What the backup `name` holds.
+///
+/// # Errors
+///
+/// No such backup, or its manifest cannot be read.
+pub fn contents(folder: &Path, name: &str) -> io::Result<Vec<Held>> {
+    if !list(folder)?.iter().any(|n| n == name) {
+        return Err(io::Error::other(format!("there is no backup `{name}`")));
+    }
+    let text = read_text_within(&folder.join(name).join(MANIFEST), MAX_JSON)?;
+    let manifest: Manifest = toml::from_str(&text).map_err(io::Error::other)?;
+    let held = manifest.copy.into_iter().enumerate();
+    Ok(held
+        .map(|(index, copied)| Held {
+            index,
+            worlds: copied.worlds,
+            database: copied.database,
+        })
+        .collect())
+}
+
+/// Puts every copy of a backup back. `target` gives the path of a world by its ID. What is at
 /// a path now is renamed, never removed. No instance may have the worlds open.
 ///
 /// # Errors
@@ -26,29 +58,44 @@ pub fn restore(
     name: &str,
     target: impl Fn(&str) -> Option<PathBuf>,
 ) -> io::Result<Vec<Restored>> {
-    if !list(folder)?.iter().any(|n| n == name) {
-        return Err(io::Error::other(format!("there is no backup `{name}`")));
+    let places = contents(folder, name)?.into_iter().filter_map(|held| {
+        let path = held.worlds.iter().find_map(|id| target(id))?;
+        Some((held, path))
+    });
+    let done = put_back(folder, name, places)?;
+    if done.is_empty() {
+        return Err(io::Error::other(format!(
+            "no world of `{name}` has a `path` in the config"
+        )));
     }
+    Ok(done)
+}
+
+/// Puts each copy of the backup `name` at the path that it is paired with, as [`restore`].
+///
+/// # Errors
+///
+/// A file cannot be moved or copied.
+pub fn put_back(
+    folder: &Path,
+    name: &str,
+    places: impl IntoIterator<Item = (Held, PathBuf)>,
+) -> io::Result<Vec<Restored>> {
     let backup = folder.join(name);
-    let text = read_text_within(&backup.join(MANIFEST), MAX_JSON)?;
-    let manifest: Manifest = toml::from_str(&text).map_err(io::Error::other)?;
     let mut done = Vec::new();
-    for (index, copied) in manifest.copy.iter().enumerate() {
-        let Some(path) = copied.worlds.iter().find_map(|id| target(id)) else {
-            continue;
-        };
+    for (held, path) in places {
         // Never a path from the file: the copy is named by its place in the list.
-        let from = backup.join(index.to_string());
+        let from = backup.join(held.index.to_string());
         // A `path` that is a link stays one: what it points at is replaced.
         let path = path.canonicalize().unwrap_or(path);
         let previous = set_aside(&path, name)?;
-        if copied.database {
+        if held.database {
             set_log_aside(&path, previous.as_deref())?;
         }
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        let put = if copied.database {
+        let put = if held.database {
             database(&from, &path)
         } else {
             copy::tree(&from, &path)
@@ -60,11 +107,6 @@ pub fn restore(
             io::Error::other(format!("{}: {e}{was}", path.display()))
         })?;
         done.push(Restored { path, previous });
-    }
-    if done.is_empty() {
-        return Err(io::Error::other(format!(
-            "no world of `{name}` has a `path` in the config"
-        )));
     }
     Ok(done)
 }
