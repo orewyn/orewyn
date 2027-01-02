@@ -5,6 +5,7 @@ use alloc::vec::Vec;
 pub use core::time::Duration;
 pub use orewyn_shared::world::Range;
 
+use crate::Rotation;
 use crate::Uuid;
 use crate::Vec3;
 use crate::handles::PlayerHandle;
@@ -28,7 +29,7 @@ pub enum Arg {
     /// A time, in whole ticks.
     Duration(Duration),
     /// Yaw and pitch.
-    Rotation(crate::Rotation),
+    Rotation(Rotation),
     /// Two coordinates, `x z`.
     Pair([f64; 2]),
     /// The two ends of a range.
@@ -52,6 +53,10 @@ pub struct Entity {
     pub kind: String,
     /// Where it stood.
     pub position: Vec3,
+    /// The ID of the world it was in.
+    pub world: String,
+    /// Where it looked.
+    pub rotation: Rotation,
     /// Its handle, when it is a player.
     pub player: Option<PlayerHandle>,
 }
@@ -131,7 +136,7 @@ from_arg!(Holders, &'a [String], Arg::Holders(h) => h);
 from_arg!(Holders, Vec<String>, Arg::Holders(h) => h.clone());
 from_arg!(Profile, &'a [Profile], Arg::Profiles(p) => p);
 from_arg!(Profile, Vec<Profile>, Arg::Profiles(p) => p.clone());
-from_arg!(Rotation, crate::Rotation, Arg::Rotation(r) => *r);
+from_arg!(Rotation, Rotation, Arg::Rotation(r) => *r);
 from_arg!(Vec2, [f64; 2], Arg::Pair(p) => *p);
 from_arg!(Range, Range, Arg::Range(r) => *r);
 from_arg!(BlockPos, crate::BlockPos, Arg::Position(p) => <[f64; 3]>::from(*p).map(whole).into());

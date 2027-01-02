@@ -1,12 +1,14 @@
 //! The tab list entry of a player.
 
-use crate::model::{ListedPlayer, TabListing};
+mod profile;
+
+use crate::model::{ListedPlayer, SignedSkin, TabListing};
 use crate::net::auth::session::{Profile, ProfileProperty};
 use crate::protocol::generated::play::clientbound::{PlayerInfoRemove, PlayerInfoUpdate};
 use crate::protocol::generated::types::{PlayerInfoAdd, PlayerInfoEntry};
 use crate::protocol::{Masked, MaskedVec, PrefixedVec, Uuid, VarInt, marker};
 
-use super::{Others, game_type};
+use super::{Listed, Others, game_type};
 use crate::edge::states::world::component;
 use crate::edge::{context::EdgeContext, error::EdgeError, io::Io};
 
@@ -22,7 +24,8 @@ impl Others {
         let member = ctx.roster.get(shown.uuid);
         let account = member.as_ref().map(|m| m.profile.name.as_str());
         let name = shown.nick.as_deref().or(account);
-        let add_player = if name.is_none() || self.has_name(shown.uuid, name) {
+        let as_listed = |name| self.is_listed_as(shown.uuid, name, shown.skin.as_ref());
+        let add_player = if name.is_none_or(as_listed) {
             // A player that left again has no profile to add.
             if !self.listed.contains_key(&shown.uuid) {
                 return Ok(());
@@ -32,9 +35,8 @@ impl Others {
             let Some(member) = member else {
                 return Ok(());
             };
-            let mut profile = member.profile.clone();
-            profile.name = shown.nick.clone().unwrap_or(profile.name);
-            Some(self.renew(io, &profile).await?)
+            let profile = profile::shown(member.profile.clone(), &shown);
+            Some(self.renew(io, &profile, shown.skin.clone()).await?)
         };
         self.put(io, ctx, shown, add_player).await
     }
@@ -91,7 +93,7 @@ impl Others {
     ) -> Result<(), EdgeError> {
         let uuid = player.entry.uuid;
         let name = player.entry.nick.clone().unwrap_or(player.name);
-        let add_player = if self.has_name(uuid, Some(&name)) {
+        let add_player = if self.is_listed_as(uuid, &name, player.entry.skin.as_ref()) {
             None
         } else {
             let profile = Profile {
@@ -107,25 +109,29 @@ impl Others {
                     })
                     .collect(),
             };
-            Some(self.renew(io, &profile).await?)
+            let profile = profile::shown(profile, &player.entry);
+            Some(self.renew(io, &profile, player.entry.skin.clone()).await?)
         };
         self.elsewhere.insert(uuid, player.entry.clone());
         self.put(io, ctx, player.entry, add_player).await
     }
 
-    fn has_name(&self, uuid: Uuid, name: Option<&str>) -> bool {
-        self.listed.get(&uuid).map(String::as_str) == name
+    fn is_listed_as(&self, uuid: Uuid, name: &str, skin: Option<&SignedSkin>) -> bool {
+        let listed = self.listed.get(&uuid);
+        listed.is_some_and(|l| l.name == name && l.skin.as_ref() == skin)
     }
 
-    /// The profile of a new entry. A client keeps the name of the entry that it has, so
-    /// one under another name is taken away first.
+    /// The profile of a new entry. A client keeps the name and skin of the entry that it
+    /// has, so one with another is taken away first.
     async fn renew(
         &mut self,
         io: &mut Io<marker::Play>,
         profile: &Profile,
+        skin: Option<SignedSkin>,
     ) -> Result<PlayerInfoAdd, EdgeError> {
         self.remove(io, profile.id).await?;
-        self.listed_as(profile.id, profile.name.clone());
+        let name = profile.name.clone();
+        self.listed_as(profile.id, Listed { name, skin });
         let wire = crate::edge::states::login::wire_profile(profile);
         Ok(PlayerInfoAdd {
             name: wire.name,

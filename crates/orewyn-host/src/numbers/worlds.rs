@@ -122,12 +122,24 @@ pub(super) fn worlds(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 set(call, w, Setting::Spawn(spawn, [yaw, pitch]))
             },
         ),
-        "move-player-to" => import.answer(|call, (p, w, x, y, z): (Id, Id, f64, f64, f64)| {
-            let (worlds, by) = call.by();
-            let at = point(x, y, z)?;
-            done_unit(worlds.move_player(&by, handle(p), handle(w), Some(at)))
-        }),
+        f @ ("move-player-to" | "move-player-seamlessly") => {
+            moving(import, f == "move-player-seamlessly")
+        }
         _ => return creating(import, saved),
+    })
+}
+
+/// `move-player-to`, and `move-player-seamlessly`.
+fn moving(import: Import<'_, '_>, seamless: bool) -> wasmtime::Result<()> {
+    import.answer(move |call, (p, w, x, y, z): (Id, Id, f64, f64, f64)| {
+        let (worlds, by) = call.by();
+        let at = point(x, y, z)?;
+        let (p, w) = (handle(p), handle(w));
+        if seamless {
+            done_unit(worlds.move_player_seamlessly(&by, p, w, at))
+        } else {
+            done_unit(worlds.move_player(&by, p, w, Some(at)))
+        }
     })
 }
 

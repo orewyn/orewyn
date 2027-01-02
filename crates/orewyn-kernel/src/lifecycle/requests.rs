@@ -111,7 +111,7 @@ impl State {
                 Op::NpcChange { key, change } => self.change_npc(&key, change),
                 Op::Map(ask) => self.apply_map(ask),
                 Op::Fake(request) => self.apply_fake(request),
-                op @ (Op::Tab { .. } | Op::Hidden { .. } | Op::Nickname(_)) => self.apply_seen(op),
+                op @ (Op::Tab { .. } | Op::Hidden { .. } | Op::Profile(_)) => self.apply_seen(op),
                 Op::Entity(op) => self.apply_entity(op),
                 Op::PluginEntity { key, change } => self.apply_plugin_entity(key, change),
             }
@@ -158,6 +158,7 @@ impl State {
                         rotation,
                         cause: TeleportCause::Plugin,
                         moves: false,
+                        seamless: false,
                     };
                     self.ask_teleport(player, to);
                 }
@@ -170,7 +171,12 @@ impl State {
 
     /// A move that a plugin asked for: to the spawn point, or to a position of a world that
     /// is there, keeping the player's look.
-    fn move_asked(&mut self, player: EntityId, world: &str, at: Option<[f64; 3]>) {
+    fn move_asked(
+        &mut self,
+        player: EntityId,
+        world: &str,
+        (at, seamless): (Option<[f64; 3]>, bool),
+    ) {
         match at {
             Some(at) if self.worlds.row(world).is_some() => {
                 let look = self
@@ -184,6 +190,7 @@ impl State {
                     rotation: look,
                     cause: TeleportCause::Plugin,
                     moves: true,
+                    seamless,
                 };
                 self.ask_teleport(player, to);
             }
@@ -197,7 +204,7 @@ impl State {
         match op {
             Op::Tab { plugin, change } => self.apply_tab(&plugin, change),
             Op::Hidden { plugin, change } => self.apply_hidden(&plugin, change),
-            Op::Nickname(ask) => self.apply_nickname(&ask.plugin, ask.entity, ask.nickname),
+            Op::Profile(ask) => self.apply_profile(&ask.plugin, ask.entity, ask.change),
             _ => {}
         }
     }

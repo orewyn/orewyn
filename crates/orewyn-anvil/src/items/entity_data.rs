@@ -64,6 +64,7 @@ impl DataFormat for VanillaContainers {
         keep(&mut new, &whole, &["id", "UUID", "Passengers"]);
         let new = boat_of(&new)?;
         Some(SavedBoat {
+            riders: old.riders.clone(),
             leash: old.leash,
             ..new
         })

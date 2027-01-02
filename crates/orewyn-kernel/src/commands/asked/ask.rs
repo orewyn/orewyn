@@ -38,6 +38,8 @@ pub struct Asked {
     pub position: [f64; 3],
     /// `[yaw, pitch]`.
     pub rotation: [f32; 2],
+    /// Whether `^` and `facing` count from the eyes of the executor.
+    pub eyes: bool,
     /// The operator level asked for.
     pub level: u8,
     /// The origin of the source, as the instance issued it, or 0.

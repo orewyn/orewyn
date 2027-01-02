@@ -63,7 +63,7 @@ pub(super) fn write_cooking(c: &mut NbtCompound, block_entity: &str, data: &Cont
         .iter()
         .zip([t.lit, t.lit_total, t.cooked, t.cook_total])
     {
-        c.insert(*key, Nbt::Short(i16::try_from(value).unwrap_or(i16::MAX)));
+        c.insert(*key, Nbt::Int(value.into()));
     }
     let mut used = NbtCompound::new();
     for (name, n) in &data.recipes_used {

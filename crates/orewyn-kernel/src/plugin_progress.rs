@@ -162,7 +162,12 @@ impl State {
     }
 
     /// An event about a player, whose payload starts with the player's handle.
-    pub(crate) fn player_event(&mut self, event: &str, player: EntityId, rest: &[u8]) -> New {
+    pub(crate) fn player_event(
+        &mut self,
+        event: &'static str,
+        player: EntityId,
+        rest: &[u8],
+    ) -> New {
         let handle = self.handles.ensure(player);
         let payload = [
             &handle.slot.to_le_bytes()[..],
@@ -171,8 +176,8 @@ impl State {
         ]
         .concat();
         New {
-            event: event.to_owned(),
-            world: self.members.get(&player).cloned().unwrap_or_default(),
+            event: event.into(),
+            world: self.world_of(player),
             body: Body::Custom(payload),
             reply: None,
         }

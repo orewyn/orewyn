@@ -36,7 +36,7 @@ impl VanillaBlocks {
         if !self.known(state) {
             return None;
         }
-        fluid::Fluid::of(&self.world(&Nowhere), state).map(fluid::Fluid::id)
+        fluid::Fluid::of(&self.world(&Nowhere), state).map(|f| f.kind.block())
     }
 
     pub(super) fn flow_due(

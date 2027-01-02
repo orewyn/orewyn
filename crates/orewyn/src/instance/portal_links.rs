@@ -9,7 +9,8 @@ use crate::config::WorldDef;
 use crate::kernel::PortalLinks;
 use orewyn_shared::world::DimensionType;
 
-fn save(w: &WorldDef) -> Option<(&str, PathBuf)> {
+/// The storage and the folder of `w`: worlds with the same ones are the dimensions of one save.
+pub(crate) fn save(w: &WorldDef) -> Option<(&str, PathBuf)> {
     let storage = w.storage.as_deref()?;
     Some((storage, Path::new(&w.path).components().collect()))
 }

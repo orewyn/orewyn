@@ -54,7 +54,7 @@ A block change does not light a chunk again: `update` takes the light away that 
 
 Not here: the pool jobs that run it, and when a chunk is lit as a whole in place of an update (the kernel). `changes_light` says whether two states differ in a light property.
 
-Data: `cargo xtask extract-data` writes `reports/light.json` and `light-oracle/` under `data/vanilla/<version>/`. `cargo nextest run -p orewyn-behaviour --test it light::` compares the engine with the vanilla engine on the oracle worlds, and does nothing but say so when the data is missing.
+Data: `cargo xtask extract-data` writes `reports/light.json` and `light-oracle/` under `data/vanilla/<version>/`. `cargo nextest run -p orewyn-behaviour --test it light::` compares the engine with the vanilla engine on the oracle worlds of the overworld, the Nether and the End, and does nothing but say so when the data is missing.
 
 Depends on `orewyn_shared::world` and `orewyn_model::model::lighting`.
 
