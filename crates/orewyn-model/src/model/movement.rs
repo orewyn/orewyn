@@ -19,3 +19,24 @@ pub struct Movement {
 
 // NaN and infinity never get in (see `Acted::new`), so equality is total.
 impl Eq for Movement {}
+
+/// A turn of a player's own view that the client works out: by parts, or towards a point.
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
+pub enum ViewTurn {
+    /// Sets each angle of `[yaw, pitch]`, or adds to it where `relative` says so.
+    Rotate {
+        /// `[yaw, pitch]` in degrees, finite.
+        rotation: [f32; 2],
+        /// Whether the yaw and the pitch are added.
+        relative: [bool; 2],
+    },
+    /// Looks at a point, or at an entity that the client shows.
+    LookAt {
+        /// Whether the player looks from its eyes, not from its feet.
+        from_eyes: bool,
+        /// The point, and where to look if the client does not show the entity.
+        at: [f64; 3],
+        /// The UUID of the entity and whether to look at its eyes.
+        entity: Option<(uuid::Uuid, bool)>,
+    },
+}
