@@ -2,7 +2,7 @@
 
 This is the prompt for the Nether milestone. It follows the roadmap entry "Nether". A hotbed is a bed of soil warmed from below: the Nether is the world that burns under the overworld.
 
-Status: built; closed on 2026-12-23. Terrain, features and light match vanilla on all recorded Nether chunks. No real vanilla client has checked it.
+Status: built; closed on 2026-12-23. Terrain, features and light match vanilla on all recorded Nether chunks. The real client has joined it ([orewyn/fallow#400](https://github.com/orewyn/fallow/issues/400)).
 
 ---
 
@@ -89,12 +89,12 @@ Integration tests assert what a client observes.
 
 ## Acceptance criteria
 
-- [ ] `cargo xtask check` passes, with the Nether parity sample.
-- [ ] A vanilla client in a Nether world sees blocks, biomes and light that match vanilla for the same seed, without structures.
+- [x] `cargo xtask check` passes, with the Nether parity sample. Proof: [every check on main at 70452223](https://github.com/orewyn/orewyn/actions/runs/53218927135): lint and every test, with the recordings required.
+- [x] A vanilla client in a Nether world sees blocks, biomes and light that match vanilla for the same seed, without structures. Proof: the client joined a Nether ([orewyn/fallow#400](https://github.com/orewyn/fallow/issues/400)), the sets below pass, and `crates/orewyn/tests/it/reference_worlds.rs` compares what a client gets.
 - [x] The full Nether `terrain` and `features` sets pass, apart from listed load-order chunks.
-- [ ] Orewyn opens the Nether of a vanilla save, and vanilla opens a Nether that Orewyn saved.
-- [ ] The overworld parity still passes.
-- [ ] Docs, ADRs and the glossary are updated as listed.
+- [x] Orewyn opens the Nether of a vanilla save, and vanilla opens a Nether that Orewyn saved. Proof: `crates/orewyn/tests/it/nether_vanilla_save.rs`, and [this run](overworld.md#vanilla-opens-an-orewyn-world).
+- [ ] The overworld parity still passes. Open in [orewyn/fallow#401](https://github.com/orewyn/fallow/issues/401), as in [overworld](overworld.md#acceptance-criteria).
+- [x] Docs, ADRs and the glossary are updated as listed. Checked on 2027-01-02: the guides, terms and records are there. Design pages have since been split and merged by topic.
 
 ## How to work and report
 

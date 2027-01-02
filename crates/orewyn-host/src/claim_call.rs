@@ -3,6 +3,7 @@
 
 mod build;
 mod compost;
+mod douse;
 mod strike;
 mod uses;
 

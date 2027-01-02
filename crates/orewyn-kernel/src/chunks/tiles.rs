@@ -91,7 +91,7 @@ impl WorldChunks {
     }
 
     /// The entry at `pos`, if it still has to take `step`.
-    fn untaken(&self, pos: ChunkPos, step: Step) -> Option<&Entry> {
+    pub(super) fn untaken(&self, pos: ChunkPos, step: Step) -> Option<&Entry> {
         self.entries.get(&pos).filter(|e| {
             let wanted = e.wants.status().is_some_and(|w| w >= step.status);
             let below = e.chunk.as_ref().is_none_or(|c| c.status < step.status);

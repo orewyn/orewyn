@@ -1,7 +1,8 @@
 //! What a claimed block asks of its plugin, and what the plugin answers.
 
 use crate::kernel::claims::{
-    Answer as StationAnswer, ClickAt, Footstep, HeldCall, KeepOut, Question, Strike, StrikeOutcome,
+    Answer as StationAnswer, ClickAt, Doused, Footstep, HeldCall, KeepOut, Question, Strike,
+    StrikeOutcome,
 };
 use orewyn_contracts::BlockHook;
 use orewyn_contracts::contracts::Handle;
@@ -23,6 +24,8 @@ pub enum Ask {
         /// Who is on which block.
         steps: Vec<Footstep>,
     },
+    /// Burning bodies that claimed blocks put out.
+    Douses(Vec<Doused>),
     /// A player uses a claimed block.
     Use {
         /// Where the block is.

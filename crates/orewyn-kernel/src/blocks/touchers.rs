@@ -91,21 +91,17 @@ impl State {
                 .push((found, Of::Player(player)));
         }
         for e in entities.iter().filter_map(|id| self.entities.all.get(id)) {
-            if let Some(arrow) = e.shot.as_ref().and_then(|s| s.toucher())
-                && self.simulates(e)
-            {
-                all.entry(e.world()).or_default().push((arrow, Of::Other));
-            }
-            if let Some(mob) = mob_toucher(e)
-                && self.simulates(e)
-            {
-                all.entry(e.world()).or_default().push((mob, Of::Other));
-            }
-            let Some(loose) = &e.loose else { continue };
             // An entity that does not tick touches nothing.
             if !self.simulates(e) {
                 continue;
             }
+            if let Some(arrow) = e.shot.as_ref().and_then(|s| s.toucher()) {
+                all.entry(e.world()).or_default().push((arrow, Of::Other));
+            }
+            if let Some(mob) = mob_toucher(e) {
+                all.entry(e.world()).or_default().push((mob, Of::Other));
+            }
+            let Some(loose) = &e.loose else { continue };
             let size = size_of(loose);
             let found = toucher(e.position, size / 2.0, size, false, e.on_ground);
             all.entry(e.world()).or_default().push((found, Of::Other));

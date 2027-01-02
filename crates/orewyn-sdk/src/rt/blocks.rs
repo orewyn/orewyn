@@ -20,10 +20,12 @@ use crate::world::host::types::handles::{PlayerHandle as WitPlayer, WorldHandle 
 use crate::{BlockPos, Ctx};
 
 mod compost;
+mod douse;
 mod held;
 mod steps;
 mod strike;
 pub use compost::compost;
+pub use douse::douses;
 pub use held::{held_ends, held_steps, hold_use};
 pub use steps::{fall_ons, step_ons};
 pub use strike::projectile_hit;

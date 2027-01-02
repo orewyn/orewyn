@@ -6,9 +6,10 @@ use crate::common::clock::InGame;
 
 use std::time::Duration;
 
+use crate::common::scene::start;
 use crate::sounds::{heard, sound, varied};
 use common::building::{
-    dig, handled, inventory, joined, place, registry_id, settles as becomes, start, state_of, world,
+    dig, handled, inventory, joined, place, registry_id, settles as becomes, state_of, world,
 };
 use common::movement::PATIENCE;
 use common::worlds::{seen_until, stays, watch};
@@ -79,7 +80,8 @@ async fn without_the_plugin_redstone_does_nothing() {
         "{}[plugins]\n\"vanilla:redstone\" = false\n",
         world("creative", 0.5, None)
     );
-    let instance = start(&config, "stone").await;
+    // The scene plugin would need a `[plugins]` table of its own.
+    let instance = common::building::start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command("setblock 4 63 2 redstone_lamp");
     instance.command("setblock 3 63 2 redstone_block");

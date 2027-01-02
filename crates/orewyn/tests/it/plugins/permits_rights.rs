@@ -1,6 +1,7 @@
 //! The rights of operators are permissions: a plugin gives each to a player who is no operator,
 //! and takes it from one who is.
 
+use crate::common::scene;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 use orewyn::tools::testclient::{Seen, TestClient};
@@ -26,7 +27,7 @@ async fn start(name: &str, keys: &str) -> (Lists, Dir, Instance, TestClient, Tes
     );
     let packages =
         crate::common::packages::packages_of(&["orewyn_test_permits", "orewyn_test_clients"]);
-    let dir = crate::common::clients::only_in(packages, "test:commands");
+    let dir = scene::add(crate::common::clients::only_in(packages, "test:commands"));
     let config = plugins::config(&dir, &toml);
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await

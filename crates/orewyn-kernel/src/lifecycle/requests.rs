@@ -122,9 +122,7 @@ impl State {
         // One save for all that asked, with the writes above in it.
         self.save_asked(saves);
         // After the changes that the same calls asked for, in the order asked.
-        for line in lines {
-            self.run_asked(&line);
-        }
+        self.run_all_asked(&lines);
         // After the answers of this tick, which the ops above hold. A line that a plugin
         // runs applies what it asks for while the command that asked still waits.
         if self.asked.idle() {

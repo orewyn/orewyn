@@ -34,6 +34,7 @@ impl State {
             self.tick_glide(player);
         }
         self.expose_mobs();
+        self.run_douses();
         self.end_falls();
     }
 

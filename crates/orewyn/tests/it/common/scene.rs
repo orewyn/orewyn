@@ -137,6 +137,16 @@ pub fn fill(stage: &impl Stage, first: [i32; 3], opposite: [i32; 3], text: &str)
     );
 }
 
+/// Breaks a block into its drops.
+pub fn destroy(stage: &impl Stage, position: [i32; 3]) {
+    stage.arrange("destroy", &words(position));
+}
+
+/// Sets a chest whose first slot holds a stick with two strings of `length` as custom data.
+pub fn stuffed_chest(stage: &impl Stage, position: [i32; 3], length: u16) {
+    stage.arrange("stuffed", &format!("{} {length}", words(position)));
+}
+
 /// Puts one of an item into a slot of the container at a position.
 pub fn put(stage: &impl Stage, position: [i32; 3], slot: u8, name: &str) {
     stage.arrange("put", &format!("{} {slot} {name}", words(position)));
