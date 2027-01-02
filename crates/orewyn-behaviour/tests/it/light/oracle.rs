@@ -4,7 +4,8 @@
 //! chunks, lights them with the vanilla engine, and writes blocks and light to
 //! `data/vanilla/<version>/light-oracle/`. This test lights the same blocks with Orewyn and
 //! compares every block of the middle chunk. It then makes the oracle's block changes one at a
-//! time, updates the light after each, and compares again.
+//! time, updates the light after each, and compares again. The scenes are of the overworld, the
+//! Nether and the End.
 
 #![allow(clippy::many_single_char_names, reason = "tests fail loudly")]
 
@@ -17,13 +18,12 @@ use orewyn_model::model::lighting::Lighting;
 use orewyn_shared::world::provider::NeighbourRef;
 use orewyn_shared::world::{Chunk, ChunkLight, ChunkPos, Dimension, Formats, Strategy};
 
-const SECTIONS: usize = 24;
-
 struct Scene {
     chunks: Vec<Chunk>,
     sky: Vec<u8>,
     block: Vec<u8>,
     middle: ChunkPos,
+    min_y: i32,
     /// Block changes as x, y, z and state, and the light of the middle chunk after all of them.
     changes: Vec<([i32; 3], u32)>,
     sky_after: Vec<u8>,
@@ -52,6 +52,7 @@ fn read_scene(bytes: &[u8], dimension: Dimension) -> Scene {
         blocks: Strategy::Blocks { global_bits: 16 },
         biomes: Strategy::Biomes { global_bits: 1 },
     };
+    let sections = usize::try_from(dimension.height / 16).unwrap();
     let mut chunks = Vec::new();
     for cz in 0..3 {
         for cx in 0..3 {
@@ -60,7 +61,7 @@ fn read_scene(bytes: &[u8], dimension: Dimension) -> Scene {
                 z: mz - 1 + cz,
             };
             let mut chunk = Chunk::empty(pos, dimension, formats, 0, 0);
-            for s in 0..SECTIONS {
+            for s in 0..sections {
                 for i in 0..4096usize {
                     let id = b.int();
                     if id != 0 {
@@ -72,7 +73,7 @@ fn read_scene(bytes: &[u8], dimension: Dimension) -> Scene {
             chunks.push(chunk);
         }
     }
-    let n = (SECTIONS + 2) * 4096;
+    let n = (sections + 2) * 4096;
     let (sky, block) = (b.take(n), b.take(n));
     // Scenes from before the oracle made changes end here: run `cargo xtask extract-data` again.
     let count = if b.0.is_empty() { 0 } else { b.int() };
@@ -88,6 +89,7 @@ fn read_scene(bytes: &[u8], dimension: Dimension) -> Scene {
         sky,
         block,
         middle: ChunkPos { x: mx, z: mz },
+        min_y: dimension.min_y,
         changes,
         sky_after: b.take(after),
         block_after: b.take(after),
@@ -162,7 +164,7 @@ fn differences(scene: &Scene, light: &ChunkLight, sky: &[u8], block: &[u8]) -> R
                         shown += 1;
                         let (bx, by, bz) = (
                             scene.middle.x * 16 + i32::try_from(x).unwrap(),
-                            -80 + i32::try_from(s * 16 + y).unwrap(),
+                            scene.min_y - 16 + i32::try_from(s * 16 + y).unwrap(),
                             scene.middle.z * 16 + i32::try_from(z).unwrap(),
                         );
                         eprintln!("{name} light at {bx} {by} {bz}: vanilla {want}, Orewyn {got}");
@@ -203,10 +205,12 @@ fn orewyn_lights_random_worlds_like_vanilla() {
     let mut failures = Vec::new();
     let mut spent = std::time::Duration::ZERO;
     for path in &paths {
-        // The oracle names the scenes of a dimension without sky light `scene-<n>-nosky.bin`.
-        let dimension = Dimension {
-            sky_light: !path.to_string_lossy().ends_with("-nosky.bin"),
-            ..Dimension::OVERWORLD
+        // The oracle names the scenes of the other dimensions `scene-<n>-nether.bin` and `-end.bin`.
+        let name = path.to_string_lossy();
+        let dimension = match () {
+            () if name.ends_with("-nether.bin") => Dimension::NETHER,
+            () if name.ends_with("-end.bin") => Dimension::END,
+            () => Dimension::OVERWORLD,
         };
         let scene = read_scene(&std::fs::read(path).unwrap(), dimension);
         let start = orewyn_model::clock::SystemClock.now();

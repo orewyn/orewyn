@@ -35,8 +35,8 @@ const PROGRAMS: [(&str, &str); 8] = [
 /// Scenes that the oracle writes, and the seed that makes them.
 const ORACLE_SCENES: &str = "60";
 const ORACLE_SEED: &str = "11";
-/// Extra scenes of a dimension without sky light.
-const ORACLE_DARK_SCENES: &str = "12";
+/// Scenes of the Nether, and as many of the End.
+const ORACLE_OTHER_SCENES: &str = "12";
 
 /// Runs `LightReport` with the server's classes and libraries (unpacked by the data
 /// generator into `cache`) and writes `<out>/reports/light.json`; then runs `LightOracle`, which
@@ -86,7 +86,7 @@ pub fn run(java: &str, cache: &Path, id: &str, out: &Path, progress: &dyn Fn(&st
             scenes.as_os_str(),
             ORACLE_SCENES.as_ref(),
             ORACLE_SEED.as_ref(),
-            ORACLE_DARK_SCENES.as_ref(),
+            ORACLE_OTHER_SCENES.as_ref(),
         ],
     )
 }
