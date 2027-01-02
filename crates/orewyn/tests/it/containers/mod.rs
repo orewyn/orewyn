@@ -15,12 +15,11 @@ mod station_events;
 mod stations;
 
 use crate::common::clock;
-use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
 
-use crate::common::building::joined;
+use crate::common::building::{give_ann, joined};
 use crate::common::inventory::Player;
 use crate::common::logs::lines;
 
@@ -30,14 +29,6 @@ const PLACED: [i32; 3] = [2, 63, 0];
 
 async fn survivor(instance: &Instance, name: &str) -> Player {
     Player::new(joined(instance, name).await)
-}
-
-/// Gives Ann the items, such as `stone 10`, one after the other.
-async fn give(instance: &Instance, ann: &mut Player, items: &[&str]) {
-    for item in items {
-        scene::stack(instance, "Ann", item);
-        ann.wait(300).await;
-    }
 }
 
 /// Places what the player holds on the floor and opens it with the last slot of the hotbar.

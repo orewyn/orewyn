@@ -962,6 +962,7 @@ Raised with a world: yes.
 | Field | Type | Merge rule | Kinds | On timeout |
 |---|---|---|---|---|
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
+| `harmless` | int | value | override, set | open: the field keeps its default |
 
 ## `orewyn:world/loaded`
 

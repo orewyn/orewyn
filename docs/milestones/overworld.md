@@ -293,15 +293,19 @@ The kernel's chunk code goes in `crates/orewyn/src/kernel/chunks/`. `orewyn` lin
 
 This milestone is done when all of these are true:
 
-- [ ] `cargo xtask check` passes, with the parity sample and the new checks.
-- [ ] A vanilla 26.4.1 client joins the default world and sees terrain, biomes and light that match vanilla for the same seed, without structures.
-- [ ] The full `terrain`, `features` and `light` parity sets pass, apart from the listed load-order chunks.
-- [ ] Orewyn opens a vanilla world unchanged, and vanilla opens an Orewyn world without errors.
-- [ ] Generation output is the same on 1 and 8 workers.
-- [ ] `example:flat` runs as WebAssembly and can replace `vanilla:overworld` in a world by config alone.
-- [ ] `host:blocks/read` and `orewyn::blocks` work, with a harness test.
-- [ ] The three benchmark scenarios have curves and pass the gate; unit costs are in the performance doc.
-- [ ] Docs, ADRs and the glossary are updated as listed.
+- [x] `cargo xtask check` passes, with the parity sample and the new checks. Proof: [every check on main at 70452223](https://github.com/orewyn/orewyn/actions/runs/53218927135): lint and every test, with the recordings required.
+- [ ] A vanilla 26.4.1 client joins the default world and sees terrain, biomes and light that match vanilla for the same seed, without structures. The client has joined ([orewyn/fallow#400](https://github.com/orewyn/fallow/issues/400)). Open: the match on the full sets, with the next criterion.
+- [ ] The full `terrain`, `features` and `light` parity sets pass, apart from the listed load-order chunks. Open in [orewyn/fallow#401](https://github.com/orewyn/fallow/issues/401), because the generator is now `fallow:world-gen`.
+- [x] Orewyn opens a vanilla world unchanged, and vanilla opens an Orewyn world without errors. Proof: `crates/orewyn/tests/it/nether_vanilla_save.rs` and `crates/orewyn/tests/it/reference_worlds.rs`, and [the run below](#vanilla-opens-an-orewyn-world).
+- [x] Generation output is the same on 1 and 8 workers. Proof: [1,024 chunks of each dimension with 1 and 8 generation threads](https://github.com/orewyn/fallow/issues/401#issuecomment-8172158637).
+- [x] `example:flat` runs as WebAssembly and can replace `vanilla:overworld` in a world by config alone. It is `test:flat` now. Proof: `crates/orewyn/tests/it/plugins/generator.rs`.
+- [x] `host:blocks/read` and `orewyn::blocks` work, with a harness test. Proof: `crates/orewyn/tests/it/harness/causes.rs`, whose plugin reads the blocks that it changed.
+- [ ] The three benchmark scenarios have curves and pass the gate; unit costs are in the performance doc. Dropped: the scenarios and the gate left for [gauge](https://github.com/orewyn/gauge) ([ADR-2692](../adr/ADR-2692-the-server-benchmarks-live-in-gauge.md)). The unit costs are in [performance](../design/performance.md).
+- [x] Docs, ADRs and the glossary are updated as listed. Checked on 2027-01-02: the guides, terms and records are there. Design pages have since been split and merged by topic.
+
+### Vanilla opens an Orewyn world
+
+Run by hand on 2027-01-02. An instance at `f3b664fb` with `fallow:world-gen` at `b3ebde6` and seed 12345 pregenerated 625 chunks around 0, 0 in each of the three dimensions of one save. `cargo xtask reference-chunks --accept-eula --verify <world> --dimension <dimension>` then loaded all 841 stored chunks of each dimension in the vanilla 26.4.1 server, which logged no warning and no error. [The guide](../guides/reference-chunks.md#check-that-vanilla-opens-an-orewyn-world) says how to repeat it.
 
 ## How to work and report
 

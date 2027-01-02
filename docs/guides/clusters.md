@@ -348,6 +348,10 @@ Stop a game instance as usual, with `stop` or `SIGTERM`. It first asks its proxi
 
 Restart one game instance at a time, and wait until the proxy logs that it is linked. With only one game instance the players wait at the proxy, and are disconnected if it is not back within 60 seconds. A proxy of the release before moves the players only when the link ends.
 
+## Restart policies
+
+Set systemd or your container runtime to restart each instance that fails, and give a stop 2 minutes. [Restart policy](operations.md#restart-policy) has a unit file, a Compose file and what a restart costs in each mode. The instances can start in any order.
+
 ## When a proxy stops
 
 A proxy that stops, such as for an upgrade, disconnects its players unless it knows where to send them ([ADR-0492](../adr/ADR-0492-a-stopping-proxy-transfers-its-players.md)):

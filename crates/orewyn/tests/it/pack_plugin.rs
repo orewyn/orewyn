@@ -39,7 +39,7 @@ fn packs(world: &Path) {
         ("value", "return 7"),
         ("other", "return 5"),
         ("macro", "$return $(n)"),
-        ("quiet", "say quiet"),
+        ("quiet", "scene tell @a quiet"),
         ("deep", "function t:value\nreturn 2"),
         ("outer", "pack-run function t:value"),
     ] {

@@ -9,8 +9,9 @@ use orewyn::tools::testclient::TestClient;
 
 use super::Told;
 use crate::common::answers::up_to_now;
-use crate::common::building::{joined, start, world};
+use crate::common::building::{joined, world};
 use crate::common::clock::InGame;
+use crate::common::scene::start;
 
 /// The yaw of each way that Ann looks, so that no mob stands in the way to another.
 const EAST: f32 = -90.0;

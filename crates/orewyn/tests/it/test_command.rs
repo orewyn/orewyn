@@ -3,11 +3,12 @@
 use crate::block_based_tests::screen::{rest, through};
 use crate::block_based_tests::{pack, wired};
 use crate::common;
+use crate::common::scene;
 
 use std::path::Path;
 
 use common::answers::seen_until;
-use common::building::{joined, passes, start, state, state_of, world};
+use common::building::{joined, passes, state, state_of, world};
 use common::lists::Lists;
 use common::movement::PATIENCE;
 use common::worlds::{message, messages_until, nothing_for};
@@ -25,7 +26,7 @@ async fn says(client: &mut TestClient, line: &str, last: &str) -> Vec<Seen> {
 pub(crate) async fn operator(name: &str, folder: &Path) -> (Lists, Instance, TestClient) {
     let lists = Lists::new(name);
     let extra = lists.toml() + &world("creative", 0.5, Some(folder));
-    let instance = start(&extra, "stone").await;
+    let instance = scene::start(&extra, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     rest(&mut ann).await;
     (lists, instance, ann)

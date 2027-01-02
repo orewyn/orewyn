@@ -22,18 +22,43 @@ pub fn layer(grid: &Grid<'_>, lit: Option<&Lit>, above: u8) -> Vec<SectionLight>
         .collect()
 }
 
-fn section(planes: &Planes, s: usize) -> SectionLight {
-    let mut words = [0u64; LIGHT_BYTES / 8];
-    for (r, word) in words.iter_mut().enumerate() {
+/// The 256 rows of the middle chunk in the chunk section `s` of one plane, 16 bits each.
+fn middle(plane: &[u64], s: usize) -> [u64; 256] {
+    let mut rows = [0; 256];
+    for (y, rows) in rows.as_chunks_mut::<16>().0.iter_mut().enumerate() {
         // The middle chunk starts at bit 17 and row 17 of a layer.
-        let row = (s * 16 + 1 + r / 16) * WIDTH + 17 + r % 16;
-        for (b, plane) in planes.iter().enumerate() {
-            *word |= spread_bits(plane[row] >> 17 & 0xFFFF) << b;
+        let start = (s * 16 + 1 + y) * WIDTH + 17;
+        for (row, bits) in rows.iter_mut().zip(&plane[start..start + 16]) {
+            *row = bits >> 17 & 0xFFFF;
         }
     }
-    let first = words[0] & 15;
-    if words.iter().all(|w| *w == first * ONES) {
-        return SectionLight::Uniform(u8::try_from(first).unwrap_or(0));
+    rows
+}
+
+fn section(planes: &Planes, s: usize) -> SectionLight {
+    // The bits of the level that every cell has, and the planes in which the cells differ:
+    // most sections are open sky or solid ground, and have no such plane.
+    let mut same = 0u8;
+    let mut mixed = [None; 4];
+    for ((b, plane), mixed) in planes.iter().enumerate().zip(&mut mixed) {
+        let rows = middle(plane, s);
+        let (any, all) = rows
+            .iter()
+            .fold((0, 0xFFFF), |(any, all), bits| (any | bits, all & bits));
+        match (any, all) {
+            (0, _) => {}
+            (_, 0xFFFF) => same |= 1 << b,
+            _ => *mixed = Some(rows),
+        }
+    }
+    if mixed.iter().all(Option::is_none) {
+        return SectionLight::Uniform(same);
+    }
+    let mut words = [u64::from(same) * ONES; LIGHT_BYTES / 8];
+    for (b, rows) in mixed.iter().enumerate() {
+        for (word, bits) in words.iter_mut().zip(rows.iter().flatten()) {
+            *word |= spread_bits(*bits) << b;
+        }
     }
     let mut data = [0u8; LIGHT_BYTES];
     for (bytes, word) in data.as_chunks_mut::<8>().0.iter_mut().zip(words) {
