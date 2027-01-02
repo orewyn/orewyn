@@ -100,7 +100,7 @@ The server list names up to 12 of the players online. A player who turned off "A
 
 `spawn-protection` (default 16) keeps everyone but operators (or players with [`orewyn:spawn-protection.bypass`](commands.md#the-rights-of-operators)) from breaking, placing and using blocks within that many blocks of the spawn point of an overworld. As vanilla, it does nothing while the operator list is empty.
 
-With `allow-flight = false`, the default, a survival or adventure player who stays in the air for more than 4 seconds without being able to fly is kicked. Only a world with physics checks this.
+With `allow-flight = false`, the default, a survival or adventure player who stays in the air for more than 4 seconds without being able to fly is kicked. So is a player who holds the boat or the mount that they steer in the air, also in creative mode; a boat gets 8 seconds ([riding](../design/riding.md#floating)). Only a world with physics checks this.
 
 ## What ticks, and saves
 

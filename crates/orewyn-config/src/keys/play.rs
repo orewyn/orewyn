@@ -13,7 +13,7 @@ pub(super) const KEYS: &[Key] = &[
     },
     Key {
         name: "allow-flight",
-        doc: "Whether a player who floats may stay. With `false`, a player in survival or adventure mode who stays in the air for more than 80 ticks without being allowed to fly is kicked. Only a world with physics checks this. The management method `serversettings/allow_flight/set` changes it until the instance stops.",
+        doc: "Whether a player who floats may stay. With `false`, a player in survival or adventure mode who stays in the air for more than 80 ticks without being allowed to fly is kicked, as is one who steers a boat or a mount into the air and keeps it there. Only a world with physics checks this. The management method `serversettings/allow_flight/set` changes it until the instance stops.",
     },
     Key {
         name: "gamemode",
