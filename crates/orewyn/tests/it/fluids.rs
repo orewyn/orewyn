@@ -84,7 +84,7 @@ fn with(at: Pos, block: &str, fluid: Option<&'static str>) -> With {
     With {
         flat,
         at,
-        block: state(block).unwrap(),
+        block: state_of(block).unwrap(),
         fluid,
     }
 }
@@ -103,6 +103,18 @@ async fn a_saved_fluid_tick_runs() {
     becomes(&mut ann, [1, 63, 3], state_of("water[level=1]")).await;
     becomes(&mut ann, [7, 63, 3], state_of("water[level=7]")).await;
     assert_blocks(&ann, &[([8, 63, 3], state("air"))]);
+    instance.shutdown().await;
+}
+
+/// Vanilla has no flowing fluid types: it saves the tick of flowing water as one of water.
+#[tokio::test]
+async fn a_saved_tick_of_water_runs_on_flowing_water() {
+    let config = plain(&world("creative", 0.5, None));
+    let flowing = with([0, 63, 3], "water[level=1]", Some("minecraft:water"));
+    let instance = start(&config, flowing).await;
+    let mut ann = joined(&instance, "Ann").await;
+    // No source feeds it, so its tick dries it up.
+    becomes(&mut ann, [0, 63, 3], state("air")).await;
     instance.shutdown().await;
 }
 
