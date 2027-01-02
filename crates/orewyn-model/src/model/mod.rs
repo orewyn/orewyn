@@ -49,7 +49,7 @@ mod live;
 mod live_world;
 mod login;
 mod look;
-mod management;
+pub mod management;
 pub mod map;
 mod marks;
 pub mod memories;

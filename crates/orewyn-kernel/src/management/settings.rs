@@ -1,10 +1,9 @@
-//! The game rules and the live settings, for the management protocol.
+//! The live settings, for the management protocol.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use crate::model::{Difficulty, ManagementReply, RuleState, Setting, SettingName};
-use orewyn_shared::world::game_rules::{GameRule, RuleKind};
+use crate::model::{Difficulty, ManagementReply, Setting, SettingName};
 
 use crate::kernel::due::Held;
 use crate::kernel::tick::State;
@@ -13,32 +12,6 @@ impl State {
     /// The most players at once.
     pub(crate) fn max_players(&self) -> u32 {
         self.commands.access.live().max_players()
-    }
-
-    /// The rules of the default world.
-    pub(super) fn default_rules(&mut self) -> Vec<RuleState> {
-        let world = self.worlds.default_world().to_owned();
-        let rules = self.rules_of(&world);
-        let listed = GameRule::ALL.iter().filter(|r| !r.is_experimental());
-        listed
-            .map(|r| RuleState::new(*r, rules.value(*r)))
-            .collect()
-    }
-
-    /// Changes a rule of the default world.
-    pub(super) fn update_rule(&mut self, update: &RuleState) -> ManagementReply {
-        let Some(rule) = RuleState::rule_of(&update.key) else {
-            return ManagementReply::Refused(format!("Unknown game rule: {}", update.key));
-        };
-        let world = self.worlds.default_world().to_owned();
-        if let Err(e) = self.set_rule(&world, rule, update.value.into()) {
-            return ManagementReply::Refused(match rule.kind() {
-                RuleKind::Int { min, max, .. } => format!("{e}: it is {min} to {max}"),
-                RuleKind::Bool { .. } => e.to_string(),
-            });
-        }
-        let now = self.rules_of(&world).value(rule);
-        ManagementReply::Rules(vec![RuleState::new(rule, now)])
     }
 
     pub(super) fn setting(&self, name: SettingName) -> ManagementReply {

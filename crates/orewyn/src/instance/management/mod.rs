@@ -23,6 +23,7 @@ mod served;
 mod server;
 mod settings;
 mod tls;
+mod worlds;
 
 use crate::instance::admin::accept;
 use std::ffi::OsString;
