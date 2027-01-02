@@ -30,6 +30,7 @@ impl Cart {
             CartKind::Hopper { .. } => Some(Kind::Hopper),
             CartKind::Plain
             | CartKind::Command
+            | CartKind::Spawner
             | CartKind::Furnace { .. }
             | CartKind::Tnt { .. } => None,
         }
@@ -80,7 +81,9 @@ impl Cart {
         };
         self.velocity = match self.kind {
             // An empty cart. What a rider changes of it is for the plugin that rides carts.
-            CartKind::Plain | CartKind::Command | CartKind::Tnt { .. } => drag(SLOW),
+            CartKind::Plain | CartKind::Command | CartKind::Spawner | CartKind::Tnt { .. } => {
+                drag(SLOW)
+            }
             CartKind::Chest | CartKind::Hopper { .. } => {
                 let keep = f64::from(self.container_drag(water, items));
                 [vx * keep, 0.0, vz * keep]
