@@ -6,17 +6,22 @@ use alloc::vec::Vec;
 use super::{Cause, Ear, Heard, Listener, Vibration};
 use crate::world::db::Wire;
 
+/// Marks a listener that is not [`Listener::avoidable`] in the tag of its ear. The others
+/// keep the bytes that plugins built before it write.
+const UNAVOIDABLE: u8 = 2;
+
 impl Wire for Listener {
     fn put(&self, out: &mut Vec<u8>) {
         self.id.put(out);
         self.range.put(out);
+        let flag = if self.avoidable { 0 } else { UNAVOIDABLE };
         match self.ear {
             Ear::Block(position) => {
-                0u8.put(out);
+                flag.put(out);
                 position.put(out);
             }
             Ear::Mob(number) => {
-                1u8.put(out);
+                (flag + 1).put(out);
                 number.put(out);
             }
         }
@@ -24,12 +29,19 @@ impl Wire for Listener {
     fn take(input: &mut &[u8]) -> Option<Self> {
         let id = u32::take(input)?;
         let range = u8::take(input)?;
-        let ear = match u8::take(input)? {
+        let tag = u8::take(input)?;
+        let avoidable = tag < UNAVOIDABLE;
+        let ear = match tag % UNAVOIDABLE {
+            _ if tag >= 2 * UNAVOIDABLE => return None,
             0 => Ear::Block(Wire::take(input)?),
-            1 => Ear::Mob(u32::take(input)?),
-            _ => return None,
+            _ => Ear::Mob(u32::take(input)?),
         };
-        Some(Self { id, ear, range })
+        Some(Self {
+            id,
+            ear,
+            range,
+            avoidable,
+        })
     }
 }
 

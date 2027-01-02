@@ -162,6 +162,7 @@ pub(super) fn events(
     match deed {
         Deed::Second => vec![event(Trigger::Tick), event(Trigger::Location)],
         Deed::SleptInBed => vec![event(Trigger::SleptInBed)],
+        Deed::AvoidedVibration => vec![event(Trigger::AvoidVibration)],
         Deed::BredAnimals(_) | Deed::TamedAnimal(_) => animals(biomes, data, &event, doer, deed),
         Deed::Enchanted { item, levels } => {
             vec![enchanted(

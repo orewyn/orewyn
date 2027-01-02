@@ -12,6 +12,7 @@ mod mobs;
 mod places;
 mod shields;
 mod shots;
+mod sneaking;
 mod spyglass;
 mod using;
 
