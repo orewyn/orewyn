@@ -299,6 +299,8 @@ fn switch(&mut self, _: &mut Ctx, ev: &PlayerSwitch) -> Decisions<PlayerSwitch> 
 decide = { loading-screen = ["cancel"] }
 ```
 
+A plugin on a game instance [changes a player's world](worlds.md#move-with-no-loading-screen) with no loading screen without a proxy.
+
 `ev.from` and `ev.to` name the instances. Each instance still saves its own player data: with a [service instance](#players-across-instances) the player keeps position and inventory.
 
 The screen shows in spite of `skip_loading_screen` in two cases:

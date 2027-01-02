@@ -106,6 +106,7 @@ mod run_shoulders;
 mod saves;
 mod scene;
 mod screenless;
+mod seamless_worlds;
 mod sent;
 mod server_list;
 mod settings_add;

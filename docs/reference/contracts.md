@@ -935,6 +935,7 @@ Version 0.6.0; implemented by the host.
 - `set-spawn(target: Handle, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> ()`
 - `move-player(player: Handle, target: Handle) -> ()`
 - `move-player-to(player: Handle, target: Handle, x: f64, y: f64, z: f64) -> ()`
+- `move-player-seamlessly(player: Handle, target: Handle, x: f64, y: f64, z: f64) -> ()`
 - `keep-chunk(target: Handle, x: i32, z: i32) -> ()`
 - `release-chunk(target: Handle, x: i32, z: i32) -> ()`
 - `add-forced-chunk(target: Handle, x: i32, z: i32) -> ()`

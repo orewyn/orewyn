@@ -120,6 +120,8 @@ impl State {
                     self.mover(input, target, false);
                 } else if let Some(target) = other.strip_prefix("test:world-placer-") {
                     place_at(input, target);
+                } else if let Some(target) = other.strip_prefix("test:world-seamless-") {
+                    seamless_at(input, target);
                 } else if let Some(target) = other.strip_prefix("test:world-mover2-") {
                     self.mover(input, target, true);
                 }
@@ -278,6 +280,17 @@ fn place_at(input: &TickInput, target: &str) {
     for e in joins(input) {
         let moved = read::lookup(&format!("orewyn:{target}"))
             .and_then(|w| manage::move_player_to(e.player, w, 3.5, 80.0, 4.5));
+        if let Err(err) = moved {
+            log(3, &format!("move failed: {err}"));
+        }
+    }
+}
+
+/// Moves a player who joins to a place in `orewyn:<target>` with no loading screen.
+fn seamless_at(input: &TickInput, target: &str) {
+    for e in joins(input) {
+        let moved = read::lookup(&format!("orewyn:{target}"))
+            .and_then(|w| manage::move_player_seamlessly(e.player, w, 3.5, 80.0, 4.5));
         if let Err(err) = moved {
             log(3, &format!("move failed: {err}"));
         }
