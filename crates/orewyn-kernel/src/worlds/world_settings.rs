@@ -49,6 +49,8 @@ pub enum WeatherKind {
 pub enum Setting {
     /// The time of day, counted over all days.
     Time(u64),
+    /// The day runs for this tick, at the rate of the clock.
+    RunDay,
     /// The ticks of day time that the clock counts for each tick.
     ClockRate(f32),
     /// Whether the clock stands still.

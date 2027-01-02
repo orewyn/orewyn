@@ -31,6 +31,18 @@ impl Ctx {
         Ok(manage::set_time(world.to_wit(), day_time)?)
     }
 
+    /// Runs the day of a world for this tick, at the rate of its clock: call it in each tick
+    /// that the day runs, such as while the game rule `advance_time` holds. A paused clock
+    /// stands. Players hear the time once a second and count the day between, and no event
+    /// is raised. Worlds that share a clock advance once a tick. Needs `host:worlds/manage`.
+    ///
+    /// # Errors
+    ///
+    /// When the handle is not a world.
+    pub fn run_world_time(&mut self, world: WorldHandle) -> Result<(), Error> {
+        Ok(manage::run_time(world.to_wit())?)
+    }
+
     /// Sets the ticks of day time that the clock of a world counts for each tick, from
     /// 0.00001 to 1000, as `/time rate` does. 1 is the usual day, 2 a day of half the
     /// length. It is saved with the world, and worlds of one save share it. Needs

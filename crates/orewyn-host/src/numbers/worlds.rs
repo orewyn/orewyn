@@ -84,6 +84,7 @@ pub(super) fn worlds(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
         "set-clock-rate" => {
             import.answer(|call, (w, rate): (Id, f32)| set(call, w, clock_rate(rate)?))
         }
+        "run-time" => import.answer(|call, (w,): (Id,)| set(call, w, Setting::RunDay)),
         "set-clock-paused" => import
             .answer(|call, (w, paused): (Id, bool)| set(call, w, Setting::ClockPaused(paused))),
         "set-weather-timers" => {
