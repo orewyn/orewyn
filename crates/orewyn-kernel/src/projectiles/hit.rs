@@ -196,6 +196,7 @@ impl State {
             rotation: [at.yaw, at.pitch],
             cause: TeleportCause::EnderPearl,
             moves: false,
+            seamless: false,
         };
         self.ask_teleport(owner, to);
     }

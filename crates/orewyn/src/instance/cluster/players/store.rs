@@ -13,7 +13,7 @@ use crate::model::item::ItemData;
 use crate::model::statistics::Statistics;
 use crate::model::{PlayerStore, SavedPlayer};
 use crate::storage::anvil::{
-    PlayerData, ProgressFile, WorldFolder, decode_player, encode_player, player_nbt, player_of_nbt,
+    PlayerData, ProgressFile, decode_player, encode_player, player_nbt, player_of_nbt,
     player_values, with_player_values, with_progress_text,
 };
 
@@ -37,7 +37,7 @@ impl PlayerHolds {
         items: &Arc<ItemData>,
     ) -> anyhow::Result<Arc<dyn PlayerStore>> {
         let world = crate::instance::player_store::saved_world(config);
-        let folder = world.map(|w| WorldFolder::new(&w.path));
+        let folder = world.map(|w| crate::instance::player_store::player_folder(config, w));
         let table = Arc::clone(items);
         let data_version = crate::instance::first_party::data_version(&config.data_dir)?;
         let check = move |uuid, data: &mut Option<Vec<u8>>| {

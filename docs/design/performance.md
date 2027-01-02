@@ -433,6 +433,15 @@ Since then the kernel asks for less in each tick: the blocks that entities are i
 
 The slow ticks right after a join are there without any saved entity too (4 to 5 of 120): they are the first scheduled block ticks and the first sight of the chunks, not the mobs.
 
+Two costs of those ticks are gone since: a chunk's `InhabitedTime` is found without reading the rest of its saved NBT, and a copy of a chunk shares its saved scheduled ticks. Measured on a slower 4-core x86-64 cloud machine, release builds without link-time optimisation, 5 joins each, on a world that vanilla saved with ticks frozen, right after `forceload`. The 120 ticks after the client logs in, medians of the 5 runs:
+
+| | 99th percentile | Ticks over 10 ms | Longest `inhabited` step | Longest `tick_view` step |
+|---|---|---|---|---|
+| Before | 16.5 ms | 87 | 1.2 ms | 2.5 ms |
+| After | 13.9 ms | 61 | under 0.1 ms | 1.1 ms |
+
+The median tick of that world is about 10 ms there, so the count over 10 ms swings widely between runs (33 to 97 after). The target of at most 1 of the 120 is not met.
+
 ### CPU and memory of the tick
 
 What [ADR-0118](../adr/ADR-0118-ticks-cost-what-changed.md) and typed contract calls changed. Release build with the system allocator, 4 cores, 20 TPS, view distance 10, `test:flat` where the row says world, one run of 200 to 240 ticks each. CPU is of the whole process for each 50 ms tick; memory is the peak.
@@ -445,6 +454,18 @@ What [ADR-0118](../adr/ADR-0118-ticks-cost-what-changed.md) and typed contract c
 | 100 players who move, one query plugin, no world | 3.9 ms | 1.1 ms | 34 MB | 34 MB |
 
 The walking row was measured with the `metrics` feature, and both sides sent the same bytes. What is left of it is making, compressing and sending chunk packets.
+
+### Containers that the tick reads
+
+A hopper reads containers in every tick in which it is not cooling down. Reading the saved bytes of a chest against taking its kept contents ([ADR-1518](../adr/ADR-1518-containers-are-decoded-once.md): a comparison of the bytes and a clone), release build, 4-core x86-64 cloud machine, mean of 100,000 reads:
+
+| Stacks | Bytes | Decoded each time | Kept |
+|---|---|---|---|
+| 0 | 37 | 0.37 µs | 0.01 µs |
+| 5 | 252 | 3.3 µs | 0.12 µs |
+| 27 | 1,198 | 17 µs | 0.68 µs |
+
+100 empty hoppers under 100 empty chests used 217 ms of CPU in 10 s before and 206 ms after, whole process, one run each, which is within what one run can tell apart.
 
 ### The start of an instance
 
@@ -648,6 +669,7 @@ Since [ADR-0551](../adr/ADR-0551-entities-indexed-by-role.md) the steps of the t
   | 128, who walk | 1.0 ms | 2.4 ms |
   | 256, who walk | 3.8 ms | 6.6 ms |
 - `cargo bench -p orewyn --bench bystanders`: one player moves, one native plugin decides and reacts, and other plugins do not listen. A tick with 1, 64 and 1,024 such plugins took 30, 48 and 473 µs before the kernel had a table of who hears what, and 35, 35 and 36 µs with it ([ADR-0573](../adr/ADR-0573-one-table-says-which-plugin-hears-an-event.md); 4 shared cores, one run each).
+- A tick still copied the list of running plugins, which `host:instance` reads, and asked every plugin whether its pause had ended. The list is now shared, and a tick without a paused plugin asks none ([issue 339](https://github.com/orewyn/orewyn/issues/339)). In `--bench bystanders`, each tick has about 100 instructions less for each plugin that does not listen (callgrind; what is left is the save every `save-interval-ticks`). The median tick with 1,024 such plugins went from 248 to 339 µs to 237 to 264 µs, with 233 to 255 µs for one (three runs of each build in turn, 4 shared cores).
 - Float maths in a plugin costs no check for NaN values any more ([ADR-0570](../adr/ADR-0570-nan-bits-are-the-processors.md)). The terrain step of world generation as WebAssembly went from 13.7 to 9.3 ms a chunk (median of 18 rounds each).
 - Building a plugin for speed pays for heavy maths only: with `opt-level = 3` in place of `"s"` the terrain step went from 12.3 to 9.6 ms a chunk (median of 12 rounds each), and the two plugins of the table above that handle moves showed no clear difference (two runs each). The [generator guide](../guides/sdk/generators.md#build-and-test) says so.
 - The SDK gives a plugin a `memcmp` that compares eight bytes at a time ([issue 1571](https://github.com/orewyn/orewyn/issues/1571)). In a small WebAssembly module built as a plugin is (`opt-level = "s"`), 1,000 lookups in an ordered map with 1,000 block-like names went from 0.71 to 0.22 ms, and comparing equal ranges of 1 KiB from 1.25 to 0.18 µs each. Two ranges of four bytes that differ in the last one take about a seventh longer (6.6 to 7.5 ns).

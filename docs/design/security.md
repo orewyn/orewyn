@@ -181,6 +181,7 @@ The listener of [ADR-0253](../adr/ADR-0253-the-management-protocol.md) answers t
 - **test** (`secure_defaults.rs`, `management_access.rs`): off, on loopback, with TLS, and no start without a secret. A start with `management.tls = false` on another address logs a warning that names both keys.
 - **review**: the secret is redacted from logs and crash reports; a refusal logs the address, which the log redacts, and no header.
 - **review** ([ADR-0316](../adr/ADR-0316-save-stop-message-and-follow-over-management.md)): a client with the secret can stop the instance and make it save. A save runs on the tick thread, as the periodic save does, so a client that asks again and again slows the game; the secret is the limit. Before the start only the status and `rpc.discover` are answered.
+- **review** ([ADR-3740](../adr/ADR-3740-orewyns-own-management-methods.md)): `orewyn:plugins` and its notification tell a client which plugins are installed, their versions and the permissions they ask for. The reasons are text of plugins and errors, cut to the length of a log message, with secrets and addresses redacted; a config file that does not parse is not quoted. A read takes no tick, and the queue limits above hold for the notification.
 
 ### The link between a proxy and a game instance
 
