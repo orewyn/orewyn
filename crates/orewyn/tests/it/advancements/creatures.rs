@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
-use orewyn::tools::testclient::{Other, TestClient};
+use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 use super::{GROUND, Told, earned, saved};
 use crate::common::building::{give_ann, joined, place, start_plugins, with_mobs, world};
@@ -17,6 +17,7 @@ use crate::common::clients::only;
 use crate::common::inventory::Player;
 use crate::common::scene;
 use crate::common::scene::start;
+use crate::common::worlds::nothing_for;
 
 /// On top of the ground.
 const ABOVE: [i32; 3] = [2, 63, 0];
@@ -173,20 +174,16 @@ async fn trimming_armour_earns_its_advancement() {
 async fn gifts_from_an_axolotl(instance: &Instance, mut ann: Player) {
     const EARNED: (&str, &str) = ("husbandry/kill_axolotl_target", "kill_axolotl_target");
     let mut told = Told::default();
-    instance.command("summon axolotl 2.5 63 0.5");
+    scene::summon(instance, "axolotl", [2.5, 63.0, 0.5], "");
     appeared(&mut ann.client).await;
 
     scene::effect(instance, "Ann", "regeneration", 10, 0);
-    ann.wait(500).await;
     scene::cure(instance, "Ann", "");
-    ann.wait(500).await;
-    told.take(
-        ann.client
-            .seen_in(Duration::from_millis(500))
-            .await
-            .unwrap(),
-    );
-    assert!(!told.has(EARNED.0, EARNED.1), "earned without a source");
+    let id = format!("minecraft:{}", EARNED.0);
+    nothing_for(&mut ann.client, 700, |seen| {
+        matches!(seen, Seen::Advancements { obtained, .. } if obtained.iter().any(|o| o.0 == id))
+    })
+    .await;
 
     instance.command("scene gift Ann @e[type=axolotl,limit=1] regeneration");
     told.hear(&mut ann.client, EARNED.0, EARNED.1).await;
