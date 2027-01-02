@@ -185,7 +185,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         advancements: BTreeMap::new(),
         bodies: BTreeMap::new(),
         cameras: BTreeMap::new(),
-        moves: BTreeMap::new(),
+        moves: crate::kernel::movement::Moves::default(),
         tracking: crate::kernel::tracking::Tracking::default(),
         vibrations: crate::kernel::vibrations::Vibrations::default(),
         entities: crate::kernel::entities::Entities::default(),
