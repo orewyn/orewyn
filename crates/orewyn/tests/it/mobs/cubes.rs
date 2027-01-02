@@ -8,7 +8,7 @@ use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
-use crate::common::scene::start;
+use crate::common::scene::{gamemode, give, start, teleport};
 use common::building::joined;
 use common::mobs::removed;
 use common::worlds::watch;
@@ -17,6 +17,8 @@ use crate::mobs_hurt::{config, hunt, next, spawned, until};
 
 /// The metadata of the size of a slime or magma cube.
 const SIZE: u8 = 18;
+/// The metadata of the health of a living entity.
+const HEALTH: u8 = 9;
 /// The metadata of a custom name.
 const NAME: u8 = 2;
 
@@ -53,6 +55,26 @@ fn size_of(seen: &[Other], mob: i32) -> Option<i32> {
         }),
         _ => None,
     })
+}
+
+fn health_of(seen: &[Other], mob: i32) -> Option<f32> {
+    seen.iter().rev().find_map(|o| match o {
+        Other::Described { id, values } if *id == mob => values.iter().find_map(|(i, v)| match v {
+            EntityDataValue::Float { value } if *i == HEALTH => Some(*value),
+            _ => None,
+        }),
+        _ => None,
+    })
+}
+
+/// Ann hits `mob`, which stands at `at`, once with the empty hand. Returns what she saw up to
+/// the health that it then has.
+async fn punched(instance: &Instance, ann: &mut TestClient, mob: i32, at: [f64; 3]) -> Vec<Other> {
+    teleport(instance, "Ann", at);
+    let mut seen = watch(instance, ann, |_: &[Other]| true).await;
+    ann.attack(mob).await.unwrap();
+    until(ann, &mut seen, |s| health_of(s, mob).is_some()).await;
+    seen
 }
 
 /// Whether `mob` shows a custom name.
@@ -141,5 +163,42 @@ async fn a_grown_sulfur_cube_is_of_size_two() {
     let (mut seen, young) = summon(&instance, &mut ann, "sulfur_cube", "6.5 63 0.5", data).await;
     assert_ne!(size_of(&seen, young), Some(2), "{seen:#?}");
     until(&mut ann, &mut seen, |s| size_of(s, young) == Some(2)).await;
+    instance.shutdown().await;
+}
+
+/// As vanilla: a sulfur cube has 4 health times its size, and one that grows up has all of it.
+#[tokio::test]
+async fn a_sulfur_cube_has_the_health_of_its_size() {
+    let (instance, mut ann) = pit("").await;
+    gamemode(&instance, "Ann", "creative");
+    let (_, grown) = summon(&instance, &mut ann, "sulfur_cube", "3.5 63 0.5", "").await;
+    let seen = punched(&instance, &mut ann, grown, [3.5, 63.0, 0.5]).await;
+    assert_eq!(health_of(&seen, grown), Some(7.0), "{seen:#?}");
+
+    let data = "{Age:-100}";
+    let (_, young) = summon(&instance, &mut ann, "sulfur_cube", "6.5 63 0.5", data).await;
+    let mut seen = punched(&instance, &mut ann, young, [6.5, 63.0, 0.5]).await;
+    assert_eq!(health_of(&seen, young), Some(3.0), "{seen:#?}");
+    until(&mut ann, &mut seen, |s| health_of(s, young) == Some(8.0)).await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_dead_grown_sulfur_cube_splits_into_two_young_ones() {
+    let (instance, mut ann) = pit("").await;
+    gamemode(&instance, "Ann", "creative");
+    let (_, grown) = summon(&instance, &mut ann, "sulfur_cube", "3.5 63 0.5", "").await;
+    give(&instance, "Ann", "netherite_sword", 1);
+    let mut seen = hunt("sulfur_cube", &instance, &mut ann, grown).await;
+    until(&mut ann, &mut seen, |s| {
+        spawned(s, "sulfur_cube").len() >= 2
+    })
+    .await;
+    seen.extend(watch(&instance, &mut ann, |_: &[Other]| true).await);
+    let children = spawned(&seen, "sulfur_cube");
+    assert_eq!(children.len(), 2, "{seen:#?}");
+    for child in children {
+        assert_eq!(size_of(&seen, child), Some(1), "{seen:#?}");
+    }
     instance.shutdown().await;
 }
