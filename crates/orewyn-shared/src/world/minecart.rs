@@ -1,5 +1,6 @@
 //! A minecart as chunk data holds it.
 
+use crate::world::SavedEntity;
 use crate::world::prelude::*;
 use crate::world::{Rotation, Vec3};
 
@@ -119,6 +120,8 @@ pub struct SavedCart {
     /// Every other field of the entity as network NBT, written back as it was. It is empty for a
     /// cart that the running world made.
     pub nbt: Vec<u8>,
+    /// Who sits in it, as vanilla's `Passengers`, in seat order.
+    pub riders: Vec<SavedEntity>,
 }
 
 /// By the bits of the numbers, so that a chunk stays `Eq`.
@@ -127,6 +130,7 @@ impl PartialEq for SavedCart {
         let turn = |r: Rotation| <[f32; 2]>::from(r).map(f32::to_bits);
         let bits = |v: Vec3| <[f64; 3]>::from(v).map(f64::to_bits);
         (self.flipped, self.kind, &self.nbt) == (other.flipped, other.kind, &other.nbt)
+            && self.riders == other.riders
             && turn(self.rotation) == turn(other.rotation)
             && bits(self.position) == bits(other.position)
             && bits(self.motion) == bits(other.motion)

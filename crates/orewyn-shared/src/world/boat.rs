@@ -1,5 +1,6 @@
 //! A boat or raft as chunk data holds it.
 
+use crate::world::SavedEntity;
 use crate::world::prelude::*;
 use crate::world::{Rotation, SavedLeash, Vec3};
 
@@ -81,6 +82,8 @@ pub struct SavedBoat {
     pub nbt: Vec<u8>,
     /// What holds its leash.
     pub leash: Option<SavedLeash>,
+    /// Who sits in it, as vanilla's `Passengers`, in seat order.
+    pub riders: Vec<SavedEntity>,
 }
 
 /// By the bits of the numbers, so that a chunk stays `Eq`.
@@ -89,6 +92,7 @@ impl PartialEq for SavedBoat {
         let turn = |r: Rotation| <[f32; 2]>::from(r).map(f32::to_bits);
         let bits = |v: Vec3| <[f64; 3]>::from(v).map(f64::to_bits);
         (self.kind, &self.nbt, self.leash) == (other.kind, &other.nbt, other.leash)
+            && self.riders == other.riders
             && turn(self.rotation) == turn(other.rotation)
             && bits(self.position) == bits(other.position)
             && bits(self.motion) == bits(other.motion)

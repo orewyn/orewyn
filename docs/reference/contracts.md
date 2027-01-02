@@ -663,6 +663,13 @@ Version 0.3.0; implemented by the host.
 - `online() -> Vec<player-row>`
 - `listed-to(viewer: Option<Handle>) -> Vec<player-row>`
 
+## `host:players/skin`
+
+Version 0.3.0; implemented by the host.
+
+- `get(player: Handle) -> Option<String>`
+- `set(player: Handle, skin: Option<String>) -> ()`
+
 ## `host:players/state`
 
 Version 0.3.0; implemented by the host.

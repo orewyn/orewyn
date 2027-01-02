@@ -26,7 +26,7 @@ use orewyn_shared::world::CartKind;
 use crate::kernel::entities::Gravity;
 use crate::kernel::store::EntityId;
 
-use crate::kernel::vehicle::{Fleet, ShownName, Wobble};
+use crate::kernel::vehicle::{Crew, Fleet, ShownName, Wobble};
 pub(crate) use crate::kernel::vehicle::{block_of, chunk_at};
 use crate::model::{AppearanceFormat, Metadata, MetadataValue, Text};
 
@@ -75,6 +75,7 @@ pub(crate) struct Cart {
     /// What the saved entity had that the kernel does not read.
     nbt: Vec<u8>,
     name: ShownName,
+    crew: Crew,
 }
 
 impl Cart {
@@ -95,6 +96,7 @@ impl Cart {
             owner: None,
             nbt: Vec::new(),
             name: ShownName::default(),
+            crew: Crew::default(),
         }
     }
 

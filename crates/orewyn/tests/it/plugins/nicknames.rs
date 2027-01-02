@@ -3,8 +3,9 @@
 
 use crate::common;
 
+use common::answers::told;
 use common::plugins;
-use common::worlds::{join, message, others_until, seen_until};
+use common::worlds::{join, others_until, seen_until};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::auth::offline_uuid;
 use orewyn::tools::testclient::protocol::Uuid;
@@ -35,12 +36,6 @@ async fn sees_as(client: &mut TestClient, who: &str, name: &str) {
     let id = offline_uuid(who);
     let got = others_until(client, |got| appeared_as(got, id, name)).await;
     assert!(appeared_as(&got, id, name), "{who} as {name}: {got:?}");
-}
-
-async fn told(client: &mut TestClient, command: &str, answer: &str) {
-    client.command(command).await.unwrap();
-    let answer = message(answer);
-    seen_until(client, |_, got| got.contains(&answer)).await;
 }
 
 async fn start(packages: &[&str]) -> (plugins::Dir, Instance) {

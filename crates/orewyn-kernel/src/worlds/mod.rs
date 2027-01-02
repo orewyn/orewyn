@@ -240,6 +240,7 @@ mod tab;
 pub use hidden::{HiddenChange, HiddenSubject, Hide, Look, Sight};
 pub use sender::Sender;
 pub use storage::{ExportRequest, MAX_STORED_CHUNKS};
+pub(crate) use tab::ProfileChange;
 pub use tab::TabChange;
 pub(crate) use testing::IN_ENVIRONMENT;
 pub use view::Reading;

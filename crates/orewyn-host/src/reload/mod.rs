@@ -35,6 +35,8 @@ pub(crate) struct Context {
     pub(crate) events: crate::config::EventSettings,
     pub(crate) tx: ReloadSender,
     pub(crate) services: Arc<crate::plugin::host::HostServices>,
+    /// Where the management protocol reads the plugins.
+    pub(crate) access: Arc<crate::model::access::Access>,
     /// What the files looked like before the plugins were read.
     pub(crate) initial: watch::Fingerprint,
 }
