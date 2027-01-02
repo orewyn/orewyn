@@ -1,6 +1,7 @@
 //! The teams of the instance: players see them, selectors find their members and friendly
 //! fire follows them (`cargo xtask plugins` builds the plugin).
 
+use crate::common::scene;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Fought, Seen, TestClient};
 
@@ -12,7 +13,7 @@ use common::rcon::Rcon;
 use common::worlds::{join, message, until};
 
 async fn start(config: &str) -> (common::plugins::Dir, Instance) {
-    let dir = common::packages::packages_of(&["orewyn_test_scoreboard"]);
+    let dir = scene::add(common::packages::packages_of(&["orewyn_test_scoreboard"]));
     let instance = common::plugins::start(&dir, config).await;
     (dir, instance)
 }

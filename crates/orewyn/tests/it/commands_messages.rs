@@ -1,5 +1,6 @@
 //! `tellraw`, `title`, `playsound` and `stopsound`, as players and RCON see them.
 
+use crate::common::scene;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Seen, TestClient};
 
@@ -15,7 +16,7 @@ use common::worlds::{TWO_WORLDS, message};
 async fn started(name: &str) -> (Instance, TestClient, TestClient, Rcon, Lists) {
     let lists = Lists::new(name);
     let toml = offline(&lists, &format!("{TWO_WORLDS}{}", rcon::CONFIG));
-    let instance = common::start(&toml).await;
+    let instance = common::start(&(scene::line() + &toml)).await;
     let (ann, bob) = ann_and_bob(&instance).await;
     let console = rcon::logged_in(&instance).await;
     (instance, ann, bob, console, lists)
