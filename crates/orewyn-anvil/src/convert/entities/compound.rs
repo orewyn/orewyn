@@ -21,14 +21,7 @@ const HEALTH: i16 = 5;
 pub(crate) fn read(nbt: &NbtCompound) -> Option<SavedEntity> {
     let entity = Entity::decode(nbt);
     let id = entity.id.as_deref()?;
-    let passengers = match nbt.get("Passengers") {
-        Some(Nbt::List(list)) => list
-            .items()
-            .iter()
-            .map(|p| read(p.as_compound()?))
-            .collect::<Option<Vec<_>>>()?,
-        _ => Vec::new(),
-    };
+    let passengers = riders(nbt)?;
     let loose = match &entity.family {
         Family::Item(item) => Some(SavedLoose {
             item: encode_to_vec(item.stack.as_ref()?),
@@ -91,6 +84,26 @@ pub(crate) fn read(nbt: &NbtCompound) -> Option<SavedEntity> {
     })
 }
 
+/// Who rides what `nbt` is of; `None` if one of them cannot be read.
+pub(crate) fn riders(nbt: &NbtCompound) -> Option<Vec<SavedEntity>> {
+    match nbt.get("Passengers") {
+        Some(Nbt::List(list)) => list
+            .items()
+            .iter()
+            .map(|p| read(p.as_compound()?))
+            .collect(),
+        _ => Some(Vec::new()),
+    }
+}
+
+/// `riders` as what a vehicle states as its passengers.
+pub(crate) fn passengers(riders: &[SavedEntity], what: &str) -> Result<Vec<Entity>, AnvilError> {
+    riders
+        .iter()
+        .map(|p| Ok(Entity::decode(&write(p, what)?)))
+        .collect()
+}
+
 /// The compound of an entity: what was loaded, with what the running world knows now.
 pub(crate) fn write(saved: &SavedEntity, what: &str) -> Result<NbtCompound, AnvilError> {
     let mut entity = if saved.nbt.is_empty() {
@@ -120,11 +133,7 @@ pub(crate) fn write(saved: &SavedEntity, what: &str) -> Result<NbtCompound, Anvi
     if let Some(loose) = &saved.loose {
         hold(&mut entity, loose, new, what)?;
     }
-    entity.passengers = saved
-        .passengers
-        .iter()
-        .map(|p| Ok(Entity::decode(&write(p, what)?)))
-        .collect::<Result<_, AnvilError>>()?;
+    entity.passengers = passengers(&saved.passengers, what)?;
     let mut out = entity.encode();
     if saved.persistent {
         out.insert(PERSISTENT, Nbt::Byte(1));

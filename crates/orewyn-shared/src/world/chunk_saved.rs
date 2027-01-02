@@ -26,14 +26,9 @@ impl Chunk {
     /// How long players have stayed near the chunk, in ticks: vanilla's `InhabitedTime`.
     #[must_use]
     pub fn inhabited_time(&self) -> u64 {
-        match nbt::read_unnamed(&self.opaque)
-            .ok()
-            .as_ref()
-            .and_then(|c| c.get(INHABITED_KEY))
-        {
-            Some(&Tag::Long(time)) => u64::try_from(time).unwrap_or(0),
-            _ => 0,
-        }
+        // Found without reading the rest: a tick asks this of every chunk that it first sees.
+        let time = nbt::find_long(&self.opaque, INHABITED_KEY);
+        time.and_then(|t| u64::try_from(t).ok()).unwrap_or(0)
     }
 
     /// Sets [`Self::inhabited_time`].

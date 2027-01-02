@@ -5,7 +5,7 @@ use orewyn_shared::world::{Chunk, ChunkPos, SavedCart};
 use super::{Cart, HEIGHT, WIDTH};
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::entities::Gravity;
-use crate::kernel::vehicle::Vehicle;
+use crate::kernel::vehicle::{Crew, Vehicle};
 
 impl Vehicle for Cart {
     type Saved = SavedCart;
@@ -14,6 +14,10 @@ impl Vehicle for Cart {
 
     fn position(&self) -> [f64; 3] {
         self.position
+    }
+
+    fn crew(&mut self) -> &mut Crew {
+        &mut self.crew
     }
 
     fn nbt(&self) -> &[u8] {
@@ -32,6 +36,7 @@ impl Vehicle for Cart {
             rotation: [self.yaw, self.pitch].into(),
             flipped: self.flipped,
             nbt: self.nbt.clone(),
+            riders: self.crew.saved(),
         }
     }
 
@@ -44,6 +49,7 @@ impl Vehicle for Cart {
             pitch,
             flipped: saved.flipped,
             nbt: saved.nbt.clone(),
+            crew: Crew::loaded(&saved.riders),
             gravity: Gravity::stored(&saved.nbt),
             ..Self::at(saved.position.into())
         }
@@ -65,6 +71,9 @@ impl WorldChunks {
             && let Some(carts) = &chunk.minecarts
         {
             self.carts.open(pos, carts);
+            if carts.iter().any(|c| !c.riders.is_empty()) {
+                self.arrived.boarding.insert(pos);
+            }
         }
     }
 }

@@ -433,6 +433,15 @@ Since then the kernel asks for less in each tick: the blocks that entities are i
 
 The slow ticks right after a join are there without any saved entity too (4 to 5 of 120): they are the first scheduled block ticks and the first sight of the chunks, not the mobs.
 
+Two costs of those ticks are gone since: a chunk's `InhabitedTime` is found without reading the rest of its saved NBT, and a copy of a chunk shares its saved scheduled ticks. Measured on a slower 4-core x86-64 cloud machine, release builds without link-time optimisation, 5 joins each, on a world that vanilla saved with ticks frozen, right after `forceload`. The 120 ticks after the client logs in, medians of the 5 runs:
+
+| | 99th percentile | Ticks over 10 ms | Longest `inhabited` step | Longest `tick_view` step |
+|---|---|---|---|---|
+| Before | 16.5 ms | 87 | 1.2 ms | 2.5 ms |
+| After | 13.9 ms | 61 | under 0.1 ms | 1.1 ms |
+
+The median tick of that world is about 10 ms there, so the count over 10 ms swings widely between runs (33 to 97 after). The target of at most 1 of the 120 is not met.
+
 ### CPU and memory of the tick
 
 What [ADR-0118](../adr/ADR-0118-ticks-cost-what-changed.md) and typed contract calls changed. Release build with the system allocator, 4 cores, 20 TPS, view distance 10, `test:flat` where the row says world, one run of 200 to 240 ticks each. CPU is of the whole process for each 50 ms tick; memory is the peak.

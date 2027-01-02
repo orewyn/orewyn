@@ -107,7 +107,7 @@ impl State {
         self.worlds.drop_placeholders(id.as_str());
         self.worlds.drop_views(id.as_str());
         self.tracking.drop_plugin(id.as_str());
-        self.drop_nicknames(id.as_str());
+        self.drop_profiles(id.as_str());
         self.charts.drop_plugin(id.as_str());
         self.drop_links(id.as_str());
         self.drop_packs(id.as_str());

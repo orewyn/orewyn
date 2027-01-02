@@ -162,6 +162,14 @@ The player keeps their skin, UUID, team, scores and outlines, and sees their own
 
 A nickname is 1 to 16 visible ASCII characters and not the name of another player who is online. The call fails otherwise. A nickname that a player types is command text, which [moderation plugins](../events.md) check. [`test/plugins/nick`](../../../test/plugins/nick/src/lib.rs) is a plugin with `/nick`.
 
+## Skins
+
+`ctx.set_skin(player, Some(&skin))` has others see the player with another skin, on the body and in the tab list. `None` gives the player's own skin back, and so do a quit and a stop of the plugin. Set a skin that should last again at the join. It needs `host:players/skin`.
+
+A `Skin` is the signed `textures` property of a Mojang profile. Get it from a [profile lookup](#look-up-profiles), or put its value and signature in the plugin or its settings. The call fails for a value or a signature that is not base64 or is too long. A client shows a default skin when the signature is wrong.
+
+The player keeps their UUID, names, teams and outlines. Their own client still shows their own skin, so tell them that the change worked. `ctx.skin(player)` reads the skin that a plugin gave, and `ctx.client_info(player)?.skin` the one that they joined with.
+
 ## Blocks, items and biomes
 
 With the permission `host:registry/read` (a `world-plugin` or `stateful-world-plugin` crate), a plugin asks what the running version knows, instead of copying lists ([ADR-0371](../../adr/ADR-0371-plugins-read-block-and-item-facts.md)):

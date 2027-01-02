@@ -10,6 +10,7 @@ use orewyn_shared::world::provider::WorldCtx;
 use orewyn_shared::world::{BlockPos, ChunkPos, SavedEntity};
 
 use super::Providers;
+use super::entities::Arrived;
 use super::entry::Entry;
 use super::plan::Pipeline;
 use super::settings::Settings;
@@ -102,8 +103,8 @@ pub struct WorldChunks {
     pub(super) placed: BTreeSet<ChunkPos>,
     /// What is remembered of armour stands between ticks, by UUID.
     pub(crate) stands: BTreeMap<[u8; 16], crate::kernel::placed::StandState>,
-    /// The chunks whose stored entities the kernel has still to take up.
-    pub(super) arrived: Vec<ChunkPos>,
+    /// What of the chunks that loaded the kernel has still to take up.
+    pub(crate) arrived: Arrived,
     /// The chunks whose entity list the kernel writes, with the stored ones that it does not run.
     pub(super) populated: BTreeMap<ChunkPos, Vec<SavedEntity>>,
     /// Draws what vanilla draws from the random source of a level for explosions.
@@ -182,7 +183,7 @@ impl WorldChunks {
             boats: Boats::default(),
             placed: BTreeSet::new(),
             stands: BTreeMap::new(),
-            arrived: Vec::new(),
+            arrived: Arrived::default(),
             populated: BTreeMap::new(),
             blasts: orewyn_random::LegacyRandom::new(seed),
             live: crate::kernel::blocks::live::LiveState::default(),
