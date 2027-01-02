@@ -50,6 +50,13 @@ component!(PLUGIN, "orewyn:plugin", {
 component!(PLUGIN_CHANGE, "orewyn:plugin_change", {
     "plugins": Schema::Array(&PLUGIN), "refused": Schema::String,
 });
+component!(BACKUP_END, "orewyn:backup_end", {
+    "name": Schema::String, "failed": Schema::String,
+});
+component!(BACKUPS, "orewyn:backups", {
+    "available": Schema::Bool, "running": Schema::Bool, "last": BACKUP_END,
+    "names": Schema::Array(&Schema::String),
+});
 component!(PLAYER, "player", { "id": Schema::String, "name": Schema::String });
 component!(VERSION, "version", { "name": Schema::String, "protocol": Schema::Int });
 component!(SERVER_STATE, "server_state", {

@@ -109,18 +109,13 @@ impl State {
         })
     }
 
+    /// A plugin's ask. One that the host let through while another runs is left out.
     fn ask_backup(&mut self) {
-        let store = self.commands.backups.as_ref();
-        if self.health.backups.busy() {
-            return;
-        }
-        match store.map(|s| s.is_empty()) {
-            Some(false) => self.health.backups.ask(None),
-            Some(true) => {
-                let why = "Nothing is saved, so there is nothing to back up";
-                self.backup_done(None, Err(why.to_owned()));
-            }
-            None => {}
+        if self.commands.backups.is_some()
+            && !self.health.backups.busy()
+            && let Err(why) = self.request_backup(None)
+        {
+            self.backup_done(None, Err(why.to_owned()));
         }
     }
 
@@ -172,7 +167,7 @@ impl State {
         }
     }
 
-    fn backup_state(&mut self) -> Backups {
+    pub(crate) fn backup_state(&mut self) -> Backups {
         let Some(store) = &self.commands.backups else {
             return Backups::default();
         };

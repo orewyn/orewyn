@@ -45,6 +45,10 @@ pub enum Notice {
     IpPardoned(IpAddr),
     /// A game rule of the default world changed.
     RuleChanged(RuleState),
+    /// A backup started.
+    BackupStarted,
+    /// A backup ended: its name, or why it failed.
+    BackupEnded(Result<String, String>),
     /// Plugins were turned on or off, reloaded or paused, or a reload was refused.
     Plugins {
         /// Each of them as it is now.

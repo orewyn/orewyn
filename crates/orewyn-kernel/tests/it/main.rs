@@ -7,6 +7,7 @@
     reason = "a test fails by panicking, also in a shared helper"
 )]
 
+mod backups;
 mod bands;
 mod batching;
 mod chain;
