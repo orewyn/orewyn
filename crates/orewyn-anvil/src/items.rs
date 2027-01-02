@@ -40,6 +40,7 @@ mod stack;
 mod stored;
 mod structure_block;
 mod testing;
+mod vehicle;
 
 /// The vanilla format of container block entities.
 #[derive(Debug, Clone, Copy, Default)]
