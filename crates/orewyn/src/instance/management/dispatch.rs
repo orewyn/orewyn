@@ -10,6 +10,8 @@ use super::served::served;
 
 /// Answered before the instance has started, as is [`DISCOVER`].
 const STATUS: &str = "minecraft:server/status";
+/// Following the log answers before the start too, to show how it goes.
+const LOG: &str = "orewyn:log/";
 /// Not in the table: vanilla does not list it either.
 const DISCOVER: &str = "minecraft:rpc.discover";
 
@@ -23,7 +25,8 @@ pub(super) async fn run(links: &Links, call: Call) -> Result<Value, RpcError> {
         .find(|m| m.name == call.method)
         .ok_or_else(|| RpcError::method_not_found(&call.written))?;
     // As vanilla before its server exists: only the discovery, and the status.
-    if !links.control.started() && method.name != STATUS {
+    let early = method.name == STATUS || method.name.starts_with(LOG);
+    if !links.control.started() && !early {
         let data = format!(
             "Method cannot be dispatched pre server initialization: {}",
             call.written

@@ -8,20 +8,20 @@ use crate::net::jsonrpc::RpcError;
 
 use super::backups;
 use super::lists::{self, Verb};
+use super::log;
 use super::method::Method;
 use super::plugins;
 use super::pregeneration;
 use super::profiler;
 use super::schema::{
-    BACKUPS, INCOMING_IP_BAN, IP_BAN, KICK_PLAYER, OPERATOR, PLAYER, PLUGIN, PREGENERATION_RUN,
-    PREGENERATION_START, PROFILE, SERVER_STATE, SYSTEM_MESSAGE, Schema, TYPED_RULE, UNTYPED_RULE,
-    USER_BAN, WORLD, WORLD_RULE,
+    BACKUPS, INCOMING_IP_BAN, IP_BAN, KICK_PLAYER, LOG_FILTER, OPERATOR, PLAYER, PLUGIN,
+    PREGENERATION_RUN, PREGENERATION_START, PROFILE, SERVER_STATE, SYSTEM_MESSAGE, Schema,
+    TYPED_RULE, UNTYPED_RULE, USER_BAN, WORLD, WORLD_RULE,
 };
 use super::{rules, server, settings, worlds};
 
 /// Time for the kernel to answer a call.
 const CALL_TIMEOUT: Duration = Duration::from_secs(10);
-
 const PLUGINS: Schema = Schema::Array(&PLUGIN);
 const WORLDS: Schema = Schema::Array(&WORLD);
 const RUNS: Schema = Schema::Array(&PREGENERATION_RUN);
@@ -38,6 +38,12 @@ methods! {
     @orewyn "plugins" "List the plugins and whether they run"
         None => "plugins" PLUGINS,
         |links, _| Box::pin(async move { Ok(plugins::list(&links.access)) });
+    @orewyn "log/subscribe" "Follow the log from a lowest level, of all or of one plugin"
+        Some(("filter", LOG_FILTER)) => "subscribed" Schema::Bool,
+        |links, param| Box::pin(async move { log::subscribe(links, param) });
+    @orewyn "log/unsubscribe" "Stop following the log"
+        None => "unsubscribed" Schema::Bool,
+        |links, _| Box::pin(async move { Ok(log::unsubscribe(links)) });
     @orewyn "worlds" "List the loaded worlds"
         None => "worlds" WORLDS,
         |links, _| Box::pin(worlds::list(links));
