@@ -1,6 +1,7 @@
 //! A player who joins runs no command until the permission plugin has answered about them, also
 //! while it traps or says nothing (issue #3531).
 
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -42,6 +43,7 @@ async fn who_the_plugin_traps_or_says_nothing_about_runs_no_command() {
     logs::capture();
     let lists = Lists::new("waits");
     let (dir, toml) = packages(&lists);
+    let dir = scene::add(dir);
     let instance = common::plugins::start(&dir, &toml).await;
     let (mut ann, mut bob) = ann_and_bob(&instance).await;
     until_client(&mut ann, |c| may(c, "warp") && !may(c, "kit give")).await;

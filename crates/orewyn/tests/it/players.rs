@@ -150,7 +150,7 @@ async fn players_see_each_other_appear_move_pose_leave_view_and_disconnect() {
 #[tokio::test]
 async fn a_glide_ends_on_the_players_own_client_when_it_lands() {
     // A test package with no plugin that does anything.
-    let instance = common::plugins::start(&only(""), WORLDS).await;
+    let instance = common::plugins::start(&common::scene::add(only("")), WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     let (mut bob, joined) = join(&instance, "Bob").await;
     let id = joined.entity_id;

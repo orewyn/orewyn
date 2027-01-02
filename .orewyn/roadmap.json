@@ -42,8 +42,10 @@
         { "title": "The entities of each world split off with it", "status": "built" },
         { "title": "Worlds tick side by side", "status": "open" },
         { "title": "A player who stands still costs the tick less", "status": "built" },
+        { "title": "A tick without carts or acting blocks does not look at every player for them", "status": "built" },
         { "title": "The steps of an idle tick take a few microseconds", "status": "open" },
         { "title": "Full speed while land is generated for flying players", "status": "built" },
+        { "title": "Terrain is made ahead of moving players", "status": "built" },
         { "title": "Whole-file worlds hold each chunk once and are written off the tick", "status": "built" },
         { "title": "Heightmaps of new chunks are made a section at a time", "status": "built" },
         { "title": "Handing over a chunk of a plugin generator costs under 1 ms", "status": "built" },
@@ -57,6 +59,8 @@
         { "title": "A mob that a plugin runs allocates about as much as a built-in one", "status": "built" },
         { "title": "A block change costs under 1 µs in the kernel", "status": "open" },
         { "title": "A block change passes over the updates of air", "status": "built" },
+        { "title": "A container that the tick reads is decoded once", "status": "built" },
+        { "title": "Container minecarts and chest boats are decoded once", "status": "open" },
         { "title": "Worlds from before 1.18", "status": "open" }
       ]
     },
@@ -69,6 +73,7 @@
         { "title": "Elytra and creative flight", "status": "built" },
         { "title": "Game modes", "status": "built" },
         { "title": "Saved player data", "status": "built" },
+        { "title": "Players of a vanilla world come back where they were, and vanilla finds them there", "status": "built" },
         { "title": "Post effects on a player's screen", "status": "built" },
         { "title": "Saved attributes of players and mobs", "status": "built" },
         { "title": "Saved clouds and firework rockets", "status": "built" },
@@ -76,7 +81,11 @@
         { "title": "Movement checks", "status": "built" },
         { "title": "Plugins list and message the players online", "status": "built" },
         { "title": "Plugins ask which players are listed to a viewer", "status": "built" },
-        { "title": "Riding mounts, boats and minecarts", "status": "open" },
+        { "title": "Riding mounts and boats, with checked moves", "status": "built" },
+        { "title": "Plugins seat riders on minecarts", "status": "built" },
+        { "title": "Riders kept in their seats over a save", "status": "open" },
+        { "title": "Seats and dismount spots as in vanilla", "status": "open" },
+        { "title": "Hovering vehicles sent away as in vanilla", "status": "open" },
         { "title": "Fall damage of a ridden mount and its riders", "status": "built" },
         { "title": "Camels that sit and dash", "status": "built" }
       ]
@@ -90,6 +99,7 @@
         { "title": "The kernel finds who answers for a block with one read", "status": "built" },
         { "title": "Light updates", "status": "built" },
         { "title": "A light update costs under half of what it costs vanilla", "status": "built" },
+        { "title": "The first light of a chunk costs half of what it costs vanilla at most", "status": "built" },
         { "title": "Scheduled and random ticks", "status": "built" },
         { "title": "A block hook reads its neighbours without a search for each read", "status": "built" },
         { "title": "A block hook learns which neighbour changed, and on which side", "status": "built" },
@@ -217,6 +227,7 @@
         { "title": "Plugins decide what hoppers and droppers put into a composter they claim", "status": "built" },
         { "title": "Plugins decide what a lightning strike does to a block they claim", "status": "built" },
         { "title": "Plugins decide what powder snow loses to what it puts out", "status": "built" },
+        { "title": "Plugins make a lightning bolt harmless", "status": "built" },
         { "title": "Potions and effects", "status": "built" },
         { "title": "Wind charged, weaving, oozing and infested", "status": "built" },
         { "title": "Mobs keep fire, air and falls over a restart", "status": "built" },
@@ -253,6 +264,7 @@
         { "title": "A plugin takes the name of any command and lists the commands of a sender", "status": "built" },
         { "title": "Plugins run command blocks and command block minecarts", "status": "built" },
         { "title": "Plugins take /title, /recipe, /dialog, /test, /function and /return", "status": "built" },
+        { "title": "Data packs run in full through a plugin that takes /function and /execute", "status": "built" },
         { "title": "The versions an instance runs, from /version, which plugins may replace", "status": "built" },
         { "title": "Plugins provide the commands that operate an instance, such as /stop, /op and /ban", "status": "open" },
         { "title": "No command but /version without a plugin", "status": "open" },
@@ -293,7 +305,7 @@
         },
         {
           "title": "World changes with no loading screen",
-          "status": "open"
+          "status": "built"
         },
         {
           "title": "External instances with no loading screen",
@@ -311,7 +323,7 @@
         { "title": "Link certificate checks pass published test cases", "status": "built" },
         { "title": "An expired cluster CA opens no link", "status": "open" },
         { "title": "Revoke the certificate of one instance", "status": "built" },
-        { "title": "Restart guidance for service managers", "status": "open" }
+        { "title": "Restart guidance for service managers", "status": "built" }
       ]
     },
     {
@@ -339,6 +351,7 @@
         { "title": "A start keeps registries, tags and recipes in the prepared file", "status": "built" },
         { "title": "A start keeps what loot tables are made from in the prepared file", "status": "built" },
         { "title": "A start keeps spawn data, biomes and path rows in the prepared file", "status": "built" },
+        { "title": "An instance without plugins listens within 100 ms", "status": "built" },
         { "title": "A start keeps every vanilla table in the prepared file", "status": "open" },
         { "title": "Plugin settings in TOML or JSON", "status": "built" },
         { "title": "Plugin settings in YAML", "status": "built" },

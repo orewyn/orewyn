@@ -37,7 +37,14 @@ pub(super) fn read(
             .ok_or_else(|| bad(what, "a scheduled tick has no name"))?;
         let tick = SavedTick {
             pos,
-            name: name.to_owned(),
+            // ponytail: Orewyn saved these two names before #3762, at a data version that no
+            // upgrade fixer reaches; drop them with the first release.
+            name: match name {
+                "minecraft:flowing_water" => "minecraft:water",
+                "minecraft:flowing_lava" => "minecraft:lava",
+                other => other,
+            }
+            .to_owned(),
             delay: int("t")?,
             priority: TickPriority::from_value(int("p")?),
         };
@@ -46,4 +53,22 @@ pub(super) fn read(
         }
     }
     Ok(out)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::wire::{NbtCompound, NbtList};
+
+    #[test]
+    fn a_tick_that_names_a_flowing_fluid_is_one_of_the_fluid() {
+        let mut tick = NbtCompound::new();
+        tick.insert("i", Nbt::String("minecraft:flowing_lava".into()));
+        for key in ["x", "y", "z", "t", "p"] {
+            tick.insert(key, Nbt::Int(0));
+        }
+        let list = NbtList::new(vec![Nbt::Compound(tick)]).unwrap();
+        let read = read(Some(&Nbt::List(list)), ChunkPos { x: 0, z: 0 }, "test").unwrap();
+        assert_eq!(read[0].name, "minecraft:lava");
+    }
 }

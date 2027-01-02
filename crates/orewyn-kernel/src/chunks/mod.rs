@@ -8,6 +8,7 @@
 //! position order, and a step is a pure function of what it reads, so the chunks are the same on
 //! one thread and on sixteen.
 
+mod ahead;
 mod between;
 mod biomes;
 mod block_entities;
@@ -33,6 +34,7 @@ mod loads;
 mod near;
 mod offtick;
 mod packed;
+mod parsed;
 mod placed;
 mod plan;
 mod points;
@@ -48,6 +50,7 @@ mod rods;
 mod save;
 mod saved;
 mod settings;
+mod shape;
 mod simulated;
 mod state;
 mod states;

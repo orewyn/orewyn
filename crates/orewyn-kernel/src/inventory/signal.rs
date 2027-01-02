@@ -82,13 +82,12 @@ impl WorldChunks {
         if kind == Kind::Crafter {
             return Some(self.crafter_signal(pos));
         }
-        let items: Vec<_> = halves
+        let read: Vec<_> = halves
             .iter()
-            .filter_map(|&at| self.block_entity(at))
-            .flat_map(|nbt| format.read(&data.table, nbt).items)
+            .filter_map(|&at| self.parsed_container(data, at))
             .collect();
         Some(fill_signal(
-            items.iter().map(|(_, s)| s),
+            read.iter().flat_map(|p| &p.data.items).map(|(_, s)| s),
             usize::from(size) * halves.len(),
         ))
     }

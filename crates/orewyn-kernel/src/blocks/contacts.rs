@@ -3,8 +3,8 @@
 //! they run, as vanilla's ask where entities are then.
 //!
 //! `ponytail:` players, mobs, item entities, experience orbs, minecarts, falling blocks and arrows
-//! only, each where it is at the end of the tick and not along its path. Mobs have the size of an
-//! adult. Upgrade path: the entity sizes and movement of the entity framework (milestone 0.3.0).
+//! only, each where it is at the end of the tick and not along its path. Upgrade path: sweep each
+//! box from where the last look found it (#3716).
 
 use std::collections::BTreeMap;
 
@@ -15,6 +15,7 @@ use super::touchers::{Of, cart_toucher, signalled};
 use super::write::Editor;
 use crate::kernel::acts::Acts;
 use crate::kernel::acts::STEP;
+use crate::kernel::chunks::WorldChunks;
 use crate::kernel::minecart::Cart;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::block_of;
@@ -141,6 +142,12 @@ impl Editor<'_> {
     }
 }
 
+/// Whether a block of the world can act on what is in it.
+fn acts(chunks: &WorldChunks) -> bool {
+    let mut providers = chunks.providers.blocks.iter();
+    !chunks.ticks.claimed.active.is_empty() || providers.any(|p| p.live().is_some())
+}
+
 impl State {
     /// Notes which entities are in the blocks that they matter to, for the block ticks that
     /// ask.
@@ -149,20 +156,12 @@ impl State {
     /// them is most of the step. Upgrade path: the boxes of all worlds in one batch.
     pub(crate) fn find_touching(&mut self) {
         let watched = self.watched(STEP);
-        let entities = self.footprint_entities();
-        let mut found: BTreeMap<String, Vec<(Toucher, Of)>> = self
-            .touchers(&entities)
-            .into_iter()
-            .map(|(world, t)| (world.to_owned(), t))
-            .collect();
+        let mut found = self.touchers_of_acting_worlds();
         let mut seats = self.cat_seats();
         for (world, chunks) in &mut self.chunks {
             chunks.live.touching.clear();
             chunks.live.cat_seats = seats.remove(world).unwrap_or_default();
-            // A world without blocks that act has nothing to touch.
-            if chunks.ticks.claimed.active.is_empty()
-                && chunks.providers.blocks.iter().all(|p| p.live().is_none())
-            {
+            if !acts(chunks) {
                 continue;
             }
             let changed = self.blocks.changed.entry(world.clone()).or_default();
@@ -172,6 +171,17 @@ impl State {
             note(&mut editor, &mut self.acts, data, boxes, watched);
         }
         self.acts.stepped_off();
+    }
+
+    /// The boxes that can touch a block, by world. None when no block of any world acts:
+    /// finding them costs a look at every player.
+    fn touchers_of_acting_worlds(&mut self) -> BTreeMap<String, Vec<(Toucher, Of)>> {
+        if !self.chunks.values().any(acts) {
+            return BTreeMap::new();
+        }
+        let entities = self.footprint_entities();
+        let found = self.touchers(&entities).into_iter();
+        found.map(|(world, t)| (world.to_owned(), t)).collect()
     }
 
     /// Finds the entities where they are now and tells the blocks that they are in.

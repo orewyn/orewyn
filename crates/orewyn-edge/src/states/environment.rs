@@ -96,6 +96,17 @@ impl Environment {
         Ok(())
     }
 
+    /// After a move to another world with no respawn: stops the rain of the world left.
+    /// The kernel tells the new world's weather after this if it rains there.
+    pub(crate) async fn left(&mut self, io: &mut Io<marker::Play>) -> Result<(), EdgeError> {
+        let rained = self.world_weather != Default::default();
+        self.world_weather = Default::default();
+        if rained && self.weather.is_none() {
+            send_weather(io, Default::default()).await?;
+        }
+        Ok(())
+    }
+
     /// After a respawn. In a new level the client lost the weather and border of
     /// the old one, and the kernel tells the new world's weather after this if it
     /// rains there.

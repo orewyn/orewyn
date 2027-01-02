@@ -3,6 +3,7 @@
 
 use crate::common;
 use crate::common::clock;
+use crate::common::scene;
 use crate::query::{ask, socket, stat, token};
 
 use std::time::Duration;
@@ -92,7 +93,7 @@ async fn a_vanished_player_is_not_named_until_it_is_shown_again() {
     let dir = tempfile::tempdir().unwrap();
     let ops = dir.path().join("ops.json");
     let extra = format!("ops-file = {ops:?}\n{worlds}{CONFIG}");
-    let instance = plugins::start(&only("test:hide"), &extra).await;
+    let instance = plugins::start(&scene::add(only("test:hide")), &extra).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     let (mut bob, _) = join(&instance, "Bob").await;
     instance.command("op Ann");

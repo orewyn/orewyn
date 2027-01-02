@@ -107,6 +107,7 @@ impl State {
                 rotation: look,
                 cause: TeleportCause::Command,
                 moves: true,
+                seamless: false,
             };
             self.ask_teleport(entity, to);
         }
