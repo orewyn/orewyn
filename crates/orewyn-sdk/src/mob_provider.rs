@@ -110,9 +110,7 @@ pub struct Minds {
 }
 
 impl Minds {
-    /// The answer of `think`: each mob of the batch chooses with its mind, which `new` makes
-    /// from its type and seed when it has none. A mob for which `new` answers `None` stands
-    /// still.
+    /// The answer of `think`: [`Minds::think_batch`] over the bytes of the contract.
     ///
     /// # Errors
     /// When the bytes are not a batch.
@@ -121,9 +119,25 @@ impl Minds {
         &mut self,
         world: crate::world::host::types::handles::WorldHandle,
         batch: &[u8],
-        mut new: impl FnMut(&str, u64) -> Option<Box<dyn MobMind>>,
+        new: impl FnMut(&str, u64) -> Option<Box<dyn MobMind>>,
     ) -> Result<Vec<u8>, String> {
         let batch: MobBatch = decode(batch).ok_or("the mobs are not valid")?;
+        Ok(encode(&self.think_batch(world, &batch, new)))
+    }
+
+    /// Each mob of the batch chooses with its mind, which `new` makes from its type and seed
+    /// when it has none. A mob for which `new` answers `None` stands still.
+    ///
+    /// A plugin that changes the batch before its minds run, or their answers after, calls this
+    /// and reads and writes the bytes once.
+    #[cfg(orewyn_worlds)]
+    #[must_use]
+    pub fn think_batch(
+        &mut self,
+        world: crate::world::host::types::handles::WorldHandle,
+        batch: &MobBatch,
+        mut new: impl FnMut(&str, u64) -> Option<Box<dyn MobMind>>,
+    ) -> Vec<MobAnswer> {
         self.calls += 1;
         let mut ground = Ground(world);
         let mut answers = Vec::new();
@@ -147,6 +161,6 @@ impl Minds {
             self.minds
                 .retain(|_, (seen, _)| now - *seen < FORGOTTEN_AFTER);
         }
-        Ok(encode(&answers))
+        answers
     }
 }

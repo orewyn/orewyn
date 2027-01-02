@@ -56,6 +56,9 @@ pub enum Action {
     /// The player uses the item in its main hand towards `(yaw, pitch)`, such as casting
     /// a rod.
     UseItem(f32, f32),
+    /// The player lets go of the item that it uses, such as a drawn bow, which then shoots. A
+    /// bow shoots harder the longer it was drawn, up to 20 ticks.
+    ReleaseItem,
     /// The player swings its arm at nothing: what an attack starts with.
     Swing,
     /// The player starts to dig a block.
