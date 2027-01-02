@@ -112,7 +112,7 @@ fn effect(seen: &Seen) -> (&'static str, String) {
             "sound",
             format!("{name} {category} from an entity {volume:.2} {pitch:.2}"),
         ),
-        Seen::SoundStopped { name, category } => {
+        Seen::SoundStopped(name, category) => {
             let or_all = |v: &Option<String>| v.clone().unwrap_or_else(|| "all".to_owned());
             let (name, category) = (or_all(name), or_all(category));
             ("sound-stopped", format!("{name} {category}"))
@@ -143,7 +143,7 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         | Seen::Sound(..)
         | Seen::PlayedSound { .. }
         | Seen::EntitySound { .. }
-        | Seen::SoundStopped { .. }
+        | Seen::SoundStopped(..)
         | Seen::BlockEvent(..)
         | Seen::Particles(..)
         | Seen::Weather(..)
@@ -209,6 +209,7 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
             let links = links.iter().map(|(label, url)| format!("{label} {url}"));
             ("server-links", links.collect::<Vec<_>>().join(", "))
         }
+        Seen::ChatWords(words) => ("chat-words", words.join(" ")),
         // Without the pack's ID, which a scenario does not choose.
         Seen::Pack(PackShown::Push { url, required, .. }) => {
             ("resource-pack", pack(&url, required))

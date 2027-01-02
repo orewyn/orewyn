@@ -56,9 +56,7 @@ pub(super) fn entity_act_to_wit(call: EntityActCall) -> wit::Body {
             player: handle_to_wit(player),
             state: match state {
                 FishState::Cast => pe::FishState::Cast,
-                FishState::Bite => pe::FishState::Bite,
                 FishState::ReelIn => pe::FishState::ReelIn,
-                FishState::Miss => pe::FishState::Miss,
             },
             catch: drops_to_wit(catch),
             experience,

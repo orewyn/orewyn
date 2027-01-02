@@ -50,6 +50,7 @@ mod host_advancements;
 mod host_api;
 mod host_biomes;
 mod host_blocks;
+mod host_bulk;
 mod host_cache;
 mod host_causes;
 mod host_clients;

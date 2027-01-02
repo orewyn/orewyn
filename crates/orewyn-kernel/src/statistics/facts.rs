@@ -61,7 +61,8 @@ impl State {
     /// Keeps a fact for the plugins that listen; it is raised with what else was raised.
     pub(crate) fn tell_fact(&mut self, player: EntityId, fact: Fact<'_>) {
         let event = fact.event();
-        if !self.members.contains_key(&player) || !self.watched(event) {
+        let online = self.members.contains_key(&player) || self.roster.has(player);
+        if !online || !self.watched(event) {
             return;
         }
         let rest = match fact {

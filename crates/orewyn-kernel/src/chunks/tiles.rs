@@ -59,9 +59,19 @@ impl WorldChunks {
             .collect();
         let west = takes.iter().map(|p| p.x).min().unwrap_or(0);
         let north = takes.iter().map(|p| p.z).min().unwrap_or(0);
+        self.place_from(ChunkPos { x: west, z: north }, takes);
+    }
+
+    /// [`Self::place`] for the chunks `takes` of a request whose north west corner is `corner`.
+    /// The corner is that of all the request wants at the writing step, also of chunks that it
+    /// leaves out of `takes` as they have a place.
+    pub(super) fn place_from(&mut self, corner: ChunkPos, takes: Vec<ChunkPos>) {
         self.kept.requests += 1;
         for pos in takes {
-            let tile = (pos.x.abs_diff(west) / SIDE, pos.z.abs_diff(north) / SIDE);
+            let tile = (
+                pos.x.abs_diff(corner.x) / SIDE,
+                pos.z.abs_diff(corner.z) / SIDE,
+            );
             let place = Place {
                 request: self.kept.requests,
                 turn: tile.0 % 2 * 2 + tile.1 % 2,
