@@ -8,6 +8,7 @@ use orewyn_shared::world::{Chunk, ChunkPos, HeightmapKind, Status};
 
 use super::{Backup, Upgrade, data_version, zoom};
 use crate::convert::{ChunkCodec, needs_biomes};
+use crate::dimensions::SaveWorlds;
 use crate::error::AnvilError;
 use crate::sidecar::Sidecars;
 use crate::world::{Regions, WorldFolder};
@@ -20,6 +21,8 @@ pub(crate) struct Source<'a> {
     pub regions: &'a Regions,
     pub sidecars: &'a Sidecars,
     pub seed: Option<i64>,
+    /// The worlds of the save, which the compasses of a chunk name by dimension.
+    pub worlds: SaveWorlds,
 }
 
 impl Source<'_> {
@@ -32,6 +35,7 @@ impl Source<'_> {
         let upgrade = self.upgrade.map(|u| (u, self.folder.root()));
         self.sidecars
             .join(pos, self.codec.data_version, &mut nbt, upgrade)?;
+        self.worlds.to_worlds(&mut nbt);
         let rebuild = needs_biomes(&nbt);
         let mut chunk = self.codec.decode(&nbt)?;
         if rebuild && let Some(seed) = self.seed {

@@ -15,8 +15,7 @@ mod world;
 
 pub use names::{JOIN, LOGIN, LOOT_LOAD, PING, RECIPE_LOAD, SWITCH, TICK};
 
-use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 use crate::model::{EdgeEvents, PlayerCommand};
 use orewyn_contracts::contracts::Registry;
@@ -27,10 +26,9 @@ use uuid::Uuid;
 use crate::kernel::config::KernelConfig;
 use crate::kernel::events::wire::JoinInfo;
 use crate::kernel::events::{Catalog, Origin, WorldNames, chain::New, inspector::Inspector};
-use crate::kernel::handles::SharedHandles;
 use crate::kernel::plugin::{HostMessage, WorldEvent};
 use crate::kernel::store::{EntityId, Store};
-use crate::kernel::worlds::Worlds;
+use crate::kernel::{handles::SharedHandles, worlds::Worlds};
 use crate::kernel::{slot::PluginSlot, stats::KernelStats};
 
 /// Everything the tick loop owns.
@@ -58,6 +56,8 @@ pub(crate) struct State {
     pub(crate) trapped: crate::kernel::TrapSignal,
     /// Player positions and the sections of each world that are active.
     pub activity: crate::kernel::region::Activity,
+    /// What the spawn cycle keeps from one tick to the next.
+    pub spawning: crate::kernel::entities::spawning::Scratch,
     /// The partition: the world of each player entity.
     pub members: BTreeMap<EntityId, String>,
     /// The world names that events share.

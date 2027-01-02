@@ -5,12 +5,10 @@
 use uuid::Uuid;
 
 use super::Hull;
+use super::seats::PLAYER;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{DismountReason, GameMode};
-
-/// The width and height of a player that carries riders.
-const PLAYER: [f64; 2] = [0.6, 1.8];
 
 impl State {
     /// Seats `rider` on `vehicle`, however many sit there; each is a player or an entity,
@@ -55,7 +53,7 @@ impl State {
         if self.entities.riding.vehicle_of(rider).is_some() {
             self.get_off(rider, DismountReason::Thrown);
         } else {
-            self.entities.get_off(rider);
+            self.get_off_mount(rider);
         }
     }
 
