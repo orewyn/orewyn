@@ -31,7 +31,7 @@ A plugin reads, grants and revokes advancements, reads and changes statistics an
 
 ## Statistics
 
-`orewyn::model::statistics` holds the counters by type and key, with the changes since the client last asked. Plugins count them (Fallow's `fallow:statistics` does, by vanilla's rules), from the events of [what a player did](../guides/sdk/events.md); the instance counts none. The statistics screen asks for them, and they are saved in `players/stats/<uuid>.json` of the default world ([ADR-0286](../adr/ADR-0286-statistics-travel-with-the-player-data.md)), or in the cluster service ([ADR-0459](../adr/ADR-0459-advancements-and-statistics-in-the-player-file.md)). So `time_since_death` and `time_since_rest`, which [phantoms](world-rules.md) read, start over only when a plugin says so.
+`orewyn::model::statistics` holds the counters by type and key, with the changes since the client last asked. A key is kept by its registry ID, so counting copies no text; the custom statistics, which hold the counters of time, are one list by ID ([ADR-3862](../adr/ADR-3862-statistics-are-counted-by-number.md)). Plugins count them (Fallow's `fallow:statistics` does, by vanilla's rules), from the events of [what a player did](../guides/sdk/events.md); the instance counts none. The statistics screen asks for them, and they are saved in `players/stats/<uuid>.json` of the default world ([ADR-0286](../adr/ADR-0286-statistics-travel-with-the-player-data.md)), or in the cluster service ([ADR-0459](../adr/ADR-0459-advancements-and-statistics-in-the-player-file.md)). So `time_since_death` and `time_since_rest`, which [phantoms](world-rules.md) read, start over only when a plugin says so.
 
 ## Triggers
 
