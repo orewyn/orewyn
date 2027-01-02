@@ -12,6 +12,7 @@ mod thrown;
 pub(crate) use step::block_of;
 
 pub(crate) use harm::{Danger, HEALTH};
+mod split;
 use loose::AGELESS;
 pub(crate) use loose::{Content, Loose};
 pub(crate) use step::size_of;
@@ -121,6 +122,23 @@ impl State {
 
     /// Throws a stack from a player's hands, the way the player looks.
     pub(crate) fn throw_item(&mut self, player: EntityId, stack: ItemStack) {
+        self.throw_from_hands(player, stack, THROWN_DELAY, None);
+    }
+
+    /// Throws a stack as [`State::throw_item`] does, but for the player alone, who can pick
+    /// it up at once: what vanilla's `/give` does with what does not fit.
+    pub(crate) fn throw_owned_item(&mut self, player: EntityId, stack: ItemStack) {
+        let owner = self.uuid_of(player);
+        self.throw_from_hands(player, stack, 0, owner);
+    }
+
+    fn throw_from_hands(
+        &mut self,
+        player: EntityId,
+        stack: ItemStack,
+        delay: u32,
+        owner: Option<Uuid>,
+    ) {
         let (Some(world), Some(at)) = (
             self.members.get(&player).cloned(),
             self.activity.positions.get(&player).copied(),
@@ -141,13 +159,14 @@ impl State {
             yaw.cos() * pitch.cos() * 0.3 + turn.sin() * spread,
         ];
         let [x, y, z] = at.block();
-        self.spawn_item(
-            &world,
-            [x, y + EYES - 0.3, z],
-            velocity,
-            stack,
-            THROWN_DELAY,
-        );
+        let loose = Loose {
+            content: Content::Item(stack),
+            age: 0,
+            delay: i32::try_from(delay).unwrap_or(i32::MAX),
+            owner,
+            health: HEALTH,
+        };
+        self.spawn_loose(&world, [x, y + EYES - 0.3, z], velocity, loose);
     }
 
     /// Throws a stack from where a player died, in any direction.

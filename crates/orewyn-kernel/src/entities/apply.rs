@@ -19,7 +19,7 @@ impl Kernel {
 
 impl Entities {
     pub(super) fn named(&mut self, uuid: Uuid) -> Option<(EntityId, &mut Entity)> {
-        let id = *self.by_uuid.get(&uuid)?;
+        let id = self.all.id_of(uuid)?;
         self.all.get_mut(&id).map(|e| (id, e))
     }
 
@@ -87,7 +87,6 @@ impl Entities {
 
     /// Adds an entity that the kernel makes itself.
     pub(crate) fn add(&mut self, id: EntityId, entity: Entity) {
-        self.by_uuid.insert(entity.uuid, id);
         self.all.insert(id, entity);
     }
 
@@ -104,11 +103,8 @@ impl Entities {
         self.get_off(id);
         self.knots.remove(&id);
         self.tags.forget(id);
-        if let Ok(minds) = self.minds.get_mut() {
-            minds.remove(&id);
-        }
+        self.all.take_mind(id);
         if let Some(e) = self.all.remove(&id) {
-            self.by_uuid.remove(&e.uuid);
             self.shots.remove(&id);
             if let Some(key) = &e.owner {
                 self.owned.remove(key);
@@ -133,7 +129,7 @@ impl State {
                 let Some(kind) = EntityKind::by_name(&kind).filter(|_| loaded && finite) else {
                     return;
                 };
-                if self.entities.by_uuid.contains_key(&uuid) {
+                if self.entities.all.id_of(uuid).is_some() {
                     return;
                 }
                 let id = self.staged.spawn(&mut self.store, &world);

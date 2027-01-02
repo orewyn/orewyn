@@ -56,6 +56,15 @@ impl crate::kernel::ClaimedBlocks for WasmPlugin {
         self.locked()?.block_steps(level, hook, seed, steps)
     }
 
+    fn block_douses(
+        &mut self,
+        level: &crate::kernel::Lent,
+        seed: u64,
+        doused: &[crate::kernel::Doused],
+    ) -> Result<(), PluginFault> {
+        self.locked()?.block_douses(level, seed, doused)
+    }
+
     fn block_use(
         &mut self,
         level: &crate::kernel::Lent,

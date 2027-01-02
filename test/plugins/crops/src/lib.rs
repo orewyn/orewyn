@@ -1,6 +1,6 @@
 //! The test plugin of claimed blocks: each random tick of wheat grows it by one stage, and the
 //! crop says how many calls and ticks it saw once it is ripe. The other hooks each put a block
-//! of their own above the block that they were called for. Steps and falls are logged, and a
+//! of their own above the block that they were called for. Steps, falls and what powder snow put out are logged, and a
 //! fall of 6 blocks or more breaks the block. A brush is held on the block for two seconds,
 //! which logs each step and the end, and wears by one after ten ticks. Flint takes the block
 //! away, and a claimed observer pulses as vanilla's does.
@@ -179,6 +179,22 @@ impl Crops {
             ctx.info(format!("crops felt a step of {name}"));
             self.walkers.push(name);
         }
+    }
+
+    #[orewyn::doused]
+    fn put_out(
+        &mut self,
+        ctx: &mut Ctx,
+        _level: &mut Level<'_>,
+        at: BlockPos,
+        who: &HitTarget,
+        may_interact: bool,
+    ) {
+        let name = named(ctx, who);
+        let BlockPos { x, y, z } = at;
+        ctx.info(format!(
+            "crops put out {name} at {x} {y} {z}, may change it: {may_interact}"
+        ));
     }
 
     #[orewyn::fallen_on]

@@ -22,7 +22,7 @@ impl State {
         };
         let placed = match home {
             Home::Placed(uuid) => self.placed_by_uuid(&world, uuid),
-            Home::Cart(_) | Home::Boat(_) => None,
+            Home::Cart(_) | Home::Boat(_) | Home::Fall(_) => None,
         };
         let Some(chunks) = self.chunks.get_mut(&world) else {
             return false;
@@ -32,6 +32,8 @@ impl State {
             return false;
         }
         match home {
+            // Nothing but its data moves what is in the air.
+            Home::Fall(_) => return false,
             Home::Cart(number) => {
                 let Some(mut cart) = chunks.carts.take(number) else {
                     return false;

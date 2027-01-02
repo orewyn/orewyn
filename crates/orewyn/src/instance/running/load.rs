@@ -2,6 +2,7 @@
 //! It reads files and compiles plugins, so it does not hold up the runtime.
 
 use crate::clock::Clock;
+use crate::instance::prepared::path_data;
 use crate::plugin::logs;
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
@@ -23,7 +24,7 @@ use crate::model::access::Access;
 use crate::model::{EdgeEvents, EdgeLink, RegistrySync};
 use crate::plugin::PluginId;
 use crate::plugin::host::{
-    ClusterCalls, Declared, Host, NativePlugin, PathData, PipelineSettings, RegistryData,
+    ClusterCalls, Declared, Host, NativePlugin, PipelineSettings, RegistryData,
 };
 use orewyn_shared::world::BiomeRegistry;
 
@@ -135,7 +136,7 @@ pub(super) fn load(
             commands,
             players,
             loot: Some(loot),
-            paths: Some(PathData::new(&config.data_dir, &chunked.blocks, &content)),
+            paths: Some(path_data(&config.data_dir, &chunked.blocks, &content)),
             facts: Some(facts),
             services,
             registry_data,

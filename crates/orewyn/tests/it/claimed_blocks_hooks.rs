@@ -3,6 +3,7 @@
 //! ([ADR-0561](../../../../docs/adr/ADR-0561-plugins-give-blocks-their-behaviour.md)).
 
 mod commands;
+mod doused;
 mod growth;
 mod held;
 mod lightning;

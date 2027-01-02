@@ -140,7 +140,7 @@ pub use boot::{Host, LoadReport};
 pub use cluster_serve::serve as serve_cluster_call;
 pub use declared::{Declared, Refusal, RegistryData, declared_data};
 pub use error::BootError;
-pub use events::{PathData, PipelineSettings};
+pub use events::{PathData, PathSource, PipelineSettings};
 pub use host_cluster::ClusterCalls;
 pub use host_cluster::{ClusterCall, MAX_CALL_BYTES};
 pub use host_data_packs::PackFiles;
