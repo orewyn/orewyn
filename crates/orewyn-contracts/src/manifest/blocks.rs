@@ -72,6 +72,8 @@ hooks! {
     StepOn = "step-on" => "step-ons",
     /// A player or a mob landed on the block after a fall.
     FallOn = "fall-on" => "fall-ons",
+    /// The block, powder snow, put out a burning player, mob or arrow.
+    Douse = "douse" => "douses",
     /// The tick of the block entity of the block, in every game tick.
     BlockEntityTick = "block-entity-tick" => "block-entity-ticks",
     /// A dispenser that faces the block gives out an item.
