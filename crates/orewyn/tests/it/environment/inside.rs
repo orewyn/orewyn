@@ -102,7 +102,7 @@ async fn a_wither_rose_withers_a_mob() {
 }
 
 /// Whether an entity is shown with flames: the first bit of its shared flags.
-fn burns(seen: &[Other]) -> bool {
+pub(crate) fn burns(seen: &[Other]) -> bool {
     seen.iter().any(|o| {
         matches!(o, Other::Described { values, .. } if values.iter().any(|(index, value)| {
             *index == 0 && matches!(value, EntityDataValue::Byte { value } if value & 1 == 1)

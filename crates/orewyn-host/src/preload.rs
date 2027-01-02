@@ -63,17 +63,12 @@ fn load_paths(data: Option<&PathData>, worlds: &Worlds) {
     let Some(data) = data else {
         return;
     };
-    let file = &data.report;
-    let read = std::fs::read_to_string(file)
-        .map_err(|e| e.to_string())
-        .and_then(|text| {
-            PathStates::from_report(&text, &data.blocks, &data.content.tags)
-                .map_err(|e| e.to_string())
-        });
+    let read = (data.report)().and_then(|report| {
+        PathStates::new(&report, &data.blocks, &data.content.tags).map_err(|e| e.to_string())
+    });
     match read {
         Ok(states) => worlds.set_path_states(Arc::new(states)),
         Err(why) => tracing::error!(
-            file.path = %file.display(),
             exception.message = %why,
             "plugins and mobs get no paths, run `orewyn extract-data`"
         ),

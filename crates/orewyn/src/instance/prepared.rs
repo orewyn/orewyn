@@ -15,10 +15,12 @@ use crate::version::VERSION_NAME;
 
 mod blocks;
 mod sections;
+mod worlds;
 
 pub(crate) use blocks::{block_data, block_tables, collision, light, picks, states};
 use sections::Section;
 pub(crate) use sections::{BLOCKS, CONTENT, ITEMS, LOOT, NETWORK, REPORT};
+pub(crate) use worlds::{path_data, paths, spawn};
 
 /// The file of `data/vanilla/<version>/`.
 const FILE: &str = "prepared.bin";

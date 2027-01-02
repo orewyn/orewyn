@@ -19,8 +19,9 @@ use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::ticks::TickRandom;
 
 use self::pairs::{Body, Shove, shove};
-use crate::kernel::entities::sizes::living_size;
+use crate::kernel::entities::sizes::body_of;
 use crate::kernel::entities::{Entity, Role};
+use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::GameMode;
@@ -32,10 +33,11 @@ const PLAYER_WIDTH: f64 = 0.6;
 /// The width and height of a player in a bed.
 const SLEEPER: f64 = 0.2;
 
-/// Whether an entity of the type `name` takes part, with a body: armour stands, bats and
+/// Whether an entity of the type `kind` takes part, with a body: armour stands, bats and
 /// ender dragons push nothing and nothing pushes them.
-pub(crate) fn crowds(name: &str) -> bool {
-    !matches!(name, "armor_stand" | "bat" | "ender_dragon") && living_size(name).is_some()
+pub(crate) fn crowds(kind: EntityKind) -> bool {
+    let parts = |name| !matches!(name, "armor_stand" | "bat" | "ender_dragon");
+    body_of(kind).is_some() && kind.info().is_some_and(|k| parts(k.name))
 }
 
 impl State {
