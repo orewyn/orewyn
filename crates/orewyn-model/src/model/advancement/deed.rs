@@ -2,11 +2,13 @@
 
 mod blow;
 mod entity;
+mod handover;
 mod item;
 mod place;
 
 pub use blow::DeedBlow;
 pub use entity::DeedEntity;
+pub use handover::Handover;
 pub use item::DeedItem;
 pub use place::{DeedBlock, Whereabouts};
 
@@ -34,17 +36,6 @@ pub enum BlockDeed {
     UsedWithoutItem,
     /// An allay of the player dropped an item at it.
     AllayDroppedOn,
-}
-
-/// What an item passed between a player and an entity.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub enum Handover {
-    /// The player used the item on the entity.
-    Used,
-    /// The entity picked up the item that the player threw.
-    ToEntity,
-    /// The player picked up the item that the entity threw.
-    ToPlayer,
 }
 
 /// Something that a player did or that happened to them.

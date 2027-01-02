@@ -98,11 +98,9 @@ impl State {
                 return self.traded_elsewhere(entity, villager, item);
             }
             ClientOp::Sheared(mob, item) => return self.sheared_elsewhere(entity, mob, item),
-            ClientOp::Handover {
-                how,
-                entity: other,
-                item,
-            } => return self.handover_elsewhere(entity, how, other, item),
+            ClientOp::Handover(how, mob, item) => {
+                return self.handover_elsewhere(entity, how, mob, item);
+            }
             ClientOp::AllayDrop(pos, item) => return self.allay_drop_elsewhere(entity, pos, item),
             ClientOp::Sound(source, sound) => match self.sound_entity(entity, &source) {
                 Some(uuid) => PlayerCommand::Sound(SoundFrom::Entity(uuid), sound),

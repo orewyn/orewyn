@@ -89,7 +89,7 @@ impl Ctx {
     }
 
     /// Raises the `minecraft:player_interacted_with_entity` trigger. Call it when your
-    /// plugin answered a player's use of `item` on the mob with the UUID `mob`, with
+    /// plugin answered a player's use of `item` on a mob. `mob` is its UUID, and `item`
     /// the stack as it was before the use. A criterion sees the mob: its type, whether
     /// it is a baby, its variant and what it wears. Nothing happens when there is no such
     /// mob in the player's world.
@@ -156,8 +156,8 @@ impl Ctx {
         )?)
     }
 
-    /// Raises the `minecraft:allay_drop_item_on_block` trigger for the player that an allay
-    /// of your plugin brought `item` to the block at `pos` for, such as a note block. A
+    /// Raises the `minecraft:allay_drop_item_on_block` trigger. Call it when an allay of
+    /// your plugin dropped `item` of a player at the block at `pos`, such as a note block. A
     /// criterion sees the block, and the item as its tool. Nothing happens when the block
     /// is not loaded.
     ///

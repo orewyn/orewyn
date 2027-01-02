@@ -3,22 +3,18 @@
 //! ([ADR-0379](../../../docs/adr/ADR-0379-plugins-change-progress.md),
 //! [ADR-0821](../../../docs/adr/ADR-0821-plugins-give-and-take-recipes.md)).
 
+mod deeds;
 mod toast;
 
 use crate::plugin::host::host_worlds::done;
 use std::fmt::Write as _;
 
 use crate::kernel::{ClientOp, ClientRow, Sender, Worlds};
+use crate::model::AdvancementState;
 use crate::model::statistics::StatType;
-use crate::model::{AdvancementState, Deed, DeedItem, Handover};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_api::{bad, failed};
-use crate::plugin::host::host_entities::{any::uuid, living_kind};
-use crate::plugin::host::host_items;
 use toast::toast;
-
-/// The largest stack of an item.
-const MAX_COUNT: u8 = 99;
 
 /// Answers one call; the player handle is the first argument of every function.
 pub(crate) fn call(
@@ -91,46 +87,14 @@ pub(crate) fn call(
                 give: function == "give-recipe",
             })
         }
-        ("host:progress/write", "used-ender-eye", [Value::S32(x), Value::S32(z)]) => {
-            send(told(Deed::UsedEnderEye { target: [*x, *z] }))
-        }
-        (
-            "host:progress/write",
-            "allay-drop-item-on-block",
-            [
-                Value::S32(x),
-                Value::S32(y),
-                Value::S32(z),
-                Value::Bytes(item),
-            ],
-        ) => send(ClientOp::AllayDrop([*x, *y, *z], one_stack(worlds, item)?)),
-        ("host:progress/write", "summoned-entity", [Value::Str(kind)]) => send(summoned(kind)?),
-        (
-            "host:progress/write",
-            "villager-trade"
-            | "sheared-equipment"
-            | "interacted-with-entity"
-            | "thrown-item-picked-up-by-entity"
-            | "thrown-item-picked-up-by-player",
-            [Value::Str(entity), Value::Bytes(item)],
-        ) => send(of_entity(worlds, function, entity, item)?),
         ("host:progress/write", "toast", [Value::Str(i), Value::Str(t), Value::Str(f)]) => {
             let [shown, gone] = toast(worlds, i, t, f)?;
             send(ClientOp::Show(shown))?;
             send(ClientOp::Show(gone))
         }
+        ("host:progress/write", ..) => send(deeds::op(worlds, function, rest)?),
         _ => Err(bad(function)),
     }
-}
-
-/// A mob of the type `kind` that was built near the player.
-fn summoned(kind: &str) -> Result<ClientOp, ContractError> {
-    let kind = format!("minecraft:{}", living_kind(kind)?);
-    Ok(told(Deed::Summoned(kind)))
-}
-
-fn told(deed: Deed) -> ClientOp {
-    ClientOp::Deed(Box::new(deed))
 }
 
 /// How many recipes `name` a give, or else a take, would change for the player of `row`.
@@ -150,49 +114,6 @@ fn recipe_changes(
     Ok(Value::U32(
         u32::try_from(changes.count()).unwrap_or(u32::MAX),
     ))
-}
-
-/// The change that tells of the one stack `item` and the entity `entity`, such as a trade
-/// with it.
-fn of_entity(
-    worlds: &Worlds,
-    function: &str,
-    entity: &str,
-    item: &[u8],
-) -> Result<ClientOp, ContractError> {
-    let item = one_stack(worlds, item)?;
-    let entity = uuid(entity)?;
-    Ok(match function {
-        "villager-trade" => ClientOp::VillagerTrade {
-            villager: entity,
-            item,
-        },
-        "sheared-equipment" => ClientOp::Sheared(entity, item),
-        _ => ClientOp::Handover {
-            how: match function {
-                "interacted-with-entity" => Handover::Used,
-                "thrown-item-picked-up-by-entity" => Handover::ToEntity,
-                _ => Handover::ToPlayer,
-            },
-            entity,
-            item,
-        },
-    })
-}
-
-/// The one stack that packed items hold, as a deed tells of it.
-fn one_stack(worlds: &Worlds, item: &[u8]) -> Result<DeedItem, ContractError> {
-    let data = worlds.item_data().map_err(failed)?;
-    let mut stacks = host_items::read(&data, item, Some(MAX_COUNT))?.into_iter();
-    let (Some((_, Some(stack))), None) = (stacks.next(), stacks.next()) else {
-        return Err(failed("the item is one stack"));
-    };
-    Ok(DeedItem {
-        name: stack.kind.name.clone(),
-        count: stack.count,
-        damage: stack.damage,
-        components: stack.components,
-    })
 }
 
 fn lines(state: &AdvancementState) -> String {
