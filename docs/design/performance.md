@@ -629,10 +629,22 @@ What the measurements say:
 - Before, the chunks were 18 MB of 127 MB of heap. Fixed tables and what each worker copied were the rest, so memory grew with the core count and not with the world.
 - Of the 24 KB of the lit chunk, block states are 17.7 KB (eight chunk sections of a dozen states, 2 KiB each at vanilla's 4 bits, with their palettes), light 3 KB, the six heightmaps 1.8 KB and the fixed part of 24 chunk sections 1.2 KB. A section of one biome or one state holds nothing more than the fixed part. A heightmap keeps 9 bits a column in 288 bytes, and 16 bits only where a value is 512 or more, as in a tall dimension of a data pack.
 - A player costs about 40 KB of resident memory, almost none of it heap that stays: it is what the join allocates (4.8 MB in 543 allocations) and the allocator keeps.
-- The resident size under load is three times the heap in use. The difference is memory that the terrain and light steps allocate and free for each chunk (17 MB a chunk for terrain) and glibc keeps for each thread. The two environment variables in the table give most of it back, for about a tenth more CPU while chunks generate ([run guide](../guides/run.md#memory)). The lasting fix is for those steps to reuse their buffers.
+- When these figures were taken, the terrain step ran in the core and glibc kept what it freed for each thread. It is a plugin now (below).
 - Not measured: the memory of the vanilla server under the same load after these changes, and the heap of a world with entities, which do not exist yet.
 
 Since [ADR-0551](../adr/ADR-0551-entities-indexed-by-role.md) the steps of the tick for living mobs, loose items, projectiles, despawning, wounds, effects, ageing, anger, mob pickup and riders visit only the entities with that role. The effect on the tick time of a survival world is not measured yet.
+
+### What generator copies keep
+
+Each spare copy of a plugin generator holds its linear memory, about 22 MB resident for `fallow:world-gen`. Release builds of 5ef2a4f without and with [ADR-3895](../adr/ADR-3895-idle-spare-copies-are-dropped.md), `fallow:world-gen` of the same SDK, seed 1, view distance 8, one player at spawn, 289 chunks received, 4-core x86-64 Linux, one run each. "Made" is resident when the chunks have arrived, "rested" is resident 75 s later. Heap in use (`malloc_stats`) is 79 MB in every run.
+
+| `tick.workers` | Made, before | 20 s later, before | Made, after | Rested, after |
+|---|---|---|---|---|
+| 2 | 182 MB | 182 MB | 183 MB | 159 MB |
+| 4 | 233 MB | 233 MB | 228 MB | 160 MB |
+| 8 | 331 MB | 331 MB | 329 MB | 164 MB |
+
+Of the rested size, about 44 MB are pages of the binary. `MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072` takes 3 % off the size before the change.
 
 ### The items of loot
 
