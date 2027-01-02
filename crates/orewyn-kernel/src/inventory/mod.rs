@@ -59,6 +59,7 @@ mod spots;
 mod station;
 mod told;
 pub(crate) mod transfer;
+mod used;
 mod valid;
 mod vehicle;
 mod vehicle_loot;
