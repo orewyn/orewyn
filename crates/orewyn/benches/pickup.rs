@@ -6,7 +6,9 @@
 #![expect(
     clippy::unwrap_used,
     clippy::print_stdout,
+    clippy::panic,
     dead_code,
+    unused_imports,
     reason = "a benchmark prints"
 )]
 
@@ -15,6 +17,7 @@ mod common;
 mod stand;
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use orewyn::kernel::{Deed, EntityDeed};
 use orewyn::model::item::{ItemKind, ItemStack};
@@ -48,7 +51,11 @@ fn cost(players: usize) -> f64 {
         let world = worlds.handles().ensure_world(worlds.default_world());
         for i in made..(made + EACH_TICK).min(ITEMS) {
             // 12 blocks and more from the spawn, where the players stand.
-            let at = [12.0 + f64::from(i % 40) * 0.5, 65.0, f64::from(i / 40) - 12.0];
+            let at = [
+                12.0 + f64::from(i % 40) * 0.5,
+                65.0,
+                f64::from(i / 40) - 12.0,
+            ];
             let deed = EntityDeed::Item {
                 at,
                 velocity: [0.0; 3],
@@ -62,7 +69,7 @@ fn cost(players: usize) -> f64 {
     });
     stand.load();
     let _ = stand.step_time("drops", 100);
-    stand.step_time("drops", TICKS) as f64 / 1e3
+    Duration::from_nanos(stand.step_time("drops", TICKS)).as_secs_f64() * 1e6
 }
 
 fn main() {
