@@ -34,7 +34,7 @@ impl WorldChunks {
         }
     }
 
-    fn action(&self, status: Status) -> Action {
+    pub(super) fn action(&self, status: Status) -> Action {
         let plan = self.pipeline.plan.as_ref();
         let step = plan.and_then(|p| {
             let below = p.steps().iter().filter(|s| s.status < Status::Full);
@@ -49,7 +49,7 @@ impl WorldChunks {
     }
 
     /// How far a job reads around its chunk, and the status that those chunks must have.
-    fn reads(&self, action: Action) -> (u8, Status) {
+    pub(super) fn reads(&self, action: Action) -> (u8, Status) {
         let shared = self.pipeline.generated();
         let last = |s: Option<Step>| s.map_or((0, Status::Empty), |s| (s.radius, s.needs));
         match action {
