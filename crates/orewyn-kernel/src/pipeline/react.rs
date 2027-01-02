@@ -43,7 +43,7 @@ impl State {
                 .map(|(c, r)| Reaction {
                     event: def.id.clone(),
                     id: c.id,
-                    world: c.world.clone(),
+                    world: c.world.as_ref().to_owned(),
                     body: c.body.clone(),
                     fields: r.fields.clone(),
                 })

@@ -8,7 +8,7 @@ use std::io::{Seek, SeekFrom, Write};
 use super::{ChunkData, ENTRIES, EXTERNAL, RegionFile, SECTOR_BYTES, slot};
 use crate::compression::Compression;
 use crate::error::AnvilError;
-use orewyn_storage::file::create_fresh;
+use orewyn_storage::file::write_atomic;
 
 /// A chunk of this many sectors or more goes to a `.mcc` file.
 const MAX_INLINE_SECTORS: usize = 256;
@@ -114,13 +114,9 @@ impl RegionFile {
         if external {
             buffer.extend_from_slice(&1u32.to_be_bytes());
             buffer.push(compression.id() | EXTERNAL);
-            // The `.mcc` file is replaced whole, through a temporary file.
+            // The `.mcc` file is replaced whole, and is on disk before the header names it.
             let path = self.external_path(x, z);
-            let tmp = path.with_extension("mcc.tmp");
-            create_fresh(&tmp)
-                .and_then(|mut file| file.write_all(payload))
-                .map_err(|e| AnvilError::io(&tmp, e))?;
-            fs::rename(&tmp, &path).map_err(|e| AnvilError::io(&path, e))?;
+            write_atomic(&path, payload).map_err(|e| AnvilError::io(&path, e))?;
         } else {
             let length = u32::try_from(payload.len() + 1).unwrap_or(u32::MAX);
             buffer.extend_from_slice(&length.to_be_bytes());

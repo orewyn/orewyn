@@ -93,8 +93,8 @@ impl State {
     /// Events raised outside the chain run in the next tick.
     pub(crate) fn defer_raised(&mut self, raised: Vec<crate::kernel::events::chain::Raise>) {
         self.deferred.extend(raised.into_iter().map(|r| New {
-            event: r.event,
-            world: r.world,
+            event: r.event.into(),
+            world: crate::kernel::events::world_name(&r.world),
             body: Body::Custom(r.payload),
             reply: None,
         }));

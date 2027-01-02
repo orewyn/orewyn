@@ -27,6 +27,8 @@ async fn eating_drawing_and_blocking_raise_using_item() {
         scene::give(&instance, "Ann", item, 1);
         up_to_now(&instance, &mut ann).await;
         ann.select_slot(slot).await.unwrap();
+        up_to_now(&instance, &mut ann).await;
+        seen(&mut ann, 200).await;
         ann.use_item(InteractionHand::MainHand, (0.0, 0.0), sequence)
             .await
             .unwrap();

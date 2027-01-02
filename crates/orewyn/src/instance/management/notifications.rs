@@ -4,8 +4,11 @@
 use crate::model::Notice;
 use serde_json::{Value, json};
 
+use super::plugins;
 use super::rules;
-use super::schema::{IP_BAN, OPERATOR, PLAYER, SERVER_STATE, Schema, TYPED_RULE, USER_BAN};
+use super::schema::{
+    IP_BAN, OPERATOR, PLAYER, PLUGIN_CHANGE, SERVER_STATE, Schema, TYPED_RULE, USER_BAN,
+};
 
 /// One notification.
 pub(super) struct Notification {
@@ -14,12 +17,13 @@ pub(super) struct Notification {
     pub(super) param: Option<(&'static str, Schema)>,
 }
 
-/// `ID "name" "description" parameter;`, with the values of vanilla.
+/// `ID "name" "description" parameter;`, with the values of vanilla. One of
+/// Orewyn's own starts with `@orewyn`.
 macro_rules! notifications {
-    ($($id:ident $name:literal $description:literal $param:expr;)+) => {
+    ($($(@ $own:ident)? $id:ident $name:literal $description:literal $param:expr;)+) => {
         $(
             const $id: Notification = Notification {
-                name: concat!("minecraft:notification/", $name),
+                name: concat!(namespace!($($own)?), "notification/", $name),
                 description: $description,
                 param: $param,
             };
@@ -57,6 +61,8 @@ notifications! {
     PARDONED "bans/removed" "Player was removed from ban list" player!(PLAYER);
     RULE_UPDATED "gamerules/updated" "Gamerule was changed"
         Some(("gamerule", TYPED_RULE));
+    @orewyn PLUGINS_CHANGED "plugins/changed" "Plugins changed, or a reload of them was refused"
+        Some(("change", PLUGIN_CHANGE));
 }
 
 fn notification(kind: &Notification, params: &[Value]) -> Value {
@@ -92,6 +98,10 @@ pub(super) fn message(notice: &Notice) -> Option<Value> {
         Notice::IpBanned(b) => (IP_BANNED, Some(json!(b))),
         Notice::IpPardoned(ip) => (IP_PARDONED, Some(json!(ip))),
         Notice::RuleChanged(rule) => (RULE_UPDATED, Some(rules::typed(rule))),
+        Notice::Plugins { plugins, refused } => (
+            PLUGINS_CHANGED,
+            Some(plugins::change(plugins, refused.as_deref())),
+        ),
     };
     Some(notification(&kind, value.as_slice()))
 }

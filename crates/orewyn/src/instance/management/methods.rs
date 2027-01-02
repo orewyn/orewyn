@@ -11,9 +11,10 @@ use super::Links;
 use super::lists::{self, Verb};
 use super::method::Method;
 use super::params;
+use super::plugins;
 use super::schema::{
-    INCOMING_IP_BAN, IP_BAN, KICK_PLAYER, OPERATOR, PLAYER, SERVER_STATE, SYSTEM_MESSAGE, Schema,
-    TYPED_RULE, UNTYPED_RULE, USER_BAN, discover,
+    INCOMING_IP_BAN, IP_BAN, KICK_PLAYER, OPERATOR, PLAYER, PLUGIN, SERVER_STATE, SYSTEM_MESSAGE,
+    Schema, TYPED_RULE, UNTYPED_RULE, USER_BAN, discover,
 };
 use super::served::served;
 use super::{rules, server, settings};
@@ -25,6 +26,7 @@ const STATUS: &str = "minecraft:server/status";
 /// Not in the table: vanilla does not list it either.
 const DISCOVER: &str = "minecraft:rpc.discover";
 
+const PLUGINS: Schema = Schema::Array(&PLUGIN);
 const PLAYERS: Schema = Schema::Array(&PLAYER);
 const OPERATORS: Schema = Schema::Array(&OPERATOR);
 const BANS: Schema = Schema::Array(&USER_BAN);
@@ -35,6 +37,9 @@ const ADDRESSES: Schema = Schema::Array(&Schema::String);
 const RULES: Schema = Schema::Array(&TYPED_RULE);
 
 methods! {
+    @orewyn "plugins" "List the plugins and whether they run"
+        None => "plugins" PLUGINS,
+        |links, _| Box::pin(async move { Ok(plugins::list(&links.access)) });
     "server/status" "Get server status"
         None => "status" SERVER_STATE,
         |links, _| Box::pin(server::status(links));

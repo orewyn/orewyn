@@ -82,12 +82,12 @@ impl State {
             .filter_map(|(player, change)| {
                 let world = self.members.get(&player)?.clone();
                 Some(New {
-                    event: change.event().to_owned(),
+                    event: change.event().into(),
                     body: Body::Change(ChangeCall {
                         player: self.handles.ensure(player),
                         change,
                     }),
-                    world,
+                    world: self.world_names.share(&world),
                     reply: None,
                 })
             })

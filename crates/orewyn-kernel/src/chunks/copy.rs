@@ -13,7 +13,7 @@ impl WorldChunks {
     pub(crate) fn reset(&mut self) {
         self.carts.clear();
         self.boats.clear();
-        self.arrived.clear();
+        self.arrived = super::entities::Arrived::default();
         self.kept.owed.clear();
         self.kept.lost.clear();
         self.populated.clear();

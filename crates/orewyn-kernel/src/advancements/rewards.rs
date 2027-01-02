@@ -96,8 +96,11 @@ impl State {
                 let generation = handle.generation.to_le_bytes();
                 let payload = [&slot[..], &generation, function.as_bytes()].concat();
                 events.push(New {
-                    event: REWARD.to_owned(),
-                    world: self.members.get(&player).cloned().unwrap_or_default(),
+                    event: REWARD.into(),
+                    // Not `world_of`, which borrows the whole state.
+                    world: self
+                        .world_names
+                        .share(self.members.get(&player).map_or("", String::as_str)),
                     body: Body::Custom(payload),
                     reply: None,
                 });
