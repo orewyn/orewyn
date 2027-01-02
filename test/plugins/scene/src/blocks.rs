@@ -120,6 +120,38 @@ fn of_kind(
     Ok(out)
 }
 
+/// A chest with one stick whose custom data is two strings of `length`: more text than
+/// `parse_snbt` takes in one call, so the value is built here.
+pub(crate) fn stuffed(
+    ctx: &mut Ctx,
+    world: WorldHandle,
+    at: BlockPos,
+    length: i32,
+) -> Result<(), Error> {
+    let chest = named(ctx, "chest")?;
+    ctx.set_blocks(world, &[(at, chest)], true)?;
+    let long = Tag::String("x".repeat(usize::try_from(length).unwrap_or(0)));
+    let data = compound([("a", long.clone()), ("b", long)]);
+    let item = compound([
+        ("Slot", Tag::Byte(0)),
+        ("id", Tag::String("minecraft:stick".into())),
+        ("count", Tag::Int(1)),
+        ("components", compound([("minecraft:custom_data", data)])),
+    ]);
+    let Tag::Compound(entity) = compound([
+        ("id", Tag::String("minecraft:chest".into())),
+        ("Items", Tag::List(alloc::vec![item])),
+    ]) else {
+        return Err(Error::new("block data is a compound"));
+    };
+    let nbt = nbt::write_unnamed(&entity);
+    ctx.set_block_entities(world, &[BlockEntity { at, nbt }])
+}
+
+fn compound<const N: usize>(entries: [(&str, Tag); N]) -> Tag {
+    Tag::Compound(entries.map(|(k, v)| (k.into(), v)).into_iter().collect())
+}
+
 /// One item into a slot of the container at `at`.
 pub(crate) fn put(
     ctx: &mut Ctx,

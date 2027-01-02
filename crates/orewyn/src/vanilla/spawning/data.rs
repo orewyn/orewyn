@@ -5,18 +5,17 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry};
-use serde::Deserialize;
 use serde_json::Value;
 
 use super::biomes::{biome, every_tag, tag};
 use super::error::SpawnDataError;
+use super::files::SpawnFiles;
 use super::light::Light;
+use super::states::tagged;
 pub(super) use super::states::{AIR, Block, CONDUCTOR, LAVA, WATER};
-use super::states::{RawBlock, tagged};
-use super::structures;
 use super::tags::{BIOME_TAGS, BLOCK_TAGS};
 pub(super) use super::types::Kind;
-use super::types::{RawType, kinds};
+use super::types::kinds;
 use super::variants::Variants;
 
 /// One entry of a spawn list.
@@ -63,13 +62,6 @@ pub(super) struct Data {
     pub reaches: BTreeMap<String, i32>,
 }
 
-#[derive(Deserialize)]
-struct Report {
-    types: Vec<RawType>,
-    kinds: Vec<RawBlock>,
-    states: Vec<u16>,
-}
-
 pub(super) fn read(path: &Path) -> Result<Value, SpawnDataError> {
     let bytes = std::fs::read(path).map_err(|source| SpawnDataError::Read {
         path: path.to_owned(),
@@ -86,18 +78,19 @@ pub(super) fn wrong(path: &Path, reason: impl Into<String>) -> SpawnDataError {
 }
 
 impl Data {
-    pub(super) fn load(
+    /// `files`, read from `dir`, with `tags` on top.
+    pub(super) fn new(
         dir: &Path,
+        files: SpawnFiles,
         tags: &orewyn_datapack::Tags,
         blocks: &BlockRegistry,
         biomes: &BiomeRegistry,
     ) -> Result<Self, SpawnDataError> {
         let path = dir.join("reports/spawn.json");
-        let report: Report =
-            serde_json::from_value(read(&path)?).map_err(|e| wrong(&path, e.to_string()))?;
+        let report = files.report;
         let kinds = kinds(&path, report.types)?;
-        let minecraft = dir.join("data/minecraft");
         let names: Vec<String> = blocks.block_names().to_vec();
+        let minecraft = dir.join("data/minecraft");
         let block_tags = BLOCK_TAGS
             .into_iter()
             .map(|t| Ok((t, tag(tags, "block", t, &names)?)))
@@ -127,15 +120,15 @@ impl Data {
             &all_block_tags,
         )
         .ok_or_else(|| wrong(&path, "a state names a kind that is not listed"))?;
-        let variants = Variants::load(&minecraft, biomes, &all_biome_tags)?;
+        let variants = Variants::new(&minecraft, files.variants, biomes, &all_biome_tags)?;
         let biomes = biome_names
             .iter()
-            .map(|name| biome(&minecraft, name, &kinds))
+            .map(|name| biome(&minecraft, name, files.biomes.get(name), &kinds))
             .collect::<Result<_, _>>()?;
         Ok(Self {
-            light: Light::load(&minecraft)?,
+            light: files.light,
             variants,
-            reaches: structures::reaches(&minecraft)?,
+            reaches: files.reaches,
             kinds,
             states,
             biomes,

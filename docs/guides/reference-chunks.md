@@ -21,6 +21,7 @@ cargo xtask reference-chunks --accept-eula
 | `--preset <name>` | Record an overworld of a [world preset](worlds.md#world-presets), into `reference/preset_<name>/<set>/<seed>/`: `flat`, `flat_features` (a flat world with features and lakes), `large_biomes`, `amplified` or `single_biome_surface` |
 | `--entities` | Record entity and POI files instead, into `data/vanilla/<version>/reference-entities/`, and check that vanilla reopens them after Orewyn rewrote them. It also records, for three seeds, the chunks of an area with the animals that vanilla placed while it generated them, into `reference-animals/<seed>/` |
 | `--quick` | A small chunk set: enough for the sample of `cargo xtask check`, and to try the recorder |
+| `--places <x,z;x,z>` | Squares of 8 by 8 chunks at these chunks, in place of the usual ones: terrain to measure on ([performance](../design/performance.md#lighting-chunk-packets-and-region-files)) |
 | `--java <path>` | The Java binary (default: `$JAVA` or `java`) |
 | `--set light` | Make the `light` sets of one dimension from its `features` sets (see [the client tests](#the-client-tests)) |
 | `--verify <world>` | Do not record: open a copy of a world folder in the vanilla server, force every stored chunk of one dimension (`--dimension`, the overworld by default) to load and fail if the log has a warning or error |

@@ -12,12 +12,16 @@ use crate::kernel::chunks::WorldChunks;
 use crate::kernel::slot::PluginSlot;
 
 use super::HeldNote;
+use super::douse::Douse;
 use super::steps::Step;
 
 mod items;
 
 /// The plugin that holds each hook of a state, as its number, or 0.
 type Owners = [u16; BlockHook::COUNT];
+
+/// A state whose hooks nobody claims.
+const NONE: Owners = [0; BlockHook::COUNT];
 
 /// A plugin that claims blocks or items, as the tables were made from it.
 #[derive(Debug)]
@@ -116,6 +120,7 @@ impl Claims {
             active,
             starts: Vec::new(),
             steps: Vec::new(),
+            douses: Vec::new(),
             holds,
         };
     }
@@ -139,7 +144,7 @@ fn owners(chunks: &WorldChunks, claimants: &[(u16, &Claimant)]) -> Vec<Owners> {
     let count = u32::try_from(registry.state_count()).unwrap_or(u32::MAX);
     let all: Vec<Owners> = (0..count)
         .map(|state| {
-            let mut owners = Owners::default();
+            let mut owners = NONE;
             let name = registry.block_name(state);
             for (number, c) in claimants {
                 for &hook in name.and_then(|n| c.blocks.get(n)).into_iter().flatten() {
@@ -151,7 +156,7 @@ fn owners(chunks: &WorldChunks, claimants: &[(u16, &Claimant)]) -> Vec<Owners> {
             owners
         })
         .collect();
-    if all.iter().all(|o| *o == Owners::default()) {
+    if all.iter().all(|o| *o == NONE) {
         return Vec::new();
     }
     all
@@ -189,6 +194,8 @@ pub(crate) struct Claimed {
     pub(super) starts: Vec<Start>,
     /// The players and mobs on claimed blocks that wait for the plugins, in that order.
     pub(super) steps: Vec<Step>,
+    /// The burning bodies that claimed blocks put out, in that order.
+    pub(super) douses: Vec<Douse>,
     /// The steps and ends of held uses that wait for the plugins.
     pub(super) holds: Vec<HeldNote>,
 }

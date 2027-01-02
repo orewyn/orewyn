@@ -8,6 +8,7 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Effected, Other, Seen, TestClient};
 
 use super::{WORLD, hunted};
+use crate::common::answers::until_client;
 use crate::common::clock::InGame;
 use crate::common::plugins;
 use crate::common::worlds::{join, seen};
@@ -91,16 +92,23 @@ async fn one_in_flight_still_flies_at_its_target_after_a_restart() {
     let (mut ann, _) = join(&instance, "Ann").await;
     scene::summon(&instance, "skeleton", [1.5, 63.0, 0.5], "");
     next(&mut ann, |s| !spawned(s, "skeleton").is_empty()).await;
-    let (instance, ann, _) = aimed_at(instance, ann).await;
+    let (instance, mut ann, _) = aimed_at(instance, ann).await;
     // The skeleton goes, so what lifts her later is the saved bullet.
     scene::kill(&instance, "@e[type=skeleton]");
+    // A bullet that ticks without her forgets her, and one tick may come between her leaving
+    // and the stop. A frozen game moves no bullet.
+    scene::freeze(&instance, true);
+    until_client(&mut ann, |c| c.ticking().is_some_and(|(_, frozen)| frozen)).await;
     drop(ann);
     instance.shutdown().await;
 
     let instance = start().await;
+    // It does not tick before she is there, nor hit her before she reads her effects.
+    scene::freeze(&instance, true);
     let (mut ann, _) = join(&instance, "Ann").await;
     let bullet = |o: &Other| !spawned(std::slice::from_ref(o), "shulker_bullet").is_empty();
     next(&mut ann, |s| s.iter().any(bullet)).await;
+    scene::freeze(&instance, false);
     let lifted = |e: &Effected| matches!(e, Effected::Started { duration: 200, .. });
     let deadline = clock::now() + Duration::from_secs(30);
     let mut got = Vec::new();

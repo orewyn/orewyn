@@ -22,6 +22,17 @@ interface behaviour {
     fallen: f64,
   }
 
+  /// A burning player, mob or arrow that a claimed block put out.
+  record doused {
+    /// The block, as a packed position.
+    at: u64,
+    /// Who was burning.
+    who: hit-target,
+    /// Whether who was burning may change the block: a player by the protection of the
+    /// world, a mob and an arrow while the game rule `mob_griefing` is on.
+    may-interact: bool,
+  }
+
   /// What a use of an item on a claimed block costs it: a dispenser's, or a player's click.
   variant item-cost {
     /// Nothing.
@@ -125,6 +136,11 @@ interface behaviour {
   step-ons: func(target: world-handle, seed: u64, steps: list<footstep>) -> result<_, string>;
   /// Those of one world that landed on a claimed block after a fall.
   fall-ons: func(target: world-handle, seed: u64, falls: list<footstep>) -> result<_, string>;
+
+  /// The burning players, mobs and arrows of one world that claimed powder snow put out in
+  /// this tick, one entry for each block and body. The core has put out the fire and melts
+  /// nothing. Only powder snow puts anything out.
+  douses: func(target: world-handle, seed: u64, doused: list<doused>) -> result<_, string>;
 
   /// Bone meal reaches a claimed block: from a hand that `use-block` did not take, a
   /// dispenser or a plugin. True if the block took it, which uses up one bone meal and shows

@@ -6,7 +6,7 @@ use crate::model::item::ItemStack;
 pub(super) const AGELESS: i32 = -32768;
 /// The `PickupDelay` of an item that vanilla never lets a player pick up or merge. A plugin
 /// may drop one with a longer delay, which is as endless: a save holds no more than this.
-const NEVER: u32 = 32767;
+const NEVER: i32 = 32767;
 
 /// What a loose entity is.
 #[derive(Debug, Clone)]
@@ -22,8 +22,9 @@ pub(crate) struct Loose {
     /// Ticks that it has been simulated. It may start below zero, and an item at
     /// [`AGELESS`] stays there.
     pub age: i32,
-    /// Ticks until a player can pick it up; from [`NEVER`] on it does not count down.
-    pub delay: u32,
+    /// Ticks until a player can pick it up. It counts down only above zero and below
+    /// [`NEVER`], and a player takes it only at zero. A mob also takes a negative one.
+    pub delay: i32,
     /// The only player who may pick up an item; `None` for any.
     pub owner: Option<uuid::Uuid>,
     /// The damage it can still take.
@@ -46,8 +47,8 @@ impl Loose {
 
     /// Counts one tick of the pickup delay.
     pub(super) fn wait_less(&mut self) {
-        if !self.never_picked_up() {
-            self.delay = self.delay.saturating_sub(1);
+        if self.delay > 0 && !self.never_picked_up() {
+            self.delay -= 1;
         }
     }
 

@@ -1,8 +1,6 @@
 //! The reports and tags that the rules read.
 
-#[cfg(feature = "instance")]
-use super::biomes::humid_biomes;
-use super::biomes::{Climate, biome_climates};
+use super::biomes::Climate;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -96,6 +94,7 @@ impl Data {
             behaviour,
             light,
             collision,
+            biomes,
         } = tables;
         let bad = |report: &str, reason: &str| LoadError::File {
             path: vanilla_dir.join(report),
@@ -126,8 +125,8 @@ impl Data {
             pushing: behaviour.pushing,
             flammable: behaviour.flammable,
             #[cfg(feature = "instance")]
-            humid_biomes: humid_biomes(vanilla_dir),
-            biome_climates: biome_climates(vanilla_dir),
+            humid_biomes: biomes.humid,
+            biome_climates: biomes.climates,
             climates: Vec::new(),
             items: behaviour.items,
             sounds: Sounds::new(behaviour.place, behaviour.toggles, behaviour.used),

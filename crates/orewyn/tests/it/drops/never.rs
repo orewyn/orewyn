@@ -1,4 +1,5 @@
 //! An item with `PickupDelay` 32767 is never picked up and merges with nothing (issue 3663).
+//! No player picks up one with a negative delay either (issue 3687).
 
 use orewyn::wire::Nbt;
 use orewyn_shared::nbt::Tag;
@@ -32,26 +33,31 @@ async fn an_item_that_is_never_picked_up_stays_so_and_merges_with_nothing() {
     let dir = scene::add(paster(&schematic(vec![
         stack("emerald", Some(i16::MAX)),
         stack("emerald", Some(i16::MAX)),
+        stack("gold_ingot", Some(-1)),
         stack("diamond", None),
     ])));
     let instance = start(&common::plugins::config(&dir, &saved)).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     ann.client.say("paste").await.unwrap();
-    left(&mut ann.client, 3).await;
+    left(&mut ann.client, 4).await;
     scene::teleport(&instance, "Ann", [14.5, 63.0, 1.5]);
     ann.until(|p| p.own.total(item("diamond")) == 3).await;
     // Longer than the 40 ticks after which resting items merge.
-    ann.stays(3000, |p| p.own.total(item("emerald")) == 0).await;
-    left(&mut ann.client, 2).await;
+    ann.stays(3000, |p| {
+        p.own.total(item("emerald")) == 0 && p.own.total(item("gold_ingot")) == 0
+    })
+    .await;
+    left(&mut ann.client, 3).await;
     instance.shutdown().await;
 
-    let delays: Vec<_> = stored(&path)
+    let mut delays: Vec<_> = stored(&path)
         .iter()
         .filter(|e| e.id.as_deref() == Some("minecraft:item"))
-        .map(|e| e.encode().get("PickupDelay").cloned())
+        .filter_map(|e| match e.encode().get("PickupDelay") {
+            Some(Nbt::Short(delay)) => Some(*delay),
+            _ => None,
+        })
         .collect();
-    assert_eq!(
-        delays,
-        [Some(Nbt::Short(i16::MAX)), Some(Nbt::Short(i16::MAX))]
-    );
+    delays.sort_unstable();
+    assert_eq!(delays, [-1, i16::MAX, i16::MAX]);
 }

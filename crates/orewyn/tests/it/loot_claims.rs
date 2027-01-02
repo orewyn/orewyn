@@ -179,7 +179,7 @@ impl WorldGenerator for WithCart {
 #[tokio::test]
 async fn a_chest_cart_gets_what_the_plugin_says() {
     common::logs::capture();
-    let dir = claimant();
+    let dir = scene::add(claimant());
     let config = plugins::config(&dir, &world("creative", 0.5, None));
     let providers = WorldProviders::default().generator("test:flat", Arc::new(WithCart(flat())));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)
