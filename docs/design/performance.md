@@ -824,6 +824,20 @@ CPU for each tick, whole instance:
 - Eight areas are not measured: the workers were still making terrain after four minutes, and meanwhile the median tick was 0.75 to 1.3 seconds. The measurement stops at 4 players.
 - Vanilla is not measured under this load.
 
+### Steps that call a plugin for its blocks
+
+Measured for issue [3991](https://github.com/orewyn/orewyn/issues/3991) on 2027-01-02: all of Fallow 0.1.1 on Orewyn `f3b664fb5`, an overworld, a Nether and an End that it generates, with two survival players who stand still in each. In the overworld, 8 smelting furnaces with 16 hoppers, a pair of observers that face each other and 24 mobs stand near a player. One run of 400 ticks, 4 shared cores, release build without link-time optimisation, with counters that are not committed.
+
+| Step | Time for each tick, all worlds | Of it, calls for claimed blocks | Calls for each tick |
+|---|---|---|---|
+| `blocks` | 16.2 ms | 10.3 ms | 7.7 |
+| `claimed_entities` | 1.4 ms | 1.0 ms | 2.0 |
+| The other steps from `push_carts` to `flight` | 1.0 ms | none | none |
+
+- The overworld and the Nether called a plugin in these two steps in every tick, and in no other step. The End called none.
+- Random ticks of lava in the Nether (`fallow:fire`) were 7.3 ms of the calls.
+- So worlds on the workers call their plugins from there, in turn ([ADR-3991](../adr/ADR-3991-worlds-call-their-plugins-in-turn.md)): left to the tick thread, the two steps would leave 5 % of the time to share. All of these calls are hooks that [ADR-0651](../adr/ADR-0651-block-hooks-post-their-changes-at-the-end.md) takes out of the tick.
+
 ### The spawn cycle
 
 The spawn step keeps what it can from one tick to the next ([ADR-1519](../adr/ADR-1519-the-spawn-cycle-keeps-its-lists.md)). Measured with 8 players who stand at the spawn of a flat survival world on hard with `vanilla:physics` and view distance 8, release build with `metrics`, 4 cores, clients on the same machine, three runs of 400 ticks. The mobs of no plugin spawn there, so the figures are the step without new mobs.
