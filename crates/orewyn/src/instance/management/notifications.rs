@@ -8,7 +8,9 @@ use super::plugins;
 use super::rules;
 use super::schema::{
     IP_BAN, OPERATOR, PLAYER, PLUGIN_CHANGE, SERVER_STATE, Schema, TYPED_RULE, USER_BAN,
+    WORLD_RULE_CHANGE,
 };
+use super::worlds;
 
 /// One notification.
 pub(super) struct Notification {
@@ -61,6 +63,8 @@ notifications! {
     PARDONED "bans/removed" "Player was removed from ban list" player!(PLAYER);
     RULE_UPDATED "gamerules/updated" "Gamerule was changed"
         Some(("gamerule", TYPED_RULE));
+    @orewyn WORLD_RULE_UPDATED "worlds/gamerules/updated" "Gamerule of a world was changed"
+        Some(("change", WORLD_RULE_CHANGE));
     @orewyn PLUGINS_CHANGED "plugins/changed" "Plugins changed, or a reload of them was refused"
         Some(("change", PLUGIN_CHANGE));
 }
@@ -98,6 +102,9 @@ pub(super) fn message(notice: &Notice) -> Option<Value> {
         Notice::IpBanned(b) => (IP_BANNED, Some(json!(b))),
         Notice::IpPardoned(ip) => (IP_PARDONED, Some(json!(ip))),
         Notice::RuleChanged(rule) => (RULE_UPDATED, Some(rules::typed(rule))),
+        Notice::WorldRuleChanged { worlds, rule } => {
+            (WORLD_RULE_UPDATED, Some(worlds::rule_change(worlds, rule)))
+        }
         Notice::Plugins { plugins, refused } => (
             PLUGINS_CHANGED,
             Some(plugins::change(plugins, refused.as_deref())),

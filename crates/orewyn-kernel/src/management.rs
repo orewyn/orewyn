@@ -3,6 +3,7 @@
 mod access;
 mod lists;
 mod settings;
+mod worlds;
 
 use crate::model::{
     Kick, ManagedPlayer, ManagementCall, ManagementReply, Message, Notice, PlayerCommand,
@@ -46,6 +47,11 @@ impl State {
             }
             ManagementCall::GameRules => ManagementReply::Rules(self.default_rules()),
             ManagementCall::UpdateGameRule(rule) => self.update_rule(&rule),
+            ManagementCall::Worlds => ManagementReply::Worlds(self.world_statuses()),
+            ManagementCall::WorldGameRules(world) => self.world_rules(&world),
+            ManagementCall::UpdateWorldGameRule(world, rule) => {
+                self.update_world_rule(&world, &rule)
+            }
             ManagementCall::Setting(name) => self.setting(name),
             ManagementCall::SetSetting(setting) => self.change_setting(setting),
             ManagementCall::Difficulty(None) => self.default_difficulty(),

@@ -54,7 +54,14 @@ async fn every_method_and_notification_of_vanilla_is_served_as_vanillas() {
     let added: Vec<&str> = names(&ours).into_iter().filter(|n| own(n)).collect();
     assert_eq!(
         added,
-        ["orewyn:notification/plugins/changed", "orewyn:plugins"]
+        [
+            "orewyn:notification/plugins/changed",
+            "orewyn:notification/worlds/gamerules/updated",
+            "orewyn:plugins",
+            "orewyn:worlds",
+            "orewyn:worlds/gamerules",
+            "orewyn:worlds/gamerules/update",
+        ]
     );
     for (name, schema) in ours["components"]["schemas"].as_object().unwrap() {
         if !own(name) {

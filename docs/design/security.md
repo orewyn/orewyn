@@ -183,6 +183,7 @@ The listener of [ADR-0253](../adr/ADR-0253-the-management-protocol.md) answers t
 - **review**: the secret is redacted from logs and crash reports; a refusal logs the address, which the log redacts, and no header.
 - **review** ([ADR-0316](../adr/ADR-0316-save-stop-message-and-follow-over-management.md)): a client with the secret can stop the instance and make it save. A save runs on the tick thread, as the periodic save does, so a client that asks again and again slows the game; the secret is the limit. Before the start only the status and `rpc.discover` are answered.
 - **review** ([ADR-3740](../adr/ADR-3740-orewyns-own-management-methods.md)): `orewyn:plugins` and its notification tell a client which plugins are installed, their versions and the permissions they ask for. The reasons are text of plugins and errors, cut to the length of a log message, with secrets and addresses redacted; a config file that does not parse is not quoted. A read takes no tick, and the queue limits above hold for the notification.
+- **review** ([ADR-3748](../adr/ADR-3748-game-rules-of-every-world-over-management.md)): `orewyn:worlds` tells a client the names of the loaded worlds and how many players each holds, and `orewyn:worlds/gamerules/update` changes a rule of any loaded world, which the secret already allows for the default one. A world ID is only looked up among the loaded worlds, so it opens no path and loads nothing. No new listener, queue, reader or config key.
 
 ### The link between a proxy and a game instance
 

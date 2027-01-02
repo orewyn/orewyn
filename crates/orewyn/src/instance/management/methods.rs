@@ -14,10 +14,10 @@ use super::params;
 use super::plugins;
 use super::schema::{
     INCOMING_IP_BAN, IP_BAN, KICK_PLAYER, OPERATOR, PLAYER, PLUGIN, SERVER_STATE, SYSTEM_MESSAGE,
-    Schema, TYPED_RULE, UNTYPED_RULE, USER_BAN, discover,
+    Schema, TYPED_RULE, UNTYPED_RULE, USER_BAN, WORLD, WORLD_RULE, discover,
 };
 use super::served::served;
-use super::{rules, server, settings};
+use super::{rules, server, settings, worlds};
 
 /// Time for the kernel to answer a call.
 const CALL_TIMEOUT: Duration = Duration::from_secs(10);
@@ -27,6 +27,7 @@ const STATUS: &str = "minecraft:server/status";
 const DISCOVER: &str = "minecraft:rpc.discover";
 
 const PLUGINS: Schema = Schema::Array(&PLUGIN);
+const WORLDS: Schema = Schema::Array(&WORLD);
 const PLAYERS: Schema = Schema::Array(&PLAYER);
 const OPERATORS: Schema = Schema::Array(&OPERATOR);
 const BANS: Schema = Schema::Array(&USER_BAN);
@@ -40,6 +41,15 @@ methods! {
     @orewyn "plugins" "List the plugins and whether they run"
         None => "plugins" PLUGINS,
         |links, _| Box::pin(async move { Ok(plugins::list(&links.access)) });
+    @orewyn "worlds" "List the loaded worlds"
+        None => "worlds" WORLDS,
+        |links, _| Box::pin(worlds::list(links));
+    @orewyn "worlds/gamerules" "Get the game rules of a world and their current values"
+        Some(("world", Schema::String)) => "gamerules" RULES,
+        |links, param| Box::pin(worlds::game_rules(links, param));
+    @orewyn "worlds/gamerules/update" "Update a game rule of a world and of those that share its save"
+        Some(("gamerule", WORLD_RULE)) => "gamerule" TYPED_RULE,
+        |links, param| Box::pin(worlds::update(links, param));
     "server/status" "Get server status"
         None => "status" SERVER_STATE,
         |links, _| Box::pin(server::status(links));

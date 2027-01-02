@@ -184,9 +184,9 @@ pub use live_tags::{LiveTags, Tags};
 pub use login::{LoginDecision, LoginRequest};
 pub use look::{EntityLook, Hooked};
 pub use management::{
-    BanEdit, BanRecord, IpBanEdit, IpBanRecord, Kick, ListCall, ManagedPlayer, ManagementCall,
-    ManagementReply, Message, Notice, OperatorEdit, OperatorRecord, PlayerRef, PluginState,
-    PluginStatus, RuleData, RuleState, SystemMessage,
+    BanEdit, BanRecord, ClockReading, IpBanEdit, IpBanRecord, Kick, ListCall, ManagedPlayer,
+    ManagementCall, ManagementReply, Message, Notice, OperatorEdit, OperatorRecord, PlayerRef,
+    PluginState, PluginStatus, RuleData, RuleState, SeenWeather, SystemMessage, WorldStatus,
 };
 pub use marks::{SCRIPT_BARRIER, marked_tick, tick_mark};
 pub use menu::{

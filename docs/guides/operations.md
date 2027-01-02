@@ -224,8 +224,13 @@ Orewyn has its own methods, which vanilla does not, in the namespace `orewyn:`. 
 | Method | What it does |
 |---|---|
 | `orewyn:plugins` | Lists each plugin by ID with its `version`, its `state` (`on`, `off` or `paused`), the `reason` when it is not on, and the `permissions` that wait for approval |
+| `orewyn:worlds` | Lists each loaded world by `id` with its `dimension` type (`null` without chunks), `players`, `loadedChunks`, `time` (`game` and `day` ticks), `weather` (`clear`, `rain` or `thunder`, as players see it) and `difficulty` |
+| `orewyn:worlds/gamerules` | Takes a world ID as `world`. Lists the game rules of that world |
+| `orewyn:worlds/gamerules/update` | Takes `gamerule`, with `world`, `key` and `value`. Changes the rule in that world and in the worlds that share its save, and returns it |
 
 `orewyn:notification/plugins/changed` comes when a plugin is turned on or off, reloaded, paused or resumed, and when a reload is refused. Its parameter has `plugins`, each one that changed as `orewyn:plugins` lists it, and `refused`, the reason of a refused reload. A reason has no secrets and no addresses; for a config file that does not parse, the log says more.
+
+`orewyn:notification/worlds/gamerules/updated` comes when a game rule changes in any world, whether a command, a plugin or a management client changed it. Its parameter has `worlds`, the loaded worlds that share the rule, and `gamerule`.
 
 As in vanilla, the listener opens before the worlds load. Until the instance has started, `server/status` answers `started: false`, `rpc.discover` answers, and every other method is refused with `Invalid Request`.
 
@@ -237,7 +242,7 @@ Differences from vanilla:
 - `server/system_message` refuses a `receivingPlayers` that is not a list of players, where vanilla sends to everyone, and a text of more than 32767 bytes.
 - `activity` is sent for logins in offline mode and behind a proxy too.
 - Changed settings and a new heartbeat interval are not written to `server.properties` or the config file: they last until the instance stops.
-- The game rules are those of the default world (`worlds.default`) and of the worlds that share its save. The protocol names no world, so the rules of other saves cannot be read or changed, and changing them sends no notification. Experimental rules are not listed.
+- `minecraft:gamerules`, `/update` and `minecraft:notification/gamerules/updated` mean the default world (`worlds.default`) and the worlds that share its save. The rules of other saves are read and changed with `orewyn:worlds/gamerules`. Experimental rules are not listed.
 - On a game instance (`mode = "game"`), `motd`, `accept_transfers`, `status_replies`, `hide_online_players`, `player_idle_timeout` and `view_distance` are not served and `rpc.discover` leaves them out: the proxy holds the server list and the players' views. `max_players` there changes the limit that a login is checked against, not the count that the proxy shows.
 - `minecraft:notification/world/upgrade_started`, `/upgrade_progress`, `/upgrade_finished` and `/upgrade_failed` are not sent: Orewyn upgrades a chunk as it opens, and `orewyn upgrade` runs with the instance stopped.
 - A player is found by `id`, else by `name`: among the players online, then in the lists, then, with `online-mode = false`, from the name. Mojang is not asked, so an entry that none of these know is left out ([#426](https://github.com/orewyn/orewyn/issues/426)).
