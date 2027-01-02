@@ -10,12 +10,13 @@ use orewyn_shared::world::packed;
 use super::level::Level;
 use super::table::Start;
 use crate::kernel::blocks::write::Editor;
+use crate::kernel::inventory::transfer::Place;
 use crate::kernel::inventory::{Active, Emptied, Kind, Stand};
 use crate::model::item::{ContainerData, ItemData};
 use orewyn_contracts::BlockHook;
 
-/// The kind of a container, its blocks and the slots of each.
-type Found = (Kind, Vec<Pos>, u8);
+/// The kind of a container, where its slots are and the slots of each part.
+type Found = (Kind, Vec<Place>, u8);
 
 mod slots;
 
@@ -30,13 +31,47 @@ impl Level {
         items.ok_or_else(|| "this instance has no items".to_owned())
     }
 
+    /// The container of the block at `at`, or else a minecart or chest boat that reaches
+    /// into it, which is where the core's hoppers move items.
     fn find(&self, at: u64) -> Result<Found, String> {
         let pos = packed::block_at(at).into();
-        let chunks = &self.chunks;
-        chunks
-            .container(pos)
-            .and_then(|(kind, at)| Some((kind, at, kind.slots()?.1)))
+        let block = self.chunks.container(pos).and_then(|(kind, at)| {
+            let at = at.into_iter().map(Place::Block).collect();
+            Some((kind, at, kind.slots()?.1))
+        });
+        let vehicle = || {
+            let (held, kind) = self.chunks.vehicle_container(pos, None)?;
+            Some((kind, vec![Place::Vehicle(held)], kind.entity()?.1))
+        };
+        block
+            .or_else(vehicle)
             .ok_or_else(|| "no container is there, or its chunk is not loaded".to_owned())
+    }
+
+    /// What one part of a container holds now.
+    fn read_part(&mut self, place: Place, kind: Kind) -> Result<ContainerData, String> {
+        match place {
+            Place::Block(pos) => self.contents(pos, kind),
+            Place::Vehicle(held) => {
+                // As for the loot of a block: its plugin is asked right after the call.
+                if self.stock.writes {
+                    self.stock.vehicles_read.push(held);
+                }
+                Ok(self.chunks.vehicle_contents(held, &*self.items()?))
+            }
+        }
+    }
+
+    fn write_part(&mut self, place: Place, kind: Kind, data: &ContainerData) -> Result<(), String> {
+        match place {
+            Place::Block(pos) => self.store(pos, kind, data),
+            Place::Vehicle(held) => {
+                let items = self.items()?;
+                self.chunks.set_vehicle_contents(held, &items, data);
+                self.stock.vehicles_written.push(held);
+                Ok(())
+            }
+        }
     }
 
     /// What one block of a container holds now.

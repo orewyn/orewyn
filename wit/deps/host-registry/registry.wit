@@ -30,7 +30,10 @@ interface read {
   block: func(state: u32) -> result<string, string>;
 
   /// The properties of an item as `key=value` lines: `max-stack`, `max-damage` (durability; 0
-  /// for an item that takes no damage), and for food `food-nutrition`, `food-saturation` and
+  /// for an item that takes no damage), `fuel` (ticks that it burns in a furnace; 0 for none),
+  /// `brewing-fuel` (brews that it fuels; 0 for none), `brewing-bottle` and
+  /// `brewing-ingredient` (whether those slots of a brewing stand take it), `jukebox` (whether
+  /// a jukebox plays it), and for food `food-nutrition`, `food-saturation` and
   /// `food-always-eat`.
   item: func(name: string) -> result<string, string>;
 

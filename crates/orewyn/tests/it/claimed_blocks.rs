@@ -3,6 +3,7 @@
 //! ([ADR-0561](../../../../docs/adr/ADR-0561-plugins-give-blocks-their-behaviour.md)).
 
 mod built;
+mod carts;
 mod chain;
 mod composter;
 mod cut;

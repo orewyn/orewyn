@@ -51,6 +51,8 @@ async fn a_plugin_reads_the_facts_of_blocks_items_and_biomes() {
             "[Some(\"minecraft:chest\"), Some(\"minecraft:sign\"), None]",
             "tags false/false false/false false/false false/false",
             "skeleton stray wither_skeleton skeleton_horse bogged parched",
+            "1600 0 false false false, 0 20 false false false, 0 0 true false false, \
+             0 0 false false true",
         ]
     );
 }

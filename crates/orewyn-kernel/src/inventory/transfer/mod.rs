@@ -227,14 +227,7 @@ pub(crate) trait Store {
         if let Some((kind, at)) = block {
             return Some((kind, at.into_iter().map(Place::Block).collect()));
         }
-        // ponytail: the oldest of several carts, where vanilla picks one at random.
-        let min = pos.map(f64::from);
-        let cube = [min, min.map(|v| v + 1.0)];
-        let cart = chunks.carts.container_in(cube, skip);
-        let (held, kind) = cart.map(|(n, kind)| (Holding::Cart(n), kind)).or_else(|| {
-            let boat = chunks.boats.container_in(cube);
-            boat.map(|(n, kind)| (Holding::Boat(n), kind))
-        })?;
+        let (held, kind) = chunks.vehicle_container(pos, skip)?;
         Some((kind, vec![Place::Vehicle(held)]))
     }
 }

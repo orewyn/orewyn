@@ -13,7 +13,7 @@ use crate::kernel::blocks::neighbors::NeighbourQueue;
 use crate::kernel::blocks::paused::Frame;
 use crate::kernel::blocks::write::Changed;
 use crate::kernel::chunks::WorldChunks;
-use crate::kernel::inventory::{Furnaces, Stands};
+use crate::kernel::inventory::{Furnaces, Holding, Stands};
 use crate::model::item::{ContainerData, ItemStack};
 use orewyn_contracts::contracts::Handle;
 
@@ -46,6 +46,9 @@ pub(crate) struct Stock {
     pub(crate) writes: bool,
     /// The containers that the call wrote.
     pub(crate) written: BTreeSet<Pos>,
+    /// The minecarts and chest boats whose slots the call read, and those that it wrote.
+    pub(crate) vehicles_read: Vec<Holding>,
+    pub(crate) vehicles_written: Vec<Holding>,
     /// What the call spawns and counts with.
     pub(crate) wild: Wild,
     pub(crate) campfires: Campfires,

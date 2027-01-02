@@ -4,6 +4,7 @@ use orewyn_contracts::contracts::Handle;
 use orewyn_shared::world::packed;
 
 use super::Level;
+use crate::kernel::inventory::transfer::Place;
 use crate::kernel::inventory::transfer::composter::level_at;
 use crate::kernel::inventory::{Kind, change_slots, composter_slot};
 use crate::model::item::{ContainerData, ItemStack, SlotStacks};
@@ -32,8 +33,8 @@ impl Level {
         let (kind, halves, size) = self.find(at)?;
         let mut slots = SlotStacks::new();
         let mut first = 0_u8;
-        for pos in halves {
-            for (slot, stack) in self.contents(pos, kind)?.items {
+        for place in halves {
+            for (slot, stack) in self.read_part(place, kind)?.items {
                 if slot < size {
                     slots.push((first + slot, Some(stack)));
                 }
@@ -66,7 +67,7 @@ impl Level {
         }
         let (kind, halves, size) = self.find(at)?;
         kind.check_counts(writes)?;
-        for (half, pos) in halves.into_iter().enumerate() {
+        for (half, place) in halves.into_iter().enumerate() {
             let first = half * usize::from(size);
             let changes: Vec<(usize, Option<ItemStack>)> = writes
                 .iter()
@@ -78,11 +79,13 @@ impl Level {
             if changes.is_empty() {
                 continue;
             }
-            let mut data = self.contents(pos, kind)?;
+            let mut data = self.read_part(place, kind)?;
             let [input, ingredient] = [INPUT, INGREDIENT].map(|s| item_in(&data, s));
             let disc = (kind == Kind::Jukebox).then(|| data.items.clone());
             change_slots(&mut data, &changes);
-            if disc.is_some_and(|old| old != data.items) {
+            if let Place::Block(pos) = place
+                && disc.is_some_and(|old| old != data.items)
+            {
                 self.stock.discs.insert(pos);
             }
             // Another input cooks from the beginning, and another ingredient brews anew.
@@ -92,7 +95,7 @@ impl Level {
             if kind == Kind::Brewing && item_in(&data, INGREDIENT) != ingredient {
                 (data.brewing.brew_time, data.brewing.total_brew_time) = (0, 0);
             }
-            self.store(pos, kind, &data)?;
+            self.write_part(place, kind, &data)?;
         }
         Ok(())
     }

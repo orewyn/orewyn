@@ -59,6 +59,11 @@ fn item_of(lines: &str) -> Option<ItemProperties> {
         max_stack: value(lines, "max-stack")?,
         max_damage: value(lines, "max-damage")?,
         food,
+        fuel: value(lines, "fuel")?,
+        brewing_fuel: value(lines, "brewing-fuel")?,
+        brewing_bottle: value(lines, "brewing-bottle")?,
+        brewing_ingredient: value(lines, "brewing-ingredient")?,
+        jukebox: value(lines, "jukebox")?,
     })
 }
 

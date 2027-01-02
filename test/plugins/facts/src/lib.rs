@@ -115,7 +115,25 @@ fn lines(ctx: &mut Ctx, player: PlayerHandle) -> Result<Vec<String>, Error> {
         ctx.registry_tag(TagRegistry::EntityType, "skeletons")?
             .join(" ")
             .replace("minecraft:", ""),
+        slot_facts(ctx)?,
     ])
+}
+
+/// What the slot rules of vanilla ask of an item.
+fn slot_facts(ctx: &mut Ctx) -> Result<String, Error> {
+    let mut items = Vec::new();
+    for name in ["coal", "blaze_powder", "glass_bottle", "music_disc_cat"] {
+        let item = ctx.item_properties(&format!("minecraft:{name}"))?;
+        items.push(format!(
+            "{} {} {} {} {}",
+            item.fuel,
+            item.brewing_fuel,
+            item.brewing_bottle,
+            item.brewing_ingredient,
+            item.jukebox
+        ));
+    }
+    Ok(items.join(", "))
 }
 
 fn entities(ctx: &mut Ctx) -> Result<String, Error> {
