@@ -4,11 +4,13 @@ mod blow;
 mod entity;
 mod item;
 mod place;
+mod vehicle;
 
 pub use blow::DeedBlow;
 pub use entity::DeedEntity;
 pub use item::DeedItem;
 pub use place::{DeedBlock, Whereabouts};
+pub use vehicle::DeedVehicle;
 
 /// The player who did something.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -19,6 +21,8 @@ pub struct Doer {
     pub equipment: [Option<DeedItem>; 6],
     /// The block that the player stands on, `None` in the air.
     pub stepping_on: Option<(DeedBlock, Whereabouts)>,
+    /// What the player sits on, `None` on their own feet.
+    pub vehicle: Option<DeedVehicle>,
 }
 
 /// How a block was used.
@@ -195,6 +199,13 @@ pub enum Deed {
     },
     /// They sheared this gear off a mob of this type, with its namespace.
     ShearedEquipment(String, DeedItem),
+    /// The player, or someone beside them, got on a vehicle or mob.
+    StartedRiding,
+    /// The player rides through lava.
+    RodeInLava {
+        /// Where the ride went into the lava.
+        start: Whereabouts,
+    },
     /// The player lay down in a bed.
     SleptInBed,
     /// Sneaking, they made no vibration that a listener would have taken.

@@ -184,13 +184,13 @@ A body that is in two blocks of powder snow is told once for each.
 
 ### Composters
 
-A composter that claims `compost` hears of every item that a hopper, a dropper or a plugin puts into it, and loses the core's rule for them ([ADR-3422](../../adr/ADR-3422-plugins-say-what-goes-into-a-composter.md)). Return `true` if the item went in: it is then used up, and you set the block with `level`. Return `false` to leave it where it is. An item that a plugin wrote with `set_container` and that you refuse drops at the composter.
+A composter that claims `compost` hears of every item that a hopper, a dropper or a plugin puts into it, and loses the core's rule for them. That rule is for those alone: a click on a composter is `use` ([ADR-3422](../../adr/ADR-3422-plugins-say-what-goes-into-a-composter.md)). Return `true` if the item went in: it is then used up, and you set the block with `level`. Return `false` to leave it where it is. An item that a plugin wrote with `set_container` and that you refuse drops at the composter.
 
 A hopper asks again in each tick while it holds an item that you refuse. A player's click is the `use` claim, so claim both.
 
 ### Projectiles
 
-A block that claims `projectile-hit` loses the core's rule for a hit: no bell rings, no candle lights, no TNT is primed, nothing breaks or chimes, and a target gives no signal. The projectile goes on as after any hit ([ADR-3406](../../adr/ADR-3406-plugins-claim-projectile-hits.md)). `strike.may_interact` and `strike.breaks_blocks` hold the game rules; the plugin keeps to them.
+Orewyn does nothing to a block that a projectile hits, but for the signal of a target and the tilt of a big dripleaf. A block that claims `projectile-hit` decides what happens to it, and loses those two as well. The projectile goes on as after any hit ([ADR-3406](../../adr/ADR-3406-plugins-claim-projectile-hits.md)). `strike.may_interact` and `strike.breaks_blocks` hold the game rules; the plugin keeps to them.
 
 Set blocks and play effects with `level`. Return what only the core can do:
 

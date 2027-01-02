@@ -2,7 +2,7 @@
 //! as in vanilla.
 
 use orewyn_shared::world::BlockRegistry;
-use orewyn_shared::world::behaviour::{BlockUse, BlockView, Held, ItemFacts, Pos, Side, Used};
+use orewyn_shared::world::behaviour::{BlockView, Effect, Pos, Side};
 use orewyn_shared::world::ticks::{Reaction, TickRandom};
 
 use super::Store;
@@ -12,6 +12,10 @@ use crate::model::item::ItemStack;
 
 /// Keeps the random source of the layers apart from those of ticks and drops.
 const SALT: u64 = 0xC0_4905;
+/// The level of a composter that is full.
+const FULL: u8 = 7;
+/// The level event of an item that goes in; its data says whether the level rose.
+const FILLED: i32 = 1500;
 
 /// The level of a composter of this state; `None` for another block.
 pub(crate) fn level_of(registry: &BlockRegistry, id: u32) -> Option<u8> {
@@ -31,32 +35,33 @@ fn level<S: Store + ?Sized>(store: &mut S, pos: Pos) -> Option<u8> {
     level_at(store.chunks()?, pos)
 }
 
-/// What the providers make of a click on the composter at `pos` with the item of `stack`.
-pub(crate) fn click(chunks: &mut WorldChunks, pos: Pos, stack: &ItemStack) -> Option<Reaction> {
-    let [x, y, z] = pos.map(|v| i64::from(v).cast_unsigned());
-    let now = chunks.now().cast_unsigned();
-    let mut random = TickRandom::new(&[chunks.seed().cast_unsigned(), SALT, x, y, z, now]);
-    let used = BlockUse {
-        pos,
-        face: Side::Up,
-        cursor: [0.5, 1.0, 0.5],
-        item: Some(&stack.kind.name),
-        eyes: [0.0; 3],
-        yaw: 0.0,
-        pitch: 0.0,
-        facts: ItemFacts {
-            compost: stack.kind.compost,
-            ..ItemFacts::default()
-        },
-    };
-    let provider = chunks.behaviour(chunks.state(pos)?)?;
-    match provider.use_block(chunks, &used, &mut random) {
-        Used::Done {
-            reaction,
-            held: Held::UseOne,
-        } => Some(reaction),
-        _ => None,
+/// One item of `stack` that a hopper or a dropper puts into the composter at `pos`, if it
+/// composts and the composter is not full. The first layer always stays.
+///
+/// `ponytail:` vanilla's rule, for the movers of the core only. It leaves with them.
+pub(crate) fn fill(chunks: &WorldChunks, pos: Pos, stack: &ItemStack) -> Option<Reaction> {
+    let now = level_at(chunks, pos).filter(|&level| level < FULL)?;
+    let chance = u64::from(stack.kind.compost);
+    if chance == 0 {
+        return None;
     }
+    let [x, y, z] = pos.map(|v| i64::from(v).cast_unsigned());
+    let time = chunks.now().cast_unsigned();
+    let mut random = TickRandom::new(&[chunks.seed().cast_unsigned(), SALT, x, y, z, time]);
+    let rises = now == 0 || random.next_u64() % 100 < chance;
+    let next = (now + 1).to_string();
+    let blocks = (rises.then(|| chunks.registry()).flatten())
+        .and_then(|r| r.state_id_or_default("minecraft:composter", &[("level", &next)]))
+        .map(|state| (pos, state));
+    let event = Effect::Level {
+        event: FILLED,
+        data: i32::from(rises),
+    };
+    Some(Reaction {
+        blocks: blocks.into_iter().collect(),
+        effects: vec![(pos, event)],
+        ..Reaction::default()
+    })
 }
 
 /// Puts one item of `slot` into the composter at `to`, and returns whether it went in. `None`
@@ -79,7 +84,7 @@ pub(super) fn feed<S: Store>(
         }
         return Some(taken);
     }
-    let reaction = store.chunks().and_then(|chunks| click(chunks, to, stack));
+    let reaction = store.chunks().and_then(|chunks| fill(chunks, to, stack));
     let Some(reaction) = reaction else {
         return Some(false);
     };
