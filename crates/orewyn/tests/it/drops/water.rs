@@ -35,7 +35,7 @@ async fn a_stream_carries_a_dropped_item() {
     // The scene is set after its tick, and the command that breaks it must come later.
     others(&mut ann, 500).await;
     // Without the stream the pop of a new drop leaves it short of x = 6.
-    instance.command("setblock 2 64 0 air destroy");
+    scene::destroy(&instance, [2, 64, 0]);
     let got = others_until(&mut ann, carried).await;
     assert!(carried(&got), "{got:?}");
     instance.shutdown().await;

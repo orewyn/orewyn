@@ -1,8 +1,8 @@
 //! `orewyn:world/lightning-strike`: a lightning bolt before it comes down.
 
-use super::Raised;
-use super::decl::event;
-use super::player::MOVE_FIELDS;
+use super::decisions::{FieldDef, decide_fn};
+use super::decl::{CANCEL, TEXT, event, value};
+use super::{Decisions, Raised, Value};
 use crate::BlockPos;
 use crate::world::orewyn::player::events as pe;
 
@@ -30,11 +30,25 @@ pub struct LightningStrike {
     pub cause: LightningCause,
 }
 
+/// The fields of `orewyn:world/lightning-strike`.
+pub const LIGHTNING_FIELDS: &[FieldDef] = &[CANCEL, value("harmless", TEXT)];
+
 event! {
-    LightningStrike => "orewyn:world/lightning-strike", MOVE_FIELDS;
+    LightningStrike => "orewyn:world/lightning-strike", LIGHTNING_FIELDS;
 }
 
-// The same one `cancel` field as a move.
+impl Decisions<LightningStrike> {
+    decide_fn!(
+        /// Sets whether the bolt is only seen and heard: a harmless one lights no fire and
+        /// hurts nothing, but still powers a lightning rod. Without a decision the bolt is
+        /// what its cause made it.
+        set_harmless, LIGHTNING_FIELDS, "harmless",
+        value Set(bool) => |harmless| Value::Int(i64::from(harmless)));
+    decide_fn!(
+        /// The same at override rank.
+        override_harmless, LIGHTNING_FIELDS, "harmless",
+        value Override(bool) => |harmless| Value::Int(i64::from(harmless)));
+}
 
 /// The typed event of a strike.
 pub(super) fn lightning(s: &pe::LightningStrike) -> Raised {

@@ -51,6 +51,25 @@ pub(crate) fn set(
     }
 }
 
+pub(crate) fn ask(
+    ctx: &Ctx,
+    world: WorldHandle,
+    what: &str,
+) -> Result<alloc::string::String, Error> {
+    let mut words = what.split_whitespace();
+    if next::<&str>(&mut words)? != "block" {
+        return ctx.game_rule(world, what);
+    }
+    let [x, y, z] = [
+        number(&mut words)?,
+        number(&mut words)?,
+        number(&mut words)?,
+    ];
+    let at = BlockPos { x, y, z };
+    let state = ctx.blocks(world, &[at])?.into_iter().flatten().next();
+    ctx.block_state_name(state.ok_or_else(|| bad(what))?)
+}
+
 fn weather(name: &str) -> Result<Weather, Error> {
     [Weather::Clear, Weather::Rain, Weather::Thunder]
         .into_iter()
