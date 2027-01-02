@@ -124,8 +124,8 @@ pub mod world_upgrade;
 pub use action::{Acted, ClientAction, CommandSuggest, CreativeItem, CustomClick, SignCommand};
 pub use advancement::{
     AdvancementCommand, AdvancementDisplay, AdvancementFrame, AdvancementNode, AdvancementScreen,
-    BlockDeed, Deed, DeedBlock, DeedBlow, DeedEntity, DeedItem, DeedVehicle, Doer, ToldDeed,
-    Whereabouts,
+    BlockDeed, Deed, DeedBlock, DeedBlow, DeedEntity, DeedItem, DeedVehicle, Doer, Handover,
+    ToldDeed, Whereabouts,
 };
 pub use attribute::{
     ATTRIBUTES, AttributeKind, AttributesRead, SavedAttribute, loaded_attributes, saved_attributes,

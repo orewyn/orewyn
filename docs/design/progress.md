@@ -70,11 +70,13 @@ Another part is not checked: the catalogue lists it, and a pack or plugin advanc
 | `consume_item` | Finishing a food or a drink, one that a plugin claims too, with the stack as it was before |
 | `using_item` | Each tick of any use over time: food, drink, a bow, crossbow or trident, a shield, a spyglass, a goat horn, a spear, a bundle or an item that a plugin holds in use. A spyglass also tells the type of what the player looks at, `looking_at`: the first entity on the view within 100 blocks that no block hides. No other trigger tells it, and the ender dragon is one box, not its parts |
 | `player_hurt_entity`, `entity_hurt_player` | A blow that hurts a player or a mob, by a swing, a projectile or anything else, told to a player who was hit and to a player who struck. With it: the damage type, the direct entity and the one behind it. What was struck is told as a killed entity is. A direct entity that is the player is also told with what it holds and wears. And whether a shield blocked it: one that a shield stops fully is told too |
-| `player_killed_entity` | A player killing a mob or another player, with the killing blow. The [killed entity](../adr/ADR-3726-one-description-of-an-entity-for-advancements.md) is told with its type, place, distance from the player, baby or not, what it holds and wears, and its variant. No other flag is known |
+| `player_killed_entity` | A player killing a mob or another player, with the killing blow. The [killed entity](../adr/ADR-3726-one-description-of-an-entity-for-advancements.md) is told with its type, place, distance from the player, baby or not, what it holds and wears, the body of an animal too, and its variant. No other flag is known |
 | `entity_killed_player` | A player killed by another player, with the killing blow |
 | `used_ender_eye` | A plugin that throws an eye of ender and tells of it |
 | `villager_trade` | A trade on a villager's screen, and a trade that a plugin runs and tells of. A condition on more than the type of the villager and the ID and count of the item is undecided |
 | `player_sheared_equipment` | A plugin [shearing gear off a mob](../adr/ADR-3506-a-plugin-shears-gear-off-a-mob.md) and telling of it. A condition on more than the type of the mob and the ID, count and components of the item is undecided |
+| `player_interacted_with_entity`, `thrown_item_picked_up_by_entity`, `thrown_item_picked_up_by_player` | A plugin [telling of an item](../adr/ADR-3743-plugins-tell-advancements-of-items-passed-with-mobs.md) that a player used on a mob, that a mob picked up or that a mob threw to the player. The mob is told as a killed entity is |
+| `allay_drop_item_on_block` | A plugin telling of the item that an allay dropped at a block |
 | `used_totem` | A plugin [saving a player](../adr/ADR-3484-plugins-alone-run-the-totem-of-undying.md) with a totem of undying |
 | `killed_by_arrow` | An arrow of a player's bow or crossbow killing. One that pierces tells all that it has killed |
 | `levitation` | Each tick of a player with levitation, with the way and the time since it started |
@@ -88,7 +90,6 @@ Another part is not checked: the catalogue lists it, and a pack or plugin advanc
 | `avoid_vibration` | A sneaking player who moves or shoots within range of a plugin's [listener](../guides/sdk/data.md#hear-vibrations) that counts and hears no other, as vanilla's sculk sensors and warden count |
 | `bred_animals` | A baby of two animals that the player fed. A condition on more than the type of the parents or the child is undecided |
 | `tame_animal` | Taming an animal, told as a killed entity is |
-| `player_interacted_with_entity`, `thrown_item_picked_up_by_entity`, `thrown_item_picked_up_by_player`, `allay_drop_item_on_block` | Mobs and what players do with them |
 | `summoned_entity` | A golem or the wither built from blocks, told to the players within 5 blocks of a golem and 50 of the wither. And a mob that a plugin built and [tells of](../adr/ADR-3696-plugins-tell-advancements-of-a-built-mob.md) |
 | `construct_beacon` | A beacon beginning to shine, told to the players near its pyramid |
 | `brewed_potion` | Taking a potion out of a bottle slot of a brewing stand |

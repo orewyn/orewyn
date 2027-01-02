@@ -140,10 +140,7 @@ fn of_entity(
     let item = one_stack(worlds, item)?;
     let entity = uuid(entity)?;
     Ok(match function {
-        "villager-trade" => ClientOp::VillagerTrade {
-            villager: entity,
-            item,
-        },
+        "villager-trade" => ClientOp::VillagerTrade(entity, item),
         _ => ClientOp::Sheared(entity, item),
     })
 }

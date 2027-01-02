@@ -738,6 +738,10 @@ Version 0.1.0; implemented by the host.
 - `used-ender-eye(player: Handle, x: i32, z: i32) -> ()`
 - `villager-trade(player: Handle, villager: String, item: Vec<u8>) -> ()`
 - `sheared-equipment(player: Handle, mob: String, item: Vec<u8>) -> ()`
+- `interacted-with-entity(player: Handle, mob: String, item: Vec<u8>) -> ()`
+- `thrown-item-picked-up-by-entity(player: Handle, mob: String, item: Vec<u8>) -> ()`
+- `thrown-item-picked-up-by-player(player: Handle, mob: String, item: Vec<u8>) -> ()`
+- `allay-drop-item-on-block(player: Handle, x: i32, y: i32, z: i32, item: Vec<u8>) -> ()`
 - `summoned-entity(player: Handle, kind: String) -> ()`
 - `hero-of-the-village(player: Handle) -> ()`
 - `voluntary-exile(player: Handle) -> ()`
