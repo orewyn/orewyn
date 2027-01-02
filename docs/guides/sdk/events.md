@@ -359,6 +359,17 @@ ctx.give_recipe(player, "minecraft:chest")?;
 
 `grant_criterion` and `revoke_criterion` work on one criterion, `revoke_advancement` on all. A statistic is one that vanilla has: a kind and a block, item, entity type or custom statistic.
 
+A plugin that rolls the loot of a block itself, such as a brushed suspicious block, tells the advancements with `raise_player_generates_container_loot` and the loot table. A fill with `fill_loot` and an opener tells it by itself.
+
+```rust
+# use orewyn::prelude::*;
+# fn brushed(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+ctx.raise_player_generates_container_loot(player, "minecraft:archaeology/desert_well")?;
+# Ok(())
+# }
+# let _ = brushed;
+```
+
 A plugin that runs a thrown eye of ender tells the advancements of it with `raise_used_ender_eye` and the place that the eye flies towards. A `minecraft:used_ender_eye` criterion then matches as in vanilla: its `distance`, a number or `min` and `max`, is measured on the ground from the player to that place.
 
 ```rust

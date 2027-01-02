@@ -118,8 +118,8 @@ pub enum ClientOp {
     Statistic {
         /// What it counts.
         kind: StatType,
-        /// Its key, such as `minecraft:jump`.
-        key: String,
+        /// The registry ID of its key, such as that of `minecraft:jump`.
+        key: i32,
         /// The new value, or what to add.
         value: i32,
         /// Whether `value` is added.

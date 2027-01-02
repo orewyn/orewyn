@@ -7,7 +7,7 @@ use std::sync::Arc;
 use anyhow::Context as _;
 
 use super::files;
-use crate::model::statistics::{StatIds, StatType};
+use crate::model::statistics::{StatIds, StatKeys, StatType};
 
 /// The statistics that there are, when the data has the registry report.
 pub(crate) fn statistic_keys(data_dir: &Path) -> Option<Arc<StatIds>> {
@@ -23,15 +23,18 @@ pub(crate) fn statistic_keys(data_dir: &Path) -> Option<Arc<StatIds>> {
 /// The registry IDs that statistics are sent with.
 pub(super) fn statistic_ids(data_dir: &Path) -> anyhow::Result<StatIds> {
     let report = files::report(data_dir)?;
-    let entries = |registry: &str| -> anyhow::Result<BTreeMap<String, i32>> {
+    let entries = |registry: &str| -> anyhow::Result<StatKeys> {
         Ok(files::entries_of(&report, registry)?
             .iter()
             .cloned()
             .collect())
     };
-    let types = entries("minecraft:stat_type")?;
+    let types: BTreeMap<_, _> = files::entries_of(&report, "minecraft:stat_type")?
+        .iter()
+        .cloned()
+        .collect();
     let mut ids = StatIds::default();
-    let mut read: BTreeMap<&str, Arc<BTreeMap<String, i32>>> = BTreeMap::new();
+    let mut read: BTreeMap<&str, Arc<StatKeys>> = BTreeMap::new();
     for kind in StatType::ALL {
         let name = format!("minecraft:{}", kind.name());
         let id = types.get(&name);

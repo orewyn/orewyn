@@ -222,6 +222,7 @@
         { "title": "Plugin mob rules that say what shears take off a mob and what a brush takes", "status": "built" },
         { "title": "Plugins shearing gear off a mob, with what it wears and its advancement", "status": "built" },
         { "title": "Advancements for items given to, taken by and brought by plugin mobs", "status": "built" },
+        { "title": "Advancements for loot that a plugin rolls itself, as for a suspicious block", "status": "built" },
         { "title": "Advancements for where a killed mob was, what it wore and the variant of a tamed one", "status": "built" },
         { "title": "Advancements for each item used over time", "status": "built" },
         { "title": "Advancements for a player's blows on mobs, by hand, with a mace or with a projectile", "status": "built" },

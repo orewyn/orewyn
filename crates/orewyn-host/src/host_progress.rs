@@ -6,6 +6,8 @@
 mod toast;
 mod told;
 
+use std::borrow::Cow;
+
 use crate::plugin::host::host_worlds::done;
 use std::fmt::Write as _;
 
@@ -48,8 +50,8 @@ pub(crate) fn call(
         ("host:progress/read", "statistic", [Value::Str(kind), Value::Str(key)]) => {
             let (kind, key) = statistic(worlds, kind, key)?;
             let value = held.as_ref().map_or_else(
-                || row.statistics.lock().get(kind, &key),
-                |h| h.statistics.get(kind, &key),
+                || row.statistics.lock().get_number(kind, key),
+                |h| h.statistics.get_number(kind, key),
             );
             Ok(Value::S32(value))
         }
@@ -180,18 +182,18 @@ pub(super) fn statistic(
     worlds: &Worlds,
     kind: &str,
     key: &str,
-) -> Result<(StatType, String), ContractError> {
+) -> Result<(StatType, i32), ContractError> {
     let kind = StatType::ALL.into_iter().find(|t| t.name() == kind);
     let kind = kind.ok_or_else(|| failed("no such kind of statistic"))?;
-    let key = if key.contains(':') {
-        key.to_owned()
+    let key: Cow<'_, str> = if key.contains(':') {
+        key.into()
     } else {
-        format!("minecraft:{key}")
+        format!("minecraft:{key}").into()
     };
     let ids = worlds.statistic_ids();
     let ids = ids.ok_or_else(|| failed("this instance has no statistics"))?;
-    if ids.of(kind, &key).is_none() {
+    let Some((_, number)) = ids.of(kind, &key) else {
         return Err(failed(format!("no statistic `{}` of `{key}`", kind.name())));
-    }
-    Ok((kind, key))
+    };
+    Ok((kind, number))
 }
