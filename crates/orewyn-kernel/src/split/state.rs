@@ -77,6 +77,8 @@ impl State {
             charts: _,
             paths: _,
             vibrations: _,
+            // Shared by every part, and read only.
+            roster: _,
             // Of the instance: they stay.
             store: _,
             handles: _,

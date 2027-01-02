@@ -25,10 +25,8 @@ use tokio::sync::mpsc;
 use uuid::Uuid;
 
 use crate::kernel::config::KernelConfig;
-use crate::kernel::events::chain::New;
-use crate::kernel::events::inspector::Inspector;
 use crate::kernel::events::wire::JoinInfo;
-use crate::kernel::events::{Catalog, Origin, WorldNames};
+use crate::kernel::events::{Catalog, Origin, WorldNames, chain::New, inspector::Inspector};
 use crate::kernel::handles::SharedHandles;
 use crate::kernel::plugin::{HostMessage, WorldEvent};
 use crate::kernel::store::{EntityId, Store};
@@ -48,6 +46,8 @@ pub(crate) struct State {
     pub graph: Resolved,
     pub registry: Arc<Registry>,
     pub players: BTreeMap<Uuid, EntityId>,
+    /// `players` and `members` as one list that no step changes.
+    pub(crate) roster: Arc<crate::kernel::presence::roster::Roster>,
     pub clients: BTreeMap<EntityId, mpsc::Sender<PlayerCommand>>,
     pub worlds: Arc<Worlds>,
     /// The workers, the threads of the chunks and those of the plugins.

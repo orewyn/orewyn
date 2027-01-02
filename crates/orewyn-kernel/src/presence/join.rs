@@ -28,6 +28,7 @@ impl State {
         self.remember_name(&profile);
         // The edge ends the old connection first; this is a late leave.
         if let Some(old) = self.players.remove(&profile.uuid) {
+            self.relist_players();
             self.notify_presence(old, Notice::Left);
             self.remove_player(old);
         }
@@ -37,6 +38,7 @@ impl State {
         let _ = self.store.set(entity, CONNECTION, &row);
         let _ = self.handles.ensure(entity);
         self.players.insert(profile.uuid, entity);
+        self.relist_players();
         self.worlds.set_online(profile.uuid, true);
         self.clients.insert(entity, commands);
         // Before every other command: see `join_last_death`.

@@ -79,8 +79,7 @@ impl State {
 
     /// A mob's fireball sets nothing alight while `mob_griefing` is off.
     fn may_light(&mut self, world: &str, owner: Option<EntityId>) -> bool {
-        owner.is_none_or(|o| self.members.contains_key(&o))
-            || self.rules_of(world).bool(MOB_GRIEFING)
+        owner.is_none_or(|o| self.roster.has(o)) || self.rules_of(world).bool(MOB_GRIEFING)
     }
 
     /// Lights what it hit and the air at the face it met. The block providers take a

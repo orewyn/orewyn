@@ -105,7 +105,7 @@ impl State {
 
     /// Whether whoever causes it makes no vibration.
     fn hushed(&self, kind: Vibration, by: Option<EntityId>) -> bool {
-        let Some(id) = by.filter(|id| self.members.contains_key(id)) else {
+        let Some(id) = by.filter(|id| self.roster.has(*id)) else {
             return false;
         };
         let sneaks = self.bodies.get(&id).is_some_and(|b| b.stance.sneaking);

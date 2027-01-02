@@ -181,8 +181,8 @@ impl State {
         };
         let world = e.world().clone();
         let shown = self.rules_of(&world).bool(SHOW_DEATH_MESSAGES);
-        let owner = self.players.get(&uuid::Uuid::from_bytes(tame.owner));
-        let Some(&owner) = owner.filter(|_| shown) else {
+        let owner = self.roster.entity(uuid::Uuid::from_bytes(tame.owner));
+        let Some(owner) = owner.filter(|_| shown) else {
             return;
         };
         let Some(data) = self.player_settings.combat.clone() else {
