@@ -56,6 +56,7 @@
         { "title": "A crossing changes tickets only at the edges of the view", "status": "built" },
         { "title": "A mob that stands still far from every player is not indexed or published again", "status": "built" },
         { "title": "A border crossing costs about the same however many players there are", "status": "built" },
+        { "title": "Picking up items costs what lies near players, not items times players", "status": "built" },
         { "title": "A tick without carts or acting blocks does not look at every player for them", "status": "built" },
         { "title": "Chunk threads do not wait for each other in the allocator", "status": "built" },
         { "title": "The allocator setting is measured on 16 cores and more", "status": "open" },
