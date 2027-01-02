@@ -41,6 +41,35 @@ fn parrot() -> NbtCompound {
         .with("Variant", Nbt::Int(2))
 }
 
+/// When the file of a player was changed, after it was set back and the same player written.
+fn written_again() -> Result<std::time::SystemTime, Box<dyn std::error::Error>> {
+    let dir = tempfile::tempdir()?;
+    let world = WorldFolder::new(dir.path());
+    let uuid = Uuid::from_u128(1);
+    let items = ItemTable::default();
+    let mut nbt = NbtCompound::new();
+    nbt.insert("Dimension", Nbt::String("minecraft:overworld".to_owned()));
+    let three = vec![Nbt::Double(0.0); 3];
+    nbt.insert("Pos", list(three));
+    nbt.insert("Rotation", list(vec![Nbt::Float(0.0); 2]));
+    nbt.insert("playerGameType", Nbt::Int(0));
+    let path = world.player_dat(uuid);
+    write_gzip_nbt(&path, &nbt)?;
+    let data = world.read_player(uuid, &items)?.ok_or("no player")?;
+    world.write_player(uuid, &data, 1)?;
+    let old = std::time::SystemTime::UNIX_EPOCH;
+    let file = std::fs::File::options().write(true).open(&path)?;
+    file.set_modified(old)?;
+    world.write_player(uuid, &data, 1)?;
+    Ok(std::fs::metadata(&path)?.modified()?)
+}
+
+#[test]
+fn a_file_that_holds_the_player_already_is_not_written() {
+    let untouched = std::time::SystemTime::UNIX_EPOCH;
+    assert_eq!(written_again().ok(), Some(untouched));
+}
+
 #[test]
 fn player_data_round_trips_and_keeps_unknown_keys() {
     let dir = tempfile::tempdir().unwrap();
@@ -135,8 +164,10 @@ fn a_player_file_is_synced_before_it_replaces_the_old_one() {
         .with("Pos", list([1.5, 64.0, -2.0].map(Nbt::Double).to_vec()))
         .with("Rotation", list([90.0, 10.0].map(Nbt::Float).to_vec()))
         .with("playerGameType", Nbt::Int(0));
-    let data = read(&file, &ItemTable::new([])).unwrap();
+    let mut data = read(&file, &ItemTable::new([])).unwrap();
     world.write_player(uuid, &data, 1).unwrap();
+    // Changed, or the file is not written again.
+    data.health = 1.0;
     let _ = orewyn_storage::trace::take();
     world.write_player(uuid, &data, 1).unwrap();
     let path = world.player_dat(uuid);

@@ -138,7 +138,7 @@ pub struct Plan {
     pub(crate) player_storage: PlayerStorage,
     /// `(plugin ID, key, value)` of the `config.toml` of a plugin.
     pub(crate) settings: Vec<(String, String, String)>,
-    /// Parts of vanilla survival that are off, such as `vanilla:copper`.
+    /// Parts of vanilla survival that are off, such as `vanilla:redstone`.
     pub(crate) without: Vec<String>,
     /// `(path, contents)` of the data pack of the default world.
     pub(crate) data_pack: Vec<(String, Vec<u8>)>,

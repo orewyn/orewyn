@@ -1,18 +1,13 @@
-//! Steps onto pressure plates, tripwires and farmland.
+//! Steps onto pressure plates and tripwires.
 
-use orewyn_shared::world::behaviour::{BlockView, Pos, TouchBox};
-use orewyn_shared::world::ticks::TickRandom;
+use orewyn_shared::world::behaviour::{Pos, TouchBox};
 
 use super::{Acts, Intent, Standing};
 use crate::kernel::blocks::toucher::Toucher;
 use crate::kernel::events::wire::PlayerAct;
 use crate::kernel::store::EntityId;
-use crate::kernel::tick::State;
-use crate::kernel::vehicle::block_of;
-use orewyn_contracts::Part;
 
 pub(crate) const STEP: &str = "orewyn:player/step-on-block";
-const FARMLAND: &str = "minecraft:farmland";
 
 /// How high a player's feet may be above the bottom of the block and still press it.
 fn area(block: &str) -> Option<TouchBox> {
@@ -70,51 +65,6 @@ impl Acts {
             } else {
                 Standing::Refused
             };
-        }
-    }
-}
-
-impl State {
-    /// A player lands after falling `fallen` blocks: farmland turns to dirt, as vanilla does.
-    ///
-    /// `ponytail:` players only. Upgrade path: the fall of the other entities.
-    pub(crate) fn trample(&mut self, player: EntityId, at: [f64; 3], fallen: f64) {
-        if fallen <= 0.5 || !self.cfg.parts.on(Part::Growth) {
-            return;
-        }
-        // The block 0.2 below the feet.
-        let pos = block_of([at[0], at[1] - 0.2, at[2]]);
-        if self.block_name_at(player, pos).as_deref() != Some(FARMLAND) {
-            return;
-        }
-        let [x, y, z] = pos.map(|c| i64::from(c).cast_unsigned());
-        let random = TickRandom::new(&[self.tick, player.0, x, y, z]).next_u64();
-        #[expect(clippy::cast_precision_loss, reason = "Java float arithmetic")]
-        let chance = (random >> 40) as f64 / f64::from(1_u32 << 24);
-        if chance >= fallen - 0.5 {
-            return;
-        }
-        if self.watched(STEP) {
-            let act = PlayerAct::StepOn {
-                block: pos,
-                kind: FARMLAND.to_owned(),
-            };
-            self.acts.hold(player, act, Intent::Trample);
-        } else {
-            self.turn_to_dirt(player, pos);
-        }
-    }
-
-    pub(super) fn turn_to_dirt(&mut self, player: EntityId, pos: Pos) {
-        let Some(world) = self.members.get(&player).cloned() else {
-            return;
-        };
-        let dirt = self.chunks.get(&world).and_then(|chunks| {
-            (chunks.registry()?.block_name(chunks.state(pos)?) == Some(FARMLAND))
-                .then(|| chunks.registry()?.state_id("minecraft:dirt", &[]))?
-        });
-        if let Some(dirt) = dirt {
-            self.write_blocks(&world, &[(pos, dirt)], true);
         }
     }
 }

@@ -1,8 +1,8 @@
 //! Players come back where they left ([ADR-0152](../../../docs/adr/ADR-0152-player-data-in-the-vanilla-format.md)).
 //!
-//! `ponytail:` the file is read and written on the tick thread: it is a few
-//! hundred bytes, read at a join and written at a leave. Upgrade path: the
-//! cluster player service of 0.6.2.
+//! The store reads and writes beside the ticks
+//! ([ADR-3940](../../../docs/adr/ADR-3940-players-are-saved-beside-the-ticks.md)):
+//! a tick hands it a copy of a player.
 
 use std::collections::BTreeMap;
 
@@ -15,8 +15,12 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::{ClientOp, PlayerWrite};
 
+mod stores;
+
 /// Ticks between two saves of the players who are online: five minutes, as vanilla.
 const AUTOSAVE: u64 = 6000;
+/// The most players that one tick copies for the periodic save, so that no tick is long.
+const PER_TICK: usize = 4;
 
 impl State {
     /// What the store has of a player who joins. A read that fails is
@@ -100,6 +104,7 @@ impl State {
 
     /// Saves every player who is online.
     pub(crate) fn save_players(&mut self) {
+        self.health.due.clear();
         let online: Vec<_> = self.players.iter().map(|(&u, &e)| (u, e)).collect();
         for (uuid, entity) in online {
             self.save_player(uuid, entity);
@@ -113,6 +118,7 @@ impl State {
         self.finish_backup();
         self.notify(Notice::Saving);
         self.save_players();
+        self.flush_player_files();
         self.flush_chunks();
         let mut failed = self.save_clocks();
         failed.extend(self.save_borders());
@@ -159,9 +165,17 @@ impl State {
         }
     }
 
+    /// Saves a few players in each tick, from the tick that the periodic save is due.
     pub(crate) fn autosave_players(&mut self) {
         if self.autosaves() && self.tick.is_multiple_of(AUTOSAVE) {
-            self.save_players();
+            self.retry_player_files();
+            self.health.due = self.players.keys().copied().collect();
+        }
+        for _ in 0..PER_TICK {
+            let Some(uuid) = self.health.due.pop_front() else {
+                return;
+            };
+            self.save_uuid(uuid);
         }
     }
 

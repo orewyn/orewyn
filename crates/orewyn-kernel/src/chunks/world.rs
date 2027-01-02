@@ -49,6 +49,7 @@ pub struct WorldChunks {
     pub(super) viewers: Vec<ChunkPos>,
     /// What each viewer needs.
     pub(super) shape: Arc<Shape>,
+    pub(super) radii: super::viewers::Radii,
     pub(super) ahead: Vec<super::ahead::Moving>,
     /// The tickets that keep chunks with no viewer.
     pub(crate) kept: super::kept::Kept,
@@ -150,6 +151,7 @@ impl WorldChunks {
             entries: BTreeMap::new(),
             stuck: BTreeSet::new(),
             viewers: Vec::new(),
+            radii: super::viewers::Radii::default(),
             ahead: Vec::new(),
             kept: super::kept::Kept::default(),
             unloaded: Vec::new(),
@@ -199,28 +201,11 @@ impl WorldChunks {
         world
     }
 
-    /// Whether the generator's new chunks come with animals.
-    pub(crate) fn has_animals(&self) -> bool {
-        self.pipeline.animals
-    }
-
-    /// How many chunks are in memory.
-    #[must_use]
-    pub fn len(&self) -> usize {
-        self.entries.len()
-    }
-
-    /// Whether no chunk is in memory.
-    #[must_use]
-    pub fn is_empty(&self) -> bool {
-        self.entries.is_empty()
-    }
-
     /// One tick. `viewers` are the chunks that players stand in, each with its view square of
     /// tickets. With [`Settings::beside_ticks`] chunks are loaded, generated, lit and saved
     /// beside the ticks; without it all of that is done when this returns.
     pub fn tick(&mut self, pool: &Pool, viewers: &[ChunkPos]) -> Report {
-        let (mut report, gone) = self.advance_tick(pool, viewers);
+        let (mut report, gone) = self.advance_tick(pool, viewers, BTreeMap::new());
         self.unload_and_save(pool, gone, &mut report);
         report
     }
@@ -231,9 +216,10 @@ impl WorldChunks {
         &mut self,
         pool: &Pool,
         viewers: &[ChunkPos],
+        radii: BTreeMap<ChunkPos, u32>,
     ) -> (Report, Vec<ChunkPos>) {
         self.tick += 1;
-        self.set_viewers(viewers);
+        self.set_viewers(viewers, radii);
         self.stop_looking();
         self.load(pool);
         self.advance(pool);

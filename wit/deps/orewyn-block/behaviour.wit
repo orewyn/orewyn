@@ -155,6 +155,10 @@ interface behaviour {
   entity-contacts: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
   moving-ticks: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
 
+  /// The positions of one world that the plugin asked to visit with
+  /// `host:blocks/write.visit`, as packed positions in the order asked. No claim names it.
+  visits: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
+
   /// The players and mobs of one world that are on a claimed block in this tick, one entry
   /// for each of them.
   step-ons: func(target: world-handle, seed: u64, steps: list<footstep>) -> result<_, string>;

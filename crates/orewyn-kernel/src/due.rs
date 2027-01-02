@@ -104,7 +104,7 @@ impl State {
             Held::SimulationDistance => {
                 PlayerCommand::SimulationDistance(self.cfg.simulation_distance)
             }
-            Held::ViewDistance => PlayerCommand::ViewDistance(self.player_settings.view_distance),
+            Held::ViewDistance => PlayerCommand::ViewDistance(self.told_view(player)),
             Held::GameMode => {
                 let row = self.worlds.client_of(player)?;
                 PlayerCommand::GameMode(row.mode, row.abilities)

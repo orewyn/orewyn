@@ -93,9 +93,12 @@ fn list(v: &Value) -> impl Iterator<Item = &Value> {
 }
 
 /// The families that no recording shows (ADR-3500).
-const EXEMPT: [&str; 1] = [
-    // `speleothems.rs` and `weather.rs` cover the filling. The clicks are a plugin's.
-    "AbstractCauldronBlock",
+const EXEMPT: [&str; 4] = [
+    // `support.rs` covers what breaks them or turns them to dirt (ADR-1537).
+    "CactusBlock",
+    "FarmlandBlock",
+    "PathBlock",
+    "SugarCaneBlock",
 ];
 
 /// Every family has a case recorded from vanilla, which the runner of `orewyn` plays, but for

@@ -28,6 +28,7 @@ mod table;
 mod take_back;
 mod updates;
 mod uses;
+mod visit;
 mod weather;
 
 pub use build::KeepOut;

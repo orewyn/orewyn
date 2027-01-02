@@ -4,17 +4,11 @@
 use std::fmt::Write as _;
 
 mod all_off;
-mod blocks;
 mod players;
 mod world;
 
 /// Every ID that turns off a part.
-const PARTS: [&str; 4] = [
-    "vanilla:redstone",
-    "vanilla:growth",
-    "vanilla:copper",
-    "vanilla:commands",
-];
+const PARTS: [&str; 2] = ["vanilla:redstone", "vanilla:commands"];
 
 /// The config tables that turn `ids` off. Tables, so that they fit after any other table.
 fn off(ids: &[&str]) -> String {

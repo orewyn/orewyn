@@ -208,13 +208,16 @@ impl PlayerAdvancements for Player {
 
     fn save(&self) -> Result<(), String> {
         let shared = &self.shared;
-        let json = || self.progress.to_json(&self.catalogue);
         if let Some(memory) = &shared.memory {
             let mut memory = memory.lock().unwrap_or_else(PoisonError::into_inner);
-            memory.insert(self.uuid, json());
+            memory.insert(self.uuid, self.progress.to_json(&self.catalogue));
             return Ok(());
         }
-        let files = shared.files.as_ref();
-        files.map_or(Ok(()), |f| f.write(self.uuid, &json()))
+        let Some(files) = shared.files.as_ref() else {
+            return Ok(());
+        };
+        // A copy, so that the text is made where the file is written.
+        let (progress, catalogue) = (self.progress.clone(), Arc::clone(&self.catalogue));
+        files.write(self.uuid, Box::new(move || progress.to_json(&catalogue)))
     }
 }

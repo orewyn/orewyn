@@ -57,6 +57,8 @@ pub enum Hook {
     Moving,
     /// `block-entity-ticks`.
     EntityTick,
+    /// `visits`.
+    Visit,
 }
 
 /// Runs `run` with the level of a world.
@@ -93,7 +95,12 @@ pub fn batch(world: WitWorld, seed: u64, hook: Hook, starts: &[u64]) -> Result<(
     with_level(world, seed, |inst, ctx, level| {
         let single = matches!(
             hook,
-            Hook::RandomTick | Hook::Scheduled | Hook::Entity | Hook::Moving | Hook::EntityTick
+            Hook::RandomTick
+                | Hook::Scheduled
+                | Hook::Entity
+                | Hook::Moving
+                | Hook::EntityTick
+                | Hook::Visit
         );
         for start in starts.chunks_exact(if single { 1 } else { 2 }) {
             let at = pos(start.first().copied().unwrap_or_default());
@@ -107,6 +114,7 @@ pub fn batch(world: WitWorld, seed: u64, hook: Hook, starts: &[u64]) -> Result<(
                 Hook::Entity => inst.entity_inside(ctx, level, at),
                 Hook::Moving => inst.moving_tick(ctx, level, at),
                 Hook::EntityTick => inst.block_entity_tick(ctx, level, at),
+                Hook::Visit => inst.visited(ctx, level, at),
                 Hook::Placed => inst.placed(ctx, level, at, state),
                 Hook::Removed => inst.removed(ctx, level, at, state),
                 Hook::Event => inst.block_event(ctx, level, at, data as u8, (data >> 8) as u8),

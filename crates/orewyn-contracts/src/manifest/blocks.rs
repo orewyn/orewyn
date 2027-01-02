@@ -113,6 +113,10 @@ hooks! {
     /// A container that has a loot table is about to be filled. A claim may name a cart or a
     /// chest boat too, such as `minecraft:chest_minecart`.
     Loot = "loot" => "fill-loot",
+    /// A position that a plugin asked to visit (`host:blocks/write.visit`). No manifest claims
+    /// it.
+    #[serde(skip_deserializing)]
+    Visit = "visit" => "visits",
 }
 
 impl BlockHook {

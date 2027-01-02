@@ -1,12 +1,12 @@
 //! Which block states of a world a plugin holds, by hook. The table is made again when the
 //! plugins that claim blocks change.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::packed;
 
-use orewyn_contracts::{BlockHook, ItemClaim, PluginId};
+use orewyn_contracts::{BlockHook, PluginId};
 
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::slot::PluginSlot;
@@ -16,43 +16,16 @@ use super::douse::Douse;
 use super::steps::Step;
 use super::weather::WeatherColumn;
 
+mod claimant;
 mod items;
+
+use claimant::Claimant;
 
 /// The plugin that holds each hook of a state, as its number, or 0.
 type Owners = [u16; BlockHook::COUNT];
 
 /// A state whose hooks nobody claims.
 const NONE: Owners = [0; BlockHook::COUNT];
-
-/// A plugin that claims blocks or items, as the tables were made from it.
-#[derive(Debug)]
-struct Claimant {
-    id: PluginId,
-    blocks: BTreeMap<String, BTreeSet<BlockHook>>,
-    items: BTreeMap<String, ItemClaim>,
-    crafting: BTreeSet<String>,
-    weather: bool,
-}
-
-impl Claimant {
-    fn new(slot: &PluginSlot) -> Self {
-        Self {
-            id: slot.manifest.id.clone(),
-            blocks: slot.manifest.blocks.clone(),
-            items: slot.manifest.items.clone(),
-            crafting: slot.manifest.crafting.clone(),
-            weather: slot.manifest.weather_ticks,
-        }
-    }
-
-    fn is(&self, slot: &PluginSlot) -> bool {
-        self.id == slot.manifest.id
-            && self.blocks == slot.manifest.blocks
-            && self.items == slot.manifest.items
-            && self.crafting == slot.manifest.crafting
-            && self.weather == slot.manifest.weather_ticks
-    }
-}
 
 /// The plugins that claim blocks, and what each has read of the worlds.
 #[derive(Default)]
@@ -97,6 +70,17 @@ impl Claims {
     /// The number of the plugin in the tables, if it claims.
     pub(crate) fn number(&self, id: &PluginId) -> Option<u16> {
         let at = self.claimants.iter().position(|c| c.id == *id)?;
+        u16::try_from(at + 1).ok()
+    }
+
+    /// The number of the plugin that may visit a position: one that claims a hook of
+    /// `orewyn:block/behaviour`, so that it exports `visits`.
+    pub(crate) fn visitor(&self, id: &str) -> Option<u16> {
+        let behaves = |c: &&Claimant| c.blocks.values().flatten().any(|h| !h.station());
+        let at = self
+            .claimants
+            .iter()
+            .position(|c| c.id.to_string() == id && behaves(&c))?;
         u16::try_from(at + 1).ok()
     }
 

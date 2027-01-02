@@ -133,7 +133,11 @@ async fn a_claimed_crop_grows_by_the_random_ticks_of_its_plugin() {
     for at in WHEAT {
         sees(&mut ann, at, "wheat[age=7]").await;
     }
-    sees(&mut ann, CARROTS, "carrots[age=7]").await;
+    // Nothing grows the carrots, which nobody claims.
+    assert_eq!(
+        ann.block_at(CARROTS[0], CARROTS[1], CARROTS[2]),
+        state_of("carrots[age=0]")
+    );
     // The plugin grew the wheat, not the core: it said so.
     assert!(
         logs::has_line(&["crops ripened a wheat"]),

@@ -148,9 +148,8 @@ pub(crate) fn link(
             | "spawn-minecart-from"
             | "summon" => deeds::spawns(import),
             "take-item" | "move-item-into" | "push-cart" | "set-cloud-radius"
-            | "take-into-hive" | "release-from-hive" | "move-to-shoulder" | "take-off-shoulder" => {
-                deed_moves::moves(import)
-            }
+            | "take-into-hive" | "release-from-hive" | "move-to-shoulder" | "take-off-shoulder"
+            | "restart-spawner" => deed_moves::moves(import),
             _ => entities::entities(import),
         },
         "host:entities/any" => entities_any::any(import),

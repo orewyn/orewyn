@@ -114,6 +114,18 @@ impl Ctx {
         Ok(rows.into_iter().map(cart).collect())
     }
 
+    /// Tells those who see a spawner minecart that its delay started again, as vanilla does.
+    /// The mob in its cage then spins from the start. It applies at the end of the tick, and
+    /// does nothing for another cart. Needs `host:entities/write`.
+    ///
+    /// # Errors
+    ///
+    /// As [`Ctx::take_item`].
+    pub fn restart_spawner(&mut self, world: WorldHandle, cart: &Minecart) -> Result<(), Error> {
+        let id = cart.id.to_string();
+        Ok(write::restart_spawner(world.to_wit(), &id)?)
+    }
+
     /// Takes up to `count` items from a loose item at the end of the tick. Whether someone
     /// else took them first is not reported, so use [`Ctx::move_item_into`] to keep them.
     /// Needs `host:entities/write`.

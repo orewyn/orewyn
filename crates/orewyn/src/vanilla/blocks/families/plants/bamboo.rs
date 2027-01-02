@@ -1,8 +1,10 @@
 //! Bamboo stalks and shoots: where they stand, and how a stalk takes the age above it.
 
 use orewyn_shared::world::behaviour::{Pos, Side};
+use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
 use super::name_at;
+use crate::vanilla::blocks::families::by_tick::breaks_when_unheld;
 use crate::vanilla::blocks::family::{Family, Place};
 use crate::vanilla::blocks::level::World;
 use crate::vanilla::worldgen::features::State;
@@ -18,6 +20,8 @@ pub(crate) fn supported(w: &World<'_>, pos: Pos) -> bool {
 pub(crate) struct Stalk;
 
 impl Family for Stalk {
+    breaks_when_unheld!();
+
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
         let w = &cx.w;
         if w.water_source(cx.pos) || !supported(w, cx.pos) {
@@ -54,10 +58,6 @@ impl Family for Stalk {
     /// An unsupported stalk breaks by the tick of its growth rules.
     fn survives(&self, w: &World<'_>, pos: Pos, _: State) -> bool {
         supported(w, pos)
-    }
-
-    fn breaks_unsupported(&self) -> bool {
-        false
     }
 }
 

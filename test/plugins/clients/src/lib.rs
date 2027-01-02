@@ -49,7 +49,7 @@ use building::{
     TakeHoneycomb,
 };
 use builds::Builds;
-use changes::{SeeChanges, StopChanges};
+use changes::{SeeChanges, SeeKeys, StopChanges};
 use chat::{Chat, Held};
 use combat::{Pacifist, Sturdy};
 use commands::Commands;
@@ -548,6 +548,7 @@ orewyn::export!(
     SeeEffects,
     Fakes,
     SeeChanges,
+    SeeKeys,
     StopChanges,
     Environment,
     KeepBlocks,

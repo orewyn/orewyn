@@ -59,6 +59,7 @@ fn main() {
         hang_deadline: Duration::from_secs(10),
         memory_mib: 64,
         view_memory_mib: 64,
+        view_distance: 16,
         traps_before_pause: 3,
         entities: 1024,
         shared_cache_mib: 256,

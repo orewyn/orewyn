@@ -758,6 +758,7 @@ The manifest lists the kinds that the plugin uses, such as `decide = { drops = [
 
 | Event | SDK type | Fields | Cancel |
 |---|---|---|---|
+| `orewyn:player/input` | `PlayerInput` | `player`, `keys` (`HeldKeys`) | no |
 | `orewyn:player/toggle-sneak` | `PlayerToggleSneak` | `player`, `sneaking` | no |
 | `orewyn:player/toggle-sprint` | `PlayerToggleSprint` | `player`, `sprinting` | no |
 | `orewyn:player/jump` | `PlayerJump` | `player` | no |
@@ -772,6 +773,8 @@ The manifest lists the kinds that the plugin uses, such as `decide = { drops = [
 A change is told once: a client that sends the same key again raises nothing. A `jump` is a move that leaves the ground upwards. For `settings`, read what changed with `ctx.client_info`. A `teleport` comes from the command, a plugin, an ender pearl or a spectator's menu, and a `game-mode` from the command, a plugin or the world that the player enters. A setback, a respawn, a join and a portal raise neither.
 
 A `push` is a velocity that the server gives a player's own client: melee and projectile knockback, an explosion or wind burst, a mace smash, a spear's lunge, the pull of a fishing rod and `ctx.set_velocity`. `velocity` is in blocks per tick; with `adds` the client adds it to its own velocity, else it takes it instead. A plugin that reacts hears it before any move that it can explain, so a movement check can expect it. What a client does by itself, such as a firework boost, a riptide or a slime block, is not a push.
+
+`input` says which of the movement keys a player holds: `forward`, `backward`, `left`, `right`, `jump`, `sneak` and `sprint`. It comes when a key is pressed or released, also while the player stands still, rides something or is held in place, so a plugin can steer its own vehicle by it. `ctx.held_keys(player)` (permission `host:clients/read`) reads the same at any time. `sprint` is the key, not whether the player sprints: that is `toggle-sprint`.
 
 What a player does right now is `ctx.stance(player)` (permission `host:clients/read`): `sneaking`, `sprinting`, `swimming`, `gliding` and `using_item`, which holds while the player eats, drinks, draws a bow, crossbow or trident, or blocks with a shield.
 
@@ -1163,7 +1166,7 @@ A decide handler tells the player nothing: keep what you saw in `self` and use i
 
 | Event | SDK type | Fields | Decisions | A cancel |
 |---|---|---|---|---|
-| `orewyn:player/step-on-block` | `PlayerStepOnBlock` | `player`, `block`, `block_id` | `cancel` | The plate or tripwire is not pressed until the player steps off; farmland is not trampled |
+| `orewyn:player/step-on-block` | `PlayerStepOnBlock` | `player`, `block`, `block_id` | `cancel` | The plate or tripwire is not pressed until the player steps off |
 | `orewyn:player/edit-sign` | `PlayerEditSign` | `player`, `block`, `front`, `lines` | `cancel`, `set_lines` | The sign keeps its text |
 | `orewyn:player/edit-book` | `PlayerEditBook` | `player`, `slot`, `pages`, `title` (set when signing) | `cancel`, `set_pages`, `set_title` | The book is unchanged |
 | `orewyn:player/rename-item` | `PlayerRenameItem` | `player`, `block`, `name` | `cancel`, `set_name` | The anvil keeps the name that it had |

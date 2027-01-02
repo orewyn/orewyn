@@ -13,7 +13,6 @@ mod family;
 mod level;
 mod lightning;
 mod look;
-mod parts;
 mod sounds;
 mod stamps;
 mod ticking;
@@ -35,7 +34,6 @@ pub(crate) use biomes::{BlockBiomes, read_biomes};
 pub(crate) use data::{BEHAVIOUR, BlockTables, COLLISION, LIGHT, read_report};
 pub use data::{Data, LoadError};
 use family::family;
-pub use parts::LeftOut;
 pub use vanilla::VanillaBlocks;
 
 impl TakesHits for VanillaBlocks {
@@ -92,9 +90,6 @@ impl BlockBehaviour for VanillaBlocks {
         pos: Pos,
         state: u32,
     ) -> Option<(u32, TickPriority)> {
-        if let Some((rules, cx)) = self.growth(view, pos, state) {
-            return Some((rules.wants_tick(cx)?, TickPriority::Normal));
-        }
         let w = self.world(view);
         family(&w, state).tick_after_update(&w, pos, state)
     }
@@ -118,9 +113,9 @@ impl BlockBehaviour for VanillaBlocks {
         view: &dyn BlockView,
         pos: Pos,
         state: u32,
-        random: &mut TickRandom,
+        _: &mut TickRandom,
     ) -> Reaction {
-        self.random_ticked(view, pos, state, random)
+        self.random_ticked(view, pos, state)
     }
 
     fn lightning(

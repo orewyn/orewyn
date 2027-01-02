@@ -115,7 +115,8 @@ impl State {
         chunks.backing_up = self.health.backups.copying();
         self.chunks.insert(id.to_owned(), chunks);
         let values = self.saved_store()?.values(id)?;
-        self.commands.world_values.insert(id.to_owned(), values);
+        let commands = Arc::make_mut(&mut self.commands);
+        commands.world_values.insert(id.to_owned(), values);
         let info = WorldInfo {
             id: id.to_owned(),
             spawn: (x, y, z),
@@ -154,7 +155,7 @@ impl State {
     /// Ends the use of the storage of a saved world that unloaded.
     pub(crate) fn close_saved(&mut self, id: &str) {
         self.worlds.set_written(id, false);
-        self.commands.world_values.remove(id);
+        Arc::make_mut(&mut self.commands).world_values.remove(id);
         if let Some(store) = &self.templates.saved
             && let Err(why) = store.storage.close(id)
             && logs::admits(&self.asked.by, Quote::Refusal)

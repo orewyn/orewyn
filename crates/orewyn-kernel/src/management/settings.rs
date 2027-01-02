@@ -1,6 +1,7 @@
 //! The game rules and the live settings, for the management protocol.
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use crate::model::{Difficulty, ManagementReply, RuleState, Setting, SettingName};
 use orewyn_shared::world::game_rules::{GameRule, RuleKind};
@@ -94,13 +95,14 @@ impl State {
     }
 
     fn set_view_distance(&mut self, chunks: u32) {
-        self.player_settings.view_distance = chunks;
+        Arc::make_mut(&mut self.player_settings).view_distance = chunks;
         for world in self.chunks.values_mut() {
             world.set_view_distance(chunks);
         }
         if let Some(temporary) = &mut self.templates.settings {
             temporary.view_distance = chunks;
         }
+        self.settle_all_views();
         self.show_view_distance();
     }
 }
