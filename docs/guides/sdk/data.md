@@ -1702,6 +1702,9 @@ fn pass_on(ctx: &mut Ctx, led: Uuid, to: Uuid, player: Uuid) -> Result<(), Error
 `leashes_near` lists the leashes whose mob or boat is near a point, whoever tied them, with both ends: UUID, type, feet, velocity, yaw and size. It needs `host:entities/read`.
 
 ```rust
+use orewyn::Uuid;
+use orewyn::prelude::*;
+
 fn led_by(ctx: &Ctx, world: WorldHandle, at: Vec3, player: Uuid) -> Result<usize, Error> {
     let near = ctx.leashes_near(world, at, 16.0)?;
     Ok(near.iter().filter(|l| l.holder.uuid == player).count())
