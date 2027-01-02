@@ -704,6 +704,18 @@ Raised with a world: yes.
 | `cancel` | flag | veto | allow, cancel | open: the field keeps its default |
 | `reason` | text | value | override, set | open: the field keeps its default |
 
+## `orewyn:player/spectate-end`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
+## `orewyn:player/spectate-start`
+
+Raised with a world: yes.
+
+No field: handlers react to it.
+
 ## `orewyn:player/step-on-block`
 
 Raised with a world: yes.
