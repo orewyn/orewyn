@@ -49,12 +49,17 @@ fn body(e: &Entity) -> Option<Aabb> {
 
 impl State {
     /// The mobs of the vanilla kinds in the block at `pos` that no plugin runs.
-    pub(super) fn mobs_in(&self, world: &str, pos: Pos) -> Vec<EntityId> {
+    pub(super) fn mobs_in(&mut self, world: &str, pos: Pos) -> Vec<EntityId> {
         let block = Aabb::of_block(pos.into());
-        let mobs = self.entities.all.of(world).filter(|(_, e)| {
-            e.has_body() && !e.wounds.is_doomed() && body(e).is_some_and(|b| b.intersects(&block))
+        let mut mobs = self.entities.all.close(world, &block);
+        mobs.retain(|id| {
+            self.entities.all.get(id).is_some_and(|e| {
+                e.has_body()
+                    && !e.wounds.is_doomed()
+                    && body(e).is_some_and(|b| b.intersects(&block))
+            })
         });
-        mobs.map(|(&id, _)| id).collect()
+        mobs
     }
 
     /// Those of `mobs` that no plugin spawned: what a mob of a plugin gives is its
@@ -178,7 +183,8 @@ impl State {
     /// A brush takes from the first grown mob in the block that gives something. Returns
     /// what that costs the brush.
     pub(crate) fn brush_mobs(&mut self, world: &str, pos: Pos) -> Option<u32> {
-        let mobs = self.without_plugins(self.mobs_in(world, pos));
+        let mobs = self.mobs_in(world, pos);
+        let mobs = self.without_plugins(mobs);
         mobs.into_iter().find_map(|id| self.brush(world, id))
     }
 

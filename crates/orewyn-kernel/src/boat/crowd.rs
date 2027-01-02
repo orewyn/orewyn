@@ -87,12 +87,12 @@ impl State {
                 push = [push[0] - x, push[1] - z];
             }
         }
-        let mobs: Vec<Near> = self
-            .entities
-            .all
-            .of(world)
+        let around = self.entities.all.near(world, &reach);
+        let mobs: Vec<Near> = around
+            .into_iter()
+            .filter_map(|id| Some((id, self.entities.all.get(&id)?)))
             .filter(|(_, e)| e.vehicle != Some(id) && self.simulates(e))
-            .filter_map(|(&mob_id, e)| mob(mob_id, e))
+            .filter_map(|(mob_id, e)| mob(mob_id, e))
             .filter(|near| near.body.intersects(&reach))
             .collect();
         for near in mobs {

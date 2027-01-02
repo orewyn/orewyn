@@ -8,6 +8,7 @@ use orewyn_shared::world::{PlacedBody, SavedPlaced};
 use super::discard::{area_of, chunks_of};
 use super::shape::{dormant_box, placed_box};
 use crate::kernel::entities::target_size;
+use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{StructureEntity, StructureThing};
 
@@ -15,11 +16,13 @@ impl State {
     /// The entities whose hit box meets the box of `size` at `origin`, with `Pos` from
     /// the corner and their riders in them.
     pub(crate) fn entities_of(
-        &self,
+        &mut self,
         world: &str,
         origin: Pos,
         size: [i32; 3],
     ) -> Vec<StructureEntity> {
+        let area = area_of(origin, size);
+        let near = self.entities.all.close(world, &area);
         let (Some(format), Some(chunks)) = (self.container_format(world), self.chunks.get(world))
         else {
             return Vec::new();
@@ -27,12 +30,11 @@ impl State {
         let Some(blocks) = chunks.registry() else {
             return Vec::new();
         };
-        let area = area_of(origin, size);
         let min = <[f64; 3]>::from(area.min);
         let found = self
             .stored_in(world, origin, size)
             .into_iter()
-            .chain(self.running_in(world, &area));
+            .chain(self.running_in(world, &area, near));
         found
             .filter(|(body, _)| body.intersects(&area))
             .filter_map(|(_, mut thing)| {
@@ -65,8 +67,14 @@ impl State {
         found
     }
 
-    /// The minecarts, blocks in the air and other entities that run near `area`.
-    fn running_in(&self, world: &str, area: &Aabb) -> Vec<(Aabb, StructureThing)> {
+    /// The minecarts, blocks in the air and other entities that run near `area`; `near` are
+    /// those of the table.
+    fn running_in(
+        &self,
+        world: &str,
+        area: &Aabb,
+        near: Vec<EntityId>,
+    ) -> Vec<(Aabb, StructureThing)> {
         let Some(chunks) = self.chunks.get(world) else {
             return Vec::new();
         };
@@ -86,7 +94,8 @@ impl State {
             (body, StructureThing::Fall(f))
         });
         // Those that ride go with their vehicle.
-        let others = self.entities.all.of(world).filter_map(|(&id, e)| {
+        let others = near.into_iter().filter_map(|id| {
+            let e = self.entities.all.get(&id)?;
             if e.vehicle.is_some() || !self.is_saved(id) {
                 return None;
             }

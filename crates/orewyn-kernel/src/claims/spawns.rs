@@ -94,7 +94,7 @@ impl Level {
         }
         // In the way of the next one.
         let body = Aabb::of_entity(feet.into(), width.into(), height.into());
-        around.bodies.get_or_insert_default().push(body);
+        around.bodies.push(body);
         spawns.push(spawn);
         Ok(true)
     }
@@ -117,7 +117,7 @@ impl Level {
             min: min.into(),
             max: max.into(),
         };
-        let wild = &self.stock.wild;
+        let wild = &mut self.stock.wild;
         let size = living_size(kind);
         let new = wild.spawns.iter().filter(|s| {
             let (width, height, _) = size.unwrap_or_default();
@@ -127,7 +127,7 @@ impl Level {
         let new = new.count();
         let there = count_in(
             &self.chunks,
-            &wild.entities,
+            &mut wild.entities,
             &wild.around.world,
             kind,
             &area,

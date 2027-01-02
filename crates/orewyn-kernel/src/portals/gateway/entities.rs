@@ -3,6 +3,7 @@
 use std::collections::BTreeSet;
 
 use orewyn_shared::world::behaviour::Pos;
+use orewyn_shared::world::physics::Aabb;
 
 use super::{Opened, Traveller};
 use crate::kernel::entities::{Entity, sizes};
@@ -32,21 +33,24 @@ impl State {
 
     /// Sends the entities that are in an open gateway on their way through it.
     pub(super) fn enter_entities(&mut self) {
-        let gated: BTreeSet<&String> = self
-            .chunks
-            .iter()
-            .filter(|(_, chunks)| !chunks.live.gateways.is_empty())
-            .map(|(world, _)| world)
-            .collect();
-        if gated.is_empty() && self.portals.rested.is_empty() {
+        // By the name of the world, then by ID.
+        let mut near: BTreeSet<(&String, EntityId)> = BTreeSet::new();
+        for (world, chunks) in &self.chunks {
+            for &pos in chunks.live.gateways.keys() {
+                let gate = Aabb::of_block(pos.into());
+                let around = self.entities.all.close(world, &gate);
+                near.extend(around.into_iter().map(|id| (world, id)));
+            }
+        }
+        if near.is_empty() && self.portals.rested.is_empty() {
             return;
         }
-        let inside: Vec<(EntityId, String, Pos)> = self
-            .entities
-            .all
-            .iter()
-            .filter(|(_, e)| gated.contains(e.world()))
-            .filter_map(|(&id, e)| Some((id, e.world().clone(), self.gateway_around(id, e)?)))
+        let inside: Vec<(EntityId, String, Pos)> = near
+            .into_iter()
+            .filter_map(|(world, id)| {
+                let e = self.entities.all.get(&id)?;
+                Some((id, world.clone(), self.gateway_around(id, e)?))
+            })
             .collect();
         self.portals.tick_rested(&inside);
         for (id, world, pos) in inside {

@@ -12,16 +12,12 @@ use crate::kernel::blocks::effects::Cue;
 use crate::kernel::blocks::react::Reactor;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
-use crate::kernel::drops::Content;
 use crate::kernel::inventory::Holding;
 use crate::kernel::inventory::container::Kind;
 use crate::kernel::tick::State;
 use crate::model::SoundCategory;
 use crate::model::item::ItemEntity;
 use crate::model::item::{ContainerData, ItemData, ItemStack, Made};
-
-/// Half the width of an item entity, which is also half its height.
-const ITEM: f64 = 0.125;
 
 mod carts;
 mod loose;
@@ -213,27 +209,10 @@ impl Store for Running<'_> {
 
     fn pick_up(
         &mut self,
-        [min, max]: Area,
+        area: Area,
         take: &mut dyn FnMut(&mut Self, ItemStack) -> Option<ItemStack>,
     ) -> bool {
-        let lying: Vec<_> = self
-            .state
-            .entities
-            .all
-            .iter()
-            .filter(|(_, e)| e.world() == self.world)
-            .filter(|(_, e)| {
-                let [ex, ey, ez] = e.position;
-                let low = [ex - ITEM, ey, ez - ITEM];
-                let high = [ex + ITEM, ey + 2.0 * ITEM, ez + ITEM];
-                (0..3).all(|i| low[i] < max[i] && high[i] > min[i])
-            })
-            .filter_map(|(&id, e)| match &e.loose.as_ref()?.content {
-                Content::Item(stack) => Some((id, stack.clone())),
-                Content::Orb(_) => None,
-            })
-            .collect();
-        for (id, stack) in lying {
+        for (id, stack) in self.lying_in(area) {
             let count = stack.count;
             match take(self, stack) {
                 None => {

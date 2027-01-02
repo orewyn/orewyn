@@ -44,13 +44,11 @@ impl State {
                 self.harm(player, "lightning_bolt", DAMAGE);
             }
         }
-        let near: Vec<EntityId> = self
-            .entities
-            .all
-            .iter()
-            .filter(|(id, e)| e.world() == world && !bolt.hit.contains(id) && within(e, &reach))
-            .map(|(&id, _)| id)
-            .collect();
+        let mut near = self.entities.all.close(world, &reach);
+        near.retain(|id| {
+            let e = self.entities.all.get(id);
+            !bolt.hit.contains(id) && e.is_some_and(|e| within(e, &reach))
+        });
         for id in near {
             bolt.hit.insert(id);
             // Read before the blow, which may turn it into something else.
@@ -79,12 +77,14 @@ impl State {
             min: [x - SIGHT, y - SIGHT, z - SIGHT].into(),
             max: [x + SIGHT, y + HEIGHT + SIGHT, z + SIGHT].into(),
         };
-        let bystanders: Vec<String> = self
-            .entities
-            .all
-            .iter()
-            .filter(|(id, e)| e.world() == world && !bolt.hit.contains(id) && within(e, &near))
-            .filter_map(|(&id, _)| self.entity_type(id))
+        let around = self.entities.all.close(world, &near);
+        let bystanders: Vec<String> = around
+            .into_iter()
+            .filter(|id| {
+                let e = self.entities.all.get(id);
+                !bolt.hit.contains(id) && e.is_some_and(|e| within(e, &near))
+            })
+            .filter_map(|id| self.entity_type(id))
             .collect();
         let players: Vec<EntityId> = self.players.values().copied().collect();
         for player in players {
