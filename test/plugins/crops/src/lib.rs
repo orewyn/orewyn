@@ -406,6 +406,18 @@ impl Crops {
         }
     }
 
+    /// Each turned page sets the next block of a row above the lectern.
+    #[orewyn::page_turned]
+    fn turned(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) {
+        let row = ["minecraft:iron_block", "minecraft:gold_block", "minecraft:diamond_block"];
+        let above = level.get(up(at));
+        let done = row
+            .iter()
+            .position(|b| ctx.block_state(b).ok() == above)
+            .map_or(0, |i| i + 1);
+        mark(ctx, level, at, row.get(done).copied().unwrap_or("minecraft:bedrock"));
+    }
+
     /// A struck block is marked.
     #[orewyn::lightning_struck]
     fn shocked(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> bool {

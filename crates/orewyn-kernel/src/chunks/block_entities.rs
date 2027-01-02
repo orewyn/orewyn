@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use orewyn_contracts::BlockHook;
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::{BlockPos, ChunkPos};
 
@@ -76,6 +77,7 @@ impl WorldChunks {
 
     /// Sets the NBT of a block entity, so the chunk is saved again.
     pub(crate) fn set_block_entity(&mut self, [x, y, z]: Pos, nbt: Vec<u8>) {
+        let turned = self.turns_page([x, y, z], &nbt);
         let Some(chunk) = self
             .entries
             .get_mut(&ChunkPos::of_block(x, z))
@@ -86,5 +88,9 @@ impl WorldChunks {
         let pos = BlockPos { x, y, z };
         let entity = orewyn_shared::world::BlockEntity { pos, nbt };
         chunk.block_entities.make_mut().insert(pos, entity);
+        if let Some(state) = turned {
+            let claimed = &mut self.ticks.claimed;
+            claimed.note(state, BlockHook::PageTurn, [x, y, z], None);
+        }
     }
 }

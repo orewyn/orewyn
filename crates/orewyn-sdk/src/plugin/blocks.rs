@@ -28,9 +28,9 @@ pub trait BlockHandlers: AskHandlers + CompostHandlers + StationHandlers + Strik
     fn scheduled_tick(&mut self, _ctx: &mut Ctx, _level: &mut Level<'_>, _at: BlockPos) {}
 
     /// A neighbour of a claimed block changed (`#[orewyn::neighbour_changed]`). `source` is
-    /// the default state of the block that caused the update. As in vanilla, a set with
-    /// updates names the old block. `setblock` and `fill` name the new one, but their
-    /// `destroy` mode also names the one that it broke.
+    /// the default state of the block that caused the update. As in vanilla, a set with updates
+    /// names the old block. `setblock` and `fill` name the new one, but their `destroy` mode
+    /// also names the one that it broke.
     #[cfg(orewyn_blocks)]
     fn neighbour_changed(
         &mut self,
@@ -144,6 +144,10 @@ pub trait BlockHandlers: AskHandlers + CompostHandlers + StationHandlers + Strik
     #[cfg(orewyn_blocks)]
     fn moving_tick(&mut self, _ctx: &mut Ctx, _level: &mut Level<'_>, _at: BlockPos) {}
 
+    /// The book on a claimed lectern turned to another page (`#[orewyn::page_turned]`).
+    #[cfg(orewyn_blocks)]
+    fn page_turned(&mut self, _ctx: &mut Ctx, _level: &mut Level<'_>, _at: BlockPos) {}
+
     /// Bone meal reaches a claimed block (`#[orewyn::bone_meal]`). Return true to take it.
     #[cfg(orewyn_blocks)]
     fn bone_meal(&mut self, _ctx: &mut Ctx, _level: &mut Level<'_>, _at: BlockPos) -> bool {
@@ -187,10 +191,9 @@ pub trait BlockHandlers: AskHandlers + CompostHandlers + StationHandlers + Strik
         None
     }
 
-    /// A dispenser that faces the claimed block at `at` gives out `item`
-    /// (`#[orewyn::dispensed]`). `facing` is the way it faces: down, up, north, south, west,
-    /// east. Return what the block does with the item, or `None` to let the dispenser go on as
-    /// for any block.
+    /// A dispenser that faces the claimed block at `at` gives out `item` (`#[orewyn::dispensed]`).
+    /// `facing` is the way it faces: down, up, north, south, west, east. Return what the block
+    /// does with the item, or `None` to let the dispenser go on as for any block.
     #[cfg(orewyn_blocks)]
     fn dispensed(
         &mut self,

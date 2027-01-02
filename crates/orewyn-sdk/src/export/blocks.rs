@@ -17,6 +17,7 @@ macro_rules! __export_blocks {
             block_events Event,
             entity_contacts Entity,
             moving_ticks Moving,
+            page_turns PageTurn,
             block_entity_ticks EntityTick,
             visits Visit
         );

@@ -121,6 +121,9 @@ forwarded! {
     /// See [`BlockHandlers::moving_tick`].
     #[cfg(orewyn_blocks)]
     fn moving_tick(ctx: &mut Ctx, level: &mut crate::blocks::Level<'_>, at: crate::BlockPos);
+    /// See [`BlockHandlers::page_turned`].
+    #[cfg(orewyn_blocks)]
+    fn page_turned(ctx: &mut Ctx, level: &mut crate::blocks::Level<'_>, at: crate::BlockPos);
     /// See [`BlockHandlers::use_block`].
     #[cfg(orewyn_blocks)]
     fn use_block(

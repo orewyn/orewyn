@@ -57,6 +57,8 @@ pub enum Hook {
     Entity,
     /// `moving-ticks`.
     Moving,
+    /// `page-turns`.
+    PageTurn,
     /// `block-entity-ticks`.
     EntityTick,
     /// `visits`.
@@ -101,6 +103,7 @@ pub fn batch(world: WitWorld, seed: u64, hook: Hook, starts: &[u64]) -> Result<(
                 | Hook::Scheduled
                 | Hook::Entity
                 | Hook::Moving
+                | Hook::PageTurn
                 | Hook::EntityTick
                 | Hook::Visit
         );
@@ -115,6 +118,7 @@ pub fn batch(world: WitWorld, seed: u64, hook: Hook, starts: &[u64]) -> Result<(
                 Hook::Shape => inst.shape_changed(ctx, level, at, side(data)),
                 Hook::Entity => inst.entity_inside(ctx, level, at),
                 Hook::Moving => inst.moving_tick(ctx, level, at),
+                Hook::PageTurn => inst.page_turned(ctx, level, at),
                 Hook::EntityTick => inst.block_entity_tick(ctx, level, at),
                 Hook::Visit => inst.visited(ctx, level, at),
                 Hook::Placed => inst.placed(ctx, level, at, state),
