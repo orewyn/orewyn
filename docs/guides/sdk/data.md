@@ -1627,7 +1627,7 @@ fn eyes_of(ctx: &Ctx, target: &Entity) -> Result<Vec3, Error> {
 | A sleeping player | 0.2 |
 | A mob | That of its type and size, such as 1.3 for a cow |
 
-The answer is `None` when nobody has the UUID, for a placed entity that no tick runs, such as an item frame, and for a type whose size the instance does not list, such as a painting. A baby is half its grown size.
+The answer is `None` when nobody has the UUID, for a placed entity that no tick runs, such as an item frame, and for a type whose size the instance does not list, such as a painting. A baby has the size that vanilla gives its type, which is not always half the grown one.
 
 ### Riders
 

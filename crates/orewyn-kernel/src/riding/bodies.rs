@@ -5,7 +5,6 @@
 
 use super::Hull;
 use crate::kernel::entities::Entity;
-use crate::kernel::entities::sizes::living_size;
 use crate::kernel::events::wire::Change;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -23,12 +22,11 @@ impl State {
         if e.wounds.is_dying() {
             return None;
         }
-        let (width, height, _) = living_size(e.kind.info()?.name).unwrap_or_default();
-        let scale = if e.life.is_baby() { 0.5 } else { 1.0 };
+        let (width, height, _) = e.size_now().unwrap_or_default();
         Some(Hull {
             position: e.position,
-            width: f64::from(width) * scale,
-            height: f64::from(height) * scale,
+            width: f64::from(width),
+            height: f64::from(height),
         })
     }
 
