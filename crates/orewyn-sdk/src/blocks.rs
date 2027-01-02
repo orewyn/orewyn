@@ -95,6 +95,18 @@ pub use station::{
 #[cfg(orewyn_blocks)]
 pub use strike::{Strike, StrikeOutcome};
 
+/// What the sky drops on a column of a weather tick.
+// closed: the sky drops rain, snow or nothing
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Falls {
+    /// Nothing: it is dry, or the biome has neither rain nor snow.
+    Nothing,
+    /// Rain.
+    Rain,
+    /// Snow.
+    Snow,
+}
+
 /// A right click on a claimed block, for `#[orewyn::use_block]`.
 #[cfg(orewyn_blocks)]
 #[derive(Debug, Clone, Copy, PartialEq)]
