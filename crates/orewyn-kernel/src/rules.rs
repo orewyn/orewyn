@@ -106,7 +106,7 @@ impl State {
         target: EntityId,
         world: &str,
     ) -> bool {
-        let Some(attacker) = attacker.filter(|a| self.members.contains_key(a)) else {
+        let Some(attacker) = attacker.filter(|a| self.roster.has(*a)) else {
             return false;
         };
         let (from, to) = (self.player_name(attacker), self.player_name(target));

@@ -44,7 +44,7 @@ impl State {
         struck: Struck,
         shot: &Shot,
     ) -> Option<u8> {
-        let player = shot.owner.filter(|o| self.members.contains_key(o));
+        let player = shot.owner.filter(|o| self.roster.has(*o));
         let by = self.hit_by(world, shot);
         let strike = Strike {
             at: packed::block(struck.block.into()),
@@ -80,7 +80,7 @@ impl State {
 
     /// What a block is told of the shot that hit it.
     fn hit_by(&mut self, world: &str, shot: &Shot) -> HitBy<'static> {
-        let player = shot.owner.filter(|o| self.members.contains_key(o));
+        let player = shot.owner.filter(|o| self.roster.has(*o));
         let rules = self.rules_of(world);
         // ponytail: spawn protection and the adventure mode of a player do not hold a
         // projectile back. Upgrade path: ask what a dig of the shooter asks.
@@ -152,7 +152,7 @@ impl State {
                 rang = live.use_block(level, struck.block, click);
             });
         });
-        let player = shot.owner.filter(|o| self.members.contains_key(o));
+        let player = shot.owner.filter(|o| self.roster.has(*o));
         if let Some(player) = player.filter(|_| rang) {
             self.interacted(player, "bell_ring");
         }
