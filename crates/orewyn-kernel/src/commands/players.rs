@@ -1,8 +1,8 @@
 //! `teleport` and `gamemode`.
 
 use crate::kernel::blocks::sweeps::{Mover, forget};
-use crate::model::GameMode;
 use crate::model::command::{ArgKind, Invocation};
+use crate::model::{GameMode, SpectateEndReason};
 use uuid::Uuid;
 
 use super::Source;
@@ -185,7 +185,7 @@ pub(super) fn spectate(st: &mut State, by: &Source, i: &Invocation) {
         return st.reply(by, &format!("{name} is not in spectator mode"));
     }
     let Some(target) = target else {
-        st.end_view(player);
+        st.end_view(player, SpectateEndReason::Stopped);
         return st.answer(by, "No longer spectating");
     };
     if st.spot(target).is_none() {
