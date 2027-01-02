@@ -8,10 +8,14 @@ use crate::kernel::border::Borders;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::clock::Clocks;
 use crate::kernel::inventory::Inventories;
+use crate::kernel::plugin_input::WorldEvent;
 use crate::kernel::portals::Portals;
+use crate::kernel::reads::Spawned;
 use crate::kernel::region::Activity;
 use crate::kernel::rules::WorldRules;
+use crate::kernel::store::Staged;
 use crate::kernel::tick::State;
+use crate::kernel::vibrations::Vibrations;
 use crate::kernel::weather::WorldWeather;
 
 /// The world tables of one part of the state.
@@ -27,6 +31,10 @@ pub(crate) struct WorldTables {
     pub(super) rules: WorldRules,
     pub(super) borders: Borders,
     pub(super) weather: WorldWeather,
+    pub(super) staged: Staged,
+    pub(super) vibrations: Vibrations,
+    pub(super) pending_events: Vec<WorldEvent>,
+    pub(super) spawned: Vec<Spawned>,
 }
 
 impl State {
@@ -42,6 +50,10 @@ impl State {
             rules,
             borders,
             weather,
+            staged,
+            vibrations,
+            pending_events,
+            spawned,
         } = tables;
         self.chunks.join(chunks);
         self.activity.join(activity);
@@ -52,5 +64,9 @@ impl State {
         self.rules.join(rules);
         self.borders.join(borders);
         self.weather.join(weather);
+        self.staged.join(staged);
+        self.vibrations.join(vibrations);
+        self.pending_events.join(pending_events);
+        self.spawned.join(spawned);
     }
 }

@@ -7,8 +7,8 @@ use std::sync::{Arc, Weak};
 use orewyn_shared::world::{Chunk, ChunkPos};
 use uuid::Uuid;
 
-use super::Reads;
 use crate::kernel::entities::Entity;
+use crate::kernel::split::{Part, Split, rows};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::table::Writer;
@@ -17,6 +17,53 @@ use crate::kernel::worlds::{NamedValues, Worlds};
 /// A chunk whose placed entities are published. A chunk that changes is a new one, which
 /// the weak pointer tells apart without keeping the old one.
 type Placed = (Weak<Chunk>, Vec<Uuid>);
+
+/// The name and the values of an entity that appeared, until plugins may read them.
+///
+/// A step of a world only notes them: they are published when the event of the entity is
+/// posted, or before a plugin is called in the step, whichever is first.
+#[derive(Debug)]
+pub(crate) struct Spawned {
+    id: EntityId,
+    name: (String, Uuid),
+    values: Arc<[u8]>,
+}
+
+impl Split for Vec<Spawned> {
+    fn split(&mut self, part: &Part) -> Self {
+        rows(self, |spawned| part.has_world(&spawned.name.0))
+    }
+
+    fn join(&mut self, other: Self) {
+        self.extend(other);
+    }
+}
+
+impl Spawned {
+    /// What is noted of `e`, if a plugin reads entities by name.
+    pub(crate) fn of(worlds: &Worlds, id: EntityId, e: &Entity) -> Option<Self> {
+        worlds.wants_named_entities().then(|| Self {
+            id,
+            name: (e.world().clone(), e.uuid),
+            values: Arc::from(e.values.as_slice()),
+        })
+    }
+}
+
+#[cfg(test)]
+impl Spawned {
+    pub(crate) fn sample(id: EntityId, world: &str) -> Self {
+        Self {
+            id,
+            name: (world.to_owned(), Uuid::from_u128(u128::from(id.0))),
+            values: Arc::from([]),
+        }
+    }
+
+    pub(crate) fn id(&self) -> EntityId {
+        self.id
+    }
+}
 
 #[derive(Debug, Default)]
 pub(super) struct Named {
@@ -27,22 +74,23 @@ pub(super) struct Named {
     chunks: BTreeMap<(String, ChunkPos), Placed>,
 }
 
-impl Reads {
-    /// Adds an entity that appeared in this tick, so that the plugins that hear of it can
-    /// name it before the tick publishes.
-    pub(crate) fn name_spawned(&mut self, worlds: &Worlds, id: EntityId, e: &Entity) {
-        if !worlds.wants_named_entities() {
+impl State {
+    /// Publishes the names of the entities that appeared, so that the plugins that hear of
+    /// them can name them before the tick publishes.
+    pub(crate) fn publish_spawned_names(&mut self) {
+        if self.spawned.is_empty() {
             return;
         }
-        let name = (e.world().clone(), e.uuid);
-        self.named.entities.insert(id, name.clone());
-        worlds.update_named_entities(|held| {
-            held.insert(name, Arc::from(e.values.as_slice()));
+        let named = &mut self.reads.named.entities;
+        let spawned = &mut self.spawned;
+        self.worlds.update_named_entities(|held| {
+            for Spawned { id, name, values } in spawned.drain(..) {
+                named.insert(id, name.clone());
+                held.insert(name, values);
+            }
         });
     }
-}
 
-impl State {
     pub(super) fn publish_named_entities(&mut self, changed: &[EntityId]) {
         if !self.worlds.wants_named_entities() {
             return;

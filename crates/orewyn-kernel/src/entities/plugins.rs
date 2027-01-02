@@ -8,6 +8,7 @@ use uuid::Uuid;
 use super::Entity;
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::plugin_input::{EventEntity, WorldEvent};
+use crate::kernel::reads::Spawned;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::{EntityChange, EntityKey};
@@ -39,7 +40,7 @@ impl State {
             return;
         }
         if event == SPAWNED {
-            self.reads.name_spawned(&self.worlds, id, e);
+            self.spawned.extend(Spawned::of(&self.worlds, id, e));
         }
         self.pending_events.push(WorldEvent {
             event,
