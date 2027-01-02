@@ -135,7 +135,7 @@ pub use chat::{
     ChatForm, ChatKind, ChatLine, ChatMessage, ChatSender, CommandLine, CommandMessage, SignedChat,
 };
 pub use chunk_change::ChunkChange;
-pub use client::{Abilities, GameMode};
+pub use client::{Abilities, GameMode, SpectateEndReason};
 pub use client_info::{ClientChange, ClientInfo, HeldKeys, Steering};
 pub use combat::{CombatCommand, DeathMessage, Hurt};
 pub use command_block::{CommandBlockMode, CommandHolder, CommandSet};

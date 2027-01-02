@@ -45,6 +45,8 @@ struct State {
     seen: Vec<EntityId>,
     /// The watchers of this tick.
     next: Vec<EntityId>,
+    /// Where each of `next` is among the watchers that the tick was given.
+    places: Vec<u32>,
 }
 
 /// The tracker of one region. Its buffers are reused, so a tick in which
@@ -128,6 +130,7 @@ impl Tracker {
                 reach: 0.0,
                 seen: Vec::new(),
                 next: Vec::new(),
+                places: Vec::new(),
             });
             let own = entity.kind.info().map_or(0, |k| k.range);
             // A type with no range is never tracked, passengers or not.
@@ -175,6 +178,7 @@ impl Tracker {
                     && may(watcher, entity)
                 {
                     state.next.push(watcher.id);
+                    state.places.push(index);
                 }
             }
         }
@@ -193,6 +197,9 @@ impl Tracker {
                 .filter(|u| !u.is_empty() && !state.next.is_empty());
             mem::swap(&mut state.seen, &mut state.next);
             state.next.clear();
+            // Before they are cleared: they are those of the viewers, which `seen` now holds.
+            let places = report.push_places(&state.places);
+            state.places.clear();
             if appeared.is_empty() && gone.is_empty() && update.is_none() {
                 continue;
             }
@@ -203,6 +210,7 @@ impl Tracker {
                 update,
                 appeared,
                 viewers,
+                places,
                 gone,
             });
         }

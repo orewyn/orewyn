@@ -38,6 +38,10 @@ pub(crate) fn call(
             let ride = row.ride.as_ref().map(crate::model::Ride::to_text);
             return Ok(Value::Str(ride.unwrap_or_default()));
         }
+        ("host:clients/read", "spectating", []) => {
+            let target = row.camera.map(|uuid| uuid.simple().to_string());
+            return Ok(Value::Str(target.unwrap_or_default()));
+        }
         ("host:clients/read", "operator-level", []) => {
             return Ok(Value::U32(row.operator.into()));
         }
