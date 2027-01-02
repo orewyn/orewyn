@@ -14,6 +14,7 @@ pub(super) fn events(
 ) -> Vec<TriggerEvent> {
     let one = |trigger, key, fact| vec![event(trigger).with(key, fact)];
     match deed {
+        Deed::ConsumedItem(stack) => one(Trigger::ConsumeItem, "item", item(data, stack)),
         Deed::FilledBucket(stack) => one(Trigger::FilledBucket, "item", item(data, stack)),
         Deed::Fished { rod, item: caught } => {
             let hooked = event(Trigger::FishingRodHooked).with("rod", item(data, rod));
@@ -42,7 +43,17 @@ pub(super) fn events(
             "loot_table",
             id(table),
         ),
-        Deed::Crafted(recipe) => one(Trigger::RecipeCrafted, "recipe", id(recipe)),
+        Deed::Crafted {
+            recipe,
+            ingredients,
+        } => {
+            let ingredients = ingredients.iter().map(|i| item(data, i)).collect();
+            vec![
+                event(Trigger::RecipeCrafted)
+                    .with("recipe", id(recipe))
+                    .with("ingredients", Fact::List(ingredients)),
+            ]
+        }
         Deed::Traded {
             villager,
             item: stack,

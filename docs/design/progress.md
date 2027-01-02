@@ -62,9 +62,10 @@ Another part is not checked: the catalogue lists it, and a pack or plugin advanc
 | `item_durability_changed` | A tool that wears |
 | `player_generates_container_loot` | Opening a container that fills from its loot table. Brushing is not built |
 | `recipe_unlocked` | A recipe new to the recipe book |
-| `recipe_crafted` | Taking a crafting result that the recipe book has. The ingredients are not known, so a condition on them is undecided. Taking the result of a smithing table tells its recipe |
+| `recipe_crafted` | Taking a crafting result that the recipe book has, or that a special recipe makes, such as the decorated pot's. Taking the result of a smithing table tells its recipe. With either: the stacks that it was made of |
 | `crafter_recipe_crafted` | The crafter block |
-| `consume_item`, `using_item` | Eating and using an item over time. A spyglass also tells the type of what the player looks at, `looking_at`: the first entity on the view within 100 blocks that no block hides. No other trigger tells it, and the ender dragon is one box, not its parts |
+| `consume_item` | Finishing a food or a drink, one that a plugin claims too, with the stack as it was before |
+| `using_item` | Each tick of a spyglass or a goat horn in use. A spyglass also tells the type of what the player looks at, `looking_at`: the first entity on the view within 100 blocks that no block hides. No other trigger tells it, and the ender dragon is one box, not its parts |
 | `player_hurt_entity`, `entity_hurt_player` | A blow that hurts a player or a mob, by a swing, a projectile or anything else, told to a player who was hit and to a player who struck. With it: the damage type, the direct entity and the one behind it. What was struck is told as a killed entity is. A direct entity that is the player is also told with what it holds and wears. Whether a shield blocked it is not known |
 | `player_killed_entity` | A player killing a mob or another player, with the killing blow. The [killed entity](../adr/ADR-3726-one-description-of-an-entity-for-advancements.md) is told with its type, place, distance from the player, baby or not, what it holds and wears, and its variant. No other flag is known |
 | `entity_killed_player` | A player killed by another player, with the killing blow |
