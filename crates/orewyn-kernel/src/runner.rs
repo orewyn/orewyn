@@ -15,13 +15,12 @@ use crate::kernel::EventSettings;
 use crate::kernel::config::KernelConfig;
 use crate::kernel::events::inspector::Inspector;
 use crate::kernel::handles::SharedHandles;
-use crate::kernel::replay::Recorder;
-use crate::kernel::slot::PluginSlot;
 use crate::kernel::stats::KernelStats;
 use crate::kernel::store::Store;
 use crate::kernel::tick::{State, pool};
 use crate::kernel::worlds::Worlds;
 use crate::kernel::{actions, blocks, chunks, portals};
+use crate::kernel::{replay::Recorder, slot::PluginSlot};
 
 /// What the kernel needs to start.
 pub struct KernelParts {
@@ -209,6 +208,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         clients: BTreeMap::new(),
         worlds: Arc::clone(&parts.worlds),
         activity: crate::kernel::region::Activity::new(parts.config.simulation_distance),
+        spawning: crate::kernel::entities::spawning::Scratch::default(),
         members: BTreeMap::new(),
         world_names: crate::kernel::events::WorldNames::default(),
         chunks: chunks::build(parts.chunk_worlds, &parts.worlds),

@@ -21,7 +21,7 @@ max_command_forks | Fallow | done | `crates/orewyn/tests/it/game_rules_built.rs`
 max_command_sequence_length | Fallow | done | `crates/orewyn/tests/it/functions.rs`
 max_entity_cramming | Orewyn | done | `crates/orewyn/tests/it/mobs_hurt/crowding.rs`
 max_minecart_speed | Fallow | none | Vanilla registers it only with the minecart experiment
-max_snow_accumulation_height | Fallow | done | `crates/orewyn/tests/it/weather.rs`
+max_snow_accumulation_height | Fallow | fallow#864 | Orewyn still piles up the snow: `crates/orewyn/tests/it/weather.rs`
 mob_drops | Orewyn | done | `crates/orewyn/tests/it/mobs_hurt.rs`
 mob_explosion_drop_decay | Orewyn | done | `crates/orewyn-kernel/src/entities/native/fuse.rs`
 mob_griefing | Orewyn | done | `crates/orewyn/tests/it/mobs/zombies.rs`

@@ -5,6 +5,7 @@ use std::path::Path;
 use super::Backup;
 use super::backup::copy_tree;
 use crate::error::AnvilError;
+use orewyn_storage::file::{create_dir_synced, rename_synced};
 
 /// Old path to new path, as the vanilla server moves them. Data that Orewyn does not read
 /// moves unchanged.
@@ -54,9 +55,9 @@ pub(super) fn migrate(world: &Path, backup: &Backup) -> Result<(), AnvilError> {
         let kept = backup.path(Path::new(&old));
         if from.exists() && !kept.exists() {
             if let Some(dir) = kept.parent() {
-                std::fs::create_dir_all(dir).map_err(|e| AnvilError::io(dir, e))?;
+                create_dir_synced(dir).map_err(|e| AnvilError::io(dir, e))?;
             }
-            std::fs::rename(&from, &kept).map_err(|e| AnvilError::io(&from, e))?;
+            rename_synced(&from, &kept).map_err(|e| AnvilError::io(&from, e))?;
         }
         let to = world.join(&new);
         if kept.exists() && !to.exists() {

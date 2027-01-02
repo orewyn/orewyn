@@ -57,6 +57,7 @@ impl State {
         if jobs.iter().any(queries) {
             self.publish_components();
         }
+        self.publish_spawned_names();
         self.worlds.publish_view();
         if jobs.is_empty() {
             return Vec::new();

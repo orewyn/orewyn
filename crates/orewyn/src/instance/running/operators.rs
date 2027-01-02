@@ -26,6 +26,12 @@ impl Instance {
         self.metrics.address()
     }
 
+    /// The address of the health listener, when the config turns it on.
+    #[must_use]
+    pub fn health_addr(&self) -> Option<SocketAddr> {
+        self.health.address()
+    }
+
     /// The address of RCON, when the config turns it on.
     #[must_use]
     pub const fn rcon_addr(&self) -> Option<SocketAddr> {

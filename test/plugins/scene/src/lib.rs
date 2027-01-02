@@ -321,6 +321,19 @@ impl Scene {
         entities::effect(ctx, who, effect, seconds, amplifier, hidden.is_none())
     }
 
+    #[orewyn::command("scene gift <who:players> <from:entity> <effect:resource(mob_effect)>")]
+    fn gift(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        who: &[PlayerHandle],
+        from: Entity,
+        effect: &str,
+    ) -> Result<(), Error> {
+        who.iter()
+            .try_for_each(|&p| ctx.add_effect_from(p, effect, 0, 200, true, from.uuid))
+    }
+
     #[orewyn::command("scene cure <who:entities> [effect:resource(mob_effect)]")]
     fn cure(
         &mut self,

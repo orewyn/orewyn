@@ -32,6 +32,7 @@ pub use storage::{Claim, ServiceStorage, WriteId, open_service_storage};
 
 use super::{identity, versions_of};
 use crate::config::{Cluster, Config};
+use crate::instance::health::{Health, Probe};
 use crate::instance::metrics::{self, Metrics};
 use crate::net::link::{Limits, Listener, Role};
 use crate::plugin::host::{Host, LoadReport};
@@ -63,6 +64,7 @@ pub struct Service {
     shutdown: CancellationToken,
     tasks: TaskTracker,
     metrics: Metrics,
+    health: Health,
 }
 
 impl Service {
@@ -78,6 +80,7 @@ impl Service {
             anyhow::bail!("`mode` is not \"service\"");
         };
         let identity = identity(member, Role::Service)?;
+        let health = Health::start(config, Arc::new(SystemClock))?;
         // Opened before the port, so that a game instance never links to a
         // service that cannot keep its data.
         let storage = open_service_storage(&config.service).await?;
@@ -125,6 +128,8 @@ impl Service {
                 shutdown.clone(),
             ));
         }
+        let runtime = tokio::runtime::Handle::current();
+        health.started(Probe::Storage(Arc::clone(&storage), runtime));
         Ok(Self {
             addr,
             storage,
@@ -133,6 +138,7 @@ impl Service {
             shutdown,
             tasks,
             metrics,
+            health,
         })
     }
 
@@ -146,6 +152,12 @@ impl Service {
     #[must_use]
     pub const fn metrics_addr(&self) -> Option<SocketAddr> {
         self.metrics.address()
+    }
+
+    /// The address of the health listener, when the config turns it on.
+    #[must_use]
+    pub fn health_addr(&self) -> Option<SocketAddr> {
+        self.health.address()
     }
 
     /// The names of the game instances that are linked now, and every change.
@@ -163,6 +175,7 @@ impl Service {
     /// Ends every link, stops the plugins and closes the storage.
     pub async fn shutdown(self) {
         tracing::info!("shutting down");
+        self.health.stopping();
         self.shutdown.cancel();
         self.tasks.close();
         self.tasks.wait().await;
@@ -174,6 +187,7 @@ impl Service {
             );
         }
         self.metrics.shutdown().await;
+        self.health.shutdown();
     }
 }
 

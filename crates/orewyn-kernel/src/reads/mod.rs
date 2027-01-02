@@ -17,6 +17,8 @@ mod views;
 
 mod loose;
 
+pub(crate) use named::Spawned;
+
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -35,6 +37,7 @@ pub(crate) struct Reads {
 impl State {
     /// Publishes what plugins read of entities in the next tick.
     pub(crate) fn publish_reads(&mut self) {
+        self.publish_spawned_names();
         let changed = self.changed_entities();
         self.publish_views(&changed);
         self.publish_named_entities(&changed);

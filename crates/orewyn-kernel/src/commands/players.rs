@@ -1,5 +1,6 @@
 //! `teleport` and `gamemode`.
 
+use crate::kernel::blocks::sweeps::{Mover, forget};
 use crate::model::GameMode;
 use crate::model::command::{ArgKind, Invocation};
 use uuid::Uuid;
@@ -100,6 +101,7 @@ impl State {
         if let Some(e) = self.entities.all.get_mut(&entity) {
             (e.position, e.rotation) = (to.position, look);
             e.velocity = [0.0; 3];
+            forget(self.chunks.values_mut(), Mover::Entity(entity));
         } else {
             let to = Teleport {
                 world,

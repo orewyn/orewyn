@@ -1,5 +1,6 @@
 //! Moves a minecart, boat or placed entity, as a teleport or a vehicle does.
 
+use crate::kernel::blocks::sweeps::Mover;
 use orewyn_shared::world::PlacedBody;
 
 use super::Home;
@@ -42,6 +43,7 @@ impl State {
                 let before = cart.saved_bits();
                 let [yaw, pitch] = rotation.unwrap_or([cart.yaw, cart.pitch]);
                 (cart.position, cart.velocity) = (position, [0.0; 3]);
+                chunks.live.swept.remove(&Mover::Cart(number));
                 (cart.yaw, cart.pitch) = (yaw, pitch);
                 let moved = cart.saved_bits() != before;
                 chunks.carts.put(number, cart);
@@ -58,6 +60,7 @@ impl State {
                 let before = boat.saved_bits();
                 let [yaw, pitch] = rotation.unwrap_or([boat.yaw, boat.pitch]);
                 (boat.position, boat.velocity) = (position, [0.0; 3]);
+                boat.felt = None;
                 (boat.yaw, boat.pitch) = (yaw, pitch);
                 let moved = boat.saved_bits() != before;
                 chunks.boats.put(number, boat);
