@@ -3,7 +3,7 @@
 use crate::world::db::records;
 use alloc::vec::Vec;
 
-use super::{Cause, Ear, Heard, Listener, Vibration};
+use super::{Cause, Ear, Emitted, Heard, Listener, Vibration};
 use crate::world::db::Wire;
 
 /// Marks a listener that is not [`Listener::avoidable`] in the tag of its ear. The others
@@ -47,25 +47,35 @@ impl Wire for Listener {
 
 records! {
     Cause { uuid, kind, number }
+    Emitted { vibration, position, by }
+}
+
+impl Wire for Vibration {
+    fn put(&self, out: &mut Vec<u8>) {
+        self.frequency().put(out);
+        (*self == Self::ProjectileLand).put(out);
+    }
+    fn take(input: &mut &[u8]) -> Option<Self> {
+        let frequency = u8::take(input)?;
+        let lands = bool::take(input)?;
+        // Landing and a projectile that lands share a frequency.
+        Self::ALL
+            .into_iter()
+            .find(|v| v.frequency() == frequency && (*v == Self::ProjectileLand) == lands)
+    }
 }
 
 impl Wire for Heard {
     fn put(&self, out: &mut Vec<u8>) {
         self.listener.put(out);
-        self.vibration.frequency().put(out);
-        (self.vibration == Vibration::ProjectileLand).put(out);
+        self.vibration.put(out);
         self.position.put(out);
         self.distance.put(out);
         self.cause.put(out);
     }
     fn take(input: &mut &[u8]) -> Option<Self> {
         let listener = u32::take(input)?;
-        let frequency = u8::take(input)?;
-        let lands = bool::take(input)?;
-        // Landing and a projectile that lands share a frequency.
-        let vibration = Vibration::ALL
-            .into_iter()
-            .find(|v| v.frequency() == frequency && (*v == Vibration::ProjectileLand) == lands)?;
+        let vibration = Vibration::take(input)?;
         Some(Self {
             listener,
             vibration,

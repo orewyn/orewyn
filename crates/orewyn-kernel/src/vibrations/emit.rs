@@ -2,6 +2,8 @@
 
 use std::collections::BTreeMap;
 
+use uuid::Uuid;
+
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::vibrations::{Cause, Heard, Vibration};
 
@@ -17,6 +19,14 @@ const DAMPENS: &str = "minecraft:dampens_vibrations";
 const OCCLUDES: &str = "minecraft:occludes_vibration_signals";
 
 impl State {
+    /// Makes what plugins asked for since the last pass.
+    pub(crate) fn apply_emitted(&mut self) {
+        for (world, made) in self.worlds.take_emitted() {
+            let by = made.by.and_then(|u| self.any_by_uuid(Uuid::from_u128(u)));
+            self.vibrate(&world, made.vibration, made.position.into(), by, &[]);
+        }
+    }
+
     /// Something of `kind` happened at `position`, caused by `by`. `through` are the
     /// blocks that it happened to or on.
     pub(crate) fn vibrate(

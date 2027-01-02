@@ -57,7 +57,7 @@ fn sensors(
     Ok(Value::U64(ticket))
 }
 
-/// Answers `host:vibrations/listen`.
+/// Answers `host:vibrations/listen` and `host:vibrations/emit`.
 fn vibrations(
     worlds: &Worlds,
     by: &Sender<'_>,
@@ -69,6 +69,9 @@ fn vibrations(
             worlds.set_listeners(by, *world, listeners)
         }
         ("remove", [Value::Bytes(ids)]) => worlds.remove_listeners(by, ids),
+        ("emit", [Value::Handle(world), Value::Bytes(made)]) => {
+            worlds.emit_vibrations(by, *world, made)
+        }
         _ => return Err(bad(function)),
     };
     done.map(|()| Value::Unit).map_err(failed)
@@ -116,11 +119,12 @@ pub(crate) fn ground(
 }
 
 /// The contracts that [`query`] answers.
-pub(crate) const QUERIES: [&str; 4] = [
+pub(crate) const QUERIES: [&str; 5] = [
     "host:paths/query",
     "host:sensors/query",
     "host:rays/query",
     "host:vibrations/listen",
+    "host:vibrations/emit",
 ];
 
 /// Answers the contracts that ask about a world.
@@ -134,7 +138,7 @@ pub(crate) fn query(
     match contract {
         "host:paths/query" => paths(worlds, by, function, args),
         "host:sensors/query" => sensors(worlds, by, function, args),
-        "host:vibrations/listen" => vibrations(worlds, by, function, args),
+        "host:vibrations/listen" | "host:vibrations/emit" => vibrations(worlds, by, function, args),
         _ => rays(worlds, by, function, args),
     }
 }

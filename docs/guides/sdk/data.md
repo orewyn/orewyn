@@ -222,6 +222,8 @@ Two calls show a player the picture of a hit or of a totem, without either. They
 | `ctx.show_hurt_tilt(player, direction)` | The screen tilts as for a hit from `direction`: degrees clockwise from where the player looks, so 0 is ahead and 90 the right |
 | `ctx.show_totem(player, item)` | The totem animation and its sound with `item`, such as `minecraft:nether_star` |
 
+`ctx.show_teleport_particles(player)` shows the portal particles of a teleport around a player, as after a chorus fruit. The player and everyone who sees them get it. It moves nobody: call it after the teleport.
+
 Health does not change, no [damage event](../events.md) is raised and the inventory stays as it was. The totem call fails for an item that the instance does not know. To keep a player alive with a totem, use [`orewyn:player/death`](../events.md).
 
 ## Blocks, items and biomes
@@ -496,6 +498,8 @@ fn look(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 ## Hear vibrations
 
 `ctx.set_listeners(world, &listeners)` puts ears in a world, as vanilla's sculk sensor, shrieker, warden and allay have them (permission `host:vibrations/read`, [ADR-0694](../../adr/ADR-0694-a-kernel-service-for-vibrations.md)). `Listener::block(id, position)` hears from a block's centre, 8 blocks far; `Listener::mob(id, number)` hears from the head of an entity that the plugin spawned, 16 blocks far. Set `range` to 1 to 32. A plugin has at most 4,096 listeners; a number in use replaces that listener, and `ctx.remove_listeners(&ids)` takes them away. What they hear arrives at `#[orewyn::heard]`, one tick later for each block of distance, while clients see the particle fly. Each `Heard` has the listener, the `Vibration` with vanilla's `frequency()`, where it was made, how far that is and who caused it.
+
+A plugin makes a vibration with `ctx.raise_vibrations(world, &[Emitted { vibration, position, by }])` (permission `host:vibrations/write`). The listeners of all plugins hear it as one of the game. `by` is the UUID of the player or entity who caused it, if anyone did. A teleport (`Vibration::Teleport`) is made where the player was. A plugin makes at most 1,024 in a tick.
 
 ```rust
 use orewyn::prelude::*;

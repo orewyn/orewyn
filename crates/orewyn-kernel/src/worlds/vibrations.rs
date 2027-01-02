@@ -1,10 +1,13 @@
-//! The listeners of `host:vibrations` on their way from the plugin to the kernel
+//! The listeners and the vibrations of `host:vibrations` on their way from the plugin to
+//! the kernel
 //! ([ADR-0677](../../../../docs/adr/ADR-0694-a-kernel-service-for-vibrations.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use orewyn_shared::world::db;
-use orewyn_shared::world::vibrations::{Listener, MAX_LISTEN_RANGE, MAX_LISTENERS};
+use orewyn_shared::world::vibrations::{
+    Emitted, Listener, MAX_EMITTED, MAX_LISTEN_RANGE, MAX_LISTENERS,
+};
 
 use super::{Sender, Worlds, lock_err};
 use orewyn_contracts::contracts::Handle;
@@ -26,6 +29,8 @@ pub(super) struct EarBooks {
     /// Not yet seen by the kernel, by plugin and number: the last change of a listener
     /// is the one that counts, so there are no more than the plugin has listeners.
     changes: BTreeMap<(String, u32), EarChange>,
+    /// What each plugin made since the kernel last looked, with its world.
+    emitted: BTreeMap<String, Vec<(String, Emitted)>>,
 }
 
 fn list<T: db::Wire>(bytes: &[u8]) -> Result<Vec<T>, String> {
@@ -88,6 +93,51 @@ impl Worlds {
         Ok(())
     }
 
+    /// Makes vibrations in a world: all of them or none.
+    ///
+    /// # Errors
+    ///
+    /// A position that is not finite, or more than [`MAX_EMITTED`] of the plugin in one
+    /// tick.
+    pub fn emit_vibrations(
+        &self,
+        by: &Sender<'_>,
+        world: Handle,
+        bytes: &[u8],
+    ) -> Result<(), String> {
+        let world = self.known(world)?;
+        let emitted: Vec<Emitted> = list(bytes)?;
+        let finite = |e: &Emitted| {
+            let at: [f64; 3] = e.position.into();
+            at.iter().all(|c| c.is_finite())
+        };
+        if !emitted.iter().all(finite) {
+            return Err("a position is finite".to_owned());
+        }
+        let Ok(mut books) = self.ears.lock() else {
+            return Err(lock_err());
+        };
+        let queued = books.emitted.entry(by.plugin.to_owned()).or_default();
+        if queued.len() + emitted.len() > MAX_EMITTED {
+            return Err(format!(
+                "a plugin makes at most {MAX_EMITTED} vibrations a tick"
+            ));
+        }
+        queued.extend(emitted.into_iter().map(|e| (world.clone(), e)));
+        Ok(())
+    }
+
+    /// What plugins made since the last call, by plugin and then in the order of the calls.
+    pub(crate) fn take_emitted(&self) -> Vec<(String, Emitted)> {
+        let Ok(mut books) = self.ears.lock() else {
+            return Vec::new();
+        };
+        std::mem::take(&mut books.emitted)
+            .into_values()
+            .flatten()
+            .collect()
+    }
+
     /// The changes since the last call, in the order of plugin and number, so that they
     /// do not depend on which thread ran first.
     pub(crate) fn take_ear_changes(&self) -> BTreeMap<(String, u32), EarChange> {
@@ -111,6 +161,7 @@ impl Worlds {
         if let Some(plugin) = plugin {
             books.held.remove(plugin);
             books.changes.retain(|(owner, _), _| owner != plugin);
+            books.emitted.remove(plugin);
         }
     }
 }

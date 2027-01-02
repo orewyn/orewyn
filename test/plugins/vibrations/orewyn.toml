@@ -7,6 +7,8 @@ version = "0.1.0"
 request = [
     "host:display/write",
     "host:entities/write",
+    "host:players/read",
     "host:vibrations/read",
+    "host:vibrations/write",
     "host:worlds/read",
 ]

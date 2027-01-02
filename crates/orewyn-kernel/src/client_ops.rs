@@ -2,7 +2,7 @@
 //! ([ADR-0089](../../../docs/adr/ADR-0089-host-clients-and-the-setback-rule.md)).
 
 use crate::model::particles::{ParticleData, VibrationTarget};
-use crate::model::{Abilities, DismountReason, GameMode, PlayerCommand, SoundFrom};
+use crate::model::{Abilities, CombatCommand, DismountReason, GameMode, PlayerCommand, SoundFrom};
 use uuid::Uuid;
 
 mod turn;
@@ -10,6 +10,9 @@ mod turn;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::{ClientOp, NpcKey, PostEffectChange, SoundSource};
+
+/// Vanilla's entity event of the portal particles of a teleport.
+const TELEPORTED: i8 = 46;
 
 impl State {
     /// Points a plugin's vibration at the entity that has its UUID. The client is sent the
@@ -68,6 +71,7 @@ impl State {
                 }
             }
             ClientOp::Totem(item) => return self.send_totem(entity, item),
+            ClientOp::TeleportParticles => return self.show_teleport(entity),
             ClientOp::Station(station) => return self.open_station(entity, station),
             ClientOp::Trades(menu) => return self.open_shop(entity, *menu),
             ClientOp::Book(pages) => return self.open_book(entity, pages),
@@ -110,10 +114,7 @@ impl State {
                 // Nothing to follow: the player left, or there is no such NPC.
                 None => return,
             },
-            ClientOp::Abilities(abilities) => {
-                self.worlds.set_client(entity, |r| r.abilities = abilities);
-                PlayerCommand::Abilities(abilities)
-            }
+            ClientOp::Abilities(abilities) => self.set_abilities(entity, abilities),
         };
         self.send_command(entity, command);
     }
@@ -143,6 +144,20 @@ impl State {
     pub(crate) fn send_post_effects(&mut self, entity: EntityId) {
         if let Some(row) = self.worlds.client_of(entity) {
             self.send_command(entity, PlayerCommand::PostEffects(row.post_effects));
+        }
+    }
+
+    fn set_abilities(&mut self, entity: EntityId, abilities: Abilities) -> PlayerCommand {
+        self.worlds.set_client(entity, |r| r.abilities = abilities);
+        PlayerCommand::Abilities(abilities)
+    }
+
+    /// The player's own client is told, and those who see the player.
+    fn show_teleport(&mut self, id: EntityId) {
+        let shown = CombatCommand::Status(TELEPORTED);
+        self.send_command(id, PlayerCommand::Combat(shown));
+        if let Some(world) = self.members.get(&id).cloned() {
+            self.tracking.status(world, id, TELEPORTED);
         }
     }
 

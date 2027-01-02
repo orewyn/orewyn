@@ -18,3 +18,16 @@ interface listen {
   /// Takes listeners away. `ids` is the bytes of a list of their numbers.
   remove: func(ids: list<u8>) -> result<_, string>;
 }
+
+/// Makes vibrations, which every plugin's listeners hear as those of the game. Needs the
+/// permission `host:vibrations/write`. A decide handler cannot call it.
+///
+/// orewyn:contract host
+interface emit {
+  use host:types/handles@0.2.0.{world-handle};
+
+  /// Makes vibrations in a world. `vibrations` is the bytes of a list of
+  /// `orewyn_world::vibrations::Emitted`. A plugin makes at most 1024 in a tick: a call
+  /// that would pass it makes none.
+  emit: func(target: world-handle, vibrations: list<u8>) -> result<_, string>;
+}

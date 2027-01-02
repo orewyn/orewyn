@@ -82,6 +82,8 @@ pub enum ClientOp {
     Show(PlayerCommand),
     /// Play the totem animation with this item, for this client alone.
     Totem(String),
+    /// Show the portal particles of a teleport around the player, to all who see them.
+    TeleportParticles,
     /// Open a working station with no block.
     Station(Station),
     /// Open a written book with these pages.

@@ -1,4 +1,4 @@
-//! What happens near listeners (`host:vibrations/listen`), as vanilla's sculk sensor,
+//! What happens near listeners (`host:vibrations`), as vanilla's sculk sensor,
 //! shrieker, warden and allay hear it. Needs the permission `host:vibrations/read` and a
 //! world-aware plugin world.
 //!
@@ -28,7 +28,7 @@ use alloc::vec::Vec;
 
 use orewyn_shared::world::db;
 pub use orewyn_shared::world::vibrations::{
-    Cause, Ear, Heard, Listener, MAX_LISTEN_RANGE, MAX_LISTENERS, Vibration,
+    Cause, Ear, Emitted, Heard, Listener, MAX_EMITTED, MAX_LISTEN_RANGE, MAX_LISTENERS, Vibration,
 };
 
 /// The sender of what listeners hear.
@@ -45,11 +45,11 @@ mod calls {
     use orewyn_shared::world::db;
     use orewyn_shared::world::vibrations::encode_listeners;
 
-    use super::Listener;
+    use super::{Emitted, Listener};
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::WorldHandle;
-    use crate::world::host::vibrations::listen;
+    use crate::world::host::vibrations::{emit, listen};
 
     impl Ctx {
         /// Sets listeners in a world. A number in use replaces that listener.
@@ -65,6 +65,26 @@ mod calls {
             listeners: &[Listener],
         ) -> Result<(), Error> {
             Ok(listen::set(world.to_wit(), &encode_listeners(listeners))?)
+        }
+
+        /// Makes vibrations in a world, which the listeners of all plugins hear. A
+        /// teleport's is made where the player was. Needs the permission
+        /// `host:vibrations/write`.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is stale, a position is not finite, the plugin would make
+        /// more than [`MAX_EMITTED`](super::MAX_EMITTED) in this tick or the permission
+        /// is missing.
+        pub fn raise_vibrations(
+            &mut self,
+            world: WorldHandle,
+            vibrations: &[Emitted],
+        ) -> Result<(), Error> {
+            Ok(emit::emit(
+                world.to_wit(),
+                &db::encode(&Vec::from(vibrations)),
+            )?)
         }
 
         /// Takes listeners away by their numbers.

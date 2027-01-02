@@ -106,6 +106,7 @@ impl State {
     /// Shows what set out in this tick, and tells the plugins what has arrived.
     pub(crate) fn tick_vibrations(&mut self) {
         self.apply_listeners();
+        self.apply_emitted();
         if self.vibrations.flights.is_empty() {
             return;
         }
