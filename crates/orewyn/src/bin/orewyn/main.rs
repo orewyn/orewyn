@@ -76,7 +76,7 @@ async fn main() -> anyhow::Result<()> {
         return upgrade(&config, world);
     }
     if let Some(name) = &args.restore {
-        return restore_cli::run(&config, name);
+        return restore_cli::run(&config, name, &args.parts);
     }
     if args.check_plugins {
         return offline_cli::check_plugins(&config);

@@ -32,7 +32,7 @@ request = ["host:mobs/ground"]
 
 - `types(world)` is asked once at load. Answer `orewyn::mob_provider::types` of one `MobType` for each type that you run: its health (a `MobHealth` of a wild and a tamed one), food, whether it can be leashed, its [rules](#rules-of-the-body), and the [items](#items-and-clicks) that it wants and answers. A type that you leave out stands still and has no rules.
 - `spawns(world)` is asked once at load too. Answer `orewyn::mob_provider::spawns` of the [spawn lists](#spawn-lists).
-- `think(world, mobs)` is one call for the mobs of a world in one tick. Hand it to `Minds::think`, which gives each mob its `MobMind` and encodes what each does.
+- `think(world, mobs)` is one call for the mobs of a world in one tick. Hand it to `Minds::think`, which gives each mob its `MobMind` and encodes what each does. A plugin that changes the batch first, or the answers after, decodes the batch itself, hands it to `Minds::think_batch` and encodes the answers once.
 
 `test/plugins/herd` is a small example.
 

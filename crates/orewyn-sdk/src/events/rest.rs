@@ -1,4 +1,4 @@
-//! `orewyn:player/sleep`, `wake` and `respawn-point`
+//! `orewyn:player/wake` and `respawn-point`
 //! ([ADR-0419](../../../../docs/adr/ADR-0419-plugins-decide-sleep.md)).
 
 use super::Raised;
@@ -14,24 +14,12 @@ use crate::world::orewyn::player::events as pe;
 pub enum WakeReason {
     /// The player asked to. Only this can be cancelled.
     Asked,
-    /// The night is over. The instance does not give this reason.
-    Day,
     /// It was hurt or died.
     Hurt,
     /// It left the bed's place or world.
     Moved,
     /// The bed is gone.
     BedGone,
-}
-
-/// `orewyn:player/sleep`: a player is about to lie down. The instance runs no vanilla beds,
-/// so it does not raise it.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PlayerSleep {
-    /// The player.
-    pub player: PlayerHandle,
-    /// The head of the bed.
-    pub bed: BlockPos,
 }
 
 /// `orewyn:player/wake`: a player gets up. A cancel holds only for [`WakeReason::Asked`]. For every
@@ -56,20 +44,12 @@ pub struct PlayerRespawnPoint {
     pub block: BlockPos,
 }
 
-/// The fields of the three events: each has only `cancel`.
+/// The fields of the two events: each has only `cancel`.
 pub const REST_FIELDS: &[FieldDef] = &[CANCEL];
 
 event! {
-    PlayerSleep => "orewyn:player/sleep", REST_FIELDS;
     PlayerWake => "orewyn:player/wake", REST_FIELDS;
     PlayerRespawnPoint => "orewyn:player/respawn-point", REST_FIELDS;
-}
-
-pub(super) fn sleep(r: pe::SleepRequest) -> Raised {
-    Raised::PlayerSleep(PlayerSleep {
-        player: PlayerHandle::from_wit(r.player),
-        bed: [r.bed.x, r.bed.y, r.bed.z].into(),
-    })
 }
 
 pub(super) fn wake(r: pe::WakeRequest) -> Raised {
@@ -78,7 +58,6 @@ pub(super) fn wake(r: pe::WakeRequest) -> Raised {
         bed: [r.bed.x, r.bed.y, r.bed.z].into(),
         reason: match r.reason {
             pe::WakeReason::Asked => WakeReason::Asked,
-            pe::WakeReason::Day => WakeReason::Day,
             pe::WakeReason::Hurt => WakeReason::Hurt,
             pe::WakeReason::Moved => WakeReason::Moved,
             pe::WakeReason::BedGone => WakeReason::BedGone,
