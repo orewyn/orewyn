@@ -96,6 +96,8 @@ pub struct Manifest {
     /// Whether it decides what the weather leaves on blocks (`weather-ticks`), in every
     /// world.
     pub weather_ticks: bool,
+    /// Whether it moves the minecarts (`minecarts`), in place of the core, in every world.
+    pub minecarts: bool,
     /// The items whose eating or drinking it decides (`[plugin.items]`).
     pub items: BTreeMap<String, ItemClaim>,
     /// The items whose crafting grids it answers where no recipe takes them (`crafting`).
@@ -189,6 +191,7 @@ impl Manifest {
             spawns,
             blocks: raw.blocks,
             weather_ticks: raw.weather_ticks,
+            minecarts: raw.minecarts,
             items: raw.items,
             crafting: raw.crafting,
             data: DataFiles::new(),

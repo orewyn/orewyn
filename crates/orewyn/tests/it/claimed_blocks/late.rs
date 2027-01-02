@@ -9,8 +9,9 @@ use std::time::Duration;
 
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::kernel::{
-    Answer, ClaimedBlocks, ClickAt, Doused, Footstep, HeldCall, Lent, PluginFault, PluginInstance,
-    Question, Strike, StrikeOutcome, TickInput, TickOutput, TrapSignal, WeatherColumn,
+    Answer, CartState, ClaimedBlocks, ClaimedCart, ClickAt, Doused, Footstep, HeldCall, Lent,
+    PluginFault, PluginInstance, Question, Strike, StrikeOutcome, TickInput, TickOutput,
+    TrapSignal, WeatherColumn,
 };
 use orewyn::plugin::BlockHook;
 use orewyn::plugin::contracts::Handle;
@@ -80,6 +81,15 @@ impl ClaimedBlocks for Sleeper {
         _: &[Footstep],
     ) -> Result<(), PluginFault> {
         Ok(())
+    }
+
+    fn minecart_ticks(
+        &mut self,
+        _: &Lent,
+        _: u64,
+        _: &[ClaimedCart],
+    ) -> Result<Vec<CartState>, PluginFault> {
+        Ok(Vec::new())
     }
 
     fn weather_ticks(&mut self, _: &Lent, _: u64, _: &[WeatherColumn]) -> Result<(), PluginFault> {

@@ -61,6 +61,8 @@ pub(super) struct Raw {
     #[serde(default, rename = "weather-ticks")]
     pub(super) weather_ticks: bool,
     #[serde(default)]
+    pub(super) minecarts: bool,
+    #[serde(default)]
     pub(super) items: BTreeMap<String, ItemClaim>,
     #[serde(default)]
     pub(super) crafting: BTreeSet<String>,

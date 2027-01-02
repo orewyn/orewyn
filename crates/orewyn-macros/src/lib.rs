@@ -95,6 +95,7 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// |---|---|---|
 /// | `#[orewyn::random_tick]` | for a random tick | none |
 /// | `#[orewyn::weather_tick]` | for a column of a weather tick, with `weather-ticks = true` | `falls: Falls` |
+/// | `#[orewyn::minecart_tick]` | once in each tick for the minecarts of a world, with `minecarts = true` | `carts: &mut [Minecart]` |
 /// | `#[orewyn::scheduled_tick]` | when a scheduled tick is due | none |
 /// | `#[orewyn::neighbour_changed]` | when a neighbour changed, with the block that caused it | none |
 /// | `#[orewyn::shape_changed]` | when the block takes its shape from a neighbour, with its side | none |

@@ -1,12 +1,14 @@
 //! What a plugin does for the blocks that it claims. `#[orewyn::handlers]` writes this trait
 //! next to [`Handlers`](super::Handlers).
 
-use super::{AskHandlers, CompostHandlers, StationHandlers, StrikeHandlers};
+use super::{AskHandlers, CompostHandlers, MinecartHandlers, StationHandlers, StrikeHandlers};
 #[cfg(orewyn_blocks)]
 use crate::{BlockPos, blocks::Level, ctx::Ctx};
 
 /// The block hooks of a plugin. Every method has a default that does nothing.
-pub trait BlockHandlers: AskHandlers + CompostHandlers + StationHandlers + StrikeHandlers {
+pub trait BlockHandlers:
+    AskHandlers + CompostHandlers + MinecartHandlers + StationHandlers + StrikeHandlers
+{
     /// A random tick of a claimed block (`#[orewyn::random_tick]`, `block-plugin` world).
     #[cfg(orewyn_blocks)]
     fn random_tick(&mut self, _ctx: &mut Ctx, _level: &mut Level<'_>, _at: BlockPos) {}

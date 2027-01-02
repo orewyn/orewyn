@@ -77,6 +77,7 @@ mod many_mobs;
 mod many_players;
 mod menus;
 mod message_clicks;
+mod minecarts;
 mod napping;
 mod nearest_search;
 mod nicknames;

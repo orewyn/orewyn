@@ -2,6 +2,7 @@
 
 use super::asks::AskInstance;
 use super::composts::CompostInstance;
+use super::minecarts::MinecartInstance;
 use super::stations::StationInstance;
 use super::strikes::StrikeInstance;
 #[cfg(orewyn_blocks)]
@@ -10,7 +11,7 @@ use crate::plugin::BlockHandlers;
 
 forwarded! {
     /// The block hooks of a plugin. Not for plugin code.
-    trait BlockInstance: AskInstance, CompostInstance, StationInstance, StrikeInstance;
+    trait BlockInstance: AskInstance, CompostInstance, MinecartInstance, StationInstance, StrikeInstance;
     impl for BlockHandlers => BlockHandlers;
     /// See [`BlockHandlers::random_tick`].
     #[cfg(orewyn_blocks)]

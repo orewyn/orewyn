@@ -22,9 +22,11 @@ pub use asks::AskHandlers;
 mod blocks;
 pub use blocks::BlockHandlers;
 mod composts;
+mod minecarts;
 mod stations;
 mod strikes;
 pub use composts::CompostHandlers;
+pub use minecarts::MinecartHandlers;
 pub use stations::StationHandlers;
 pub use strikes::StrikeHandlers;
 

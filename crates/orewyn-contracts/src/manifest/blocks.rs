@@ -152,6 +152,7 @@ pub(super) fn check(m: &Manifest) -> Result<(), String> {
     let claims = [
         (!m.blocks.is_empty(), "[blocks]"),
         (m.weather_ticks, "`weather-ticks`"),
+        (m.minecarts, "`minecarts`"),
     ];
     let refused = claims.iter().find(|(claimed, _)| *claimed);
     if let Some((_, key)) = refused
@@ -174,7 +175,7 @@ pub(super) fn check(m: &Manifest) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use crate::plugin::{Manifest, weather_conflicts};
+    use crate::plugin::{Manifest, sole_conflicts};
 
     fn parse(permission: &str, blocks: &str) -> Result<Manifest, String> {
         let text = format!(
@@ -206,8 +207,8 @@ mod tests {
         let error = parse("").expect_err("no permission");
         assert!(error.contains("needs the permission"), "{error}");
         let one = parse("\"host:blocks/behaviour\"").expect("a claim");
-        assert!(weather_conflicts(&[&one]).is_ok());
-        let error = weather_conflicts(&[&one, &one]).expect_err("two claims");
+        assert!(sole_conflicts(&[&one]).is_ok());
+        let error = sole_conflicts(&[&one, &one]).expect_err("two claims");
         assert!(error.to_string().contains("both claim the weather ticks"));
     }
 

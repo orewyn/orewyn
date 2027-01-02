@@ -41,8 +41,9 @@ fn check_claims(
     use crate::plugin::host::claim_call::{BEHAVIOUR, BEHAVIOUR_VERSION, STATION, STATION_VERSION};
     let claims = |station: bool| {
         let mut hooks = manifest.blocks.values().flatten();
-        // The weather ticks are a function of the block behaviour.
-        hooks.any(|h| h.station() == station) || (!station && manifest.weather_ticks)
+        // The weather ticks and the minecarts are functions of the block behaviour.
+        hooks.any(|h| h.station() == station)
+            || (!station && (manifest.weather_ticks || manifest.minecarts))
     };
     let needed = [
         (claims(false), (BEHAVIOUR, BEHAVIOUR_VERSION)),
@@ -53,7 +54,7 @@ fn check_claims(
         .find(|&(claimed, export)| claimed && !exports(engine, component, export))
     {
         Some((_, (name, _))) => Err(format!(
-            "it claims blocks or weather ticks but exports no {name}"
+            "it claims blocks, weather ticks or minecarts but exports no {name}"
         )),
         None => Ok(()),
     }

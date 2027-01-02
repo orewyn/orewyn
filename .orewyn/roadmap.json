@@ -109,6 +109,7 @@
         { "title": "Plugins show chosen viewers other gear on a player", "status": "built" },
         { "title": "Riding mounts and boats, with checked moves", "status": "built" },
         { "title": "Plugins seat riders on minecarts", "status": "built" },
+        { "title": "Plugins move minecarts in place of the instance", "status": "built" },
         { "title": "Plugins hear and read the movement keys that a player holds", "status": "built" },
         { "title": "Mobs kept in their boat and minecart seats over a save", "status": "built" },
         { "title": "Players back in their seat after they join again", "status": "built" },

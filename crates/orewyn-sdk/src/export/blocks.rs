@@ -40,6 +40,16 @@ macro_rules! __export_blocks {
             ) -> Result<(), $crate::__private::String> {
                 $crate::rt::blocks::weather_ticks(target, seed, &columns)
             }
+            fn minecart_ticks(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                carts: $crate::__private::Vec<$crate::world::exports::orewyn::block::behaviour::Minecart>,
+            ) -> Result<
+                $crate::__private::Vec<$crate::world::exports::orewyn::block::behaviour::MinecartState>,
+                $crate::__private::String,
+            > {
+                $crate::rt::blocks::minecart_ticks(target, seed, &carts)
+            }
             fn projectile_hit(
                 target: $crate::world::host::types::handles::WorldHandle,
                 seed: u64,

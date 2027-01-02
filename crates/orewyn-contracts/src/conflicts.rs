@@ -178,24 +178,40 @@ pub fn block_conflicts(plugins: &[&Manifest]) -> Result<(), GraphError> {
     Ok(())
 }
 
-/// Fails if two plugins claim the weather ticks, which one plugin holds for all worlds. The
-/// result does not depend on the order of `plugins`.
+/// Fails if two plugins claim the weather ticks or the minecarts, each of which one plugin
+/// holds for all worlds. The result does not depend on the order of `plugins`.
 ///
 /// # Errors
 ///
-/// The first two in plugin-ID order that claim them.
-pub fn weather_conflicts(plugins: &[&Manifest]) -> Result<(), GraphError> {
+/// The first two in plugin-ID order that claim the same.
+pub fn sole_conflicts(plugins: &[&Manifest]) -> Result<(), GraphError> {
+    type Claim = (&'static str, fn(&Manifest) -> bool);
+    let claims: [Claim; 2] = [
+        ("weather ticks", |m| m.weather_ticks),
+        ("minecarts", |m| m.minecarts),
+    ];
+    for (claim, claimed) in claims {
+        if let Some((first, second)) = two(plugins, claimed) {
+            return Err(GraphError::SoleConflict {
+                claim,
+                first,
+                second,
+            });
+        }
+    }
+    Ok(())
+}
+
+/// The first two plugins in ID order that `claims` says so of.
+fn two(plugins: &[&Manifest], claims: fn(&Manifest) -> bool) -> Option<(PluginId, PluginId)> {
     let mut claimants: Vec<&PluginId> = plugins
         .iter()
-        .filter(|m| m.weather_ticks)
+        .filter(|m| claims(m))
         .map(|m| &m.id)
         .collect();
     claimants.sort();
     match claimants.as_slice() {
-        [first, second, ..] => Err(GraphError::WeatherConflict {
-            first: (*first).clone(),
-            second: (*second).clone(),
-        }),
-        _ => Ok(()),
+        [first, second, ..] => Some(((*first).clone(), (*second).clone())),
+        _ => None,
     }
 }

@@ -14,6 +14,7 @@ pub(super) struct Claimant {
     pub(super) items: BTreeMap<String, ItemClaim>,
     pub(super) crafting: BTreeSet<String>,
     pub(super) weather: bool,
+    pub(super) minecarts: bool,
 }
 
 impl Claimant {
@@ -24,6 +25,7 @@ impl Claimant {
             items: slot.manifest.items.clone(),
             crafting: slot.manifest.crafting.clone(),
             weather: slot.manifest.weather_ticks,
+            minecarts: slot.manifest.minecarts,
         }
     }
 
@@ -33,5 +35,6 @@ impl Claimant {
             && self.items == slot.manifest.items
             && self.crafting == slot.manifest.crafting
             && self.weather == slot.manifest.weather_ticks
+            && self.minecarts == slot.manifest.minecarts
     }
 }
