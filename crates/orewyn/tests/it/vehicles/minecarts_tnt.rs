@@ -5,7 +5,8 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::Other;
 
 use super::minecarts_damage::{cart, shot_cart};
-use crate::common::building::{joined, passes, start, world};
+use crate::common::building::{joined, passes, world};
+use crate::common::scene::start;
 use crate::common::worlds::{no_others_for, others_until, stays, watch};
 use crate::minecarts::{removed, set_down, spawned};
 
