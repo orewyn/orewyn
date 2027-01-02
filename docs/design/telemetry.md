@@ -97,6 +97,7 @@ A new name under one of these needs only its registry entry. A new namespace is 
 - **No loops.** A line for each block, entity, packet or tick is at most `trace`. Something that repeats is logged when it starts, or is a metric.
 - **No secrets and no addresses by hand.** The [redaction module](../adr/ADR-0178-one-redaction-module.md) cleans every output, but a secret that is never logged is safer. Player addresses go only into the address attributes above.
 - **The console and the file are logfmt**: `time`, `level`, `target` and `msg`, then `trace_id` and `span_id` when the line belongs to an exported trace ([the names OpenTelemetry sets for text logs](https://opentelemetry.io/docs/specs/otel/compatibility/logging_trace_context/)), then the attributes.
+- **No thread waits for the log.** A thread of its own makes, cleans and writes each line, behind a bounded queue that drops `info` and below when full and says how many ([ADR-3864](../adr/ADR-3864-a-log-thread-behind-a-bounded-queue.md)).
 
 ## Metrics
 
