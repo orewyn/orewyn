@@ -3,8 +3,8 @@
 
 use orewyn_shared::world::behaviour::{Effect, Pos};
 
+use crate::model::Station;
 use crate::model::item::ItemStack;
-use crate::model::{Deed, Station};
 
 use super::click::{Make, Slot};
 use super::container::Kind;
@@ -155,14 +155,13 @@ impl State {
             .collect();
         let block = open.filter(|o| !o.free);
         match grid.make {
-            Make::Craft(_) => {
-                let items: Vec<i32> = inputs.iter().flatten().map(|s| s.kind.id).collect();
-                self.tell_recipe_used(player, made.kind.id, &items);
+            Make::Craft(width) => {
+                self.tell_recipe_used(player, made.kind.id, &inputs, width);
             }
             // A plugin's result is of no recipe.
             Make::Smith if block.is_none_or(|o| self.works(o, BlockHook::Smith).is_none()) => {
                 if let Some(recipe) = self.inventories.data.recipes.smithed_by(&inputs) {
-                    self.deed(player, || Deed::Crafted(recipe.to_string()));
+                    self.tell_recipe_crafted(player, &recipe, &inputs);
                 }
             }
             Make::Grind => {

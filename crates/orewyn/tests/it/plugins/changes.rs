@@ -84,7 +84,7 @@ async fn a_plugin_hears_and_reads_the_held_keys_when_they_change() {
     }
 
     // Held in place: a setback that the client has not confirmed drops its moves, not its keys.
-    instance.command("tp Ann 3.5 63 0.5");
+    scene::teleport(&instance, "Ann", [3.5, 63.0, 0.5]);
     ann.hold_keys(keys("d")).await.unwrap();
     hears(&mut ann, "keys [d] read true").await;
     instance.shutdown().await;

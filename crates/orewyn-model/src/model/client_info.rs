@@ -62,7 +62,7 @@ impl ClientInfo {
 
 /// The movement keys that a player holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[allow(clippy::struct_excessive_bools, reason = "independent keys")]
+#[expect(clippy::struct_excessive_bools, reason = "independent keys")]
 pub struct HeldKeys {
     /// Walk ahead.
     pub forward: bool,
