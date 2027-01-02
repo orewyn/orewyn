@@ -477,6 +477,12 @@ Plugins hide players, NPCs and entities from chosen viewers ([ADR-0363](../adr/A
 
 Outlines ([ADR-0383](../adr/ADR-0383-plugins-outline-entities-for-viewers.md)) follow the same rules: at most 4096 for each plugin, only of what the plugin may already show, a colour from a fixed list, and no new listener, file or key.
 
+Disguises ([ADR-3725](../adr/ADR-3725-plugins-show-a-player-as-another-entity.md)) are display only. The [six questions](#before-you-merge-a-change):
+
+- **review**: a look is at most 16 KiB, checked before it is read, as that of an NPC. The kernel keeps at most 4096 disguised players for each plugin, and forgets them when the player leaves or the plugin stops.
+- **test**: a viewer gets only the data that the kind has, and no arm swing for a kind that is not alive, which would end its connection.
+- **review**: only a plugin with `host:display/write` can call it. An ender dragon is refused. Hits and reach stay those of the player. It adds no listener, key or log line beside the warning at the limit.
+
 ### Cookies and transfers
 
 A plugin stores cookies, reads them at login and transfers players ([ADR-0343](../adr/ADR-0343-cookies-and-transfers.md)). The [six questions](#before-you-merge-a-change):

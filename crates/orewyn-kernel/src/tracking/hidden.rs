@@ -38,7 +38,7 @@ impl Hidden {
     /// Whether the server list ping and Query leave `player` out.
     pub(super) fn vanished(&self, player: Uuid) -> bool {
         self.rules
-            .for_everyone(&Subject::Player(player), Sight::Unlisted)
+            .for_everyone(&Subject::Player(player), &Sight::Unlisted)
     }
 }
 
