@@ -17,7 +17,7 @@ use orewyn::storage::anvil::WorldFolder;
 use orewyn::tools::testclient::{Seen, TestClient};
 
 /// Whether the border has the centre that the plugin gives the match world.
-fn centred(border: &InitializeBorder) -> bool {
+pub(crate) fn centred(border: &InitializeBorder) -> bool {
     (border.new_center_x - 8.0).abs() < 0.001 && (border.new_center_z + 8.0).abs() < 0.001
 }
 
@@ -113,7 +113,7 @@ async fn a_match_world_has_settings_of_its_own_and_loses_them_when_it_unloads() 
 }
 
 /// The `(game time, day time)` of the first update at or past `game`.
-async fn time_from(client: &mut TestClient, game: i64) -> (i64, i64) {
+pub(crate) async fn time_from(client: &mut TestClient, game: i64) -> (i64, i64) {
     read_until(client, |c| c.time().is_some_and(|(now, _)| now >= game)).await;
     client.time().unwrap()
 }

@@ -279,6 +279,10 @@ Version 0.1.0; implemented by the host.
 - `clear-player-outline(viewer: Handle, player: Handle) -> ()`
 - `outline-player-for-all(player: Handle, color: String) -> ()`
 - `clear-player-outline-for-all(player: Handle) -> ()`
+- `disguise-player(viewer: Handle, player: Handle, kind: String, data: Vec<u8>) -> ()`
+- `clear-player-disguise(viewer: Handle, player: Handle) -> ()`
+- `disguise-player-for-all(player: Handle, kind: String, data: Vec<u8>) -> ()`
+- `clear-player-disguise-for-all(player: Handle) -> ()`
 
 ## `host:entities/any`
 
@@ -942,6 +946,7 @@ Version 0.6.0; implemented by the host.
 - `reset(target: Handle) -> ()`
 - `unload(target: Handle) -> ()`
 - `set-time(target: Handle, day_time: u64) -> ()`
+- `run-time(target: Handle) -> ()`
 - `set-clock-rate(target: Handle, rate: f32) -> ()`
 - `set-clock-paused(target: Handle, paused: bool) -> ()`
 - `set-weather(target: Handle, weather: String, ticks: u32) -> ()`

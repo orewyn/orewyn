@@ -319,4 +319,22 @@ interface write {
 
   /// Ends all outlines that this plugin gave the player.
   clear-player-outline-for-all: func(player: player-handle) -> result<_, string>;
+
+  /// Lets one viewer see the player as another kind of entity: `kind` and `data` are
+  /// those of `host:npcs/write.look`, but for `ender_dragon`, which is refused. The viewer
+  /// sees it move, turn, sneak and swing with the player, and what it hits or uses is the
+  /// player. The player's own client, its health, hitbox and reach stay as they are. It
+  /// lasts until this plugin ends it or stops, or the player leaves. Among plugins the last
+  /// call wins.
+  disguise-player: func(viewer: player-handle, player: player-handle, kind: string, data: list<u8>) -> result<_, string>;
+
+  /// Ends the disguise for one viewer, also one given to everyone.
+  clear-player-disguise: func(viewer: player-handle, player: player-handle) -> result<_, string>;
+
+  /// Disguises the player for everyone, also those who join later; it replaces what this
+  /// plugin said for single viewers.
+  disguise-player-for-all: func(player: player-handle, kind: string, data: list<u8>) -> result<_, string>;
+
+  /// Ends all disguises that this plugin gave the player.
+  clear-player-disguise-for-all: func(player: player-handle) -> result<_, string>;
 }

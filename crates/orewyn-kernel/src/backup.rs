@@ -8,6 +8,7 @@ use std::time::Duration;
 
 use crate::kernel::commands::Source;
 use crate::kernel::tick::State;
+use crate::model::Notice;
 use crate::model::backup::{BackupStore, Copying};
 
 /// The copy that runs.
@@ -53,6 +54,21 @@ impl Backups {
 }
 
 impl State {
+    /// Asks for a backup at the end of this tick, or says why none can start.
+    pub(crate) fn request_backup(&mut self, by: Option<Source>) -> Result<(), &'static str> {
+        let Some(store) = &self.commands.backups else {
+            return Err("This instance makes no backups");
+        };
+        if store.is_empty() {
+            return Err("Nothing is saved, so there is nothing to back up");
+        }
+        if self.health.backups.busy() {
+            return Err("A backup runs already");
+        }
+        self.health.backups.ask(by);
+        Ok(())
+    }
+
     /// Ends a copy that is done, and starts the one that is asked for or due.
     pub(crate) fn tick_backup(&mut self) {
         if self
@@ -82,6 +98,7 @@ impl State {
 
     fn start_backup(&mut self, store: Arc<dyn BackupStore>, by: Option<Source>) {
         let span = tracing::info_span!(parent: None, "minecraft.backup");
+        self.notify(Notice::BackupStarted);
         if !self.save_now() {
             return self.backup_done(by.as_ref(), Err("not everything was saved".to_owned()));
         }
@@ -130,6 +147,7 @@ impl State {
         backups.last = Some(done.clone());
         // A new one came and old ones may have gone.
         backups.names = None;
+        self.notify(Notice::BackupEnded(done.clone()));
         match done {
             Ok(name) => {
                 let said = format!("Made the backup {name}");

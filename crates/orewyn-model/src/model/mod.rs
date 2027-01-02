@@ -125,7 +125,7 @@ mod resource_pack;
 pub use action::{Acted, ClientAction, CommandSuggest, CreativeItem, CustomClick, SignCommand};
 pub use advancement::{
     AdvancementCommand, AdvancementDisplay, AdvancementFrame, AdvancementNode, AdvancementScreen,
-    BlockDeed, Deed, DeedBlock, DeedBlow, DeedEntity, DeedItem, Doer, Whereabouts,
+    BlockDeed, Deed, DeedBlock, DeedBlow, DeedEntity, DeedItem, DeedVehicle, Doer, Whereabouts,
 };
 pub use attribute::{
     ATTRIBUTES, AttributeKind, AttributesRead, SavedAttribute, loaded_attributes, saved_attributes,
@@ -194,7 +194,7 @@ pub use menu::{
     OpenSlots, Station, TradeMenu, Trader,
 };
 pub use movement::{Movement, ViewTurn};
-pub use npc::{Npc, NpcForm, NpcLook, SignedSkin};
+pub use npc::{Disguise, Npc, NpcForm, NpcLook, SignedSkin};
 pub use player_data::{
     BlockPlace, RespawnPoint, RootVehicle, SavedExposure, SavedFood, SavedItems, SavedPlayer,
     Shoulders,

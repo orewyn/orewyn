@@ -14,21 +14,28 @@ pub(super) const PLAYER: [f64; 2] = [0.6, 1.8];
 impl State {
     /// Where the feet of `rider` are on `vehicle`, whose foot is where `hull` says.
     pub(crate) fn seat_feet(&self, vehicle: EntityId, rider: EntityId, hull: Hull) -> [f64; 3] {
-        let entity = self.entities.all.get(&vehicle);
-        // As clients are told: the entities that ride it first, then who sits on it.
-        let mounted = entity.map_or(&[][..], |e| e.riders.as_slice());
-        let seated = self.entities.riding.riders(vehicle);
-        let riders = mounted
-            .iter()
-            .chain(seated.iter().filter(|r| !mounted.contains(r)));
+        let riders = self.passengers(vehicle);
         let seat = Seat {
-            index: riders.clone().position(|&r| r == rider).unwrap_or(0),
+            index: riders.clone().position(|r| r == rider).unwrap_or(0),
             aboard: riders.count(),
         };
         let (carrier, yaw) = self.carrier(vehicle, hull);
         let [x, y, z] = points::feet(carrier, self.build_of(rider), seat, yaw);
         let [vx, vy, vz] = hull.position;
         [vx + x, vy + y, vz + z]
+    }
+
+    /// Who sits on `vehicle`, as clients are told: the entities that ride it first, then
+    /// who sits on it.
+    pub(crate) fn passengers(
+        &self,
+        vehicle: EntityId,
+    ) -> impl Iterator<Item = EntityId> + Clone + '_ {
+        let entity = self.entities.all.get(&vehicle);
+        let mounted = entity.map_or(&[][..], |e| e.riders.as_slice());
+        let seated = self.entities.riding.riders(vehicle);
+        let seated = seated.iter().filter(move |r| !mounted.contains(r));
+        mounted.iter().chain(seated).copied()
     }
 
     /// What `vehicle` is to its riders, and where it looks.
