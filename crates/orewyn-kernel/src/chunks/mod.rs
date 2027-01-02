@@ -9,6 +9,7 @@
 //! one thread and on sixteen.
 
 mod ahead;
+mod batches;
 mod between;
 mod biomes;
 mod block_entities;
