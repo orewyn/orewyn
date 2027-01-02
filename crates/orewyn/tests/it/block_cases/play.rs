@@ -120,8 +120,9 @@ pub async fn play(case: &Case, states: &StateRegistry) -> Vec<String> {
             Step::Ticks(n) => {
                 for _ in 0..*n {
                     pace.step_block_ticks();
-                    // A step is taken as its blocks tick, so what is sent after this wait
-                    // finds them ticked.
+                    // A step is taken only once its blocks have ticked, so what is sent after
+                    // this wait finds them ticked. Taken any sooner, cases fail at random
+                    // with water and lava a step behind (issue #4023).
                     while pace.has_block_steps() {
                         clock::sleep(Duration::from_millis(1)).await;
                     }
