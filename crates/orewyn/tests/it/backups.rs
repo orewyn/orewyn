@@ -2,6 +2,8 @@
 //! keeps only the newest ones ([ADR-0452]), and the saved worlds and the database of plugins
 //! are in it too ([ADR-0454]).
 
+mod slow_saves;
+
 use crate::common::clock;
 use std::path::Path;
 use std::time::Duration;

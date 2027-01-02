@@ -13,11 +13,16 @@ use crate::kernel::tick::pool::Pool;
 use crate::model::saving::Held;
 
 impl WorldChunks {
-    /// The changed chunks that no write holds: a chunk has one write under way at most.
-    pub(super) fn dirty(&self, only: Option<&[ChunkPos]>) -> Vec<(ChunkPos, u64, Arc<Chunk>)> {
+    /// The changed chunks that no write holds, so that a chunk has one write under way at
+    /// most; `again` takes those too, for a snapshot.
+    pub(super) fn dirty(
+        &self,
+        only: Option<&[ChunkPos]>,
+        again: bool,
+    ) -> Vec<(ChunkPos, u64, Arc<Chunk>)> {
         let changed = |(p, e): (&ChunkPos, &Entry)| {
             let chunk = e.chunk.as_ref()?;
-            (e.is_unsaved() && !e.saving).then(|| (*p, e.version, Arc::clone(chunk)))
+            (e.is_unsaved() && (again || e.saving == 0)).then(|| (*p, e.version, Arc::clone(chunk)))
         };
         match only {
             None => self.entries.iter().filter_map(changed).collect(),
@@ -81,7 +86,7 @@ impl WorldChunks {
             return;
         }
         let mut batches: Vec<Now> = self
-            .batches(only)
+            .batches(only, false)
             .into_iter()
             .map(|batch| Now {
                 batch,

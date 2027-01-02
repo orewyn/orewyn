@@ -15,7 +15,9 @@ use crate::kernel::tick::pool::Pool;
 pub(super) struct Offtick {
     writer: Option<Writer>,
     /// Batches sent and not yet taken back.
-    sent: usize,
+    pub(super) sent: usize,
+    /// Batches taken back since the world opened.
+    pub(super) done: u64,
     /// In a replay: how many batches the next tick takes back, whatever the thread does.
     pub counted: Option<u32>,
     /// The last commit of what a whole-file storage kept failed: the file lacks it.
@@ -26,6 +28,12 @@ impl WorldChunks {
     /// Sends these chunks (or every changed one) to the writer, as they are now. Where the
     /// world does nothing beside its ticks, or no thread starts, they are written here.
     pub(super) fn save_beside(&mut self, pool: &Pool, only: Option<&[ChunkPos]>) {
+        self.send_beside(pool, only, false);
+    }
+
+    /// [`Self::save_beside`]; `again` also sends the chunks that the writer holds an older
+    /// version of. The caller writes nothing on the tick until the writer has them.
+    pub(super) fn send_beside(&mut self, pool: &Pool, only: Option<&[ChunkPos]>, again: bool) {
         if !self.settings.beside_ticks {
             self.save(pool, only);
             if only.is_none() {
@@ -39,7 +47,7 @@ impl WorldChunks {
         let batches = if storage.saves_whole() {
             self.hand_over_for_commit(only)
         } else {
-            self.batches(only)
+            self.batches(only, again)
         };
         if batches.is_empty() {
             return;
@@ -77,7 +85,7 @@ impl WorldChunks {
         self.touch_waiting(&first);
         self.save_beside(pool, Some(&first));
         for pos in &first {
-            if let Some(e) = self.entries.get_mut(pos).filter(|e| e.saving) {
+            if let Some(e) = self.entries.get_mut(pos).filter(|e| e.saving > 0) {
                 e.left = Some(e.leaves_at);
             }
         }
@@ -87,7 +95,7 @@ impl WorldChunks {
     fn send(&mut self, batch: Batch) {
         for (pos, _) in &batch.versions {
             if let Some(e) = self.entries.get_mut(pos) {
-                e.saving = true;
+                e.saving = e.saving.saturating_add(1);
             }
         }
         if let Some(writer) = &self.offtick.writer {
@@ -106,7 +114,7 @@ impl WorldChunks {
     }
 
     /// Waits for every write that is under way.
-    pub(super) fn finish_writes(&mut self) {
+    pub(crate) fn finish_writes(&mut self) {
         self.take_writes(usize::MAX, true);
     }
 
@@ -119,6 +127,7 @@ impl WorldChunks {
             match writer.next(wait) {
                 Ok(Some(done)) => {
                     self.offtick.sent -= 1;
+                    self.offtick.done += 1;
                     taken += 1;
                     self.written(done.versions, done.result);
                 }
@@ -136,9 +145,10 @@ impl WorldChunks {
             "the chunk writer stopped, saving again"
         );
         self.offtick.writer = None;
+        self.offtick.done += self.offtick.sent as u64;
         self.offtick.sent = 0;
         for e in self.entries.values_mut() {
-            e.saving = false;
+            e.saving = 0;
             e.left = None;
         }
     }
@@ -152,7 +162,7 @@ impl WorldChunks {
         }
         for (pos, version) in versions {
             if let Some(e) = self.entries.get_mut(&pos) {
-                e.saving = false;
+                e.saving = e.saving.saturating_sub(1);
                 if ok {
                     e.saved = version;
                 } else {
