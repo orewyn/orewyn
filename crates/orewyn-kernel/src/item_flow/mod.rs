@@ -211,9 +211,9 @@ impl State {
         let events = flows
             .into_iter()
             .map(|flow| New {
-                event: ITEM_FLOW.to_owned(),
+                event: ITEM_FLOW.into(),
                 body: Body::Custom(flow.payload()),
-                world: flow.world,
+                world: self.world_names.share(&flow.world),
                 reply: None,
             })
             .collect();

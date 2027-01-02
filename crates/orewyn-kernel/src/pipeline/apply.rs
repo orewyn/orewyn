@@ -91,7 +91,7 @@ impl State {
         let request = ApplyRequest {
             event: def.id.clone(),
             id: core.id,
-            world: core.world.clone(),
+            world: core.world.to_string(),
             payload: payload.to_vec(),
             fields: res.fields.clone(),
         };

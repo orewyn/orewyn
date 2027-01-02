@@ -152,3 +152,25 @@ fn player_data_round_trips_and_keeps_unknown_keys() {
     assert_eq!(raw.get("XpTotal"), Some(&Nbt::Int(34)));
     assert_shoulders(&raw);
 }
+
+#[cfg(unix)]
+#[test]
+fn a_player_file_is_synced_before_it_replaces_the_old_one() {
+    let dir = tempfile::tempdir().unwrap();
+    let world = WorldFolder::new(dir.path());
+    let uuid = Uuid::from_u128(7);
+    let file = NbtCompound::new()
+        .with("Dimension", Nbt::String("minecraft:overworld".to_owned()))
+        .with("Pos", list([1.5, 64.0, -2.0].map(Nbt::Double).to_vec()))
+        .with("Rotation", list([90.0, 10.0].map(Nbt::Float).to_vec()))
+        .with("playerGameType", Nbt::Int(0));
+    let data = read(&file, &ItemTable::new([])).unwrap();
+    world.write_player(uuid, &data, 1).unwrap();
+    let _ = orewyn_storage::trace::take();
+    world.write_player(uuid, &data, 1).unwrap();
+    let path = world.player_dat(uuid);
+    assert_eq!(
+        orewyn_storage::trace::take(),
+        crate::sync_tests::durable(&path)
+    );
+}

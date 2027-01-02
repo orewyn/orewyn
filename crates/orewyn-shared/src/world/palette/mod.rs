@@ -4,18 +4,18 @@
 
 use alloc::sync::Arc;
 
+use crate::world::bits::{BitStorage, unpack};
 use crate::world::prelude::*;
 mod bulk;
 mod count;
 mod first_seen;
+mod memory;
 mod strategy;
 mod wire;
 
 use strategy::Config;
 pub use strategy::{PaletteKind, Strategy, ceil_log2};
 pub use wire::{WireView, direct_from_words, from_wire};
-
-use crate::world::bits::{BitStorage, unpack};
 
 /// What a container holds now. A palette has no lookup table beside it. It has at most 256
 /// entries. To look through it costs less than the table did in every loaded chunk section

@@ -76,13 +76,13 @@ impl State {
                     RestAct::RespawnPoint => POINT,
                 };
                 New {
-                    event: event.to_owned(),
+                    event: event.into(),
                     body: Body::Rest(RestCall {
                         player: self.handles.ensure(a.player),
                         block: a.block,
                         act: a.act,
                     }),
-                    world: a.world,
+                    world: self.world_names.share(&a.world),
                     reply: None,
                 }
             })

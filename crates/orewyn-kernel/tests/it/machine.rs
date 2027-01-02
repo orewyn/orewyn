@@ -124,8 +124,8 @@ fn run(starts: &[Vec<u8>], depth: u32) -> Vec<serde_json::Value> {
     let first = starts
         .iter()
         .map(|p| New {
-            event: EVENT.to_owned(),
-            world: String::new(),
+            event: EVENT.into(),
+            world: String::new().into(),
             body: Body::Custom(p.clone()),
             reply: None,
         })

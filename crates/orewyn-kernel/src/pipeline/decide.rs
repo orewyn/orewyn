@@ -20,7 +20,7 @@ use crate::model::item::ItemData;
 pub(crate) fn item(c: &Core) -> Item {
     Item {
         id: c.id,
-        world: c.world.clone(),
+        world: c.world.as_ref().to_owned(),
         body: c.body.clone(),
     }
 }

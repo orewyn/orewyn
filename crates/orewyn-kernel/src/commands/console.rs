@@ -186,8 +186,8 @@ impl State {
                 continue;
             };
             events.push(New {
-                event: COMMAND.to_owned(),
-                world,
+                event: COMMAND.into(),
+                world: self.world_names.share(&world),
                 body: Body::Console(command),
                 reply: None,
             });

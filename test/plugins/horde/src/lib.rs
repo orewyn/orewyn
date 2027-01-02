@@ -1,4 +1,4 @@
-//! The test plugin of many mobs: `horde spawn` and `horde read`.
+//! The test plugin of many mobs: `horde spawn`, `horde read` and `horde trap`.
 #![no_std]
 
 use orewyn::prelude::*;
@@ -39,6 +39,12 @@ impl Horde {
             ctx.attach_component(world, 0, "test:horde-mark", &[1, 2, 3, 4])?;
         }
         ctx.tell(player, &format!("spawned {spawned}: {why}"))
+    }
+
+    /// Traps, for the test that turns the plugin off after it did.
+    #[orewyn::command("horde trap")]
+    fn trap(&mut self, _ctx: &mut Ctx, _cmd: &Command) {
+        panic!("a trap on command")
     }
 
     /// Keeps `count` armour stands, `movers` of which move each tick, for the benchmark `load`.
