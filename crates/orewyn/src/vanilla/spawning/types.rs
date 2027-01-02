@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use super::Category;
 use super::data::{strip, wrong};
@@ -29,7 +29,7 @@ pub(super) struct Kind {
     pub immune: String,
 }
 
-#[derive(Deserialize)]
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
 pub(super) struct RawType {
     name: String,
     category: String,

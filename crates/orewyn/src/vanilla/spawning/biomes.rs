@@ -1,8 +1,9 @@
 //! The tags and the spawn costs of the biomes.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::data::{Biome, Kind, read, strip, wrong};
@@ -45,34 +46,79 @@ pub(super) fn every_tag(
         .collect()
 }
 
-/// The spawn costs of a biome, and its chance of animals in a new chunk.
-pub(super) fn biome(minecraft: &Path, name: &str, kinds: &[Kind]) -> Result<Biome, SpawnDataError> {
-    let path = minecraft
+/// What one biome file says of spawns.
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
+pub(super) struct RawBiome {
+    /// The energy budget and charge of the types that have a cost, by name.
+    costs: Vec<(String, f64, f64)>,
+    animals: f32,
+}
+
+fn biome_path(minecraft: &Path, name: &str) -> PathBuf {
+    minecraft
         .join("worldgen/biome")
-        .join(format!("{}.json", name.trim_start_matches("minecraft:")));
-    // A biome of a datapack that is not in the vanilla data spawns nothing.
-    if !path.exists() {
-        return Ok(Biome::default());
+        .join(format!("{}.json", name.trim_start_matches("minecraft:")))
+}
+
+/// Every biome of the vanilla data, by its ID.
+pub(super) fn read_biomes(minecraft: &Path) -> Result<BTreeMap<String, RawBiome>, SpawnDataError> {
+    let folder = minecraft.join("worldgen/biome");
+    let read_error = |source| SpawnDataError::Read {
+        path: folder.clone(),
+        source,
+    };
+    let mut out = BTreeMap::new();
+    for file in std::fs::read_dir(&folder).map_err(read_error)? {
+        let path = file.map_err(read_error)?.path();
+        if let Some(name) = path.file_stem().and_then(|s| s.to_str()) {
+            out.insert(format!("minecraft:{name}"), read_biome(&path)?);
+        }
     }
-    let json = read(&path)?;
+    Ok(out)
+}
+
+fn read_biome(path: &Path) -> Result<RawBiome, SpawnDataError> {
+    let json = read(path)?;
     let spawns = &json["attributes"]["minecraft:gameplay/natural_mob_spawns"]["argument"];
     let chance = &json["attributes"]["minecraft:gameplay/creature_world_gen_spawn_probability"];
-    let mut biome = Biome {
+    let costs = spawns["spawn_costs"].as_object().into_iter().flatten();
+    let costs = costs
+        .map(|(name, cost)| {
+            let budget = cost["energy_budget"].as_f64();
+            let (Some(budget), Some(charge)) = (budget, cost["charge"].as_f64()) else {
+                return Err(wrong(
+                    path,
+                    format!("the cost of `{name}` is not two numbers"),
+                ));
+            };
+            Ok((name.clone(), budget, charge))
+        })
+        .collect::<Result<_, _>>()?;
+    Ok(RawBiome {
+        costs,
         // No value for the chance of animals in a new chunk.
         animals: chance.as_f64().map_or(0.1, d2f),
+    })
+}
+
+/// The spawn costs of a biome, and its chance of animals in a new chunk.
+pub(super) fn biome(
+    minecraft: &Path,
+    name: &str,
+    raw: Option<&RawBiome>,
+    kinds: &[Kind],
+) -> Result<Biome, SpawnDataError> {
+    // A biome of a datapack that is not in the vanilla data spawns nothing.
+    let Some(raw) = raw else {
+        return Ok(Biome::default());
+    };
+    let mut biome = Biome {
+        animals: raw.animals,
         ..Biome::default()
     };
-    for (name, cost) in spawns["spawn_costs"].as_object().into_iter().flatten() {
-        let budget = cost["energy_budget"].as_f64();
-        let (Some(budget), Some(charge)) = (budget, cost["charge"].as_f64()) else {
-            return Err(wrong(
-                &path,
-                format!("the cost of `{name}` is not two numbers"),
-            ));
-        };
-        biome
-            .costs
-            .insert(index(&path, name, kinds)?, (budget, charge));
+    for (kind, budget, charge) in &raw.costs {
+        let at = index(&biome_path(minecraft, name), kind, kinds)?;
+        biome.costs.insert(at, (*budget, *charge));
     }
     Ok(biome)
 }
