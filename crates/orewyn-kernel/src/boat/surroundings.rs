@@ -54,7 +54,7 @@ impl Bubble {
 /// The lily pads that the box of a boat at `position` reaches into.
 ///
 /// `ponytail:` where the boat is at the end of the tick, not along its path; a pad stops a
-/// boat, which then still reaches into it. Upgrade path: the movement of the entity framework.
+/// boat, which then still reaches into it. Upgrade path: sweep the box of the move (#3716).
 fn pads_in(chunks: &WorldChunks, [x, y, z]: [f64; 3]) -> Vec<Pos> {
     let half = WIDTH / 2.0 - DEFLATE;
     let low = block_of([x - half, y + DEFLATE, z - half]);

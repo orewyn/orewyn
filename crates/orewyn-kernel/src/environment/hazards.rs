@@ -31,31 +31,25 @@ impl Cells<'_> {
 
 impl State {
     /// Takes away, without drops, the powder snow that a burning player is in, as vanilla does; not
-    /// where the player may not change blocks.
+    /// where the player may not change blocks. Snow that a plugin claims is the plugin's.
     pub(super) fn melt_powder_snow(&mut self, player: EntityId) {
         let Some(p) = self.activity.positions.get(&player) else {
             return;
         };
         let height = self.player_height(player);
-        let body = Aabb::of_entity([p.x, p.y, p.z].into(), WIDTH, height).shrunk(DEFLATE);
         let Some(cells_of) = self.cells_of(player) else {
             return;
         };
-        let snow: Vec<_> = cells(body)
-            .filter(|&pos| {
-                let name = cells_of.name(pos);
-                name.is_some_and(|(_, name)| name == "minecraft:powder_snow")
-            })
-            .collect();
-        for pos in snow {
-            if self.may_change_all(player, [pos]).is_err() {
-                continue;
-            }
-            let Some(world) = self.members.get(&player) else {
+        for pos in cells_of.powder_snow([p.x, p.y, p.z], WIDTH, height) {
+            let may = self.may_change_all(player, [pos]).is_ok();
+            let Some(world) = self.members.get(&player).cloned() else {
                 return;
             };
-            if let Some(chunks) = self.chunks.get_mut(world) {
-                let changed = self.blocks.changed.entry(world.clone()).or_default();
+            if self.doused(&world, pos, player, may) || !may {
+                continue;
+            }
+            if let Some(chunks) = self.chunks.get_mut(&world) {
+                let changed = self.blocks.changed.entry(world).or_default();
                 Editor::new(chunks, changed).remove_broken(pos);
             }
         }

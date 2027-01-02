@@ -51,6 +51,8 @@ The client of the rider who steers moves their boat, as in vanilla, and sends wh
 
 ## Not built
 
-- A sitting camel keeps the box of a standing one.
-- Mobs sit at the height of the seat, whatever their own build, and get off on top of the boat.
-- A plugin lists boats ([`placed`](worlds.md#entity-and-point-of-interest-files-adr-0221)), but cannot change or keep values on one. A storage plugin and Polar worlds keep none.
+- A mob sits at the height of the seat, whatever its own build, and gets off on top of the vehicle. The seat of a sitting camel is as high as that of a standing one ([#3720](https://github.com/orewyn/orewyn/issues/3720)).
+- Riders are not saved, and a boat or minecart of a vanilla world that carries a mob is kept in the file but does not appear ([#3719](https://github.com/orewyn/orewyn/issues/3719)).
+- A vehicle that its rider holds in the air is not sent away, whatever `allow-flight` says ([#3718](https://github.com/orewyn/orewyn/issues/3718)).
+- The move check of boats is tested with rides that a vanilla client made, that of mounts is not ([#3721](https://github.com/orewyn/orewyn/issues/3721)).
+- A storage plugin and Polar worlds keep no boats.
