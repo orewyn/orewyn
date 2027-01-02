@@ -80,6 +80,10 @@ pub struct CommandSource {
     pub position: Vec3,
     /// Where it looks.
     pub rotation: Rotation,
+    /// Whether `^` and `facing` count from the eyes of the executor, and not from `position`,
+    /// as after `execute anchored eyes`. A line that you run or words that you resolve
+    /// for this source count from there.
+    pub eyes: bool,
     /// The operator level, 0 to 4.
     pub level: u8,
     /// What the instance issued this source with. Keep it when you change other fields or
@@ -100,6 +104,7 @@ impl CommandSource {
             world: world.into(),
             position: [0.0; 3].into(),
             rotation: [0.0; 2].into(),
+            eyes: false,
             level: 2,
             origin: Origin::default(),
             heard: CommandHeard::Nothing,

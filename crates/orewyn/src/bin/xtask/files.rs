@@ -33,3 +33,9 @@ pub fn remove_dir(dir: &Path) -> io::Result<()> {
     }
     Ok(())
 }
+/// Copies a world folder, without the lock of the server that wrote it.
+pub fn copy_world(from: &Path, to: &Path) -> anyhow::Result<()> {
+    copy_dir(from, to)?;
+    let _ = fs::remove_file(to.join("session.lock"));
+    Ok(())
+}
