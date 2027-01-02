@@ -111,6 +111,7 @@ mod server_list;
 mod settings_add;
 mod settings_json;
 mod settings_yaml;
+mod skins;
 mod sounds;
 mod sounds_except;
 mod startup;

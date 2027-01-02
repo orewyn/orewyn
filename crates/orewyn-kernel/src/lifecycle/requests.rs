@@ -111,7 +111,7 @@ impl State {
                 Op::NpcChange { key, change } => self.change_npc(&key, change),
                 Op::Map(ask) => self.apply_map(ask),
                 Op::Fake(request) => self.apply_fake(request),
-                op @ (Op::Tab { .. } | Op::Hidden { .. } | Op::Nickname(_)) => self.apply_seen(op),
+                op @ (Op::Tab { .. } | Op::Hidden { .. } | Op::Profile(_)) => self.apply_seen(op),
                 Op::Entity(op) => self.apply_entity(op),
                 Op::PluginEntity { key, change } => self.apply_plugin_entity(key, change),
             }
@@ -199,7 +199,7 @@ impl State {
         match op {
             Op::Tab { plugin, change } => self.apply_tab(&plugin, change),
             Op::Hidden { plugin, change } => self.apply_hidden(&plugin, change),
-            Op::Nickname(ask) => self.apply_nickname(&ask.plugin, ask.entity, ask.nickname),
+            Op::Profile(ask) => self.apply_profile(&ask.plugin, ask.entity, ask.change),
             _ => {}
         }
     }

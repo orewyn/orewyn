@@ -6,8 +6,9 @@ use orewyn_contracts::contracts::Handle;
 use super::{Op, Sender, Worlds};
 use crate::kernel::store::EntityId;
 
-mod nicknames;
-pub(super) use nicknames::NicknameAsk;
+mod profiles;
+pub(super) use profiles::ProfileAsk;
+pub(crate) use profiles::ProfileChange;
 
 /// One change of the tab list. A `viewer` of `None` is everyone.
 #[derive(Debug)]

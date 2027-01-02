@@ -189,7 +189,7 @@ pub enum Op {
     },
     /// A change of a map, from `host:maps/write`.
     Map(crate::kernel::maps::MapAsk),
-    Nickname(super::tab::NicknameAsk),
+    Profile(super::tab::ProfileAsk),
     /// A change of who sees what.
     Hidden {
         /// The plugin that asks.
