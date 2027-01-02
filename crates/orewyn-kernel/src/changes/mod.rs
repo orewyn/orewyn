@@ -161,6 +161,8 @@ impl State {
             | Change::Jump
             | Change::Mount(_)
             | Change::Dismount(..)
+            | Change::SpectateStart(_)
+            | Change::SpectateEnd(..)
             | Change::Settings
             | Change::Push { .. } => {}
         }
