@@ -7,6 +7,7 @@ use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 
 use super::{earned, saved};
 use crate::common::building::{joined, mob_world};
+use crate::common::clock::InGame;
 use crate::common::fights::fought_for_ticks;
 use crate::common::folders::vanilla_advancements;
 use crate::common::scene;
