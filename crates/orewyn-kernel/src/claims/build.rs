@@ -1,5 +1,5 @@
-//! A block that a plugin claims for `build` asks its plugin before the core builds a golem or
-//! the wither of it ([ADR-3055](../../../../docs/adr/ADR-3055-plugins-build-mobs-of-blocks.md)).
+//! A block that a plugin claims for `build` asks its plugin before the core builds the wither
+//! of it ([ADR-3055](../../../../docs/adr/ADR-3055-plugins-build-mobs-of-blocks.md)).
 
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::packed;

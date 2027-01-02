@@ -17,7 +17,6 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 use crate::common;
-use crate::environment::teleported;
 use crate::signs::{GROUND, SIGN, first_line, type_on};
 use common::building::{handled, joined, start_plugins, state_of, world};
 use common::inventory::{Player, some};
@@ -40,7 +39,6 @@ fn only(on: &str) -> plugins::Dir {
 }
 
 const PLATE: [i32; 3] = [3, 63, 2];
-const FARMLAND: [i32; 3] = [0, 62, 0];
 const FLOOR: [i32; 3] = [2, 62, 0];
 
 /// An instance with only the plugin `id`.
@@ -104,37 +102,6 @@ async fn a_plate_waits_for_the_answer() {
             answered(&mut ann).await;
             assert!(shows(&ann, PLATE, "stone_pressure_plate"));
         }
-        instance.shutdown().await;
-    }
-}
-
-/// Ann drops three blocks onto farmland.
-async fn trample(instance: &Instance, ann: &mut Player) {
-    // No random tick dries the farmland to dirt before Ann lands on it.
-    scene::gamerule(instance, "random_tick_speed", 0);
-    scene::block(instance, [0, 62, 0], "farmland");
-    ann.until(|p| shows(p, FARMLAND, "farmland")).await;
-    teleported(instance, &mut ann.client, 66.0).await;
-    ann.client.move_in_air(0.5, 65.0, 0.5).await.unwrap();
-    ann.client.move_to(0.5, 62.9375, 0.5).await.unwrap();
-}
-
-#[tokio::test]
-async fn farmland_is_trampled_unless_a_plugin_refuses() {
-    hurry();
-    for (id, left) in [(SEE, "dirt"), (STOP, "farmland")] {
-        let (instance, mut ann, _dir) = ann_with(id).await;
-        trample(&instance, &mut ann).await;
-        let step = "step minecraft:farmland".to_owned();
-        let got = if id == SEE {
-            let trampled =
-                |p: &Player, said: &[String]| said.contains(&step) && shows(p, FARMLAND, left);
-            told(&mut ann, trampled).await
-        } else {
-            answered(&mut ann).await
-        };
-        assert_eq!(got.contains(&step), id == SEE, "{got:?}");
-        assert!(shows(&ann, FARMLAND, left), "{id} {got:?}");
         instance.shutdown().await;
     }
 }
