@@ -79,3 +79,13 @@ async fn a_plugin_changes_the_lists_as_the_commands_do() {
     );
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_plugin_reads_the_address_of_a_player_who_is_online() {
+    let lists = Lists::new("plugin-address");
+    let instance = start(&lists).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    told(&mut ann, "address ann", "address: 127.0.0.1").await;
+    told(&mut ann, "address Bob", "address: ").await;
+    instance.shutdown().await;
+}

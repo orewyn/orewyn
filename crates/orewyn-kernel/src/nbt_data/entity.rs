@@ -16,10 +16,11 @@ impl State {
         call: &NbtCall,
     ) -> Result<Option<Vec<u8>>, String> {
         let id = self.any_by_uuid(uuid);
-        // Carts, boats and what is placed are no entities of the store.
+        // Carts, boats, what is in the air and what is placed are no entities of the store.
         if id.is_none() {
             let done = self.cart_data_call(uuid, call);
             let done = done.or_else(|| self.boat_data_call(uuid, call));
+            let done = done.or_else(|| self.fall_data_call(uuid, call));
             if let Some(done) = done.or_else(|| self.placed_data_call(uuid, call)) {
                 return done;
             }

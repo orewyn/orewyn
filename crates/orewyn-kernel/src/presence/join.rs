@@ -48,6 +48,7 @@ impl State {
             r.name.clone_from(&profile.name);
             r.info = connection.client.clone();
             r.operator = connection.operator;
+            r.address = Some(connection.remote_ip);
         });
         self.place_at_spawn(entity);
         // Before the command tree is sent: it is empty while the player waits.

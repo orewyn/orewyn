@@ -1,5 +1,6 @@
 //! A sniffer run by the plugin of a world's mobs (`test:herd`): a client sees it dig and rise.
 
+use crate::common::scene;
 use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::Other;
 
@@ -23,12 +24,12 @@ fn shows(seen: &[Other], mob: i32, state: i32) -> bool {
 async fn a_sniffer_shows_the_state_that_the_plugin_set() {
     let dir = tempfile::tempdir().unwrap();
     let (instance, mut ann) = started(&dir.path().join("world")).await;
-    instance.command("summon sniffer 1.5 63 2.5");
+    scene::summon(&instance, "sniffer", [1.5, 63.0, 2.5], "");
     let seen = next(&mut ann, |s| !spawned(s, "sniffer").is_empty()).await;
     let sniffer = spawned(&seen, "sniffer")[0];
     for (item, state) in [("feather", DIGGING), ("bone", RISING)] {
-        instance.command("clear Ann");
-        instance.command(&format!("give Ann {item}"));
+        scene::clear(&instance, "Ann");
+        scene::stack(&instance, "Ann", item);
         next(&mut ann, |got| shows(got, sniffer, state)).await;
     }
     instance.shutdown().await;

@@ -1,5 +1,6 @@
 //! A mount that its rider rides off a cliff is hurt by the fall, and so is the rider.
 
+use crate::common::scene;
 use orewyn::tools::testclient::{Fought, Other, TestClient};
 
 use super::{appears, saddle_and_mount, until_seen, world};
@@ -9,9 +10,9 @@ use crate::common::worlds::{entity_kind, join, others_until, until};
 #[tokio::test]
 async fn a_horse_ridden_off_a_cliff_is_hurt_and_so_is_its_rider() {
     let (instance, mut ann) = world().await;
-    instance.command("fill 0 72 -1 4 72 1 stone");
-    instance.command("tp Ann 1.5 73 0.5");
-    instance.command("summon horse 3.5 73 0.5 {}");
+    scene::fill(&instance, [0, 72, -1], [4, 72, 1], "stone");
+    scene::teleport(&instance, "Ann", [1.5, 73.0, 0.5]);
+    scene::summon(&instance, "horse", [3.5, 73.0, 0.5], "{}");
     let kind = entity_kind("horse");
     let spawned = |got: &[Other]| {
         got.iter().find_map(|o| match o {
@@ -21,7 +22,7 @@ async fn a_horse_ridden_off_a_cliff_is_hurt_and_so_is_its_rider() {
     };
     let horse = spawned(&others_until(&mut ann, |got| spawned(got).is_some()).await).unwrap();
     saddle_and_mount(&mut ann, horse, "saddle").await;
-    instance.command("gamemode survival Ann");
+    scene::gamemode(&instance, "Ann", "survival");
     let (mut bob, _) = join(&instance, "Bob").await;
     appears(&mut bob, horse).await;
 

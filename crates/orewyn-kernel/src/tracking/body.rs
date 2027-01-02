@@ -2,6 +2,7 @@
 //! the block that it mines
 //! ([ADR-0256](../../../../docs/adr/ADR-0256-equipment-swings-and-cracks.md)).
 
+mod split;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::outbox::Outbox;

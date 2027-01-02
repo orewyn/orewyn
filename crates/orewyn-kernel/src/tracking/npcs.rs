@@ -2,6 +2,7 @@
 //! ([ADR-0206](../../../../docs/adr/ADR-0206-player-npcs.md),
 //! [ADR-0376](../../../../docs/adr/ADR-0376-npcs-are-clicked-dressed-and-animated.md)).
 
+mod split;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -20,12 +21,15 @@ use crate::kernel::worlds::{NpcGesture, NpcKey};
 #[derive(Debug, Default)]
 pub(crate) struct NpcViews {
     /// The entity ID, look and equipment of each NPC. A new look is a new entity.
-    shown: BTreeMap<Uuid, (EntityId, Arc<NpcLook>, Vec<Equipped>)>,
+    shown: BTreeMap<String, Shown>,
     /// What plugins asked NPCs to do since the last pass.
     gestures: BTreeMap<(NpcKey, Kind, Option<EntityId>), NpcGesture>,
     /// The NPCs whose equipment changed, by world, with every slot that did.
     redressed: Vec<(String, EntityId, Vec<Equipped>)>,
 }
+
+/// The NPCs of one world that are shown.
+type Shown = BTreeMap<Uuid, (EntityId, Arc<NpcLook>, Vec<Equipped>)>;
 
 /// What a gesture replaces: the last of a kind wins, so a viewer gets at most one of
 /// each for an NPC in a tick.
@@ -51,12 +55,15 @@ impl NpcViews {
 
     /// The entity ID that an NPC is shown with.
     pub(crate) fn id(&self, uuid: Uuid) -> Option<EntityId> {
-        self.shown.get(&uuid).map(|(id, ..)| *id)
+        let mut worlds = self.shown.values();
+        worlds
+            .find_map(|shown| shown.get(&uuid))
+            .map(|(id, ..)| *id)
     }
 
     /// The look of the NPC that is shown as `entity`.
     pub(super) fn look(&self, entity: EntityId) -> Option<(Uuid, &NpcLook)> {
-        let mut shown = self.shown.iter();
+        let mut shown = self.shown.values().flatten();
         shown
             .find(|(_, (id, ..))| *id == entity)
             .map(|(uuid, (_, look, _))| (*uuid, &**look))
@@ -77,11 +84,16 @@ impl State {
     /// Only worlds with a player have anyone to show their NPCs to.
     pub(super) fn add_npcs(&mut self, players: &[Player], scenes: &mut BTreeMap<String, Scene>) {
         let worlds: BTreeSet<&str> = players.iter().map(|p| p.world.as_str()).collect();
-        let mut kept = BTreeMap::new();
+        let mut kept = BTreeMap::<String, Shown>::new();
         for world in worlds {
             let scene = scenes.entry(world.to_owned()).or_default();
             for (uuid, npc) in self.npcs.of(world) {
-                let old = self.tracking.npcs.shown.get(uuid);
+                let old = self
+                    .tracking
+                    .npcs
+                    .shown
+                    .get(world)
+                    .and_then(|w| w.get(uuid));
                 let old = old.filter(|(_, look, _)| *look == npc.look);
                 let id = old.map_or_else(|| self.store.reserve(), |(id, ..)| *id);
                 if let Some((.., equipment)) = old
@@ -95,7 +107,9 @@ impl State {
                     }
                 }
                 let kept_npc = (id, Arc::clone(&npc.look), npc.equipment.clone());
-                kept.insert(*uuid, kept_npc);
+                kept.entry(world.to_owned())
+                    .or_default()
+                    .insert(*uuid, kept_npc);
                 let [yaw, pitch] = npc.rotation;
                 let kind = npc.look.form.kind.and_then(|k| EntityKind(k).info());
                 let kind = kind.map_or("player", |k| k.name);

@@ -11,6 +11,7 @@ mod trap;
 
 pub(crate) use ask::Cause;
 
+mod split;
 use std::collections::{BTreeMap, BTreeSet};
 
 use orewyn_shared::world::ticks::TickRandom;

@@ -4,7 +4,12 @@ use crate::world::{BlockPos, Vec3};
 use alloc::string::String;
 use alloc::vec::Vec;
 
+#[cfg(feature = "serde")]
+mod report;
 mod wire;
+
+#[cfg(feature = "serde")]
+pub use report::{PathReport, PathRow};
 
 /// The most paths of one plugin that wait for an answer. A call that would pass it is refused with
 /// an error that starts with [`BUSY`].

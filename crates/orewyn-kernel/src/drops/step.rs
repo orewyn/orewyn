@@ -172,7 +172,7 @@ impl State {
         };
         let Some(loose) = &mut e.loose else { return };
         loose.grow_older();
-        loose.delay = loose.delay.saturating_sub(1);
+        loose.wait_less();
         let (age, orb) = (loose.age, matches!(loose.content, Content::Orb(_)));
         let chunks = self.chunks.get(e.world());
         // A world with no blocks or no physics holds things where they are.

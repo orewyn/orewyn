@@ -604,7 +604,7 @@ fn planned(ctx: &mut Ctx, done: &Answer<Vec<u8>>) {
 
 A change does what the built-in command does: it writes the vanilla file, disconnects whom it must, reaches the other instances of a cluster and tells the clients of the management protocol. It applies after the calls of the tick. The log says which plugin changed which list.
 
-A player who is away is found as the commands find them: `ctx.find_listed_player(name)` reads the lists, or in offline mode makes the UUID from the name. When it gives `None`, ask [`ctx.look_up_profile`](#look-up-profiles), which reads the user cache and then the profile service.
+A player who is away is found as the commands find them: `ctx.find_listed_player(name)` reads the lists, or in offline mode makes the UUID from the name. When it gives `None`, ask [`ctx.look_up_profile`](#look-up-profiles), which reads the user cache and then the profile service. `ctx.player_address(name)` gives the address that a player who is online connected from.
 
 ## Permissions of players
 
@@ -1017,6 +1017,8 @@ fn stock(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 ```
 
 `set_slot` and `set_container` leave a slot alone that no longer holds what the [view](events.md#views) of the handler shows, such as one that a player changed, so writing back what the same handler just read never duplicates an item. Do not keep contents over ticks and write them back: that overwrites. A move between two places is two writes and is not atomic. `give_items`, `take_items` and the clears always apply.
+
+`give_items` drops at the player's feet what does not fit, and any player can pick it up. With `give_items_owned`, that drop belongs to the player, who can pick it up at once; nobody else can. Use it for a reward or a command that works as vanilla's `/give` ([ADR-3655](../../adr/ADR-3655-give-owned-reserves-the-overflow.md)).
 
 ### Every item slot
 
@@ -1445,7 +1447,7 @@ The parrot leaves the world and is saved with the player, under vanilla's `Shoul
 
 ## NBT of entities, players and storage
 
-What vanilla's `/data` does, `host:nbt` does for an entity or online player by UUID, and for a command storage by ID. An entity is a mob or other entity, a minecart, a boat, an armour stand, item frame, painting, end crystal or cushion. Ask for `host:nbt/read` to read and `host:nbt/write` to change. A path is a vanilla NBT path such as `Inventory[0].id`; an empty path is the whole compound.
+What vanilla's `/data` does, `host:nbt` does for an entity or online player by UUID, and for a command storage by ID. An entity is a mob or other entity, a minecart, a boat, a falling block, primed TNT, an armour stand, item frame, painting, end crystal or cushion. Ask for `host:nbt/read` to read and `host:nbt/write` to change. A path is a vanilla NBT path such as `Inventory[0].id`; an empty path is the whole compound.
 
 ```rust
 use orewyn::Uuid;
@@ -1472,6 +1474,7 @@ fn heal(ctx: &mut Ctx, uuid: Uuid) -> Result<(), Error> {
 - An entity's `id`, `UUID` and `Passengers` do not change. A mob that nothing hurt shows a `Health` only in a world with native mobs.
 - Players who see an entity see a change of its looks, name and flags at once. A value that you take away shows as the default of the entity's type, for example a slime of the smallest size without `Size`.
 - A boat and what is placed move with `Pos`, but only to a loaded chunk. A move to any other position is logged and dropped. A boat's `leash` does not change.
+- A falling block and primed TNT move only to a loaded chunk too. Change the block with `BlockState` on a falling block and `block_state` on TNT, and the ticks to the explosion with `fuse`. A falling block cannot be air. An `<who:entities>` argument finds both, such as `@e[type=tnt]`.
 - What hangs is where its block, face and variant say (`block_pos`, `Facing` or `facing`, `variant`), as in vanilla, so a change of its `Pos` alone does nothing.
 - A player's changes are also written to the player file. Keys that Orewyn does not run are kept and change nothing in the game. A change of `recipeBook`, statistics or the last death is not applied.
 - Command storage is saved in `data/<namespace>/command_storage.dat` of the default world.

@@ -76,7 +76,7 @@ pub enum CommandValue {
     /// The entities that a name, a UUID or a selector means, at least one.
     Entities(Vec<CommandEntity>),
     /// One player who may be offline.
-    Profile(CommandProfile),
+    Profiles(Vec<CommandProfile>),
     /// An optional argument that was left out.
     Absent,
     /// The names under which the scoreboard keeps the holders meant, at least one.
