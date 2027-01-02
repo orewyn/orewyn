@@ -115,6 +115,7 @@ mod settings_yaml;
 mod skins;
 mod sounds;
 mod sounds_except;
+mod spawner_carts;
 mod startup;
 mod status;
 mod tab_list;
