@@ -9,6 +9,7 @@ use super::shots::{has_of_pack, pack};
 use crate::bows::shoot;
 use crate::common::building::{joined, start, world};
 use crate::common::folders::vanilla_advancements;
+use crate::common::scene;
 use crate::common::worlds::seen;
 
 /// Towards positive x and towards negative x.
@@ -35,9 +36,9 @@ async fn shot_at_a_shield(folder: &Path, raised: bool) {
     let mut bob = joined(&instance, "Bob").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     bob.move_to(6.5, 63.0, 0.5).await.unwrap();
-    instance.command("give Ann bow");
-    instance.command("give Ann arrow");
-    instance.command("give Bob shield");
+    scene::give(&instance, "Ann", "bow", 1);
+    scene::give(&instance, "Ann", "arrow", 1);
+    scene::give(&instance, "Bob", "shield", 1);
     seen(&mut ann, 600).await;
     seen(&mut bob, 300).await;
     bob.look(WEST, 0.0).await.unwrap();

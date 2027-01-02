@@ -1,6 +1,6 @@
 //! The blows, hurts and kills that advancements are told of.
 
-use crate::kernel::combat::Source;
+use crate::kernel::combat::{Outcome, Source};
 use crate::kernel::melee::Blow;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -29,10 +29,11 @@ impl State {
         }
     }
 
-    /// A blow hurt a player or a mob, which costs `taken`, or a shield stopped it: told to
+    /// A blow hurt a player or a mob, or a shield stopped it, with this `outcome`: told to
     /// a player who was hit, and to a player who struck. Call it before the blow kills,
     /// which drops the gear.
-    pub(crate) fn hit_deeds(&mut self, blow: &Blow, taken: f32, blocked: bool) {
+    pub(crate) fn hit_deeds(&mut self, blow: &Blow, outcome: &Outcome, blocked: bool) {
+        let taken = outcome.resolved.health + outcome.resolved.absorbed;
         let told = self.deed_blow(blow.source, blow.attacker);
         let dealt = blow.amount;
         let hit = |struck| Deed::Hit {

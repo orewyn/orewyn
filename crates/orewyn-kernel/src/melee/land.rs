@@ -48,8 +48,7 @@ impl State {
         // As vanilla, one that the shield stops fully is told too.
         let blocked = hit.shield.is_some();
         if outcome.success || blocked {
-            let taken = outcome.resolved.health + outcome.resolved.absorbed;
-            self.hit_deeds(blow, taken, blocked);
+            self.hit_deeds(blow, &outcome, blocked);
         }
         if outcome.success {
             self.after_hit(blow);
