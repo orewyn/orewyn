@@ -136,6 +136,28 @@ ctx.send_message_for_all("A new match is open")?;
 
 The three `send` calls also need `host:display/write`. The list holds the players of this instance only ([ADR-2898](../../adr/ADR-2898-plugins-list-the-players-who-are-online.md)).
 
+## Turn a player
+
+`ctx.turn(player, yaw, pitch)` turns a player where it is. It needs `host:clients/manage`. The player keeps walking, falling or gliding, stays on its vehicle, and no [`orewyn:player/teleport`](events.md) is raised. Use it instead of `ctx.teleport`, which also sets the position and stops a moving player for a moment.
+
+Each angle is a number of degrees that replaces the angle, or `Angle::By` that adds to it. The pitch stays within -90 and 90.
+
+```rust
+use orewyn::clients::{Anchor, Angle};
+use orewyn::prelude::*;
+
+fn show(ctx: &mut Ctx, player: PlayerHandle, guide: Uuid) -> Result<(), Error> {
+    // A quarter turn to the right, and level.
+    ctx.turn(player, Angle::By(90.0), 0.0)?;
+    // At a point, as `/rotate … facing`.
+    ctx.look_at(player, Anchor::Eyes, [0.5, 70.0, 0.5])?;
+    // At the eyes of a player or an entity of the same world.
+    ctx.look_at_entity(player, Anchor::Eyes, guide, Anchor::Eyes)
+}
+```
+
+For a point or an entity, the client works out the angles from where it is, so the look is right while the player moves. `ctx.turn_any` turns any other entity ([any entity](#any-entity)).
+
 ## View distance
 
 `ctx.set_view_distance(player, chunks)` gives one player a view distance of its own, 2 to 32 chunks, and `ctx.clear_view_distance(player)` takes it back (permission `host:clients/manage`). The client gets the new distance at once: chunks beyond it are unloaded for that player, and new ones are sent.

@@ -244,4 +244,6 @@ pub enum PlayerCommand {
     ReadBook(crate::model::Hand),
     /// As `Respawn`, with no loading screen where the client's level fits.
     MoveSeamlessly(WorldInfo),
+    /// Turn the player by parts or towards something.
+    TurnView(crate::model::ViewTurn),
 }

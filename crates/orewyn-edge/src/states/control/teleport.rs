@@ -1,10 +1,15 @@
 //! The teleport that moves a player within its world, and the turn that only rotates it.
 
 use super::Control;
+use crate::edge::context::EdgeContext;
+use crate::edge::states::others::Others;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 use crate::edge::states::world::teleport_to;
-use crate::protocol::generated::play::clientbound::PlayerRotation;
+use crate::model::ViewTurn;
+use crate::protocol::VarInt;
+use crate::protocol::generated::play::clientbound::{PlayerLookAt, PlayerRotation};
+use crate::protocol::generated::types::{EntityAnchor, LookAtEntity};
 use crate::protocol::marker;
 
 impl Control {
@@ -37,5 +42,57 @@ impl Control {
             relative_x: false,
         })
         .await
+    }
+}
+
+/// Turns the player by parts or towards something; its client does the sums.
+pub(super) async fn turn_view(
+    io: &mut Io<marker::Play>,
+    ctx: &EdgeContext,
+    others: &Others,
+    view: ViewTurn,
+) -> Result<(), EdgeError> {
+    match view {
+        ViewTurn::Rotate {
+            rotation: [y_rot, x_rot],
+            relative: [relative_y, relative_x],
+        } => {
+            io.send(&PlayerRotation {
+                y_rot,
+                relative_y,
+                x_rot,
+                relative_x,
+            })
+            .await
+        }
+        ViewTurn::LookAt {
+            from_eyes,
+            at: [x, y, z],
+            entity,
+        } => {
+            // One that the client does not show is looked at by the point.
+            let entity = entity.and_then(|(uuid, eyes)| {
+                Some(LookAtEntity {
+                    entity_id: VarInt(others.entity_of(ctx, uuid)?),
+                    anchor: anchor(eyes),
+                })
+            });
+            io.send(&PlayerLookAt {
+                from_anchor: anchor(from_eyes),
+                x,
+                y,
+                z,
+                entity,
+            })
+            .await
+        }
+    }
+}
+
+const fn anchor(eyes: bool) -> EntityAnchor {
+    if eyes {
+        EntityAnchor::Eyes
+    } else {
+        EntityAnchor::Feet
     }
 }

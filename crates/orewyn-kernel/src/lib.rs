@@ -240,7 +240,7 @@ pub use tick::{JOIN, LOGIN, PING};
 pub use ticking::{InstanceOp, StartArea, TickChange, TickSettings};
 pub use worlds::permissions::Expressions;
 pub use worlds::{
-    BoxMove, Catalog, ClientOp, ClientRow, DataOwner, DialogIds, Edited, EntityChange, EntityKey,
+    BoxMove, Catalog, ClientOp, ClientRow, Facing, ViewAsk, DataOwner, DialogIds, Edited, EntityChange, EntityKey,
     EntityView, ExportRequest, FakeChange, FolderWrite, MAX_STORED_CHUNKS, NewWorld, NpcChange,
     NpcGesture, PermissionEntries, PluginFolder, PostEffectChange, Sender, Setting, Shared,
     WeatherKind, WorldLimits, WorldRow, WorldState, Worlds, check_template_path,

@@ -24,12 +24,14 @@ mod riding;
 mod stance;
 #[cfg(orewyn_worlds)]
 mod travel;
+mod turn;
 #[cfg(orewyn_worlds)]
 mod view;
 pub use info::ClientInfo;
 pub use keys::HeldKeys;
 pub use riding::Ride;
 pub use stance::Stance;
+pub use turn::{Anchor, Angle};
 
 /// A game mode.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

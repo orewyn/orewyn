@@ -74,6 +74,7 @@ pub(crate) use asked::Runs;
 pub use asked::{AskKind, Asked};
 pub(crate) use beside::{Held, Reply};
 pub(crate) use completion::Completions;
+pub(crate) use execute::toward;
 pub(crate) use console::Consoles;
 pub use env::game_commands;
 pub use env::{CommandEnv, Connections};

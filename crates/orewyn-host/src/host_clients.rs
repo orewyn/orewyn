@@ -2,7 +2,7 @@
 //! kicks, teleports and the camera of a spectator
 //! ([ADR-0089](../../../docs/adr/ADR-0089-host-clients-and-the-setback-rule.md)).
 
-use crate::kernel::{ClientOp, Sender, Worlds};
+use crate::kernel::{ClientOp, Facing, Sender, ViewAsk, Worlds};
 use crate::model::{GameMode, PlayerCommand};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_api::{bad, failed};
@@ -61,6 +61,20 @@ pub(crate) fn call(
             ClientOp::Camera(Some(uuid(target)?))
         }
         ("host:clients/manage", "reset-camera", []) => ClientOp::Camera(None),
+        (
+            "host:clients/manage",
+            "look-at-entity",
+            [Value::Bool(from_eyes), Value::Str(target), Value::Bool(eyes)],
+        ) => {
+            let target = Facing::Entity {
+                uuid: uuid(target)?,
+                eyes: *eyes,
+            };
+            ClientOp::Turn(ViewAsk::Face {
+                from_eyes: *from_eyes,
+                target,
+            })
+        }
         ("host:clients/manage", "ping", [Value::S32(id)]) => {
             ClientOp::Show(PlayerCommand::Ping(*id))
         }
