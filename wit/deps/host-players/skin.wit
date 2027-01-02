@@ -1,0 +1,18 @@
+package host:players@0.3.0;
+
+/// Shows others a player with another skin. Needs the permission `host:players/skin`: a
+/// skin can be used to pose as someone.
+///
+/// orewyn:contract host
+interface skin {
+  use host:types/handles@0.2.0.{player-handle};
+
+  /// The skin that a plugin gave `player`, if any, as `set` takes it.
+  get: func(player: player-handle) -> result<option<string>, string>;
+
+  /// Has others see `player` with the skin `skin`: the `textures` property of a game
+  /// profile as its value, a space and its signature. `none` gives their own skin back.
+  /// It ends when the player quits and when the plugin stops. The player sees their own
+  /// skin. It fails for a value or a signature that is not base64 or is too long.
+  set: func(player: player-handle, skin: option<string>) -> result<_, string>;
+}

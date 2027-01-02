@@ -49,15 +49,15 @@ impl State {
             self.worlds.keep_message(sender, said);
         }
         d.one
-            .insert("message".to_owned(), Datum::Str(said.text.clone()));
+            .insert("message".into(), Datum::Str(said.text.clone()));
         d.one
-            .insert("format".to_owned(), Datum::Text(Text::plain(FORMAT)));
+            .insert("format".into(), Datum::Text(Text::plain(FORMAT)));
         let everyone = self
             .everyone()
             .into_iter()
             .map(|p| Datum::Player(self.handles.ensure(p)))
             .collect();
-        d.many.insert("recipients".to_owned(), everyone);
+        d.many.insert("recipients".into(), everyone);
         d
     }
 

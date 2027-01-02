@@ -16,6 +16,7 @@ use crate::model::{LoginDecision, StatusDecision};
 use tokio::sync::oneshot;
 
 use super::inspector::Inspector;
+use super::names::{EventName, WorldName};
 use super::resolve::{Decided, Defaults, Resolution};
 use super::wire::Body;
 
@@ -36,15 +37,15 @@ pub struct Core {
     /// The ID, unique in one run.
     pub id: u64,
     /// The event type.
-    pub event: String,
+    pub event: EventName,
     /// The world, or empty.
-    pub world: String,
+    pub world: WorldName,
     /// The event that applied and raised this one.
     pub parent: Option<u64>,
     /// 1 for an event with no parent.
     pub depth: u32,
     /// The parents, outermost first, as `(ID, type)`.
-    pub chain: Vec<(u64, String)>,
+    pub chain: Vec<(u64, EventName)>,
     /// The input.
     pub body: Body,
     /// Where the edge waits for the answer.

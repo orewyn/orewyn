@@ -25,6 +25,7 @@ use crate::plugin::host::plan::initial_off;
 use crate::plugin::host::setup::{
     Start, checked_plan, kernel_config, live_of, make_engine, reload_context,
 };
+use crate::plugin::host::status;
 
 /// What `start` and `headless` keep besides the kernel parts.
 pub(crate) struct Prepared {
@@ -123,7 +124,7 @@ pub(crate) fn prepare(
         limits,
         &registry,
     );
-    let report = crate::plugin::host::collect::report_of(&graph, &loaded);
+    let report = status::at_start(pipeline, &manifests, &graph, settings, &loaded);
     let generators = pipeline.generators.iter().map(|g| g.plugin());
     crate::plugin::host::required::check(&manifests, generators, &graph, &loaded.failed)?;
     let (graph_copy, providers) = (graph.clone(), loaded.providers);

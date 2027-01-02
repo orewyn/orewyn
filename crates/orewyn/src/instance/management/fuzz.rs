@@ -10,7 +10,7 @@ use tokio_tungstenite::tungstenite::handshake::server::{Request, Response};
 
 use super::handshake::Rules;
 use super::{Control, Links, methods, served::served};
-use crate::model::access::Notices;
+use crate::model::access::Access;
 use crate::model::edge_channel;
 use crate::net::jsonrpc::{Call, Item, Message, read};
 
@@ -72,7 +72,7 @@ fn run(call: Call) {
     control.set_started();
     let links = Links {
         kernel,
-        notices: Notices::default(),
+        access: Arc::new(Access::default()),
         control,
         front: true,
     };

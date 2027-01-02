@@ -23,6 +23,7 @@ uuid = { workspace = true, features = ["serde"] }
 
 [dev-dependencies]
 criterion = { workspace = true, features = ["cargo_bench_support"] }
+orewyn-storage = { path = "../orewyn-storage", features = ["trace"] }
 proptest = { workspace = true }
 stats_alloc = { workspace = true }
 tempfile = { workspace = true }
