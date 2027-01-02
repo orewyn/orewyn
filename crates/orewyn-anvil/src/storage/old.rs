@@ -4,14 +4,20 @@ use orewyn_shared::world::provider::OldChunk;
 use orewyn_shared::world::{ChunkPos, Dimension, Status};
 
 use super::{Open, lock};
+use crate::dimensions::SaveWorlds;
 use crate::error::AnvilError;
 use crate::upgrade::{Source, Upgrade};
 use crate::wire::{Nbt, NbtCompound};
 
 impl Open {
     /// What a load needs of the world.
-    pub(super) fn source<'a>(&'a self, upgrade: Option<&'a Upgrade>) -> Source<'a> {
+    pub(super) fn source<'a>(
+        &'a self,
+        upgrade: Option<&'a Upgrade>,
+        worlds: SaveWorlds,
+    ) -> Source<'a> {
         Source {
+            worlds,
             codec: &self.codec,
             // A read-only world is not upgraded: an older chunk is an error.
             upgrade: upgrade.filter(|_| self.lock.is_some()),
@@ -27,9 +33,10 @@ impl Open {
     pub(super) fn old_chunk(
         &self,
         upgrade: Option<&Upgrade>,
+        worlds: SaveWorlds,
         pos: ChunkPos,
     ) -> Result<Option<OldChunk>, AnvilError> {
-        let source = self.source(upgrade);
+        let source = self.source(upgrade, worlds);
         let Some(data) = source.blending_data(pos)? else {
             return Ok(None);
         };

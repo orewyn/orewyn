@@ -1,6 +1,7 @@
 //! A client earns advancements by what it does, sees the toast and the message, and
 //! finds them again after a restart.
 
+mod crafting;
 mod creatures;
 mod deeds;
 mod eating;
@@ -10,6 +11,7 @@ mod places;
 mod shots;
 mod sneaking;
 mod spyglass;
+mod using;
 
 use crate::common::clock;
 use crate::common::clock::InGame;

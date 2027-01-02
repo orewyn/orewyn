@@ -2,31 +2,11 @@
 
 mod blow;
 mod item;
+mod place;
 
 pub use blow::DeedBlow;
 pub use item::DeedItem;
-
-/// A block as advancements look at it.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub struct DeedBlock {
-    /// `minecraft:oak_door`.
-    pub name: String,
-    /// The properties of its state.
-    pub state: Vec<(String, String)>,
-}
-
-/// A place: a position, its biome's ID and its dimension type.
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct Whereabouts {
-    /// Where.
-    pub position: [f64; 3],
-    /// The ID in the biome registry, when the chunk is loaded.
-    pub biome: Option<u32>,
-    /// `minecraft:the_nether`.
-    pub dimension: String,
-    /// The structures with a piece here, of those that have been read.
-    pub structures: Vec<String>,
-}
+pub use place::{DeedBlock, Whereabouts};
 
 /// The player who did something.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -188,8 +168,13 @@ pub enum Deed {
     },
     /// A container filled itself from a loot table as the player opened it.
     ContainerLoot(String),
-    /// The player crafted the recipe.
-    Crafted(String),
+    /// The player took what a recipe made.
+    Crafted {
+        /// The recipe's ID.
+        recipe: String,
+        /// The stacks that it was made of, in the order of the grid or the smithing table.
+        ingredients: Vec<DeedItem>,
+    },
     /// The player unlocked the recipe.
     Unlocked(String),
     /// A trade with a villager.
