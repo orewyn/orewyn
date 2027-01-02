@@ -69,7 +69,7 @@ fn looks_again(block: &str) -> bool {
 pub(super) fn note_passed(
     editor: &mut Editor<'_>,
     boxes: &[(Toucher, Of)],
-    moves: &Moves,
+    player_moves: &Moves,
     last: &Corners,
     watched: bool,
 ) -> Corners {
@@ -81,7 +81,7 @@ pub(super) fn note_passed(
             continue;
         };
         let way = match of {
-            Of::Player(id) => moves.way(*id),
+            Of::Player(id) => player_moves.way(*id),
             _ => &[],
         };
         for (pos, t) in legs(*t, from, way) {

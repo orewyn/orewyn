@@ -211,7 +211,7 @@ impl State {
             let new = old.moved(m.position, m.rotation);
             self.set_position(player, new);
             if m.position.is_some() {
-                self.moves.went(player, new.block().into());
+                self.moves.went(player, new.block());
             }
             // As vanilla tells a jump: it left the ground upwards.
             let rose = was_on_ground && !m.on_ground && new.block()[1] > old.block()[1];
