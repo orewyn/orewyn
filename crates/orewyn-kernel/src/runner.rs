@@ -163,7 +163,6 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         tick_times: crate::kernel::instance_facts::TickTimes::default(),
         routes: crate::kernel::routes::Routes::default(),
         trapped: crate::kernel::TrapSignal::default(),
-        pausing: false,
         paths: crate::kernel::paths::Paths::default(),
         catalog: Arc::new(catalog),
         next_event: 0,

@@ -88,7 +88,6 @@ impl State {
             pool: _,
             routes: _,
             trapped: _,
-            pausing: _,
             reload: _,
             parked: _,
             pending_events: _,

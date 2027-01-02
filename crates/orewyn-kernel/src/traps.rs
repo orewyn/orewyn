@@ -42,7 +42,7 @@ impl State {
         }
         if self.tick.is_multiple_of(EACH) {
             self.publish_failing();
-            if self.pausing {
+            if self.diagnostics.pausing {
                 self.publish_paused();
             }
         }
@@ -108,7 +108,7 @@ impl State {
             }
         }
         if paused {
-            self.pausing = true;
+            self.diagnostics.pausing = true;
             self.publish_paused();
         }
     }
@@ -117,7 +117,7 @@ impl State {
     /// waited for it.
     pub(crate) fn resume_paused(&mut self) {
         self.release_held_chat();
-        if !self.pausing {
+        if !self.diagnostics.pausing {
             return;
         }
         let tick = self.tick;
@@ -137,9 +137,9 @@ impl State {
                 waiting.push((i, held));
             }
         }
-        self.pausing = self.slots.iter().any(|s| s.pause.holds());
+        self.diagnostics.pausing = self.slots.iter().any(|s| s.pause.holds());
         // The last look also drops a plugin that a reload removed while it was paused.
-        if ended || !self.pausing {
+        if ended || !self.diagnostics.pausing {
             self.publish_paused();
         }
         for (i, (reactions, events)) in waiting {
