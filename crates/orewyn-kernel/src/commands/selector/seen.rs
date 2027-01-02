@@ -1,6 +1,8 @@
 //! Every entity that a selector can find, with what it reads of each.
 
-use super::select::size;
+use orewyn_shared::world::physics::Aabb;
+
+use crate::kernel::entities::{Entity, target_size};
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -13,8 +15,15 @@ pub(super) struct Seen {
     pub position: [f64; 3],
     /// `[yaw, pitch]`.
     pub rotation: [f32; 2],
-    /// The width and height of its box.
-    pub size: [f64; 2],
+    /// Its hitbox, as a hit reads it.
+    pub bounds: Aabb,
+}
+
+/// The hitbox of an entity of the store; a point for one that nothing can point at.
+fn hitbox(e: &Entity) -> Aabb {
+    let size = e.kind.info().and_then(|k| target_size(k.name, e));
+    let (width, height) = size.unwrap_or_default();
+    e.opened(Aabb::of_entity(e.position.into(), width, height))
 }
 
 impl State {
@@ -25,14 +34,14 @@ impl State {
         let mut players: Vec<EntityId> = self.players.values().copied().collect();
         players.sort_unstable();
         let players = players.into_iter().filter_map(|id| {
-            let p = self.activity.positions.get(&id)?;
+            let (p, bounds, _) = self.box_of(id)?;
             Some(Seen {
                 id,
                 kind: player?,
                 world: self.members.get(&id)?.clone(),
                 position: p.block(),
                 rotation: [p.yaw, p.pitch],
-                size: size(player?),
+                bounds,
             })
         });
         // `ponytail:` the NPCs of plugins are not in the entity list, so no selector finds
@@ -43,7 +52,7 @@ impl State {
             world: e.world().clone(),
             position: e.position,
             rotation: e.rotation,
-            size: size(e.kind),
+            bounds: hitbox(e),
         });
         let chunked = self.all_chunked().into_iter().filter_map(|(id, c)| {
             Some(Seen {
@@ -52,7 +61,7 @@ impl State {
                 world: c.world,
                 position: c.position,
                 rotation: c.rotation,
-                size: c.size,
+                bounds: Aabb::of_entity(c.position.into(), c.size[0], c.size[1]),
             })
         });
         // Selectors keep the order of the IDs, over all worlds.

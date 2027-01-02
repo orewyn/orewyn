@@ -10,20 +10,6 @@ use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
-/// The width and height that a box of `dx`, `dy` and `dz` meets.
-///
-/// `ponytail:` the sizes of the few types that Orewyn holds today; every other type counts
-/// as a point. Upgrade path: the box of each entity, as hits read it (#3717).
-pub(in crate::commands) fn size(kind: EntityKind) -> [f64; 2] {
-    match kind.info().map(|k| k.name) {
-        Some("player") => [0.6, 1.8],
-        Some("item") => [0.25, 0.25],
-        Some("experience_orb") => [0.5, 0.5],
-        Some("falling_block") => [0.98, 0.98],
-        _ => [0.0, 0.0],
-    }
-}
-
 /// The distance squared between two points.
 fn squared(a: [f64; 3], b: [f64; 3]) -> f64 {
     (0..3).map(|i| (a[i] - b[i]).powi(2)).sum()
@@ -34,14 +20,11 @@ fn in_box(seen: &Seen, origin: [f64; 3], delta: [Option<f64>; 3]) -> bool {
     if delta.iter().all(Option::is_none) {
         return true;
     }
-    let [width, height] = seen.size;
-    let half = [width / 2.0, 0.0, width / 2.0];
-    let extent = [width, height, width];
+    let [low, high] = [seen.bounds.min, seen.bounds.max].map(<[f64; 3]>::from);
     (0..3).all(|i| {
         let d = delta[i].unwrap_or(0.0);
-        let (low, high) = (origin[i] + d.min(0.0), origin[i] + d.max(0.0) + 1.0);
-        let min = seen.position[i] - half[i];
-        min < high && min + extent[i] > low
+        let (from, to) = (origin[i] + d.min(0.0), origin[i] + d.max(0.0) + 1.0);
+        low[i] < to && high[i] > from
     })
 }
 
