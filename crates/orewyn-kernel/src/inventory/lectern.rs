@@ -147,7 +147,7 @@ impl State {
                     data: 0,
                 },
             ));
-            Editor::new(chunks, changed).live(state, |live, level| live.page_turned(level, pos));
+            Editor::new(chunks, changed).page_turned(state, pos);
         }
         self.show_viewers(world, pos, None);
     }

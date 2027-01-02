@@ -151,6 +151,7 @@ A call holds at most 256 starts of one hook. When more wait, the host calls agai
 | `grow-tree` | `#[orewyn::grow_tree]`, returns `true` if something grew | |
 | `entity-contact` | `#[orewyn::entity_inside]` | |
 | `moving-tick` | `#[orewyn::moving_tick]` | |
+| `page-turn` | `#[orewyn::page_turned]` ([lecterns](#lecterns)) | |
 | `step-on` | `#[orewyn::stepped_on]` | `who: &HitTarget, sneaking: bool` |
 | `fall-on` | `#[orewyn::fallen_on]` | `who: &HitTarget, fallen: f64` |
 | `douse` | `#[orewyn::doused]` ([powder snow](#powder-snow-that-puts-a-fire-out)) | `who: &HitTarget, may_interact: bool` |
@@ -181,6 +182,20 @@ fn melt(&mut self, _ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos, _who: &H
 ```
 
 A body that is in two blocks of powder snow is told once for each.
+
+### Lecterns
+
+A lectern that claims `page-turn` hears that its book turned to another page: by a reader, or by a command or a plugin that wrote the page into its block entity. A page past the last one counts as the last one. The page that is already open does not run the hook, and neither does putting a book on or taking it off. Orewyn then gives no redstone pulse of its own, so the plugin powers the lectern, and ends the pulse with its `scheduled-tick` claim. Vanilla pulses only for a reader, and the hook does not say who turned the page ([ADR-4104](../../adr/ADR-4104-a-claimed-lectern-hears-of-page-turns.md)).
+
+In a test, put a book with pages on a lectern with the console:
+
+```rust,ignore
+let lectern = "lectern[has_book=true]{Book:{id:\"minecraft:writable_book\",count:1,\
+    components:{\"minecraft:writable_book_content\":{pages:[\"a\",\"b\"]}}},Page:0}";
+scenario.console(2, &format!("setblock 1 64 1 {lectern}"));
+```
+
+Turn the page with `setblock` and another `Page`, or have a player use the lectern and press a button of its screen with `Action::ClickButton`.
 
 ### Composters
 

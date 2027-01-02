@@ -23,7 +23,7 @@ impl Sim {
         self.shelve(pos, &data);
         let mut editor = Editor::new(&mut self.chunks, &mut self.changed);
         if let Some(state) = editor.chunks.state(pos) {
-            editor.live(state, |live, level| live.page_turned(level, pos));
+            editor.page_turned(state, pos);
         }
     }
 }

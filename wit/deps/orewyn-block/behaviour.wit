@@ -137,7 +137,7 @@ interface behaviour {
 
   /// The other hooks take the same arguments. Each list holds the starts of one world in the
   /// order they happened: one word, the packed position, for `scheduled-ticks`,
-  /// `entity-contacts` and `moving-ticks`; two words for the others, the position and then:
+  /// `entity-contacts`, `moving-ticks` and `page-turns`; two words for the others, the position and then:
   /// the default state of the block that caused the update (`neighbour-changes`; as in vanilla,
   /// a set with updates names the block that was there before, `setblock` and `fill` the one
   /// they put there, unless their `destroy` mode broke the old one), the side of the position on which the block changed, numbered down, up, north, south, west, east
@@ -154,6 +154,9 @@ interface behaviour {
   block-entity-ticks: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
   entity-contacts: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
   moving-ticks: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
+  /// The claimed lecterns of a world whose book turned to another page, by a reader, a
+  /// command or a plugin. The core then gives no redstone pulse of its own.
+  page-turns: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
 
   /// The positions of one world that the plugin asked to visit with
   /// `host:blocks/write.visit`, as packed positions in the order asked. No claim names it.

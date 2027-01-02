@@ -21,6 +21,7 @@ mod lightning;
 mod meal;
 mod moves;
 mod ordered;
+mod pages;
 mod run;
 mod spawns;
 mod station;

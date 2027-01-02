@@ -28,9 +28,9 @@ pub trait BlockHandlers: AskHandlers + CompostHandlers + StationHandlers + Strik
     fn scheduled_tick(&mut self, _ctx: &mut Ctx, _level: &mut Level<'_>, _at: BlockPos) {}
 
     /// A neighbour of a claimed block changed (`#[orewyn::neighbour_changed]`). `source` is
-    /// the default state of the block that caused the update. As in vanilla, a set with
-    /// updates names the old block. `setblock` and `fill` name the new one, but their
-    /// `destroy` mode also names the one that it broke.
+    /// the default state of the block that caused the update. As in vanilla, a set with updates
+    /// names the old block. `setblock` and `fill` name the new one, but their `destroy` mode
+    /// also names the one that it broke.
     #[cfg(orewyn_blocks)]
     fn neighbour_changed(
         &mut self,
@@ -143,6 +143,10 @@ pub trait BlockHandlers: AskHandlers + CompostHandlers + StationHandlers + Strik
     /// A moving block at a claimed block goes on (`#[orewyn::moving_tick]`).
     #[cfg(orewyn_blocks)]
     fn moving_tick(&mut self, _ctx: &mut Ctx, _level: &mut Level<'_>, _at: BlockPos) {}
+
+    /// The book on a claimed lectern turned to another page (`#[orewyn::page_turned]`).
+    #[cfg(orewyn_blocks)]
+    fn page_turned(&mut self, _ctx: &mut Ctx, _level: &mut Level<'_>, _at: BlockPos) {}
 
     /// Bone meal reaches a claimed block (`#[orewyn::bone_meal]`). Return true to take it.
     #[cfg(orewyn_blocks)]

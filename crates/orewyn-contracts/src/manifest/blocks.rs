@@ -68,6 +68,8 @@ hooks! {
     EntityContact = "entity-contact" => "entity-contacts",
     /// A block that moves at the block goes on by one tick.
     MovingTick = "moving-tick" => "moving-ticks",
+    /// The book on the block, a lectern, turned to another page.
+    PageTurn = "page-turn" => "page-turns",
     /// A player or a mob is on the block.
     StepOn = "step-on" => "step-ons",
     /// A player or a mob landed on the block after a fall.
