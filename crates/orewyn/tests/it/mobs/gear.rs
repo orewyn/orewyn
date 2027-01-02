@@ -7,10 +7,14 @@ use std::time::Duration;
 
 use orewyn::protocol::generated::types::{EntityDataValue, ItemStack};
 use orewyn::tools::testclient::{Fought, Other, TestClient};
+use orewyn_shared::nbt::Tag;
 
 use crate::common;
+use crate::common::scene;
 use crate::mobs_hurt::{config, next, spawned};
-use common::building::{item, joined, rejoined, start, world};
+use crate::placed_with_data::{self, compound, entity, schematic, text};
+use crate::schematic_entities::paster;
+use common::building::{item, joined, rejoined, start, with_mobs, world};
 use common::mobs::removed;
 use common::worlds::no_others_for;
 
@@ -199,5 +203,30 @@ async fn the_weapon_of_a_mob_raises_what_it_deals() {
         assert!(clock::now() < deadline, "{seen:#?}");
         seen.extend(ann.fought_in(Duration::from_millis(100)).await.unwrap());
     }
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_mob_takes_an_item_that_no_player_can_for_its_negative_delay() {
+    let stack = Tag::Compound(compound([
+        ("id", text("minecraft:iron_sword")),
+        ("count", Tag::Int(1)),
+    ]));
+    let sword = compound([("Item", stack), ("PickupDelay", Tag::Short(-1))]);
+    let loots = compound([("CanPickUpLoot", Tag::Byte(1))]);
+    let dir = scene::add(paster(&schematic(vec![
+        entity("minecraft:item", [4.5, 0.0, 0.5], &sword),
+        entity("minecraft:zombie", [4.5, 0.0, 0.5], &loots),
+    ])));
+    let saved = with_mobs(&world("survival", 0.5, None));
+    let instance = placed_with_data::start(&common::plugins::config(&dir, &saved)).await;
+    let mut ann = joined(&instance, "Ann").await;
+    ann.say("paste").await.unwrap();
+    next(&mut ann, |s| {
+        spawned(s, "zombie")
+            .first()
+            .is_some_and(|&id| slot_of(s, id, MAIN_HAND) == Some(item("iron_sword")))
+    })
+    .await;
     instance.shutdown().await;
 }
