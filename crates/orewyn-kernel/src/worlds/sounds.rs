@@ -1,7 +1,7 @@
 //! What plugins ask about sounds, and how often.
 
 use crate::kernel::store::EntityId;
-use crate::model::{NamedSound, PlayerCommand, SoundCategory, SoundFrom};
+use crate::model::{NamedSound, PlayerCommand, SoundCategory, SoundFrom, StoppedSound};
 use orewyn_contracts::contracts::Handle;
 
 use super::share::Limit;
@@ -110,7 +110,7 @@ impl Worlds {
         name: Option<String>,
         category: Option<SoundCategory>,
     ) -> Result<(), String> {
-        let command = PlayerCommand::StopSound { name, category };
+        let command = PlayerCommand::StopSound(StoppedSound { name, category });
         self.push_sound(by, listener, ClientOp::Show(command))
     }
 

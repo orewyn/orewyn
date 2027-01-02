@@ -214,7 +214,9 @@ pub use setting::{Setting, SettingName};
 pub use sign::{
     SignClick, SignClicks, SignEdit, SignFace, SignFormat, SignLines, SignState, SignSubmit,
 };
-pub use sound::{MAX_SOUND_NAME, NamedSound, SoundCategory, SoundFrom, is_sound_name};
+pub use sound::{
+    MAX_SOUND_NAME, NamedSound, SoundCategory, SoundFrom, StoppedSound, is_sound_name,
+};
 pub use spawns::Spawns;
 pub use status::{SampleEntry, StatusDecision, StatusRequest, StatusView};
 pub use status_effect::{

@@ -258,6 +258,20 @@ interface write {
   /// The same as one viewer sees it, over what everyone sees.
   tab-entry-for: func(viewer: player-handle, player: player-handle, entry: list<u8>) -> result<_, string>;
 
+  /// Adds words that Tab suggests in this player's chat, one a line, such as emotes,
+  /// channel names or mentions. A word is 1 to 64 characters without spaces. A plugin
+  /// has at most 1024 words at a player; a call over a limit changes nothing. Each
+  /// plugin has its own words, which go when it stops or the player leaves.
+  add-chat-words: func(player: player-handle, words: string) -> result<_, string>;
+
+  /// Takes these words of this plugin away, one a line. A word that another plugin
+  /// added too stays.
+  remove-chat-words: func(player: player-handle, words: string) -> result<_, string>;
+
+  /// Puts these words, one a line, in place of all of this plugin's. An empty string
+  /// takes them away.
+  set-chat-words: func(player: player-handle, words: string) -> result<_, string>;
+
   /// Sets the links of this player's pause menu, in place of those of the
   /// config: at most 32, one a line, the `http` or `https` URL, a space and
   /// the label. The labels of `join.server-links` that the client translates

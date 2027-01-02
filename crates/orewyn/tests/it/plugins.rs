@@ -14,6 +14,7 @@ mod builds;
 mod cache;
 mod camera;
 pub(crate) mod changes;
+mod chat_words;
 mod chunked_acts;
 mod chunked_riders;
 mod clients;

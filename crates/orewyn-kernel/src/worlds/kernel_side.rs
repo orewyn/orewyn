@@ -220,6 +220,7 @@ impl Worlds {
 
     pub(crate) fn forget(&self, entity: EntityId) {
         self.forget_placeholders(entity);
+        self.forget_chat_words(entity);
         let Ok(mut d) = self.dir.write() else { return };
         d.player_client.remove(&entity);
         self.progress.changes.name(entity);

@@ -215,6 +215,8 @@ pub enum Op {
         /// The links; `None` takes the plugin's away.
         links: Option<Vec<(String, String)>>,
     },
+    /// The chat words of a player changed.
+    ChatWords(EntityId),
     /// A change of a plugin's resource pack at a player.
     ResourcePack {
         /// The plugin that asks.
