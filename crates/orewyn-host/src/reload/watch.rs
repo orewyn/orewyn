@@ -9,7 +9,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant, SystemTime};
 
-use crate::kernel::reload::{Outcome, ReloadRequest};
+use crate::kernel::reload::{Change, Outcome, ReloadRequest};
+use crate::plugin::host::status;
 
 use super::{Context, Live, build, checks};
 
@@ -88,25 +89,43 @@ fn wait(ctx: &Context, polled: Instant, changed_at: Option<Instant>) -> Duration
 
 /// Checks, builds and sends one reload set, and waits for the kernel's answer.
 fn reload(ctx: &Context, live: &mut Live, stop: &AtomicBool) {
-    let built = checks::read_inputs(ctx, live)
-        .and_then(|i| checks::candidate(ctx, live, i))
-        .and_then(|c| build::build(ctx, live, c));
-    let built = match built {
-        Ok(Some(b)) => b,
-        Ok(None) => {
+    let inputs = match checks::read_inputs(ctx, live) {
+        Ok(inputs) => inputs,
+        Err(why) => {
+            // An error of the config quotes its lines, which may hold a secret.
+            let told = why
+                .starts_with(checks::BAD_CONFIG)
+                .then(|| format!("{}; the log says why", checks::BAD_CONFIG));
+            return refuse(ctx, &why, told);
+        }
+    };
+    let built = checks::candidate(ctx, live, inputs).and_then(|c| {
+        let plugins = status::of(&c.manifests, &c.graph, &c.inputs.settings);
+        Ok((build::build(ctx, live, c)?, plugins))
+    });
+    let (built, plugins) = match built {
+        Ok((Some(built), plugins)) => (built, plugins),
+        Ok((None, plugins)) => {
+            // A plugin that is off may have come, or asks for something else now.
+            ctx.access.reload_plugins(plugins, &[], &[]);
             tracing::info!("the files changed, but no plugin that runs is affected");
             return;
         }
-        Err(why) => {
-            let why = why.split_whitespace().collect::<Vec<_>>().join(" ");
-            tracing::error!(
-                target: "orewyn::alert",
-                { exception.message = %logs::cut(why) },
-                "reload refused, nothing changed"
-            );
-            return;
-        }
+        Err(why) => return refuse(ctx, &why, None),
     };
+    let reloaded: Vec<String> = built
+        .plan
+        .changes
+        .iter()
+        .map(|c| c.id().to_string())
+        .collect();
+    let moved: Vec<String> = built
+        .plan
+        .changes
+        .iter()
+        .filter(|c| matches!(c, Change::Add(_) | Change::Remove(_)))
+        .map(|c| c.id().to_string())
+        .collect();
     let (reply, answer) = std::sync::mpsc::channel();
     if ctx
         .tx
@@ -118,21 +137,39 @@ fn reload(ctx: &Context, live: &mut Live, stop: &AtomicBool) {
     {
         return;
     }
-    if applied(&answer, stop) {
-        *live = built.next;
+    match applied(&answer, stop) {
+        Some(Ok(())) => {
+            *live = built.next;
+            ctx.access.reload_plugins(plugins, &reloaded, &moved);
+        }
+        // The kernel has logged it.
+        Some(Err(why)) => ctx.access.refuse_plugin_reload(logs::cut(why)),
+        None => {}
     }
 }
 
+/// Says in the log and to the management clients that a set was refused. `told` is what
+/// the clients read, when it is not `why`.
+fn refuse(ctx: &Context, why: &str, told: Option<String>) {
+    let why = logs::cut(why.split_whitespace().collect::<Vec<_>>().join(" "));
+    tracing::error!(
+        target: "orewyn::alert",
+        { exception.message = %why },
+        "reload refused, nothing changed"
+    );
+    ctx.access.refuse_plugin_reload(told.unwrap_or(why));
+}
+
 /// Waits for the kernel, however long it takes: the next set is a diff against what it
-/// runs, so there is no next set before its answer. `false` when `stop` is set or the
+/// runs, so there is no next set before its answer. `None` when `stop` is set or the
 /// kernel is gone.
-fn applied(answer: &Receiver<Outcome>, stop: &AtomicBool) -> bool {
+fn applied(answer: &Receiver<Outcome>, stop: &AtomicBool) -> Option<Outcome> {
     let sent = SystemClock.now();
     let mut told = false;
     while !stop.load(Ordering::Relaxed) {
         match answer.recv_timeout(Duration::from_millis(100)) {
-            Ok(outcome) => return outcome.is_ok(),
-            Err(RecvTimeoutError::Disconnected) => return false,
+            Ok(outcome) => return Some(outcome),
+            Err(RecvTimeoutError::Disconnected) => return None,
             Err(RecvTimeoutError::Timeout) if !told && SystemClock.since(sent) >= LATE => {
                 told = true;
                 tracing::warn!("the kernel has not answered a reload, so the next one waits");
@@ -140,5 +177,5 @@ fn applied(answer: &Receiver<Outcome>, stop: &AtomicBool) -> bool {
             Err(RecvTimeoutError::Timeout) => {}
         }
     }
-    false
+    None
 }

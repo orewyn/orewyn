@@ -187,6 +187,14 @@ A connected client gets `minecraft:notification/players/joined` and `/left`, and
 | `activity` | A player tried to log in; at most once every 30 seconds |
 | `status` | Every `management.status-heartbeat-interval` seconds, with what `server/status` answers; never at 0, the default |
 
+Orewyn has its own methods, which vanilla does not, in the namespace `orewyn:`. The name without it is not accepted.
+
+| Method | What it does |
+|---|---|
+| `orewyn:plugins` | Lists each plugin by ID with its `version`, its `state` (`on`, `off` or `paused`), the `reason` when it is not on, and the `permissions` that wait for approval |
+
+`orewyn:notification/plugins/changed` comes when a plugin is turned on or off, reloaded, paused or resumed, and when a reload is refused. Its parameter has `plugins`, each one that changed as `orewyn:plugins` lists it, and `refused`, the reason of a refused reload. A reason has no secrets and no addresses; for a config file that does not parse, the log says more.
+
 As in vanilla, the listener opens before the worlds load. Until the instance has started, `server/status` answers `started: false`, `rpc.discover` answers, and every other method is refused with `Invalid Request`.
 
 Differences from vanilla:

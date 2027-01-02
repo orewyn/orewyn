@@ -168,6 +168,10 @@ impl State {
             (s.id().to_string(), why)
         });
         self.stats.set_paused(paused.collect());
+        // Without the time left, so that the management clients hear of a pause once.
+        let paused = self.slots.iter().filter(|s| s.pause.is_paused());
+        let paused = paused.map(|s| (s.id().to_string(), format!("{} traps", s.traps)));
+        self.commands.access.pause_plugins(paused.collect());
     }
 
     /// Tells the status which plugins run but keep failing.

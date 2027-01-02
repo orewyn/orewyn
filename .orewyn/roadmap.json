@@ -320,6 +320,7 @@
       "items": [
         { "title": "Console and RCON", "status": "built" },
         { "title": "Query and management protocols", "status": "built" },
+        { "title": "Panels see the plugins and their state", "status": "built" },
         { "title": "Backups", "status": "built" },
         { "title": "Plugins run backups, pregeneration and the profiler", "status": "built" },
         { "title": "Metrics, logs and traces", "status": "built" },
