@@ -3,7 +3,7 @@
 use orewyn_shared::world::BiomeRegistry;
 
 use crate::model::item::ItemData;
-use crate::model::{BlockDeed, Deed, DeedBlock, DeedItem, Doer, Whereabouts};
+use crate::model::{BlockDeed, Deed, DeedBlock, DeedItem, DeedVehicle, Doer, Whereabouts};
 use crate::vanilla::progress::{Fact, Id, Trigger, TriggerEvent};
 
 mod entity;
@@ -59,6 +59,16 @@ fn block(block: &DeedBlock) -> Fact {
     Fact::record([("id", id(&block.name)), ("state", Fact::record(state))])
 }
 
+/// The vehicle as a condition on `vehicle` and its `passenger` reads it.
+fn vehicle(vehicle: &DeedVehicle) -> Fact {
+    let riders = vehicle.passengers.iter();
+    let riders = riders.map(|kind| Fact::record([("type", id(kind))]));
+    Fact::record([
+        ("type", id(&vehicle.kind)),
+        ("passenger", Fact::List(riders.collect())),
+    ])
+}
+
 fn player(biomes: &BiomeRegistry, items: &ItemData, doer: &Doer) -> Fact {
     let stepping_on = doer.stepping_on.as_ref().map_or(Fact::Absent, |(on, at)| {
         place(biomes, at).with("block", block(on))
@@ -68,6 +78,10 @@ fn player(biomes: &BiomeRegistry, items: &ItemData, doer: &Doer) -> Fact {
         ("location", place(biomes, &doer.at)),
         ("stepping_on", stepping_on),
         ("equipment", worn(items, &doer.equipment)),
+        (
+            "vehicle",
+            doer.vehicle.as_ref().map_or(Fact::Absent, vehicle),
+        ),
     ])
 }
 
@@ -162,6 +176,7 @@ pub(super) fn events(
     match deed {
         Deed::Second => vec![event(Trigger::Tick), event(Trigger::Location)],
         Deed::SleptInBed => vec![event(Trigger::SleptInBed)],
+        Deed::StartedRiding => vec![event(Trigger::StartedRiding)],
         Deed::AvoidedVibration => vec![event(Trigger::AvoidVibration)],
         Deed::BredAnimals(_) | Deed::TamedAnimal(_) => animals(biomes, data, &event, doer, deed),
         Deed::Enchanted { item, levels } => {
@@ -209,6 +224,7 @@ pub(super) fn events(
         Deed::Entered(_)
         | Deed::ChangedDimension { .. }
         | Deed::NetherTravel { .. }
+        | Deed::RodeInLava { .. }
         | Deed::Fell { .. }
         | Deed::FellAfterExplosion { .. }
         | Deed::SlidDown(_)

@@ -52,7 +52,7 @@ Another part is not checked: the catalogue lists it, and a pack or plugin advanc
 
 | Trigger | Fed by, or what it waits for |
 |---|---|
-| `tick`, `location` | Once a second for each player. A location's biome, dimension and the structures with a piece there are known. The structures are read through the world's spawning provider, so a world without one has none. `stepping_on` is the block under the middle of the feet of a player on the ground |
+| `tick`, `location` | Once a second for each player. A location's biome, dimension and the structures with a piece there are known. The player's `vehicle` is known on every trigger, with its type and the type of each `passenger`. The structures are read through the world's spawning provider, so a world without one has none. `stepping_on` is the block under the middle of the feet of a player on the ground |
 | `inventory_changed` | A slot of the player's inventory that changed since the last tick |
 | `placed_block` | Placing a block |
 | `item_used_on_block`, `any_block_use`, `default_block_use` | Using a block: an item on it, either way, and a use that does not use the item. Whether a campfire's smoke reaches the block, up to five blocks above a lit one, is told with it. Binding a compass to a lodestone is one of these uses |
@@ -90,7 +90,8 @@ Another part is not checked: the catalogue lists it, and a pack or plugin advanc
 | `construct_beacon` | A beacon beginning to shine, told to the players near its pyramid |
 | `brewed_potion` | Taking a potion out of a bottle slot of a brewing stand |
 | `enchanted_item` | A press of an enchanting table's button |
-| `started_riding`, `ride_entity_in_lava` | Riding |
+| `started_riding` | A player getting on a vehicle or mob, and anyone getting on [beside them](../adr/ADR-3732-riding-is-looked-for-each-tick.md). Not a join that finds them seated |
+| `ride_entity_in_lava` | Each tick of a ride through lava after the first, with where it went in and how far the player is from there |
 | `slept_in_bed` | Lying down in a bed |
 | `slide_down_block` | Moving down in the air against the side of a honey block, which also starts the fall again |
 | `fall_from_height` | A fall that ends alive: a landing, or what starts it again, such as water or a ladder. A teleport ends it untold |

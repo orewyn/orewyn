@@ -44,6 +44,7 @@ fn earns(trigger: &str, conditions: &Value, deed: &Deed) -> bool {
         at: here("minecraft:overworld", 800.0),
         equipment,
         stepping_on: None,
+        vehicle: None,
     };
     events(&biomes, &ItemData::default(), &doer, deed)
         .iter()
