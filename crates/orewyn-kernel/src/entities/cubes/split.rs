@@ -43,8 +43,8 @@ impl State {
             2 + random.next_below(3)
         };
         for n in 0..halves {
-            let side = |right: bool| if right { spread } else { -spread };
-            let at = [x + side(n % 2 == 1), y + 0.5, z + side(n / 2 == 1)];
+            let offset = |right: bool| if right { spread } else { -spread };
+            let at = [x + offset(n % 2 == 1), y + 0.5, z + offset(n / 2 == 1)];
             let yaw = f32::from(u16::try_from(random.next_below(360)).unwrap_or_default());
             let name = self.entities.all.get(&id).map(Entity::name_taken);
             let Some(child) = self.egg_mob(&world, kind, at, yaw) else {
@@ -55,13 +55,7 @@ impl State {
                 self.wear(child, kind, flag_nbt("NoAI"));
             }
             if let Some(child) = self.entities.all.get_mut(&child) {
-                // A half of a sulfur cube is young, which gives it its size.
-                if sulfur {
-                    child.grown_to(Life::newborn());
-                } else {
-                    let half = i32::from(size / 2);
-                    child.describe(vec![(SIZE, MetadataValue::Int(half))]);
-                }
+                child.halve(sulfur, size);
                 if let Some(name) = name {
                     child.take_name(name);
                 }
@@ -69,6 +63,19 @@ impl State {
                     child.natural = None;
                 }
             }
+        }
+    }
+}
+
+impl Entity {
+    /// Gives a half the size that a cube of `size` leaves.
+    fn halve(&mut self, sulfur: bool, size: u8) {
+        // A half of a sulfur cube is young, which gives it its size.
+        if sulfur {
+            self.grown_to(Life::newborn());
+        } else {
+            let half = i32::from(size / 2);
+            self.describe(vec![(SIZE, MetadataValue::Int(half))]);
         }
     }
 }

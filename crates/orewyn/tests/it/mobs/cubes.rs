@@ -8,7 +8,7 @@ use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
-use crate::common::scene::start;
+use crate::common::scene::{gamemode, give, start, teleport};
 use common::building::joined;
 use common::mobs::removed;
 use common::worlds::watch;
@@ -69,8 +69,8 @@ fn health_of(seen: &[Other], mob: i32) -> Option<f32> {
 
 /// Ann hits `mob`, which stands at `at`, once with the empty hand. Returns what she saw up to
 /// the health that it then has.
-async fn punched(instance: &Instance, ann: &mut TestClient, mob: i32, at: &str) -> Vec<Other> {
-    instance.command(&format!("tp Ann {at}"));
+async fn punched(instance: &Instance, ann: &mut TestClient, mob: i32, at: [f64; 3]) -> Vec<Other> {
+    teleport(instance, "Ann", at);
     let mut seen = watch(instance, ann, |_: &[Other]| true).await;
     ann.attack(mob).await.unwrap();
     until(ann, &mut seen, |s| health_of(s, mob).is_some()).await;
@@ -170,14 +170,14 @@ async fn a_grown_sulfur_cube_is_of_size_two() {
 #[tokio::test]
 async fn a_sulfur_cube_has_the_health_of_its_size() {
     let (instance, mut ann) = pit("").await;
-    instance.command("gamemode creative Ann");
+    gamemode(&instance, "Ann", "creative");
     let (_, grown) = summon(&instance, &mut ann, "sulfur_cube", "3.5 63 0.5", "").await;
-    let seen = punched(&instance, &mut ann, grown, "3.5 63 0.5").await;
+    let seen = punched(&instance, &mut ann, grown, [3.5, 63.0, 0.5]).await;
     assert_eq!(health_of(&seen, grown), Some(7.0), "{seen:#?}");
 
     let data = "{Age:-100}";
     let (_, young) = summon(&instance, &mut ann, "sulfur_cube", "6.5 63 0.5", data).await;
-    let mut seen = punched(&instance, &mut ann, young, "6.5 63 0.5").await;
+    let mut seen = punched(&instance, &mut ann, young, [6.5, 63.0, 0.5]).await;
     assert_eq!(health_of(&seen, young), Some(3.0), "{seen:#?}");
     until(&mut ann, &mut seen, |s| health_of(s, young) == Some(8.0)).await;
     instance.shutdown().await;
@@ -186,9 +186,9 @@ async fn a_sulfur_cube_has_the_health_of_its_size() {
 #[tokio::test]
 async fn a_dead_grown_sulfur_cube_splits_into_two_young_ones() {
     let (instance, mut ann) = pit("").await;
-    instance.command("gamemode creative Ann");
+    gamemode(&instance, "Ann", "creative");
     let (_, grown) = summon(&instance, &mut ann, "sulfur_cube", "3.5 63 0.5", "").await;
-    instance.command("give Ann netherite_sword");
+    give(&instance, "Ann", "netherite_sword", 1);
     let mut seen = hunt("sulfur_cube", &instance, &mut ann, grown).await;
     until(&mut ann, &mut seen, |s| {
         spawned(s, "sulfur_cube").len() >= 2
