@@ -187,11 +187,15 @@ impl State {
             let boxes = found.remove(world).unwrap_or_default();
             if sweep {
                 let last = std::mem::take(&mut editor.chunks.live.swept);
-                editor.chunks.live.swept = note_passed(&mut editor, &boxes, &last, watched);
+                editor.chunks.live.swept =
+                    note_passed(&mut editor, &boxes, &self.moves, &last, watched);
             }
             note(&mut editor, &mut self.acts, data, boxes, watched);
         }
         self.acts.stepped_off();
+        if sweep {
+            self.moves.swept();
+        }
     }
 
     /// The boxes that can touch a block, by world. None when no block of any world acts:

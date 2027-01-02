@@ -36,7 +36,7 @@ impl State {
             self.apply_step(step);
         }
         self.recheck_access();
-        self.moves.clear();
+        self.moves.new_tick();
         self.tick_melee();
         self.sync_attributes();
         for step in rest {

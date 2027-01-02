@@ -37,7 +37,7 @@ impl State {
     }
 
     /// The boats that a thing can hit, with their boxes.
-    pub(super) fn boat_boxes(&self, world: &str) -> impl Iterator<Item = (EntityId, Aabb)> {
+    pub(crate) fn boat_boxes(&self, world: &str) -> impl Iterator<Item = (EntityId, Aabb)> {
         let boats = self.known_boats(world).into_iter();
         boats.map(|(id, at)| (id, Aabb::of_entity(at.into(), boat::WIDTH, boat::HEIGHT)))
     }
@@ -117,7 +117,7 @@ impl State {
     }
 }
 
-fn mob_box(e: &Entity) -> Option<Aabb> {
+pub(crate) fn mob_box(e: &Entity) -> Option<Aabb> {
     // Nothing meets a body that falls over.
     if e.wounds.is_dying() {
         return None;

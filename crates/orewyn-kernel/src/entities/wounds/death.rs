@@ -174,7 +174,7 @@ impl State {
                     killer_mob: blown.or_else(|| by_mob.and_then(event_entity)),
                     killer_charged: blaster.is_some_and(|b| b.charged),
                     killer: killer
-                        .filter(|k| self.members.contains_key(k))
+                        .filter(|k| self.roster.has(*k))
                         .map(|k| self.handles.ensure(k)),
                     kind: named,
                     drops: totals(&spoils.drops),

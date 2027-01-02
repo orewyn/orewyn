@@ -110,13 +110,13 @@ impl State {
     }
 
     fn spectates(&self, by: Option<EntityId>) -> bool {
-        let player = by.filter(|id| self.members.contains_key(id));
+        let player = by.filter(|id| self.roster.has(*id));
         player.is_some_and(|id| self.mode_of(id) == GameMode::Spectator)
     }
 
     /// The player who causes it, when they sneak.
     fn sneaker(&self, by: Option<EntityId>) -> Option<EntityId> {
-        let id = by.filter(|id| self.members.contains_key(id))?;
+        let id = by.filter(|id| self.roster.has(*id))?;
         let body = self.bodies.get(&id)?;
         body.stance.sneaking.then_some(id)
     }

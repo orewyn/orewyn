@@ -94,7 +94,7 @@ impl State {
     /// Who threw the pearl `id`, when that player is here.
     pub(crate) fn pearl_thrower(&self, id: EntityId) -> Option<EntityId> {
         let owner = self.entities.all.get(&id)?.shot.as_ref()?.owner;
-        owner.filter(|o| self.members.contains_key(o))
+        owner.filter(|o| self.roster.has(*o))
     }
 
     /// Ends the wait of a held pearl: through the gateway at `pos` when it has an exit now,

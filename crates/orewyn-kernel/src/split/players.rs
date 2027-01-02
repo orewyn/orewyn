@@ -15,6 +15,7 @@ use crate::kernel::death::Deaths;
 use crate::kernel::entity_acts::EntityActs;
 use crate::kernel::fakes::Fakes;
 use crate::kernel::melee::Melee;
+use crate::kernel::movement::Moves;
 use crate::kernel::pause::PlayState;
 use crate::kernel::plugin_progress::News;
 use crate::kernel::replay::Sends;
@@ -43,6 +44,7 @@ pub(crate) struct PlayerTables {
     pub(super) fakes: Fakes,
     pub(super) changes: Changes,
     pub(super) actions: Actions,
+    pub(super) moves: Moves,
     pub(super) acts: Acts,
     pub(super) entity_acts: EntityActs,
     pub(super) news: News,
@@ -70,6 +72,7 @@ impl State {
             fakes,
             changes,
             actions,
+            moves,
             acts,
             entity_acts,
             news,
@@ -91,6 +94,7 @@ impl State {
         self.fakes.join(fakes);
         self.changes.join(changes);
         self.actions.join(actions);
+        self.moves.join(moves);
         self.acts.join(acts);
         self.entity_acts.join(entity_acts);
         self.news.join(news);
