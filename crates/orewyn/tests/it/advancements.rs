@@ -8,6 +8,7 @@ mod falls;
 mod items;
 mod places;
 mod shots;
+mod sneaking;
 mod spyglass;
 
 use crate::common::clock;

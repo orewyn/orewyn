@@ -156,6 +156,7 @@ pub(super) fn events(
     match deed {
         Deed::Second => vec![event(Trigger::Tick), event(Trigger::Location)],
         Deed::SleptInBed => vec![event(Trigger::SleptInBed)],
+        Deed::AvoidedVibration => vec![event(Trigger::AvoidVibration)],
         Deed::BredAnimals(kind) | Deed::TamedAnimal(kind) => vec![animals(&event, deed, kind)],
         Deed::Enchanted {
             item: enchanted,

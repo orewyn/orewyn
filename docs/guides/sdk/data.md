@@ -450,7 +450,7 @@ fn heard(heard: &[Heard]) -> usize {
 | `BlockDestroy` | 12 | A block that a player breaks |
 | `BlockPlace` | 13 | A block that a player places |
 
-Whoever sneaks makes no `Step`, `HitGround` or `ProjectileShoot`, and a spectator makes nothing. A block of the tag `dampens_vibrations` (wool and carpets) under the walker, placed, broken or hit keeps it quiet, and one of `occludes_vibration_signals` (wool) between stops it. While a vibration travels to a listener, it hears no other. Listeners stay through a trap and a reload that replaces the code, go with their world, and are set again after a restart.
+Whoever sneaks makes no `Step`, `HitGround` or `ProjectileShoot`, and a spectator makes nothing. A player who sneaks where one of these would have reached a listener earns the advancements of `avoid_vibration`. Vanilla's sculk sensors and warden count for that, and its shrieker and allay do not, so make theirs with `.unavoidable()`. A block of the tag `dampens_vibrations` (wool and carpets) under the walker, placed, broken or hit keeps it quiet, and one of `occludes_vibration_signals` (wool) between stops it. While a vibration travels to a listener, it hears no other. Listeners stay through a trap and a reload that replaces the code, go with their world, and are set again after a restart.
 
 ## Find paths
 

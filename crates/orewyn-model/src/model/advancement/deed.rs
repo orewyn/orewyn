@@ -1,7 +1,9 @@
 //! What players do, as the kernel tells their advancements.
 
+mod blow;
 mod item;
 
+pub use blow::DeedBlow;
 pub use item::DeedItem;
 
 /// A block as advancements look at it.
@@ -35,17 +37,6 @@ pub struct Doer {
     pub equipment: [Option<DeedItem>; 6],
     /// The block that the player stands on, `None` in the air.
     pub stepping_on: Option<(DeedBlock, Whereabouts)>,
-}
-
-/// What a blow that hurt or killed was made of.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub struct DeedBlow {
-    /// The damage type, such as `minecraft:arrow`.
-    pub kind: String,
-    /// The type of the entity behind it, if any.
-    pub source: Option<String>,
-    /// The type of the entity that struck: an arrow, or the attacker itself.
-    pub direct: Option<String>,
 }
 
 /// How a block was used.
@@ -212,6 +203,8 @@ pub enum Deed {
     ShearedEquipment(String, DeedItem),
     /// The player lay down in a bed.
     SleptInBed,
+    /// Sneaking, they made no vibration that a listener would have taken.
+    AvoidedVibration,
     /// Two animals that the player fed had a baby: their type, with its namespace.
     BredAnimals(String),
     /// They tamed an animal of this type.
