@@ -19,6 +19,8 @@ pub(super) enum Schema {
     RuleType,
     Difficulty,
     GameMode,
+    /// Whether a plugin runs.
+    PluginState,
     /// The value of a game rule.
     RuleValue,
     Array(&'static Self),
@@ -41,6 +43,13 @@ macro_rules! component {
     };
 }
 
+component!(PLUGIN, "orewyn:plugin", {
+    "id": Schema::String, "version": Schema::String, "state": Schema::PluginState,
+    "reason": Schema::String, "permissions": Schema::Array(&Schema::String),
+});
+component!(PLUGIN_CHANGE, "orewyn:plugin_change", {
+    "plugins": Schema::Array(&PLUGIN), "refused": Schema::String,
+});
 component!(PLAYER, "player", { "id": Schema::String, "name": Schema::String });
 component!(VERSION, "version", { "name": Schema::String, "protocol": Schema::Int });
 component!(SERVER_STATE, "server_state", {
@@ -95,6 +104,7 @@ impl Components {
                 "game_type",
                 &["survival", "creative", "adventure", "spectator"],
             ),
+            Schema::PluginState => self.named_type("orewyn:plugin_state", &["on", "off", "paused"]),
             Schema::RuleType => json!({ "type": "string", "enum": ["integer", "boolean"] }),
             Schema::RuleValue => json!({ "type": ["boolean", "integer"] }),
             Schema::Array(items) => json!({ "type": "array", "items": self.refer(*items) }),

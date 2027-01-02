@@ -2,12 +2,13 @@
 
 use std::fmt;
 use std::str::FromStr;
+use std::sync::Arc;
 
 use crate::plugin::error::ManifestError;
 
 /// A plugin ID such as `acme:arena/lobby`.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct PluginId(String);
+pub struct PluginId(Arc<str>);
 
 impl PluginId {
     /// The ID as text.
@@ -19,7 +20,7 @@ impl PluginId {
     /// The ID one level up (`a:b` for `a:b/c`), or `None` at the top.
     #[must_use]
     pub fn parent(&self) -> Option<Self> {
-        self.0.rsplit_once('/').map(|(p, _)| Self(p.to_owned()))
+        self.0.rsplit_once('/').map(|(p, _)| Self(p.into()))
     }
 
     /// Whether `other` is this ID or below it.
@@ -28,7 +29,7 @@ impl PluginId {
         other.0 == self.0
             || other
                 .0
-                .strip_prefix(&self.0)
+                .strip_prefix(&*self.0)
                 .is_some_and(|rest| rest.starts_with('/'))
     }
 }
@@ -64,6 +65,6 @@ impl FromStr for PluginId {
         if !name.split('/').all(|seg| segment_ok(seg, false)) {
             return Err(bad());
         }
-        Ok(Self(s.to_owned()))
+        Ok(Self(s.into()))
     }
 }

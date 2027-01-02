@@ -21,6 +21,7 @@
 #[path = "../../orewyn-kernel/tests/it/common/mod.rs"]
 mod common;
 
+use std::alloc::System;
 use std::collections::BTreeMap;
 use std::hint::black_box;
 use std::time::Instant;
@@ -33,6 +34,11 @@ use orewyn::kernel::events::wire::{Datum, Decision, Modifier, Op};
 use orewyn::kernel::{EventSettings, PluginSlot, TickOutput};
 use orewyn::model::WorldSet;
 use orewyn::plugin::{Band, host_events};
+use stats_alloc::{INSTRUMENTED_SYSTEM, Region, StatsAlloc};
+
+/// Counts what a ping allocates, its caller's part too.
+#[global_allocator]
+static ALLOC: &StatsAlloc<System> = &INSTRUMENTED_SYSTEM;
 
 const PINGS: usize = 2_000;
 
@@ -47,8 +53,8 @@ fn handler(n: usize) -> PluginSlot {
     .0
 }
 
-/// Nanoseconds of kernel time per ping, with `n` handlers.
-fn per_ping(n: usize, inspector: InspectorSettings) -> f64 {
+/// Nanoseconds of kernel time and allocations per ping, with `n` handlers.
+fn per_ping(n: usize, inspector: InspectorSettings) -> (f64, f64) {
     let rt = tokio::runtime::Builder::new_current_thread()
         .enable_time()
         .build()
@@ -68,18 +74,22 @@ fn per_ping(n: usize, inspector: InspectorSettings) -> f64 {
             black_box(ping(&run.link).await);
         }
         let before = run.kernel.stats().busy();
+        let region = Region::new(ALLOC);
         let mut left = PINGS;
         while left > 0 {
-            let burst = left.min(200);
+            let burst = left.min(50);
             let calls: Vec<_> = (0..burst).map(|_| ping(&run.link)).collect();
-            for c in calls {
-                black_box(c.await);
-            }
+            // Polled together, so that a burst is in one tick.
+            black_box(futures_util::future::join_all(calls).await);
             left -= burst;
         }
         let busy = run.kernel.stats().busy() - before;
+        let made = region.change();
         run.kernel.shutdown();
-        busy.as_nanos() as f64 / PINGS as f64
+        (
+            busy.as_nanos() as f64 / PINGS as f64,
+            (made.allocations + made.reallocations) as f64 / PINGS as f64,
+        )
     })
 }
 
@@ -98,7 +108,7 @@ fn resolve_cost(def: &orewyn::plugin::EventDef, decisions: usize) -> f64 {
         })
         .collect();
     let defaults = Defaults {
-        one: BTreeMap::from([("max".to_owned(), Datum::Int(20))]),
+        one: BTreeMap::from([("max".into(), Datum::Int(20))]),
         many: BTreeMap::new(),
     };
     let runs = (200_000 / decisions).max(5);
@@ -110,12 +120,10 @@ fn resolve_cost(def: &orewyn::plugin::EventDef, decisions: usize) -> f64 {
 }
 
 fn main() {
-    println!("kernel time per ping, {PINGS} pings in bursts of 200:");
+    println!("kernel time per ping, {PINGS} pings in bursts of 50:");
     for n in [1, 10, 100] {
-        println!(
-            "  {n:>3} handlers: {:>10.0} ns",
-            per_ping(n, InspectorSettings::default())
-        );
+        let (ns, allocations) = per_ping(n, InspectorSettings::default());
+        println!("  {n:>3} handlers: {ns:>10.0} ns, {allocations:>8.1} allocations");
     }
     let def = host_events()
         .iter()
@@ -125,10 +133,10 @@ fn main() {
     for n in [1, 100, 10_000] {
         println!("  {n:>6} decisions: {:>12.0} ns", resolve_cost(def, n));
     }
-    let off = per_ping(10, InspectorSettings::default());
+    let (off, _) = per_ping(10, InspectorSettings::default());
     let path =
         std::env::temp_dir().join(format!("orewyn-bench-events-{}.jsonl", std::process::id()));
-    let on = per_ping(
+    let (on, _) = per_ping(
         10,
         InspectorSettings {
             enabled: true,

@@ -144,6 +144,14 @@ The player keeps their skin, UUID, team, scores and outlines, and sees their own
 
 A nickname is 1 to 16 visible ASCII characters and not the name of another player who is online. The call fails otherwise. A nickname that a player types is command text, which [moderation plugins](../events.md) check. [`test/plugins/nick`](../../../test/plugins/nick/src/lib.rs) is a plugin with `/nick`.
 
+## Skins
+
+`ctx.set_skin(player, Some(&skin))` has others see the player with another skin, on the body and in the tab list. `None` gives the player's own skin back, and so do a quit and a stop of the plugin. Set a skin that should last again at the join. It needs `host:players/skin`.
+
+A `Skin` is the signed `textures` property of a Mojang profile. Get it from a [profile lookup](#look-up-profiles), or put its value and signature in the plugin or its settings. The call fails for a value or a signature that is not base64 or is too long. A client shows a default skin when the signature is wrong.
+
+The player keeps their UUID, names, teams and outlines. Their own client still shows their own skin, so tell them that the change worked. `ctx.skin(player)` reads the skin that a plugin gave, and `ctx.client_info(player)?.skin` the one that they joined with.
+
 ## Blocks, items and biomes
 
 With the permission `host:registry/read` (a `world-plugin` or `stateful-world-plugin` crate), a plugin asks what the running version knows, instead of copying lists ([ADR-0371](../../adr/ADR-0371-plugins-read-block-and-item-facts.md)):
@@ -1318,6 +1326,8 @@ fn trap(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 `spawn_experience(world, position, points)` drops the orbs that vanilla splits the points into, at most 32767 points a call. They scatter and go to the players near them, who raise `orewyn:player/experience` when they take them. `give_experience` gives points to one player without orbs, and `add_experience` adds or takes points or whole levels.
 
 `spawn_falling_block(world, block, state)` lets a block state fall, and `spawn_minecart(world, "hopper_minecart", position)` puts a minecart at rest. Velocities are in blocks per tick, each from -3.9 to 3.9. All apply at the end of the tick, where a chunk is loaded, and with the other things that your plugin causes they are at most 256 a tick.
+
+`spawn_minecart(world, "spawner_minecart", position)` puts a spawner minecart, which no item places. The instance keeps and saves its spawner data and spawns nothing from it. `minecart.id()` of [`minecarts`](#loose-items-and-minecarts) names the cart to `DataTarget::Entity`, so your plugin reads keys such as `SpawnData` and `Delay` with `fetch_data` and writes them with `set_data` (`host:nbt`).
 
 `spawn_minecart_from(world, &item, position)` puts down the minecart that the item is, with the item's custom name and `entity_data`, as vanilla places one. As in vanilla, the `entity_data` counts only when its `id` is the type of the cart, and then its `CustomName` wins over the name of the item. Players see the name, and it is saved with the cart. A chest or hopper cart titles its screen with it, and a cart that breaks drops its item with that name.
 

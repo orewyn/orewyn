@@ -1,8 +1,6 @@
 //! Puts a mob of the cycle into its world, and into its plugin's care when a rule of one
 //! spawned it ([ADR-0418](../../../../../docs/adr/ADR-0418-plugin-mobs-join-the-spawn-cycle.md)).
 
-use std::collections::BTreeMap;
-
 use orewyn_shared::world::spawning::{Category, Group, Looks, NewMob, SpawnRule};
 use orewyn_shared::world::ticks::TickRandom;
 
@@ -20,18 +18,10 @@ use crate::model::appearance::Packed;
 use orewyn_shared::world::mobs::Life;
 
 impl State {
-    /// The spawn rules of the plugins that run, each with its plugin.
+    /// The spawn rules of the loaded plugins, each with its plugin.
     pub(super) fn spawn_rules(&self) -> Vec<(&str, &SpawnRule)> {
-        let plugins: BTreeMap<&str, &[SpawnRule]> = self
-            .slots
-            .iter()
-            .filter(|s| !s.manifest.spawns.is_empty())
-            .map(|s| (s.id().as_str(), s.manifest.spawns.as_slice()))
-            .collect();
-        plugins
-            .into_iter()
-            .flat_map(|(id, rules)| rules.iter().map(move |rule| (id, rule)))
-            .collect()
+        let spawns = self.routes.spawns().iter();
+        spawns.map(|(id, rule)| (id.as_str(), rule)).collect()
     }
 
     /// Adds one mob of the cycle; `by` is the plugin whose rule spawned it, and the

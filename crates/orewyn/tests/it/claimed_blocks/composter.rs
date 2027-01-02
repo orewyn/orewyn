@@ -12,7 +12,7 @@ use common::plugins::{Dir, config, packages_of};
 use common::scene;
 
 /// What the package of the movers imports.
-const PERMS: [&str; 7] = [
+const PERMS: [&str; 9] = [
     "host:blocks/behaviour",
     "host:blocks/read",
     "host:inventory/read",
@@ -20,6 +20,8 @@ const PERMS: [&str; 7] = [
     "host:recipes/read",
     "host:log/write",
     "host:entities/write",
+    "host:players/read",
+    "host:progress/write",
 ];
 
 /// The movers with no claim but the composter, so that the hopper is the core's.

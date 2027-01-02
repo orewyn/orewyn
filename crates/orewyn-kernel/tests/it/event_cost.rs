@@ -10,8 +10,8 @@ use orewyn_kernel::events::wire::Body;
 fn core(id: u64, event: &str, world: &str) -> Core {
     Core {
         id,
-        event: event.to_owned(),
-        world: world.to_owned(),
+        event: event.to_owned().into(),
+        world: world.into(),
         parent: None,
         depth: 1,
         chain: Vec::new(),

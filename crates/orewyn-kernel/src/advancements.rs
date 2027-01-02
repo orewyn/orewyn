@@ -145,6 +145,17 @@ impl State {
         });
     }
 
+    /// The player is about to use up the food or drink in a slot.
+    pub(crate) fn consume_deed(&mut self, player: EntityId, slot: usize) {
+        if !self.advancements.contains_key(&player) {
+            return;
+        }
+        let held = self.inventory(player).own.get(slot);
+        if let Some(stack) = held.and_then(Option::as_ref).map(item) {
+            self.deed(player, || Deed::ConsumedItem(stack));
+        }
+    }
+
     /// A use turned the held item into `item`, which may be a filled bucket.
     pub(crate) fn bucket_deed(&mut self, player: EntityId, item: String) {
         if item.ends_with("_bucket") {
