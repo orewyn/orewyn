@@ -44,6 +44,7 @@
         { "title": "Ticks with the saved mobs of a vanilla world stay under 10 ms", "status": "built" },
         { "title": "The first ticks after a join stay under 10 ms", "status": "open" },
         { "title": "The entities of each world split off with it", "status": "built" },
+        { "title": "What the steps of a world write splits off with it", "status": "built" },
         { "title": "Mobs sense on the workers", "status": "built" },
         { "title": "Worlds tick side by side", "status": "open" },
         { "title": "A player who stands still costs the tick less", "status": "built" },
