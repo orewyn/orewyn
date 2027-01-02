@@ -62,6 +62,8 @@ pub mod packed_chunk;
 pub mod particles;
 pub mod permission;
 mod player_data;
+mod player_store;
+pub use player_store::PlayerStore;
 mod plugin_folder;
 pub mod window;
 
@@ -194,8 +196,7 @@ pub use menu::{
 pub use movement::Movement;
 pub use npc::{Npc, NpcForm, NpcLook, SignedSkin};
 pub use player_data::{
-    BlockPlace, PlayerStore, RespawnPoint, SavedExposure, SavedFood, SavedItems, SavedPlayer,
-    Shoulders,
+    BlockPlace, RespawnPoint, SavedExposure, SavedFood, SavedItems, SavedPlayer, Shoulders,
 };
 pub use png::{PngError, check_png_64x64};
 pub use profile::{ConnectionInfo, PlayerProfile};

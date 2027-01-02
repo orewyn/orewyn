@@ -3,7 +3,7 @@
 
 use crate::error::AnvilError;
 use crate::world::WorldFolder;
-use orewyn_storage::file::{MAX_JSON, read_text_within, write_atomic};
+use orewyn_storage::file::{MAX_JSON, read_text_within, write_changed};
 use uuid::Uuid;
 
 impl WorldFolder {
@@ -35,6 +35,6 @@ impl WorldFolder {
         let path = self.advancements_json(uuid);
         let dir = path.parent().unwrap_or(&path);
         std::fs::create_dir_all(dir).map_err(|e| AnvilError::io(dir, e))?;
-        write_atomic(&path, json.as_bytes()).map_err(|e| AnvilError::io(&path, e))
+        write_changed(&path, json).map_err(|e| AnvilError::io(&path, e))
     }
 }
