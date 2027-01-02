@@ -84,7 +84,7 @@ impl State {
     pub(super) fn hurting_explodes(&mut self, world: &str, center: [f64; 3], shot: &Shot) {
         let rules = self.rules_of(world);
         let griefs = rules.bool(MOB_GRIEFING);
-        let player = shot.owner.filter(|o| self.members.contains_key(o));
+        let player = shot.owner.filter(|o| self.roster.has(*o));
         let blast = Blast {
             center,
             radius: RADIUS,

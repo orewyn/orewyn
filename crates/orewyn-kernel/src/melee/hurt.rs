@@ -54,7 +54,7 @@ impl State {
         };
         let source = Source {
             cause: match hit.attacker {
-                Some(a) if self.members.contains_key(&a) => Cause::Player,
+                Some(a) if self.roster.has(a) => Cause::Player,
                 Some(_) => Cause::Mob,
                 None => Cause::Environment,
             },

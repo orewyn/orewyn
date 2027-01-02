@@ -22,6 +22,13 @@ use crate::kernel::tick::State;
 impl State {
     /// The name of a player, empty for an entity that is no player.
     pub(crate) fn player_name(&self, player: EntityId) -> String {
+        let listed = self.roster.name(player).map(str::to_owned);
+        // One who is leaving is off the list, and their name is still read.
+        listed.unwrap_or_else(|| self.profile_name(player))
+    }
+
+    /// The name in the profile of `player`, empty for an entity that is no player.
+    pub(crate) fn profile_name(&self, player: EntityId) -> String {
         let world = self.members.get(&player).map_or("", String::as_str);
         let name = self
             .staged
