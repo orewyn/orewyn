@@ -137,6 +137,10 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `rcon.bind` | `"127.0.0.1"` | IP address of RCON. |
 | `rcon.port` | `25575` | TCP port of RCON (vanilla: 25575). |
 | `rcon.password` | `""` | The RCON password. It is required when RCON is enabled, has at least 8 characters, and is redacted from logs and crash reports. |
+| `health.enabled` | `false` | Answer health checks over HTTP at `http://<bind>:<port>/live` and `/ready`, with 200 or 503 and a short reason. There is no password: keep it on localhost or behind a firewall. See [the operations guide](../guides/operations.md#health-checks). |
+| `health.bind` | `"127.0.0.1"` | IP address of the health listener. |
+| `health.port` | `9226` | TCP port of the health listener. |
+| `health.hung-after-ms` | `15000` | Milliseconds that a tick may run before `/live` answers 503. At least 1000. |
 | `otlp.metrics` | `false` | Push the metrics to an OpenTelemetry collector. The Prometheus endpoint (`metrics.enabled`) can be on at the same time. See [the telemetry guide](../guides/telemetry.md). |
 | `otlp.endpoint` | `""` | URL of the collector, such as `https://collector.example:4318`; `/v1/metrics` is added for `http`. Empty takes the variable `OTEL_EXPORTER_OTLP_ENDPOINT`, or else `http://localhost:4318` (`http`) or `http://localhost:4317` (`grpc`). Credentials go into the variable `OTEL_EXPORTER_OTLP_HEADERS`, never here. |
 | `otlp.protocol` | `"http"` | `http` (protobuf over HTTP) or `grpc`. |

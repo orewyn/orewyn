@@ -27,6 +27,7 @@ use front::Front;
 use crate::plugin::host::{Host, NativePlugin};
 
 use crate::instance::admin;
+use crate::instance::health::{Health, Probe};
 use crate::instance::metrics::Metrics;
 use crate::instance::world_providers::WorldProviders;
 use crate::model::{EdgeEvents, EdgeLink};
@@ -51,6 +52,7 @@ pub struct Instance {
     host: Host,
     admin: admin::Admin,
     metrics: Metrics,
+    health: Option<Health>,
     console: EdgeLink,
     clock: Arc<dyn Clock>,
 }
@@ -139,6 +141,8 @@ impl Instance {
         clock: Arc<dyn Clock>,
     ) -> anyhow::Result<Self> {
         cluster::refuse_without_worlds(config)?;
+        // First, so that it answers that the instance is starting.
+        let health = Health::start(config, Arc::clone(&clock))?;
         let mut metrics = Metrics::prepare(config)?;
         let front = Front::prepare(config, &metrics, &clock)?;
         let access = lists(config, &clock)?;
@@ -203,7 +207,11 @@ impl Instance {
         }
         management.started();
         let admin = listeners.serve(console.clone(), management, &mut metrics, query);
+        if let Some(health) = &health {
+            health.started(Probe::Ticks(host.stats()));
+        }
         Ok(Self {
+            health,
             addr,
             shutdown,
             drain,

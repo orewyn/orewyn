@@ -24,6 +24,7 @@ use self::front::Front;
 use self::keep::{Game, keep};
 use super::{identity, versions_of};
 use crate::config::{Cluster, Config};
+use crate::instance::health::{Health, Probe};
 use crate::instance::metrics::{self, Metrics};
 use crate::model::EdgeLink;
 use crate::net::link::{InstanceName, Role};
@@ -47,6 +48,7 @@ pub struct Proxy {
     /// The plugins of the role `proxy`.
     host: Host,
     metrics: Metrics,
+    health: Option<Health>,
 }
 
 impl Proxy {
@@ -89,9 +91,10 @@ impl Proxy {
                 "external instances trust whoever reaches them: let only this proxy connect"
             );
         }
+        let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+        let health = Health::start(config, Arc::clone(&clock))?;
         let mut metrics = Metrics::prepare(config)?;
         let endpoint = metrics::bind(config).await?;
-        let clock: Arc<dyn Clock> = Arc::new(SystemClock);
         let front = Arc::new(Front::prepare(config, &metrics, &clock)?);
         front.external(external, secret_file)?;
         front.fallback(fallback);
@@ -126,7 +129,14 @@ impl Proxy {
                     .await;
             });
         }
+        if let Some(health) = &health {
+            let (linked, front) = (linked.clone(), Arc::clone(&front));
+            health.started(Probe::Proxy(Box::new(move || {
+                linked.borrow().iter().any(|name| front.takes_players(name))
+            })));
+        }
         Ok(Self {
+            health,
             addr,
             accept,
             front,
@@ -157,6 +167,12 @@ impl Proxy {
         self.metrics.address()
     }
 
+    /// The address of the health listener, when the config turns it on.
+    #[must_use]
+    pub fn health_addr(&self) -> Option<SocketAddr> {
+        self.health.as_ref().map(Health::address)
+    }
+
     /// The names of the game instances that are linked and can take players
     /// now, and every change.
     #[must_use]
@@ -177,6 +193,9 @@ impl Proxy {
     /// `cluster.transfer-to`, the players in play are sent there first.
     pub async fn shutdown(self) {
         tracing::info!("shutting down");
+        if let Some(health) = &self.health {
+            health.stopping();
+        }
         self.front.players.cancel();
         let _ = self.accept.await;
         self.front.connections.close();
@@ -191,5 +210,8 @@ impl Proxy {
         self.tasks.wait().await;
         self.host.shutdown();
         self.metrics.shutdown().await;
+        if let Some(health) = self.health {
+            health.shutdown();
+        }
     }
 }

@@ -2,6 +2,7 @@
 
 use std::net::SocketAddr;
 
+use crate::instance::health::Health;
 use crate::model::EdgeLink;
 use crate::model::command::Suggestions;
 use tokio::sync::oneshot;
@@ -24,6 +25,12 @@ impl Instance {
     #[must_use]
     pub const fn metrics_addr(&self) -> Option<SocketAddr> {
         self.metrics.address()
+    }
+
+    /// The address of the health listener, when the config turns it on.
+    #[must_use]
+    pub fn health_addr(&self) -> Option<SocketAddr> {
+        self.health.as_ref().map(Health::address)
     }
 
     /// The address of RCON, when the config turns it on.
