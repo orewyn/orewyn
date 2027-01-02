@@ -18,6 +18,7 @@ use common::mobs::removed;
 use common::worlds::no_others_for;
 
 mod plugin;
+mod reads;
 
 const FENCE: [i32; 3] = [2, 63, 2];
 

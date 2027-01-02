@@ -5,7 +5,7 @@ use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::physics::Aabb;
 use uuid::Uuid;
 
-use super::{KNOT_HEIGHT, KNOT_LIFT, KNOT_WIDTH, LEAD, Leashing, Moved, SNAP, Tie};
+use super::{KNOT_HEIGHT, KNOT_LIFT, KNOT_WIDTH, LEAD, Leashing, Moved, Tie};
 use crate::kernel::entities::{Entity, SPAWNED};
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::events::wire::UNLEASH;
@@ -113,7 +113,7 @@ impl State {
     ) -> Moved {
         let mut moved = Moved::No;
         for mob in self.led_by(from) {
-            if self.leash_length(mob, holder).is_some_and(|d| d <= SNAP) {
+            if self.leash_reaches(mob, holder) {
                 let one = self.leash(player, &tied(mob, from, to));
                 if moved != Moved::Now && one != Moved::No {
                     moved = one;

@@ -42,6 +42,9 @@ impl State {
     /// Ties the thing to a holder, or lets it go.
     pub(super) fn set_leash(&mut self, id: EntityId, holder: Option<EntityId>) {
         self.entities.awaited.remove(&id);
+        if holder.is_none() {
+            self.entities.leash_lengths.remove(&id);
+        }
         let saved = holder.and_then(|h| self.saved_holder(h));
         if let Some(e) = self.entities.all.get_mut(&id) {
             e.leash = holder;

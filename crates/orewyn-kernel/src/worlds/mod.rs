@@ -180,7 +180,7 @@ mod view;
 pub use copies::{Catalog, KeptSpawn, check_template_path};
 pub use dialogs::DialogIds;
 pub use op::*;
-pub use published::{Seen, SeenCart, SeenCloud, SeenItem, SeenMob, Spot};
+pub use published::{Seen, SeenCart, SeenCloud, SeenItem, SeenLeash, SeenLeashEnd, SeenMob, Spot};
 pub(crate) use rays::{Crowd, Target};
 pub use saved::{NewWorld, SavedOp};
 pub(crate) use sensors::SenseBatch;

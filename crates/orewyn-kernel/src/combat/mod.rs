@@ -25,6 +25,7 @@ pub mod harness;
 mod items;
 mod knockback;
 mod living;
+pub(crate) use living::narrow;
 mod potions;
 mod shield;
 mod source;

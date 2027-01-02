@@ -20,6 +20,7 @@ impl Split for Entities {
             knots,
             leashes_changed,
             awaited,
+            leash_lengths,
             doors,
             drops,
             spawned,
@@ -37,6 +38,7 @@ impl Split for Entities {
             knots: knots.split(part),
             leashes_changed: leashes_changed.split(part),
             awaited: awaited.split(part),
+            leash_lengths: leash_lengths.split(part),
             doors: doors.split(part),
             drops: drops.split(part),
             spawned: spawned.split(part),
@@ -58,6 +60,7 @@ impl Split for Entities {
             knots,
             leashes_changed,
             awaited,
+            leash_lengths,
             doors,
             drops,
             spawned,
@@ -73,6 +76,7 @@ impl Split for Entities {
         self.knots.join(knots);
         self.leashes_changed.join(leashes_changed);
         self.awaited.join(awaited);
+        self.leash_lengths.join(leash_lengths);
         self.doors.join(doors);
         self.drops.join(drops);
         self.spawned.join(spawned);

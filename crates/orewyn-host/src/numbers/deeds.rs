@@ -111,7 +111,7 @@ fn clouds(found: Vec<SeenCloud>) -> Vec<u8> {
     db::encode(&found.into_iter().map(row).collect::<Vec<_>>())
 }
 
-/// The reads of mobs, loose items, minecarts and area effect clouds.
+/// The reads of mobs, loose items, minecarts, area effect clouds and leashes.
 pub(super) fn reads(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     type Around = (Id, f64, f64, f64, f64);
     Some(match import.function {
@@ -123,6 +123,9 @@ pub(super) fn reads(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
         }),
         "carts" => import.answer(|call, (w, x, y, z, radius): Around| {
             Ok(carts(near(call, w, [x, y, z], radius)?))
+        }),
+        "leashes" => import.answer(|call, (w, x, y, z, radius): Around| {
+            Ok(super::leashes::encode(near(call, w, [x, y, z], radius)?))
         }),
         "clouds" => import.answer(|call, (w, x, y, z, radius): Around| {
             Ok(clouds(near(call, w, [x, y, z], radius)?))
