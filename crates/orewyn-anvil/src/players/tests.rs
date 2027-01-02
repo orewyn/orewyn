@@ -49,6 +49,10 @@ fn written_again() -> Result<std::time::SystemTime, Box<dyn std::error::Error>> 
     let items = ItemTable::default();
     let mut nbt = NbtCompound::new();
     nbt.insert("Dimension", Nbt::String("minecraft:overworld".to_owned()));
+    let three = vec![Nbt::Double(0.0); 3];
+    nbt.insert("Pos", list(three));
+    nbt.insert("Rotation", list(vec![Nbt::Float(0.0); 2]));
+    nbt.insert("playerGameType", Nbt::Int(0));
     let path = world.player_dat(uuid);
     write_gzip_nbt(&path, &nbt)?;
     let data = world.read_player(uuid, &items)?.ok_or("no player")?;
