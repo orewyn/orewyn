@@ -21,10 +21,10 @@ impl State {
             let size = test.as_ref().and_then(|t| t.structure.as_ref());
             // Vanilla tells the size only of a test that is typed in.
             let size = size.map(|s| s.size);
-            let status = PlayerCommand::TestStatus {
-                test: test.as_ref().map(Self::describe_test),
-                size: size.filter(|_| action == TestAction::Query),
-            };
+            let status = PlayerCommand::TestStatus(
+                test.as_ref().map(Self::describe_test),
+                size.filter(|_| action == TestAction::Query),
+            );
             self.send_command(player, status);
             return;
         }

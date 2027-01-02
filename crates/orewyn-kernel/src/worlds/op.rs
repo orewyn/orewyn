@@ -158,8 +158,8 @@ pub enum Op {
         entity: EntityId,
         /// The world ID.
         world: String,
-        /// Where in it; `None` for the spawn point.
-        at: Option<[f64; 3]>,
+        /// Where in it, `None` for the spawn point, and whether with no loading screen.
+        at: (Option<[f64; 3]>, bool),
     },
     /// A system message or a line of chat for a player.
     Tell {

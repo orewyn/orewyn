@@ -47,7 +47,7 @@ pub(crate) fn keep<T: Serialize + DeserializeOwned>(
         extraction: extraction.trim(),
         code: CODE,
     };
-    let file = orewyn_prepared::read(&path, &identity)
+    let mut file = orewyn_prepared::read(&path, &identity)
         .inspect_err(|why| {
             // A missing file is the first start.
             if !matches!(why, Refused::Io(e) if e.kind() == io::ErrorKind::NotFound) {
@@ -55,7 +55,7 @@ pub(crate) fn keep<T: Serialize + DeserializeOwned>(
             }
         })
         .ok();
-    if let Some(file) = &file {
+    if let Some(file) = &mut file {
         match decode(file, section.name) {
             Ok(Some(table)) => return Ok(table),
             Ok(None) => {}
@@ -65,7 +65,7 @@ pub(crate) fn keep<T: Serialize + DeserializeOwned>(
     let table = build()?;
     // ponytail: each section that is made again writes the file again. Make all that are
     // missing and write once when there are several.
-    if let Err(why) = store(&path, &identity, section.name, &table, file.as_ref()) {
+    if let Err(why) = store(&path, &identity, section.name, &table, file.as_mut()) {
         tracing::warn!(
             file.path = %path.display(),
             exception.message = %why,
@@ -76,11 +76,11 @@ pub(crate) fn keep<T: Serialize + DeserializeOwned>(
 }
 
 /// The table of the section `name`, or `None` when the file has no such section.
-fn decode<T: DeserializeOwned>(file: &Prepared, name: &str) -> anyhow::Result<Option<T>> {
+fn decode<T: DeserializeOwned>(file: &mut Prepared, name: &str) -> anyhow::Result<Option<T>> {
     let Some(bytes) = file.section(name)? else {
         return Ok(None);
     };
-    let table = postcard::from_bytes(bytes).context("a section of it is no table")?;
+    let table = postcard::from_bytes(&bytes).context("a section of it is no table")?;
     Ok(Some(table))
 }
 
@@ -90,17 +90,19 @@ fn store<T: Serialize>(
     identity: &Identity<'_>,
     name: &str,
     table: &T,
-    other: Option<&Prepared>,
+    other: Option<&mut Prepared>,
 ) -> io::Result<()> {
-    let bytes = postcard::to_allocvec(table).map_err(io::Error::other)?;
-    let mut sections = vec![(name, bytes.as_slice())];
+    let mut sections = Vec::new();
     if let Some(file) = other {
-        for kept in file.names().filter(|kept| *kept != name) {
-            if let Ok(Some(bytes)) = file.section(kept) {
+        for kept in file.names().into_iter().filter(|kept| kept != name) {
+            if let Ok(Some(bytes)) = file.section(&kept) {
                 sections.push((kept, bytes));
             }
         }
     }
+    let bytes = postcard::to_allocvec(table).map_err(io::Error::other)?;
+    sections.push((name.to_owned(), bytes));
+    let sections: Vec<_> = sections.iter().map(|(n, b)| (&**n, &**b)).collect();
     orewyn_prepared::write(path, identity, &sections)
 }
 

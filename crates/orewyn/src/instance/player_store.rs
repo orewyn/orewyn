@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use crate::config::Config;
+use crate::instance::portal_links::save;
 use crate::kernel::PlayerSettings;
 use crate::model::item::{ItemData, MapStore};
 use crate::model::scoreboard::{Scoreboard, ScoreboardStore};
@@ -122,6 +123,15 @@ pub(crate) fn saved_world(config: &Config) -> Option<&crate::config::WorldDef> {
         })
 }
 
+/// The folder of `world`, the default one, for its player files: they name the worlds that
+/// share the save by dimension, as vanilla does.
+pub(crate) fn player_folder(config: &Config, world: &crate::config::WorldDef) -> WorldFolder {
+    let own = save(world);
+    let worlds = config.worlds.worlds.iter();
+    let worlds = worlds.filter(|w| save(w) == own);
+    WorldFolder::new(&world.path).with_worlds(worlds.map(|w| (w.dimension.clone(), w.id.clone())))
+}
+
 /// The maps of the save.
 fn maps(config: &Config) -> anyhow::Result<Option<Arc<dyn MapStore>>> {
     let version = crate::instance::first_party::data_version(&config.data_dir)?;
@@ -163,7 +173,7 @@ fn of(config: &Config, items: &Arc<ItemData>) -> anyhow::Result<Option<Arc<dyn P
         return Ok(None);
     };
     let store: Arc<dyn PlayerStore> = Arc::new(AnvilPlayers {
-        folder: WorldFolder::new(&world.path),
+        folder: player_folder(config, world),
         data_version: crate::instance::first_party::data_version(&config.data_dir)?,
         items: Arc::clone(items),
     });
