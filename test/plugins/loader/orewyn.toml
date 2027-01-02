@@ -1,0 +1,12 @@
+# The test plugin of chests on mounts: a lodestone that gets power puts a chest on the mob east
+# of it, as a dispenser does, and shows on top of itself whether one took it.
+[[plugin]]
+id = "test:loader"
+version = "0.0.1"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:blocks/behaviour", "host:blocks/read", "host:entities/write", "host:log/write"]
+
+[plugin.blocks]
+"minecraft:lodestone" = ["neighbour-change"]

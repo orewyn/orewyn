@@ -308,6 +308,7 @@
         { "title": "Plugins run command blocks and command block minecarts", "status": "built" },
         { "title": "Plugins run spawner minecarts", "status": "built" },
         { "title": "Plugins spawn mobs as a spawner does from their own tick", "status": "built" },
+        { "title": "Plugins put a chest on a mount from their own dispensers", "status": "built" },
         { "title": "Plugins take /title, /recipe, /dialog, /test, /function and /return", "status": "built" },
         { "title": "Data packs run in full through a plugin that takes /function and /execute", "status": "built" },
         { "title": "A plugin's /execute answers and gives its result after several steps", "status": "built" },

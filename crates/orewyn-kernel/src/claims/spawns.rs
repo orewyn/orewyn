@@ -1,18 +1,22 @@
-//! The mobs that a plugin spawns and counts from a hook, as a spawner does
-//! ([ADR-2573](../../../../docs/adr/ADR-2573-plugins-spawn-natural-mobs-from-block-hooks.md)).
+//! What a plugin does to mobs from a hook: it spawns and counts them as a spawner does
+//! ([ADR-2573](../../../../docs/adr/ADR-2573-plugins-spawn-natural-mobs-from-block-hooks.md)),
+//! and puts a chest on one as a dispenser does
+//! ([ADR-4094](../../../../docs/adr/ADR-4094-a-block-hook-puts-a-chest-on-a-mob.md)).
 //!
-//! The entities of the instance move into the call with the chunks, so that a spawn is
-//! answered at once. The new mobs appear when the call is over.
+//! The entities of the instance move into the call with the chunks, so that a call is
+//! answered at once. The new mobs and chests appear when the call is over.
 
 use std::mem;
 
 use orewyn_contracts::contracts::Handle;
+use orewyn_shared::world::packed;
 use orewyn_shared::world::physics::Aabb;
 
 use super::level::Level;
-use crate::kernel::entities::living_size;
 use crate::kernel::entities::table::Tables;
+use crate::kernel::entities::{living_size, mobs_at, takes_chest};
 use crate::kernel::spawners::{Surroundings, count_in, may_appear};
+use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 /// The most mobs that one call spawns.
@@ -38,6 +42,7 @@ pub(crate) struct Wild {
     around: Surroundings,
     entities: Tables,
     spawns: Vec<NaturalSpawn>,
+    chests: Vec<EntityId>,
 }
 
 impl State {
@@ -46,13 +51,17 @@ impl State {
             around: self.spawn_surroundings(world),
             entities: mem::take(&mut self.entities.all),
             spawns: Vec::new(),
+            chests: Vec::new(),
         }
     }
 
-    /// Takes the entities back, and lets the mobs of the call appear.
+    /// Takes the entities back, and lets the chests and the mobs of the call appear.
     pub(super) fn take_back_wild(&mut self, wild: Wild) {
         self.entities.all = wild.entities;
         let world = wild.around.world;
+        for mob in wild.chests {
+            self.add_chest(mob);
+        }
         for spawn in wild.spawns {
             let kind = &spawn.kind;
             let Some(id) = self.egg_mob(&world, kind, spawn.feet, spawn.yaw) else {
@@ -87,6 +96,7 @@ impl Level {
             around,
             entities,
             spawns,
+            ..
         } = &mut self.stock.wild;
         let (kind, feet) = (&spawn.kind, spawn.feet);
         if !may_appear(&self.chunks, around, entities, kind, feet, spawn.light) {
@@ -97,6 +107,37 @@ impl Level {
         around.bodies.get_or_insert_default().push(body);
         spawns.push(spawn);
         Ok(true)
+    }
+
+    /// Puts a chest on the first mob in the block at `at` that takes one and has none, which
+    /// it gets when the call is over. Answers whether one takes it.
+    ///
+    /// # Errors
+    ///
+    /// Another world than the call's, or a question of a station.
+    pub fn chest_mob(&mut self, world: Handle, at: u64) -> Result<bool, String> {
+        self.check(world)?;
+        if !self.stock.writes {
+            return Err("a question of a station changes no mob".to_owned());
+        }
+        let mobs = self.chunks.providers.mobs.as_deref();
+        let format = self.chunks.live.items.as_ref();
+        let format = format.and_then(|items| items.format.as_deref());
+        let Wild {
+            around,
+            entities,
+            chests,
+            ..
+        } = &mut self.stock.wild;
+        let pos = packed::block_at(at).into();
+        let found = mobs_at(entities, &around.world, pos)
+            .into_iter()
+            .find(|id| {
+                let e = entities.get(id);
+                !chests.contains(id) && e.is_some_and(|e| takes_chest(e, mobs, format))
+            });
+        chests.extend(found);
+        Ok(found.is_some())
     }
 
     /// The entities of type `kind` whose box reaches into the box from `min` to `max`, those

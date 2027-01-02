@@ -216,6 +216,14 @@ interface level {
   /// the permission `host:entities/write` too.
   spawn-natural: func(target: world-handle, kind: string, x: f64, y: f64, z: f64, yaw: f32, data: list<u8>, light: option<tuple<u8, u8, u8, u8>>) -> result<bool, string>;
 
+  /// Puts a chest on the first mob in the block at `at` that takes one and has none, as a
+  /// dispenser does: a mount whose provider of mobs gives it a chest, else a tamed donkey,
+  /// mule or llama ([ADR-4094](../../../docs/adr/ADR-4094-a-block-hook-puts-a-chest-on-a-mob.md)).
+  /// The answer says whether a mob takes it. It gets it when the call is over. The call
+  /// takes no item: the plugin spends its own. A question of a station may not make it.
+  /// Needs the permission `host:entities/write` too.
+  chest-mob: func(target: world-handle, at: u64) -> result<bool, string>;
+
   /// How many entities of the type `kind` reach into the box from `min` to `max`, whoever
   /// spawned them, those that this call spawned included. Needs the permission
   /// `host:entities/read` too.

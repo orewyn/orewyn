@@ -2,12 +2,14 @@
 //! llama.
 
 use orewyn_shared::world::behaviour::Pos;
+use orewyn_shared::world::mobs::NativeMobs;
 
 use crate::kernel::entities::Entity;
+use crate::kernel::riding::grown_mount;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::EquipmentSlot;
-use crate::model::item::{ItemStack, Mount, slot_for};
+use crate::model::item::{ContainerFormat, ItemStack, Mount, slot_for};
 
 pub(super) mod rules;
 
@@ -23,6 +25,29 @@ struct Wearer {
 /// The slot that a mob wears the saddle `item` in.
 pub(crate) fn worn_slot(item: &str) -> EquipmentSlot {
     rules::slot(item).unwrap_or(EquipmentSlot::Saddle)
+}
+
+/// Whether `e` takes a chest and has none: a mount whose provider `mobs` says so, else a
+/// tamed donkey, mule or llama.
+pub(crate) fn takes_chest(
+    e: &Entity,
+    mobs: Option<&dyn NativeMobs>,
+    format: Option<&dyn ContainerFormat>,
+) -> bool {
+    let Some(format) = format else {
+        return false;
+    };
+    let said = e.kept.as_deref().map(|k| format.mount(&k.nbt));
+    let said = said.unwrap_or_default();
+    if said.chest {
+        return false;
+    }
+    if let Some(mount) = grown_mount(e, mobs).filter(|_| !e.life.is_baby()) {
+        // A wild one that is tamed by riding takes nothing.
+        return mount.chest > 0 && !(mount.breaks_in && e.tame.is_none());
+    }
+    let kind = e.kind.info().map_or("", |k| k.name);
+    rules::carries(kind) && rules::is_tame(kind, said, e.tame.is_some())
 }
 
 impl State {
@@ -65,19 +90,16 @@ impl State {
         takes.then_some(slot)
     }
 
-    /// Puts a chest on the first mob in the block at `pos` that takes one and has none: a
-    /// mount whose provider says so, else a tamed donkey, mule or llama.
+    /// Puts a chest on the first mob in the block at `pos` that [`takes_chest`].
     pub(crate) fn chest_mob(&mut self, world: &str, pos: Pos) -> bool {
-        let found = self.mobs_in(world, pos).into_iter().find(|&id| {
-            let Some(e) = self.entities.all.get(&id) else {
-                return false;
-            };
-            if self.mount_of(id).is_some() {
-                return self.chest_columns(id) > 0 && !self.has_chest(id);
-            }
-            let kind = e.kind.info().map_or("", |k| k.name);
-            let mount = self.mount(e);
-            rules::carries(kind) && rules::is_tame(kind, mount, e.tame.is_some()) && !mount.chest
+        let mobs = self
+            .chunks
+            .get(world)
+            .and_then(|c| c.providers.mobs.as_deref());
+        let format = self.player_settings.items.format.as_deref();
+        let found = self.mobs_in(world, pos).into_iter().find(|id| {
+            let e = self.entities.all.get(id);
+            e.is_some_and(|e| takes_chest(e, mobs, format))
         });
         found.is_some_and(|id| self.add_chest(id))
     }

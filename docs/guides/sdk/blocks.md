@@ -695,6 +695,20 @@ fn carve(level: &mut Level<'_>, at: BlockPos, carved: BlockState, item: &str) ->
 }
 ```
 
+### A chest on a mount
+
+A plugin that runs a dispenser puts a chest on the mob in front with `level.chest_mob(at)`, where `at` is the block in front. The first mob there that takes one gets it: a mount whose provider of mobs gives it a chest, else a tamed donkey, mule or llama. The answer is `false` where no mob takes it. The call takes no item, so take the chest out of your dispenser on `true`. It needs `host:entities/write`. The mob has the chest when your hook is over. `test/plugins/loader` is a small example.
+
+```rust
+use orewyn::blocks::Level;
+use orewyn::prelude::*;
+
+/// Gives the chest of a dispenser to the mount in front of it.
+fn load(level: &mut Level<'_>, front: BlockPos) -> Result<bool, Error> {
+    level.chest_mob(front)
+}
+```
+
 ## Build a mob from blocks
 
 A block with the claim `build` is the head of a pattern, such as the carved pumpkin of a golem ([ADR-3055](../../adr/ADR-3055-plugins-build-mobs-of-blocks.md)). The hook runs when a player sets the block, and when a dispenser sets a carved pumpkin or a wither skeleton skull into air. It runs before the core builds the wither. The core builds no golem.

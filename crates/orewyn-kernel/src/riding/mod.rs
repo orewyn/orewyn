@@ -10,6 +10,7 @@ mod ground;
 mod leave;
 mod mobs;
 mod mounts;
+pub(crate) use mounts::grown_mount;
 mod points;
 mod reins;
 mod rejoin;

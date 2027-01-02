@@ -4,6 +4,7 @@
 
 mod built;
 mod chain;
+mod chests;
 mod composter;
 mod cut;
 mod dispense;

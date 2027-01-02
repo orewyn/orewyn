@@ -2,7 +2,7 @@
 //! ([ADR-0736](../../../../docs/adr/ADR-0736-the-provider-of-mobs-says-how-they-are-ridden.md)).
 //! The client of the rider who steers moves a mount; the kernel checks each move.
 
-use orewyn_shared::world::mobs::{FASTEST, Mount};
+use orewyn_shared::world::mobs::{FASTEST, Mount, NativeMobs};
 use orewyn_shared::world::physics::{Aabb, Physics};
 
 use super::reins::Reins;
@@ -17,6 +17,18 @@ use crate::model::{AttributeState, DismountReason, PlayerCommand, Steering};
 
 /// How far below its feet a mount finds its floor.
 const FLOOR: f64 = 0.1;
+
+/// How players ride `e` once it is grown, as the provider `mobs` of its world says.
+pub(crate) fn grown_mount(e: &Entity, mobs: Option<&dyn NativeMobs>) -> Option<Mount> {
+    if e.owner.is_some() || e.steered {
+        return None;
+    }
+    let mut mount = mobs?.mount(e.kind.info()?.name)?;
+    if let Some(own) = e.attributes {
+        (mount.speed, mount.jump) = (own.speed, own.jump);
+    }
+    Some(mount)
+}
 
 impl State {
     /// How players ride `mob`: nothing for one that no provider makes a mount, or a baby.
@@ -38,15 +50,8 @@ impl State {
     /// How players ride `mob` once it is grown, at its own speed and jump.
     pub(crate) fn mount_of_grown(&self, mob: EntityId) -> Option<Mount> {
         let e = self.entities.all.get(&mob)?;
-        if e.owner.is_some() || e.steered {
-            return None;
-        }
         let providers = &self.chunks.get(e.world())?.providers;
-        let mut mount = providers.mobs.as_ref()?.mount(e.kind.info()?.name)?;
-        if let Some(own) = e.attributes {
-            (mount.speed, mount.jump) = (own.speed, own.jump);
-        }
-        Some(mount)
+        grown_mount(e, providers.mobs.as_deref())
     }
 
     /// What the client of a rider must know to move the mount `mob`.
