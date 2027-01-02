@@ -3,7 +3,7 @@
 
 use uuid::Uuid;
 
-use super::{GameMode, Text};
+use super::{GameMode, SignedSkin, Text};
 
 /// A player of a game instance, as the player list of a proxy names them on its other
 /// game instances ([ADR-0470](../../../../docs/adr/ADR-0470-one-player-list-for-a-proxy.md)).
@@ -39,6 +39,10 @@ pub struct TabListing {
     /// The name that the client takes as the player's, in place of the account name
     /// ([ADR-3541](../../../../docs/adr/ADR-3541-a-nickname-is-the-name-that-others-get.md)).
     pub nick: Option<String>,
+    /// The skin that others see in place of the player's own
+    /// ([ADR-3723](../../../../docs/adr/ADR-3723-plugins-change-the-skin-that-others-see.md)).
+    #[serde(default)]
+    pub skin: Option<SignedSkin>,
     /// The place in the list: higher comes first.
     pub order: i32,
     /// Whether the entry shows.

@@ -176,6 +176,7 @@ impl State {
         if mount.flight.is_none() {
             self.mob_fell(mob, from[1] - to.position[1]);
         }
+        self.mob_scratched(mob, from);
         true
     }
 

@@ -8,7 +8,8 @@ interface run {
   /// anything else of the instance goes on. It runs as vanilla's `execute` runs one:
   /// `sender` is the UUID of the player who hears it and `executor` that of the entity or
   /// player that `@s` means, each empty for none; `world` is its ID; `place` is five
-  /// little-endian `f64`: x, y, z, yaw and pitch. `level` is the operator level, at most 2,
+  /// little-endian `f64`: x, y, z, yaw and pitch, then one byte: 1 where `^` and `facing`
+  /// count from the eyes of the executor, else 0. `level` is the operator level, at most 2,
   /// except in two cases. `console` names a command of this plugin that waits, sent by
   /// `sender` or by nobody as the line was: its level is then the most. Or `sender` is a
   /// player of level 3 or 4 who typed a command of this plugin in this tick: their level is

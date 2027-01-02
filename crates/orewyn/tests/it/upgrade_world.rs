@@ -5,6 +5,8 @@
 use crate::common;
 use crate::support;
 
+mod round_trip;
+
 use orewyn::instance::upgrade_world;
 
 use crate::recordings;

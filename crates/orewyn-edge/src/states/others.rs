@@ -5,7 +5,7 @@ use crate::edge::registries::list;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use crate::model::{EntityUpdate, GameMode, TabListing, Tracked};
+use crate::model::{EntityUpdate, GameMode, SignedSkin, TabListing, Tracked};
 use crate::protocol::generated::play::clientbound::{PlayerInfoRemove, RemoveEntities};
 use crate::protocol::generated::types::GameType;
 use crate::protocol::{PrefixedVec, Uuid, VarInt, marker};
@@ -30,11 +30,19 @@ pub(crate) struct Viewer<'a> {
     pub board: &'a mut Board,
 }
 
+/// What the client has of a listed player and keeps until the entry is taken away.
+#[derive(Debug)]
+struct Listed {
+    name: String,
+    /// The skin that a plugin gave in place of the player's own.
+    skin: Option<SignedSkin>,
+}
+
 /// What this client knows about the others.
 #[derive(Debug, Default)]
 pub(crate) struct Others {
-    /// The players in the client's list, each with the name of the profile that it got.
-    listed: BTreeMap<Uuid, String>,
+    /// The players in the client's list, each with what its profile has.
+    listed: BTreeMap<Uuid, Listed>,
     /// The chat session of each listed player that the client was told.
     sessions: BTreeMap<Uuid, Uuid>,
     /// Those of `listed` that are on other game instances of the proxy, as the client has them.
@@ -60,12 +68,13 @@ pub(crate) const fn game_type(mode: GameMode) -> GameType {
 impl Others {
     /// The client has its own entry from the join, so a change of it adds no profile.
     pub(crate) fn listed_self(&mut self, uuid: Uuid, account: String) {
-        self.listed_as(uuid, account);
+        let name = account;
+        self.listed_as(uuid, Listed { name, skin: None });
     }
 
-    /// Notes that the client lists `uuid` under `name`.
-    fn listed_as(&mut self, uuid: Uuid, name: String) {
-        self.listed.insert(uuid, name);
+    /// Notes what the client lists `uuid` with.
+    fn listed_as(&mut self, uuid: Uuid, listed: Listed) {
+        self.listed.insert(uuid, listed);
     }
 
     /// Removes every entity that the client shows, when no respawn does it.

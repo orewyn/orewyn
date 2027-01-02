@@ -7,6 +7,7 @@ use orewyn_shared::nbt;
 use orewyn_shared::world::tag::{Compound, Tag};
 
 use super::{Arg, Entity};
+use crate::Rotation;
 use crate::answer::Answer;
 use crate::error::Error;
 use crate::handles::PlayerHandle;
@@ -77,12 +78,22 @@ pub(super) fn string(c: &Compound, key: &str) -> Option<String> {
     }
 }
 
+fn rotation(value: &Tag) -> Option<Rotation> {
+    let Tag::List(all) = value else { return None };
+    match all.as_slice() {
+        [Tag::Float(yaw), Tag::Float(pitch)] => Some([*yaw, *pitch].into()),
+        _ => None,
+    }
+}
+
 fn entity(value: &Tag) -> Option<Entity> {
     let Tag::Compound(c) = value else { return None };
     Some(Entity {
         uuid: string(c, "uuid")?.parse().ok()?,
         kind: string(c, "kind")?,
         position: (doubles(c.get("at")?)?).into(),
+        world: string(c, "world")?,
+        rotation: rotation(c.get("facing")?)?,
         player: c.get("player").and_then(handle),
     })
 }
@@ -98,10 +109,7 @@ fn value(value: &Tag) -> Option<Arg> {
         "entities" => Arg::Entities(all(held)?.iter().map(entity).collect::<Option<_>>()?),
         "players" => Arg::Players(all(held)?.iter().map(handle).collect::<Option<_>>()?),
         "position" => Arg::Position((doubles(held)?).into()),
-        "rotation" => match all(held)?.as_slice() {
-            [Tag::Float(yaw), Tag::Float(pitch)] => Arg::Rotation(([*yaw, *pitch]).into()),
-            _ => return None,
-        },
+        "rotation" => Arg::Rotation(rotation(held)?),
         _ => return None,
     })
 }

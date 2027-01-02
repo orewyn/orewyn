@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use crate::kernel::{Hide, NpcChange, NpcGesture, Sender, Worlds};
 use crate::model::item::GEAR_SLOTS;
-use crate::model::{Equipped, Hand, Npc, NpcForm, NpcLook, NpcSkin};
+use crate::model::{Equipped, Hand, Npc, NpcForm, NpcLook, SignedSkin};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 
 use crate::plugin::host::host_api::{bad, failed};
@@ -37,10 +37,15 @@ fn base64(text: &str, max: usize) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b"+/=".contains(&b))
 }
 
-fn skin(skin: &str) -> Result<Option<NpcSkin>, ContractError> {
+fn skin(skin: &str) -> Result<Option<SignedSkin>, ContractError> {
     if skin.is_empty() {
         return Ok(None);
     }
+    signed_skin(skin).map(Some)
+}
+
+/// A skin as its value, a space and its signature.
+pub(crate) fn signed_skin(skin: &str) -> Result<SignedSkin, ContractError> {
     let (value, signature) = skin.split_once(' ').unwrap_or((skin, ""));
     if value.is_empty() || signature.is_empty() {
         return Err(failed("a skin has a value and a signature, or neither"));
@@ -50,10 +55,10 @@ fn skin(skin: &str) -> Result<Option<NpcSkin>, ContractError> {
             "a skin is base64: a value of at most {MAX_SKIN_VALUE} bytes and a signature of at most {MAX_SKIN_SIGNATURE}"
         )));
     }
-    Ok(Some(NpcSkin {
+    Ok(SignedSkin {
         value: value.to_owned(),
         signature: signature.to_owned(),
-    }))
+    })
 }
 
 /// Vanilla's limit on a horizontal coordinate, which also bounds the height here.
