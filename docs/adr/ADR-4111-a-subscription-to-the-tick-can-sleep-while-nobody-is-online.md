@@ -6,8 +6,8 @@ A plugin with a tick system is called in every tick, and waking it costs process
 
 ## Decision
 
-`[events."orewyn:instance/tick"] when = "players-online"` in the manifest makes the plugin hear the tick only while a player is online, and in the tick after the last one left. It also holds for a tick system in the code. The ticks that it sleeps through are not counted: its next event stands for one tick.
+`[events."orewyn:instance/tick"] when = "players-online"` in the manifest makes the plugin hear the tick only while a player is online, or in a tick in which the plugin is called for something else, such as an event or a timer. It also holds for a tick system in the code. The ticks that it sleeps through are not counted: its next event stands for one tick.
 
 ## Consequences
 
-The plugin still gets its events, messages and due timers while nobody is online. Work that an event of an empty instance leaves for the tick waits until a player joins, so such work needs a timer. A player who joins and leaves between two ticks wakes nothing.
+The plugin still gets its events, messages and due timers while nobody is online, and the tick that finishes what such a call left. It cannot count the ticks that it slept through from `elapsed_ticks`; a plugin that needs them compares `ctx.tick()`.

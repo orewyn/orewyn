@@ -34,6 +34,8 @@ pub struct PluginSlot {
     pub(crate) ticks: bool,
     /// The last tick that a tick event of this plugin covers; `None` before the first tick.
     heard: Option<u64>,
+    /// Whether the plugin was called since the systems of the last tick.
+    pub(crate) called: bool,
     /// Traps so far.
     pub(crate) traps: u32,
     /// What its traps led to: a pause, and what waits for its end.
@@ -54,6 +56,7 @@ impl PluginSlot {
             deadline,
             ticks,
             heard: None,
+            called: false,
             traps: 0,
             pause: Pause::default(),
         }
@@ -70,12 +73,12 @@ impl PluginSlot {
         })
     }
 
-    /// Whether the plugin hears the tick in `tick`, when players were online since the
-    /// last one or are `online` now. A tick that it sleeps through is not counted in its
-    /// next one.
+    /// Whether the plugin hears the tick in `tick`: it hears each one, a player is
+    /// `online`, or it is called for something else anyway. A tick that it sleeps through
+    /// is not counted in its next one.
     pub(crate) fn wakes(&mut self, tick: u64, online: bool) -> bool {
         let sub = self.manifest.events.get(crate::kernel::tick::TICK);
-        let wakes = online || sub.is_none_or(|sub| sub.when.is_none());
+        let wakes = online || self.called || sub.is_none_or(|sub| sub.when.is_none());
         if !wakes {
             self.heard = Some(tick);
         }

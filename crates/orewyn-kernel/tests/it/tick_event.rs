@@ -96,7 +96,7 @@ async fn a_plugin_stopped_for_five_ticks_gets_one_event_for_them() {
 
 #[tokio::test]
 async fn a_plugin_that_sleeps_while_nobody_is_online_hears_no_tick_then() {
-    let body = "[events.\"orewyn:instance/tick\"]\nwhen = \"players-online\"\n";
+    let body = "[events.\"orewyn:status/ping\"]\nsets = [\"motd\"]\n[events.\"orewyn:instance/tick\"]\nwhen = \"players-online\"\n";
     let (slot, heard) = listener("t:a", body);
     let (other, always) = listener("t:b", SUBSCRIBED);
     let run = start(vec![slot, other], 3);
@@ -111,9 +111,12 @@ async fn a_plugin_that_sleeps_while_nobody_is_online_hears_no_tick_then() {
     run.link.left(player);
     ticks_pass(&run.kernel, 3).await;
     let (count, others) = (heard.lock().unwrap().len(), always.lock().unwrap().len());
-    let last = heard.lock().unwrap()[count - 1].0;
     ticks_pass(&run.kernel, 5).await;
-    run.kernel.shutdown();
-    assert_eq!(heard.lock().unwrap().len(), count, "{last}");
+    assert_eq!(heard.lock().unwrap().len(), count, "{heard:?}");
     assert!(always.lock().unwrap().len() >= others + 5);
+
+    // A call for something else wakes it, so that it can finish what the call left.
+    ping(&run.link).await;
+    until(|| heard.lock().unwrap().len() > count).await;
+    run.kernel.shutdown();
 }

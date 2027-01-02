@@ -76,7 +76,7 @@ A tick system that has nothing to do without players can sleep while nobody is o
 when = "players-online"
 ```
 
-The plugin then hears the tick while a player is online, and once more in the tick after the last one left. The ticks that it sleeps through are not counted. Its events, messages and timers still arrive, so use a timer for work that cannot wait for a player ([ADR-4111](../../adr/ADR-4111-a-subscription-to-the-tick-can-sleep-while-nobody-is-online.md)).
+The plugin then hears the tick while a player is online. While nobody is online, it hears it only in a tick in which it is called for something else, such as an event, a message or a timer, so that it can finish the work that the call left. The ticks that it sleeps through are not counted ([ADR-4111](../../adr/ADR-4111-a-subscription-to-the-tick-can-sleep-while-nobody-is-online.md)).
 
 `ctx.tick()` is the number of the tick. `ctx.elapsed_ticks()` is how many ticks the event stands for: 1, or more when the plugin was behind, for example after a [pause](../plugins.md#a-plugin-that-keeps-trapping). Missed ticks do not queue up, so a system that counts time adds `ctx.elapsed_ticks()` and not 1.
 

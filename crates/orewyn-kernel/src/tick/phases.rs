@@ -103,14 +103,18 @@ impl State {
     /// Calls each plugin that hears the tick, has a message or has a due timer, once.
     pub(crate) fn run_systems(&mut self) {
         self.deliver_timers();
-        let online = !self.players.is_empty();
-        // The tick in which the last player left still counts, so that a plugin can finish.
-        let awake = std::mem::replace(&mut self.play.online, online) || online;
-        let (tick, slots) = (self.tick, &mut self.slots);
-        let listeners = self.routes.tick_listeners().iter().copied();
-        let hearing: BTreeSet<usize> = listeners
-            .filter(|&i| slots.get_mut(i).is_some_and(|s| s.wakes(tick, awake)))
-            .collect();
+        let (tick, online) = (self.tick, !self.players.is_empty());
+        let mut hearing = BTreeSet::new();
+        for &i in self.routes.tick_listeners() {
+            let Some(slot) = self.slots.get_mut(i) else {
+                continue;
+            };
+            // A message, such as a due timer, calls it anyway.
+            slot.called |= self.inboxes.contains_key(slot.manifest.id.as_str());
+            if slot.wakes(tick, online) {
+                hearing.insert(i);
+            }
+        }
         let mut due = hearing.clone();
         due.extend(self.inboxes.keys().filter_map(|id| self.routes.slot(id)));
         let jobs = due
@@ -121,6 +125,7 @@ impl State {
             let raised = self.accept(i, result.unwrap_or_default());
             self.defer_raised(raised);
         }
+        self.slots.iter_mut().for_each(|slot| slot.called = false);
         // Only now has every plugin had the tick in which it reads what it fetched.
         self.worlds.drop_fetched();
     }
