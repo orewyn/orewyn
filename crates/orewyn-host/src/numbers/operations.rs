@@ -7,6 +7,7 @@ use wasmtime::component::{ComponentType, Lower};
 
 use crate::kernel::{InstanceOp, StartArea};
 use crate::model::operations::{Operations, ProfileRow, RunProgress};
+use crate::model::pregen::MAX_RADIUS;
 use crate::plugin::contracts::ContractError;
 
 use super::{Call, Import};
@@ -127,6 +128,11 @@ fn start(call: &Call<'_>, world: String, area: StartArea) -> Result<(), Contract
         return Err(failed(format!(
             "{world} is not saved, so there is nothing to pregenerate"
         )));
+    }
+    if let StartArea::AroundSpawn(radius) | StartArea::Around { radius, .. } = area
+        && !(1..=MAX_RADIUS).contains(&radius)
+    {
+        return Err(failed(format!("the radius is 1 to {MAX_RADIUS} blocks")));
     }
     if paused(call, &world).is_some() {
         return Err(failed(format!("{world} is being pregenerated already")));

@@ -46,8 +46,8 @@ impl State {
         let killer = self.slayer(killer);
         let message = message_of(&data, kind, self.entity_name(mob), killer.as_ref());
         let told = PlayerCommand::Combat(CombatCommand::Announce(message));
-        let here = self.players.get(&owner).copied();
-        match here.filter(|p| self.members.get(p) == Some(&world)) {
+        let here = self.roster.entity(owner);
+        match here.filter(|&p| self.roster.is_in(p, &world)) {
             Some(owner) => {
                 self.send_command(owner, told);
             }

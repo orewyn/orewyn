@@ -92,6 +92,8 @@ pub enum Deed {
         dealt: f32,
         /// What it cost in health and absorption.
         taken: f32,
+        /// Whether a shield took all or part of it.
+        blocked: bool,
         /// What the blow was.
         blow: DeedBlow,
     },

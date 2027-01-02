@@ -154,7 +154,7 @@ impl State {
         let velocity = velocity_of(blow, &struck, outcome.knockback, blow.push);
         let dies = mob.living.is_dead();
         let panics = data.is(blow.source.kind, DamageTag::PanicCauses);
-        let by_player = blow.attacker.is_some_and(|a| self.members.contains_key(&a));
+        let by_player = blow.attacker.is_some_and(|a| self.roster.has(a));
         let fights_back = self.fights_back(blow.target);
         let asks_death = self.watched(MOB_DEATH);
         let Some(e) = self.entities.all.get_mut(&blow.target) else {
@@ -202,7 +202,7 @@ impl State {
         self.tracking.hurt(blow.target, hurt);
         self.tire_attacker(blow);
         self.wear_weapon(blow);
-        self.hit_deeds(blow, outcome.resolved.health + outcome.resolved.absorbed);
+        self.hit_deeds(blow, &outcome, false);
         if let Some(attacker) = blow.attacker.filter(|_| smash) {
             self.after_smash(attacker, blow.target, (mob.position, mob.on_ground));
         }

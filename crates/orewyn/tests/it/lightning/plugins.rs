@@ -78,7 +78,9 @@ async fn a_cancelled_channeled_strike_has_no_bolt_and_no_thunder() {
     let stats = instance.kernel_stats();
     let end = stats.ticks() + 30;
     let seen = others_until(&mut bob, |_| stats.ticks() >= end).await;
-    assert!(!seen.iter().any(bolt), "{seen:?}");
+    // The storm strikes where it likes: the trident's bolt would come down on Bob (#3138).
+    let on_bob = |o: &Other| matches!(o, Other::Spawned { position, .. } if bolt(o) && (position.0 - 4.5).abs() < 1.0 && (position.2 - 0.5).abs() < 1.0);
+    assert!(!seen.iter().any(on_bob), "{seen:?}");
     let got = up_to_now(&instance, &mut ann.client).await;
     let thunder = got.iter().any(
         |s| matches!(s, Seen::PlayedSound { name, .. } if name == "minecraft:item.trident.thunder"),
