@@ -970,6 +970,18 @@ Measured on the same 4-core machine, release build, seed 1, with `cargo test --r
 
 The demand passes what 4 cores make between 4 and 8 players who all fly: the packet and byte counts stop growing with the players at 16, and the tick is over its 50 ms at the 99th percentile. The median tick grows faster than linearly in that range (exponent 2.7). These figures are from before [ADR-0550](../adr/ADR-0550-chunks-are-made-beside-the-ticks.md): since then no tick waits for a chunk. The scenario has not been measured again.
 
+### The epoch clock in an instance that sleeps between ticks
+
+Measured for issue [343](https://github.com/orewyn/orewyn/issues/343) on 2027-01-02: the `load` benchmark with a pause of 50 ms before each tick (a change that is not committed), a query plugin called each tick, the median of the mean time in the plugin of three runs, 4 shared cores, release build. "Parks at once" is the clock before [ADR-0314](../adr/ADR-0314-the-epoch-clock-dozes-between-calls.md), "dozes" is the clock of that record, and "never parks" is the same clock with no limit on its quiet looks.
+
+| Players | Parks at once | Dozes | Never parks | Dozes, with no pause |
+|---|---|---|---|---|
+| 1 | 84 µs | 55 µs | 67 µs | 4.8 µs |
+| 32 | 88 µs | 66 µs | 77 µs | 8.8 µs |
+
+- The clock that dozes costs nothing that shows against one that never parks. The rest of the difference to a tick with no pause is not the clock: the benchmark does not say what it is.
+- With no plugin call the thread of the clock was not woken at all. With one call each 50 ms it was woken about 480 times a second and used about 2 ms of CPU a second, against 0.3 ms for the clock that parks at once.
+
 ## Scheduled ticks
 
 `cargo bench -p orewyn --bench ticks` (after `cargo xtask extract-data`) has two loads: 16 water sources that are poured and taken away every 80 ticks, and clocks of two observers. The numbers are allocations above an idle tick, for each source or clock and tick. Measured on 4 shared cores, release build without link-time optimisation, before and after [ADR-3388](../adr/ADR-3388-a-waiting-tick-is-a-few-numbers.md):
