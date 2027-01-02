@@ -26,9 +26,7 @@ impl State {
         }
         // A mob counts by its type.
         let mob = killer.and_then(|k| k.mob);
-        let slayer = killer
-            .map(|k| k.id)
-            .filter(|k| self.members.contains_key(k));
+        let slayer = killer.map(|k| k.id).filter(|k| self.roster.has(*k));
         let kind = mob.map(|mob| format!("minecraft:{mob}"));
         let told = match (&kind, slayer) {
             (Some(kind), _) => Killer::Mob(kind),
