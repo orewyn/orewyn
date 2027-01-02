@@ -30,7 +30,7 @@ impl State {
     }
 
     /// A blow hurt a player or a mob, which costs `taken`: told to a player who was hit,
-    /// and to a player who struck.
+    /// and to a player who struck. Call it before the blow kills, which drops the gear.
     pub(crate) fn hit_deeds(&mut self, blow: &Blow, taken: f32) {
         let told = self.deed_blow(blow.source, blow.attacker);
         let dealt = blow.amount;
