@@ -12,7 +12,7 @@ mod moves;
 mod stack;
 mod strikes;
 
-use entity::creatures;
+use entity::{creatures, vehicle};
 use stack::{held, inventory, item};
 
 /// The names of the slots of [`Doer::equipment`], and of the body that only a
@@ -71,6 +71,10 @@ fn player(biomes: &BiomeRegistry, items: &ItemData, doer: &Doer) -> Fact {
         ("location", place(biomes, &doer.at)),
         ("stepping_on", stepping_on),
         ("equipment", worn(items, &doer.equipment)),
+        (
+            "vehicle",
+            doer.vehicle.as_ref().map_or(Fact::Absent, vehicle),
+        ),
     ])
 }
 
@@ -127,11 +131,15 @@ fn block_use(
     event(trigger).with("location", location)
 }
 
-/// `event` with the item that was enchanted and what it cost.
-fn enchanted(data: &ItemData, event: TriggerEvent, stack: &DeedItem, levels: u8) -> TriggerEvent {
-    event
-        .with("item", item(data, stack))
-        .with("levels", Fact::Number(levels.into()))
+/// The event of an item that was enchanted, with what it cost.
+fn enchanted(
+    data: &ItemData,
+    event: &impl Fn(Trigger) -> TriggerEvent,
+    stack: &DeedItem,
+    levels: u8,
+) -> Vec<TriggerEvent> {
+    let told = event(Trigger::EnchantedItem).with("item", item(data, stack));
+    vec![told.with("levels", Fact::Number(levels.into()))]
 }
 
 /// The event of an item in use, with what the player sees through it.
@@ -166,14 +174,12 @@ pub(super) fn events(
     match deed {
         Deed::Second => vec![event(Trigger::Tick), event(Trigger::Location)],
         Deed::SleptInBed => vec![event(Trigger::SleptInBed)],
+        Deed::StartedRiding => vec![event(Trigger::StartedRiding)],
         Deed::AvoidedVibration => vec![event(Trigger::AvoidVibration)],
         Deed::BredAnimals(_) | Deed::TamedAnimal(_) | Deed::Handover { .. } => {
             creatures(biomes, data, &event, doer, deed)
         }
-        Deed::Enchanted { item, levels } => {
-            let told = event(Trigger::EnchantedItem);
-            vec![enchanted(data, told, item, *levels)]
-        }
+        Deed::Enchanted { item, levels } => enchanted(data, &event, item, *levels),
         Deed::BrewedPotion(potion) => one(Trigger::BrewedPotion, "potion", id(potion)),
         Deed::EffectsChanged(active, by) => vec![effect_change(&event, active, by.as_deref())],
         Deed::ShotCrossbow(crossbow) => one(Trigger::ShotCrossbow, "item", item(data, crossbow)),
@@ -215,6 +221,7 @@ pub(super) fn events(
         Deed::Entered(_)
         | Deed::ChangedDimension { .. }
         | Deed::NetherTravel { .. }
+        | Deed::RodeInLava { .. }
         | Deed::Fell { .. }
         | Deed::FellAfterExplosion { .. }
         | Deed::SlidDown(_)

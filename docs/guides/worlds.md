@@ -332,6 +332,7 @@ ctx.set_border_size(arena, 100.0, 0)?;
 ctx.set_border_size(arena, 20.0, 20 * 300)?;         // shrinks over 5 minutes
 ```
 
+- Orewyn moves no sun by itself. A plugin that runs the day calls `ctx.run_world_time(world)` in each tick that it runs. The day counts on at the rate of the world's clock, players hear the time once a second and count it between, and no event is raised ([ADR-3764](../adr/ADR-3764-a-plugin-runs-the-day-at-the-rate-of-the-clock.md)). Use `set_world_time` for a jump, such as a skipped night.
 - The settings are the time, weather, difficulty, game rules, spawn point, and the border's centre, width and harm (damage, safe zone and warnings).
 - `ctx.weather_timers(world)` reads how long the weather lasts, such as the 2000 ticks of `/weather rain 100s`, and `ctx.set_world_weather_timers` writes it ([weather timers](#weather-timers)).
 - `ctx.set_world_spawn(world, "0.5 65 0.5", Rotation::new(90.0, 0.0))` also sets the yaw and pitch of a player who appears there. The world keeps the spawn point over a restart: in `level.dat` for the overworld of a save, and in `data/orewyn/spawn.dat` of its folder for another dimension. A `spawn` in the config wins at the next start, and a Slime or Polar world keeps none ([ADR-2854](../adr/ADR-2854-the-world-spawn-point-and-its-angle-are-saved.md)).

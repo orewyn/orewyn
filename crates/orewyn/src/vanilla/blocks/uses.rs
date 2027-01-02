@@ -1,24 +1,15 @@
 //! What a click on a block and the use of an item do.
 
 use orewyn_shared::world::behaviour::{BlockUse, BlockView, Held, ItemUse, Used};
-use orewyn_shared::world::ticks::{Reaction, TickRandom};
+use orewyn_shared::world::ticks::Reaction;
 
 use super::VanillaBlocks;
 use super::families::{self, fluid};
 use super::family::family;
-use super::transform;
 
 impl VanillaBlocks {
-    pub(super) fn clicked(
-        &self,
-        view: &dyn BlockView,
-        used: &BlockUse<'_>,
-        random: &mut TickRandom,
-    ) -> Used {
+    pub(super) fn clicked(&self, view: &dyn BlockView, used: &BlockUse<'_>) -> Used {
         let w = self.world(view);
-        if let done @ Used::Done { .. } = families::hand::use_block(&w, used, random) {
-            return done;
-        }
         let state = w.get(used.pos);
         match family(&w, state).clicked(&w, state, used.yaw) {
             None => families::fire::ignite::use_block(&w, used),
@@ -35,9 +26,6 @@ impl VanillaBlocks {
     pub(super) fn used(&self, view: &dyn BlockView, used: &ItemUse<'_>) -> Used {
         let w = self.world(view);
         if let done @ (Used::Done { .. } | Used::Refused) = families::plants::lily_pad(&w, used) {
-            return done;
-        }
-        if let done @ Used::Done { .. } = transform::use_item(&w, used) {
             return done;
         }
         match fluid::use_item(&w, used) {

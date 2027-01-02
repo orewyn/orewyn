@@ -16,14 +16,13 @@ mod look;
 mod sounds;
 mod stamps;
 mod ticking;
-mod transform;
 mod uses;
 mod vanilla;
 mod weather;
 
 use orewyn_shared::world::behaviour::{
-    BlockBehaviour, BlockUse, BlockView, Dispensed, Effect, Fall, HitBy, ItemUse, Landing, Lid,
-    Lightning, LiveBlocks, Placed, Placement, Pos, Side, Sound, TakesHits, Traits, Used, Vary,
+    BlockBehaviour, BlockUse, BlockView, Dispensed, Effect, Fall, ItemUse, Landing, Lid, Lightning,
+    LiveBlocks, Placed, Placement, Pos, Side, Sound, Traits, Used, Vary,
 };
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
@@ -35,12 +34,6 @@ pub(crate) use data::{BEHAVIOUR, BlockTables, COLLISION, LIGHT, read_report};
 pub use data::{Data, LoadError};
 use family::family;
 pub use vanilla::VanillaBlocks;
-
-impl TakesHits for VanillaBlocks {
-    fn projectile_struck(&self, view: &dyn BlockView, pos: Pos, by: &HitBy<'_>) -> Reaction {
-        families::shot::struck(&self.world(view), pos, by)
-    }
-}
 
 impl BlockBehaviour for VanillaBlocks {
     fn claims(&self, block: &str) -> bool {
@@ -155,13 +148,8 @@ impl BlockBehaviour for VanillaBlocks {
         families::fire::ignite::blow_out(&self.world(view), pos)
     }
 
-    fn use_block(
-        &self,
-        view: &dyn BlockView,
-        used: &BlockUse<'_>,
-        random: &mut TickRandom,
-    ) -> Used {
-        self.clicked(view, used, random)
+    fn use_block(&self, view: &dyn BlockView, used: &BlockUse<'_>, _: &mut TickRandom) -> Used {
+        self.clicked(view, used)
     }
 
     fn use_item(&self, view: &dyn BlockView, used: &ItemUse<'_>, _: &mut TickRandom) -> Used {

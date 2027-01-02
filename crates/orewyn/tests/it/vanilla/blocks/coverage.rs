@@ -93,9 +93,11 @@ fn list(v: &Value) -> impl Iterator<Item = &Value> {
 }
 
 /// The families that no recording shows (ADR-3500).
-const EXEMPT: [&str; 4] = [
+const EXEMPT: [&str; 5] = [
     // `support.rs` covers what breaks them or turns them to dirt (ADR-1537).
     "CactusBlock",
+    // Only a hopper fills one in the core, which `composters.rs` covers.
+    "ComposterBlock",
     "FarmlandBlock",
     "PathBlock",
     "SugarCaneBlock",

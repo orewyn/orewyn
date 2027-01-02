@@ -1,7 +1,7 @@
 //! The clocks of the worlds: the age of each counts up, players hear the time of
 //! day of theirs every second and when they enter it, and saved worlds keep
 //! it ([ADR-0221](../../../docs/adr/ADR-0221-world-time-in-vanillas-files.md)).
-//! The time of day stands until a command or a plugin sets it.
+//! The time of day stands until a command or a plugin sets it, or a plugin runs it.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -13,6 +13,7 @@ use orewyn_shared::world::behaviour::BlockView as _;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
+mod run;
 mod split;
 
 /// How often players hear the time, as in vanilla.
@@ -25,8 +26,10 @@ const SAVE_EVERY: u64 = 6000;
 pub(crate) struct Clocks {
     /// By the ID of the clock: a world's own, or the one it shares.
     times: BTreeMap<String, WorldTime>,
-    /// The world whose time each player was last told.
-    shown: BTreeMap<EntityId, String>,
+    /// The world whose time each player was last told, and the bits of the rate.
+    shown: BTreeMap<EntityId, (String, u32)>,
+    /// By the ID of the clock: the tick in which a plugin last ran its day.
+    ran: BTreeMap<String, u64>,
 }
 
 impl Clocks {
@@ -38,6 +41,7 @@ impl Clocks {
     /// Drops the clock of a world with its own, temporary one.
     pub(crate) fn forget(&mut self, world: &str) {
         self.times.remove(world);
+        self.ran.remove(world);
     }
 }
 
@@ -58,26 +62,45 @@ impl State {
             self.worlds.publish_clock(&world, &time, dimension);
             self.publish_settings(&world);
         }
+        self.show_clocks();
+        if self.autosaves() && self.tick.is_multiple_of(SAVE_EVERY) {
+            self.save_clocks();
+        }
+    }
+
+    /// Tells the time to the players of a world every second, and at once to those who
+    /// entered it or whose clock now counts at another rate.
+    fn show_clocks(&mut self) {
         let again = self.tick.is_multiple_of(SHOW_EVERY);
-        let due: Vec<(EntityId, String)> = self
+        let rates: BTreeMap<String, f32> = self
+            .worlds
+            .list()
+            .into_iter()
+            .map(|world| {
+                let rate = self.client_rate(&world);
+                (world, rate)
+            })
+            .collect();
+        let rate_of = |world: &String| rates.get(world).copied().unwrap_or(0.0);
+        let due: Vec<(EntityId, String, f32)> = self
             .members
             .iter()
-            .filter(|(p, w)| again || self.clocks.shown.get(p) != Some(w))
-            .map(|(p, w)| (*p, w.clone()))
+            .map(|(p, w)| (p, w, rate_of(w)))
+            .filter(|(p, w, rate)| {
+                let told = self.clocks.shown.get(p);
+                again || told.is_none_or(|(world, bits)| (world, *bits) != (w, rate.to_bits()))
+            })
+            .map(|(p, w, rate)| (*p, w.clone(), rate))
             .collect();
-        for (player, world) in due {
+        for (player, world, rate) in due {
             let time = *self.time_of(&world);
             let command = PlayerCommand::Time(TimeShown::World {
                 game: time.game,
                 day: time.day,
-                // The client does not count the day on by itself.
-                rate: 0.0,
+                rate,
             });
             self.send_unrecorded(player, command);
-            self.clocks.shown.insert(player, world);
-        }
-        if self.autosaves() && self.tick.is_multiple_of(SAVE_EVERY) {
-            self.save_clocks();
+            self.clocks.shown.insert(player, (world, rate.to_bits()));
         }
     }
 

@@ -55,6 +55,7 @@ impl State {
             self.watch_inventory(player);
             self.watch_blocks(player);
             self.watch_levitation(player);
+            self.watch_riding(player);
             if self.tick.is_multiple_of(SECOND) {
                 self.read_structures(player);
                 self.deed(player, || Deed::Second);

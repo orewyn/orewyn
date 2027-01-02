@@ -711,7 +711,7 @@ A plugin makes any item edible or drinkable, and decides what finishing it does,
 | `needs-hunger` | `false` | only a player with room in the food bar starts it (creative players always do) |
 | `use-up` | `true` | the item is used up and leaves its bowl or bottle |
 
-Hear the end of a use as `orewyn:player/consume-item`. `stack` has the components, such as `suspicious_stew_effects` or `ominous_bottle_amplifier`. A claimed item that is vanilla food still feeds. Orewyn gives it no effect, drinks no potion and clears nothing: the player gets only what the plugin gives. When two plugins claim an item, the last one wins.
+Hear the end of a use as `orewyn:player/consume-item`. `stack` has the components, such as `suspicious_stew_effects` or `ominous_bottle_amplifier`. Orewyn gives no food an effect; a potion that no plugin claims gives its effects. A claimed item that is vanilla food still feeds, and Orewyn drinks no potion for it: the player gets only what the plugin gives. When two plugins claim an item, the last one wins.
 
 The client animates its own player only for an item that has a `consumable` component. Foods and potions have it. For another item, set the component on the stacks that you give. The instance times the use by `ticks`, so set `consume_seconds` to the same time.
 

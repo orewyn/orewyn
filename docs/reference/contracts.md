@@ -943,6 +943,7 @@ Version 0.6.0; implemented by the host.
 - `reset(target: Handle) -> ()`
 - `unload(target: Handle) -> ()`
 - `set-time(target: Handle, day_time: u64) -> ()`
+- `run-time(target: Handle) -> ()`
 - `set-clock-rate(target: Handle, rate: f32) -> ()`
 - `set-clock-paused(target: Handle, paused: bool) -> ()`
 - `set-weather(target: Handle, weather: String, ticks: u32) -> ()`

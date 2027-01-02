@@ -2,6 +2,7 @@
 //! fast as the plugin said, is put back when it is faster, and is thrown off when the plugin
 //! says so.
 
+mod advancements;
 mod camel;
 mod dismount;
 mod falls;
@@ -38,7 +39,7 @@ async fn world() -> (Instance, TestClient) {
 }
 
 /// Spawns a mob of `kind` beside the players, and gives its entity ID.
-async fn summon(instance: &Instance, ann: &mut TestClient, kind: &str) -> i32 {
+pub(crate) async fn summon(instance: &Instance, ann: &mut TestClient, kind: &str) -> i32 {
     let (x, y, z) = START;
     scene::summon(instance, kind, [x, y, z], "{}");
     let kind = entity_kind(kind);
@@ -89,7 +90,7 @@ pub(crate) async fn riders(client: &mut TestClient, mount: i32, count: usize) {
 }
 
 /// Saddles the mob with `saddle` and gets on it with an empty hand.
-async fn saddle_and_mount(ann: &mut TestClient, mob: i32, saddle: &str) {
+pub(crate) async fn saddle_and_mount(ann: &mut TestClient, mob: i32, saddle: &str) {
     hold(ann, saddle).await;
     click(ann, mob).await;
     // The mount shows the saddle before the hand is emptied.
