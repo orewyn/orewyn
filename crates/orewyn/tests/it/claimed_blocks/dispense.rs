@@ -17,7 +17,7 @@ const MOVERS: &str = "id = \"test:movers\"\nversion = \"1.0.0\"\n\
      \"host:players/read\", \"host:progress/write\"]\n\
      [blocks]\n\"minecraft:pumpkin\" = [\"dispense\"]\n";
 
-async fn start(dir: &Dir) -> Instance {
+pub(super) async fn start(dir: &Dir) -> Instance {
     common::logs::capture();
     let config = config(dir, &world("creative", 0.5, None));
     Instance::start_full(&config, Vec::new(), None, &providers("stone"))

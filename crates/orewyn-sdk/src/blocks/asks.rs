@@ -37,8 +37,8 @@ impl Level<'_> {
         Ok(())
     }
 
-    /// Uses `tool` on what is in the block at `at`, as the core's dispenser does: shears cut
-    /// leashes, else shear the mob there, and a brush brushes it. Needs the permission
+    /// Uses `tool` on what is in the block at `at`, as the core's dispenser does. Shears cut
+    /// leashes, else shear the mob there. A brush brushes it. Needs the permission
     /// `host:entities/any`. `#[orewyn::mob_tool_answered]` gets the durability that the tool
     /// loses after this call, in the same tick, or `None` where it took nothing.
     ///
