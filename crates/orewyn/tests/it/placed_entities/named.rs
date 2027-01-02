@@ -5,8 +5,9 @@ use orewyn::tools::testclient::protocol::generated::types::{BlockFace, EntityDat
 
 use super::shown;
 use super::stands::drops_named;
-use crate::common::building::{item, joined, start, world};
+use crate::common::building::{item, joined, world};
 use crate::common::inventory::Player;
+use crate::common::scene::start;
 use crate::common::worlds::watch;
 
 const HUNG: [(i32, &str, &str); 2] = [(0, "item_frame", "Post"), (1, "painting", "Pole")];

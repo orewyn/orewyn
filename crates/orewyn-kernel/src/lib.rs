@@ -82,6 +82,7 @@ pub use nbt_data::NbtTarget;
 mod minecart;
 mod movement;
 mod npcs;
+mod numbered;
 mod pace;
 pub mod path;
 mod paths;
@@ -122,6 +123,7 @@ mod slot;
 mod spawners;
 mod spectate;
 mod split;
+pub use split::bench::MobWorlds;
 mod spread;
 mod statistics;
 mod stats;
@@ -201,9 +203,9 @@ pub use chunks::{
     valid_saved_id,
 };
 pub use claims::{
-    Answer, Brewed, Charted, ClaimedBlocks, ClickAt, ContainerChoice, Footstep, Gift, HeldCall,
-    Lent, Level, NaturalSpawn, Nearby, Offered, Question, Reaction, Reforged, Reground, Smelted,
-    Strike, StrikeOutcome, Travelling, side_of,
+    Answer, Brewed, Charted, ClaimedBlocks, ClickAt, ContainerChoice, CraftAnswer, Doused,
+    Footstep, Gift, HeldCall, Lent, Level, NaturalSpawn, Nearby, Offered, Question, Reaction,
+    Reforged, Reground, Smelted, Strike, StrikeOutcome, Travelling, side_of,
 };
 pub use commands::{AskKind, Asked, CommandEnv, Connections, Success, game_commands};
 pub use config::KernelConfig;
@@ -236,6 +238,7 @@ pub use store::{ComponentArray, ComponentView, EntityId, Store, StoreError};
 pub use tick::pool::{Pool, spawn_thread};
 pub use tick::{JOIN, LOGIN, PING};
 pub use ticking::{InstanceOp, StartArea, TickChange, TickSettings};
+pub use worlds::permissions::Expressions;
 pub use worlds::{
     BoxMove, Catalog, ClientOp, ClientRow, DataOwner, DialogIds, Edited, EntityChange, EntityKey,
     EntityView, ExportRequest, FakeChange, FolderWrite, MAX_STORED_CHUNKS, NewWorld, NpcChange,
@@ -244,4 +247,4 @@ pub use worlds::{
 };
 pub use worlds::{HiddenChange, HiddenSubject, Hide, Look, Sight};
 pub use worlds::{MAX_SOUNDS_PER_TICK, SoundOrigin, SoundSource};
-pub use worlds::{SeenCart, SeenItem, SeenMob, Spot};
+pub use worlds::{SeenCart, SeenCloud, SeenItem, SeenMob, Spot};

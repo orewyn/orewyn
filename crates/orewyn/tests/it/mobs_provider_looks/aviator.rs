@@ -1,6 +1,7 @@
 //! The ghasts, phantoms, vexes, blazes, breezes and Wither of `test:herd`, as a client sees
 //! each move through the air by its drive, and the Wither turns its heads.
 
+use crate::common::scene;
 use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::Other;
 use orewyn::wire::VarInt;
@@ -19,7 +20,7 @@ async fn each_flier_goes_by_the_drive_of_its_mind() {
     let dir = tempfile::tempdir().unwrap();
     let (instance, mut ann) = started(&dir.path().join("world")).await;
     // Across the way of the vex.
-    instance.command("fill 8 63 5 12 66 5 stone");
+    scene::fill(&instance, [8, 63, 5], [12, 66, 5], "stone");
     let summoned = [
         ("ghast", -14.0),
         ("happy_ghast", -7.0),
@@ -30,7 +31,7 @@ async fn each_flier_goes_by_the_drive_of_its_mind() {
         ("wither", 15.5),
     ];
     for (kind, x) in summoned {
-        instance.command(&format!("summon {kind} {x} 63 0.5"));
+        scene::summon(&instance, kind, [x, 63.0, 0.5], "");
     }
     let mut seen = next(&mut ann, |s| {
         summoned
@@ -42,7 +43,7 @@ async fn each_flier_goes_by_the_drive_of_its_mind() {
     let [ghast, happy, phantom, blaze, breeze, vex, wither] =
         summoned.map(|(kind, _)| mob(&seen, kind));
 
-    instance.command("give Ann compass");
+    scene::give(&instance, "Ann", "compass", 1);
     let reached = |s: &[Other]| {
         let went = |id, high: f64, south: f64| {
             (s.iter()).any(|o| matches!(o, Other::Moved { id: of, position: p, .. } if *of == id && p.1 > high && p.2 > south))
@@ -65,10 +66,10 @@ async fn each_flier_goes_by_the_drive_of_its_mind() {
     );
 
     // Undriven, those that gravity pulls come down unhurt.
-    instance.command("clear Ann");
+    scene::clear(&instance, "Ann");
     seen.extend(next(&mut ann, |s| at(s, blaze).is_some_and(|p| p.1 < 63.1)).await);
     // What hurts a mob that landed is told before what comes after it.
-    instance.command("summon cow 0.5 63 -3.5");
+    scene::summon(&instance, "cow", [0.5, 63.0, -3.5], "");
     seen.extend(next(&mut ann, |s| !spawned(s, "cow").is_empty()).await);
     let harmed = seen.iter().any(|o| match o {
         Other::Damaged(id) => [blaze, breeze].contains(id),
@@ -92,12 +93,12 @@ fn looks_at(seen: &[Other], wither: i32, targets: [i32; 3]) -> bool {
 async fn each_head_of_a_wither_looks_at_whom_its_mind_names() {
     let dir = tempfile::tempdir().unwrap();
     let (instance, mut ann, ann_id) = started_known(&dir.path().join("world")).await;
-    instance.command("summon wither 3.5 63 0.5");
-    instance.command("summon wither 9.5 63 0.5");
+    scene::summon(&instance, "wither", [3.5, 63.0, 0.5], "");
+    scene::summon(&instance, "wither", [9.5, 63.0, 0.5], "");
     let mut seen = next(&mut ann, |s| spawned(s, "wither").len() == 2).await;
     let withers = [spawned(&seen, "wither")[0], spawned(&seen, "wither")[1]];
 
-    instance.command("give Ann bamboo");
+    scene::give(&instance, "Ann", "bamboo", 1);
     let turned = |s: &[Other]| {
         looks_at(s, withers[0], [ann_id, withers[1], ann_id])
             && looks_at(s, withers[1], [ann_id, withers[0], ann_id])
@@ -105,7 +106,7 @@ async fn each_head_of_a_wither_looks_at_whom_its_mind_names() {
     let before = seen.clone();
     seen.extend(next(&mut ann, |s| turned(&[&before, s].concat())).await);
 
-    instance.command("clear Ann");
+    scene::clear(&instance, "Ann");
     let before = seen.clone();
     next(&mut ann, |s| {
         let got = [&before, s].concat();

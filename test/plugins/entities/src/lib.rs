@@ -5,6 +5,7 @@
 extern crate alloc;
 
 mod any;
+mod clouds;
 mod displays;
 mod leash;
 mod made;
@@ -320,6 +321,26 @@ impl Stand {
     #[orewyn::react("orewyn:player/interact-entity")]
     fn used(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerInteractEntity>) {
         placed::reached(ctx, r.event.player, "use", &r.event.target);
+    }
+
+    #[orewyn::command("made twice")]
+    fn twice(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
+        made::twice(ctx)
+    }
+
+    #[orewyn::command("clouds list")]
+    fn clouds(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        clouds::list(ctx, cmd.player()?)
+    }
+
+    #[orewyn::command("clouds shrink")]
+    fn shrink_clouds(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        clouds::resize(ctx, cmd.player()?, 1.5)
+    }
+
+    #[orewyn::command("clouds end")]
+    fn end_clouds(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        clouds::resize(ctx, cmd.player()?, 0.0)
     }
 
     #[orewyn::command("made build")]

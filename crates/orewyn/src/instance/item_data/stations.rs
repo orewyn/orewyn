@@ -75,5 +75,5 @@ fn loom(
 /// that the client numbers them in.
 fn ordered(patterns: &Tags<'_>, tag: &str) -> anyhow::Result<Vec<Arc<str>>> {
     let members = patterns.members(tag)?;
-    Ok(members.iter().map(|m| Arc::from(m.as_str())).collect())
+    Ok(members.to_vec())
 }

@@ -1,12 +1,12 @@
-//! The tags and the spawn lists of the biomes.
+//! The tags and the spawn costs of the biomes.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use super::Category;
-use super::data::{Biome, Entry, Kind, read, strip, wrong};
+use super::data::{Biome, Kind, read, strip, wrong};
 use super::error::SpawnDataError;
 use crate::vanilla::worldgen::math::java::d2f;
 
@@ -26,8 +26,8 @@ pub(super) fn tag(
     })?;
     Ok(members
         .iter()
-        .filter(|m| known.contains(m))
-        .cloned()
+        .filter(|m| known.iter().any(|k| **k == ***m))
+        .map(ToString::to_string)
         .collect())
 }
 
@@ -46,42 +46,79 @@ pub(super) fn every_tag(
         .collect()
 }
 
-/// The natural spawns of a biome: the attribute lies over an empty list.
-pub(super) fn biome(minecraft: &Path, name: &str, kinds: &[Kind]) -> Result<Biome, SpawnDataError> {
-    let path = minecraft
+/// What one biome file says of spawns.
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
+pub(super) struct RawBiome {
+    /// The energy budget and charge of the types that have a cost, by name.
+    costs: Vec<(String, f64, f64)>,
+    animals: f32,
+}
+
+fn biome_path(minecraft: &Path, name: &str) -> PathBuf {
+    minecraft
         .join("worldgen/biome")
-        .join(format!("{}.json", name.trim_start_matches("minecraft:")));
-    // A biome of a datapack that is not in the vanilla data spawns nothing.
-    if !path.exists() {
-        return Ok(Biome::default());
-    }
-    let json = read(&path)?;
-    let spawns = &json["attributes"]["minecraft:gameplay/natural_mob_spawns"]["argument"];
-    let chance = &json["attributes"]["minecraft:gameplay/creature_world_gen_spawn_probability"];
-    let mut biome = Biome {
-        // No value for the chance of animals in a new chunk.
-        animals: chance.as_f64().map_or(0.1, d2f),
-        ..Biome::default()
+        .join(format!("{}.json", name.trim_start_matches("minecraft:")))
+}
+
+/// Every biome of the vanilla data, by its ID.
+pub(super) fn read_biomes(minecraft: &Path) -> Result<BTreeMap<String, RawBiome>, SpawnDataError> {
+    let folder = minecraft.join("worldgen/biome");
+    let read_error = |source| SpawnDataError::Read {
+        path: folder.clone(),
+        source,
     };
-    for category in Category::ALL {
-        let list = &spawns["spawns_by_category"][category.name()];
-        if !list.is_null() {
-            biome
-                .lists
-                .insert(category.name(), entries(&path, list, kinds)?);
+    let mut out = BTreeMap::new();
+    for file in std::fs::read_dir(&folder).map_err(read_error)? {
+        let path = file.map_err(read_error)?.path();
+        if let Some(name) = path.file_stem().and_then(|s| s.to_str()) {
+            out.insert(format!("minecraft:{name}"), read_biome(&path)?);
         }
     }
-    for (name, cost) in spawns["spawn_costs"].as_object().into_iter().flatten() {
-        let budget = cost["energy_budget"].as_f64();
-        let (Some(budget), Some(charge)) = (budget, cost["charge"].as_f64()) else {
-            return Err(wrong(
-                &path,
-                format!("the cost of `{name}` is not two numbers"),
-            ));
-        };
-        biome
-            .costs
-            .insert(index(&path, name, kinds)?, (budget, charge));
+    Ok(out)
+}
+
+fn read_biome(path: &Path) -> Result<RawBiome, SpawnDataError> {
+    let json = read(path)?;
+    let spawns = &json["attributes"]["minecraft:gameplay/natural_mob_spawns"]["argument"];
+    let chance = &json["attributes"]["minecraft:gameplay/creature_world_gen_spawn_probability"];
+    let costs = spawns["spawn_costs"].as_object().into_iter().flatten();
+    let costs = costs
+        .map(|(name, cost)| {
+            let budget = cost["energy_budget"].as_f64();
+            let (Some(budget), Some(charge)) = (budget, cost["charge"].as_f64()) else {
+                return Err(wrong(
+                    path,
+                    format!("the cost of `{name}` is not two numbers"),
+                ));
+            };
+            Ok((name.clone(), budget, charge))
+        })
+        .collect::<Result<_, _>>()?;
+    Ok(RawBiome {
+        costs,
+        // No value for the chance of animals in a new chunk.
+        animals: chance.as_f64().map_or(0.1, d2f),
+    })
+}
+
+/// The spawn costs of a biome, and its chance of animals in a new chunk.
+pub(super) fn biome(
+    minecraft: &Path,
+    name: &str,
+    raw: Option<&RawBiome>,
+    kinds: &[Kind],
+) -> Result<Biome, SpawnDataError> {
+    // A biome of a datapack that is not in the vanilla data spawns nothing.
+    let Some(raw) = raw else {
+        return Ok(Biome::default());
+    };
+    let mut biome = Biome {
+        animals: raw.animals,
+        ..Biome::default()
+    };
+    for (kind, budget, charge) in &raw.costs {
+        let at = index(&biome_path(minecraft, name), kind, kinds)?;
+        biome.costs.insert(at, (*budget, *charge));
     }
     Ok(biome)
 }
@@ -94,45 +131,20 @@ fn index(path: &Path, name: &str, kinds: &[Kind]) -> Result<usize, SpawnDataErro
         .ok_or_else(|| wrong(path, format!("unknown mob type `{name}`")))
 }
 
-/// A spawn list, as biomes and structures write it.
-pub(super) fn entries(
-    path: &Path,
-    list: &Value,
-    kinds: &[Kind],
-) -> Result<Vec<Entry>, SpawnDataError> {
-    let list = list
-        .as_array()
-        .ok_or_else(|| wrong(path, "a spawn list is no list"))?;
-    list.iter()
-        .map(|e| {
-            let count = provider(path, &e["count"])?;
-            Ok(Entry {
-                kind: index(path, e["type"].as_str().unwrap_or_default(), kinds)?,
-                rule: None,
-                weight: number(path, &e["weight"])?,
-                count,
-            })
-        })
-        .collect()
-}
-
-fn number(path: &Path, value: &Value) -> Result<u32, SpawnDataError> {
-    value
-        .as_u64()
-        .and_then(|n| u32::try_from(n).ok())
-        .ok_or_else(|| wrong(path, format!("`{value}` is no count")))
-}
-
 /// A number, or a uniform range of numbers, as the least and the most to draw.
 pub(super) fn provider(path: &Path, value: &Value) -> Result<(u32, u32), SpawnDataError> {
+    let number = |value: &Value| {
+        let found = value.as_u64().and_then(|n| u32::try_from(n).ok());
+        found.ok_or_else(|| wrong(path, format!("`{value}` is no count")))
+    };
     if value.is_number() {
-        let n = number(path, value)?;
+        let n = number(value)?;
         return Ok((n, n));
     }
     if value["type"] != "minecraft:uniform" {
         return Err(wrong(path, format!("unknown number provider `{value}`")));
     }
-    let low = number(path, &value["min_inclusive"])?;
-    let high = number(path, &value["max_inclusive"])?;
+    let low = number(&value["min_inclusive"])?;
+    let high = number(&value["max_inclusive"])?;
     Ok((low, high.max(low)))
 }

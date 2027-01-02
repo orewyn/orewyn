@@ -3,13 +3,14 @@
 
 use crate::common::building::handled;
 use crate::common::fights::no_fight_for;
+use crate::common::scene;
 use crate::common::worlds::fought_until;
 use orewyn::tools::testclient::protocol::generated::types::{
     BlockFace, InteractionHand, PlayerActionKind,
 };
 use orewyn::tools::testclient::{Fought, TestClient};
 
-use crate::common::building::{start, world};
+use crate::common::building::world;
 use crate::common::inventory::Player;
 use crate::common::mobs::removed;
 use crate::common::worlds::{join, others_until, seen_until};
@@ -193,7 +194,7 @@ async fn thorns_costs_the_piece_that_hurts_back() {
 async fn a_player_comes_back_with_the_health_it_left_with() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("world");
-    let instance = start(&world("survival", 0.5, Some(&path)), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, Some(&path)), "stone").await;
     let mut d = duel_on(instance, 63.0).await;
     d.ann.attack(d.bob_seen).await.unwrap();
     let got = hurt(&mut d.bob).await;

@@ -66,13 +66,8 @@ pub enum PlayerCommand {
     },
     /// The screen of a block.
     BlockScreen(crate::model::BlockScreen),
-    /// What a test instance block's screen shows; `None` as the test for one that is not known.
-    TestStatus {
-        /// The test that is typed in.
-        test: Option<TestDescription>,
-        /// Its structure's size.
-        size: Option<[i32; 3]>,
-    },
+    /// A test instance block's screen: the typed test, `None` if unknown, and its size.
+    TestStatus(Option<TestDescription>, Option<[i32; 3]>),
     /// A system message (not chat).
     Message(Text),
     /// The tab list header and footer: from the join event or from a plugin.
@@ -247,4 +242,6 @@ pub enum PlayerCommand {
     OpenBook(Box<crate::model::BookView>),
     /// Opens the written book that the player holds in this hand.
     ReadBook(crate::model::Hand),
+    /// As `Respawn`, with no loading screen where the client's level fits.
+    MoveSeamlessly(WorldInfo),
 }

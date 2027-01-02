@@ -10,20 +10,14 @@ use crate::plugin::{PluginId, Toggles};
 /// A part of vanilla survival.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Part {
-    /// What mobs do, and which mobs appear by themselves.
-    Mobs,
     /// Circuits, pistons, hoppers and dispensers.
     Redstone,
     /// Plants, leaves, grass, ice and snow, dripstone and bone meal.
     Growth,
     /// Copper that ages.
     Copper,
-    /// Bees that go into hives and come out by themselves, and the harvest of a full hive.
-    Hives,
     /// Vanilla commands that change a game, functions and command blocks.
     Commands,
-    /// The trade of villagers.
-    Trading,
 }
 
 impl Part {
@@ -31,13 +25,10 @@ impl Part {
     #[must_use]
     pub const fn id(self) -> &'static str {
         match self {
-            Self::Mobs => "vanilla:mobs",
             Self::Redstone => "vanilla:redstone",
             Self::Growth => "vanilla:growth",
             Self::Copper => "vanilla:copper",
-            Self::Hives => "vanilla:hives",
             Self::Commands => "vanilla:commands",
-            Self::Trading => "vanilla:trading",
         }
     }
 
@@ -45,15 +36,7 @@ impl Part {
         1 << (self as u32)
     }
 
-    const ALL: [Self; 7] = [
-        Self::Mobs,
-        Self::Redstone,
-        Self::Growth,
-        Self::Copper,
-        Self::Hives,
-        Self::Commands,
-        Self::Trading,
-    ];
+    const ALL: [Self; 4] = [Self::Redstone, Self::Growth, Self::Copper, Self::Commands];
 }
 
 /// Which parts are on. All are by default.

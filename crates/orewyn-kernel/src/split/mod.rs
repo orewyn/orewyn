@@ -1,28 +1,42 @@
 //! Splits what the kernel keeps by world, so that each world can run on its own
 //! ([ADR-0588](../../../../docs/adr/ADR-0588-split-the-state-by-world.md)).
 //!
-//! A part holds the rows of some worlds and their players. A row of a player who is in no
-//! world stays. Every implementation takes its struct apart with a pattern that names every
+//! A part holds the rows of some worlds, their players and their entities. A row of a player
+//! who is in no world, or of an entity that is gone, stays. Every implementation takes its struct apart with a pattern that names every
 //! field and has no `..`, so that a new field does not compile until its owner says how it
 //! splits.
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::kernel::entities::table::Tables;
 use crate::kernel::store::EntityId;
+pub(crate) use saves::{Saves, give_back, lend};
 
+pub(crate) mod bench;
+mod entities;
+mod players;
+mod saves;
 mod state;
 #[cfg(test)]
 mod tests;
+mod worlds;
 
-/// The worlds that leave, and the players in them.
+/// The worlds that leave, and the players and entities in them.
 #[derive(Debug)]
 pub(crate) struct Part {
     worlds: BTreeSet<String>,
     players: BTreeSet<EntityId>,
+    /// What clients know by an ID that no table of entities has: NPCs, boats, minecarts,
+    /// blocks in the air and placed entities of the worlds.
+    pub(crate) shown: BTreeSet<EntityId>,
+    /// The entities of the worlds, while what is kept by entity is split off.
+    pub(crate) entities: Tables,
     /// Which of the parts of this split it is, from 0.
     index: u64,
     /// How many parts the split makes.
     of: u64,
+    /// The saves of the worlds, which keep what several worlds can share.
+    pub(crate) saves: Saves,
 }
 
 impl Part {
@@ -41,13 +55,17 @@ impl Part {
         Self {
             worlds,
             players,
+            shown: BTreeSet::new(),
+            entities: Tables::default(),
             index,
             of,
+            saves: Saves::default(),
         }
     }
 
-    pub(crate) fn has(&self, player: EntityId) -> bool {
-        self.players.contains(&player)
+    /// Whether the rows of `id`, a player or an entity, leave with this part.
+    pub(crate) fn has(&self, id: EntityId) -> bool {
+        self.players.contains(&id) || self.shown.contains(&id) || self.entities.contains_key(&id)
     }
 
     pub(crate) fn has_world(&self, world: &str) -> bool {
@@ -67,7 +85,7 @@ pub(crate) trait Split {
     fn join(&mut self, other: Self);
 }
 
-/// A map keyed by player.
+/// A map keyed by player or entity.
 impl<V> Split for BTreeMap<EntityId, V> {
     fn split(&mut self, part: &Part) -> Self {
         self.extract_if(.., |&player, _| part.has(player)).collect()
@@ -90,7 +108,7 @@ impl<V> Split for BTreeMap<String, V> {
     }
 }
 
-/// A map keyed by player and something else.
+/// A map keyed by player or entity and something else.
 impl<K: Ord, V> Split for BTreeMap<(EntityId, K), V> {
     fn split(&mut self, part: &Part) -> Self {
         self.extract_if(.., |key, _| part.has(key.0)).collect()
@@ -101,7 +119,30 @@ impl<K: Ord, V> Split for BTreeMap<(EntityId, K), V> {
     }
 }
 
-/// A set of players.
+/// A map keyed by world and something else.
+impl<K: Ord, V> Split for BTreeMap<(String, K), V> {
+    fn split(&mut self, part: &Part) -> Self {
+        self.extract_if(.., |key, _| part.has_world(&key.0))
+            .collect()
+    }
+
+    fn join(&mut self, mut other: Self) {
+        self.append(&mut other);
+    }
+}
+
+/// A set keyed by world and something else.
+impl<K: Ord> Split for BTreeSet<(String, K)> {
+    fn split(&mut self, part: &Part) -> Self {
+        self.extract_if(.., |key| part.has_world(&key.0)).collect()
+    }
+
+    fn join(&mut self, mut other: Self) {
+        self.append(&mut other);
+    }
+}
+
+/// A set of players or entities.
 impl Split for BTreeSet<EntityId> {
     fn split(&mut self, part: &Part) -> Self {
         self.extract_if(.., |&player| part.has(player)).collect()
@@ -112,7 +153,7 @@ impl Split for BTreeSet<EntityId> {
     }
 }
 
-/// A set keyed by player and something else.
+/// A set keyed by player or entity and something else.
 impl<K: Ord> Split for BTreeSet<(EntityId, K)> {
     fn split(&mut self, part: &Part) -> Self {
         self.extract_if(.., |key| part.has(key.0)).collect()

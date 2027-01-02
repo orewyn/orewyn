@@ -1,11 +1,12 @@
 //! What plugins read of the directory of worlds and players.
 
 use crate::kernel::handles::SharedHandles;
-use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use orewyn_contracts::contracts::Handle;
+use orewyn_datapack::RegistryTags;
 use orewyn_shared::world::ChunkPos;
+use orewyn_shared::world::poi::{PoiType, poi_types};
 use orewyn_shared::world::weather::effective_difficulty;
 
 use std::sync::{PoisonError, RwLock};
@@ -18,7 +19,7 @@ use crate::kernel::handles::Target;
 #[derive(Debug)]
 pub(super) struct Names {
     biomes: Arc<[String]>,
-    poi_tags: RwLock<Arc<BTreeMap<String, BTreeSet<String>>>>,
+    poi_tags: RwLock<RegistryTags>,
 }
 
 impl Worlds {
@@ -40,12 +41,12 @@ impl Worlds {
         // Given once.
         let _ = self.names.set(Names {
             biomes: Arc::clone(&commands.biomes),
-            poi_tags: RwLock::new(Arc::clone(&commands.poi_tags)),
+            poi_tags: RwLock::new(commands.poi_tags.clone()),
         });
     }
 
     /// Takes the point of interest tags of a reload.
-    pub(crate) fn set_poi_tags(&self, tags: Arc<BTreeMap<String, BTreeSet<String>>>) {
+    pub(crate) fn set_poi_tags(&self, tags: RegistryTags) {
         if let Some(names) = self.names.get() {
             *names
                 .poi_tags
@@ -55,15 +56,16 @@ impl Worlds {
     }
 
     /// The tags of the point of interest types; none before the kernel gives them.
-    pub(super) fn poi_tags(&self) -> Arc<BTreeMap<String, BTreeSet<String>>> {
-        self.names.get().map_or_else(Arc::default, |names| {
-            Arc::clone(
-                &names
+    pub(super) fn poi_tags(&self) -> RegistryTags {
+        self.names
+            .get()
+            .map_or_else(RegistryTags::default, |names| {
+                names
                     .poi_tags
                     .read()
-                    .unwrap_or_else(PoisonError::into_inner),
-            )
-        })
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .clone()
+            })
     }
 
     /// The name of the biome with this ID in the registry.
@@ -90,6 +92,23 @@ impl Worlds {
         let dir = self.dir.read().ok();
         let players = dir.iter().flat_map(|d| d.player_client.iter());
         players.map(|(e, _)| self.handles.ensure(*e)).collect()
+    }
+
+    /// The handles of the players who are online and that `/list` names to `viewer`,
+    /// or to the console for `None`.
+    ///
+    /// # Errors
+    ///
+    /// When the handle of `viewer` is not live.
+    pub fn listed_to(&self, viewer: Option<Handle>) -> Result<Vec<Handle>, String> {
+        let viewer = viewer.map(|v| self.player(v)).transpose()?;
+        let Ok(d) = self.dir.read() else {
+            return Ok(Vec::new());
+        };
+        let uuid = viewer.and_then(|v| d.player_client.get(&v)).map(|r| r.uuid);
+        let listed = d.player_client.iter();
+        let listed = listed.filter(|(_, row)| d.sight.lists(uuid, row.uuid));
+        Ok(listed.map(|(e, _)| self.handles.ensure(*e)).collect())
     }
 
     /// The row of a world by ID.
@@ -145,4 +164,11 @@ impl Worlds {
             })
             .flatten()
     }
+}
+
+/// The types of point that `name` asks for: one, or those of a tag after `#`.
+pub(crate) fn poi_wanted(name: &str, tags: &RegistryTags) -> Option<Vec<&'static PoiType>> {
+    poi_types(name, |tag| {
+        tags.get(tag).map(|t| t.sorted().map(AsRef::as_ref))
+    })
 }

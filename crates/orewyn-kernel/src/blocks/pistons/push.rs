@@ -3,12 +3,14 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use orewyn_shared::world::behaviour::{BlockView, Pos, Side};
+use orewyn_shared::world::behaviour::{BlockView, Side};
 use orewyn_shared::world::physics::{Aabb, BlockReader, Physics};
 
 use super::Push;
 use super::geometry::{along, at, out_of, step, swept};
 use super::met::Met;
+use super::shape::{boxes, origin, pushing_state};
+use super::stands::Stands;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -39,14 +41,25 @@ impl Mover<'_> {
     /// Moves an entity, which blocks may stop.
     fn shift(&self, met: &mut Met<'_>, body: Aabb, motion: [f64; 3]) {
         let motion = met.limit(motion);
-        let e = &mut *met.entity;
-        let moved =
-            self.physics
-                .collide(&Blocks(self.chunks), body, motion.into(), 0.0, e.on_ground);
-        for (position, moved) in e.position.iter_mut().zip(<[f64; 3]>::from(moved)) {
+        let moved = if met.ghost {
+            motion
+        } else {
+            let blocks = Blocks(self.chunks);
+            let by = motion.into();
+            <[f64; 3]>::from(self.physics.collide(&blocks, body, by, 0.0, met.on_ground))
+        };
+        for (position, moved) in met.position.iter_mut().zip(moved) {
             *position += moved;
         }
-        e.pushed = true;
+        met.pushed = true;
+    }
+
+    /// What this block does to an entity that it may meet.
+    fn meet(&self, met: &mut Met<'_>, slime: bool, honey: bool) {
+        self.collide(met, slime);
+        if honey {
+            self.carry(met);
+        }
     }
 
     /// Around all that this block can meet: its way, and what honey carries.
@@ -86,7 +99,7 @@ impl Mover<'_> {
         }
         if bounce {
             let (axis, sign) = step(self.way);
-            if let Some(v) = met.entity.velocity.get_mut(axis) {
+            if let Some(v) = met.velocity.get_mut(axis) {
                 *v = sign;
             }
         }
@@ -130,73 +143,21 @@ impl Mover<'_> {
         let body = met.body();
         let [x, _, z] = origin(&self.push);
         let above = self.carried();
-        let [ex, _, ez] = met.entity.position;
+        let [ex, _, ez] = *met.position;
         let over = (x..=x + 1.0).contains(&ex) && (z..=z + 1.0).contains(&ez);
-        if met.entity.on_ground && over && above.intersects(&body) {
+        if met.on_ground && over && above.intersects(&body) {
             let delta = f64::from(self.push.progress - self.push.moving.progress);
             self.shift(met, body, along(self.way, delta));
         }
     }
 }
 
-/// The state whose shape pushes: a returning piston base pushes as its head.
-fn pushing_state(chunks: &WorldChunks, push: &Push) -> Option<u32> {
-    let registry = chunks.registry()?;
-    let moving = push.moving;
-    let name = registry.block_name(moving.state)?;
-    if moving.extending || !moving.source || !name.ends_with("piston") {
-        return Some(moving.state);
-    }
-    let facing = registry.state(moving.state)?;
-    let facing = facing.pairs().find(|p| p.0 == "facing")?.1;
-    let kind = if name.ends_with("sticky_piston") {
-        "sticky"
-    } else {
-        "normal"
-    };
-    let short = if moving.progress > 0.25 {
-        "true"
-    } else {
-        "false"
-    };
-    registry.state_id(
-        "minecraft:piston_head",
-        &[("facing", facing), ("short", short), ("type", kind)],
-    )
-}
-
-/// Where the block of a push is now.
-fn origin(push: &Push) -> [f64; 3] {
-    let moving = push.moving;
-    let progress = f64::from(moving.progress);
-    let from = if moving.extending {
-        progress - 1.0
-    } else {
-        1.0 - progress
-    };
-    let offset = along(moving.facing, from);
-    std::array::from_fn(|a| f64::from(at_block(push.pos, a)) + at(offset, a))
-}
-
-/// The boxes of the block where it is now.
-fn boxes(physics: &dyn Physics, state: u32, push: &Push) -> Vec<Aabb> {
-    let origin = origin(push);
-    physics
-        .boxes(state)
-        .iter()
-        .map(|b| b.moved(origin.into()))
-        .collect()
-}
-
-fn at_block(pos: Pos, axis: usize) -> i32 {
-    pos.get(axis).copied().unwrap_or_default()
-}
-
 impl State {
-    /// Pushes the mobs and loose entities that the moving blocks of a world meet.
+    /// Pushes the mobs, loose entities and armour stands that the moving blocks of a world
+    /// meet.
     ///
-    /// `ponytail:` only items, orbs and mobs; players' clients push themselves. Falling
-    /// blocks, carts, boats and other entities stay. Upgrade path: the sizes of every entity
+    /// `ponytail:` only items, orbs, mobs and armour stands; players' clients push
+    /// themselves. Falling blocks, carts, boats and other entities stay. Upgrade path: the sizes of every entity
     /// type, with entity physics.
     pub(crate) fn push_by_pistons(&mut self, world: &str, pushes: &[Push]) {
         let Some(chunks) = self.chunks.get(world) else {
@@ -207,6 +168,7 @@ impl State {
         };
         // What one block moved an entity counts against what the next may.
         let mut shifted: BTreeMap<EntityId, [f64; 3]> = BTreeMap::new();
+        let mut stands = Stands::default();
         for push in pushes {
             let Some(state) = pushing_state(chunks, push) else {
                 continue;
@@ -233,16 +195,19 @@ impl State {
             };
             for id in self.entities.all.near(world, &area) {
                 let before = shifted.get(&id).copied().unwrap_or_default();
-                let entity = self.entities.all.get_mut(&id);
-                let Some(mut met) = entity.and_then(|e| Met::new(e, before)) else {
+                let Some(entity) = self.entities.all.get_mut(&id) else {
                     continue;
                 };
-                mover.collide(&mut met, slime);
-                if honey {
-                    mover.carry(&mut met);
-                }
+                let Some(mut met) = Met::new(entity, before) else {
+                    continue;
+                };
+                mover.meet(&mut met, slime, honey);
                 shifted.insert(id, met.moved);
+                let hit = met.pushed;
+                entity.pushed |= hit;
             }
+            stands.meet(chunks, push.pos, |met| mover.meet(met, slime, honey));
         }
+        self.keep_stands(world, stands);
     }
 }

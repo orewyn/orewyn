@@ -120,7 +120,7 @@ impl State {
         };
         let config = Config::of(kind);
         // The one that `add_shot` makes.
-        let mut random = TickRandom::new(&[self.tick, SALT, self.projectiles.made + 1]);
+        let mut random = TickRandom::new(&[self.tick, SALT, self.projectiles.made.last(world) + 1]);
         let [x, y, z] = pos;
         let step = facing.from([0; 3]).map(f64::from);
         let middle = [f64::from(x) + 0.5, f64::from(y) + 0.5, f64::from(z) + 0.5];
@@ -175,7 +175,7 @@ impl State {
         // A rocket flies the way it is shot, as out of a crossbow.
         let (rocket, mut metadata) = match kind {
             Thrown::Rocket => {
-                let (rocket, metadata) = self.angled_rocket(&one);
+                let (rocket, metadata) = self.angled_rocket(world, &one);
                 (Some(rocket), metadata)
             }
             // A wind charge shows its own look, and a fireball shows a fire charge unless told.
@@ -192,7 +192,7 @@ impl State {
             }
             _ => None,
         };
-        let (made, _) = self.next_shot(SALT);
+        let (made, _) = self.next_shot(world, SALT);
         let arrow = (kind == Thrown::Arrow).then(|| Arrow {
             item: Some(one),
             ..Arrow::default()

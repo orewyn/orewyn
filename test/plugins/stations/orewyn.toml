@@ -1,4 +1,4 @@
-# The test plugin of claimed stations: cobblestone smelts into diamonds, water buckets brew into lava
+# The test plugin of claimed stations and crafting grids: paper and a named item make an emerald, cobblestone smelts into diamonds, water buckets brew into lava
 # buckets with a diamond, an enchanting table offers a stick two things, a smithing table and an
 # anvil make a blaze rod of a stick, a grindstone an emerald of an iron sword, a loom names a
 # banner after the pattern, a cartography table scales, copies or locks, and a beacon and a conduit give effects of their own.
@@ -6,9 +6,10 @@
 id = "test:stations"
 version = "0.0.1"
 roles = ["game"]
+crafting = ["minecraft:paper"]
 
 [plugin.permissions]
-request = ["host:blocks/behaviour", "host:log/write", "host:recipes/read"]
+request = ["host:blocks/behaviour", "host:log/write", "host:recipes/read", "host:recipes/write"]
 
 [plugin.blocks]
 "minecraft:furnace" = ["smelt"]

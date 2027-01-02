@@ -9,7 +9,7 @@ use super::change::PlayerSwapHands;
 use super::chat::PlayerChat;
 use super::click;
 use super::command::{
-    CommandCall, CommandHeard, CommandSource, PlayerCommand, PlayerCommandSuggest,
+    CommandCall, CommandHeard, CommandSource, Origin, PlayerCommand, PlayerCommandSuggest,
 };
 use super::custom_click;
 use super::dialog::{DialogValue, PlayerDialogAnswer};
@@ -186,6 +186,14 @@ fn entity(e: pe::CommandEntity) -> Entity {
     }
 }
 
+fn profile(p: pe::CommandProfile) -> Profile {
+    Profile {
+        uuid: Uuid::sent(&p.uuid),
+        name: p.name,
+        player: p.player.map(PlayerHandle::from_wit),
+    }
+}
+
 fn command_call(call: pe::CommandCall) -> CommandCall {
     let value = |v| match v {
         pe::CommandValue::Text(t) => Arg::Text(t),
@@ -202,11 +210,7 @@ fn command_call(call: pe::CommandCall) -> CommandCall {
         // A tick is 50 milliseconds.
         pe::CommandValue::Duration(t) => Arg::Duration(Duration::from_millis(u64::from(t) * 50)),
         pe::CommandValue::Entities(all) => Arg::Entities(all.into_iter().map(entity).collect()),
-        pe::CommandValue::Profile(p) => Arg::Profile(Profile {
-            uuid: Uuid::sent(&p.uuid),
-            name: p.name,
-            player: p.player.map(PlayerHandle::from_wit),
-        }),
+        pe::CommandValue::Profiles(all) => Arg::Profiles(all.into_iter().map(profile).collect()),
         pe::CommandValue::Absent => Arg::Absent,
         pe::CommandValue::Holders(names) => Arg::Holders(names),
     };
@@ -219,6 +223,7 @@ fn command_call(call: pe::CommandCall) -> CommandCall {
         position: [x, y, z].into(),
         rotation: [source.rotation.0, source.rotation.1].into(),
         level: source.level,
+        origin: Origin(source.origin),
         heard: match source.heard {
             pe::CommandHeard::All => CommandHeard::All,
             pe::CommandHeard::NoFailures => CommandHeard::NoFailures,

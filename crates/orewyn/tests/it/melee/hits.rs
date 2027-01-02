@@ -2,6 +2,7 @@
 //! used and refuse it (issue #959).
 
 use crate::common::answers::seen_until;
+use crate::common::scene;
 use crate::common::worlds::no_others_for;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, InteractionHand};
@@ -42,7 +43,7 @@ async fn appears(ann: &mut TestClient) -> i32 {
 /// The directory of the plugins must live as long as the instance.
 async fn flat(on: &str) -> (plugins::Dir, Instance, TestClient) {
     let dir = only(on);
-    let instance = start_plugins(&dir, &world("creative", 0.5, None)).await;
+    let instance = start_plugins(&scene::add(dir.clone()), &world("creative", 0.5, None)).await;
     let ann = joined(&instance, "Ann").await;
     (dir, instance, ann)
 }

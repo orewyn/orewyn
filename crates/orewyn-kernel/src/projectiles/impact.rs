@@ -186,7 +186,11 @@ impl State {
             self.vibrate(&world, Vibration::ProjectileLand, at, shot.owner, through);
         }
         let target = match met {
-            Met::Entity(target) => Some(target),
+            Met::Entity(target) => {
+                // A shot takes a bullet down, and does with it what it does with any hit.
+                self.take_down(target);
+                Some(target)
+            }
             Met::Block(struck) => {
                 self.hit_block(&world, id, struck, &shot);
                 None

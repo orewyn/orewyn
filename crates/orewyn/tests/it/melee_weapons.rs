@@ -3,6 +3,7 @@
 mod spear;
 
 use crate::common::building::handled;
+use crate::common::scene;
 use std::time::Duration;
 
 use crate::common::clock::InGame;
@@ -73,11 +74,10 @@ async fn a_falling_mace_smashes_and_density_adds_to_it() {
 #[tokio::test]
 async fn wind_burst_lifts_the_one_who_smashes() {
     // A burst needs the shapes of blocks, as every explosion does.
-    let shapes =
-        "game-mode = \"survival\"\nphysics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\n";
+    let shapes = "game-mode = \"survival\"\nphysics = \"vanilla:physics\"\n";
     let config = SURVIVAL.replace("game-mode = \"survival\"\n", shapes);
     let plugins = common::clients::only("");
-    let instance = common::plugins::start(&plugins, &config).await;
+    let instance = common::plugins::start(&scene::add(plugins.clone()), &config).await;
     let mut d = duel_on(instance, 64.0).await;
     equip(&mut d, "Ann", HELD, "mace", WIND_BURST, 1).await;
     rest(&mut d, 40).await;

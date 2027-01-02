@@ -79,7 +79,7 @@ impl State {
         let at = match home {
             Home::Cart(number) => chunks.carts.take(number).map(|c| c.position),
             Home::Boat(number) => chunks.boats.take(number).map(|b| b.position),
-            Home::Placed(_) => None,
+            Home::Placed(_) | Home::Fall(_) => None,
         };
         if let Some(at) = at {
             chunks.touch(chunk_at(at));
@@ -106,7 +106,7 @@ impl State {
         let at = match home {
             Home::Cart(n) => push(&mut chunks.carts, n, |c| c.velocity = velocity),
             Home::Boat(n) => push(&mut chunks.boats, n, |b| b.velocity = velocity),
-            Home::Placed(_) => None,
+            Home::Placed(_) | Home::Fall(_) => None,
         };
         if let Some(at) = at {
             chunks.touch(chunk_at(at));

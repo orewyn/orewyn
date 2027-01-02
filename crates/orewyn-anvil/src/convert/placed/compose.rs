@@ -6,7 +6,7 @@ use orewyn_shared::world::{PlacedBody, SavedPlaced};
 
 use super::super::bad;
 use super::super::equipment::worn;
-use super::{CRYSTAL, CUSHION, FLAT, FRAME, GLOW_FRAME, PAINTING, STAND, VALUES, block_of};
+use super::{CRYSTAL, CUSHION, FLAT, FRAME, GLOW_FRAME, PAINTING, PLUGIN_VALUES, STAND, block_of};
 use crate::entity::{ArmorStand, Cushion, EndCrystal, Entity, Family, ItemFrame, Painting};
 use crate::error::AnvilError;
 use crate::tag::uuid_ints;
@@ -18,10 +18,10 @@ pub(super) fn compound(placed: &SavedPlaced, what: &str) -> Result<NbtCompound, 
     turned(&mut out, placed.rotation.into(), what)?;
     moved(&mut out, placed, what)?;
     if placed.values.is_empty() {
-        out.remove(VALUES);
+        out.remove(PLUGIN_VALUES);
     } else {
         let bytes = placed.values.iter().map(|b| b.cast_signed()).collect();
-        out.insert(VALUES, Nbt::ByteArray(bytes));
+        out.insert(PLUGIN_VALUES, Nbt::ByteArray(bytes));
     }
     Ok(out)
 }

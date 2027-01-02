@@ -160,6 +160,7 @@ fn plain(role: &str, name: &syn::Ident, traits: &mut Traits) {
         "entity_inside" => blocks.push(quote! { fn entity_inside(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos) { let out = self.#name(ctx, level, at); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
         "stepped_on" => blocks.push(quote! { fn stepped_on(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, who: &::orewyn::events::HitTarget, sneaking: bool) { let out = self.#name(ctx, level, at, who, sneaking); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
         "fallen_on" => blocks.push(quote! { fn fallen_on(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, who: &::orewyn::events::HitTarget, fallen: f64) { let out = self.#name(ctx, level, at, who, fallen); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
+        "doused" => blocks.push(quote! { fn doused(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, who: &::orewyn::events::HitTarget, may_interact: bool) { let out = self.#name(ctx, level, at, who, may_interact); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
         "placed" => blocks.push(quote! { fn placed(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, old: ::orewyn::blocks::BlockState) { let out = self.#name(ctx, level, at, old); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
         "removed" => blocks.push(quote! { fn removed(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, old: ::orewyn::blocks::BlockState) { let out = self.#name(ctx, level, at, old); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
         "block_event" => blocks.push(quote! { fn block_event(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, id: u8, param: u8) { let out = self.#name(ctx, level, at, id, param); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
@@ -175,7 +176,7 @@ fn plain(role: &str, name: &syn::Ident, traits: &mut Traits) {
         "lightning_struck" => strikes.push(quote! { fn lightning_struck(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos) -> bool { self.#name(ctx, level, at) } }),
         "bone_meal" => blocks.push(quote! { fn bone_meal(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos) -> bool { self.#name(ctx, level, at) } }),
         "built" => blocks.push(quote! { fn built(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, head: ::orewyn::blocks::BlockState, player: ::core::option::Option<::orewyn::handles::PlayerHandle>) -> bool { self.#name(ctx, level, at, head, player) } }),
-        "smelt" | "brew" | "enchant_offers" | "smith" | "forge" | "grind" | "weave" | "chart" | "beacon"
+        "smelt" | "brew" | "craft" | "enchant_offers" | "smith" | "forge" | "grind" | "weave" | "chart" | "beacon"
         | "conduit" | "fill_loot" => {
             stations.push(station(role, name));
         }

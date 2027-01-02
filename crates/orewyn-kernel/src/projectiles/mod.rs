@@ -5,7 +5,7 @@
 //! of [`crate::kernel::entities`] with a [`Shot`] part, so clients see it through entity
 //! tracking. [`Flight`] is the one engine that every kind flies by.
 //!
-//! All but shulker bullets and the bobbers are saved with their chunk (module `saving`).
+//! All but the bobbers are saved with their chunk (module `saving`).
 //!
 //! `ponytail:` water currents do not push them and portals do not take them. Only players are
 //! hurt; a mob only stops what hits it, until mobs have health (issue 207).
@@ -22,6 +22,7 @@ mod bullet;
 mod channeling;
 mod climb;
 mod cloud;
+mod cloud_plugins;
 mod crossbow;
 mod deflect;
 mod dispensed;
@@ -68,9 +69,11 @@ pub(crate) use step::Blocks;
 pub use struck::{Hit, Struck};
 pub(crate) use thrown::Thrown;
 
+mod split;
 use std::collections::BTreeMap;
 
 use crate::kernel::combat::Potion;
+use crate::kernel::numbered::Numbered;
 use crate::kernel::store::EntityId;
 use crate::model::item::ItemStack;
 
@@ -143,7 +146,7 @@ pub(crate) struct Enchanted {
 #[derive(Debug, Default)]
 pub(crate) struct Projectiles {
     /// How many were thrown, which numbers them.
-    made: u64,
+    made: Numbered,
     /// The last move of each player: the tick, the way and whether it ended on the ground.
     moves: BTreeMap<EntityId, (u64, [f64; 3], bool)>,
     /// The bows that are drawn.

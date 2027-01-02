@@ -4,18 +4,19 @@
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, TestClient};
 
-use crate::common::building::{joined, passes, start, world};
+use crate::common::building::{joined, passes, world};
 use crate::common::mobs::removed;
+use crate::common::scene;
 use crate::common::worlds::{entity_kind, others_until};
 
 /// A player beside water that runs from x = 0 towards +x between two walls, three blocks
 /// wide, so that primed TNT, which hops as it is lit, comes down between them.
 async fn stream() -> (Instance, TestClient) {
-    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let instance = scene::start(&world("creative", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("fill -1 63 -2 9 63 2 glass");
-    instance.command("fill 0 63 -1 8 63 1 air");
-    instance.command("fill 0 63 -1 0 63 1 water");
+    scene::fill(&instance, [-1, 63, -2], [9, 63, 2], "glass");
+    scene::fill(&instance, [0, 63, -1], [8, 63, 1], "air");
+    scene::fill(&instance, [0, 63, -1], [0, 63, 1], "water");
     // Seven blocks on, at five ticks each.
     passes(&mut ann, [7, 63, 0], "water[level=7]").await;
     (instance, ann)
@@ -24,8 +25,8 @@ async fn stream() -> (Instance, TestClient) {
 #[tokio::test]
 async fn a_stream_carries_primed_tnt() {
     let (instance, mut ann) = stream().await;
-    instance.command("setblock 2 66 -1 redstone_block");
-    instance.command("setblock 2 66 0 tnt");
+    scene::block(&instance, [2, 66, -1], "redstone_block");
+    scene::block(&instance, [2, 66, 0], "tnt");
     // Until it explodes, however long the ticks take.
     let tnt = entity_kind("tnt");
     let lit = |got: &[Other]| {
@@ -55,7 +56,7 @@ async fn a_stream_carries_primed_tnt() {
 #[tokio::test]
 async fn a_stream_does_not_carry_a_falling_block() {
     let (instance, mut ann) = stream().await;
-    instance.command("setblock 4 68 0 sand");
+    scene::block(&instance, [4, 68, 0], "sand");
     passes(&mut ann, [4, 63, 0], "sand").await;
     instance.shutdown().await;
 }

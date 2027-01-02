@@ -95,8 +95,7 @@ async fn a_plugin_trades_with_a_villager_that_it_did_not_spawn() {
     let dir = scene::add(plugins::packages_of(&[
         "orewyn_test_trades",
         "orewyn_test_flat",
-    ]))
-    .toggle("vanilla:trading", false);
+    ]));
     // A plugin summons only where there is ground.
     let lobby = "[worlds.\"orewyn:lobby\"]\n";
     let config = TWO_WORLDS.replace(lobby, &format!("{lobby}generator = \"test:flat\"\n"));

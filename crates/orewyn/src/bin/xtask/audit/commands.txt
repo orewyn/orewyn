@@ -1,15 +1,15 @@
 # The commands of the vanilla audit. The form is in `mod.rs`.
 # entries | owner | state | note
-advancement | Fallow | fallow#222 |
-attribute | Fallow | fallow#215 |
+advancement | Fallow | done | Fallow `plugins/fallow-commands/src/advancement/mod.rs`, Fallow `plugins/fallow-commands/tests/it/advancement.rs`
+attribute | Fallow | fallow#692 | Gets, sets and resets values and modifiers: Fallow `plugins/fallow-commands/tests/it/attribute.rs`. Knows only 8 attributes, and changes only 3 of them of a mob (Fallow `plugins/fallow-commands/src/attribute/kinds.rs`)
 ban ban-ip kick | Fallow | fallow#643 | Only Orewyn's own command
 banlist | Fallow | fallow#643 | Only Orewyn's own command
 bossbar | Fallow | done | Fallow `plugins/fallow-commands/tests/it/bossbar.rs`
 clear | Fallow | fallow#518 | Takes an item ID only, no item predicate
-clone | Fallow | fallow#437 | Waiting block ticks are not copied
+clone | Fallow | done | Copies the waiting block ticks, as vanilla copies no fluid ticks: Fallow `plugins/fallow-commands/src/clone/ticks.rs`, Fallow `plugins/fallow-commands/tests/it/clone.rs`
 compute | Fallow | fallow#531 | No command
 damage kill | Fallow | done | Fallow `plugins/fallow-commands/tests/it/harm.rs`
-data | Fallow | fallow#216 |
+data | Fallow | orewyn#3627 | Reads and changes block entities, entities and storages: Fallow `plugins/fallow-commands/tests/it/data.rs`. Missing: `host:nbt` reaches no placed entity such as an armour stand, and no boat (`crates/orewyn-kernel/src/nbt_data/entity.rs`)
 datapack | Fallow | fallow#227 | No command, `create` among the forms
 debug | Fallow | none | Times ticks and traces functions for the makers of the game and of packs; Orewyn's profiler measures what plugins cost
 defaultgamemode fillbiome | Fallow | done | Fallow `plugins/fallow-commands/tests/it/world.rs`
@@ -22,14 +22,19 @@ execute | Fallow | fallow#226 | No `store`, `on`, `summon` or several of the con
 experience xp | Fallow | done | Fallow `plugins/fallow-commands/tests/it/experience.rs`
 fetchprofile | Fallow | fallow#532 | No command
 fill setblock | Fallow | fallow#519 | No block data; `fill replace` takes one block and no mode after it
-forceload locate recipe return spectate tag waypoint | Fallow | fallow#22 | Only Orewyn's own command
+forceload | Fallow | done | Fallow `plugins/fallow-commands/src/forceload.rs`
+locate | Fallow | done | Fallow `plugins/fallow-commands/src/locate.rs`
+spectate | Fallow | done | Fallow `plugins/fallow-commands/src/spectate.rs`
+tag | Fallow | done | Fallow `plugins/fallow-commands/src/tag.rs`
+waypoint | Fallow | done | Fallow `plugins/fallow-commands/src/waypoint.rs`
+recipe return | Fallow | fallow#22 | Only Orewyn's own command
 function | Fallow | fallow#228 | No `with block`, `with entity` or `with storage`
 give | Fallow | fallow#518 | Takes no item components
 help | Fallow | fallow#642 | Only Orewyn's own command
 item loot | Fallow | fallow#525 | Takes no written item modifier or loot table
 jfr | Fallow | none | Java Flight Recorder profiles a Java process
 list | Fallow | fallow#642 | Only Orewyn's own command
-me msg say tell teammsg tm w | Fallow | orewyn#2623 | The message goes out without the player's signature
+me msg say tell teammsg tm w | Fallow | fallow#691 | The commands are built (Fallow `plugins/fallow-commands/src/talk.rs`, Fallow `plugins/fallow-commands/src/team/members.rs`), but send the message without the player's signature, though `send_player_message` of the SDK keeps it
 particle | Fallow | fallow#219 |
 perf | Fallow | none | Writes a report about the Java server; the profiler and the metrics measure Orewyn
 place | Fallow | done | Fallow `plugins/fallow-commands/tests/it/place.rs`
@@ -38,7 +43,7 @@ posteffect | Fallow | fallow#529 | No command
 publish unpublish | Fallow | none | Opens and closes a single-player world for the LAN; an instance always listens
 random | Fallow | done | Fallow `plugins/fallow-commands/tests/it/random.rs`
 reload schedule | Fallow | fallow#227 | No command
-ride | Fallow | fallow#225 |
+ride | Fallow | done | Fallow `plugins/fallow-commands/src/ride.rs`, Fallow `plugins/fallow-commands/tests/it/ride.rs`
 rotate | Fallow | done | Fallow `plugins/fallow-commands/tests/it/rotate.rs`
 save-all save-off save-on setidletimeout | Fallow | fallow#642 | Only Orewyn's own command
 scoreboard | Fallow | fallow#521 | No number formats, `displayautoupdate`, `players display` or several criteria
@@ -48,7 +53,7 @@ spreadplayers | Fallow | done | Fallow `plugins/fallow-commands/tests/it/spread.
 stop | Fallow | fallow#642 | Only Orewyn's own command
 stopwatch | Fallow | fallow#530 | No command
 summon | Fallow | fallow#526 | Only mobs and lightning
-swing | Fallow | fallow#528 | No command
+swing | Fallow | done | Fallow `plugins/fallow-commands/src/swing.rs`, Fallow `plugins/fallow-commands/tests/it/swing.rs`
 team | Fallow | fallow#522 | No `deathMessageVisibility`; `join` takes no offline name
 teleport tp | Fallow | fallow#517 | Moves players only, and no `facing`
 test | Fallow | fallow#527 | Runs one named test; most subcommands are missing

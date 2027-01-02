@@ -71,6 +71,11 @@ impl Copy {
                 caller: Caller {
                     plugin: shared.manifest.id.to_string(),
                     call: 0,
+                    changes_blocks: shared
+                        .manifest
+                        .permissions
+                        .request
+                        .contains("host:blocks/write"),
                     components: shared
                         .manifest
                         .components

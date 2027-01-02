@@ -1,7 +1,9 @@
-//! The entities that are not in the store: minecarts, boats and placed entities (armour
-//! stands, item frames, paintings and end crystals). Each lives with its chunk, and clients
+//! The entities that are not in the store: minecarts, boats, placed entities (armour
+//! stands, item frames, paintings and end crystals), falling blocks and primed TNT. Each lives with its chunk, and clients
 //! know it by a number that tracking gave it. Selectors find them and plugins seat them
 //! ([ADR-2734](../../../../../docs/adr/ADR-2734-selectors-and-riding-reach-chunk-entities.md)).
+//! What is in the air is found by selectors only: no act or seat reaches it
+//! ([ADR-3656](../../../../../docs/adr/ADR-3656-data-of-falling-blocks-and-tnt.md)).
 
 mod act;
 mod moving;
@@ -11,6 +13,7 @@ use orewyn_shared::world::SavedPlaced;
 use uuid::Uuid;
 
 use crate::kernel::boat::{self, Boats};
+use crate::kernel::falling::{FALL_SIZE, Fallers};
 use crate::kernel::minecart::{self, Carts};
 use crate::kernel::store::EntityId;
 use crate::kernel::structure_blocks::placed_size;
@@ -40,6 +43,7 @@ pub(super) enum Home {
     Cart(u64),
     Boat(u64),
     Placed([u8; 16]),
+    Fall(u64),
 }
 
 impl State {
@@ -67,6 +71,22 @@ impl State {
         })
     }
 
+    fn fall_entry(&self, world: &str, number: u64) -> Option<Chunked> {
+        let faller = self.chunks.get(world)?.falls.get(number)?;
+        Some(Chunked {
+            world: world.to_owned(),
+            kind: if faller.fuse.is_some() {
+                "tnt"
+            } else {
+                "falling_block"
+            },
+            uuid: Fallers::uuid(world, number),
+            position: faller.position,
+            rotation: [0.0; 2],
+            size: [FALL_SIZE; 2],
+        })
+    }
+
     fn placed_entry(&self, world: &str, placed: &SavedPlaced) -> Chunked {
         Chunked {
             world: world.to_owned(),
@@ -86,16 +106,20 @@ impl State {
         if let Some((world, number)) = self.tracking.boat_world(id) {
             return Some((world, Home::Boat(number)));
         }
+        if let Some((world, number)) = self.tracking.fall_world(id) {
+            return Some((world, Home::Fall(number)));
+        }
         let (world, uuid) = self.placed_world(id)?;
         Some((world, Home::Placed(uuid)))
     }
 
-    /// The minecart, boat or placed entity that clients know as `id`, while it is there.
+    /// The entity of a chunk that clients know as `id`, while it is there.
     pub(crate) fn chunked(&self, id: EntityId) -> Option<Chunked> {
         let (world, home) = self.home(id)?;
         match home {
             Home::Cart(number) => self.cart_entry(&world, number),
             Home::Boat(number) => self.boat_entry(&world, number),
+            Home::Fall(number) => self.fall_entry(&world, number),
             Home::Placed(uuid) => {
                 let placed = self.placed_by_uuid(&world, uuid)?;
                 Some(self.placed_entry(&world, &placed))
@@ -103,7 +127,7 @@ impl State {
         }
     }
 
-    /// Every minecart, boat and placed entity of the loaded chunks that a tick has tracked.
+    /// Every entity of the loaded chunks that a tick has tracked.
     pub(crate) fn all_chunked(&self) -> Vec<(EntityId, Chunked)> {
         let mut all = Vec::new();
         for (world, chunks) in &self.chunks {
@@ -114,6 +138,10 @@ impl State {
             all.extend(chunks.boats.iter().filter_map(|(number, _)| {
                 let id = self.tracking.boat_id(world, number)?;
                 Some((id, self.boat_entry(world, number)?))
+            }));
+            all.extend(chunks.falls.iter().filter_map(|(number, _)| {
+                let id = self.tracking.fall_id(world, number)?;
+                Some((id, self.fall_entry(world, number)?))
             }));
             for chunk in chunks.placed_chunks() {
                 all.extend(chunk.placed.iter().flatten().filter_map(|p| {
@@ -147,6 +175,7 @@ impl State {
             Home::Cart(number) => chunks.carts.get(number)?.nbt().to_vec(),
             Home::Boat(number) => chunks.boats.get(number)?.nbt().to_vec(),
             Home::Placed(uuid) => self.placed_by_uuid(&world, uuid)?.nbt,
+            Home::Fall(number) => chunks.falls.get(number)?.nbt.clone(),
         })
     }
 

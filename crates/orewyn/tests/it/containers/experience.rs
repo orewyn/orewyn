@@ -3,9 +3,11 @@
 use crate::common;
 use crate::common::clock::hurry;
 use crate::common::recipes;
+use crate::common::scene;
+use crate::common::scene::start;
 
 use super::place_and_open;
-use common::building::{joined, start, world};
+use common::building::{joined, world};
 use common::inventory::{Player, some};
 use common::worlds::join;
 use orewyn::instance::Instance;
@@ -14,10 +16,10 @@ use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 /// Ann with a furnace in front of them that has cooked one scrap, and its open window.
 async fn smelted(instance: &Instance) -> (Player, i32) {
     let mut ann = Player::new(joined(instance, "Ann").await);
-    instance.command("give Ann furnace");
+    scene::give(instance, "Ann", "furnace", 1);
     // Worth 2 points, so nothing is left to chance.
-    instance.command("give Ann ancient_debris");
-    instance.command("give Ann coal");
+    scene::give(instance, "Ann", "ancient_debris", 1);
+    scene::give(instance, "Ann", "coal", 1);
     ann.until(|p| p.own.at(36) == some("furnace", 1) && p.own.at(38) == some("coal", 1))
         .await;
     place_and_open(&mut ann).await;
@@ -61,7 +63,7 @@ async fn a_broken_furnace_drops_the_experience_that_it_owes() {
     let config = world("survival", 0.5, Some(&dir.path().join("world")));
     let instance = start(&config, "stone").await;
     let (mut ann, _) = smelted(&instance).await;
-    instance.command("setblock 2 63 0 air destroy");
+    scene::destroy(&instance, [2, 63, 0]);
     ann.until(|p| p.experience == Some((0, 2))).await;
     ann.stays(3_000, |p| p.experience == Some((0, 2))).await;
     drop(ann);

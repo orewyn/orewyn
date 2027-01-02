@@ -5,7 +5,7 @@ use std::path::Path;
 
 use crate::model::item::ItemFiles;
 
-use super::{instruments, items, paintings, stations, trades};
+use super::{instruments, items, paintings, stations};
 
 /// Reads the files of `version`, the data of one game version. `ids` is the item registry.
 pub(super) fn read(version: &Path, ids: &BTreeMap<String, i32>) -> anyhow::Result<ItemFiles> {
@@ -15,6 +15,5 @@ pub(super) fn read(version: &Path, ids: &BTreeMap<String, i32>) -> anyhow::Resul
         instruments: instruments::read(version)?,
         paintings: paintings::read(version)?,
         stations: stations::read(banner_patterns),
-        trades: trades::read(version)?,
     })
 }

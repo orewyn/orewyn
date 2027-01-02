@@ -30,6 +30,8 @@ pub struct CommandSource {
     pub rotation: [f32; 2],
     /// The operator level.
     pub level: u8,
+    /// What the instance issued the source with: opaque to the plugin, which passes it back.
+    pub origin: u32,
     /// Who hears what the command says.
     pub heard: Heard,
 }
@@ -74,7 +76,7 @@ pub enum CommandValue {
     /// The entities that a name, a UUID or a selector means, at least one.
     Entities(Vec<CommandEntity>),
     /// One player who may be offline.
-    Profile(CommandProfile),
+    Profiles(Vec<CommandProfile>),
     /// An optional argument that was left out.
     Absent,
     /// The names under which the scoreboard keeps the holders meant, at least one.

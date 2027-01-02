@@ -1,11 +1,12 @@
 //! A charged anchor that explodes, as a client sees it.
 
 use crate::common::clock;
+use crate::common::scene;
 use std::time::Duration;
 
 use crate::common;
 use common::beds::{HEAD, stand};
-use common::building::{passes, start, state_of, world};
+use common::building::{passes, state_of, world};
 use common::craters;
 use common::worlds::{fought_until, watch};
 use orewyn::instance::Instance;
@@ -29,11 +30,11 @@ async fn blast(instance: &Instance, bob: &mut TestClient) -> Vec<Other> {
 #[tokio::test]
 async fn the_block_decay_rule_decides_whether_an_anchors_blast_loses_loot() {
     for decay in [false, true] {
-        let instance = start(&world("survival", 8.5, None), "stone").await;
-        instance.command(&format!("gamerule block_explosion_drop_decay {decay}"));
+        let instance = scene::start(&world("survival", 8.5, None), "stone").await;
+        scene::gamerule(&instance, "block_explosion_drop_decay", decay);
         let mut bob = stand(&instance, "Bob", 0.5).await;
         craters::cleared(&instance, &mut bob).await;
-        instance.command(&format!("setblock 2 63 0 {ANCHOR}"));
+        scene::block(&instance, [2, 63, 0], ANCHOR);
         passes(&mut bob, HEAD, ANCHOR).await;
         let before = craters::ground_around(&bob, [2, 0], "stone");
         bob.use_item_on(HEAD, BlockFace::Up, 1).await.unwrap();
@@ -46,11 +47,11 @@ async fn the_block_decay_rule_decides_whether_an_anchors_blast_loses_loot() {
 
 #[tokio::test]
 async fn an_anchor_outside_the_nether_explodes_sets_fire_and_kills_by_design() {
-    let instance = start(&world("survival", 8.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 8.5, None), "stone").await;
     let mut bob = stand(&instance, "Bob", 0.5).await;
     // The floor of this world is the anchor's level: make room above the stone below.
-    instance.command("fill -3 63 -5 7 64 5 air");
-    instance.command(&format!("setblock 2 63 0 {ANCHOR}"));
+    scene::fill(&instance, [-3, 63, -5], [7, 64, 5], "air");
+    scene::block(&instance, [2, 63, 0], ANCHOR);
     passes(&mut bob, HEAD, ANCHOR).await;
     bob.use_item_on(HEAD, BlockFace::Up, 1).await.unwrap();
     let died = "death.attack.badRespawnPoint.message\
@@ -59,7 +60,7 @@ async fn an_anchor_outside_the_nether_explodes_sets_fire_and_kills_by_design() {
     let got = fought_until(&mut bob, |got| got.contains(&died)).await;
     assert!(got.contains(&died), "{got:?}");
     // The blocks of the blast come before what is said after it.
-    instance.command("tellraw Bob {translate:\"test.done\"}");
+    scene::tell(&instance, "Bob", "translate:test.done");
     let done = Fought::Translated("test.done()".to_owned());
     let told = fought_until(&mut bob, |got| got.contains(&done)).await;
     assert!(told.contains(&done), "{told:?}");

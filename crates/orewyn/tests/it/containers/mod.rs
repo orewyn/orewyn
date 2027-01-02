@@ -19,7 +19,7 @@ use std::time::Duration;
 
 use orewyn::instance::Instance;
 
-use crate::common::building::joined;
+use crate::common::building::{give_ann, joined};
 use crate::common::inventory::Player;
 use crate::common::logs::lines;
 

@@ -46,7 +46,7 @@ Public API:
 
 How it works: the chunk and its neighbours become bit masks, one bit for each block and one `u64` for each row (3 by 3 chunks, from one chunk section below the dimension to one above the highest block that is not air, a wall around). Sky light is 15 in every column down to its lowest source, found a row of columns at a time; block light starts at each emitter. In a dimension without sky light (`Dimension::sky_light` false) the sky layer is zero everywhere, which counts as lit. Each level, from 15 down to 2, passes `level - max(1, dampening)` to the six neighbours, unless the facing face shapes close the gap. Cells with cost 1 and no face shape spread 64 at a time; the rest go one at a time. The result is the same as vanilla's queue because every step loses at least one level ([ADR-0181](../../docs/adr/ADR-0181-light-spreads-on-bit-masks.md)).
 
-Only what can change the light of the middle chunk is computed ([ADR-0182](../../docs/adr/ADR-0182-light-spreads-only-where-it-can-matter.md)): the masks of a layer of chunk sections are written when light first needs them, light spreads in the band of heights that it can reach, and a cell too far from the middle chunk for its level to arrive there stays dark. A thread keeps its row arrays from one chunk to the next.
+Only what can change the light of the middle chunk is computed ([ADR-0182](../../docs/adr/ADR-0182-light-spreads-only-where-it-can-matter.md)): the masks of a layer of chunk sections are written when light first needs them, light spreads in the band of heights that it can reach, and a cell too far from the middle chunk for its level to arrive there stays dark. A thread keeps its row arrays from one chunk to the next. Chunks are lit one at a time, not in a grid for a whole wave ([ADR-3695](../../docs/adr/ADR-3695-a-wave-of-chunks-is-still-lit-one-chunk-at-a-time.md)).
 
 Tests (`tests/it/light/`): `oracle` compares with the vanilla engine, `differential` and `terrain` compare with a second engine that works one cell at a time (`tests/it/light/reference/`), on random worlds and on worlds shaped like terrain, and `rules` states each rule, and `updates` holds `update` to the light of a new lighting.
 
@@ -54,7 +54,7 @@ A block change does not light a chunk again: `update` takes the light away that 
 
 Not here: the pool jobs that run it, and when a chunk is lit as a whole in place of an update (the kernel). `changes_light` says whether two states differ in a light property.
 
-Data: `cargo xtask extract-data` writes `reports/light.json` and `light-oracle/` under `data/vanilla/<version>/`. `cargo nextest run -p orewyn-behaviour --test it light::` compares the engine with the vanilla engine on the oracle worlds, and does nothing but say so when the data is missing.
+Data: `cargo xtask extract-data` writes `reports/light.json` and `light-oracle/` under `data/vanilla/<version>/`. `cargo nextest run -p orewyn-behaviour --test it light::` compares the engine with the vanilla engine on the oracle worlds of the overworld, the Nether and the End, and does nothing but say so when the data is missing.
 
 Depends on `orewyn_shared::world` and `orewyn_model::model::lighting`.
 
@@ -70,6 +70,7 @@ Purpose: the vanilla loot table engine of the [loot and stations milestone](../.
 
 Public API:
 
+- `LootFiles::read(vanilla_dir)`: what the tables are made from, before tags and data packs. It is serialisable, so a caller may keep it and give it to `Book::with_files` or `LootTables::from_files`.
 - `LootTables::load(vanilla_dir)`: every table, with the predicates, tags, items, enchantments and smelting recipes they name. Anything the engine does not implement is a `LootError` that names it.
 - `Roller`: `roll(table, &context, &mut random, &mut out)`. Keep one roller to reuse its buffers.
 - `LootContext`, `Entity`, `BlockState`, `LootWorld`: what the caller knows about the cause of the loot, as borrowed data.

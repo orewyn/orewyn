@@ -39,6 +39,21 @@ pub(super) fn blow_of(blast: Blast, kind: DamageKind, target: EntityId, damage: 
 }
 
 impl State {
+    /// Takes down the shulker bullets that the explosion reaches.
+    pub(super) fn break_bullets(&mut self, world: &str, blast: Blast) {
+        let far = f64::from(blast.radius) * 2.0;
+        let near = self.entities.all.near(world, &blast.reach());
+        for id in near {
+            let reached = self.entities.all.get(&id).is_some_and(|e| {
+                let [x, y, z] = [0, 1, 2].map(|a| e.position[a] - blast.center[a]);
+                (x * x + y * y + z * z).sqrt() <= far
+            });
+            if reached {
+                self.take_down(id);
+            }
+        }
+    }
+
     /// Hurts the mobs that the explosion reaches; [`State::hurt_by`] has pushed them.
     pub(super) fn hurt_mobs(&mut self, world: &str, blast: Blast, physics: &dyn Physics) {
         let data = self.player_settings.combat.clone();

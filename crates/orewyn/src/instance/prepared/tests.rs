@@ -7,6 +7,7 @@ use super::sections::{BEHAVIOUR, COLLISION, LIGHT, PICKS, STATES};
 use super::*;
 use crate::instance::vanilla::files::{read_network, read_report};
 use crate::vanilla::blocks::BlockTables;
+use crate::vanilla::loot::{LootFiles, LootTables};
 use crate::vanilla::reports::PickTable;
 use crate::vanilla::worldgen::features::StateRegistry;
 
@@ -87,8 +88,8 @@ fn a_section_that_is_no_table_is_made_again() {
     let sections = [("other", &b"kept"[..]), ("blocks", &b"\xff"[..])];
     orewyn_prepared::write(&file(dir.path()), &identity, &sections).unwrap();
     assert_eq!(blocks(dir.path(), "minecraft:air"), "minecraft:air");
-    let made = orewyn_prepared::read(&file(dir.path()), &identity).unwrap();
-    assert_eq!(made.section("other").unwrap(), Some(&b"kept"[..]));
+    let mut made = orewyn_prepared::read(&file(dir.path()), &identity).unwrap();
+    assert_eq!(made.section("other").unwrap(), Some(b"kept".to_vec()));
 }
 
 #[test]
@@ -192,6 +193,21 @@ fn the_registries_tags_and_recipes_of_the_file_equal_those_of_the_json_files() {
 }
 
 #[test]
+fn the_loot_tables_of_the_file_equal_those_of_the_json_files() {
+    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla");
+    let version = data.join(VERSION_NAME);
+    let read = || LootFiles::read(&version).unwrap();
+    let files = kept(&LOOT, read());
+    assert!(files == read(), "the loot files differ");
+    let content = Content::vanilla(&version).unwrap();
+    let built = |files| format!("{:?}", LootTables::from_files(files, &content).unwrap());
+    assert!(built(files) == built(read()), "the loot tables differ");
+}
+
+/// What the sections that `orewyn` defines itself are read with.
+const READ_BY_OREWYN: [&str; 2] = ["orewyn-behaviour", "orewyn-shared"];
+
+#[test]
 fn the_code_hash_covers_the_crate_of_each_section() {
     let covered: Vec<&str> = env!("OREWYN_CODE_CRATES").split(',').collect();
     let mut crates: Vec<String> = sections::types()
@@ -204,6 +220,11 @@ fn the_code_hash_covers_the_crate_of_each_section() {
             covered.contains(&name.as_str()),
             "build.rs covers no {name}"
         );
+        // `orewyn` stands on every crate, most of which build no section.
+        if name == "orewyn" {
+            crates.extend(READ_BY_OREWYN.map(String::from));
+            continue;
+        }
         // What it stands on also decides what it builds.
         let manifest = std::fs::read_to_string(root.join(&name).join("Cargo.toml")).unwrap();
         let manifest: toml::Table = manifest.parse().unwrap();

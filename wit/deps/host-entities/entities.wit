@@ -63,6 +63,11 @@ interface read {
   /// As `items`, the minecarts, with the velocity of each in blocks per tick. The bytes are
   /// the SDK's list of `Minecart`.
   carts: func(target: world-handle, x: f64, y: f64, z: f64, radius: f64) -> result<list<u8>, string>;
+
+  /// As `items`, the area effect clouds of lingering potions and of dragon fireballs, with
+  /// the radius of each, the ticks until it ends by age, and whether it is dragon breath.
+  /// The bytes are the SDK's list of `EffectCloud`.
+  clouds: func(target: world-handle, x: f64, y: f64, z: f64, radius: f64) -> result<list<u8>, string>;
 }
 
 /// Spawns, moves and removes entities. Needs the permission
@@ -91,8 +96,17 @@ interface write {
   /// earlier calls. They are placed as vanilla would load them: what Orewyn keeps
   /// beside vanilla's data, such as the plugin that spawned one, its components
   /// and stored values, is not restored, and they are not this plugin's to move
-  /// or remove by number; `restore-tagged` places ones it can take away. One in a chunk that is not loaded, one that cannot be
-  /// read, a falling block, primed TNT and a loose item or orb are left out.
+  /// or remove by number; `restore-tagged` places ones it can take away. One in a chunk
+  /// that is not loaded and one that cannot be read are left out.
+  ///
+  /// A falling block (`minecraft:falling_block`), primed TNT (`minecraft:tnt`), a loose
+  /// item (`minecraft:item`) and an experience orb (`minecraft:experience_orb`) are placed
+  /// too, with what vanilla saves for them: such as `Motion`, `fuse`, `NoGravity`,
+  /// `BlockState` and `TileEntityData`, `Item`, `Age`, `PickupDelay` and `Value`. A motion
+  /// above 10 blocks a tick on an axis counts as none, as in vanilla. A falling block and
+  /// primed TNT change blocks, so they need the permission `host:blocks/write` too. The
+  /// call fails where one of the four has no data to place it by, such as an item without
+  /// a readable `Item`.
   ///
   /// Each entry is the position from the origin as three little-endian `f64`,
   /// the length of the type ID as a little-endian `u16`, the ID, the length of
@@ -134,7 +148,7 @@ interface write {
   /// the frame; a stack of more than one fails. A replaced item is not dropped.
   set-frame: func(target: world-handle, uuid: string, item: list<u8>, turn: u8) -> result<_, string>;
 
-  // The calls from here to `push-cart` make and move what the core runs: it is vanilla's
+  // The calls from here to `set-cloud-radius` make and move what the core runs: it is vanilla's
   // from then on, saved with the world except a firework rocket, and not this plugin's by number. They apply at the
   // end of the tick, after the writes of earlier calls, and do nothing where no chunk is
   // loaded or what they name is gone. They count with the changes of `host:blocks/write`
@@ -186,6 +200,11 @@ interface write {
   /// Gives the minecart with `uuid`, which `read.carts` answered, a velocity in blocks per
   /// tick, each from -3.9 to 3.9. On a rail it goes on along the rail.
   push-cart: func(target: world-handle, uuid: string, vx: f64, vy: f64, vz: f64) -> result<_, string>;
+
+  /// Sets the radius of the area effect cloud with `uuid`, which `read.clouds` answered,
+  /// from 0 to 32 blocks. A radius below 0.5 takes the cloud away, as its own ticks do.
+  /// It goes on to grow or shrink from there.
+  set-cloud-radius: func(target: world-handle, uuid: string, radius: f32) -> result<_, string>;
 
   /// Takes the living entity with `uuid`, such as a bee, into the beehive or bee nest at
   /// the block `x y z`, at the end of the tick. The entity is saved into the `bees` of the

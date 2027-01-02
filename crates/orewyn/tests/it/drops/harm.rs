@@ -1,11 +1,13 @@
 //! What destroys a dropped item (issue #2863): fire, lava, cactus and explosions, unless the
 //! item resists that one.
 
-use crate::common::building::{joined, start, world};
+use crate::common::building::{joined, world};
+use crate::common::lists::Lists;
+use crate::common::scene;
+use crate::common::scene::start;
 use crate::common::worlds::{others_until, until};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, Seen, TestClient};
-use tempfile::TempDir;
 
 const STAR: &str = r#"{id:"minecraft:nether_star",count:1}"#;
 const INGOT: &str = r#"{id:"minecraft:netherite_ingot",count:1}"#;
@@ -24,8 +26,15 @@ const SHULKER: &str = concat!(
 );
 
 /// The walls of a well around `4 63 0`, so that what is dropped into it stays in that cell.
-const WALLS: [&str; 8] = [
-    "3 63 0", "5 63 0", "4 63 -1", "4 63 1", "3 64 0", "5 64 0", "4 64 -1", "4 64 1",
+const WALLS: [[i32; 3]; 8] = [
+    [3, 63, 0],
+    [5, 63, 0],
+    [4, 63, -1],
+    [4, 63, 1],
+    [3, 64, 0],
+    [5, 64, 0],
+    [4, 64, -1],
+    [4, 64, 1],
 ];
 
 /// Whether the entity was last shown on the floor of the well with no velocity.
@@ -47,43 +56,46 @@ struct Well {
     instance: Instance,
     ann: TestClient,
     /// Holds the operators file, which would land in the checkout.
-    _dir: TempDir,
+    _lists: Lists,
 }
 
 impl Well {
     /// A well on `floor`.
     async fn new(floor: &str) -> Self {
-        let dir = tempfile::tempdir().unwrap();
-        let ops = dir.path().join("ops.json").display().to_string();
-        let config = format!("ops-file = {ops:?}\n{}", world("survival", 0.5, None));
+        // Ann is an operator there, and counts the items by command.
+        let lists = Lists::new("drops-harm");
+        let config = lists.toml() + &world("survival", 0.5, None);
         let instance = start(&config, "stone").await;
         let ann = joined(&instance, "Ann").await;
         // Only the dropped items are counted, not what an explosion takes.
-        instance.command("gamerule block_drops false");
+        scene::gamerule(&instance, "block_drops", false);
         // Out of the way, so that nothing that an explosion throws is picked up.
-        instance.command("tp Ann 0.5 63 12.5");
+        scene::teleport(&instance, "Ann", [0.5, 63.0, 12.5]);
         let well = Self {
             instance,
             ann,
-            _dir: dir,
+            _lists: lists,
         };
-        well.set("4 62 0", floor);
+        well.set([4, 62, 0], floor);
         for wall in WALLS {
             well.set(wall, "stone");
         }
         well
     }
 
-    fn set(&self, at: &str, block: &str) {
-        self.instance.command(&format!("setblock {at} {block}"));
+    fn set(&self, at: [i32; 3], block: &str) {
+        scene::block(&self.instance, at, block);
     }
 
     /// Lets a dropper over the well drop the item, and returns the ID of its entity.
     async fn drop_in(&mut self, item: &str) -> i32 {
         let slot = item.replacen('{', "{Slot:0b,", 1);
-        self.set("4 65 0", "air");
-        self.set("4 65 0", &format!("dropper[facing=down]{{Items:[{slot}]}}"));
-        self.set("5 65 0", "redstone_block");
+        self.set([4, 65, 0], "air");
+        self.set(
+            [4, 65, 0],
+            &format!("dropper[facing=down]{{Items:[{slot}]}}"),
+        );
+        self.set([5, 65, 0], "redstone_block");
         let spawned = |o: &Other| match o {
             Other::Spawned { id, .. } => Some(*id),
             _ => None,
@@ -91,7 +103,7 @@ impl Well {
         // Until it lies still on the floor, so that opening the well does not let it slide.
         let landed = |got: &[Other]| got.iter().find_map(spawned).filter(|&id| rests(got, id));
         let got = others_until(&mut self.ann, |got| landed(got).is_some()).await;
-        self.set("5 65 0", "air");
+        self.set([5, 65, 0], "air");
         let id = landed(&got);
         id.unwrap_or_else(|| panic!("{got:?}"))
     }
@@ -114,17 +126,13 @@ impl Well {
         })
         .await;
         assert!(destroyed.iter().all(|id| gone(&got, id)), "{got:?}");
-        self.instance.command("op Ann");
-        let counted = |s: &Seen| matches!(s, Seen::Message(m) if m.starts_with("Test "));
-        self.ann
-            .command("execute if entity @e[type=item]")
-            .await
-            .unwrap();
+        let counted = |s: &Seen| matches!(s, Seen::Message(m) if m.starts_with("Count: ") || m.contains("No entity was found"));
+        self.ann.command("scene count @e[type=item]").await.unwrap();
         let read = async |c: &mut TestClient, time| c.seen_for(time).await;
         let said = until(&mut self.ann, read, |got| got.iter().any(counted)).await;
         let expected = match left {
-            0 => "Test failed".to_owned(),
-            n => format!("Test passed. Count: {n}"),
+            0 => "No entity was found".to_owned(),
+            n => format!("Count: {n}"),
         };
         let expected = Seen::Message(expected);
         assert!(said.contains(&expected), "{said:?}");
@@ -138,7 +146,7 @@ async fn fire_destroys_dropped_items_that_do_not_resist_it() {
     let dirt = well.drop_in(DIRT).await;
     well.drop_in(INGOT).await;
     well.drop_in(FIREPROOF).await;
-    well.set("4 63 0", "fire");
+    well.set([4, 63, 0], "fire");
     well.check(&[dirt], 2).await;
 }
 
@@ -147,7 +155,7 @@ async fn lava_destroys_dirt_but_not_netherite() {
     let mut well = Well::new("stone").await;
     well.drop_in(INGOT).await;
     let dirt = well.drop_in(DIRT).await;
-    well.set("4 63 0", "lava");
+    well.set([4, 63, 0], "lava");
     well.check(&[dirt], 1).await;
 }
 
@@ -156,7 +164,7 @@ async fn a_cactus_destroys_dirt_and_netherite() {
     let mut well = Well::new("sand").await;
     let ids = [well.drop_in(INGOT).await, well.drop_in(DIRT).await];
     well.open();
-    well.set("4 63 0", "cactus");
+    well.set([4, 63, 0], "cactus");
     well.check(&ids, 0).await;
 }
 
@@ -166,8 +174,8 @@ async fn tnt_spares_a_nether_star_and_takes_netherite_and_dirt() {
     well.drop_in(STAR).await;
     let ids = [well.drop_in(INGOT).await, well.drop_in(DIRT).await];
     well.open();
-    well.set("5 63 0", "tnt");
-    well.set("6 63 0", "redstone_block");
+    well.set([5, 63, 0], "tnt");
+    well.set([6, 63, 0], "redstone_block");
     well.check(&ids, 1).await;
 }
 
@@ -176,7 +184,7 @@ async fn a_destroyed_shulker_box_drops_what_it_held() {
     let mut well = Well::new("stone").await;
     let shulker = well.drop_in(SHULKER).await;
     well.open();
-    well.set("5 63 0", "tnt");
-    well.set("6 63 0", "redstone_block");
+    well.set([5, 63, 0], "tnt");
+    well.set([6, 63, 0], "redstone_block");
     well.check(&[shulker], 2).await;
 }

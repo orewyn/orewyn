@@ -13,6 +13,8 @@ use orewyn_shared::world::behaviour::BlockView as _;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
+mod split;
+
 /// How often players hear the time, as in vanilla.
 const SHOW_EVERY: u64 = 20;
 /// How often the time is saved, vanilla's autosave interval.
@@ -110,8 +112,30 @@ impl State {
         let changed = time.day != day;
         (time.day, time.partial) = (day, 0.0);
         self.clocks.show_again();
+        // A command arrives between two steps of a tick, so the steps after it and plugins
+        // must not see the old time.
+        self.dim_skies(world);
         if changed {
             self.settings_changed(world, "time");
+        }
+    }
+
+    /// Publishes the clock of `world` and dims its sky by it, in every world that shares it.
+    fn dim_skies(&mut self, world: &str) {
+        let id = self.clock_id(world);
+        for world in self.worlds.list() {
+            if self.clock_id(&world) != id {
+                continue;
+            }
+            let time = *self.time_of(&world);
+            let chunks = self.chunks.get_mut(&world);
+            let dimension = chunks
+                .as_ref()
+                .map_or(DimensionType::OVERWORLD, |c| c.dimension_type());
+            self.worlds.publish_clock(&world, &time, dimension);
+            if let Some(chunks) = chunks {
+                chunks.set_day_time(time.day);
+            }
         }
     }
 

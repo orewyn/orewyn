@@ -214,7 +214,7 @@ interface write {
   release-point: func(target: world-handle, mob: string, x: s32, y: s32, z: s32) -> result<_, string>;
 
   /// A bolt of lightning at `x`, `y`, `z`. A `harmless` one lights no fire and hurts nothing;
-  /// like vanilla's, it still powers a lightning rod and cleans copper that it strikes.
+  /// like vanilla's, it still powers a lightning rod that it strikes.
   strike-lightning: func(target: world-handle, x: f64, y: f64, z: f64, harmless: bool) -> result<_, string>;
 
   /// Breaks the block into what its loot table gives without a tool, and drops what it

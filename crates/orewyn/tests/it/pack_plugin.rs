@@ -3,6 +3,7 @@
 //! `host:structures/saved`, the structures that structure blocks saved.
 
 use crate::common::clock::count_ticks;
+use crate::common::scene;
 use std::path::Path;
 
 use orewyn::instance::Instance;
@@ -38,7 +39,7 @@ fn packs(world: &Path) {
         ("value", "return 7"),
         ("other", "return 5"),
         ("macro", "$return $(n)"),
-        ("quiet", "say quiet"),
+        ("quiet", "scene tell @a quiet"),
         ("deep", "function t:value\nreturn 2"),
         ("outer", "pack-run function t:value"),
     ] {
@@ -64,12 +65,11 @@ async fn started_with(
     name: &str,
     fill: fn(&Path),
 ) -> (Instance, TestClient, (Dir, Lists)) {
-    let dir = plugins::package_of(package);
+    let dir = scene::add(plugins::package_of(package));
     let world = dir.path.join("world");
     std::fs::create_dir_all(&world).unwrap();
     fill(&world);
     let lists = Lists::new(name);
-    lists.write("ops.json", "[]");
     let path = world.display().to_string();
     let worlds = format!(
         "gamemode = \"creative\"\n[worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\n\
@@ -82,7 +82,6 @@ async fn started_with(
         .inspect(count_ticks)
         .unwrap();
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("op Ann");
     up_to_now(&instance, &mut ann).await;
 
     (instance, ann, (dir, lists))

@@ -194,6 +194,42 @@ A plugin that claims a furnace turns on the cooking kinds and answers `#[orewyn:
 
 The JSON is vanilla's data pack form. The types are `crafting_shaped`, `crafting_shapeless`, `smelting`, `blasting`, `smoking`, `campfire_cooking`, `stonecutting` and `smithing_transform` (vanilla's `smithing_trim` recipes can be removed, not added). A crafting, cooking or smithing recipe of a plugin wins over vanilla's for the same items. Adding a vanilla recipe's ID replaces it. The server keeps each plugin's edits apart and drops them when the plugin is reloaded or turned off. An edit applies after the plugin calls of its tick.
 
+### Results that depend on the items
+
+A recipe of `ctx.add_recipe` has a fixed result. Where the result depends on the items, name them in `crafting` and answer with `#[orewyn::craft]`. The crate needs the `block-plugin` feature, and the manifest the permissions `host:recipes/write` and `host:log/write`:
+
+```toml
+[[plugin]]
+id = "acme:copies"
+version = "1.0.0"
+crafting = ["minecraft:paper"]
+
+[plugin.permissions]
+request = ["host:log/write", "host:recipes/write"]
+```
+
+```rust
+use orewyn::prelude::*;
+use orewyn::recipe::Crafted;
+
+/// Paper and a named item make an emerald of that name. The named item stays.
+fn copy(grid: &[Option<Item>]) -> Option<Crafted> {
+    let (cell, item, name) = (0..).zip(grid).find_map(|(cell, item)| {
+        let item = item.as_ref()?;
+        Some((cell, item, item.get("minecraft:custom_name")?))
+    })?;
+    Some(Crafted {
+        becomes: Item::new("minecraft:emerald").component("minecraft:custom_name", name.clone()),
+        remainders: [(cell, item.clone())].into(),
+    })
+}
+# let _ = copy;
+```
+
+The method that `#[orewyn::craft]` marks returns this. It takes `&mut self`, `&mut Ctx`, `&mut Level<'_>` and the grid, `&[Option<Item>]`.
+
+`grid` has 4 cells or 9, row by row from the top left, with one of each item. The server asks when no recipe takes the items and one of them is named. It does so in the player's own grid, at a crafting table and in a crafter. A take uses up one item of each filled cell. Only what `remainders` names stays, so name the bucket of a milk bucket too. An answer that leaves an item in an empty cell makes nothing. The same items must give the same answer.
+
 A plugin with `host:recipes/read` asks what these recipes make of one item:
 
 ```rust
@@ -555,9 +591,11 @@ Fire raises `burn` and `ignite`, not `spread`. `fade` is ice and snow that melt,
 
 | Event | Type | Fields | Cancel |
 |---|---|---|---|
-| `orewyn:world/lightning-strike` | `LightningStrike` | `position` (the block), `cause` (`LightningCause`: `Weather`, `Channeling`, `Command`, `Trap`) | yes |
+| `orewyn:world/lightning-strike` | `LightningStrike` | `position` (the block), `cause` (`LightningCause`: `Weather`, `Channeling`, `Command`, `Trap`) | yes; sets `harmless` |
 
 It is raised before a bolt comes down. A cancel leaves no bolt, and no skeleton trap or trident thunder of the same strike; the bolt that springs a trap (`Trap`) can be cancelled, but the skeletons still come. The manifest asks with `[plugin.events."orewyn:world/lightning-strike"]` and `sets = ["cancel"]`. While a plugin watches the event, a strike comes one tick later than in vanilla.
+
+`set_harmless(true)`, or `override_harmless`, keeps the bolt and takes its harm: it lights no fire and hurts nothing, and still powers a lightning rod that it strikes. The place, the cause and the skeleton trap of a storm strike stay, and so does the thunder of a trident. `set_harmless(false)` makes a harmless bolt a full one. The manifest asks with `sets = ["harmless"]` ([ADR-3708](../../adr/ADR-3708-plugins-make-lightning-harmless.md)).
 
 ### End gateways
 
@@ -622,7 +660,7 @@ To build a portal, keep the chunks loaded and set its blocks (`host:blocks/write
 | `orewyn:player/consume-item` | `PlayerConsumeItem` | `player`, `item`, `count` (1), `stack` | the item, the food bar and the effects |
 | `orewyn:player/damage-item` | `PlayerDamageItem` | `player`, `item`, `damage`, `breaks` | the item unharmed, and so unbroken |
 
-`item` is the item's ID, such as `minecraft:bread`. A drop is the drop key, a click outside the screen or over a slot with the drop key, and a throw out of a creative inventory; dying and closing a screen raise none. A meal is a food, a drink or a [claimed item](#eating-and-drinking) that was used to its end. A pickup that is refused is asked again half a second later. `damage-item` is raised for the durability that Orewyn takes today: mining, flint and steel, bows, crossbows, spears, riptide, thrown tridents, blocking with a shield, hits with a weapon or tool, hits on armour and thorns. Picking up an arrow or a trident raises `pickup-item` too. A thrown trident flies unworn until `damage-item` allows its wear. Durability that Unbreaking spares raises nothing.
+`item` is the item's ID, such as `minecraft:bread`. A drop is the drop key, a click outside the screen or over a slot with the drop key, and a throw out of a creative inventory; dying and closing a screen raise none. A meal is a food, a drink or a [claimed item](#eating-and-drinking) that was used to its end. A pickup that is refused is asked again half a second later. An item with an `Owner` raises `pickup-item` for that player alone. `damage-item` is raised for the durability that Orewyn takes today: mining, flint and steel, bows, crossbows, spears, riptide, thrown tridents, blocking with a shield, hits with a weapon or tool, hits on armour and thorns. Picking up an arrow or a trident raises `pickup-item` too. A thrown trident flies unworn until `damage-item` allows its wear. Durability that Unbreaking spares raises nothing.
 
 ```rust
 use orewyn::prelude::*;
@@ -803,18 +841,20 @@ fn wax(e: &PlayerUseItemOnBlock) -> Decisions<PlayerUseItemOnBlock> {
 
 The manifest asks with `sets = ["cancel", "cost"]` under `[plugin.events."orewyn:player/use-item-on-block"]`. While a plugin watches it, the use happens one tick later than in vanilla.
 
-Name the items that your plugin is about with `items`:
+Name the items that your plugin is about with `items`, and the blocks with `blocks`:
 
 ```toml
 # orewyn.toml
 [plugin.events."orewyn:player/use-item-on-block"]
 sets = ["cost"]
 items = ["minecraft:honeycomb"]
+blocks = ["minecraft:copper_block"]
 ```
 
-- Your handlers, `decide` and `react`, then hear only of a use of one of these items. Other items are not held back for you.
-- Two plugins of one band can both set `cost`, or both set `cancel` with `closed = true`, without `events.rank`, if no item is in both lists. A plugin with no `items` hears of every item, so it meets every other plugin.
-- Each item is a full ID. A tag such as `#minecraft:axes` is refused.
+- Your handlers, `decide` and `react`, then hear only of a use of one of these items on one of these blocks. Other uses are not held back for you.
+- Leave `items` out to hear of every item, and `blocks` out to hear of every block.
+- Two plugins of one band can both set `cost`, or both set `cancel` with `closed = true`, without `events.rank`, if no item is in both `items` lists or no block is in both `blocks` lists. A list that you leave out holds everything.
+- Each entry is a full ID. A tag such as `#minecraft:axes` is refused. A block is named without its states.
 
 ### Entities and projectiles
 
@@ -1323,7 +1363,7 @@ The instance does the rest for each command:
 | `<x:block>` (a block state, such as `oak_stairs[facing=east]`) | `&str` or `String` |
 | `<x:world>` (a world ID) | `&str` or `String` |
 | `<x:entity>`, `<x:entities>` (a name, a UUID or a selector) | `orewyn::cmd::Entity`; `&[Entity]` or `Vec<Entity>` |
-| `<x:offline_player>` (a player's name, online or not) | `orewyn::cmd::Profile` |
+| `<x:offline_player>` (a player's name, online or not, or a [selector](../commands.md#selectors) of players) | `orewyn::cmd::Profile` for one player; `&[Profile]` or `Vec<Profile>` for all that a selector finds |
 | `<x:score_holder>`, `<x:score_holders>` (as vanilla: a name that need not be a player, a UUID or a [selector](../commands.md#selectors); `*` for everyone with a score, `score_holders` only) | `&str` or `String`; `&[String]` or `Vec<String>`. The names under which the [scoreboard](data.md#the-scoreboard) keeps them |
 | `<x:block_pos>` | `BlockPos` |
 | `<x:column_pos>`, `<x:vec2>` (`x z`) | `[i32; 2]`, `[f64; 2]` |
@@ -1412,9 +1452,11 @@ A parameter of the wrong type does not compile. A name that fits no player onlin
 
 **Result:** `return run` and `execute` read a number from a command: 1 when the method returns no error, 0 when it returns one. `cmd.set_result(ctx, n)` gives another, as a command that counts does. What the method changes is applied before the next line of a function runs. Both need `host:display/write`. Only the plugin of a command reaches its answer and result: what another plugin says to its number goes to the log only.
 
-**Running a command:** `cmd.run(ctx, source, line, tag)` runs a line as `execute` does, after the method returns. Start from `cmd.source()` and change what differs: the executor, the place, the world, who hears it. Outside a command, `ctx.run_command(&CommandSource::server(world), line, tag)` does the same. With a `tag` other than 0, a method with `#[orewyn::command_ran]` gets a `Ran` with the tag, the result and `success()`; a line run for a waiting command passes its result on with `ctx.command_result(console, result)` when `ran.console` is `Some`. A result is what `return run` would read. Both need `host:commands/run`; `command_result` needs `host:display/write`. For a line with a tag that calls functions, such as `function #acme:start`, the result is the sum of what they return. A function that they call does not count. Without a returned value the result is 1, or 0 when the line failed. `ran.output` is the text of the last message that the line said, also when the source hears nothing, or an empty string.
+**Running a command:** `cmd.run(ctx, source, line, tag)` runs a line as `execute` does, after the method returns. Start from `cmd.source()` and change what differs: the executor, the place, the world, who hears it. Keep the source, and not a new one, when you run a line later: it carries the rights of what started the command, such as a function that keeps the caller's denials or a sign. Outside a command, `ctx.run_command(&CommandSource::server(world), line, tag)` does the same. With a `tag` other than 0, a method with `#[orewyn::command_ran]` gets a `Ran` with the tag, the result and `success()`; a line run for a waiting command passes its result on with `ctx.command_result(console, result)` when `ran.console` is `Some`. A result is what `return run` would read. Both need `host:commands/run`; `command_result` needs `host:display/write`. For a line with a tag that calls functions, such as `function #acme:start`, the result is the sum of what they return. A function that they call does not count. Without a returned value the result is 1, or 0 when the line failed. `ran.output` is the text of the last message that the line said, also when the source hears nothing, or an empty string.
 
-The level is the lowest of what `source` says and what the line may have. That is 2, except when an operator of level 3 or 4 typed a command of this plugin, or one waits for it on standard input, RCON or a function: then it is theirs, so `cmd.run(ctx, &source, "ban Bob", 0)` bans for an operator of level 3 and does not for anyone below. A typed command gives its level in the tick in which it was typed and to that sender only; a line run later, from a task or a saved source, has level 2 at most. A command that runs commands goes at most 32 deep and a tick runs at most 65,536 lines; a line past the limit is not run, is logged and gets no answer. The lines of a plugin also run at most 64 commands of plugins in a tick, its own and others', by whatever way the line reaches them, such as `execute as` or `function`: one over that does not run and has the result 0, and the sender is told once. A plugin gets at most 64 answers in a tick, and the rest come in the next ticks, in order. A command that waited for such a line has ended by then, so its `command_result` does nothing, and the level it gave is gone. While 65,536 answers of a plugin wait, none of its lines run.
+The level is the lowest of what `source` says and what the line may have. That is 2, except when an operator of level 3 or 4 typed a command of this plugin, or one waits for it on standard input, RCON or a function: then it is theirs, so `cmd.run(ctx, &source, "ban Bob", 0)` bans for an operator of level 3 and does not for anyone below. A typed command gives its level in the tick in which it was typed and to that sender only; a line run later, from a task or a saved source, has level 2 at most. A command that a function or `execute` runs is different: its lines run in that sequence, after the method returns and before the next line of the function. They count against `max_command_sequence_length`, so a function that calls itself through a plugin goes as deep as with the built-in `function` ([ADR-3690](../../adr/ADR-3690-plugin-lines-run-from-the-function-stack.md)). The command has ended by then, so its `command_result` does nothing, and a `return run` that ran it gets the value of its first line. Outside a function, a command that runs commands goes at most 32 deep. A tick runs at most 65,536 lines, or `max_command_sequence_length` where that is more; a line past a limit is not run, is logged and gets no answer.
+
+The lines of a plugin run as many commands of plugins in a tick as `max_command_sequence_length`, its own and others', by whatever way the line reaches them: one over that does not run and has the result 0, and the sender is told once. A plugin gets at most 64 answers in a tick, and the rest come in the next ticks, in order; the answers to lines of a running function or `execute` come at once. A command that waited for a later answer has ended by then, so its `command_result` does nothing, and the level it gave is gone. While 65,536 answers of a plugin wait, none of its lines run.
 
 **Running a function:** `cmd.run_function(ctx, source, "acme:start", "{n: 1}", tag)` and `ctx.run_function` run a function or a tag (`#acme:all`) as the built-in `function` does, also while a plugin holds that name. A `return` in the function ends it, and a command that waits for a result gets what the function returns. A plugin that holds `return` ends the function that runs its command with `ctx.end_function(value)` (`return fail` is 0) or `cmd.return_run(ctx, source, line)` ([ADR-3186](../../adr/ADR-3186-calls-for-the-command-ports.md)). They need `host:commands/run`, and count as lines of `run`.
 
@@ -1536,7 +1578,7 @@ ctx.raise_villager_trade(player, villager, &Item::new("bread").count(6))?;
 # let _ = bought;
 ```
 
-To run the trade of the villagers of a world, set `"vanilla:trading" = false` in `[plugins]`. Then:
+To run the trade of the villagers of a world, whose instance has none of its own:
 
 1. React to `orewyn:player/interact-entity` with a villager, and read its data with `ctx.fetch_data` (permission `host:nbt/read`).
 2. At `#[orewyn::data_read]`, build the offers from `Offers`, `VillagerData` and `Xp`, and open the screen with `EntityName::Uuid`. A villager with no offers yet draws them from the files `trade_set` and `villager_trade` of `host:vanilla-data`.

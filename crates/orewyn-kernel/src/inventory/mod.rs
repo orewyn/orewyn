@@ -54,6 +54,7 @@ mod screen;
 mod shop;
 mod show;
 pub(crate) mod signal;
+mod split;
 mod spots;
 mod station;
 mod told;
@@ -116,6 +117,8 @@ pub(crate) struct Inventory {
     pub book: RecipeBook,
     /// The attributes that the client was told its items change.
     pub attributes: Vec<crate::model::AttributeState>,
+    /// What `attributes` was made from.
+    pub(crate) told_from: Option<told::Sources>,
     /// The attribute base values that plugins set.
     pub bases: BTreeMap<&'static str, f64>,
     /// The attribute modifiers that plugins added, which last as `bases` do.
@@ -145,6 +148,7 @@ impl Default for Inventory {
             experience: Experience::default(),
             book: RecipeBook::default(),
             attributes: Vec::new(),
+            told_from: None,
             bases: BTreeMap::new(),
             modifiers: crate::model::Modifiers::default(),
             footing: enchantments::Footing::default(),

@@ -7,17 +7,19 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock, PoisonError, RwLock};
 
 pub use changes::{Changes, Loot};
-pub use content::{Content, Document};
+pub use content::Content;
 pub use dialog::Showing;
+pub use document::Document;
 pub use extra::ExtraTag;
 pub use source::{Found, read_file};
-pub use tags::Tags;
+pub use tags::{RegistryTags, Tag, Tags};
 pub use vanilla::VanillaFiles;
 
 mod changes;
 mod classify;
 mod content;
 mod dialog;
+mod document;
 mod extra;
 mod index;
 mod meta;
@@ -169,6 +171,11 @@ impl Packs {
             }
         }
         None
+    }
+
+    /// Whether a pack has a filter, without which [`Self::hides`] holds for no file.
+    pub(crate) fn filters(&self) -> bool {
+        self.set().ordered.iter().any(Pack::filters)
     }
 
     /// Whether the filter of a pack hides the file `path` of everything below that pack,

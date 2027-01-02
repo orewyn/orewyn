@@ -10,6 +10,7 @@ use orewyn_shared::world::behaviour::Flags;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use crate::kernel::explosion::Blast;
+use crate::kernel::numbered::Numbered;
 use crate::model::{ClientAction, GameMode, PlayerCommand};
 use orewyn_shared::world::behaviour::Pos;
 
@@ -54,6 +55,7 @@ mod player_destroy;
 pub(crate) mod protect;
 mod put;
 mod sign;
+mod split;
 pub(crate) use place::{horizontal_side_named, side, side_named};
 mod changed;
 pub(crate) mod reach;
@@ -71,7 +73,7 @@ pub(crate) use held::uses_item;
 #[derive(Debug, Default)]
 pub(crate) struct Blocks {
     /// How many entities of structures were placed, which keeps their UUIDs apart.
-    pub(crate) copied_entities: u64,
+    pub(crate) copied_entities: Numbered,
     /// Whether blocks stand still in the tick that runs.
     pub(crate) stand: bool,
     /// The block that a player in survival digs, and the tick it started.
@@ -82,8 +84,8 @@ pub(crate) struct Blocks {
     acks: BTreeMap<EntityId, i32>,
     /// Changed blocks by world, to send at the end of the tick.
     pub(crate) changed: BTreeMap<String, write::Changed>,
-    /// Explosions that wait their turn.
-    pub(crate) blasts: VecDeque<(String, Blast)>,
+    /// The explosions of each world that wait their turn.
+    pub(crate) blasts: BTreeMap<String, VecDeque<Blast>>,
     /// Block entities that a plugin set, by world, to send at the end of the tick.
     pub(crate) entities: BTreeMap<String, BTreeSet<Pos>>,
     pub(crate) stored: BTreeSet<(String, orewyn_shared::world::ChunkPos)>, // For plugin reads.

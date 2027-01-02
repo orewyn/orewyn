@@ -48,7 +48,7 @@ impl Active {
 /// The furnaces that have something to do, so a tick costs what burns and not what exists.
 #[derive(Debug, Default)]
 pub(crate) struct Furnaces {
-    active: BTreeMap<(String, Pos), Active>,
+    pub(super) active: BTreeMap<(String, Pos), Active>,
 }
 
 impl Furnaces {
@@ -211,7 +211,6 @@ impl State {
             self.wake_transfer(world, pos);
             self.wake_source(world, pos);
             self.wake_gateway(world, pos);
-            self.wake_hive(world, pos);
             self.wake_detector(world, pos);
         }
         let furnaces: BTreeMap<Pos, ContainerData> = found

@@ -2,6 +2,9 @@
 //! each change on public calls. A test uses these and no built-in command.
 //! `who` is a player's name or a selector. A scene is in the default world, or [`In`] another.
 
+mod players;
+mod settings;
+
 use std::path::PathBuf;
 use std::sync::LazyLock;
 
@@ -11,11 +14,16 @@ use super::building::providers;
 use super::clock::count_ticks;
 use super::plugins::{Dir, config, manifest, stage, write_package};
 
+pub use players::*;
+pub use settings::{border, difficulty, forceload, freeze, gamerule, time, weather};
+
 const PERMISSIONS: &str = "[permissions]\nrequest = [\"host:blocks/read\", \
-    \"host:blocks/write\", \"host:display/write\", \"host:entities/any\", \"host:entities/write\", \
+    \"host:blocks/write\", \"host:dialogs/write\", \"host:display/write\", \"host:entities/any\", \"host:entities/write\", \
+    \"host:instance/manage\", \
     \"host:inventory/read\", \"host:inventory/write\", \"host:log/write\", \"host:players/change\", \
-    \"host:clients/manage\", \"host:players/message\", \"host:players/state\", \
-    \"host:registry/read\", \"host:worlds/manage\", \"host:worlds/read\"]";
+    \"host:clients/manage\", \"host:players/message\", \"host:players/state\", \"host:progress/write\", \
+    \"host:registry/read\", \"host:access/read\", \"host:access/write\", \
+    \"host:worlds/manage\", \"host:worlds/read\"]";
 
 const ID: &str = "test:scene";
 
@@ -47,6 +55,8 @@ pub async fn start(extra: &str, ground: &str) -> Instance {
     let dir = cached(stage(&[("orewyn_test_scene", &[plugin()])]));
     let config = config(&dir, extra);
     // The task, and with it the directory, lasts as long as the test's runtime.
+    // As `building::start` does, for a test that reads the log.
+    super::logs::capture();
     tokio::spawn(async move {
         let _dir = dir;
         std::future::pending::<()>().await;
@@ -127,6 +137,16 @@ pub fn fill(stage: &impl Stage, first: [i32; 3], opposite: [i32; 3], text: &str)
     );
 }
 
+/// Breaks a block into its drops.
+pub fn destroy(stage: &impl Stage, position: [i32; 3]) {
+    stage.arrange("destroy", &words(position));
+}
+
+/// Sets a chest whose first slot holds a stick with two strings of `length` as custom data.
+pub fn stuffed_chest(stage: &impl Stage, position: [i32; 3], length: u16) {
+    stage.arrange("stuffed", &format!("{} {length}", words(position)));
+}
+
 /// Puts one of an item into a slot of the container at a position.
 pub fn put(stage: &impl Stage, position: [i32; 3], slot: u8, name: &str) {
     stage.arrange("put", &format!("{} {slot} {name}", words(position)));
@@ -150,100 +170,4 @@ pub fn teleport(stage: &impl Stage, who: &str, [x, y, z]: [f64; 3]) {
 /// Moves `who` to where the entity `whom` is.
 pub fn meet(stage: &impl Stage, who: &str, whom: &str) {
     stage.arrange("meet", &format!("{who} {whom}"));
-}
-
-fn set(stage: &impl Stage, setting: &str, value: &str) {
-    stage.arrange("set", &format!("{setting} {value}"));
-}
-
-/// Sets a game rule.
-pub fn gamerule(stage: &impl Stage, rule: &str, value: impl std::fmt::Display) {
-    set(stage, "gamerule", &format!("{rule} {value}"));
-}
-
-/// Sets the time in ticks: 0 is sunrise, 6000 noon, 13000 night.
-pub fn time(stage: &impl Stage, ticks: u64) {
-    set(stage, "time", &ticks.to_string());
-}
-
-/// Sets `clear`, `rain` or `thunder`, and after a space optionally its length in ticks.
-pub fn weather(stage: &impl Stage, weather: &str) {
-    set(stage, "weather", weather);
-}
-
-/// Sets `peaceful`, `easy`, `normal` or `hard`.
-pub fn difficulty(stage: &impl Stage, difficulty: &str) {
-    set(stage, "difficulty", difficulty);
-}
-
-/// Puts the world border around `x`, `z`, at this width.
-pub fn border(stage: &impl Stage, [x, z]: [f64; 2], width: f64) {
-    set(stage, "border", &format!("{x} {z} {width}"));
-}
-
-/// Forces the chunk of the block at `x`, `z` to stay loaded.
-pub fn forceload(stage: &impl Stage, [x, z]: [i32; 2]) {
-    set(stage, "forceload", &format!("{x} {z}"));
-}
-
-/// Gives `who` `count` of an item, such as `stick[damage=1]`: as `/give` writes it.
-pub fn give(instance: &Instance, who: &str, item: &str, count: u8) {
-    instance.command(&format!("scene give {who} {count} {item}"));
-}
-
-/// Gives `who` an item, with its count after a space if over one, such as `arrow 3`.
-pub fn stack(instance: &Instance, who: &str, text: &str) {
-    let counted = text
-        .rsplit_once(' ')
-        .and_then(|(item, count)| Some((item, count.parse().ok()?)));
-    let (item, count) = counted.unwrap_or((text, 1));
-    give(instance, who, item, count);
-}
-
-/// Takes every item of one kind from `who`, and logs `Removed <count> item(s)`.
-pub fn take(instance: &Instance, who: &str, item: &str) {
-    instance.command(&format!("scene take {who} {item}"));
-}
-
-/// Empties the inventory of `who`.
-pub fn clear(instance: &Instance, who: &str) {
-    instance.command(&format!("scene clear {who}"));
-}
-
-/// Sets `survival`, `creative`, `adventure` or `spectator`.
-pub fn gamemode(instance: &Instance, who: &str, mode: &str) {
-    instance.command(&format!("scene gamemode {who} {mode}"));
-}
-
-/// Adds experience points to `who`, or with `levels` whole levels.
-pub fn experience(instance: &Instance, who: &str, amount: i32, levels: bool) {
-    let unit = if levels { "levels" } else { "points" };
-    instance.command(&format!("scene experience {who} {amount} {unit}"));
-}
-
-/// Sends `who` a chat message.
-pub fn tell(instance: &Instance, who: &str, message: &str) {
-    instance.command(&format!("scene tell {who} {message}"));
-}
-
-/// Gives `who` an effect for `seconds`, or for ever with -1.
-pub fn effect(instance: &Instance, who: &str, effect: &str, seconds: i32, amplifier: u8) {
-    instance.command(&format!(
-        "scene effect {who} {effect} {seconds} {amplifier}"
-    ));
-}
-
-/// Takes one effect from `who`, or with an empty name every one.
-pub fn cure(instance: &Instance, who: &str, effect: &str) {
-    instance.command(&format!("scene cure {who} {effect}"));
-}
-
-/// Gives `who` a tag.
-pub fn tag(instance: &Instance, who: &str, tag: &str) {
-    instance.command(&format!("scene tag {who} {tag}"));
-}
-
-/// Kills `who`.
-pub fn kill(instance: &Instance, who: &str) {
-    instance.command(&format!("scene kill {who}"));
 }

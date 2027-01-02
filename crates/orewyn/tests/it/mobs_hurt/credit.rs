@@ -1,6 +1,7 @@
 //! Which deaths count as a player's, for the drops that only those give (issue #2123).
 
 use crate::common::clock::InGame;
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -11,7 +12,7 @@ use super::{config, next, spawned};
 use crate::common;
 use crate::enchanted_tools::{self, equip};
 use crate::looting::dropped;
-use common::building::{joined, start};
+use common::building::joined;
 use common::mobs::removed;
 use common::worlds::watch;
 
@@ -28,7 +29,7 @@ fn gone(seen: &[Other]) -> usize {
 }
 
 async fn with_ann() -> (Instance, TestClient) {
-    let instance = start(&config(None), "stone").await;
+    let instance = scene::start(&config(None), "stone").await;
     let ann = joined(&instance, "Ann").await;
     (instance, ann)
 }
@@ -77,7 +78,7 @@ const SHOTS: u8 = 20;
 
 #[tokio::test]
 async fn an_arrow_cooks_no_meat_for_the_enchantment_of_the_hand_that_shot_it() {
-    let instance = start(&config(None), "stone").await;
+    let instance = scene::start(&config(None), "stone").await;
     let mut ann = enchanted_tools::ann(&instance).await;
     ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();
     // Vanilla reads Fire Aspect off the entity that hit: the arrow, which holds nothing.

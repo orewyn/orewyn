@@ -14,6 +14,7 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
+use crate::common::scene;
 use common::building::{joined, registry_id, rejoined, start, with_mobs, world};
 use common::mobs::removed;
 use common::worlds::no_others_for;
@@ -56,7 +57,15 @@ pub(crate) fn spawned(seen: &[Other], wanted: &str) -> Vec<i32> {
 
 /// Ann in survival with an iron sword, and a cow beside her.
 pub(crate) async fn ranch(config: &str) -> (Instance, TestClient, i32) {
-    let instance = start(config, "stone").await;
+    ranched(start(config, "stone").await).await
+}
+
+/// [`ranch`] with the scene plugin, which no config line can add beside that of `test:stock`.
+pub(crate) async fn scene_ranch(config: &str) -> (Instance, TestClient, i32) {
+    ranched(scene::start(config, "stone").await).await
+}
+
+async fn ranched(instance: Instance) -> (Instance, TestClient, i32) {
     let mut ann = joined(&instance, "Ann").await;
     instance.command("give Ann iron_sword");
     instance.command("summon cow 1.5 63 0.5");

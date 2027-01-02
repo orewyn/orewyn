@@ -154,6 +154,10 @@ impl State {
 
     /// Lets each player push the carts that they walk into.
     pub(crate) fn push_carts(&mut self) {
+        // Without a cart there is nothing to push, whatever the players do.
+        if self.chunks.values().all(|c| c.carts.is_empty()) {
+            return;
+        }
         let pushers: Vec<(String, [f64; 3], Aabb)> = self
             .players
             .values()

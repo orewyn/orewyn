@@ -66,7 +66,7 @@ impl State {
         };
         let unlocked = self.unlocked_only(player);
         let anvil = self.anvil_forge(player, open.as_ref());
-        let claimed = self.claimed_answers(player, open.as_ref());
+        let claimed = self.claimed_answers(player, open.as_ref(), layout.grid.as_ref(), &before);
         let trade = self.trading(player, open.as_ref());
         let inventory = self.inventory(player);
         // A click resends the screen, which makes the client forget its pick.
@@ -151,8 +151,8 @@ impl State {
         self.took(player, open, (taken.as_ref(), ground), layout, before);
         self.apply_slots(player, open, layout, before, &slots, (spill, thrown));
         self.anvil_used(player, open, paid);
-        if let (Some(Kind::Merchant(villager)), Some(trade)) = (open.map(|o| o.kind), trade) {
-            self.took_trade(player, villager, trade.offers, &trade.done);
+        if let (Some(Kind::Merchant(_)), Some(trade)) = (open.map(|o| o.kind), trade) {
+            self.took_trade(player, trade.offers, &trade.done);
             self.show_window(player);
         }
     }

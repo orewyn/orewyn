@@ -30,7 +30,8 @@ impl State {
         let loose = Loose {
             content: Content::Item(stack),
             age: 0,
-            delay,
+            delay: i32::try_from(delay).unwrap_or(i32::MAX),
+            owner: None,
             health: HEALTH,
         };
         self.spawn_loose(world, position, velocity, loose);
@@ -44,7 +45,7 @@ impl State {
         facing: Side,
         stack: ItemStack,
     ) {
-        let mut random = self.drop_random();
+        let mut random = self.drop_random(world);
         let front = facing.from(pos);
         let toward = [0, 1, 2].map(|i| f64::from(front[i] - pos[i]));
         let mut position = [0, 1, 2].map(|i| f64::from(pos[i]) + 0.5 + 0.7 * toward[i]);
@@ -57,7 +58,7 @@ impl State {
 
     /// Pops a stack out of the top of the jukebox at `pos`, as vanilla does.
     pub(crate) fn pop_above(&mut self, world: &str, [x, y, z]: Pos, stack: ItemStack) {
-        let mut random = self.drop_random();
+        let mut random = self.drop_random(world);
         let mut spread = |width: f64| (unit(&mut random) - 0.5) * width;
         let position = [
             f64::from(x) + 0.5 + spread(0.7),

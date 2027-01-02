@@ -172,31 +172,38 @@ impl TabList {
 impl State {
     /// The changes of the tab list of each client, which open its outbox.
     pub(super) fn tab_list_changes(&mut self, players: &[Player]) -> Outbox {
-        let roster = players.iter().map(|p| (p.entity, (p.uuid, p.mode)));
-        let roster = roster.collect();
         let tab = &mut self.tracking.tab;
-        let changed = roster != tab.roster;
+        // Both are in entity order. A tick in which nobody joins, leaves or changes mode
+        // builds no roster.
+        let now = || players.iter().map(|p| (p.entity, (p.uuid, p.mode)));
+        let changed = !now().eq(tab.roster.iter().map(|(&e, &of)| (e, of)));
         if changed {
-            tab.roster = roster;
+            tab.roster = now().collect();
             tab.version += 1;
             let online: BTreeSet<EntityId> = self.players.values().copied().collect();
             tab.overrides.retain_players(&online);
             tab.joined.retain(|e, _| online.contains(e));
-        }
-        tab.told.retain(|e, _| tab.roster.contains_key(e));
-        if changed {
+            tab.told.retain(|e, _| tab.roster.contains_key(e));
             let names = players.iter().map(|p| self.player_name(p.entity));
             self.events.online_players(names.collect());
         }
         let tab = &mut self.tracking.tab;
         if tab.published != tab.version {
             tab.published = tab.version;
+            self.worlds.publish_sight(&self.tracking.hidden.rules);
             self.events
                 .list_players(tab.for_everyone(&self.tracking.hidden, &self.tracking.nicknames));
         }
         let mut out = Outbox::default();
         let mut commands = Vec::new();
         for me in players {
+            if tab
+                .told
+                .get(&me.entity)
+                .is_some_and(|t| t.at == tab.version)
+            {
+                continue;
+            }
             let mut told = tab.told.remove(&me.entity).unwrap_or_default();
             tab.tell(
                 me,

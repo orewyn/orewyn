@@ -1,7 +1,7 @@
 //! The six heightmap types and their predicates.
 
+use super::Tags;
 use super::registry::{State, StateRegistry, flag};
-use super::tags::Tags;
 use crate::vanilla::worldgen::math::java;
 
 /// The kinds of heightmap.
@@ -52,14 +52,30 @@ impl HeightPredicates {
     /// Builds the tables for every state.
     #[must_use]
     pub fn new(registry: &StateRegistry, tags: &Tags) -> Self {
+        // Every block has one answer for all of its states, so each is looked up once.
+        let blocking = |tag: &str| {
+            let tag = tags.get(tag);
+            let mut answers = Vec::<Option<bool>>::new();
+            (0..java::count(registry.len()).cast_unsigned())
+                .map(|s| {
+                    let block = registry.block_index(s) as usize;
+                    if block >= answers.len() {
+                        answers.resize(block + 1, None);
+                    }
+                    *answers[block]
+                        .get_or_insert_with(|| tag.is_some_and(|t| t.contains(registry.name(s))))
+                })
+                .collect::<Vec<_>>()
+        };
+        let motion_blocks = blocking("blocks_motion_in_heightmap");
+        let no_leaves_blocks = blocking("blocks_motion_in_heightmap_no_leaves");
         let make = |f: &dyn Fn(State) -> bool| -> Vec<bool> {
             (0..java::count(registry.len()).cast_unsigned())
                 .map(f)
                 .collect()
         };
-        let motion = |s: State| tags.contains("blocks_motion_in_heightmap", registry.name(s));
-        let motion_no_leaves =
-            |s: State| tags.contains("blocks_motion_in_heightmap_no_leaves", registry.name(s));
+        let motion = |s: State| motion_blocks[s as usize];
+        let motion_no_leaves = |s: State| no_leaves_blocks[s as usize];
         let fluid = |s: State| registry.has(s, flag::FLUID);
         Self {
             tables: [

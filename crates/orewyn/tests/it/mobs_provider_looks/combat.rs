@@ -1,6 +1,7 @@
 //! The combat poses of monsters that the plugin of a world's mobs (`test:herd`) sets: a
 //! client is told the value of each key.
 
+use crate::common::scene;
 use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::Other;
 
@@ -47,13 +48,13 @@ async fn a_client_sees_the_combat_poses_that_the_plugin_set() {
     let dir = tempfile::tempdir().unwrap();
     let (instance, mut ann) = started(&dir.path().join("world")).await;
     for (x, (kind, _)) in (-5_i32..).step_by(2).zip(SHOWN) {
-        instance.command(&format!("summon {kind} {x}.5 63 2.5"));
+        scene::summon(&instance, kind, [f64::from(x) + 0.5, 63.0, 2.5], "");
     }
     let mut seen = next(&mut ann, |s| {
         SHOWN.iter().all(|(kind, _)| !spawned(s, kind).is_empty())
     })
     .await;
-    instance.command("give Ann feather");
+    scene::give(&instance, "Ann", "feather", 1);
     let before = seen.clone();
     seen.extend(next(&mut ann, |s| shows(&[before.as_slice(), s].concat())).await);
     instance.shutdown().await;

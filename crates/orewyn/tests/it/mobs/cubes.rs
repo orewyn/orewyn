@@ -1,18 +1,17 @@
-//! Slimes and magma cubes: a client sees them jump at it and is hurt by their touch, sees a
-//! dying one split, and gets slime balls of the smallest.
+//! Slimes: a client sees a dying one split, and gets slime balls of the smallest.
 
 use crate::common::clock::hurry;
 
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::EntityDataValue;
-use orewyn::tools::testclient::{Fought, Other, TestClient};
+use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
-use common::building::{joined, start};
+use crate::common::scene::start;
+use common::building::joined;
 use common::mobs::removed;
-use common::worlds::{none_in, watch};
+use common::worlds::watch;
 
-use super::zombies::health_reaches;
 use crate::mobs_hurt::{config, hunt, next, spawned, until};
 
 /// The metadata of the size of a slime or magma cube.
@@ -45,13 +44,6 @@ async fn summon(
     (seen, id)
 }
 
-/// Fails a test in which Ann is hurt in the next five seconds.
-async fn unhurt(ann: &mut TestClient) {
-    let read = async |c: &mut TestClient, time| c.fought_for(time).await;
-    let hurt = |f: &Fought| matches!(f, Fought::Health(h) if *h < 20.0);
-    none_in(ann, 5_000, read, hurt).await;
-}
-
 fn size_of(seen: &[Other], mob: i32) -> Option<i32> {
     seen.iter().rev().find_map(|o| match o {
         Other::Described { id, values } if *id == mob => values.iter().find_map(|(i, v)| match v {
@@ -68,34 +60,6 @@ fn named(seen: &[Other], mob: i32) -> bool {
         matches!(o, Other::Described { id, values } if *id == mob
             && values.iter().any(|(i, _)| *i == NAME))
     })
-}
-
-#[tokio::test]
-async fn a_slime_jumps_at_a_player_and_hurts_by_its_size() {
-    hurry();
-    for (data, health) in [("{Size:1}", 18.0), ("{Size:3}", 16.0)] {
-        let (instance, mut ann) = pit("").await;
-        summon(&instance, &mut ann, "slime", "7.5 63 0.5", data).await;
-        health_reaches(&mut ann, health).await;
-        instance.shutdown().await;
-    }
-}
-
-#[tokio::test]
-async fn a_magma_cube_of_the_smallest_size_hurts() {
-    let (instance, mut ann) = pit("").await;
-    summon(&instance, &mut ann, "magma_cube", "3.5 63 0.5", "{Size:0}").await;
-    health_reaches(&mut ann, 17.0).await;
-    instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn the_smallest_slime_touches_without_harm() {
-    hurry();
-    let (instance, mut ann) = pit("").await;
-    summon(&instance, &mut ann, "slime", "1.5 63 0.5", "{Size:0}").await;
-    unhurt(&mut ann).await;
-    instance.shutdown().await;
 }
 
 #[tokio::test]
@@ -161,14 +125,5 @@ async fn a_new_slime_has_one_of_the_three_sizes() {
     }
     assert!(sizes.iter().all(|s| [1, 2, 4].contains(s)), "{sizes:?}");
     assert!(sizes.len() > 1, "{sizes:?}");
-    instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn a_slime_that_is_turned_off_hurts_nobody() {
-    let off = "\n[plugins]\n\"vanilla:mobs/slime\" = false\n";
-    let (instance, mut ann) = pit(off).await;
-    summon(&instance, &mut ann, "slime", "3.5 63 0.5", "{Size:3}").await;
-    unhurt(&mut ann).await;
     instance.shutdown().await;
 }

@@ -2,13 +2,14 @@
 //! (issue #1341).
 
 use crate::common::folders::vanilla_advancements;
+use crate::common::scene;
 use std::sync::Arc;
 
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::protocol::generated::types::InteractionHand;
 
 use super::{earned, saved};
-use crate::common::building::{joined, mob_world, plain, start, world};
+use crate::common::building::{joined, mob_world, plain, world};
 use crate::common::flat::flat;
 use crate::common::worlds::seen;
 use crate::environment::teleported;
@@ -22,7 +23,7 @@ async fn floating_up_far_enough_earns_great_view_from_up_here() {
     let dir = tempfile::tempdir().unwrap();
     let folder = dir.path().join("world");
     vanilla_advancements(&folder);
-    let instance = start(&world("survival", 0.5, Some(&folder)), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, Some(&folder)), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command("effect give Ann levitation 60");
     seen(&mut ann, 600).await;
@@ -39,7 +40,7 @@ async fn standing_on_powder_snow_in_leather_boots_earns_light_as_a_rabbit() {
     let dir = tempfile::tempdir().unwrap();
     let folder = dir.path().join("world");
     vanilla_advancements(&folder);
-    let instance = start(&world("survival", 0.5, Some(&folder)), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, Some(&folder)), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command("setblock 0 62 0 powder_snow");
     instance.command("give Ann leather_boots");

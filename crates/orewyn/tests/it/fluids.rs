@@ -21,6 +21,7 @@ use crate::common::flat::Flat;
 use crate::common::logs;
 use crate::common::mobs::spawned;
 use crate::common::plugins;
+use crate::common::scene;
 use crate::common::worlds::{others_until, stays};
 
 /// The flat world with one block more, and its fluid tick waiting as in a saved chunk.
@@ -83,7 +84,7 @@ fn with(at: Pos, block: &str, fluid: Option<&'static str>) -> With {
     With {
         flat,
         at,
-        block: state(block).unwrap(),
+        block: state_of(block).unwrap(),
         fluid,
     }
 }
@@ -102,6 +103,18 @@ async fn a_saved_fluid_tick_runs() {
     becomes(&mut ann, [1, 63, 3], state_of("water[level=1]")).await;
     becomes(&mut ann, [7, 63, 3], state_of("water[level=7]")).await;
     assert_blocks(&ann, &[([8, 63, 3], state("air"))]);
+    instance.shutdown().await;
+}
+
+/// Vanilla has no flowing fluid types: it saves the tick of flowing water as one of water.
+#[tokio::test]
+async fn a_saved_tick_of_water_runs_on_flowing_water() {
+    let config = plain(&world("creative", 0.5, None));
+    let flowing = with([0, 63, 3], "water[level=1]", Some("minecraft:water"));
+    let instance = start(&config, flowing).await;
+    let mut ann = joined(&instance, "Ann").await;
+    // No source feeds it, so its tick dries it up.
+    becomes(&mut ann, [0, 63, 3], state("air")).await;
     instance.shutdown().await;
 }
 
@@ -156,10 +169,11 @@ async fn a_player_lets_a_cod_out_of_a_bucket() {
 
 #[tokio::test]
 async fn a_water_bucket_pours_into_the_torch_that_its_ray_passes_over() {
-    let config = plain(&world("creative", 0.5, None));
+    let mut config = plain(&(scene::line() + &world("creative", 0.5, None)));
+    plugins::patient(&mut config);
     let instance = start(&config, with([3, 63, 0], "stone", None)).await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("setblock 2 63 0 torch");
+    scene::block(&instance, [2, 63, 0], "torch");
     becomes(&mut ann, [2, 63, 0], state("torch")).await;
     ann.set_creative_slot(HOTBAR, item("water_bucket"))
         .await

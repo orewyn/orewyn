@@ -15,19 +15,25 @@ use std::io::Read;
 
 use crate::compression::MAX_DECOMPRESSED;
 use crate::error::AnvilError;
+use crate::players::SaveWorlds;
 pub use regions::Regions;
 
 /// A world folder.
 #[derive(Debug, Clone)]
 pub struct WorldFolder {
     root: PathBuf,
+    /// The worlds that player files name.
+    pub(crate) worlds: SaveWorlds,
 }
 
 impl WorldFolder {
     /// The world at `root`. Nothing is read or created.
     #[must_use]
     pub fn new(root: impl Into<PathBuf>) -> Self {
-        Self { root: root.into() }
+        Self {
+            root: root.into(),
+            worlds: SaveWorlds::default(),
+        }
     }
 
     /// The world folder.

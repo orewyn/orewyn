@@ -1,5 +1,6 @@
 //! `vanilla:spawning`: the natural spawn cycle of 26.4.1, as vanilla runs it: categories, caps,
-//! spawn costs, the lists of each biome, the rules for light and block, and despawning
+//! spawn costs, the rules for light and block, and despawning. The lists of what appears are
+//! those of the plugin that runs the mobs of a world
 //! ([ADR-0275](../../../../../docs/adr/ADR-0275-the-spawn-cycle.md)).
 //!
 //! `ponytail:` no mob gets random gear (the mob milestones), and the world is at normal difficulty
@@ -10,6 +11,7 @@ mod commit;
 mod cycle;
 mod data;
 mod error;
+mod files;
 mod generation;
 mod kinds;
 mod light;
@@ -41,6 +43,7 @@ use orewyn_shared::world::spawning::{
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry, ChunkPos};
 
 pub use error::SpawnDataError;
+pub(crate) use files::SpawnFiles;
 pub use orewyn_shared::world::spawning::Category;
 
 use crate::vanilla::worldgen::math::java::d2i;
@@ -52,12 +55,10 @@ const NO_DESPAWN_DISTANCE: u16 = 32;
 /// The spawn cycle of vanilla.
 pub struct VanillaSpawning {
     data: Arc<Data>,
-    /// The lists of a plugin's mobs, which replace those of the data.
+    /// The lists of a plugin's mobs. Without them only the rules of plugins spawn.
     listed: Option<listed::Listed>,
     blocks: Arc<BlockRegistry>,
     physics: Arc<dyn Physics>,
-    /// Whether vanilla's own lists spawn, or only the rules of plugins.
-    natural: bool,
 }
 
 impl VanillaSpawning {
@@ -74,24 +75,28 @@ impl VanillaSpawning {
         biomes: &BiomeRegistry,
         physics: Arc<dyn Physics>,
     ) -> Result<Self, SpawnDataError> {
+        let files = SpawnFiles::read(dir)?;
+        Self::from_files(dir, files, tags, blocks, biomes, physics)
+    }
+
+    /// Like [`load`](Self::load), with the files read before.
+    pub(crate) fn from_files(
+        dir: &Path,
+        files: SpawnFiles,
+        tags: &orewyn_datapack::Tags,
+        blocks: Arc<BlockRegistry>,
+        biomes: &BiomeRegistry,
+        physics: Arc<dyn Physics>,
+    ) -> Result<Self, SpawnDataError> {
         Ok(Self {
-            data: Arc::new(Data::load(dir, tags, &blocks, biomes)?),
+            data: Arc::new(Data::new(dir, files, tags, &blocks, biomes)?),
             listed: None,
             blocks,
             physics,
-            natural: true,
         })
     }
 
-    /// Spawns only what the rules of plugins name, none of vanilla's biomes and structures.
-    #[must_use]
-    pub fn only_rules(mut self) -> Self {
-        self.natural = false;
-        self
-    }
-
-    /// The same cycle with the spawn lists of `mobs` in place of those of the data, which
-    /// it asks for at its first use after `mobs` has them.
+    /// The same cycle with the spawn lists of `mobs`, which it asks for at its first use after `mobs` has them.
     #[must_use]
     pub fn listed_by(&self, mobs: Arc<dyn NativeMobs>) -> Self {
         Self {
@@ -99,7 +104,6 @@ impl VanillaSpawning {
             listed: Some(listed::Listed::new(mobs)),
             blocks: Arc::clone(&self.blocks),
             physics: Arc::clone(&self.physics),
-            natural: true,
         }
     }
 

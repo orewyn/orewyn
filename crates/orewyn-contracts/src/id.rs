@@ -5,7 +5,7 @@ use std::str::FromStr;
 
 use crate::plugin::error::ManifestError;
 
-/// A plugin ID such as `vanilla:mobs/phantom`.
+/// A plugin ID such as `acme:arena/lobby`.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct PluginId(String);
 

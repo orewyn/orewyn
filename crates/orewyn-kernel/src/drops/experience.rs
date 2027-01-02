@@ -37,7 +37,7 @@ impl State {
         let start = [0, 1, 2].map(|i| position[i] + unit_way[i] * 0.25);
         while let Some(value) = ORBS.into_iter().find(|&v| v <= points) {
             points -= value;
-            let mut random = self.drop_random();
+            let mut random = self.drop_random(world);
             let mut velocity = [
                 (unit(&mut random) * 0.2 - 0.1) * 2.0,
                 unit(&mut random) * 0.4,
@@ -52,6 +52,7 @@ impl State {
                 age: 0,
                 // Clients see the orb before it is taken.
                 delay: 2,
+                owner: None,
                 health: super::HEALTH,
             };
             self.spawn_loose(world, start, velocity, loose);

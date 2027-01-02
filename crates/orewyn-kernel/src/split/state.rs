@@ -1,66 +1,41 @@
-//! The tables of [`State`] that are keyed by player.
+//! The tables of [`State`] that split by world.
 
-use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 
-use tokio::sync::mpsc;
-use uuid::Uuid;
-
-use super::{Part, Split};
-use crate::kernel::actions::Actions;
-use crate::kernel::acts::Acts;
-use crate::kernel::advancements::Watched;
-use crate::kernel::changes::Changes;
-use crate::kernel::chunks::Stream;
-use crate::kernel::death::Deaths;
-use crate::kernel::entity_acts::EntityActs;
-use crate::kernel::fakes::Fakes;
-use crate::kernel::melee::Melee;
-use crate::kernel::pause::PlayState;
-use crate::kernel::plugin_progress::News;
-use crate::kernel::replay::Sends;
-use crate::kernel::rest::Rest;
-use crate::kernel::spectate::Cameras;
-use crate::kernel::store::EntityId;
+use super::entities::EntityTables;
+use super::players::PlayerTables;
+use super::worlds::WorldTables;
+use super::{Part, Saves, Split};
 use crate::kernel::tick::State;
-use crate::kernel::tracking::Body;
-use crate::model::PlayerCommand;
-
-type Statistics = crate::kernel::Shared<crate::model::statistics::Statistics>;
-
-/// The player tables of one part of the state.
-#[derive(Default)]
-pub(crate) struct PlayerTables {
-    players: BTreeMap<Uuid, EntityId>,
-    clients: BTreeMap<EntityId, mpsc::Sender<PlayerCommand>>,
-    members: BTreeMap<EntityId, String>,
-    streams: BTreeMap<EntityId, Stream>,
-    statistics: BTreeMap<EntityId, Statistics>,
-    advancements: BTreeMap<EntityId, Watched>,
-    bodies: BTreeMap<EntityId, Body>,
-    cameras: Cameras,
-    melee: Melee,
-    deaths: Deaths,
-    rest: Rest,
-    fakes: Fakes,
-    changes: Changes,
-    actions: Actions,
-    acts: Acts,
-    entity_acts: EntityActs,
-    news: News,
-    play: PlayState,
-    sends: BTreeMap<EntityId, Sends>,
-}
 
 impl State {
-    /// Takes the player tables of `part` out.
+    /// Part `index` of `of`, which holds `worlds`, their players and what their saves keep.
+    pub(crate) fn part(&self, worlds: BTreeSet<String>, index: u64, of: u64) -> Part {
+        let mut part = Part::new(worlds, &self.members, index, of);
+        let env = &self.commands;
+        part.saves = Saves {
+            clocks: Saves::of(&part, &env.clocks, |s| &s.id),
+            rules: Saves::of(&part, &env.rules, |s| &s.id),
+            borders: Saves::of(&part, &env.borders, |s| &s.id),
+            weather: Saves::of(&part, &env.weather, |s| &s.id),
+        };
+        part.shown = self.tracking.shown_in(&part);
+        part
+    }
+
+    /// Takes the tables of `part` out.
     #[allow(
         clippy::too_many_lines,
         clippy::unneeded_field_pattern,
         reason = "one line for each field of State: a new field must say how it splits"
     )]
-    pub(crate) fn split_players(&mut self, part: &Part) -> PlayerTables {
+    pub(crate) fn split_tables(
+        &mut self,
+        part: &mut Part,
+    ) -> (PlayerTables, WorldTables, EntityTables) {
         let Self {
             players,
+            // copy: split and join each name every field, so that a new one needs both
             clients,
             members,
             streams,
@@ -79,28 +54,29 @@ impl State {
             news,
             play,
             sends,
-            // Keyed by world or by entity: they split with those tables.
+            activity,
+            chunks,
+            portals,
+            blocks,
+            inventories,
+            clocks,
+            rules,
+            borders,
+            weather,
+            // Keyed by entity.
+            tracking,
+            entities,
+            npcs,
+            projectiles,
+            // Of the worlds, and of no step that runs for one: they split with the whole.
             worlds: _,
             staged: _,
-            activity: _,
-            chunks: _,
             templates: _,
-            portals: _,
             moves: _,
-            tracking: _,
-            entities: _,
             reads: _,
-            npcs: _,
-            blocks: _,
-            projectiles: _,
             charts: _,
-            inventories: _,
             paths: _,
             vibrations: _,
-            clocks: _,
-            rules: _,
-            borders: _,
-            weather: _,
             // Of the instance: they stay.
             store: _,
             handles: _,
@@ -151,7 +127,15 @@ impl State {
             intake: _,
             backlog: _,
         } = self;
-        PlayerTables {
+        // The tables of the entities first: what else is keyed by entity asks them.
+        part.entities = entities.all.split(part);
+        let mut entity_tables = EntityTables {
+            entities: entities.split(part),
+            npcs: npcs.split(part),
+            projectiles: projectiles.split(part),
+            tracking: tracking.split(part),
+        };
+        let players = PlayerTables {
             players: players
                 .extract_if(.., |_, player| part.has(*player))
                 .collect(),
@@ -173,61 +157,32 @@ impl State {
             news: news.split(part),
             play: play.split(part),
             sends: sends.split(part),
-        }
+        };
+        let worlds = WorldTables {
+            chunks: chunks.split(part),
+            activity: activity.split(part),
+            portals: portals.split(part),
+            blocks: blocks.split(part),
+            inventories: inventories.split(part),
+            clocks: clocks.split(part),
+            rules: rules.split(part),
+            borders: borders.split(part),
+            weather: weather.split(part),
+        };
+        entity_tables.entities.all = std::mem::take(&mut part.entities);
+        (players, worlds, entity_tables)
     }
 
-    /// Takes them back.
-    pub(crate) fn join_players(&mut self, tables: PlayerTables) {
-        let PlayerTables {
-            mut players,
-            // copy: split and join each name every field, so that a new one needs both
-            clients,
-            members,
-            streams,
-            statistics,
-            advancements,
-            bodies,
-            cameras,
-            melee,
-            deaths,
-            rest,
-            fakes,
-            changes,
-            actions,
-            acts,
-            entity_acts,
-            news,
-            play,
-            sends,
-        } = tables;
-        self.players.append(&mut players);
-        self.clients.join(clients);
-        self.members.join(members);
-        self.streams.join(streams);
-        self.statistics.join(statistics);
-        self.advancements.join(advancements);
-        self.bodies.join(bodies);
-        self.cameras.join(cameras);
-        self.melee.join(melee);
-        self.deaths.join(deaths);
-        self.rest.join(rest);
-        self.fakes.join(fakes);
-        self.changes.join(changes);
-        self.actions.join(actions);
-        self.acts.join(acts);
-        self.entity_acts.join(entity_acts);
-        self.news.join(news);
-        self.play.join(play);
-        self.sends.join(sends);
-    }
-
-    /// Splits every player table off and puts it back, so that every test of a debug build
-    /// runs through the split. One part of all worlds keeps the order of every list.
+    /// Splits every table off and puts it back, so that every test of a debug build runs
+    /// through the split. One part of all worlds keeps the order of every list.
     #[cfg(debug_assertions)]
-    pub(crate) fn round_trip_players(&mut self) {
-        let worlds = self.members.values().chain(self.chunks.keys());
-        let part = Part::new(worlds.cloned().collect(), &self.members, 0, 1);
-        let tables = self.split_players(&part);
-        self.join_players(tables);
+    pub(crate) fn round_trip_split(&mut self) {
+        let mut worlds: BTreeSet<String> = self.worlds.list().into_iter().collect();
+        worlds.extend(self.members.values().chain(self.chunks.keys()).cloned());
+        let mut part = self.part(worlds, 0, 1);
+        let (players, worlds, entities) = self.split_tables(&mut part);
+        self.join_players(players);
+        self.join_worlds(worlds);
+        self.join_entities(entities);
     }
 }

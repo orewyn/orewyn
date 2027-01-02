@@ -8,8 +8,9 @@ use orewyn::protocol::{Nbt, TextComponent, VarInt};
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 use crate::common;
+use crate::common::scene;
 use crate::environment::standing as ann;
-use common::building::{HOTBAR, inventory, item};
+use common::building::{HOTBAR, inventory, item, passes};
 use common::worlds::{entity_kind, seen_until};
 
 /// The inventory slot of the first hotbar slot.
@@ -48,9 +49,9 @@ fn holds(got: &[Seen], bucket: &str) -> bool {
 #[tokio::test]
 async fn without_a_plugin_a_water_bucket_takes_no_fish() {
     let (instance, mut ann) = ann("survival").await;
-    instance.command("summon cod 1.5 63 0.5");
+    scene::summon(&instance, "cod", [1.5, 63.0, 0.5], "");
     let cod = appeared(&mut ann, "cod").await;
-    instance.command("give Ann water_bucket");
+    scene::give(&instance, "Ann", "water_bucket", 1);
     seen_until(&mut ann, |_, got| holds(got, "water_bucket")).await;
     ann.use_entity(cod, InteractionHand::MainHand)
         .await
@@ -64,7 +65,8 @@ async fn without_a_plugin_a_water_bucket_takes_no_fish() {
 async fn let_out(bucket: &str, kind: &str, looks: Vec<DataComponent>) -> String {
     let (instance, mut ann) = ann("creative").await;
     // The water goes against the block above the player's head, and the mob with it.
-    instance.command("setblock 0 66 0 stone");
+    scene::block(&instance, [0, 66, 0], "stone");
+    passes(&mut ann, [0, 66, 0], "stone").await;
     ann.set_creative_stack(HOTBAR, item(bucket), 1, looks)
         .await
         .unwrap();
@@ -126,11 +128,12 @@ async fn an_axolotl_is_let_out_with_its_colour() {
 #[tokio::test]
 async fn a_dispenser_lets_a_named_cod_out() {
     let (instance, mut ann) = ann("creative").await;
-    instance.command(concat!(
-        "setblock 2 63 0 dispenser[facing=up]{Items:[{Slot:0b,id:\"minecraft:cod_bucket\",",
+    let dispenser = concat!(
+        "dispenser[facing=up]{Items:[{Slot:0b,id:\"minecraft:cod_bucket\",",
         "count:1,components:{\"minecraft:custom_name\":\"Nemo\"}}]}"
-    ));
-    instance.command("setblock 3 63 0 redstone_block");
+    );
+    scene::block(&instance, [2, 63, 0], dispenser);
+    scene::block(&instance, [3, 63, 0], "redstone_block");
     let cod = entity_kind("cod");
     others(&mut ann, |seen| {
         let id = seen.iter().find_map(|o| match o {

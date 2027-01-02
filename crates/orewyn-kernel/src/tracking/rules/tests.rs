@@ -1,5 +1,4 @@
 use super::*;
-use crate::kernel::worlds::Sight;
 
 #[test]
 fn a_viewer_differs_from_everyone_until_everyone_is_set_again() {

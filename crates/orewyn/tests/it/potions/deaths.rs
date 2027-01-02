@@ -1,26 +1,27 @@
 //! What wind charged, weaving, oozing and infested do around a mob or a player (ADR-2861), and
 //! the fire that a mob keeps over a restart.
 
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::{Other, TestClient};
 
-use crate::common::building::{joined, start, state};
+use crate::common::building::{joined, state};
 use crate::common::clock::InGame;
 use crate::common::worlds::others_until;
 use crate::mobs_hurt::{config, next, spawned};
 
 /// Ann beside a cow that stands still and has `effect`.
 async fn beside(effect: &str) -> (Instance, TestClient, i32) {
-    let instance = start(&config(None), "stone").await;
+    let instance = scene::start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
-    instance.command("summon cow 1.5 63 0.5 {NoAI:1b}");
+    scene::summon(&instance, "cow", [1.5, 63.0, 0.5], "{NoAI:1b}");
     let seen = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
     let cow = spawned(&seen, "cow")[0];
-    instance.command(&format!("effect give @e[type=cow] {effect} 600"));
+    scene::effect(&instance, "@e[type=cow]", effect, 600, 0);
     (instance, ann, cow)
 }
 
@@ -31,8 +32,8 @@ async fn kill(
     cow: i32,
     done: impl Fn(&[Other]) -> bool,
 ) -> Vec<Other> {
-    instance.command("effect give Ann strength 600 20");
-    instance.command("give Ann iron_sword");
+    scene::effect(instance, "Ann", "strength", 600, 20);
+    scene::stack(instance, "Ann", "iron_sword");
     ann.others_in(Duration::from_millis(1500)).await.unwrap();
     ann.attack(cow).await.unwrap();
     others_until(ann, done).await
@@ -88,17 +89,18 @@ async fn an_oozing_mob_leaves_two_slimes() {
 
 #[tokio::test]
 async fn hits_on_infested_mobs_let_silverfish_out() {
-    let instance = start(&config(None), "stone").await;
+    let instance = scene::start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     for x in 0..8 {
         for z in 0..8 {
             let (x, z) = (2 * x - 8, 2 * z - 8);
-            instance.command(&format!("summon cow {x} 63 {z} {{NoAI:1b}}"));
+            let at = [f64::from(x), 63.0, f64::from(z)];
+            scene::summon(&instance, "cow", at, "{NoAI:1b}");
         }
     }
     next(&mut ann, |s| spawned(s, "cow").len() >= 64).await;
-    instance.command("effect give @e[type=cow] infested 600");
-    instance.command("effect give @e[type=cow] instant_damage");
+    scene::effect(&instance, "@e[type=cow]", "infested", 600, 0);
+    scene::effect(&instance, "@e[type=cow]", "instant_damage", 30, 0);
     let seen = next(&mut ann, |s| !spawned(s, "silverfish").is_empty()).await;
     assert!(!spawned(&seen, "silverfish").is_empty());
     instance.shutdown().await;
@@ -106,11 +108,11 @@ async fn hits_on_infested_mobs_let_silverfish_out() {
 
 #[tokio::test]
 async fn a_weaving_player_who_dies_leaves_cobwebs() {
-    let instance = start(&config(None), "stone").await;
+    let instance = scene::start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
-    instance.command("effect give Ann weaving 600");
-    instance.command("effect give Ann instant_damage 1 5");
+    scene::effect(&instance, "Ann", "weaving", 600, 0);
+    scene::effect(&instance, "Ann", "instant_damage", 1, 5);
     let webs = woven(&mut ann, 0).await;
     assert!((2..=3).contains(&webs), "{webs}");
     instance.shutdown().await;
@@ -131,17 +133,17 @@ fn burns(seen: &[Other], id: i32) -> bool {
 async fn a_burning_mob_still_burns_after_a_restart() {
     let dir = tempfile::tempdir().unwrap();
     let config = config(Some(&dir.path().join("world")));
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("summon cow 2.5 63 0.5 {NoAI:1b}");
+    scene::summon(&instance, "cow", [2.5, 63.0, 0.5], "{NoAI:1b}");
     let seen = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
     let cow = spawned(&seen, "cow")[0];
-    instance.command("setblock 2 63 0 fire");
+    scene::block(&instance, [2, 63, 0], "fire");
     next(&mut ann, |s| burns(s, cow)).await;
-    instance.command("setblock 2 63 0 air");
+    scene::block(&instance, [2, 63, 0], "air");
     instance.shutdown().await;
 
-    let instance = start(&config, "stone").await;
+    let instance = scene::start(&config, "stone").await;
     let mut bob = joined(&instance, "Bob").await;
     // There is no fire left to stand in, so what hurts it is what it was saved with.
     next(&mut bob, |s| {

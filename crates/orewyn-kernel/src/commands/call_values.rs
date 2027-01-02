@@ -43,6 +43,7 @@ impl State {
             position: by.position,
             rotation: by.rotation,
             level: by.level,
+            origin: by.origin(),
             heard: by.heard,
         }
     }
@@ -100,32 +101,41 @@ impl State {
         Ok(CommandValue::Holders(names))
     }
 
-    /// The player that a word names, online or not. An empty error says nothing: the
-    /// line waits for the name and runs again.
-    fn command_profile(&mut self, word: &str) -> Result<CommandValue, String> {
-        let online = self
-            .players
-            .values()
-            .copied()
-            .find(|p| self.player_name(*p).eq_ignore_ascii_case(word));
-        let profile = if let Some(p) = online {
-            CommandProfile {
+    /// The players that a word means, online or not: those that a selector finds, or
+    /// else the one of that name. An empty error says nothing: the line waits for the
+    /// name and runs again.
+    fn command_profiles(&mut self, by: &Source, word: &str) -> Result<CommandValue, String> {
+        let online: Vec<EntityId> = if word.starts_with('@') {
+            let found = self.find(by, &ArgKind::Players, word)?;
+            if found.is_empty() {
+                return Err("No player was found".to_owned());
+            }
+            found
+        } else {
+            let mut players = self.players.values().copied();
+            let named = players.find(|p| self.player_name(*p).eq_ignore_ascii_case(word));
+            named.into_iter().collect()
+        };
+        let profiles = if online.is_empty() {
+            let (uuid, name) = match self.away(word) {
+                Away::Known(uuid, name) => (uuid, name),
+                Away::Asked => return Err(String::new()),
+                Away::Refused(why) => return Err(why),
+            };
+            vec![CommandProfile {
+                uuid: uuid.to_string(),
+                name,
+                player: None,
+            }]
+        } else {
+            let profile = |p| CommandProfile {
                 uuid: self.player_id(p).unwrap_or_default().to_string(),
                 name: self.player_name(p),
                 player: Some(self.handles.ensure(p)),
-            }
-        } else {
-            match self.away(word) {
-                Away::Known(uuid, name) => CommandProfile {
-                    uuid: uuid.to_string(),
-                    name,
-                    player: None,
-                },
-                Away::Asked => return Err(String::new()),
-                Away::Refused(why) => return Err(why),
-            }
+            };
+            online.into_iter().map(profile).collect()
         };
-        Ok(CommandValue::Profile(profile))
+        Ok(CommandValue::Profiles(profiles))
     }
 
     pub(super) fn value(
@@ -158,7 +168,7 @@ impl State {
             }
             ArgKind::Duration => CommandValue::Duration(ticks(text)?),
             ArgKind::Entity | ArgKind::Entities => self.command_entities(by, kind, text)?,
-            ArgKind::OfflinePlayer => self.command_profile(text)?,
+            ArgKind::OfflinePlayer => self.command_profiles(by, text)?,
             ArgKind::ScoreHolder | ArgKind::ScoreHolders => self.command_holders(by, kind, text)?,
             ArgKind::Item => {
                 // The plugin reads the components; the instance knows the item.

@@ -1,5 +1,5 @@
 //! The spawn overrides of structures: inside their bounds, their lists replace those of the biome,
-//! as vanilla does.
+//! as vanilla does. The plugin that runs the mobs gives the lists.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -9,8 +9,7 @@ use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::spawning::{ChunkBounds, StructureBounds};
 
 use super::Category;
-use super::biomes::entries;
-use super::data::{Entry, Kind, read};
+use super::data::{Entry, read};
 use super::error::SpawnDataError;
 use crate::wire::codec::Decode;
 use crate::wire::{Nbt, NbtCompound};
@@ -73,11 +72,8 @@ pub(super) fn holds(b: &[i32; 6], pos: [i32; 3], reach: i32) -> bool {
     (0..3).all(|i| (b[i] - reach..=b[i + 3] + reach).contains(&pos[i]))
 }
 
-/// The structures of the data that have spawn overrides, by name.
-pub(super) fn load(
-    minecraft: &Path,
-    kinds: &[Kind],
-) -> Result<BTreeMap<String, Structure>, SpawnDataError> {
+/// How far the bounds of each structure of the data with spawn overrides reach, by name.
+pub(super) fn reaches(minecraft: &Path) -> Result<BTreeMap<String, i32>, SpawnDataError> {
     let folder = minecraft.join("worldgen/structure");
     let read_error = |source| SpawnDataError::Read {
         path: folder.clone(),
@@ -87,17 +83,11 @@ pub(super) fn load(
     for file in std::fs::read_dir(&folder).map_err(read_error)? {
         let path = file.map_err(read_error)?.path();
         let json = read(&path)?;
-        let mut categories = BTreeMap::new();
-        for category in Category::ALL {
-            let over = &json["spawn_overrides"][category.name()];
-            if over.is_null() {
-                continue;
-            }
-            let list = entries(&path, &over["spawns"], kinds)?;
-            let piece = over["bounding_box"] == "piece";
-            categories.insert(category.name(), Override { piece, list });
-        }
-        let Some(name) = path.file_stem().filter(|_| !categories.is_empty()) else {
+        let overrides = json["spawn_overrides"].as_object();
+        let Some(name) = path
+            .file_stem()
+            .filter(|_| overrides.is_some_and(|o| !o.is_empty()))
+        else {
             continue;
         };
         let adapted = json["terrain_adaptation"]
@@ -105,7 +95,7 @@ pub(super) fn load(
             .is_some_and(|a| a != "none");
         let reach = if adapted { ADAPTATION_REACH } else { 0 };
         let id = format!("minecraft:{}", name.to_string_lossy());
-        out.insert(id, Structure { reach, categories });
+        out.insert(id, reach);
     }
     Ok(out)
 }

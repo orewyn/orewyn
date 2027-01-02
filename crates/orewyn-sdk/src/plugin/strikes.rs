@@ -21,7 +21,8 @@ pub trait StrikeHandlers {
     }
 
     /// A lightning bolt came down on a claimed block (`#[orewyn::lightning_struck]`, claim
-    /// `lightning-strike`). Return true to take the strike: the core then cleans no copper.
+    /// `lightning-strike`). The core does
+    /// nothing of its own that the returned value could stop.
     #[cfg(orewyn_blocks)]
     fn lightning_struck(
         &mut self,

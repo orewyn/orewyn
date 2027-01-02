@@ -5,7 +5,7 @@
 //! a fire charge, a wither skeleton skull or a nether star, shoot the player with a large
 //! fireball or a black or a blue wither skull; dragon's breath, shoot a dragon fireball at the
 //! player; a breeze rod, shoot the player with the wind charge of a breeze; a shulker shell, shoot a shulker
-//! bullet; wheat, go for nobody.
+//! bullet; an ice ball, throw one at the player; wheat, go for nobody.
 //! With an empty hand it hits back at whoever hurt it.
 
 use alloc::string::ToString;
@@ -29,6 +29,7 @@ const STAR: &str = "minecraft:nether_star";
 const BREATH: &str = "minecraft:dragon_breath";
 const ROD: &str = "minecraft:breeze_rod";
 const SHELL: &str = "minecraft:shulker_shell";
+const ICE: &str = "minecraft:ice_ball";
 
 #[derive(Debug, Default)]
 pub struct Hunter {
@@ -52,7 +53,8 @@ impl MobMind for Hunter {
             (
                 Some(
                     "minecraft:carrot" | "minecraft:bamboo" | "minecraft:feather" | SPIDER_EYE
-                    | FIRE_CHARGE | SKULL | STAR | BREATH | ROD | SHELL,
+                    | FIRE_CHARGE | SKULL | STAR | BREATH | ROD | SHELL
+                    | ICE,
                 ),
                 Some(p),
             ) => (MobTarget::Entity(p.id), Some(p.feet)),
@@ -80,6 +82,8 @@ impl MobMind for Hunter {
             Some(BREATH) => player.map(|p| shot_at(p, MobProjectile::DragonFireball, 0.6)),
             Some(ROD) => player.map(|p| shot_at(p, MobProjectile::BreezeWindCharge, 0.7)),
             Some(SHELL) => player.map(|p| shot(p, MobProjectile::ShulkerBullet)),
+            // Fast enough that its damage is the same wherever it meets them.
+            Some(ICE) => player.map(|p| shot_at(p, MobProjectile::IceBall, 2.0)),
             _ => near(at.into()).then(hit),
         });
         if attack.is_some() {

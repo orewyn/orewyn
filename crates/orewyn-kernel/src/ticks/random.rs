@@ -25,7 +25,9 @@ pub(super) fn picks(
     random: &mut TickRandom,
 ) -> Vec<Pos> {
     let (x, z) = (chunk.x << 4, chunk.z << 4);
-    let mut out = Vec::new();
+    // One allocation of the right size: a tick picks for hundreds of chunks.
+    let picked = sections.iter().filter(|n| **n > 0).count();
+    let mut out = Vec::with_capacity(picked * usize::try_from(speed).unwrap_or(0));
     for (bottom, _) in (min_y..).step_by(16).zip(sections).filter(|(_, n)| **n > 0) {
         for _ in 0..speed {
             let at = random.next_u64();

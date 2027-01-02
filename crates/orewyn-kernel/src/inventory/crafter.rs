@@ -35,6 +35,10 @@ pub(crate) fn leftovers(
             if made.keep.contains(&usize::from(cell)) {
                 return Some((cell, stack.with_count(1)?));
             }
+            if let Some(given) = &made.left {
+                let left = given.iter().find(|g| g.0 == usize::from(cell))?;
+                return Some((cell, left.1.clone()));
+            }
             let kind = items.table.get(stack.kind.remainder.as_deref()?)?;
             Some((cell, ItemStack::new(kind, 1)?))
         })
@@ -97,7 +101,7 @@ impl State {
         }
     }
 
-    pub(super) fn crafter_screen(&self, open: &Open) -> Option<CrafterScreen> {
+    pub(super) fn crafter_screen(&mut self, open: &Open) -> Option<CrafterScreen> {
         let &pos = open.at.first().filter(|_| open.kind == Kind::Crafter)?;
         let chunks = self.chunks.get(&open.world)?;
         let state = chunks.state(pos)?;
@@ -107,10 +111,12 @@ impl State {
             .pairs()
             .any(|p| p == ("triggered", "true"));
         let slots = self.container_slots(&open.world, pos, 9);
+        let made = result(&self.inventories.data, &slots)
+            .or_else(|| self.plugin_craft(&open.world, &slots, 3));
         Some(CrafterScreen {
             disabled: self.disabled_slots(open),
             powered,
-            result: result(&self.inventories.data, &slots).map(|m| m.stack),
+            result: made.map(|m| m.stack),
         })
     }
 

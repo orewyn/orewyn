@@ -125,7 +125,7 @@ pub struct Plan {
     pub(crate) physics: bool,
     /// The chunks that players see to each side.
     pub(crate) view_distance: u8,
-    /// The plugin that runs the mobs of every world, instead of `vanilla:mobs`.
+    /// The plugin that runs the mobs of every world, if any.
     pub(crate) mobs: Option<String>,
     /// Whether the worlds are the flat floor of [`Scenario::arena`](super::Scenario::arena).
     pub(crate) arena: bool,
@@ -138,7 +138,7 @@ pub struct Plan {
     pub(crate) player_storage: PlayerStorage,
     /// `(plugin ID, key, value)` of the `config.toml` of a plugin.
     pub(crate) settings: Vec<(String, String, String)>,
-    /// Parts of vanilla survival that are off, such as `vanilla:hives`.
+    /// Parts of vanilla survival that are off, such as `vanilla:copper`.
     pub(crate) without: Vec<String>,
     /// `(path, contents)` of the data pack of the default world.
     pub(crate) data_pack: Vec<(String, Vec<u8>)>,

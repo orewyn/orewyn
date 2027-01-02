@@ -1,5 +1,5 @@
 //! Benchmark: the allocations and the time of a tick with 800 cows in a pen, run by
-//! `vanilla:mobs` and by `test:herd` through `orewyn:mobs/api`. The idle player is farther
+//! `test:herd` through `orewyn:mobs/api`. The idle player is farther
 //! from the pen than the view distance, so that no allocation is for what a client is sent.
 //! Run with `cargo bench -p orewyn --features metrics,testclient --bench mobs` after
 //! `cargo xtask plugins`.
@@ -101,8 +101,5 @@ async fn run(mobs: &str) -> anyhow::Result<()> {
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    for mobs in ["vanilla:mobs", "test:herd"] {
-        run(mobs).await?;
-    }
-    Ok(())
+    run("test:herd").await
 }

@@ -6,6 +6,7 @@ pub(crate) mod mobs;
 mod water;
 
 use crate::common::fights::effects_until;
+use crate::common::scene;
 use crate::common::worlds::fought_until;
 use orewyn::instance::Instance;
 use orewyn::protocol::PrefixedVec;
@@ -14,7 +15,7 @@ use orewyn::protocol::generated::types::{DataComponent, InteractionHand, PotionC
 use orewyn::tools::testclient::{Effected, Fought, Other, TestClient};
 
 use crate::common;
-use common::building::{HOTBAR, item, joined, registry_id, start, world};
+use common::building::{HOTBAR, item, joined, registry_id, world};
 use common::inventory::{Player, some};
 use common::setups::fill_in_survival;
 use common::worlds::{entity_kind, others_until};
@@ -60,7 +61,7 @@ pub(crate) async fn hold_with(
 
 /// Ann with a potion of `potion` in her hand, and Bob two blocks to the east.
 async fn pair(kind: &str, potion: &str) -> (Instance, TestClient, TestClient) {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();

@@ -604,7 +604,7 @@ fn planned(ctx: &mut Ctx, done: &Answer<Vec<u8>>) {
 
 A change does what the built-in command does: it writes the vanilla file, disconnects whom it must, reaches the other instances of a cluster and tells the clients of the management protocol. It applies after the calls of the tick. The log says which plugin changed which list.
 
-A player who is away is found as the commands find them: `ctx.find_listed_player(name)` reads the lists, or in offline mode makes the UUID from the name. When it gives `None`, ask [`ctx.look_up_profile`](#look-up-profiles), which reads the user cache and then the profile service.
+A player who is away is found as the commands find them: `ctx.find_listed_player(name)` reads the lists, or in offline mode makes the UUID from the name. When it gives `None`, ask [`ctx.look_up_profile`](#look-up-profiles), which reads the user cache and then the profile service. `ctx.player_address(name)` gives the address that a player who is online connected from.
 
 ## Permissions of players
 
@@ -633,12 +633,37 @@ The manifest needs `[plugin.events."orewyn:world/permissions-wanted"]` with the 
 
 - `set_permissions` replaces all that your plugin said about the player. It applies after the calls of the tick, and lasts until the player leaves.
 - A player who joins runs no command until your plugin has called it for them, also with nothing to say. Until then `orewyn:world/permissions-wanted` comes again, after 1 second and then twice as long each time. See [permission plugins](../plugins.md#permission-plugins).
-- A name that ends in `*` after a `:` or a `.` covers every permission that starts so, and `*` covers all. The entry that holds the most of a name decides, whichever plugin set it, and a denial goes before an allowance that holds as much.
+- A name that ends in `*` after a `:` or a `.` covers every permission that starts so, and `*` covers all.
+- `allow_matching` and `deny_matching` take a [regular expression](#allow-and-deny-by-expression).
+- A name decides before an expression, and an expression before a `*`. Of two `*`, the one that holds the most of the name decides. A denial wins between two of a kind. This counts over all plugins, and their order never does.
 - A name need not be declared, so the order in which plugins load does not matter.
 - `ctx.has_permission` gives every plugin the result. Where no plugin says anything, the operator level decides.
 - Do not check `ctx.operator_level` in your own plugin. Declare a named permission with that level, so that a permission plugin can decide.
 
 `ctx.declared_permissions()` lists every permission that there is (permission `host:permissions/read`), so a permission plugin can show and check names. Each has its name, its `level` after `[commands.permissions]` (`None` when no operator level has it), its description and the ID of the plugin that declares it. The list holds the [declared names](events.md#commands), the permissions of commands, and those of Orewyn, which have no plugin. A [family](#many-permissions-from-one-expression) is one entry, with its expression as the name and `pattern` set.
+
+### Allow and deny by expression
+
+```rust
+use orewyn::permissions::Permissions;
+use orewyn::prelude::*;
+
+/// Five homes, and no command that removes a player.
+fn member(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    let mut permissions = Permissions::new();
+    permissions
+        .allow_matching(r"acme:home\.[1-5]")
+        .deny_matching(r".*:command\.(ban|kick)");
+    ctx.set_permissions(player, &permissions)
+}
+```
+
+- An expression matches a whole name. `acme:home\.[1-5]` matches `acme:home.3`, not `acme:home.30`.
+- It needs no namespace, so it can cover the permissions of every plugin.
+- It is at most 256 bytes of visible ASCII and 64 KiB compiled. There is no backtracking, so no look-around and no back-references. `\d` and `.` are ASCII.
+- Your plugin has at most 64 for one player, allowed and denied together.
+- `set_permissions` returns an error for a wrong expression or one over a limit, with the reason. What you set before stays.
+- Players who share an expression share one compiled copy.
 
 ### Many permissions from one expression
 
@@ -669,7 +694,9 @@ fn may_ban_for_90m(ctx: &mut Ctx, player: PlayerHandle) -> Result<bool, Error> {
 }
 ```
 
-`all` says that the player has every value that neither list names, as with `acme:deathban.*`. The lists hold the values that permission plugins and `[commands.permissions]` name. One that ends in `*` covers those that start so.
+`all` says that the player has every value that no list and no expression covers, as with `acme:deathban.*`. The lists hold the values that permission plugins and `[commands.permissions]` name. One that ends in `*` covers those that start so.
+
+The values that an expression covers cannot be listed. `allowed_matching` and `denied_matching` hold the expressions of permission plugins that can match a name of the family. For a value that no list names, match its whole name against them yourself: a denial wins, and they go before a value with `*`.
 
 ## Look up profiles
 
@@ -906,7 +933,18 @@ fn house(ctx: &mut Ctx, world: WorldHandle, file: &[u8]) -> Result<(), Error> {
 # let _ = house;
 ```
 
-`orewyn::schematic::Schematic` reads and writes Sponge `.schem` files, with their blocks, block entities and entities; [Cooper](https://github.com/orewyn/cooper) places the blocks. `ctx.restore_entities(world, at, &schematic.entities)` (permission `host:entities/write`) places the entities as new ones, with `at` as the schematic's origin, so build the blocks first. It takes as many ticks as the list needs. They are placed as vanilla would load them: the plugin that spawned one, its components and its stored values are not restored, and they are not numbered entities of your plugin. An entity in a chunk that is not loaded, a falling block, primed TNT and a loose item or orb are left out ([ADR-0403](../../adr/ADR-0403-schematics-hold-entities.md)).
+`orewyn::schematic::Schematic` reads and writes Sponge `.schem` files, with their blocks, block entities and entities; [Cooper](https://github.com/orewyn/cooper) places the blocks. `ctx.restore_entities(world, at, &schematic.entities)` (permission `host:entities/write`) places the entities as new ones, with `at` as the schematic's origin, so build the blocks first. It takes as many ticks as the list needs. They are placed as vanilla would load them: the plugin that spawned one, its components and its stored values are not restored, and they are not numbered entities of your plugin. An entity in a chunk that is not loaded is left out ([ADR-0403](../../adr/ADR-0403-schematics-hold-entities.md)).
+
+Falling blocks, primed TNT, loose items and experience orbs are placed too, each at its exact position with what vanilla saves for it ([ADR-3619](../../adr/ADR-3619-restore-places-what-flies-and-lies-loose.md)). A falling block and primed TNT also need `host:blocks/write`. The call fails with a reason where one of the four has no data to place it by.
+
+| `id` | Data that counts |
+|---|---|
+| `minecraft:falling_block` | `BlockState`, `TileEntityData`, `Time`, `Motion`, `NoGravity` |
+| `minecraft:tnt` | `block_state`, `fuse` (80 without one), `Motion`, `NoGravity` |
+| `minecraft:item` | `Item` (needed), `Age`, `PickupDelay`, `Motion`, `Owner` |
+| `minecraft:experience_orb` | `Value` (needed), `Age` |
+
+An item with an `Owner`, a player's UUID as four ints, can be picked up by that player alone, also after a restart. Hoppers and mobs take it as they take any other, and it despawns as any other. It merges only with a stack of the same owner. Use it for a prize or a drop that is meant for one player ([ADR-3651](../../adr/ADR-3651-the-owner-of-an-item-limits-who-picks-it-up.md)). Other data is saved with the entity and has no effect in Orewyn.
 
 To take them away again, as an undo does, place them with `ctx.restore_entities_tagged(world, at, &schematic.entities, tag)` and remove them with `ctx.remove_restored_entities(world, tag)`. The tag is a number that you choose, such as one for each paste; another plugin's same number names other entities. It is saved with each entity, so it works after a restart. A removal takes no drops and reaches the chunks that are loaded; call it once `ctx.building()` shows that the paste is done ([ADR-0520](../../adr/ADR-0520-a-plugin-removes-what-it-restored-by-tag.md)).
 
@@ -934,7 +972,7 @@ With the permission `host:blocks/write` a plugin also causes what the game would
 | Call | What happens |
 |---|---|
 | `ctx.explode(world, at, Explosion { power, fire, breaks_blocks })` | An explosion of at most power 16 (TNT has 4). It always hurts and pushes; broken blocks drop their loot |
-| `ctx.strike_lightning(world, at, harmless)` | A bolt. A harmless one lights no fire and hurts nothing, but still powers a lightning rod and cleans copper. Plugins hear it as `orewyn:world/lightning-strike` with the cause `command`, and may cancel it |
+| `ctx.strike_lightning(world, at, harmless)` | A bolt. A harmless one lights no fire and hurts nothing, but still powers a lightning rod. Plugins hear it as `orewyn:world/lightning-strike` with the cause `command`, and may cancel it or set `harmless` |
 | `ctx.break_naturally(world, pos)` | The block breaks into what its loot table gives without a tool, and drops what it holds |
 | `ctx.bone_meal(world, pos)` | One dose of bone meal, with its chance to fail. Returns a ticket |
 | `ctx.grow_tree(world, pos)` | The plugin that claims `grow-tree` of the sapling, propagule, azalea or mushroom there grows its tree at once, where it has room; Orewyn grows none. Set the sapling with `ctx.set_blocks` first to grow one anywhere. Returns a ticket |
@@ -979,6 +1017,8 @@ fn stock(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 ```
 
 `set_slot` and `set_container` leave a slot alone that no longer holds what the [view](events.md#views) of the handler shows, such as one that a player changed, so writing back what the same handler just read never duplicates an item. Do not keep contents over ticks and write them back: that overwrites. A move between two places is two writes and is not atomic. `give_items`, `take_items` and the clears always apply.
+
+`give_items` drops at the player's feet what does not fit, and any player can pick it up. With `give_items_owned`, that drop belongs to the player, who can pick it up at once; nobody else can. Use it for a reward or a command that works as vanilla's `/give` ([ADR-3655](../../adr/ADR-3655-give-owned-reserves-the-overflow.md)).
 
 ### Every item slot
 
@@ -1256,7 +1296,7 @@ fn place(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 ## TNT, items, projectiles, falling blocks and minecarts
 
-A plugin makes the things that the core runs. Primed TNT and falling blocks change blocks, so they need `host:blocks/write`. The others need `host:entities/write`. Each moves, explodes, hits and is picked up as vanilla's does. It is vanilla's from then on: it is saved with the world and has no number of your plugin.
+A plugin makes the things that the core runs. To give one the data that vanilla saves, such as the block entity of a falling block or the age of an item, [restore it](#schematics). Primed TNT and falling blocks change blocks, so they need `host:blocks/write`. The others need `host:entities/write`. Each moves, explodes, hits and is picked up as vanilla's does. It is vanilla's from then on: it is saved with the world and has no number of your plugin.
 
 ```rust
 use orewyn::prelude::*;
@@ -1326,6 +1366,21 @@ fn collect(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 `move_item_into` moves what fits into the container and leaves the rest, in one step. `take_item(world, &loose, count)` removes items and does not say how many were still there, so do not give a player something for them. `push_cart` sets the velocity of the cart, which goes on along its rail.
 
+`effect_clouds(world, center, radius)` finds the area effect clouds of lingering potions and dragon fireballs. Each has its `position`, `radius`, `ticks_left` (none for one that never ends) and `dragon_breath`. `set_cloud_radius(world, &cloud, radius)` takes 0 to 32 blocks; a radius below 0.5 takes the cloud away. To shrink a cloud by half a block, as a glass bottle does to dragon breath:
+
+```rust
+use orewyn::prelude::*;
+
+fn shrink_breath(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    for cloud in ctx.effect_clouds(world, [0.5, 64.0, 0.5], 8.0)? {
+        if cloud.dragon_breath {
+            ctx.set_cloud_radius(world, &cloud, (cloud.radius - 0.5).max(0.0))?;
+        }
+    }
+    Ok(())
+}
+```
+
 ## Mobs near a point
 
 `ctx.mobs_near(world, center, radius)` (permission `host:entities/read`) lists the living mobs within `radius` blocks of a point, nearest first, as the last tick left them. It does not matter who spawned them: the instance, `/summon` or any plugin. Players, armour stands and dying mobs are left out, and it reaches loaded chunks only. Each has its `uuid`, `kind` and `position`, and `worn` says what it holds and wears in a slot. The first read after the plugin loads is empty until the next tick.
@@ -1357,7 +1412,7 @@ fn lie_down(ctx: &mut Ctx, world: WorldHandle, player: PlayerHandle, bed: BlockP
 
 ## Beehives
 
-A plugin that runs hives turns `vanilla:hives` off, so that bees go in and come out only when it says ([ADR-0743](../../adr/ADR-0743-a-plugin-moves-the-bees-of-a-hive.md)). Both calls need `host:entities/write` and apply at the end of the tick, in loaded chunks. They count with the 256 causes of a tick.
+The instance runs no hives: bees go in and come out only when a plugin says ([ADR-0743](../../adr/ADR-0743-a-plugin-moves-the-bees-of-a-hive.md)). Both calls need `host:entities/write` and apply at the end of the tick, in loaded chunks. They count with the 256 causes of a tick.
 
 ```rust
 # use orewyn::Uuid;
@@ -1394,7 +1449,7 @@ The parrot leaves the world and is saved with the player, under vanilla's `Shoul
 
 ## NBT of entities, players and storage
 
-What vanilla's `/data` does, `host:nbt` does for an entity or online player by UUID, and for a command storage by ID. Ask for `host:nbt/read` to read and `host:nbt/write` to change. A path is a vanilla NBT path such as `Inventory[0].id`; an empty path is the whole compound.
+What vanilla's `/data` does, `host:nbt` does for an entity or online player by UUID, and for a command storage by ID. An entity is a mob or other entity, a minecart, a boat, a falling block, primed TNT, an armour stand, item frame, painting, end crystal or cushion. Ask for `host:nbt/read` to read and `host:nbt/write` to change. A path is a vanilla NBT path such as `Inventory[0].id`; an empty path is the whole compound.
 
 ```rust
 use orewyn::Uuid;
@@ -1420,6 +1475,9 @@ fn heal(ctx: &mut Ctx, uuid: Uuid) -> Result<(), Error> {
 - A change applies after this tick's calls, in the order asked, and before a read asked after it. One that cannot apply is logged and dropped.
 - An entity's `id`, `UUID` and `Passengers` do not change. A mob that nothing hurt shows a `Health` only in a world with native mobs.
 - Players who see an entity see a change of its looks, name and flags at once. A value that you take away shows as the default of the entity's type, for example a slime of the smallest size without `Size`.
+- A boat and what is placed move with `Pos`, but only to a loaded chunk. A move to any other position is logged and dropped. A boat's `leash` does not change.
+- A falling block and primed TNT move only to a loaded chunk too. Change the block with `BlockState` on a falling block and `block_state` on TNT, and the ticks to the explosion with `fuse`. A falling block cannot be air. An `<who:entities>` argument finds both, such as `@e[type=tnt]`.
+- What hangs is where its block, face and variant say (`block_pos`, `Facing` or `facing`, `variant`), as in vanilla, so a change of its `Pos` alone does nothing.
 - A player's changes are also written to the player file. Keys that Orewyn does not run are kept and change nothing in the game. A change of `recipeBook`, statistics or the last death is not applied.
 - Command storage is saved in `data/<namespace>/command_storage.dat` of the default world.
 

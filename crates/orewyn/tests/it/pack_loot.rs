@@ -1,6 +1,7 @@
 //! The loot tables, predicates and item modifiers of a data pack, as a player and a plugin
 //! meet them.
 
+use crate::common::scene;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -72,9 +73,9 @@ fn pack(folder: &Path) {
 
 /// Puts `block` on the floor and breaks it with its drops.
 async fn destroy(instance: &Instance, watcher: &mut TestClient, block: &str) {
-    instance.command(&format!("setblock 2 63 0 {block}"));
+    scene::block(instance, [2, 63, 0], block);
     expect(watcher, [2, 63, 0], &format!("minecraft:{block}")).await;
-    instance.command("setblock 2 63 0 air destroy");
+    scene::destroy(instance, [2, 63, 0]);
 }
 
 fn dropped(s: &Seen) -> Option<i32> {
@@ -100,12 +101,11 @@ async fn a_broken_block_and_a_chest_give_what_the_pack_says() {
     pack(&path);
     logs::capture();
     // The plugin that claims chests keeps the table of a map chest.
-    let claimant = plugins::package_of("orewyn_test_loot_fill");
+    let claimant = scene::add(plugins::package_of("orewyn_test_loot_fill"));
     let instance = start_plugins(&claimant, &world("survival", 0.5, Some(&path))).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
-    instance.command(
-        "setblock 2 63 0 chest{LootTable:\"minecraft:chests/shipwreck_map\",LootTableSeed:42L}",
-    );
+    let chest = "chest{LootTable:\"minecraft:chests/shipwreck_map\",LootTableSeed:42L}";
+    scene::block(&instance, [2, 63, 0], chest);
     ann.wait(500).await;
     ann.use_on([2, 63, 0]).await;
     ann.until(|p| p.open.is_some() && (0..27).any(|slot| p.screen().at(slot).is_some()))

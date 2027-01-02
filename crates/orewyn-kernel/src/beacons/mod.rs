@@ -77,8 +77,6 @@ impl State {
         self.tick_stands();
         self.tick_beacons();
         self.tick_gateways();
-        self.tick_hives();
-        self.tick_game_tests();
     }
 
     /// One tick of every beacon and conduit that a player keeps active.

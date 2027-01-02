@@ -47,6 +47,7 @@ impl State {
         }
         let mut emptied = chunks.carts.take_where(|c| marked(c.nbt()));
         emptied.extend(chunks.boats.take_where(|b| marked(b.nbt())));
+        emptied.extend(chunks.falls.take_where(marked));
         for pos in emptied {
             chunks.touch(pos);
         }

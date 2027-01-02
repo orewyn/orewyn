@@ -40,6 +40,8 @@ pub struct Asked {
     pub rotation: [f32; 2],
     /// The operator level asked for.
     pub level: u8,
+    /// The origin of the source, as the instance issued it, or 0.
+    pub origin: u32,
     /// Who hears what it says.
     pub heard: Heard,
     /// The waiting command that this is part of, or 0.

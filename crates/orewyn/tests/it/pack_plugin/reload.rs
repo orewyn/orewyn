@@ -1,5 +1,6 @@
 //! `host:data-packs/manage`: a plugin switches a pack off and on while a player is online.
 
+use crate::common::scene;
 use std::path::Path;
 
 use orewyn::storage::anvil::WorldFolder;
@@ -95,7 +96,9 @@ async fn a_plugin_switches_a_pack_off_and_on_while_players_are_online() {
     let off = || world.read_data_packs().unwrap().disabled;
     ann.recipe_book = true;
 
-    told(&mut ann, "recipe give Ann t:thing", knows).await;
+    scene::recipe(&instance, "Ann", "give", "t:thing");
+    let heard = all_until(&mut ann, knows).await;
+    assert!(knows(&heard), "{heard:?}");
     told(&mut ann, "pack-grant t:won", toasts).await;
     let prize = says("loot minecraft:emerald");
     told(&mut ann, "pack-loot t:prize", &prize).await;

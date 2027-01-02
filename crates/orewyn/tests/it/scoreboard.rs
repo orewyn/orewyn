@@ -5,6 +5,7 @@ mod holders;
 
 use crate::common::clock;
 use crate::common::clock::count_ticks;
+use crate::common::scene;
 use std::path::Path;
 
 use orewyn::instance::Instance;
@@ -185,7 +186,10 @@ fn marked(seen: &[Seen]) -> Option<String> {
 
 #[tokio::test]
 async fn the_scores_and_team_of_an_entity_end_when_it_dies_or_is_removed() {
-    let dir = common::packages::packages_of(&["orewyn_test_entities", "orewyn_test_scoreboard"]);
+    let dir = scene::add(common::packages::packages_of(&[
+        "orewyn_test_entities",
+        "orewyn_test_scoreboard",
+    ]));
     let config = common::plugins::config(&dir, &config(None));
     let flat = providers("stone");
     let instance = Instance::start_full(&config, Vec::new(), None, &flat);
@@ -196,7 +200,7 @@ async fn the_scores_and_team_of_an_entity_end_when_it_dies_or_is_removed() {
 
     // `kill` lets a mob die; `remove` discards it.
     for end in ["kill", "remove"] {
-        instance.command("summon cow 3.5 63 0.5");
+        scene::summon(&instance, "cow", [3.5, 63.0, 0.5], "");
         others_until(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
         instance.command("mark @e[type=cow]");
         let holder = marked(&see(&mut ann, |s| marked(s).is_some()).await).unwrap();

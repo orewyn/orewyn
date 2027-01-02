@@ -1,0 +1,10 @@
+# Gives the mobs of the worlds that name it in `mobs` their bodies, and no mind.
+[[plugin]]
+id = "test:stock"
+version = "0.1.0"
+
+[plugin.provides]
+"orewyn:mobs/api" = "0.1"
+
+[plugin.permissions]
+request = ["host:mobs/ground", "host:settings/read"]

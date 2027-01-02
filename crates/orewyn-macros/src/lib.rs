@@ -101,6 +101,7 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::entity_inside]` | when an entity is in the block | none |
 /// | `#[orewyn::stepped_on]` | in each tick that a player or a mob is on the block | `who: &HitTarget, sneaking: bool` |
 /// | `#[orewyn::fallen_on]` | when a player or a mob lands on the block | `who: &HitTarget, fallen: f64` |
+/// | `#[orewyn::doused]` | when claimed powder snow puts out a burning player, mob or arrow | `who: &HitTarget, may_interact: bool` |
 /// | `#[orewyn::placed]` | when the block was set | `old: BlockState` |
 /// | `#[orewyn::removed]` | when the block is gone | `old: BlockState` |
 /// | `#[orewyn::block_event]` | when a block event is due | `id: u8, param: u8` |
@@ -119,6 +120,7 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::smelt]` | to ask what one input becomes | `input: &Item` `-> Option<Smelted>` |
 /// | `#[orewyn::brew]` | to ask what the bottles become | `ingredient: &Item, bottles: &[Option<Item>; 3]` `-> Option<Brewed>` |
 /// | `#[orewyn::enchant_offers]` | to ask for the buttons of an enchanting table | `player: PlayerHandle, item: &Item, seed: u32` `-> [Option<EnchantOffer>; 3]` |
+/// | `#[orewyn::craft]` | to ask what a crafting grid makes that no recipe takes | `grid: &[Option<Item>]` `-> Option<recipe::Crafted>` |
 /// | `#[orewyn::smith]` | to ask what a smithing table makes | `items: &[Option<Item>; 3]` `-> Option<Item>` |
 /// | `#[orewyn::forge]` | to ask what an anvil makes | `forging: &Forging` `-> Option<Forged>` |
 /// | `#[orewyn::grind]` | to ask what a grindstone makes | `items: &[Option<Item>; 2]` `-> Option<Ground>` |

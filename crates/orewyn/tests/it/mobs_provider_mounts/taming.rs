@@ -3,6 +3,7 @@
 //! foal with values from both parents.
 
 use crate::common::clock::hurry;
+use crate::common::scene;
 use std::path::Path;
 
 use orewyn::instance::Instance;
@@ -11,9 +12,9 @@ use orewyn::tools::testclient::{Fought, Other, TestClient};
 
 use super::{appears, click, empty_hand, hold, refused, riders, seen_at, until_seen};
 use crate::common::building::registry_id;
+use crate::common::fights::fight;
 use crate::common::plugins::{self, Dir};
 use crate::common::worlds::{entity_kind, join, no_others_for, others_until};
-use crate::mobs_anger::fight;
 
 /// The entity events of a rider who is thrown off a wild mount, and of a mount that is tamed.
 const SMOKE: i8 = 6;
@@ -46,7 +47,10 @@ async fn start(dir: &Dir, world: Option<&Path>) -> (Instance, TestClient) {
 }
 
 fn packages() -> Dir {
-    plugins::packages_of(&["orewyn_test_flat", "orewyn_test_herd"])
+    scene::add(plugins::packages_of(&[
+        "orewyn_test_flat",
+        "orewyn_test_herd",
+    ]))
 }
 
 fn donkeys(got: &[Other]) -> impl Iterator<Item = i32> {
@@ -89,7 +93,7 @@ async fn summon(
     (x, y, z): (f64, f64, f64),
     values: [f64; 3],
 ) -> i32 {
-    instance.command(&format!("summon donkey {x} {y} {z} {{}}"));
+    scene::summon(instance, "donkey", [x, y, z], "{}");
     let done = |got: &[Other]| donkeys(got).any(|d| has(got, d, values));
     let got = others_until(ann, done).await;
     donkeys(&got).find(|&d| has(&got, d, values)).unwrap()
@@ -157,8 +161,8 @@ async fn a_wild_donkey_throws_its_rider_until_tamed_and_stays_theirs_after_a_res
     let got = others_until(&mut ann, back).await;
     assert!(back(&got), "{got:?}");
     // Only the owner of a tamed animal is told how it died.
-    instance.command("setblock 5 63 5 lava");
-    instance.command("tp @e[type=donkey] 5.5 63 5.5");
+    scene::block(&instance, [5, 63, 5], "lava");
+    scene::teleport(&instance, "@e[type=donkey]", [5.5, 63.0, 5.5]);
     let death = |f: &Fought| matches!(f, Fought::Translated(m) if m.starts_with("death.attack."));
     let told = fight(&mut ann, |s| s.iter().any(death)).await;
     assert!(told.iter().any(death), "{told:?}");
@@ -180,7 +184,7 @@ async fn each_donkey_is_as_fast_as_its_plugin_made_it() {
     let back = refused(&mut ann, (SLOW.0, SLOW.1, SLOW.2 + 6.0)).await;
     assert!((back.2 - SLOW.2).abs() < 0.01, "{back:?}");
     // A teleport takes her off, and beside the other.
-    instance.command("tp Ann 5.5 63 -1.5");
+    scene::teleport(&instance, "Ann", [5.5, 63.0, -1.5]);
     riders(&mut ann, slow, 0).await;
 
     tame(&mut ann, fast).await;
@@ -205,7 +209,7 @@ async fn a_foal_has_values_between_those_of_its_parents() {
     let fast = summon(&instance, &mut ann, FAST, [0.3, 1.0, 30.0]).await;
     // A tamed parent, whose foal the rules of the plugin have born wild all the same.
     tame(&mut ann, slow).await;
-    instance.command("tp Ann 4.5 63 -1.5");
+    scene::teleport(&instance, "Ann", [4.5, 63.0, -1.5]);
     riders(&mut ann, slow, 0).await;
     hold(&mut ann, "golden_carrot").await;
     click(&mut ann, slow).await;

@@ -1,12 +1,13 @@
 //! Looting on the weapon of the player who kills a mob (issue #669).
 
+use crate::common::scene;
 use orewyn::tools::testclient::Other;
 use orewyn::tools::testclient::protocol::generated::types::{EntityDataValue, ItemStack};
 
 use crate::common;
 use crate::enchanted_tools::{ann, equip};
 use crate::mobs_hurt::{config, hunt, next, spawned};
-use common::building::{item, start};
+use common::building::item;
 use common::worlds::others_until;
 
 /// Looting in the enchantment registry, at a level that no roll can miss.
@@ -33,7 +34,7 @@ async fn looting_adds_to_what_a_mob_that_a_player_kills_drops() {
     // A world without a seed gets a random one, and with it other draws of the zombie's loot:
     // Looting adds a rounded share of its level, which is nothing for one seed in about 70.
     let seeded = format!("{}seed = \"looting\"\n", config(None));
-    let instance = start(&seeded, "stone").await;
+    let instance = scene::start(&seeded, "stone").await;
     let mut ann = ann(&instance).await;
     equip(&instance, &mut ann, 36, "diamond_sword", LOOTING, 0).await;
     // In daylight it burns, and a death by fire is nobody's blow, so Looting adds nothing.

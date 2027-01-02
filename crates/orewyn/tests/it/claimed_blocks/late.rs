@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::kernel::{
-    Answer, ClaimedBlocks, ClickAt, Footstep, HeldCall, Lent, PluginFault, PluginInstance,
+    Answer, ClaimedBlocks, ClickAt, Doused, Footstep, HeldCall, Lent, PluginFault, PluginInstance,
     Question, Strike, StrikeOutcome, TickInput, TickOutput, TrapSignal,
 };
 use orewyn::plugin::BlockHook;
@@ -21,6 +21,7 @@ use crate::common::flat::Flat;
 use crate::common::inventory::Player;
 use crate::common::logs;
 use crate::common::plugins::{config, stage};
+use crate::common::scene;
 
 use super::{Field, WHEAT, extra, sees};
 
@@ -78,6 +79,10 @@ impl ClaimedBlocks for Sleeper {
         _: u64,
         _: &[Footstep],
     ) -> Result<(), PluginFault> {
+        Ok(())
+    }
+
+    fn block_douses(&mut self, _: &Lent, _: u64, _: &[Doused]) -> Result<(), PluginFault> {
         Ok(())
     }
 
@@ -174,7 +179,7 @@ async fn a_use_and_a_furnace_question_past_the_deadline_give_the_world_back() {
             glowstone: 0,
         },
     };
-    let dir = stage(&[]).approve("test:late", &["host:blocks/behaviour"]);
+    let dir = scene::add(stage(&[]).approve("test:late", &["host:blocks/behaviour"]));
     let providers = WorldProviders::default().generator("test:flat", Arc::new(field));
     let config = config(&dir, &extra(0));
     let natives: Vec<Box<dyn NativePlugin>> = vec![Box::new(Sleeper(Arc::clone(&refused)))];
@@ -185,7 +190,7 @@ async fn a_use_and_a_furnace_question_past_the_deadline_give_the_world_back() {
 
     ann.use_on(WHEAT[0]).await;
     // The world is there while the handler still sleeps.
-    instance.command("setblock 5 64 0 stone");
+    scene::block(&instance, [5, 64, 0], "stone");
     sees(&mut ann.client, [5, 64, 0], "stone").await;
     woke(&refused, 1).await;
     assert_eq!(
@@ -193,11 +198,10 @@ async fn a_use_and_a_furnace_question_past_the_deadline_give_the_world_back() {
         state_of("wheat")
     );
 
-    instance.command(
-        "setblock 1 63 0 furnace{Items:[{Slot:0b,id:\"minecraft:cobblestone\",count:1},\
-         {Slot:1b,id:\"minecraft:coal\",count:1}]}",
-    );
-    instance.command("setblock 5 65 0 stone");
+    let furnace = "furnace{Items:[{Slot:0b,id:\"minecraft:cobblestone\",count:1},\
+                   {Slot:1b,id:\"minecraft:coal\",count:1}]}";
+    scene::block(&instance, [1, 63, 0], furnace);
+    scene::block(&instance, [5, 65, 0], "stone");
     sees(&mut ann.client, [5, 65, 0], "stone").await;
     woke(&refused, 2).await;
     assert!(instance.kernel_stats().pauses().is_empty());

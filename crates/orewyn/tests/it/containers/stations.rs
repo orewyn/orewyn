@@ -3,12 +3,15 @@
 
 mod unclaimed;
 
+use super::give_ann;
 use crate::common;
 use crate::common::clock::hurry;
 use crate::common::recipes;
+use crate::common::scene;
+use crate::common::scene::start;
 
 use super::{FLOOR, PLACED, place_and_open};
-use common::building::{assert_blocks, give_ann, item, joined, start, state_of, world};
+use common::building::{assert_blocks, item, joined, state_of, world};
 use common::inventory::{Player, some};
 use common::worlds::until;
 use orewyn::instance::Instance;
@@ -115,7 +118,7 @@ async fn food_cooks_on_a_campfire_and_drops_when_it_is_done() {
     let got = until(&mut ann.client, read, lies).await;
     assert!(lies(&got), "{got:?}");
     ann.take(got);
-    instance.command("tp Ann 2.5 63.5 0.5");
+    scene::teleport(&instance, "Ann", [2.5, 63.5, 0.5]);
     ann.until(|p| p.own.total(cooked) == 1).await;
     instance.shutdown().await;
 }

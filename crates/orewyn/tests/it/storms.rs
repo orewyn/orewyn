@@ -3,6 +3,7 @@
 
 use crate::common::clock;
 use crate::common::clock::InGame;
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -13,7 +14,7 @@ use crate::common;
 use crate::common::answers::up_to_now;
 use crate::enchanted_tools::{ann, equip};
 use crate::weather::flat;
-use common::building::{joined, mob_world, registry_id, start, world};
+use common::building::{hostile, joined, mob_world, registry_id, start_plugins, world};
 use common::fights::fought_for_ticks;
 use common::inventory::Player;
 use common::mobs::spawned;
@@ -29,7 +30,7 @@ const HAND: i16 = 36;
 
 /// Ann with a Channeling trident and Bob four blocks to the east, on open stone.
 async fn channeler() -> (Instance, Player, TestClient) {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = scene::start(&world("survival", 0.5, None), "stone").await;
     instance.command("gamerule spawn_monsters false");
     let mut ann = ann(&instance).await;
     let mut bob = joined(&instance, "Bob").await;
@@ -130,7 +131,7 @@ async fn a_riptide_trident_carries_its_thrower_in_rain() {
 #[tokio::test]
 async fn monsters_spawn_by_day_in_a_thunderstorm() {
     let config = mob_world("creative");
-    let instance = start(&config, "stone").await;
+    let instance = start_plugins(&hostile(), &config).await;
     instance.command("gamerule advance_time false");
     instance.command("time set noon");
     let mut ann = joined(&instance, "Ann").await;

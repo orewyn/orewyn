@@ -49,8 +49,7 @@ pub fn text(plan: &Plan, data: &Path, staged: &Staged) -> String {
             // Without light the sky is full everywhere, and nothing that spawns in the dark does.
             out.push_str("physics = \"vanilla:physics\"\nlighting = \"vanilla:lighting\"\n");
         }
-        let native = plan.physics.then_some("vanilla:mobs");
-        if let Some(mobs) = plan.mobs.as_deref().or(native) {
+        if let Some(mobs) = plan.mobs.as_deref() {
             let _ = writeln!(out, "mobs = {mobs:?}");
         }
         // The arena's world seed is the scenario's: without one, each run draws its own.
