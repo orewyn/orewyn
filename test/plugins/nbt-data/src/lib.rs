@@ -77,12 +77,6 @@ fn deep(list: bool) -> Result<bool, Error> {
     Ok(copy == root && nbt::write_unnamed(&copy) == bytes)
 }
 
-/// The saved data of the player whose UUID `text` is.
-fn away(text: &str) -> Result<DataTarget<'static>, Error> {
-    let uuid: Uuid = text.parse()?;
-    Ok(DataTarget::Player(uuid))
-}
-
 /// The UUID of the one entity that a selector named.
 fn one(who: &[Entity]) -> Result<Uuid, Error> {
     let first = who.first().ok_or_else(|| Error::new("nobody"))?;
@@ -145,7 +139,9 @@ impl Data {
         player: &str,
         path: &str,
     ) -> Result<(), Error> {
-        self.get(ctx, cmd, away(player)?, path)
+        let ticket = ctx.fetch_player_nbt(player.parse()?, path)?;
+        self.asked.push((ticket, cmd.later(ctx), path.into()));
+        Ok(())
     }
 
     #[orewyn::command("nbt-away-set <player:string> <path:string> <value:text>")]
@@ -158,7 +154,7 @@ impl Data {
         value: &str,
     ) -> Result<(), Error> {
         let value = ctx.parse_snbt(value)?;
-        ctx.set_data(away(player)?, path, value)
+        ctx.set_player_nbt(player.parse()?, path, value)
     }
 
     #[orewyn::command("nbt-box-get <path:string>")]
