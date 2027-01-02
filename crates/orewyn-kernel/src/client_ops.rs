@@ -98,6 +98,10 @@ impl State {
                 return self.traded_elsewhere(entity, villager, item);
             }
             ClientOp::Sheared(mob, item) => return self.sheared_elsewhere(entity, mob, item),
+            ClientOp::CuredZombieVillager { zombie, villager } => {
+                return self.cured_elsewhere(entity, zombie, villager);
+            }
+            ClientOp::Bloomed(mob) => return self.bloomed_elsewhere(entity, mob),
             ClientOp::Sound(source, sound) => match self.sound_entity(entity, &source) {
                 Some(uuid) => PlayerCommand::Sound(SoundFrom::Entity(uuid), sound),
                 // Nothing to follow: the player left, or there is no such NPC.

@@ -65,6 +65,13 @@ component!(BACKUPS, "orewyn:backups", {
     "available": Schema::Bool, "running": Schema::Bool, "last": BACKUP_END,
     "names": Schema::Array(&Schema::String),
 });
+component!(PROFILE_ROW, "orewyn:profile_row", {
+    "id": Schema::String, "totalMicros": Schema::Int, "longestMicros": Schema::Int,
+    "calls": Schema::Int, "memoryBytes": Schema::Int, "traps": Schema::Int,
+});
+component!(PROFILE, "orewyn:profile", {
+    "ticks": Schema::Int, "plugins": Schema::Array(&PROFILE_ROW),
+});
 component!(PREGENERATION_RUN, "orewyn:pregeneration_run", {
     "world": Schema::String, "done": Schema::Int, "total": Schema::Int,
     "missing": Schema::Int, "paused": Schema::Bool,

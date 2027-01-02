@@ -73,6 +73,8 @@ async fn answer(kernel: &EdgeLink, call: ManagementCall) -> Result<Value, RpcErr
         | ManagementReply::Worlds(_)
         | ManagementReply::Backups(_)
         | ManagementReply::Pregeneration(_)
+        | ManagementReply::Profiling(_)
+        | ManagementReply::Profile(_)
         | ManagementReply::Refused(_) => return Err(wrong_reply()),
     };
     Ok(list)

@@ -6,6 +6,7 @@ mod backups;
 mod lists;
 mod plugins;
 mod pregeneration;
+mod profiler;
 mod schema;
 mod settings;
 mod start;

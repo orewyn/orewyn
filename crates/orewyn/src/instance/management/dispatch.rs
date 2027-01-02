@@ -1,4 +1,4 @@
-//! One request: its method of [`METHODS`](super::methods::METHODS), checked and run.
+//! One request to its method of [`METHODS`](super::methods::METHODS).
 
 use crate::net::jsonrpc::{Call, RpcError};
 use serde_json::Value;
