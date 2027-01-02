@@ -54,6 +54,10 @@ pub enum Notice {
         /// The rule as it is now.
         rule: RuleState,
     },
+    /// A backup started.
+    BackupStarted,
+    /// A backup ended: its name, or why it failed.
+    BackupEnded(Result<String, String>),
     /// Plugins were turned on or off, reloaded or paused, or a reload was refused.
     Plugins {
         /// Each of them as it is now.

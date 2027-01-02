@@ -20,7 +20,7 @@ impl Others {
     ) -> Result<(), EdgeError> {
         match change {
             Tracked::Equipment { id, slots } => {
-                if let Some(id) = self.shown_id(id) {
+                if let Some(id) = self.shown_id(id).filter(|_| !self.is_lifeless(id)) {
                     gestures::equip(io, ctx, id, &slots).await?;
                 }
             }
@@ -29,12 +29,13 @@ impl Others {
                 hand,
                 animation,
             } => {
-                if let Some(id) = id.map_or(Some(own), |id| self.shown_id(id)) {
+                let shown = |id| self.shown_id(id).filter(|_| !self.is_lifeless(id));
+                if let Some(id) = id.map_or(Some(own), shown) {
                     gestures::swing(io, id, hand, animation).await?;
                 }
             }
             Tracked::Attributes(id, states) => {
-                if let Some(id) = self.shown_id(id) {
+                if let Some(id) = self.shown_id(id).filter(|_| !self.is_lifeless(id)) {
                     send_attributes(io, ctx, id, &states).await?;
                 }
             }

@@ -58,6 +58,13 @@ component!(WORLD, "orewyn:world", {
     "loadedChunks": Schema::Int, "time": WORLD_TIME, "weather": Schema::Weather,
     "difficulty": Schema::Difficulty,
 });
+component!(BACKUP_END, "orewyn:backup_end", {
+    "name": Schema::String, "failed": Schema::String,
+});
+component!(BACKUPS, "orewyn:backups", {
+    "available": Schema::Bool, "running": Schema::Bool, "last": BACKUP_END,
+    "names": Schema::Array(&Schema::String),
+});
 component!(PREGENERATION_RUN, "orewyn:pregeneration_run", {
     "world": Schema::String, "done": Schema::Int, "total": Schema::Int,
     "missing": Schema::Int, "paused": Schema::Bool,

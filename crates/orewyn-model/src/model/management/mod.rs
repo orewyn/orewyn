@@ -216,6 +216,10 @@ pub enum ManagementCall {
     Save,
     /// Stop the instance.
     Stop,
+    /// The backups.
+    Backups,
+    /// Start a backup.
+    StartBackup,
     /// Show a message to players.
     SystemMessage(SystemMessage),
     /// The game rules of the default world.

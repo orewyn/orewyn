@@ -28,6 +28,8 @@ On a terminal the level and the keys have colours. `log.color = "always"` keeps 
 
 The log goes to standard output and to `logs/latest.log` (`log.dir`; empty writes no file). Before `latest.log` grows over `log.max-size-kib` (10240), and at the first line of a new day, it is renamed to `YYYY-MM-DD-N.log`; `N` counts up within a day, and days are UTC. The oldest rotated files over `log.max-files` (30) are deleted, so the directory holds about `max-size-kib` × (`max-files` + 1) at most. Other files in it are left alone. A restart goes on with `latest.log`.
 
+A thread of its own writes the log, so a slow disk or terminal does not slow the game. If it cannot keep up, lines of `info` and below are dropped, and a warning says how many (`minecraft.operation.dropped`). Warnings and errors are never dropped. A stop, a crash and the watchdog write out the lines that still wait. A process that is killed loses them.
+
 ```toml
 [log]
 level = "info" # off, error, warn, info, debug or trace
@@ -227,6 +229,8 @@ Orewyn has its own methods, which vanilla does not, in the namespace `orewyn:`. 
 | `orewyn:worlds` | Lists each loaded world by `id` with its `dimension` type (`null` without chunks), `players`, `loadedChunks`, `time` (`game` and `day` ticks), `weather` (`clear`, `rain` or `thunder`, as players see it) and `difficulty` |
 | `orewyn:worlds/gamerules` | Takes a world ID as `world`. Lists the game rules of that world |
 | `orewyn:worlds/gamerules/update` | Takes `gamerule`, with `world`, `key` and `value`. Changes the rule in that world and in the worlds that share its save, and returns it |
+| `orewyn:backups` | Returns `available` (whether the instance makes [backups](worlds.md#back-up-and-restore)), `running`, `last` (the `name` of the last backup that ended, or why it `failed`; left out before the first) and `names`, the complete backups, the oldest first |
+| `orewyn:backups/start` | Starts a backup and returns `true`. It is refused with the reason while one runs, when nothing is saved and when the instance makes no backups |
 | `orewyn:pregeneration` | Lists the [pre-generation](worlds.md#generate-a-world-ahead-of-its-players) runs by `world`, with the chunks `done`, the `total`, the chunks `missing` because they could not be made, and whether the run is `paused` |
 | `orewyn:pregeneration/start` | Starts a run. The parameter `run` has the `world` ID and one of: `radius` (around the spawn), `radius` with `x` and `z` (around a column), or `border: true` |
 | `orewyn:pregeneration/pause`, `/resume`, `/cancel` | Steers the run of the `world` in the parameter |
@@ -236,6 +240,7 @@ Each `orewyn:pregeneration` method answers with the list of runs after it. An un
 `orewyn:notification/plugins/changed` comes when a plugin is turned on or off, reloaded, paused or resumed, and when a reload is refused. Its parameter has `plugins`, each one that changed as `orewyn:plugins` lists it, and `refused`, the reason of a refused reload. A reason has no secrets and no addresses; for a config file that does not parse, the log says more.
 
 `orewyn:notification/worlds/gamerules/updated` comes when a game rule changes in any world, whether a command, a plugin or a management client changed it. Its parameter has `worlds`, the loaded worlds that share the rule, and `gamerule`.
+`orewyn:notification/backups/started` comes when a backup starts, and `/ended` when it ends, also for a scheduled one. The parameter of `/ended` is what `last` holds: `name`, or `failed`. A backup that cannot start, because nothing is saved or the schedule or a plugin found it so, gets only `/ended` with `failed`, or nothing for a schedule.
 
 As in vanilla, the listener opens before the worlds load. Until the instance has started, `server/status` answers `started: false`, `rpc.discover` answers, and every other method is refused with `Invalid Request`.
 

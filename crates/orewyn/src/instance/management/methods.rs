@@ -4,30 +4,22 @@
 use std::time::Duration;
 
 use crate::model::{EdgeLink, ManagementCall, ManagementReply, PregenerationCall, SettingName};
-use crate::net::jsonrpc::{Call, RpcError};
-use serde_json::Value;
+use crate::net::jsonrpc::RpcError;
 
-use super::Links;
+use super::backups;
 use super::lists::{self, Verb};
 use super::method::Method;
-use super::params;
 use super::plugins;
 use super::pregeneration;
 use super::schema::{
-    INCOMING_IP_BAN, IP_BAN, KICK_PLAYER, OPERATOR, PLAYER, PLUGIN, PREGENERATION_RUN,
+    BACKUPS, INCOMING_IP_BAN, IP_BAN, KICK_PLAYER, OPERATOR, PLAYER, PLUGIN, PREGENERATION_RUN,
     PREGENERATION_START, SERVER_STATE, SYSTEM_MESSAGE, Schema, TYPED_RULE, UNTYPED_RULE, USER_BAN,
-    WORLD, WORLD_RULE, discover,
+    WORLD, WORLD_RULE,
 };
-use super::served::served;
 use super::{rules, server, settings, worlds};
 
 /// Time for the kernel to answer a call.
 const CALL_TIMEOUT: Duration = Duration::from_secs(10);
-/// Answered before the instance has started, as is [`DISCOVER`].
-const STATUS: &str = "minecraft:server/status";
-/// Not in the table: vanilla does not list it either.
-const DISCOVER: &str = "minecraft:rpc.discover";
-
 const PLUGINS: Schema = Schema::Array(&PLUGIN);
 const WORLDS: Schema = Schema::Array(&WORLD);
 const RUNS: Schema = Schema::Array(&PREGENERATION_RUN);
@@ -53,6 +45,12 @@ methods! {
     @orewyn "worlds/gamerules/update" "Update a game rule of a world and of those that share its save"
         Some(("gamerule", WORLD_RULE)) => "gamerule" TYPED_RULE,
         |links, param| Box::pin(worlds::update(links, param));
+    @orewyn "backups" "List the backups, whether one is running and how the last one ended"
+        None => "backups" BACKUPS,
+        |links, _| Box::pin(backups::list(links));
+    @orewyn "backups/start" "Start a backup"
+        None => "started" Schema::Bool,
+        |links, _| Box::pin(backups::start(links));
     @orewyn "pregeneration" "List the pre-generation runs"
         None => "runs" RUNS,
         |links, _| Box::pin(pregeneration::list(links));
@@ -226,25 +224,4 @@ pub(super) async fn ask(
         Ok(Ok(reply)) => Ok(reply),
         Ok(Err(_)) | Err(_) => Err(RpcError::internal("The instance did not answer")),
     }
-}
-
-/// Runs one request.
-pub(super) async fn run(links: &Links, call: Call) -> Result<Value, RpcError> {
-    if call.method == DISCOVER {
-        params::read(None, call.params)?;
-        return Ok(discover(served(links.front)));
-    }
-    let method = served(links.front)
-        .find(|m| m.name == call.method)
-        .ok_or_else(|| RpcError::method_not_found(&call.written))?;
-    // As vanilla before its server exists: only the discovery, and the status.
-    if !links.control.started() && method.name != STATUS {
-        let data = format!(
-            "Method cannot be dispatched pre server initialization: {}",
-            call.written
-        );
-        return Err(RpcError::invalid_request(Some(data)));
-    }
-    let param = params::read(method.param, call.params)?;
-    (method.handler)(links, param).await
 }

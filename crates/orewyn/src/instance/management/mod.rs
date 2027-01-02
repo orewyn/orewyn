@@ -1,8 +1,10 @@
 //! The vanilla Minecraft Server Management Protocol: JSON-RPC 2.0 over
 //! WebSocket ([ADR-0253](../../../../docs/adr/ADR-0253-the-management-protocol.md)).
 
+mod backups;
 mod connection;
 mod control;
+mod dispatch;
 #[cfg(any(test, feature = "fuzz"))]
 pub(in crate::instance) mod fuzz;
 mod handshake;
