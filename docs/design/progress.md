@@ -62,7 +62,7 @@ Another part is not checked: the catalogue lists it, and a pack or plugin advanc
 | `item_durability_changed` | A tool that wears |
 | `player_generates_container_loot` | Opening a container that fills from its loot table. Brushing is not built |
 | `recipe_unlocked` | A recipe new to the recipe book |
-| `recipe_crafted` | Taking a crafting result that the recipe book has. The ingredients are not known, so a condition on them is undecided. Taking the result of a smithing table tells its recipe |
+| `recipe_crafted` | Taking a crafting result that the recipe book has, or that a special recipe makes, such as the decorated pot's. Taking the result of a smithing table tells its recipe. With either: the stacks that it was made of |
 | `crafter_recipe_crafted` | The crafter block |
 | `consume_item`, `using_item` | Eating and using an item over time. A spyglass also tells the type of what the player looks at, `looking_at`: the first entity on the view within 100 blocks that no block hides. No other trigger tells it, and the ender dragon is one box, not its parts |
 | `player_hurt_entity`, `entity_hurt_player` | A blow that hurts a player, by a swing, a projectile or anything else, told to the player and to a player who struck. With it: the damage type, the direct entity and the one behind it. Whether a shield blocked it is not known. A player's blow on a mob is not told |

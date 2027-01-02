@@ -42,7 +42,17 @@ pub(super) fn events(
             "loot_table",
             id(table),
         ),
-        Deed::Crafted(recipe) => one(Trigger::RecipeCrafted, "recipe", id(recipe)),
+        Deed::Crafted {
+            recipe,
+            ingredients,
+        } => {
+            let ingredients = ingredients.iter().map(|i| item(data, i)).collect();
+            vec![
+                event(Trigger::RecipeCrafted)
+                    .with("recipe", id(recipe))
+                    .with("ingredients", Fact::List(ingredients)),
+            ]
+        }
         Deed::Traded {
             villager,
             item: stack,

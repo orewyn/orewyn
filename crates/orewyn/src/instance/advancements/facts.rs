@@ -223,7 +223,7 @@ pub(super) fn events(
         | Deed::Durability { .. }
         | Deed::ConstructBeacon(_)
         | Deed::ContainerLoot(_)
-        | Deed::Crafted(_)
+        | Deed::Crafted { .. }
         | Deed::Unlocked(_)
         | Deed::Traded { .. }
         | Deed::ShearedEquipment(..) => items::events(data, &event, deed),
