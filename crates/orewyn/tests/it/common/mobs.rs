@@ -11,7 +11,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 
 use super::movement::PATIENCE;
 use super::worlds::{entity_kind, join, others_until};
-use super::{logs, plugins, scene};
+use super::{logs, plugins};
 
 /// The metadata index of a dropped item's stack.
 const STACK: u8 = 8;
