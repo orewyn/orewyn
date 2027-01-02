@@ -18,7 +18,7 @@ impl State {
         // The old connection of the same player is saved before it is read.
         self.stow(profile.uuid);
         self.say_goodbye(profile.uuid);
-        self.save_uuid(profile.uuid);
+        self.save_leaving(profile.uuid);
         let saved = saved.or_else(|| self.load_player(profile.uuid));
         self.note(|| Input::Joined {
             profile: profile.clone(),
@@ -28,6 +28,7 @@ impl State {
         self.remember_name(&profile);
         // The edge ends the old connection first; this is a late leave.
         if let Some(old) = self.players.remove(&profile.uuid) {
+            self.relist_players();
             self.notify_presence(old, Notice::Left);
             self.remove_player(old);
         }
@@ -37,6 +38,7 @@ impl State {
         let _ = self.store.set(entity, CONNECTION, &row);
         let _ = self.handles.ensure(entity);
         self.players.insert(profile.uuid, entity);
+        self.relist_players();
         self.worlds.set_online(profile.uuid, true);
         self.clients.insert(entity, commands);
         // Before every other command: see `join_last_death`.
@@ -59,6 +61,9 @@ impl State {
             self.restore_player(entity, saved);
         }
         self.join_game_mode(entity, saved.is_some());
+        if let Some(saved) = &saved {
+            self.join_vehicle(entity, saved);
+        }
         self.send_post_effects(entity);
         if saved.is_none() {
             self.spread_joined(entity);

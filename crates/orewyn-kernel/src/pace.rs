@@ -63,7 +63,7 @@ impl Pace {
         self.block_steps.fetch_add(1, Ordering::SeqCst);
     }
 
-    /// Whether a step of [`Pace::step_block_ticks`] has not started yet.
+    /// Whether the blocks of a step of [`Pace::step_block_ticks`] have yet to tick.
     #[must_use]
     pub fn has_block_steps(&self) -> bool {
         self.block_steps.load(Ordering::SeqCst) > 0
@@ -74,7 +74,7 @@ impl Pace {
         !self.frozen.load(Ordering::SeqCst) || self.has_block_steps()
     }
 
-    /// Takes the step that runs now, if one waits. Only as the worlds start to tick: until
+    /// Takes the step that runs now, if one waits. Only once the worlds have ticked: until
     /// then [`Pace::has_block_steps`] says that it waits.
     pub(crate) fn take_block_step(&self) {
         let _ = self
