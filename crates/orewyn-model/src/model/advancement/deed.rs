@@ -4,11 +4,13 @@ mod blow;
 mod entity;
 mod item;
 mod place;
+mod told;
 
 pub use blow::DeedBlow;
 pub use entity::DeedEntity;
 pub use item::DeedItem;
 pub use place::{DeedBlock, Whereabouts};
+pub use told::ToldDeed;
 
 /// The player who did something.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -193,6 +195,8 @@ pub enum Deed {
     },
     /// They sheared this gear off a mob of this type, with its namespace.
     ShearedEquipment(String, DeedItem),
+    /// What a plugin tells of.
+    Told(ToldDeed),
     /// The player lay down in a bed.
     SleptInBed,
     /// Sneaking, they made no vibration that a listener would have taken.

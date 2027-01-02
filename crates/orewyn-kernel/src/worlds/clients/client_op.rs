@@ -144,6 +144,15 @@ pub enum ClientOp {
     },
     /// Tell the player's advancements that they sheared this gear off the mob of this UUID.
     Sheared(Uuid, DeedItem),
+    /// A plugin cured a zombie villager, which its advancements hear of.
+    CuredZombieVillager {
+        /// The zombie that it was.
+        zombie: Uuid,
+        /// The villager that it is now.
+        villager: Uuid,
+    },
+    /// A catalyst bloomed where this mob died.
+    Bloomed(Uuid),
     /// Start a bite on the player's line, with what the reel brings up; `None` ends it.
     Bite(Option<Box<crate::model::Baited>>),
 }

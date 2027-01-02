@@ -18,6 +18,7 @@ mod others;
 mod rewards;
 mod smoke;
 mod strikes;
+mod told;
 mod watch;
 
 /// The advancements of one player who is online, and what was last seen of them.
