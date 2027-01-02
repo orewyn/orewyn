@@ -434,7 +434,8 @@
         { "title": "Predicates written out by a plugin", "status": "built" },
         { "title": "A styled reason when a plugin kicks a player", "status": "built" },
         { "title": "Plugins stop and save the instance and set the idle timeout", "status": "built" },
-        { "title": "One host call counts for or asks about many players", "status": "built" }
+        { "title": "One host call counts for or asks about many players", "status": "built" },
+        { "title": "Plugin tests can shoot a bow", "status": "built" }
       ]
     }
   ]
