@@ -179,7 +179,7 @@ impl State {
     /// instance's: the most of those who stand in it.
     fn viewer_radii(&self) -> BTreeMap<String, BTreeMap<ChunkPos, u32>> {
         let mut radii: BTreeMap<String, BTreeMap<ChunkPos, u32>> = BTreeMap::new();
-        if self.views.all_alike() {
+        if self.play.views.all_alike() {
             return radii;
         }
         let default = self.player_settings.view_distance;
@@ -192,7 +192,7 @@ impl State {
             if let Some(p) = self.activity.positions.get(entity)
                 && !self.generates_nothing(*entity, world)
             {
-                let radius = self.views.other(*entity).unwrap_or(default);
+                let radius = self.play.views.other(*entity).unwrap_or(default);
                 take(world, chunk_of(p.x, p.z), radius);
             }
         }

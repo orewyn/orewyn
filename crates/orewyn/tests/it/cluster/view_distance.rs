@@ -1,22 +1,29 @@
 //! A plugin of a game instance sets the view distance of a player of a proxy
 //! ([ADR-3738](../../../../docs/adr/ADR-3738-a-plugin-sets-one-player-s-view-distance.md)).
 
+use std::fmt::Write;
+
 use super::messages::cluster_with;
 use super::play::join;
+use crate::common::chunk_views::holds;
 use crate::common::clients::only;
 use crate::common::lists::{Lists, offline};
 use crate::common::plugins::Dir;
-use crate::common::worlds::holds;
 
 /// The plugin of `dir` as top level keys, as a game instance of a cluster takes them.
 fn dotted(dir: &Dir) -> String {
-    let mut out = format!("plugins.dir = {:?}\nplugins.cache-dir = \"\"\n", dir.path);
+    let mut out = format!(
+        "plugins.dir = '{}'\nplugins.cache-dir = \"\"\n",
+        dir.path.display()
+    );
     let mut table = "";
     let tables = dir.plugin_tables();
     for line in tables.lines() {
         match line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
             Some(name) => table = name,
-            None => out.push_str(&format!("{table}.{line}\n")),
+            None => {
+                let _ = writeln!(out, "{table}.{line}");
+            }
         }
     }
     out

@@ -112,7 +112,7 @@ impl State {
 
     fn add_players(&self, players: &[Player], scenes: &mut BTreeMap<String, Scene>) {
         for p in players {
-            let view = self.views.other(p.entity);
+            let view = self.play.views.other(p.entity);
             let view = view.unwrap_or(self.player_settings.view_distance);
             let view_distance = u8::try_from(view.clamp(2, 32)).unwrap_or(32);
             let scene = scenes.entry(p.world.clone()).or_default();

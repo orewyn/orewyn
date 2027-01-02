@@ -53,7 +53,7 @@ pub(crate) fn call(
         ("host:clients/manage", "set-view-distance", [Value::U32(chunks)]) => {
             view_distance(by, Some(*chunks))?
         }
-        ("host:clients/manage", "reset-view-distance", []) => view_distance(by, None)?,
+        ("host:clients/manage", "clear-view-distance", []) => view_distance(by, None)?,
         ("host:clients/manage", "set-game-mode", [Value::Str(mode)]) => ClientOp::GameMode(
             GameMode::parse(mode).ok_or_else(|| failed(format!("no game mode `{mode}`")))?,
         ),

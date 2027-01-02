@@ -6,7 +6,7 @@ A small arena, a slow connection or a builder wants another view distance than t
 
 ## Decision
 
-`host:clients/manage` has `set-view-distance` and `reset-view-distance`, and `host:clients/read` has `view-distance`. An ask is 2 to 32 chunks and is cut to `plugin-limits.view-distance`, by default 16. It lasts until the plugin takes it back or stops, or the player leaves the instance. Of several plugins, the last one to ask holds.
+`host:clients/manage` has `set-view-distance` and `clear-view-distance`, and `host:clients/read` has `view-distance`. An ask is 2 to 32 chunks and is cut to `plugin-limits.view-distance`, by default 16. It lasts until the plugin takes it back or stops, or the player leaves the instance. Of several plugins, the last one to ask holds.
 
 The client is told the ask, or else `worlds.view-distance`. It is streamed at most its own setting of that, as vanilla streams. This holds for every player, with or without an ask. A chunk is loaded for the longest distance of the players who stand in the viewer's chunk.
 

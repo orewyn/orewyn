@@ -24,6 +24,8 @@ pub(crate) struct PlayState {
     >,
     /// The players who float, and for how many ticks.
     pub(crate) floating: std::collections::BTreeMap<crate::kernel::store::EntityId, u32>,
+    /// The players whose view distance is not the instance's.
+    pub(crate) views: crate::kernel::chunks::Views,
 }
 
 impl State {
@@ -65,6 +67,7 @@ impl Split for PlayState {
             due,
             behind,
             floating,
+            views,
         } = self;
         Self {
             empty_ticks: *empty_ticks,
@@ -73,6 +76,7 @@ impl Split for PlayState {
             due: due.split(part),
             behind: behind.split(part),
             floating: floating.split(part),
+            views: views.split(part),
         }
     }
 
@@ -84,10 +88,12 @@ impl Split for PlayState {
             due,
             behind,
             floating,
+            views,
         } = other;
         self.distance_changed |= distance_changed;
         self.due.join(due);
         self.behind.join(behind);
         self.floating.join(floating);
+        self.views.join(views);
     }
 }

@@ -216,12 +216,16 @@ impl State {
                     ..Stream::default()
                 };
             }
-            let view = self.views.other(entity).unwrap_or(chunks.view_distance());
+            let view = self
+                .play
+                .views
+                .other(entity)
+                .unwrap_or_else(|| chunks.view_distance());
             let fresh = stream.update(here, chunks, view, changed.get(world));
             let batch: Vec<_> = fresh.iter().filter_map(|p| chunks.full(*p)).collect();
             // A player who joined as the distance changed was told the old one.
             // So was one who comes from a world where a plugin had given it another.
-            if entered && (changed_since_load || self.views.other(entity).is_some()) {
+            if entered && (changed_since_load || self.play.views.other(entity).is_some()) {
                 self.owe(entity, Held::ViewDistance);
                 self.tell_held(entity, Held::ViewDistance);
             }

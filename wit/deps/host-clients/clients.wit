@@ -102,12 +102,12 @@ interface manage {
 
   /// Gives the player a view distance of its own, 2 to 32 chunks, in place of the
   /// instance's. `plugin-limits.view-distance` and the client's setting limit it.
-  /// It lasts until `reset-view-distance`, until this plugin stops or the player
+  /// It lasts until `clear-view-distance`, until this plugin stops or the player
   /// leaves the instance. Of several plugins, the last to set it holds.
   set-view-distance: func(player: player-handle, chunks: u32) -> result<_, string>;
 
   /// Takes back what this plugin set with `set-view-distance`.
-  reset-view-distance: func(player: player-handle) -> result<_, string>;
+  clear-view-distance: func(player: player-handle) -> result<_, string>;
 
   /// Sets the game mode and the abilities that vanilla gives it.
   set-game-mode: func(player: player-handle, mode: string) -> result<_, string>;

@@ -138,7 +138,7 @@ The three `send` calls also need `host:display/write`. The list holds the player
 
 ## View distance
 
-`ctx.set_view_distance(player, chunks)` gives one player a view distance of its own, 2 to 32 chunks, and `ctx.reset_view_distance(player)` takes it back (permission `host:clients/manage`). The client gets the new distance at once: chunks beyond it are unloaded for that player, and new ones are sent.
+`ctx.set_view_distance(player, chunks)` gives one player a view distance of its own, 2 to 32 chunks, and `ctx.clear_view_distance(player)` takes it back (permission `host:clients/manage`). The client gets the new distance at once: chunks beyond it are unloaded for that player, and new ones are sent.
 
 ```rust
 # use orewyn::prelude::*;

@@ -1,10 +1,11 @@
 //! A plugin gives one player a view distance of its own (`host:clients/manage`).
 
+use crate::common::chunk_views::holds;
 use crate::common::clients::only;
 use crate::common::rcon::Rcon;
 use crate::common::reload;
 use crate::common::scene;
-use crate::common::worlds::{holds, join};
+use crate::common::worlds::join;
 
 const PLUGIN: &str = "test:commands";
 

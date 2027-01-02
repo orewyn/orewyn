@@ -1,6 +1,6 @@
 //! The view distance of each player: what plugins ask for one, within the configured limit and
 //! the client's own setting
-//! ([ADR-3738](../../../docs/adr/ADR-3738-a-plugin-sets-one-player-s-view-distance.md)).
+//! ([ADR-3738](../../../../docs/adr/ADR-3738-a-plugin-sets-one-player-s-view-distance.md)).
 
 use std::collections::BTreeMap;
 
@@ -14,7 +14,7 @@ const LEAST: u32 = 2;
 
 /// Only players who differ from the instance are here, so that a tick costs nothing for the
 /// others.
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub(crate) struct Views {
     /// What each plugin asks for a player, oldest first: the last one holds.
     asked: BTreeMap<EntityId, Vec<(String, u32)>>,
@@ -65,7 +65,7 @@ impl Views {
 impl State {
     /// The distance that the client is told: the ask within the limit, or the instance's.
     pub(crate) fn told_view(&self, player: EntityId) -> u32 {
-        let asked = self.views.asked.get(&player).and_then(|a| a.last());
+        let asked = self.play.views.asked.get(&player).and_then(|a| a.last());
         asked.map_or(self.player_settings.view_distance, |(_, chunks)| {
             (*chunks).min(self.player_settings.view_distance_limit)
         })
@@ -84,16 +84,16 @@ impl State {
         };
         self.worlds.set_client(player, |r| r.view_distance = now);
         if now == self.player_settings.view_distance {
-            self.views.other.remove(&player);
+            self.play.views.other.remove(&player);
         } else {
-            self.views.other.insert(player, now);
+            self.play.views.other.insert(player, now);
         }
     }
 
     /// Takes in what `plugin` asks for a player; `None` takes its ask back.
     pub(crate) fn ask_view(&mut self, player: EntityId, plugin: &str, chunks: Option<u32>) {
         let before = self.told_view(player);
-        self.views.ask(player, plugin, chunks);
+        self.play.views.ask(player, plugin, chunks);
         self.settle_view(player);
         if self.told_view(player) != before {
             self.owe(player, Held::ViewDistance);
@@ -103,7 +103,7 @@ impl State {
 
     /// Takes back what a plugin that stops asked.
     pub(crate) fn drop_views_of(&mut self, plugin: &str) {
-        let asked = self.views.asked.iter();
+        let asked = self.play.views.asked.iter();
         let of_plugin: Vec<EntityId> = asked
             .filter(|(_, all)| all.iter().any(|(p, _)| p == plugin))
             .map(|(player, _)| *player)

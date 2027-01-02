@@ -235,7 +235,7 @@ impl Commands {
 
     #[orewyn::command("undistance <who:player>")]
     fn undistance(&mut self, ctx: &mut Ctx, _: &Command, who: PlayerHandle) -> Result<(), Error> {
-        ctx.reset_view_distance(who)
+        ctx.clear_view_distance(who)
     }
 
     #[orewyn::command("distanceof <who:player>")]

@@ -49,9 +49,7 @@ pub struct WorldChunks {
     pub(super) viewers: Vec<ChunkPos>,
     /// What each viewer needs.
     pub(super) shape: Arc<Shape>,
-    /// The viewers whose view distance is not the world's, and their shapes by distance.
-    pub(super) radii: BTreeMap<ChunkPos, u32>,
-    pub(super) shapes: BTreeMap<u32, Arc<Shape>>,
+    pub(super) radii: super::viewers::Radii,
     pub(super) ahead: Vec<super::ahead::Moving>,
     /// The tickets that keep chunks with no viewer.
     pub(crate) kept: super::kept::Kept,
@@ -153,8 +151,7 @@ impl WorldChunks {
             entries: BTreeMap::new(),
             stuck: BTreeSet::new(),
             viewers: Vec::new(),
-            radii: BTreeMap::new(),
-            shapes: BTreeMap::new(),
+            radii: super::viewers::Radii::default(),
             ahead: Vec::new(),
             kept: super::kept::Kept::default(),
             unloaded: Vec::new(),
@@ -202,23 +199,6 @@ impl WorldChunks {
         world.find_random_states();
         world.find_circuit_states();
         world
-    }
-
-    /// Whether the generator's new chunks come with animals.
-    pub(crate) fn has_animals(&self) -> bool {
-        self.pipeline.animals
-    }
-
-    /// How many chunks are in memory.
-    #[must_use]
-    pub fn len(&self) -> usize {
-        self.entries.len()
-    }
-
-    /// Whether no chunk is in memory.
-    #[must_use]
-    pub fn is_empty(&self) -> bool {
-        self.entries.is_empty()
     }
 
     /// One tick. `viewers` are the chunks that players stand in, each with its view square of

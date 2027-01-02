@@ -111,7 +111,7 @@ Version 0.1.0; implemented by the host.
 - `set-camera(player: Handle, target: String) -> ()`
 - `reset-camera(player: Handle) -> ()`
 - `set-view-distance(player: Handle, chunks: u32) -> ()`
-- `reset-view-distance(player: Handle) -> ()`
+- `clear-view-distance(player: Handle) -> ()`
 - `set-game-mode(player: Handle, mode: String) -> ()`
 - `set-abilities(player: Handle, invulnerable: bool, flying: bool, may_fly: bool, instabuild: bool, fly_speed: f32, walk_speed: f32) -> ()`
 - `ping(player: Handle, number: i32) -> ()`

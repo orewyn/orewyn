@@ -120,6 +120,20 @@ const MAX_JOB_DEADLINE_MS: u64 = 60_000;
 /// A handler that runs longer holds its plugin, and a stop of the instance, for too long.
 const MAX_HANG_DEADLINE_MS: u64 = 60_000;
 
+/// Checks what bounds the shares of one plugin.
+fn shares(f: &LimitsFile) -> Result<(), ConfigError> {
+    if f.shared_cache_mib > 4096 {
+        return Err(value("plugin-limits.shared-cache-mib", "must be 0 to 4096"));
+    }
+    if f.view_memory_mib == 0 || f.view_memory_mib > 4096 {
+        return Err(value("plugin-limits.view-memory-mib", "must be 1 to 4096"));
+    }
+    if !(2..=32).contains(&f.view_distance) {
+        return Err(value("plugin-limits.view-distance", "must be 2 to 32"));
+    }
+    Ok(())
+}
+
 pub(crate) fn limits(f: &LimitsFile) -> Result<PluginLimits, ConfigError> {
     if f.hard_deadline_ms >= HALF_TICK_MS || f.hard_deadline_ms == 0 {
         return Err(value(
@@ -142,15 +156,7 @@ pub(crate) fn limits(f: &LimitsFile) -> Result<PluginLimits, ConfigError> {
     if f.memory_mib == 0 || f.memory_mib > 4096 {
         return Err(value("plugin-limits.memory-mib", "must be 1 to 4096"));
     }
-    if f.shared_cache_mib > 4096 {
-        return Err(value("plugin-limits.shared-cache-mib", "must be 0 to 4096"));
-    }
-    if f.view_memory_mib == 0 || f.view_memory_mib > 4096 {
-        return Err(value("plugin-limits.view-memory-mib", "must be 1 to 4096"));
-    }
-    if !(2..=32).contains(&f.view_distance) {
-        return Err(value("plugin-limits.view-distance", "must be 2 to 32"));
-    }
+    shares(f)?;
     if f.job_deadline_ms == 0 || f.job_deadline_ms > MAX_JOB_DEADLINE_MS {
         return Err(value("plugin-limits.job-deadline-ms", "must be 1 to 60000"));
     }

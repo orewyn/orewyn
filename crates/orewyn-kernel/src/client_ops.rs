@@ -2,7 +2,7 @@
 //! ([ADR-0089](../../../docs/adr/ADR-0089-host-clients-and-the-setback-rule.md)).
 
 use crate::model::particles::{ParticleData, VibrationTarget};
-use crate::model::{Abilities, Deed, DismountReason, PlayerCommand, SoundFrom};
+use crate::model::{Abilities, Deed, DismountReason, GameMode, PlayerCommand, SoundFrom};
 use uuid::Uuid;
 
 use crate::kernel::store::EntityId;
@@ -56,14 +56,7 @@ impl State {
             ClientOp::ViewDistance { plugin, chunks } => {
                 return self.ask_view(entity, &plugin, chunks);
             }
-            ClientOp::GameMode(mode) => {
-                let abilities = Abilities::of(mode);
-                self.worlds.set_client(entity, |row| {
-                    row.mode = mode;
-                    row.abilities = abilities;
-                });
-                PlayerCommand::GameMode(mode, abilities)
-            }
+            ClientOp::GameMode(mode) => self.set_mode(entity, mode),
             ClientOp::Show(mut command) => {
                 self.aim(&mut command);
                 match self.plugin_menu(entity, command) {
@@ -117,6 +110,16 @@ impl State {
             }
         };
         self.send_command(entity, command);
+    }
+
+    /// The game mode that a plugin gives, with the abilities that vanilla gives it.
+    fn set_mode(&mut self, entity: EntityId, mode: GameMode) -> PlayerCommand {
+        let abilities = Abilities::of(mode);
+        self.worlds.set_client(entity, |row| {
+            row.mode = mode;
+            row.abilities = abilities;
+        });
+        PlayerCommand::GameMode(mode, abilities)
     }
 
     fn change_post_effects(&mut self, entity: EntityId, change: PostEffectChange) {

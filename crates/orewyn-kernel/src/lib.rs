@@ -140,7 +140,6 @@ mod trap_pause;
 mod traps;
 mod vehicle;
 mod vibrations;
-mod view_distance;
 mod virtual_screens;
 mod weather;
 mod world_events;

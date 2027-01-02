@@ -9,7 +9,6 @@ use orewyn::tools::testclient::{
     ClientError, Fought, Joined, LoginOutcome, Other, Seen, TestClient,
 };
 
-use super::clock::InGame;
 use super::movement::PATIENCE;
 use super::{clock, logs};
 
@@ -43,20 +42,6 @@ pub async fn join(instance: &Instance, name: &str) -> (TestClient, Joined) {
     client.configure(None).await.unwrap();
     let joined = client.join().await.unwrap();
     (client, joined)
-}
-
-/// Reads until the client holds the square of chunks of `view`.
-pub async fn holds(client: &mut TestClient, view: usize) {
-    let wanted = (2 * view + 1).pow(2);
-    let deadline = clock::now() + Duration::from_secs(30);
-    while client.chunk_positions().len() != wanted {
-        assert!(
-            clock::now() < deadline,
-            "{} chunks, not {wanted}",
-            client.chunk_positions().len()
-        );
-        client.seen_in(Duration::from_millis(100)).await.unwrap();
-    }
 }
 
 /// The next thing the client sees. It waits for as long as a busy machine may take.

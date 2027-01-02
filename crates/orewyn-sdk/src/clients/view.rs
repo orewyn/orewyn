@@ -6,8 +6,8 @@ use crate::handles::PlayerHandle;
 use crate::world::host::clients::{manage, read};
 
 impl Ctx {
-    /// The chunks around the player that it is sent: what a plugin gave it, or else the
-    /// instance's view distance, and never more than the client's own setting.
+    /// The chunks around the player that it is sent. That is what a plugin gave it, or else
+    /// the instance's view distance. It is never more than the client's own setting.
     ///
     /// # Errors
     ///
@@ -18,7 +18,7 @@ impl Ctx {
 
     /// Gives the player a view distance of its own, 2 to 32 chunks, at the end of the tick.
     /// `plugin-limits.view-distance` and the client's setting limit it. It lasts until
-    /// [`Self::reset_view_distance`], until the plugin stops or the player leaves.
+    /// [`Self::clear_view_distance`], until the plugin stops or the player leaves.
     ///
     /// ```
     /// use orewyn::prelude::*;
@@ -41,7 +41,7 @@ impl Ctx {
     /// # Errors
     ///
     /// When the handle is stale.
-    pub fn reset_view_distance(&mut self, player: PlayerHandle) -> Result<(), Error> {
-        Ok(manage::reset_view_distance(player.to_wit())?)
+    pub fn clear_view_distance(&mut self, player: PlayerHandle) -> Result<(), Error> {
+        Ok(manage::clear_view_distance(player.to_wit())?)
     }
 }

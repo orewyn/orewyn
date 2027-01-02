@@ -23,7 +23,7 @@ impl WorldChunks {
         self.falls = crate::kernel::falling::Fallers::default();
         self.circuits.clear();
         self.viewers.clear();
-        self.radii.clear();
+        self.radii.other.clear();
         self.ahead.clear();
         self.unloaded.clear();
         self.behind.clear();
