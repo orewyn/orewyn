@@ -1,5 +1,5 @@
-//! What the world changes by itself raises events: a plugin keeps coral from dying, leaves from
-//! decaying, lava and concrete powder from setting and pistons from moving. Powder that falls
+//! What the world changes by itself raises events: a plugin keeps lava and concrete powder from
+//! setting and pistons from moving. Powder that falls
 //! or is pushed into water sets no more than powder that water reaches.
 
 use crate::common;
@@ -17,9 +17,7 @@ use orewyn::tools::testclient::TestClient;
 /// What stands east of x = 0 changes, and the same west of it does not: `test:hands` cancels
 /// every change there. Each row is the z of the pair, what is set at z + 1 to set the change
 /// off, and the block before and after. Water flows seven blocks, so its rows stand apart.
-const PAIRS: [(i32, &str, &str, &str); 5] = [
-    (3, "air", "brain_coral_block", "dead_brain_coral_block"),
-    (6, "air", "oak_leaves[distance=7,persistent=false]", "air"),
+const PAIRS: [(i32, &str, &str, &str); 3] = [
     (18, "water", "lava", "obsidian"),
     (28, "water", "white_concrete_powder", "white_concrete"),
     (

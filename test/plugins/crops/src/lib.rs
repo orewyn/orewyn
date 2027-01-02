@@ -85,6 +85,11 @@ impl Crops {
             }
             return;
         }
+        let leaves = ctx.block_state("minecraft:oak_leaves[distance=7,persistent=false]");
+        if level.get(at) == leaves.ok() {
+            Self::change(ctx, level, Cause::Decay, at, "minecraft:air");
+            return;
+        }
         if self.seedling.is_none() {
             self.seedling = ctx.block_state("minecraft:wheat[age=0]").ok().map(|s| s.0);
         }

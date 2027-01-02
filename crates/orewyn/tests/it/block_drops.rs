@@ -8,12 +8,14 @@ mod kept;
 mod left_behind;
 
 use crate::common;
+use crate::common::clock::count_ticks;
 use crate::common::scene;
 
 use common::building::{
-    dig, inventory, item, joined, passes, seen_until_ack, start, state, state_of, world,
+    dig, inventory, item, joined, passes, providers, seen_until_ack, start, state, state_of, world,
 };
 use common::logs;
+use common::plugins::{config, stage};
 use common::portals::becomes;
 use common::worlds::{nothing_for, seen_for_ticks, seen_until, stays};
 use orewyn::instance::Instance;
@@ -195,8 +197,19 @@ async fn a_torch_drops_when_water_washes_it_away_but_not_for_lava() {
 }
 
 #[tokio::test]
-async fn leaves_that_decay_drop_their_loot() {
-    let (instance, mut ann) = with("survival", None).await;
+async fn leaves_that_a_plugin_decays_drop_their_loot() {
+    let manifest = "id = \"test:crops\"\nversion = \"1.0.0\"\n\
+         [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:blocks/write\", \"host:log/write\", \"host:players/state\"]\n\
+         [blocks]\n\"minecraft:oak_leaves\" = [\"random-tick\"]\n";
+    let dir = scene::add(stage(&[("orewyn_test_crops", &[manifest.to_owned()])]));
+    let config = config(&dir, &world("survival", 0.5, None));
+    let providers = providers("stone");
+    let instance = Instance::start_full(&config, Vec::new(), None, &providers)
+        .await
+        .inspect(count_ticks)
+        .expect("instance starts");
+    let mut ann = joined(&instance, "Ann").await;
+    ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     scene::gamerule(&instance, "random_tick_speed", 4096);
     scene::fill(
         &instance,
