@@ -64,8 +64,6 @@ pub struct BlockUse<'a> {
 pub struct ItemFacts {
     /// A potion of water.
     pub water_potion: bool,
-    /// The chance in percent that a composter gains a layer from it. The chance is 0 for none.
-    pub compost: u8,
 }
 
 /// A change of the components of one held item, which keeps the rest of them.

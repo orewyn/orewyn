@@ -252,7 +252,7 @@
         { "title": "Shulker bullets that follow and lift", "status": "built" },
         { "title": "Ice balls that plugin mobs throw", "status": "built" },
         { "title": "Arrows and blasts take down shulker bullets", "status": "built" },
-        { "title": "Blocks that answer a projectile, such as TNT, candles and bells", "status": "built" },
+        { "title": "Food effects, tool clicks and projectile hits on blocks left to plugins", "status": "built" },
         { "title": "Plugins decide what a projectile does to a block they claim", "status": "built" },
         { "title": "Plugins decide what hoppers and droppers put into a composter they claim", "status": "built" },
         { "title": "Plugins decide what a lightning strike does to a block they claim", "status": "built" },
