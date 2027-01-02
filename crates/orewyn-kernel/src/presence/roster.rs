@@ -1,15 +1,16 @@
 //! Who is online: one list that every world reads, so that a step can look up a player of
-//! another world ([ADR-3982](../../../../docs/adr/ADR-3982-a-world-runs-until-plugins-must-hear-it.md)).
+//! another world, and what [`super::away`] saw of each before the steps ([ADR-3982](../../../../docs/adr/ADR-3982-a-world-runs-until-plugins-must-hear-it.md)).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use uuid::Uuid;
 
+use crate::kernel::presence::away::Glance;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 struct Row {
     uuid: Uuid,
     name: String,
@@ -17,11 +18,13 @@ struct Row {
 }
 
 /// The players who are online. It changes only when one joins, leaves or changes world,
-/// which is also when a name can change, and never in place: the tick thread makes a new one.
-#[derive(Debug, Default, PartialEq, Eq)]
+/// which is also when a name can change. Only the tick thread changes it, between steps.
+#[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct Roster {
     rows: BTreeMap<EntityId, Row>,
     entities: BTreeMap<Uuid, EntityId>,
+    /// What a step may ask of each player of another world, as of [`State::note_players`].
+    pub(super) glances: Arc<BTreeMap<EntityId, Glance>>,
 }
 
 impl Roster {
@@ -60,6 +63,7 @@ impl State {
         Roster {
             rows: self.players.iter().map(row).collect(),
             entities: self.players.iter().map(|(&u, &e)| (u, e)).collect(),
+            glances: Arc::clone(&self.roster.glances),
         }
     }
 
