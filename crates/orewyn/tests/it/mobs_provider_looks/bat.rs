@@ -1,6 +1,7 @@
 //! A bat that a plugin drives flies as fast as vanilla's and is heard taking off.
 
 use crate::common::clock;
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::tools::testclient::{Other, Seen};
@@ -29,10 +30,10 @@ fn longest_step(seen: &[Other], bat: i32) -> f64 {
 async fn a_bat_of_a_plugin_is_heard_taking_off_and_flies_as_fast_as_vanillas() {
     let dir = tempfile::tempdir().unwrap();
     let (instance, mut ann) = started(&dir.path().join("world")).await;
-    instance.command("summon bat 0.5 70 4.5");
+    scene::summon(&instance, "bat", [0.5, 70.0, 4.5], "");
     let seen = next(&mut ann, |s| !spawned(s, "bat").is_empty()).await;
     let bat = spawned(&seen, "bat")[0];
-    instance.command("give Ann stick");
+    scene::give(&instance, "Ann", "stick", 1);
     let takeoff = |s: &Seen| matches!(s, Seen::LevelEvent(1025, ..));
     let deadline = clock::now() + Duration::from_secs(30);
     let mut heard = Vec::new();

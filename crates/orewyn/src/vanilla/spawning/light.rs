@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 use orewyn_shared::world::spawning::SpawnView;
+use serde::{Deserialize, Serialize};
 
 use super::biomes::provider;
 use super::data::{read, wrong};
@@ -28,7 +29,7 @@ pub(super) fn sample((low, high): (u32, u32), random: &mut LegacyRandom) -> u32 
 }
 
 /// What a dimension type says about monsters and light.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Deserialize, Serialize)]
 pub(super) struct Dimension {
     pub block_limit: u8,
     pub light_test: (u32, u32),
@@ -37,7 +38,7 @@ pub(super) struct Dimension {
     pub ceiling: bool,
 }
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, PartialEq, Deserialize, Serialize)]
 pub(super) struct Light {
     dimensions: BTreeMap<String, Dimension>,
     /// The chance of a slime on the surface, by moon phase.

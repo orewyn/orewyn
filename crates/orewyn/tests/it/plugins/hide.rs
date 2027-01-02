@@ -160,13 +160,17 @@ async fn a_player_hidden_from_all_is_not_seen_by_those_who_join_later() {
     instance.shutdown().await;
 }
 
-/// Asserts that `/list` and the completion of `/msg` name `names` to the client.
+/// Asserts that `/list`, the completion of `/msg` and what a plugin is told name `names`
+/// to the client.
 async fn named(client: &mut TestClient, names: &[&str]) {
     let all = names.join(", ");
     let count = names.len();
     let list = format!("There are {count} of a max of 20 players online: {all}");
     client.command("list").await.unwrap();
     hears_only(client, &message(&list)).await;
+    client.command("vis listed").await.unwrap();
+    let listed = format!("listed {}", names.join(" "));
+    hears_only(client, &message(&listed)).await;
     let selectors = ["@a", "@p", "@s"];
     let items = selectors.iter().chain(names).map(|s| (*s).to_owned());
     let found = Seen::Suggestions(5, 0, items.collect());
@@ -200,6 +204,8 @@ async fn an_unlisted_player_is_not_named_to_the_viewer() {
     named(&mut carl, &everyone).await;
     let said = console.run("list").await;
     assert!(said.ends_with("online: Ann, Bob, Carl"), "{said}");
+    let said = console.run("vis listed").await;
+    assert_eq!(said, "listed Ann Bob Carl");
 
     // Hidden from all, a player is still told of itself.
     ann.command("vis vanish").await.unwrap();
