@@ -29,10 +29,8 @@ impl Store for Simulated<'_> {
 
     fn read_block(&mut self, pos: Pos) -> ContainerData {
         let items = self.items();
-        match (&items.format, self.chunks.block_entity(pos)) {
-            (Some(format), Some(nbt)) => format.read(&items.table, nbt),
-            _ => ContainerData::default(),
-        }
+        let parsed = self.chunks.parsed_container(&items, pos);
+        parsed.map_or_else(ContainerData::default, |p| p.data.clone())
     }
 
     fn set_state(&mut self, pos: Pos, state: u32) {
