@@ -2,6 +2,7 @@
 //! travel.
 
 use crate::common;
+use crate::common::scene;
 
 use common::answers::command_seen;
 use common::building::joined;
@@ -18,7 +19,7 @@ const STAND: (f64, f64, f64) = (2.0, 64.0, 3.5);
 /// Ann in creative mode at a lit portal, and a plugin that says where it would lead.
 async fn watched() -> (Instance, TestClient, tempfile::TempDir, plugins::Dir) {
     let dir = tempfile::tempdir().unwrap();
-    let plugin = only("test:portal-watch");
+    let plugin = scene::add(only("test:portal-watch"));
     let config = plugins::config(&plugin, &worlds(&dir.path().join("world"), "creative"));
     let instance = start(&config).await;
     let mut ann = joined(&instance, "Ann").await;

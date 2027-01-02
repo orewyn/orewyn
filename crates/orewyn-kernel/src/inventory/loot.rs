@@ -27,6 +27,11 @@ impl State {
         opener: Option<EntityId>,
     ) -> Option<String> {
         kind.entity()?;
+        // Asked for in every tick of a hopper, so a container without a table stops here.
+        let parsed = self.chunks.get(world)?;
+        if !parsed.parsed_container(&self.inventories.data, pos)?.loot {
+            return None;
+        }
         let owner = self.station(world, pos, BlockHook::Loot)?;
         let format = self.inventories.data.format.clone()?;
         let nbt = self.chunks.get(world)?.block_entity(pos)?;

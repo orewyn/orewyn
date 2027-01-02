@@ -6,8 +6,9 @@ mod level;
 
 use crate::common;
 
+use crate::common::scene::start;
 use common::answers::{answered, up_to_now};
-use common::building::{joined, passes, start, world};
+use common::building::{joined, passes, world};
 use common::folders::pack_meta;
 use common::lists::Lists;
 use common::logs;

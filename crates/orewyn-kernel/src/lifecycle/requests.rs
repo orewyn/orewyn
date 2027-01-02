@@ -122,9 +122,7 @@ impl State {
         // One save for all that asked, with the writes above in it.
         self.save_asked(saves);
         // After the changes that the same calls asked for, in the order asked.
-        for line in lines {
-            self.run_asked(&line);
-        }
+        self.run_all_asked(&lines);
         // After the answers of this tick, which the ops above hold. A line that a plugin
         // runs applies what it asks for while the command that asked still waits.
         if self.asked.idle() {
@@ -160,6 +158,7 @@ impl State {
                         rotation,
                         cause: TeleportCause::Plugin,
                         moves: false,
+                        seamless: false,
                     };
                     self.ask_teleport(player, to);
                 }
@@ -172,7 +171,12 @@ impl State {
 
     /// A move that a plugin asked for: to the spawn point, or to a position of a world that
     /// is there, keeping the player's look.
-    fn move_asked(&mut self, player: EntityId, world: &str, at: Option<[f64; 3]>) {
+    fn move_asked(
+        &mut self,
+        player: EntityId,
+        world: &str,
+        (at, seamless): (Option<[f64; 3]>, bool),
+    ) {
         match at {
             Some(at) if self.worlds.row(world).is_some() => {
                 let look = self
@@ -186,6 +190,7 @@ impl State {
                     rotation: look,
                     cause: TeleportCause::Plugin,
                     moves: true,
+                    seamless,
                 };
                 self.ask_teleport(player, to);
             }

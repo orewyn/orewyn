@@ -191,18 +191,16 @@ impl BlockPredicate {
     }
 }
 
-/// The ID of the fluid of a state with `flags`, which its scheduled ticks name.
+/// The ID of the fluid of a state with `flags`, flowing or not, which its scheduled ticks name.
 #[must_use]
 pub fn fluid_name(flags: u64) -> Option<&'static str> {
     if flags & flag::FLUID == 0 {
         return None;
     }
-    let source = flags & flag::FLUID_SOURCE != 0;
-    Some(match (flags & flag::LAVA != 0, source) {
-        (true, true) => "minecraft:lava",
-        (true, false) => "minecraft:flowing_lava",
-        (false, true) => "minecraft:water",
-        (false, false) => "minecraft:flowing_water",
+    Some(if flags & flag::LAVA == 0 {
+        "minecraft:water"
+    } else {
+        "minecraft:lava"
     })
 }
 

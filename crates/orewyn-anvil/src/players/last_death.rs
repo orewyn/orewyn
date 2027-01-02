@@ -3,7 +3,7 @@
 use crate::model::BlockPlace;
 use crate::wire::{Nbt, NbtCompound};
 
-const KEY: &str = "LastDeathLocation";
+pub(super) const KEY: &str = "LastDeathLocation";
 
 pub(super) fn read(root: &NbtCompound) -> Option<BlockPlace> {
     let at = root.get(KEY)?.as_compound()?;
