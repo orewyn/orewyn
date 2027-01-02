@@ -22,7 +22,6 @@ pub(crate) mod fire;
 pub(crate) mod fluid;
 mod gate;
 pub(crate) mod ghast;
-mod golem;
 mod grass;
 pub(crate) mod growth;
 pub(crate) mod hand;
@@ -43,6 +42,7 @@ pub(crate) mod statue;
 pub(crate) mod sulfur;
 mod torch;
 mod wall;
+mod wither;
 
 pub(crate) use plain::Plain;
 

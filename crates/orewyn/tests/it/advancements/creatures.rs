@@ -1,4 +1,4 @@
-//! Kills, built golems and withers, smithing trims and smoked hives earn advancements
+//! Kills, built withers, smithing trims and smoked hives earn advancements
 //! (issue #1191).
 
 use crate::common::clock::InGame;
@@ -94,7 +94,7 @@ async fn a_player_kill_counts_for_the_killer_and_the_killed() {
 }
 
 #[tokio::test]
-async fn building_an_iron_golem_and_the_wither_earns_their_advancements() {
+async fn building_the_wither_earns_its_advancement() {
     let dir = tempfile::tempdir().unwrap();
     let folder = dir.path().join("world");
     vanilla_advancements(&folder);
@@ -103,14 +103,6 @@ async fn building_an_iron_golem_and_the_wither_earns_their_advancements() {
     let set = |[x, y, z]: [i32; 3], block: &str| {
         instance.command(&format!("setblock {x} {y} {z} {block}"));
     };
-    set(ABOVE, "iron_block");
-    for z in -1..=1 {
-        set([2, 64, z], "iron_block");
-    }
-    ann.others_in(Duration::from_millis(500)).await.unwrap();
-    place(&mut ann, "carved_pumpkin", [2, 64, 0], 1).await;
-    appeared(&mut ann).await;
-
     set([5, 63, 0], "soul_sand");
     for z in -1..=1 {
         set([5, 64, z], "soul_sand");
@@ -124,7 +116,6 @@ async fn building_an_iron_golem_and_the_wither_earns_their_advancements() {
     instance.shutdown().await;
 
     let saved = saved(&folder);
-    earned(&saved, "adventure/summon_iron_golem", "summoned_golem");
     earned(&saved, "nether/summon_wither", "summoned");
 }
 

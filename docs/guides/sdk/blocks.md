@@ -639,14 +639,14 @@ fn carve(level: &mut Level<'_>, at: BlockPos, carved: BlockState, item: &str) ->
 
 ## Build a mob from blocks
 
-A block with the claim `build` is the head of a pattern, such as the carved pumpkin of a golem ([ADR-3055](../../adr/ADR-3055-plugins-build-mobs-of-blocks.md)). The hook runs when a player sets the block, and when a dispenser sets a carved pumpkin or a wither skeleton skull into air. It runs before the core builds its own golem or wither.
+A block with the claim `build` is the head of a pattern, such as the carved pumpkin of a golem ([ADR-3055](../../adr/ADR-3055-plugins-build-mobs-of-blocks.md)). The hook runs when a player sets the block, and when a dispenser sets a carved pumpkin or a wither skeleton skull into air. It runs before the core builds the wither. The core builds no golem.
 
 ```toml
 [plugin.blocks]
 "minecraft:carved_pumpkin" = ["build"]
 ```
 
-Return `true` when you took the head. The core then builds nothing, and a dispenser uses up its item. Return `false` for a pattern that is not yours, and the core builds it as before.
+Return `true` when you took the head. The core then builds nothing, and a dispenser uses up its item. Return `false` for a pattern that is not yours, and the core builds the wither of it, or nothing.
 
 `head` is the state of the head. A dispenser has not set it, so read the block at `at` as `head` and not with `level.get`. `player` is who set it, or `None` for a dispenser.
 

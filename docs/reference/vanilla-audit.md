@@ -177,7 +177,7 @@ The registry `minecraft:entity_type`. Rows: 2 done in Fallow, 9 open in Fallow, 
 | `goat` | Orewyn | done | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Horns: `crates/orewyn-kernel/src/entities/goats.rs`. Gear: `crates/orewyn/tests/it/mobs_provider_items.rs`. Milk: Fallow `plugins/fallow-mobs/src/handwork.rs` |
 | `hoglin`, `zoglin`, `ravager` | Orewyn | done | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Gestures: `crates/orewyn-shared/src/world/mobs/gesture.rs` |
 | `snowball`, `ice_ball` | Orewyn | done | `crates/orewyn/tests/it/projectiles/thrown_damage.rs` |
-| `iron_golem` | Orewyn | done | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Built from blocks: `crates/orewyn/tests/it/golems.rs`. Swings and offers a poppy: `crates/orewyn/tests/it/mobs_provider_items/gestures.rs` |
+| `iron_golem` | Orewyn | done | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Built from blocks by Fallow `plugins/fallow-mobs`. Swings and offers a poppy: `crates/orewyn/tests/it/mobs_provider_items/gestures.rs` |
 | `item` | Orewyn | done | `crates/orewyn/tests/it/drops.rs` and `crates/orewyn/tests/it/drops/harm.rs` |
 | `leash_knot` | Orewyn | done | `crates/orewyn/tests/it/mobs_leash.rs` |
 | `lightning_bolt` | Orewyn | done | `crates/orewyn/tests/it/lightning.rs`, `crates/orewyn/tests/it/storms.rs` |
@@ -200,7 +200,7 @@ The registry `minecraft:entity_type`. Rows: 2 done in Fallow, 9 open in Fallow, 
 | `shulker_bullet` | Orewyn | done | Follows, gives Levitation, is hit away and is saved: `crates/orewyn/tests/it/mobs_provider_fight/shulker.rs`. Arrows and blasts take it down: `crates/orewyn/tests/it/projectiles/bullets.rs` |
 | `small_fireball` | Orewyn | done | `crates/orewyn-kernel/src/projectiles/fireball.rs`, `crates/orewyn/tests/it/dispensers.rs` |
 | `sniffer` | Orewyn | done | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Drops its egg: `crates/orewyn/tests/it/mobs_provider_breeding.rs` |
-| `snow_golem` | Orewyn | done | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Built from blocks, shorn of its pumpkin, hurt by water bottles: `crates/orewyn/tests/it/golems.rs`, `crates/orewyn-kernel/src/projectiles/potion.rs` |
+| `snow_golem` | Orewyn | done | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Built from blocks by Fallow `plugins/fallow-mobs`. Shorn of its pumpkin, hurt by water bottles: `crates/orewyn-kernel/src/projectiles/potion.rs` |
 | `spawner_minecart` | Fallow | open: [fallow#544](https://github.com/orewyn/fallow/issues/544) | Nothing runs its spawner or places it (`crates/orewyn-shared/src/world/minecart.rs` has no such cart) |
 | `strider` | Orewyn | done | Walks, is hurt, drops and is saved: `crates/orewyn-kernel/src/entities/walkers.rs`, `crates/orewyn/tests/it/mobs_body.rs`. Walks over lava and is ridden: `crates/orewyn/tests/it/mobs_provider_looks/strider.rs`, `crates/orewyn/tests/it/mobs_provider_mounts.rs` |
 | `trident` | Orewyn | done | `crates/orewyn/tests/it/enchanted_tridents.rs` |
@@ -282,7 +282,7 @@ The living entities of `reports/spawn.json` that have a mind. Rows: 6 done in Fa
 
 ## Blocks
 
-The block classes of `reports/block_classes.json`. Rows: 59 done in Fallow, 26 open in Fallow, 49 done in Orewyn.
+The block classes of `reports/block_classes.json`. Rows: 60 done in Fallow, 25 open in Fallow, 49 done in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -317,7 +317,7 @@ The block classes of `reports/block_classes.json`. Rows: 59 done in Fallow, 26 o
 | `CampfireBlock` | Fallow | done | Fallow `plugins/fallow-crafting/src/smelting.rs` cooks; `crates/orewyn/tests/vanilla/blocks/cases/campfires.json` and `crates/orewyn/tests/it/environment_hazards.rs` |
 | `CandleBlock`, `CandleCakeBlock` | Fallow | done | Fallow `plugins/fallow-fire/src/struck.rs`, Fallow `plugins/fallow-fire/tests/it/projectiles.rs`. The rule of the core: `crates/orewyn/tests/it/projectiles/block_hits.rs` |
 | `SmithingTableBlock`, `CartographyTableBlock` | Fallow | done | Fallow `plugins/fallow-crafting/src/smithing.rs` and Fallow `plugins/fallow-crafting/src/cartography.rs` and Fallow `plugins/fallow-crafting/tests/it/stations.rs` |
-| `CarvedPumpkinBlock` | Fallow | open: [fallow#557](https://github.com/orewyn/fallow/issues/557) | Building golems moves to a plugin; the rule in Orewyn gives a copper golem no weathering and joins its chest to no other |
+| `CarvedPumpkinBlock` | Fallow | done | Building golems is Fallow `plugins/fallow-mobs` |
 | `CauldronBlock`, `LavaCauldronBlock` | Fallow | open: [fallow#624](https://github.com/orewyn/fallow/issues/624) | Fallow runs the clicks. Orewyn keeps the block, the burning and the drip: `crates/orewyn/tests/it/environment.rs` and `crates/orewyn/tests/it/speleothems.rs` |
 | `SweetBerryBushBlock`, `CaveVinesBlock`, `CaveVinesPlantBlock` | Fallow | open: [fallow#546](https://github.com/orewyn/fallow/issues/546) | Grows; the berries cannot be picked by hand |
 | `StandingSignBlock`, `WallSignBlock`, `CeilingHangingSignBlock`, `WallHangingSignBlock` | Orewyn | done | `crates/orewyn/tests/it/signs.rs` and `crates/orewyn/tests/vanilla/blocks/cases/torches_and_signs.json` |
@@ -419,11 +419,11 @@ The block classes of `reports/block_classes.json`. Rows: 59 done in Fallow, 26 o
 | `WeatheringCopperFullBlock`, `WeatheringCopperSlabBlock`, `WeatheringCopperStairBlock`, `WeatheringCopperGrateBlock`, `WeatheringCopperBarsBlock`, `WeatheringCopperChainBlock`, `WeatheringLanternBlock`, `WeatheringCopperDoorBlock`, `WeatheringCopperTrapDoorBlock`, `WeatheringCopperGolemStatueBlock` | Fallow | done | Fallow `plugins/fallow-copper/tests/it/instance.rs` |
 | `WebBlock` | Orewyn | done | `crates/orewyn-behaviour/src/physics/block.rs` slows who is in it |
 | `WitherRoseBlock` | Orewyn | done | Gives Wither: `crates/orewyn/tests/it/environment/inside.rs` |
-| `WitherSkullBlock`, `WitherWallSkullBlock` | Orewyn | done | `crates/orewyn/tests/it/golems.rs`; the fight of the wither is an entity |
+| `WitherSkullBlock`, `WitherWallSkullBlock` | Orewyn | done | `crates/orewyn/tests/it/wither.rs`; the fight of the wither is an entity |
 
 ## Items
 
-The registry `minecraft:item`. Rows: 126 done in Fallow, 85 open in Fallow, 139 done in Orewyn.
+The registry `minecraft:item`. Rows: 127 done in Fallow, 84 open in Fallow, 139 done in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -557,11 +557,11 @@ The registry `minecraft:item`. Rows: 126 done in Fallow, 85 open in Fallow, 139 
 | `white_banner`, `orange_banner`, `magenta_banner`, `light_blue_banner`, `yellow_banner`, `lime_banner`, `pink_banner`, `gray_banner`, `light_gray_banner`, `cyan_banner`, `purple_banner`, `blue_banner`, `brown_banner`, `green_banner`, `red_banner`, `black_banner` | Fallow | open: [fallow#628](https://github.com/orewyn/fallow/issues/628) | Patterns go on shields and copies (`crates/orewyn/src/instance/item_data/special.rs`) (washing them off is Fallow's). Missing: a map does not mark or unmark a banner that it is used on (`crates/orewyn-kernel/src/maps/markers.rs`). Places `BannerBlock` |
 | `white_carpet`, `orange_carpet`, `magenta_carpet`, `light_blue_carpet`, `yellow_carpet`, `lime_carpet`, `pink_carpet`, `gray_carpet`, `light_gray_carpet`, `cyan_carpet`, `purple_carpet`, `blue_carpet`, `brown_carpet`, `green_carpet`, `red_carpet`, `black_carpet` | Fallow | open: [fallow#622](https://github.com/orewyn/fallow/issues/622) | Put on a llama of a plugin by hand or dispenser: `crates/orewyn/tests/it/mobs_provider_mounts/outfit.rs` and `crates/orewyn/tests/it/dispensers/gear.rs`; no shipped mob plugin runs llamas (fallow#273). Shears do not take it off. Places `WoolCarpetBlock` |
 | `netherite_block`, `ancient_debris` | Orewyn | done | As a dropped item it survives fire and lava: `crates/orewyn/src/instance/item_data/items.rs` and `crates/orewyn/tests/it/drops/harm.rs`. Places `Block` |
-| `carved_pumpkin` | Fallow | open: [fallow#557](https://github.com/orewyn/fallow/issues/557) | Worn on the head, hides from the locator bar, dispensed onto a wearer or a golem body: `crates/orewyn/tests/it/golems.rs` and `crates/orewyn/tests/it/locator_bar.rs`. Missing: golem building as a plugin's; endermen that a wearer does not anger are fallow#308. Places `CarvedPumpkinBlock` |
+| `carved_pumpkin` | Fallow | open: [fallow#308](https://github.com/orewyn/fallow/issues/308) | Worn on the head and hides from the locator bar: `crates/orewyn/tests/it/locator_bar.rs`. Dispensed onto a golem body where a plugin builds: `crates/orewyn/tests/it/claimed_blocks/built.rs`; golems are Fallow `plugins/fallow-mobs`. Missing: endermen that a wearer does not anger. Places `CarvedPumpkinBlock` |
 | `creeper_head`, `zombie_head`, `skeleton_skull`, `piglin_head` | Fallow | open: [fallow#583](https://github.com/orewyn/fallow/issues/583) | Worn, halves how far its mob sees the wearer (`crates/orewyn-kernel/src/sensors/rules.rs`). Missing: the hunting mind of Fallow picks players without it (Fallow `plugins/fallow-mobs/src/behaviour/hunt.rs`). Places `SkullBlock` |
 | `player_head` | Fallow | open: [fallow#552](https://github.com/orewyn/fallow/issues/552) | Worn, keeps its profile (`crates/orewyn/tests/it/block_drops/kept.rs`). Missing: a note block does not play its `note_block_sound`. Places `PlayerHeadBlock` |
 | `dragon_head` | Fallow | open: [fallow#585](https://github.com/orewyn/fallow/issues/585) | Worn, also from a dispenser: `crates/orewyn-kernel/src/inventory/transfer/dispense/behaviour.rs`. Open in the row of its block. Places `SkullBlock` |
-| `wither_skeleton_skull` | Orewyn | done | Worn, and dispensed or placed to build the wither: `crates/orewyn/tests/it/golems.rs`. Places `WitherSkullBlock` |
+| `wither_skeleton_skull` | Orewyn | done | Worn, and dispensed or placed to build the wither: `crates/orewyn/tests/it/wither.rs`. Places `WitherSkullBlock` |
 | `air` | Orewyn | done | Places its block: see the row of `AirBlock` |
 | `amethyst_block` | Fallow | done | Places its block: see the row of `AmethystBlock` |
 | `amethyst_cluster`, `large_amethyst_bud`, `medium_amethyst_bud`, `small_amethyst_bud` | Fallow | done | Places its block: see the row of `AmethystClusterBlock` |
@@ -593,7 +593,7 @@ The registry `minecraft:item`. Rows: 126 done in Fallow, 85 open in Fallow, 139 
 | `black_candle`, `blue_candle`, `brown_candle`, `candle`, `cyan_candle`, `gray_candle`, `green_candle`, `light_blue_candle`, `light_gray_candle`, `lime_candle`, `magenta_candle`, `orange_candle`, `pink_candle`, `purple_candle`, `red_candle`, `white_candle`, `yellow_candle` | Fallow | done | Places its block: see the row of `CandleBlock` |
 | `moss_carpet` | Orewyn | done | Places its block: see the row of `CarpetBlock` |
 | `cartography_table` | Fallow | done | Places its block: see the row of `CartographyTableBlock` |
-| `jack_o_lantern` | Fallow | open: [fallow#557](https://github.com/orewyn/fallow/issues/557) | Places its block: see the row of `CarvedPumpkinBlock` |
+| `jack_o_lantern` | Fallow | done | Places its block: see the row of `CarvedPumpkinBlock` |
 | `cauldron` | Fallow | open: [fallow#624](https://github.com/orewyn/fallow/issues/624) | Places its block: see the row of `CauldronBlock` |
 | `iron_chain`, `waxed_copper_chain`, `waxed_exposed_copper_chain`, `waxed_oxidized_copper_chain`, `waxed_weathered_copper_chain` | Orewyn | done | Places its block: see the row of `ChainBlock` |
 | `chiseled_bookshelf` | Orewyn | done | Places its block: see the row of `ChiseledBookShelfBlock` |
