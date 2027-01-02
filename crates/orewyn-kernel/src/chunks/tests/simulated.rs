@@ -64,15 +64,12 @@ fn a_set_that_follows_players_is_the_one_made_from_nothing() {
         (first, None),
     ];
     for (step, (player, at)) in steps.into_iter().enumerate() {
-        match at {
-            Some([x, z]) => {
-                members.insert(player, "world".to_owned());
-                activity.place(player, Position::at((x, 0.0, z)));
-            }
-            None => {
-                members.remove(&player);
-                activity.forget(player);
-            }
+        if let Some([x, z]) = at {
+            members.insert(player, "world".to_owned());
+            activity.place(player, Position::at((x, 0.0, z)));
+        } else {
+            members.remove(&player);
+            activity.forget(player);
         }
         activity.update(&members);
         let footprint = activity.footprint("world");
