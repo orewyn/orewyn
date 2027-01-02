@@ -1,6 +1,7 @@
 //! Food of a plugin's wolf (`test:herd`): beef heals a tamed one that is hurt and then has
 //! it fall in love, and a wild one does not take it.
 
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -44,7 +45,7 @@ pub(super) async fn wait(ann: &mut TestClient, done: impl Fn(&[Other]) -> bool) 
 
 /// Brings the wolf, which may have walked off, back to Ann.
 pub(super) async fn fetch(instance: &Instance, ann: &mut TestClient) {
-    instance.command("tp @e[type=wolf,limit=1] 1.5 63 0.5");
+    scene::teleport(instance, "@e[type=wolf,limit=1]", [1.5, 63.0, 0.5]);
     ann.others_in(Duration::from_millis(200)).await.unwrap();
 }
 
@@ -78,9 +79,9 @@ async fn beef_heals_a_hurt_tamed_wolf_and_then_has_it_fall_in_love() {
     hurry();
     let (instance, mut ann) = herd_world().await;
     let wolf = mobs_taming::tame(&instance, &mut ann, "").await;
-    instance.command("clear Ann");
-    instance.command("give Ann diamond_sword");
-    instance.command("give Ann beef 3");
+    scene::clear(&instance, "Ann");
+    scene::give(&instance, "Ann", "diamond_sword", 1);
+    scene::give(&instance, "Ann", "beef", 3);
     // Of its 10 health, 3 are left.
     hit(&instance, &mut ann, wolf, |h| {
         h.to_bits() == 3.0_f32.to_bits()
@@ -103,9 +104,9 @@ async fn beef_heals_a_hurt_tamed_wolf_and_then_has_it_fall_in_love() {
 #[tokio::test]
 async fn a_wild_wolf_whose_food_is_for_tamed_ones_takes_none() {
     let (instance, mut ann) = herd_world().await;
-    instance.command("give Ann diamond_sword");
-    instance.command("give Ann beef");
-    instance.command("summon wolf 1.5 63 0.5 {}");
+    scene::give(&instance, "Ann", "diamond_sword", 1);
+    scene::give(&instance, "Ann", "beef", 1);
+    scene::summon(&instance, "wolf", [1.5, 63.0, 0.5], "{}");
     let kind = entity_kind("wolf");
     let spawned = |got: &[Other]| {
         got.iter().find_map(|o| match o {

@@ -37,7 +37,7 @@ pub enum Arg {
     /// The entities meant, at least one.
     Entities(Vec<Entity>),
     /// One player, online or not.
-    Profile(Profile),
+    Profiles(Vec<Profile>),
     /// An optional argument that was left out.
     Absent,
     /// The names under which the scoreboard keeps the holders meant, at least one.
@@ -134,7 +134,8 @@ from_arg!(Entities, &'a [Entity], Arg::Entities(e) => e);
 from_arg!(Entities, Vec<Entity>, Arg::Entities(e) => e.clone());
 from_arg!(Holders, &'a [String], Arg::Holders(h) => h);
 from_arg!(Holders, Vec<String>, Arg::Holders(h) => h.clone());
-from_arg!(Profile, Profile, Arg::Profile(p) => p.clone());
+from_arg!(Profile, &'a [Profile], Arg::Profiles(p) => p);
+from_arg!(Profile, Vec<Profile>, Arg::Profiles(p) => p.clone());
 from_arg!(Rotation, Rotation, Arg::Rotation(r) => *r);
 from_arg!(Vec2, [f64; 2], Arg::Pair(p) => *p);
 from_arg!(Range, Range, Arg::Range(r) => *r);
@@ -145,6 +146,18 @@ impl<'a> FromArg<'a, kind::Entity> for Entity {
     fn from_arg(arg: &'a Arg) -> Option<Self> {
         match arg {
             Arg::Entities(e) => e.first().cloned(),
+            _ => None,
+        }
+    }
+}
+
+impl<'a> FromArg<'a, kind::Profile> for Profile {
+    fn from_arg(arg: &'a Arg) -> Option<Self> {
+        match arg {
+            Arg::Profiles(p) => match p.as_slice() {
+                [one] => Some(one.clone()),
+                _ => None,
+            },
             _ => None,
         }
     }

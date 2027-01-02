@@ -427,8 +427,8 @@ interface events {
     range(tuple<option<f64>, option<f64>>),
     /// The entities that a name, a UUID or a selector means, at least one.
     entities(list<command-entity>),
-    /// One player who may be offline.
-    profile(command-profile),
+    /// The players that a name or a selector means, online or not, at least one.
+    profiles(list<command-profile>),
     /// An optional argument that was left out.
     absent,
     /// The names under which the scoreboard keeps the holders meant, at least one.

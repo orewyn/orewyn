@@ -1,6 +1,7 @@
 //! The iron golem of a plugin's world (`test:herd`): a client gets the entity event of each
 //! gesture that its mind asks for.
 
+use crate::common::scene;
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 use crate::common::plugins;
@@ -26,22 +27,25 @@ async fn shows(
     golem: i32,
     event: i8,
 ) -> Vec<Other> {
-    instance.command("clear Ann");
-    instance.command(&format!("give Ann {item}"));
+    scene::clear(instance, "Ann");
+    scene::stack(instance, "Ann", item);
     next(ann, |s| s.contains(&Other::Signalled(golem, event))).await
 }
 
 #[tokio::test]
 async fn a_client_sees_the_gestures_that_the_mind_of_a_golem_asks_for() {
-    let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_herd"]);
+    let dir = scene::add(plugins::packages_of(&[
+        "orewyn_test_flat",
+        "orewyn_test_herd",
+    ]));
     let instance = plugins::start(&dir, WORLD).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    instance.command("summon iron_golem 1.5 63 2.5");
+    scene::summon(&instance, "iron_golem", [1.5, 63.0, 2.5], "");
     let seen = next(&mut ann, |s| !spawned(s, "iron_golem").is_empty()).await;
     let golem = spawned(&seen, "iron_golem")[0];
 
     // A golem told to roar shows nothing.
-    instance.command("give Ann bone");
+    scene::give(&instance, "Ann", "bone", 1);
     let told = |s: &Seen| matches!(s, Seen::LevelEvent(1025, ..));
     let read = async |c: &mut TestClient, time| c.seen_for(time).await;
     let heard = until(&mut ann, read, |got| got.iter().any(told)).await;

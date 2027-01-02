@@ -1,6 +1,7 @@
 //! The ender dragon that the plugin of a world's mobs (`test:herd`) flies: a client sees it
 //! move and change its phase, and a hit on its head takes more of it than one on a wing.
 
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::protocol::generated::types::EntityDataValue;
@@ -36,16 +37,16 @@ async fn hit(ann: &mut TestClient, dragon: i32, part: i32, above: f32) -> f32 {
 async fn a_hit_on_the_head_of_a_dragon_does_more_than_one_on_a_wing_and_it_flies() {
     let dir = tempfile::tempdir().unwrap();
     let (instance, mut ann) = started(&dir.path().join("world")).await;
-    instance.command("give Ann iron_sword");
+    scene::give(&instance, "Ann", "iron_sword", 1);
     // Its head is 6.5 blocks to the north of it, just ahead of her.
-    instance.command("summon ender_dragon 0.5 63 9.5");
+    scene::summon(&instance, "ender_dragon", [0.5, 63.0, 9.5], "");
     let seen = next(&mut ann, |s| spawned(s, "ender_dragon").len() == 1).await;
     let dragon = spawned(&seen, "ender_dragon")[0];
 
     let left = hit(&mut ann, dragon, HEAD, 10.0).await;
     assert!((left - 4.0).abs() < 0.01, "the head took {}", 10.0 - left);
     // Under its left or right wing.
-    instance.command("tp Ann 5 63 9.5");
+    scene::teleport(&instance, "Ann", [5.0, 63.0, 9.5]);
     let after = hit(&mut ann, dragon, WING, left).await;
     assert!(
         (left - after - 2.5).abs() < 0.01,
@@ -53,8 +54,8 @@ async fn a_hit_on_the_head_of_a_dragon_does_more_than_one_on_a_wing_and_it_flies
         left - after
     );
 
-    instance.command("clear Ann");
-    instance.command("give Ann feather");
+    scene::clear(&instance, "Ann");
+    scene::give(&instance, "Ann", "feather", 1);
     let charges = |s: &[Other]| {
         let phase = value(s, dragon, PHASE);
         // Head first, so to the north, through the air where it was spawned.

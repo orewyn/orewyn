@@ -69,6 +69,7 @@ pub(crate) use step::Blocks;
 pub use struck::{Hit, Struck};
 pub(crate) use thrown::Thrown;
 
+mod split;
 use std::collections::BTreeMap;
 
 use crate::kernel::combat::Potion;

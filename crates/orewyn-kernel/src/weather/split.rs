@@ -1,7 +1,6 @@
 //! How the weather splits by world.
 
 use super::WorldWeather;
-use crate::kernel::lightning::Lightning;
 use crate::kernel::split::{Part, Split, give_back, lend};
 
 impl Split for WorldWeather {
@@ -9,14 +8,13 @@ impl Split for WorldWeather {
         let Self {
             saved,
             levels,
-            // Keyed by entity: it splits with the entities.
-            lightning: _lightning,
+            lightning,
             shown,
         } = self;
         Self {
             saved: lend(saved, &part.saves.weather),
             levels: levels.split(part),
-            lightning: Lightning::default(),
+            lightning: lightning.split(part),
             shown: shown.split(part),
         }
     }
@@ -25,11 +23,12 @@ impl Split for WorldWeather {
         let Self {
             saved,
             levels,
-            lightning: _lightning,
+            lightning,
             shown,
         } = other;
         give_back(&mut self.saved, saved);
         self.levels.join(levels);
         self.shown.join(shown);
+        self.lightning.join(lightning);
     }
 }

@@ -3,6 +3,7 @@
 //! guardian's beam and a frog's tongue reach.
 
 use crate::common::clock;
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -29,7 +30,10 @@ const KINDS: [&str; 7] = [
 ];
 
 async fn started() -> (Instance, TestClient, i32) {
-    let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_herd"]);
+    let dir = scene::add(plugins::packages_of(&[
+        "orewyn_test_flat",
+        "orewyn_test_herd",
+    ]));
     let config = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\n\
          game-mode = \"creative\"\ngenerator = \"test:flat\"\nphysics = \"vanilla:physics\"\n\
          mobs = \"test:herd\"\nspawn = [0.5, 63.0, 0.5]\n";
@@ -53,11 +57,11 @@ async fn each_swims_where_its_mind_drives_it_and_points_at_whom_it_says() {
     while ann.block_at(24, 61, 0) != state("water") {
         assert!(clock::now() < deadline, "the pool was not filled");
         // Again, as a fill needs its chunks loaded.
-        instance.command("fill 3 59 -2 25 62 14 water");
+        scene::fill(&instance, [3, 59, -2], [25, 62, 14], "water");
         seen.extend(ann.others_in(Duration::from_secs(1)).await.unwrap());
     }
     for (x, kind) in [4, 7, 10, 13, 16, 19, 22].into_iter().zip(KINDS) {
-        instance.command(&format!("summon {kind} {x}.5 60 0.5"));
+        scene::summon(&instance, kind, [f64::from(x) + 0.5, 60.0, 0.5], "");
     }
     let before = seen.clone();
     let more =
@@ -66,7 +70,7 @@ async fn each_swims_where_its_mind_drives_it_and_points_at_whom_it_says() {
     seen.extend(more);
     let mobs = all_of(&seen).unwrap();
 
-    instance.command("give Ann compass");
+    scene::give(&instance, "Ann", "compass", 1);
     let before = seen.clone();
     let south = next(&mut ann, |s| {
         let got = [&before, s].concat();
@@ -80,8 +84,8 @@ async fn each_swims_where_its_mind_drives_it_and_points_at_whom_it_says() {
         assert!(y > 59.5 && y < 63.0, "{kind} at {y}");
     }
 
-    instance.command("clear Ann");
-    instance.command("give Ann bamboo");
+    scene::clear(&instance, "Ann");
+    scene::give(&instance, "Ann", "bamboo", 1);
     let [guardian, elder, frog] = [mobs[0], mobs[1], mobs[3]];
     let points = |got: &[Other], mob, index, value: EntityDataValue| {
         got.iter().any(|o| match o {
@@ -110,12 +114,12 @@ async fn each_swims_where_its_mind_drives_it_and_points_at_whom_it_says() {
 async fn on_land_they_walk_or_flop_and_only_the_nautilus_dries_out() {
     let (instance, mut ann, _) = started().await;
     for (x, kind) in [-14, -11, -8, -5, -2, 2, 5].into_iter().zip(KINDS) {
-        instance.command(&format!("summon {kind} {x}.5 63 3.5"));
+        scene::summon(&instance, kind, [f64::from(x) + 0.5, 63.0, 3.5], "");
     }
     let seen = next(&mut ann, |s| all_of(s).is_some()).await;
     let mobs = all_of(&seen).unwrap();
     let [guardian, turtle, frog, tadpole, nautilus, zombie] = [0, 2, 3, 4, 5, 6].map(|n| mobs[n]);
-    instance.command("give Ann compass");
+    scene::give(&instance, "Ann", "compass", 1);
     let harmed = |got: &[Other], mob| {
         got.iter()
             .any(|o| matches!(o, Other::Damaged(id) if *id == mob))

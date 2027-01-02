@@ -1,5 +1,7 @@
 //! A shulker that the plugin of a world's mobs (`test:herd`) puts on a wall and opens.
 
+use crate::common::clock::ticks_pass;
+use crate::common::scene;
 use std::path::Path;
 
 use orewyn::instance::Instance;
@@ -37,9 +39,9 @@ async fn a_client_sees_a_shulker_on_a_wall_open_and_shut() {
     let dir = tempfile::tempdir().unwrap();
     let (instance, mut ann) = started(&dir.path().join("world")).await;
     // In the air, where it stays: nothing moves it.
-    instance.command("summon shulker 2.5 66 2.5");
+    scene::summon(&instance, "shulker", [2.5, 66.0, 2.5], "");
     let mut seen = next(&mut ann, |s| !spawned(s, "shulker").is_empty()).await;
-    instance.command("give Ann feather");
+    scene::give(&instance, "Ann", "feather", 1);
     let before = seen.clone();
     seen.extend(
         next(&mut ann, |s| {
@@ -47,8 +49,8 @@ async fn a_client_sees_a_shulker_on_a_wall_open_and_shut() {
         })
         .await,
     );
-    instance.command("clear Ann");
-    instance.command("give Ann bone");
+    scene::clear(&instance, "Ann");
+    scene::give(&instance, "Ann", "bone", 1);
     let before = seen.clone();
     seen.extend(
         next(&mut ann, |s| {
@@ -80,22 +82,22 @@ struct Range {
 }
 
 async fn range(world: &Path, shulker_x: f64) -> Range {
-    let dir = plugins::packages_of(&[
+    let dir = scene::add(plugins::packages_of(&[
         "orewyn_test_flat",
         "orewyn_test_herd",
         "orewyn_test_mob_events",
-    ]);
+    ]));
     let config = format!("{WORLD}path = {:?}\n", world.display());
     let instance = plugins::start(&dir, &config).await;
     logs::capture();
     let (mut ann, _) = join(&instance, "Ann").await;
     let (bob, _) = join(&instance, "Bob").await;
     // Out of the way of the arrows.
-    instance.command("tp Bob 0.5 63 4.5");
+    scene::teleport(&instance, "Bob", [0.5, 63.0, 4.5]);
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
-    instance.command("give Ann bow");
-    instance.command("give Ann arrow 8");
-    instance.command(&format!("summon shulker {shulker_x} 63 0.5"));
+    scene::give(&instance, "Ann", "bow", 1);
+    scene::give(&instance, "Ann", "arrow", 8);
+    scene::summon(&instance, "shulker", [shulker_x, 63.0, 0.5], "");
     let seen = next(&mut ann, |s| !spawned(s, "shulker").is_empty()).await;
     let mob = spawned(&seen, "shulker")[0];
     Range {
@@ -110,12 +112,12 @@ impl Range {
     /// Has Bob hold `item` until the shulker peeks `peeks`, so that its mind has seen it.
     async fn show(&mut self, item: &str, peeks: i8) {
         let mob = self.mob;
-        self.instance.command(&format!("give Bob {item}"));
+        scene::stack(&self.instance, "Bob", item);
         next(&mut self.ann, |s| {
             matches!(value(s, mob, PEEK), Some(EntityDataValue::Byte { value }) if *value == peeks)
         })
         .await;
-        self.instance.command("clear Bob");
+        scene::clear(&self.instance, "Bob");
     }
 
     /// Ann shoots an arrow at the shulker. What she sees until `done`.
@@ -203,8 +205,10 @@ async fn a_mob_that_throws_arrows_back_is_not_hit_and_a_wind_charge_still_hits()
     let speed = x.hypot(y).hypot(z);
     assert!((1.4..1.6).contains(&speed), "{speed}");
 
-    range.instance.command("clear Ann");
-    range.instance.command("give Ann wind_charge");
+    scene::clear(&range.instance, "Ann");
+    scene::give(&range.instance, "Ann", "wind_charge", 1);
+    // A scene takes effect after its tick, and she uses it at once.
+    ticks_pass(&range.instance, 2).await;
     range
         .ann
         .use_item(InteractionHand::MainHand, AT_THE_FAR_SHULKER, 2)
