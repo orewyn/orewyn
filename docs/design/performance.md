@@ -765,7 +765,20 @@ Neither is met yet. Measured on 4 cores of a 2.1 GHz x86-64 machine, the clients
 | `environment` | 1.04 | 0.95 | 0.95 |
 | `find_touching` | 0.79 | 0.96 | 0.94 |
 
-The other steps run on one thread. In `living` and `native_mobs`, what each mob needs is still gathered and applied on the tick thread. Numbers from before 2026-12-26 put all players and mobs in one world: the plugin that spreads them did not start.
+The other steps run on one thread. In `living` and `native_mobs`, what each mob needs was still gathered and applied on the tick thread (the senses of mobs are made on the workers since [ADR-1655](../adr/ADR-1655-mobs-sense-on-the-workers.md)). Numbers from before 2026-12-26 put all players and mobs in one world: the plugin that spreads them did not start.
+
+### What mobs sense
+
+800 animals in a pen with `test:herd` on 1 and 4 workers, milliseconds a tick, one run each on 4 cores (`mobs` benchmark changed to set `tick.workers`), before and after [ADR-1655](../adr/ADR-1655-mobs-sense-on-the-workers.md):
+
+| Herd | Step | Before, 1 worker | Before, 4 | After, 1 worker | After, 4 |
+|---|---|---|---|---|---|
+| 800 cows | `native_mobs` | 7.0 | 7.3 | 5.2 | 5.5 |
+| 800 cows | `living` | 1.5 | 1.5 | 1.4 | 1.4 |
+| 400 cows, 400 sheep | `native_mobs` | not measured | not measured | 11.8 | 9.9 |
+| 50 cows | `native_mobs` | 0.56 | 0.53 | 0.57 | 0.56 |
+
+The target of 4 workers at 40% of 1 is not reached. At 800 cows the rest of `native_mobs` is about 2.7 ms in the call of the plugin, which is one thread, about 1 ms that gathers what the world has in common, and the senses (about 0.5 ms), the list of mobs that act and what they do, each under 0.3 ms. `living` moves each body in about 1 µs, which the workers hardly speed up.
 
 ### Temporary worlds from templates
 
