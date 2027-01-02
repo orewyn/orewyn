@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use orewyn_shared::world::{ChunkPos, Status};
 
+use super::ahead::{AFTER, PAST};
 use super::jobs::Job;
 use super::world::WorldChunks;
 use crate::kernel::replay::ChunkJobs;
@@ -107,13 +108,8 @@ impl WorldChunks {
         if room == 0 || self.behind.is_empty() {
             return;
         }
-        let waiting = self.behind.iter().map(|(_, pos)| *pos);
-        let ready: Vec<Job> = waiting
-            .filter(|pos| !self.flights.out.contains_key(pos))
-            .filter_map(|pos| self.job(pos))
-            .take(room)
-            .collect();
         let threads = pool.beside_threads();
+        let ready = self.ready_jobs(room, threads);
         for job in ready {
             self.note_out(job.pos, None);
             self.flights.queue.push(job);
@@ -139,6 +135,30 @@ impl WorldChunks {
                 }
             });
         }
+    }
+
+    /// Up to `room` steps that can run, in the order of the queue. Those of the look ahead
+    /// follow only into threads that stand idle.
+    fn ready_jobs(&self, room: usize, threads: usize) -> Vec<Job> {
+        let from = |place| {
+            let first = ChunkPos {
+                x: i32::MIN,
+                z: i32::MIN,
+            };
+            (place, first)
+        };
+        let job = |(_, pos): &(u64, ChunkPos)| {
+            let free = !self.flights.out.contains_key(pos);
+            free.then(|| self.job(*pos)).flatten()
+        };
+        let now = self.behind.range(..from(AFTER));
+        let now = now.chain(self.behind.range(from(PAST)..));
+        let mut ready: Vec<Job> = now.filter_map(job).take(room).collect();
+        let idle = threads.saturating_sub(self.flights.out.len() + ready.len());
+        let most = idle.min(room.saturating_sub(ready.len()));
+        let ahead = self.behind.range(from(AFTER)..from(PAST));
+        ready.extend(ahead.filter_map(job).take(most));
+        ready
     }
 
     fn note_out(&mut self, pos: ChunkPos, kept: Option<Job>) {

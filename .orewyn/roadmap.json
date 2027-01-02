@@ -42,6 +42,7 @@
         { "title": "A player who stands still costs the tick less", "status": "built" },
         { "title": "The steps of an idle tick take a few microseconds", "status": "open" },
         { "title": "Full speed while land is generated for flying players", "status": "built" },
+        { "title": "Terrain is made ahead of moving players", "status": "built" },
         { "title": "Whole-file worlds hold each chunk once and are written off the tick", "status": "built" },
         { "title": "Heightmaps of new chunks are made a section at a time", "status": "built" },
         { "title": "Handing over a chunk of a plugin generator costs under 1 ms", "status": "built" },
