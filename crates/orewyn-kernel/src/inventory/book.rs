@@ -11,7 +11,6 @@ use crate::model::item::{BookKind, BookSettings, BookUpdate, ItemData, RecipeBoo
 use crate::model::{ClientAction, Deed, PlayerCommand};
 
 use super::container::Kind;
-use crate::kernel::statistics::facts::Fact;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -174,23 +173,6 @@ impl State {
             self.award_recipes(player, names);
         } else {
             self.revoke_recipes(player, names);
-        }
-    }
-
-    /// Tells of the recipe that made `result` of the items of a crafting grid.
-    pub(super) fn tell_recipe_used(&mut self, player: EntityId, result: i32, grid: &[i32]) {
-        let data = Arc::clone(&self.inventories.data);
-        // ponytail: several dyes on one item unlock nothing, as the book's entry takes one.
-        // Upgrade path: matching that names its recipe.
-        let made = data
-            .recipes
-            .book
-            .recipes()
-            .iter()
-            .find(|r| r.kind == BookKind::Crafting && r.result.0 == result && r.takes(grid));
-        if let Some(recipe) = made {
-            self.tell_fact(player, Fact::UsedRecipe(&recipe.name));
-            self.deed(player, || Deed::Crafted(recipe.name.to_string()));
         }
     }
 

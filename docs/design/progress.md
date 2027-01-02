@@ -62,7 +62,7 @@ Another part is not checked: the catalogue lists it, and a pack or plugin advanc
 | `item_durability_changed` | A tool that wears |
 | `player_generates_container_loot` | Opening a container that fills from its loot table. Brushing is not built |
 | `recipe_unlocked` | A recipe new to the recipe book |
-| `recipe_crafted` | Taking a crafting result that the recipe book has. The ingredients are not known, so a condition on them is undecided. Taking the result of a smithing table tells its recipe |
+| `recipe_crafted` | Taking a crafting result that the recipe book has, or that a special recipe makes, such as the decorated pot's. Taking the result of a smithing table tells its recipe. With either: the stacks that it was made of |
 | `crafter_recipe_crafted` | The crafter block |
 | `consume_item` | Finishing a food or a drink, one that a plugin claims too, with the stack as it was before |
 | `using_item` | Each tick of a spyglass or a goat horn in use. A spyglass also tells the type of what the player looks at, `looking_at`: the first entity on the view within 100 blocks that no block hides. No other trigger tells it, and the ender dragon is one box, not its parts |
