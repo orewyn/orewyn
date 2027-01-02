@@ -283,7 +283,7 @@ What a restart costs depends on the mode:
 
 Restart every mode on failure, and start the instances in any order: each one waits for the others. A proxy and a service instance have no tick, so `max-tick-time-ms` does not apply to them.
 
-A stop takes time: a game instance waits up to 10 seconds for its players to move, then up to 10 seconds for connections to close, then saves. A service manager that kills the process before the save is done loses data, so give it 2 minutes.
+A stop takes time: a game instance waits up to 10 seconds for its players to move, then up to 10 seconds for connections to close, then saves. A service manager that kills the process before the save is done loses data, so give it 2 minutes. A unit of `Type=notify` is [asked for more](#systemd) by a longer save.
 
 ### systemd
 
@@ -297,13 +297,17 @@ StartLimitIntervalSec=600
 StartLimitBurst=5
 
 [Service]
+Type=notify
 User=orewyn
 # The folder of orewyn.toml. Each instance needs its own.
 WorkingDirectory=/srv/orewyn
 ExecStart=/usr/local/bin/orewyn
 Restart=on-failure
 RestartSec=10
+# Loading large worlds for the first time takes a while.
+TimeoutStartSec=600
 TimeoutStopSec=120
+WatchdogSec=30
 
 [Install]
 WantedBy=multi-user.target
@@ -312,6 +316,18 @@ WantedBy=multi-user.target
 - `Restart=on-failure` starts the instance again after status 1 or a kill, and leaves it stopped after `stop`. With `Restart=always`, `stop` restarts it, and only `systemctl stop` keeps it down.
 - After 5 starts in 10 minutes the unit stays failed. Read `journalctl -u orewyn`, repair the cause, then run `systemctl reset-failed orewyn` and `systemctl start orewyn`.
 - The unit has no [console](#console). Use [RCON](#rcon) for commands.
+
+With `Type=notify` the instance tells systemd how it is ([ADR-3750](../adr/ADR-3750-systemd-reads-the-state-of-the-health-checks.md)). It says what the [health checks](#health-checks) answer, with `health.enabled` off too:
+
+| Message | Sent when | Effect |
+|---|---|---|
+| `READY=1` | the instance first takes players | `systemctl start` returns, and the units ordered after this one start |
+| `STATUS=` | `/ready` changes its answer | `systemctl status` shows `ready`, or the reason |
+| `WATCHDOG=1` | `/live` answers 200, with `WatchdogSec` set | a tick that hangs for `health.hung-after-ms` ends the messages, and systemd restarts the instance `WatchdogSec` later |
+| `STOPPING=1` | a stop begins, also from `stop` in the game | |
+| `EXTEND_TIMEOUT_USEC=` | during a stop, and while a started instance is not ready | a long save is not killed, for 30 minutes at most. A proxy that waits for a game instance is not restarted |
+
+Without `NOTIFY_SOCKET`, as outside systemd, nothing is sent. `max-tick-time-ms` still ends a process whose tick hangs.
 
 ### Docker
 
