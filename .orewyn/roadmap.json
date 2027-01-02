@@ -196,6 +196,7 @@
         { "title": "Flying mobs for plugins: ghasts, phantoms, vexes, blazes, breezes and the Wither", "status": "built" },
         { "title": "Plugin mob rules that say what shears take off a mob and what a brush takes", "status": "built" },
         { "title": "Plugins shearing gear off a mob, with what it wears and its advancement", "status": "built" },
+        { "title": "Advancements for each item used over time", "status": "built" },
         { "title": "Gestures of the mobs that plugins run", "status": "built" },
         { "title": "Angry bees, lying cats, active creakings and angry wardens of plugin mobs", "status": "built" },
         { "title": "Names kept on boats and minecarts", "status": "built" },
