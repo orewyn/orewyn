@@ -383,6 +383,7 @@
         { "title": "Settings and log levels apply from the config file without a restart", "status": "built" },
         { "title": "Query and management protocols", "status": "built" },
         { "title": "Panels see the plugins and their state", "status": "built" },
+        { "title": "Panels follow the log as it is written", "status": "built" },
         { "title": "Panels manage the game rules of every world", "status": "built" },
         { "title": "Panels run and follow pregeneration", "status": "built" },
         { "title": "Panels profile the plugins", "status": "built" },

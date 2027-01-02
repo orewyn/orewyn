@@ -1,6 +1,7 @@
 //! The notifications of this build: one row of [`NOTIFICATIONS`] each, which
 //! `rpc.discover` lists, and the message of each [`Notice`].
 
+use crate::instance::logging::follow::Told;
 use crate::model::Notice;
 use serde_json::{Value, json};
 
@@ -8,8 +9,8 @@ use super::backups;
 use super::plugins;
 use super::rules;
 use super::schema::{
-    BACKUP_END, IP_BAN, OPERATOR, PLAYER, PLUGIN_CHANGE, PREGENERATION_END, PREGENERATION_RUN,
-    SERVER_STATE, Schema, TYPED_RULE, USER_BAN, WORLD_RULE_CHANGE,
+    BACKUP_END, IP_BAN, LOG_LINE, OPERATOR, PLAYER, PLUGIN_CHANGE, PREGENERATION_END,
+    PREGENERATION_RUN, SERVER_STATE, Schema, TYPED_RULE, USER_BAN, WORLD_RULE_CHANGE,
 };
 use super::worlds;
 
@@ -71,6 +72,10 @@ notifications! {
         Some(("backup", BACKUP_END));
     @orewyn PLUGINS_CHANGED "plugins/changed" "Plugins changed, or a reload of them was refused"
         Some(("change", PLUGIN_CHANGE));
+    @orewyn LOG "log/line" "A line of the log that the client follows"
+        Some(("line", LOG_LINE));
+    @orewyn LOG_DROPPED "log/dropped" "Lines were left out, because the client read too slowly"
+        Some(("lines", Schema::Int));
     @orewyn PREGENERATING "pregeneration/progress"
         "A pre-generation run is further. At most once every 5 seconds for a run"
         Some(("run", PREGENERATION_RUN));
@@ -84,6 +89,14 @@ fn notification(kind: &Notification, params: &[Value]) -> Value {
         message["params"] = json!(params);
     }
     message
+}
+
+/// The message of a followed log, for the client that follows it.
+pub(super) fn log(told: Told) -> Value {
+    match told {
+        Told::Line(line) => notification(&LOG, &[line]),
+        Told::Missed(lines) => notification(&LOG_DROPPED, &[json!(lines)]),
+    }
 }
 
 /// The message of the heartbeat, with what `server/status` answers.
