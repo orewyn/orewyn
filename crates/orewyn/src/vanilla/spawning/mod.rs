@@ -33,7 +33,7 @@ mod variants;
 
 use orewyn_shared::world::{BlockPos, Vec3};
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use orewyn_shared::world::mobs::NativeMobs;
 use orewyn_shared::world::physics::Physics;
@@ -59,6 +59,8 @@ pub struct VanillaSpawning {
     listed: Option<listed::Listed>,
     blocks: Arc<BlockRegistry>,
     physics: Arc<dyn Physics>,
+    /// The lists of the cycle, kept from one to the next.
+    buffers: Mutex<cycle::Buffers>,
 }
 
 impl VanillaSpawning {
@@ -93,6 +95,7 @@ impl VanillaSpawning {
             listed: None,
             blocks,
             physics,
+            buffers: Mutex::default(),
         })
     }
 
@@ -104,6 +107,7 @@ impl VanillaSpawning {
             listed: Some(listed::Listed::new(mobs)),
             blocks: Arc::clone(&self.blocks),
             physics: Arc::clone(&self.physics),
+            buffers: Mutex::default(),
         }
     }
 

@@ -442,6 +442,8 @@ Two costs of those ticks are gone since: a chunk's `InhabitedTime` is found with
 
 The median tick of that world is about 10 ms there, so the count over 10 ms swings widely between runs (33 to 97 after). The target of at most 1 of the 120 is not met.
 
+Stored chunks are inflated with libdeflate into a buffer of each thread, not with a streaming decoder into a vector that grows ([ADR-3932](../adr/ADR-3932-stored-chunks-are-read-with-libdeflate.md)). For 1025 full chunks around a plains village of seed 1 that vanilla 26.4.1 saved (49 KB of NBT each), one thread of a 4-core 2.1 GHz Xeon, best of 30 runs: 71 µs a chunk before, 41 µs after.
+
 ### CPU and memory of the tick
 
 What [ADR-0118](../adr/ADR-0118-ticks-cost-what-changed.md) and typed contract calls changed. Release build with the system allocator, 4 cores, 20 TPS, view distance 10, `test:flat` where the row says world, one run of 200 to 240 ticks each. CPU is of the whole process for each 50 ms tick; memory is the peak.
@@ -821,6 +823,17 @@ CPU for each tick, whole instance:
 - A cow whose mind is in a plugin allocates 11.6 times a tick, against 10.9 built in, at 800 cows with no client that sees them ([ADR-3181](../adr/ADR-3181-a-mob-s-block-question-allocates-nothing.md)). The step `native_mobs` takes 7.1 ms against 2.5 ms, on 4 cores, one run: `cargo bench -p orewyn --features metrics,testclient --bench mobs`.
 - Eight areas are not measured: the workers were still making terrain after four minutes, and meanwhile the median tick was 0.75 to 1.3 seconds. The measurement stops at 4 players.
 - Vanilla is not measured under this load.
+
+### The spawn cycle
+
+The spawn step keeps what it can from one tick to the next ([ADR-1519](../adr/ADR-1519-the-spawn-cycle-keeps-its-lists.md)). Measured with 8 players who stand at the spawn of a flat survival world on hard with `vanilla:physics` and view distance 8, release build with `metrics`, 4 cores, clients on the same machine, three runs of 400 ticks. The mobs of no plugin spawn there, so the figures are the step without new mobs.
+
+| µs a tick | Before | After |
+|---|---|---|
+| Step `spawning` | 566 to 584 | 238 to 263 |
+| Whole tick | 1,130 to 1,141 | 798 to 811 |
+
+A sample of the allocations in the step found none; the whole tick went from 456 to 288.
 
 ### Speedup per core
 
