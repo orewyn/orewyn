@@ -24,6 +24,7 @@ pub trait ContainerFormat:
     + super::GearFormat
     + super::HiveFormat
     + super::ShoulderFormat
+    + super::VehicleFormat
     + super::SpawnerFormat
     + crate::model::GatewayFormat
     + crate::model::AppearanceFormat
