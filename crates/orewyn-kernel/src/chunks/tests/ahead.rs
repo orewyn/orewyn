@@ -117,3 +117,63 @@ fn nothing_is_looked_ahead_at_where_the_steps_run_in_the_tick() {
     w.set_viewers(&[at(1)]);
     assert_eq!(finished_to(&w), 1 + VIEW + 1);
 }
+
+/// Runs only the steps that are handed out while no thread is idle.
+fn busy(w: &mut WorldChunks) {
+    let engines = Arc::clone(&w.engines);
+    w.load(&Pool::single());
+    for _ in 0..500 {
+        let jobs = w.ready_jobs(10_000, 0);
+        if jobs.is_empty() {
+            return;
+        }
+        for mut job in jobs {
+            job.run(&engines);
+            w.apply(job);
+        }
+    }
+    unreachable!("steps never ran out");
+}
+
+fn second_viewer_missing(walks: bool) -> usize {
+    let generator = Arc::new(super::writes::Spill::default());
+    let providers = Providers {
+        generator: Some(generator),
+        lighting: Some(Arc::new(Dark)),
+        ..Providers::default()
+    };
+    let mut w = world(
+        providers,
+        Settings {
+            beside_ticks: true,
+            view_distance: VIEW.unsigned_abs(),
+            ..settings()
+        },
+    );
+    w.set_viewers(&[at(if walks { 0 } else { 1 })]);
+    busy(&mut w);
+    w.set_viewers(&[at(1)]);
+    busy(&mut w);
+    let second = 1 + 2 * VIEW + 4;
+    w.set_viewers(&[at(1), at(second)]);
+    busy(&mut w);
+    let square = super::super::writes::square(at(second), VIEW);
+    square.filter(|p| w.full(*p).is_none()).count()
+}
+
+#[test]
+fn what_is_ahead_of_one_viewer_holds_up_no_other() {
+    assert_eq!(second_viewer_missing(false), 0, "control");
+    assert_eq!(second_viewer_missing(true), 0, "behind the look ahead");
+}
+
+#[test]
+fn a_walk_that_holds_up_nothing_leaves_the_look_ahead_to_idle_threads() {
+    let mut w = made(true);
+    let far = at(1 + VIEW + 2);
+    w.set_viewers(&[at(0)]);
+    busy(&mut w);
+    w.set_viewers(&[at(1)]);
+    busy(&mut w);
+    assert!(w.get(far).is_none_or(|c| c.status < Status::Features));
+}
