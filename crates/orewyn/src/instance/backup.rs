@@ -4,16 +4,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use anyhow::Context as _;
-
-use crate::config::{BackupSettings, Cluster, Config};
+use crate::config::{BackupSettings, Config};
 use crate::instance::first_party;
 use crate::model::backup::{BackupStore, Copying};
 use crate::plugin::host::db::{Database, sqlite_file, sqlite_snapshot};
-use crate::storage::anvil::SessionLock;
-use crate::storage::backup::{self, BackupSource, Restored};
+use crate::storage::backup::{self, BackupSource};
 
 mod copying;
+mod restore;
+
+pub use restore::{Parts, restore_backup, restore_parts};
 
 /// The name of the saved worlds of plugins in a backup. No world ID lacks a colon.
 const SAVED: &str = "saved-worlds";
@@ -179,39 +179,4 @@ fn locks(source: &BackupSource) -> Vec<PathBuf> {
         locks.extend(worlds.map(|w| w.join("session.lock")));
     }
     locks
-}
-
-/// Puts what the backup `name` holds back. The instance must be stopped: the session lock of
-/// each world folder is taken first, so a running one is refused. A world that is one file and
-/// a database have no lock. On a service instance it is the storage of the service.
-///
-/// # Errors
-///
-/// No such backup, a world is in use, or a file cannot be moved or copied.
-pub fn restore_backup(config: &Config, name: &str) -> anyhow::Result<Vec<Restored>> {
-    // A service instance has no worlds or plugins, whatever its config says of them.
-    let service = matches!(config.cluster, Cluster::Service { .. });
-    let sources = if service {
-        vec![service_source(&config.service.path)]
-    } else {
-        sources(config)
-    };
-    // Held until the end, so no instance opens a world meanwhile.
-    let _locks = sources
-        .iter()
-        .flat_map(locks)
-        .map(|path| SessionLock::acquire(&path))
-        .collect::<Result<Vec<_>, _>>()?;
-    let target = |id: &str| {
-        if let Some(schema) = id.strip_prefix(DATABASE).filter(|_| !service) {
-            let schema = schema.strip_prefix(':').map(str::to_owned);
-            let all = databases(config, schema.into_iter().collect());
-            let found = all.into_iter().find(|s| s.worlds.iter().any(|w| w == id));
-            return found.map(|s| s.path);
-        }
-        let source = sources.iter().find(|s| s.worlds.iter().any(|w| w == id));
-        source.map(|s| s.path.clone())
-    };
-    backup::restore(&config.backup.folder, name, target)
-        .with_context(|| format!("restoring the backup `{name}`"))
 }

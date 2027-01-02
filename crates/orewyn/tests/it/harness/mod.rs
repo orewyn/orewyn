@@ -3,6 +3,7 @@
 
 mod actions;
 mod arena;
+mod bows;
 mod causes;
 mod common;
 mod data_packs;
