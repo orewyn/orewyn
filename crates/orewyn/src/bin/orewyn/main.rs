@@ -43,11 +43,11 @@ async fn main() -> anyhow::Result<()> {
         Some("extract-data") => return extract_cli::run(words),
         Some("import") => return import_cli::run(words),
         Some("convert") => {
-            start_log(
+            let _log = start_log(
                 &LogSettings::default(),
                 &BTreeMap::new(),
                 &Export::default(),
-            );
+            )?;
             return convert_cli::run(words);
         }
         _ => {}
@@ -66,7 +66,7 @@ async fn main() -> anyhow::Result<()> {
     }
     let addresses = config.log.player_addresses;
     let export = Export::prepare(&config.otlp, &config.instance_name, addresses)?;
-    start_log(&config.log, &config.plugins.log_levels, &export);
+    let _log = start_log(&config.log, &config.plugins.log_levels, &export)?;
     if created {
         tracing::info!(file.path = %path.display(), "created a config file with the defaults");
     }
@@ -143,6 +143,7 @@ async fn run(config: &Config, args: &Args, export: &Export) -> anyhow::Result<()
                 // No shutdown: it would wait for the thread that is stuck.
                 console.close();
                 export.shutdown().await;
+                orewyn::instance::logging::flush();
                 std::process::exit(1);
             }
             Some(typed) = console.typed() => match typed {
@@ -189,8 +190,13 @@ fn upgrade(config: &Config, world: &str) -> anyhow::Result<()> {
 }
 
 /// Secrets never reach the log, and player addresses only on request.
-fn start_log(settings: &LogSettings, plugins: &BTreeMap<String, LogLevel>, export: &Export) {
-    orewyn::instance::logging::init(settings, plugins, export, console::Output);
+fn start_log(
+    settings: &LogSettings,
+    plugins: &BTreeMap<String, LogLevel>,
+    export: &Export,
+) -> anyhow::Result<orewyn::instance::logging::FlushOnDrop> {
+    orewyn::instance::logging::init(settings, plugins, export, console::Output)
+        .context("starting the log thread")
 }
 
 /// Reads the named file, or `orewyn.toml`. A missing file is created with

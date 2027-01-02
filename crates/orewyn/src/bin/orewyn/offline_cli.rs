@@ -2,7 +2,7 @@
 
 use anyhow::Context as _;
 use orewyn::config::Config;
-use orewyn::instance::Instance;
+use orewyn::instance::{Instance, logging};
 
 /// The most bytes of a recording that is replayed; it is held in memory.
 const MAX_RECORDING: u64 = 1 << 30;
@@ -17,7 +17,10 @@ pub(crate) fn replay(config: &Config, file: &std::path::Path, full: bool) -> any
     let bytes = orewyn::storage::read_within(file, MAX_RECORDING)
         .with_context(|| format!("reading {}", file.display()))?;
     let recorded = orewyn::kernel::replay::read(&bytes)?;
-    match orewyn::instance::replay::run(config, &recorded, Vec::new(), full) {
+    let replayed = orewyn::instance::replay::run(config, &recorded, Vec::new(), full);
+    // The result comes after the log of the run.
+    logging::flush();
+    match replayed {
         Ok(outcome) => match outcome.divergence {
             None => {
                 println!(
@@ -47,6 +50,7 @@ pub(crate) fn replay(config: &Config, file: &std::path::Path, full: bool) -> any
 )]
 pub(crate) fn check_plugins(config: &Config) -> anyhow::Result<()> {
     let report = Instance::check_plugins(config, Vec::new())?;
+    logging::flush();
     if report.errors.is_empty() && report.warnings.is_empty() {
         println!("the plugins start without conflicts");
     } else {
@@ -66,6 +70,7 @@ pub(crate) fn check_plugins(config: &Config) -> anyhow::Result<()> {
 )]
 pub(crate) fn compile(config: &Config) -> anyhow::Result<()> {
     let packages = orewyn::instance::compile_plugins(config)?;
+    logging::flush();
     println!("{packages} plugin packages are in the cache");
     Ok(())
 }
