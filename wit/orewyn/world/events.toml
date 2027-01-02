@@ -49,7 +49,8 @@ world = true
 world = true
 
 # A lightning bolt is about to come down. A cancel leaves no bolt, and no trap horse or
-# thunder of the same strike.
+# thunder of the same strike. `harmless` 1 leaves a bolt that lights no fire and hurts
+# nothing; it still powers a lightning rod.
 [event."orewyn:world/lightning-strike"]
 world = true
 
@@ -58,6 +59,14 @@ type    = "flag"
 merge   = "veto"
 kinds   = ["allow", "cancel"]
 timeout = "open"
+
+[event."orewyn:world/lightning-strike".field.harmless]
+type    = "int"
+merge   = "value"
+kinds   = ["override", "set"]
+timeout = "open"
+min     = 0
+max     = 1
 
 # Something entered an end gateway that has no exit. No field.
 [event."orewyn:world/gateway"]
