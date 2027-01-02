@@ -2,9 +2,9 @@
 
 use super::Control;
 use crate::edge::context::EdgeContext;
-use crate::edge::states::others::Others;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
+use crate::edge::states::others::Others;
 use crate::edge::states::world::teleport_to;
 use crate::model::ViewTurn;
 use crate::protocol::VarInt;

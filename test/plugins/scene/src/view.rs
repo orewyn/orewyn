@@ -9,7 +9,7 @@ pub(crate) fn turn(ctx: &mut Ctx, who: &[PlayerHandle], angles: &str) -> Result<
     let bad = || Error::new("two angles");
     let parse = |word: &str| {
         let (add, number) = word.strip_prefix('~').map_or((false, word), |n| (true, n));
-        let number: f32 = number.parse().map_err(|_| bad())?;
+        let number: f32 = number.parse().ok().ok_or_else(bad)?;
         Ok::<_, Error>(if add {
             Angle::By(number)
         } else {

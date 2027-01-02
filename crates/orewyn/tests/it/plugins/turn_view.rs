@@ -6,9 +6,9 @@ use orewyn::tools::testclient::TestClient;
 use orewyn::tools::testclient::protocol::generated::play::Clientbound;
 use orewyn::tools::testclient::protocol::generated::types::EntityAnchor;
 
-use crate::common::clock::hurry;
-use crate::common::clients::only;
 use crate::common::building::registry_id;
+use crate::common::clients::only;
+use crate::common::clock::hurry;
 use crate::common::scene;
 use crate::common::worlds::{join, seen_until};
 use crate::plugins::changes::standing;

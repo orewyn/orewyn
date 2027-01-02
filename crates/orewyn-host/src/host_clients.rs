@@ -64,7 +64,11 @@ pub(crate) fn call(
         (
             "host:clients/manage",
             "look-at-entity",
-            [Value::Bool(from_eyes), Value::Str(target), Value::Bool(eyes)],
+            [
+                Value::Bool(from_eyes),
+                Value::Str(target),
+                Value::Bool(eyes),
+            ],
         ) => {
             let target = Facing::Entity {
                 uuid: uuid(target)?,

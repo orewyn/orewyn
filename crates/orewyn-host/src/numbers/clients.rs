@@ -84,13 +84,11 @@ fn turn(import: Import<'_, '_>) -> wasmtime::Result<()> {
 
 /// `host:clients/manage` `look-at`.
 fn look_at(import: Import<'_, '_>) -> wasmtime::Result<()> {
-    import.answer(
-        |call, (p, from_eyes, x, y, z): (Id, bool, f64, f64, f64)| {
-            let (at, _) = pose([x, y, z], [0.0; 2])?;
-            let target = Facing::Point(at);
-            ask_turn(call, p, ViewAsk::Face { from_eyes, target })
-        },
-    )
+    import.answer(|call, (p, from_eyes, x, y, z): (Id, bool, f64, f64, f64)| {
+        let (at, _) = pose([x, y, z], [0.0; 2])?;
+        let target = Facing::Point(at);
+        ask_turn(call, p, ViewAsk::Face { from_eyes, target })
+    })
 }
 
 /// The numbers of `host:clients/read` and `manage`.
