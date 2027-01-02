@@ -2,7 +2,6 @@
 //! three in its hand, which it keeps. While a player holds a feather it shows that it has
 //! weathered and drops an item. A player with a stick kills it.
 
-use orewyn::chunks::db::decode;
 use orewyn::chunks::mobs::{MobAction, MobBatch, MobLooks, MobMind, MobSenses, MobWorld};
 use orewyn::items::EquipmentSlot;
 use orewyn::items::Item;
@@ -34,10 +33,7 @@ impl MobMind for Golem {
 
 /// What the plugin does to its golems besides their minds: only it can put an item in a
 /// mob's hand.
-pub fn hands(ctx: &mut Ctx, mobs: &[u8]) -> Result<(), orewyn::prelude::Error> {
-    let Some(batch) = decode::<MobBatch>(mobs) else {
-        return Ok(());
-    };
+pub fn hands(ctx: &mut Ctx, batch: &MobBatch) -> Result<(), orewyn::prelude::Error> {
     let shows = |item| {
         let item = Some(item);
         batch.players.iter().any(|p| p.held[0].as_deref() == item)
