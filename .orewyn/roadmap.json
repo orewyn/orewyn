@@ -236,6 +236,7 @@
         { "title": "Boats that break lily pads", "status": "built" },
         { "title": "Shears and buckets take what a sulfur cube or copper golem wears", "status": "built" },
         { "title": "Plugin-built golems that count for data pack advancements", "status": "built" },
+        { "title": "Advancements for the raids, cures, bee nests, sculk catalysts and crafters that plugins run", "status": "built" },
         { "title": "The advancement for sneaking past a plugin's listener", "status": "built" },
         { "title": "Blocks hear of what passes through them within a tick", "status": "built" }
       ]

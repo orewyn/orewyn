@@ -15,6 +15,7 @@ mod shots;
 mod sneaking;
 mod spears;
 mod spyglass;
+mod told;
 mod using;
 
 use crate::common::clock;
