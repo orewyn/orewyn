@@ -3,6 +3,7 @@
 mod blow;
 mod doer;
 mod entity;
+mod handover;
 mod item;
 mod place;
 mod told;
@@ -11,6 +12,7 @@ mod vehicle;
 pub use blow::DeedBlow;
 pub use doer::{BlockDeed, Doer};
 pub use entity::DeedEntity;
+pub use handover::Handover;
 pub use item::DeedItem;
 pub use place::{DeedBlock, Whereabouts};
 pub use told::ToldDeed;
@@ -173,6 +175,15 @@ pub enum Deed {
         /// The type of what the player traded with, with its namespace.
         villager: String,
         /// What it gave.
+        item: DeedItem,
+    },
+    /// An item passed between the player and an entity.
+    Handover {
+        /// Which way.
+        how: Handover,
+        /// The entity.
+        entity: Box<DeedEntity>,
+        /// The stack.
         item: DeedItem,
     },
     /// They sheared this gear off a mob of this type, with its namespace.

@@ -97,10 +97,10 @@ impl State {
                 return self.change_recipes(entity, &name, give);
             }
             ClientOp::Deed(deed) => return self.deed(entity, || *deed),
-            ClientOp::VillagerTrade { villager, item } => {
-                return self.traded_elsewhere(entity, villager, item);
-            }
+            ClientOp::VillagerTrade(v, i) => return self.traded_elsewhere(entity, v, i),
             ClientOp::Sheared(mob, item) => return self.sheared_elsewhere(entity, mob, item),
+            ClientOp::Handover(h, m, i) => return self.handover_elsewhere(entity, h, m, i),
+            ClientOp::AllayDrop(pos, item) => return self.allay_drop_elsewhere(entity, pos, item),
             ClientOp::CuredZombieVillager { zombie, villager } => {
                 return self.cured_elsewhere(entity, zombie, villager);
             }

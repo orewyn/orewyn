@@ -3,8 +3,8 @@
 use super::SoundSource;
 use crate::kernel::worlds::PermissionEntries;
 use crate::model::{
-    Abilities, BodyChange, Deed, DeedItem, GameMode, NamedSound, PlayerCommand, Station, Text,
-    statistics::StatType,
+    Abilities, BodyChange, Deed, DeedItem, GameMode, Handover, NamedSound, PlayerCommand, Station,
+    Text, statistics::StatType,
 };
 use uuid::Uuid;
 
@@ -138,14 +138,14 @@ pub enum ClientOp {
     /// eye of ender that it threw.
     Deed(Box<Deed>),
     /// Tell the player's advancements of a trade with the entity of this UUID.
-    VillagerTrade {
-        /// The entity, in the player's world.
-        villager: Uuid,
-        /// What the player got.
-        item: DeedItem,
-    },
+    VillagerTrade(Uuid, DeedItem),
     /// Tell the player's advancements that they sheared this gear off the mob of this UUID.
     Sheared(Uuid, DeedItem),
+    /// Tell the player's advancements of an item that passed between them and the mob of
+    /// this UUID, which is in their world.
+    Handover(Handover, Uuid, DeedItem),
+    /// Tell the player's advancements that an allay dropped this at the block there.
+    AllayDrop([i32; 3], DeedItem),
     /// A plugin cured a zombie villager, which its advancements hear of.
     CuredZombieVillager {
         /// The zombie that it was.
