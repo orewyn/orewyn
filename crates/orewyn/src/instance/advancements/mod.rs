@@ -25,7 +25,7 @@ use crate::model::item::ItemData;
 use crate::model::{AdvancementBook, Advancements, ListedAdvancement, PlayerAdvancements};
 use crate::vanilla::progress::Progress;
 use crate::vanilla::progress::catalogue::Source;
-pub(in crate::instance) use files::AdvancementFiles;
+pub(in crate::instance) use files::{AdvancementFiles, Text};
 use player::Player;
 
 struct Shared {
@@ -62,6 +62,39 @@ impl AdvancementBook for Book {
 }
 
 impl Advancements for Book {
+    fn coming(&self, uuid: Uuid) {
+        if let Some(files) = &self.0.files {
+            files.coming(uuid);
+        }
+    }
+
+    fn not_coming(&self, uuid: Uuid) {
+        if let Some(files) = &self.0.files {
+            files.not_coming(uuid);
+        }
+    }
+
+    fn flush(&self) {
+        if let Some(files) = &self.0.files {
+            files.flush();
+        }
+    }
+
+    fn retry(&self) {
+        if let Some(files) = &self.0.files {
+            files.retry();
+        }
+    }
+
+    fn take_failures(&self) -> u64 {
+        self.0.files.as_ref().map_or(0, |f| f.take_failures())
+    }
+
+    fn unwritten(&self) -> Vec<Uuid> {
+        let files = self.0.files.as_ref();
+        files.map(|f| f.unwritten()).unwrap_or_default()
+    }
+
     fn join(&self, uuid: Uuid) -> Option<Box<dyn PlayerAdvancements>> {
         let shared = Arc::clone(&self.0);
         let kept = shared.memory.as_ref().and_then(|m| {

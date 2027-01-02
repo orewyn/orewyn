@@ -82,6 +82,20 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     Ok(())
 }
 
+/// [`write_atomic`] of `text`, unless `path` already holds it.
+///
+/// # Errors
+///
+/// As [`write_atomic`].
+pub fn write_changed(path: &Path, text: &str) -> io::Result<()> {
+    let size = u64::try_from(text.len()).ok();
+    let same_size = std::fs::metadata(path).is_ok_and(|m| Some(m.len()) == size);
+    if same_size && std::fs::read(path)? == text.as_bytes() {
+        return Ok(());
+    }
+    write_atomic(path, text.as_bytes())
+}
+
 /// Options to write a file that, if the open creates it, only the instance user can read.
 // ponytail: on Windows the file takes the folder's access list; set an owner-only list there
 // when Windows hosting needs it.

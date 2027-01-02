@@ -34,8 +34,12 @@ impl WorldFolder {
     /// There is no file, it cannot be read or written, or `values` is not NBT.
     pub fn write_player_values(&self, uuid: Uuid, mut values: &[u8]) -> Result<(), AnvilError> {
         let path = self.player_dat(uuid);
-        let mut root = read_gzip_nbt(&path)?;
+        let before = read_gzip_nbt(&path)?;
+        let mut root = before.clone();
         set_values(&mut root, &mut values, &path)?;
+        if root == before {
+            return Ok(());
+        }
         write_gzip_nbt(&path, &root)
     }
 }

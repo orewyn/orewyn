@@ -41,6 +41,31 @@ fn parrot() -> NbtCompound {
         .with("Variant", Nbt::Int(2))
 }
 
+/// When the file of a player was changed, after it was set back and the same player written.
+fn written_again() -> Result<std::time::SystemTime, Box<dyn std::error::Error>> {
+    let dir = tempfile::tempdir()?;
+    let world = WorldFolder::new(dir.path());
+    let uuid = Uuid::from_u128(1);
+    let items = ItemTable::default();
+    let mut nbt = NbtCompound::new();
+    nbt.insert("Dimension", Nbt::String("minecraft:overworld".to_owned()));
+    let path = world.player_dat(uuid);
+    write_gzip_nbt(&path, &nbt)?;
+    let data = world.read_player(uuid, &items)?.ok_or("no player")?;
+    world.write_player(uuid, &data, 1)?;
+    let old = std::time::SystemTime::UNIX_EPOCH;
+    let file = std::fs::File::options().write(true).open(&path)?;
+    file.set_modified(old)?;
+    world.write_player(uuid, &data, 1)?;
+    Ok(std::fs::metadata(&path)?.modified()?)
+}
+
+#[test]
+fn a_file_that_holds_the_player_already_is_not_written() {
+    let untouched = std::time::SystemTime::UNIX_EPOCH;
+    assert_eq!(written_again().ok(), Some(untouched));
+}
+
 #[test]
 fn player_data_round_trips_and_keeps_unknown_keys() {
     let dir = tempfile::tempdir().unwrap();

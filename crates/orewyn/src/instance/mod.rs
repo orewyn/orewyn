@@ -7,6 +7,7 @@
 mod admin;
 mod advancements;
 mod backup;
+mod beside;
 mod cluster;
 mod commands;
 pub mod convert;
