@@ -9,6 +9,7 @@ roles = ["game"]
 request = [
     "host:blocks/behaviour",
     "host:blocks/read",
+    "host:entities/any",
     "host:inventory/read",
     "host:inventory/write",
     "host:log/write",

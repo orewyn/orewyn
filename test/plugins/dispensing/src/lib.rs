@@ -1,11 +1,13 @@
 //! Runs a dispenser that faces north: a redstone block behind it gives out the item of its
 //! first slot and is used up. A carved pumpkin is built with, and every other item is given to the claim of
-//! the block in front. What nothing claims becomes dirt, in place of being thrown out.
+//! the block in front. Shears and a brush that nothing claims are used on the mob there, and what
+//! they lose shows as that many sticks. Everything else that nothing claims becomes dirt, in place
+//! of being thrown out.
 #![no_std]
 
 extern crate alloc;
 
-use orewyn::blocks::{BlockState, Dispense, ItemCost, Level};
+use orewyn::blocks::{BlockState, Dispense, ItemCost, Level, MobTool};
 use orewyn::prelude::*;
 
 const HEAD: &str = "minecraft:carved_pumpkin";
@@ -84,15 +86,35 @@ impl Dispensing {
         level: &mut Level<'_>,
         at: BlockPos,
         _facing: u8,
-        _item: &str,
+        item: &str,
         answer: Option<Dispense>,
     ) -> Result<(), Error> {
         match answer {
             Some(Dispense::Used(cost)) => pay(level, behind(at), &cost),
             Some(Dispense::Refused) => Ok(()),
-            None => pay(level, behind(at), &ItemCost::Becomes("minecraft:dirt".into())),
+            None => match item {
+                "minecraft:shears" => level.ask_mob_tool(at, MobTool::Shears),
+                "minecraft:brush" => level.ask_mob_tool(at, MobTool::Brush),
+                _ => pay(level, behind(at), &ItemCost::Becomes("minecraft:dirt".into())),
+            },
             Some(_) => Ok(()),
         }
+    }
+
+    #[orewyn::mob_tool_answered]
+    fn used_on_mob(
+        &mut self,
+        _ctx: &mut Ctx,
+        level: &mut Level<'_>,
+        at: BlockPos,
+        _tool: MobTool,
+        wear: Option<u32>,
+    ) -> Result<(), Error> {
+        let Some(wear) = wear else {
+            return pay(level, behind(at), &ItemCost::Becomes("minecraft:dirt".into()));
+        };
+        let worn = Item::new("minecraft:stick").count(u8::try_from(wear).unwrap_or(u8::MAX));
+        level.set_container(behind(at), &[(0, Some(&worn))])
     }
 
     #[orewyn::build_answered]

@@ -26,8 +26,8 @@ pub trait ClaimedBlocks {
         starts: &[u64],
     ) -> Result<(), PluginFault>;
 
-    /// Calls `dispense-answered` or `build-answered` with the answer to a question of the
-    /// plugin.
+    /// Calls `dispense-answered`, `build-answered` or `mob-tool-answered` with the answer to a
+    /// question of the plugin.
     ///
     /// # Errors
     ///

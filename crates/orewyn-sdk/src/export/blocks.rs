@@ -148,6 +148,15 @@ macro_rules! __export_blocks {
             ) -> Result<(), $crate::__private::String> {
                 $crate::rt::blocks::build_answered(target, seed, at, head, taken)
             }
+            fn mob_tool_answered(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                at: u64,
+                tool: $crate::blocks::MobTool,
+                wear: Option<u32>,
+            ) -> Result<(), $crate::__private::String> {
+                $crate::rt::blocks::mob_tool_answered(target, seed, at, tool, wear)
+            }
             fn compost(
                 target: $crate::world::host::types::handles::WorldHandle,
                 seed: u64,

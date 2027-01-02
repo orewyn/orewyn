@@ -35,4 +35,18 @@ pub trait AskHandlers {
         _taken: bool,
     ) {
     }
+
+    /// The answer to [`Level::ask_mob_tool`](crate::blocks::Level::ask_mob_tool)
+    /// (`#[orewyn::mob_tool_answered]`). `at` and `tool` are what was asked. `wear` is the
+    /// durability that the tool loses, or `None` where it took nothing.
+    #[cfg(orewyn_blocks)]
+    fn mob_tool_answered(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+        _tool: crate::blocks::MobTool,
+        _wear: Option<u32>,
+    ) {
+    }
 }

@@ -27,4 +27,13 @@ forwarded! {
         head: crate::blocks::BlockState,
         taken: bool,
     );
+    /// See [`AskHandlers::mob_tool_answered`].
+    #[cfg(orewyn_blocks)]
+    fn mob_tool_answered(
+        ctx: &mut Ctx,
+        level: &mut crate::blocks::Level<'_>,
+        at: crate::BlockPos,
+        tool: crate::blocks::MobTool,
+        wear: Option<u32>,
+    );
 }

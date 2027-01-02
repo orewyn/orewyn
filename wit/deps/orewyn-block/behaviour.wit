@@ -9,6 +9,7 @@ package orewyn:block@0.1.0;
 interface behaviour {
   use host:types/handles@0.2.0.{player-handle, world-handle};
   use orewyn:player/events@0.1.0.{hit-target};
+  use host:blocks/level@0.2.0.{mob-tool};
 
   /// A player or a mob on a claimed block.
   record footstep {
@@ -213,6 +214,10 @@ interface behaviour {
   /// The answer to `level.ask-build`, with what was asked. True if something was built, which
   /// uses up the head.
   build-answered: func(target: world-handle, seed: u64, at: u64, head: u32, taken: bool) -> result<_, string>;
+
+  /// The answer to `level.ask-mob-tool`, with what was asked. The durability that the tool
+  /// loses; none where it took nothing.
+  mob-tool-answered: func(target: world-handle, seed: u64, at: u64, tool: mob-tool, wear: option<u32>) -> result<_, string>;
 
   /// A hopper, a dropper or a plugin puts one `item` into a claimed composter. True if it went
   /// in, which uses it up. The core's rule is not asked: the plugin sets the block itself.

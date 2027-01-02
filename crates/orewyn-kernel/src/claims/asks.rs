@@ -1,6 +1,6 @@
 //! A plugin asks, from a call on its claimed blocks, what a dispenser does to what another
-//! plugin claims. The other plugin cannot be called while this one runs, so the answer comes in
-//! a further call of the same tick
+//! plugin claims, or to the mob in front. Neither another plugin nor the mobs can be reached
+//! while this one runs, so the answer comes in a further call of the same tick
 //! ([ADR-4071](../../../../docs/adr/ADR-4071-a-plugin-asks-what-a-claim-does-to-its-dispenser.md)).
 
 use orewyn_shared::world::behaviour::{BlockView, DispenseAnswer, Pos};
@@ -17,10 +17,20 @@ const MOST: usize = 256;
 /// The most questions that follow one another from their answers.
 const DEEPEST: u8 = 8;
 
+/// A tool that a dispenser uses on a mob.
+#[derive(Clone, Copy, Debug)]
+pub enum MobTool {
+    /// Shears.
+    Shears,
+    /// A brush.
+    Brush,
+}
+
 /// What a call asked, for after it.
 pub(crate) enum Wanted {
     Dispense { at: u64, facing: u8, item: String },
     Build { at: u64, head: u32 },
+    MobTool { at: u64, tool: MobTool },
 }
 
 /// The answer to a question of a plugin.
@@ -44,6 +54,15 @@ pub enum Answered {
         head: u32,
         /// Whether the claim `build`, or else the core, built of it.
         taken: bool,
+    },
+    /// What `tool` took from the mob in the block at `at`.
+    MobTool {
+        /// Where the mob is.
+        at: u64,
+        /// The tool.
+        tool: MobTool,
+        /// The durability that the tool loses; `None` where it took nothing.
+        wear: Option<u32>,
     },
 }
 
@@ -88,6 +107,17 @@ impl Level {
         self.want(world, Wanted::Build { at, head })
     }
 
+    /// Asks to use `tool` on the mob in the block at `at`, as a dispenser does.
+    ///
+    /// # Errors
+    ///
+    /// Another world than the call's, a block that is not loaded, a question of a station, or
+    /// too many questions.
+    pub fn ask_mob_tool(&mut self, world: Handle, at: u64, tool: MobTool) -> Result<(), String> {
+        self.state_at(at)?;
+        self.want(world, Wanted::MobTool { at, tool })
+    }
+
     fn want(&mut self, world: Handle, wanted: Wanted) -> Result<(), String> {
         self.check(world)?;
         if !self.stock.writes {
@@ -123,6 +153,14 @@ impl State {
                 Wanted::Build { at, head } => {
                     let taken = self.build_asked(world, packed::block_at(at).into(), head);
                     Answered::Build { at, head, taken }
+                }
+                Wanted::MobTool { at, tool } => {
+                    let pos = packed::block_at(at).into();
+                    let wear = match tool {
+                        MobTool::Shears => self.shear_mobs(world, pos).then_some(1),
+                        MobTool::Brush => self.brush_mobs(world, pos),
+                    };
+                    Answered::MobTool { at, tool, wear }
                 }
             };
             self.lend(world, owner, Ask::Answered(answered));
