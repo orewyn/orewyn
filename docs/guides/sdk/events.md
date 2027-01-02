@@ -86,6 +86,39 @@ fn count(&mut self, ctx: &mut Ctx) {
 
 The system runs after the other events of the tick, so it sees what your handlers kept in `self`.
 
+## Many players at once
+
+Each host call costs the tick some time. A system that does the same for every player asks and writes for all of them in one call:
+
+| One player | All players at once | Permission |
+|---|---|---|
+| `ctx.stance(player)` | `ctx.stances(&players)` | `host:clients/read` |
+| `ctx.bed(player)` | `ctx.beds(&players)` | `host:players/state` |
+| `ctx.add_statistic(..)` | `ctx.add_statistics(&changes)` | `host:progress/write` |
+
+Use these in a `#[orewyn::tick]` system, and for what many events of one tick ask for: a reaction keeps what happened, and the tick handles it all together. In a handler for one player, keep the calls for one player. Each result is the same as from the calls for one player, in the order of the list. `stances` and `beds` fail as a whole on a stale handle, so drop a player at `orewyn:world/player-left`. `add_statistics` applies every change that it can and then reports the first refused one ([ADR-4074](../../adr/ADR-4074-one-host-call-for-many-players.md)).
+
+```rust
+# use orewyn::prelude::*;
+fn sneak_time(ctx: &mut Ctx) -> Result<(), Error> {
+    let players = ctx.online_players()?;
+    let stances = ctx.stances(&players)?;
+    let changes: Vec<_> = players
+        .iter()
+        .zip(stances)
+        .filter(|(_, stance)| stance.sneaking)
+        .map(|(&player, _)| StatisticAdd {
+            player,
+            kind: StatKind::Custom,
+            key: "minecraft:sneak_time",
+            amount: 1,
+        })
+        .collect();
+    ctx.add_statistics(&changes)
+}
+# let _ = sneak_time;
+```
+
 ## Timers
 
 A `world-plugin` or `stateful-world-plugin` crate with `host:schedule/timers` in `[plugin.permissions] request` runs code later or on a repeat. `ctx.after(name, ticks)` runs the timer handler once, `ticks` ticks from now; `ctx.every(name, ticks)` runs it every `ticks` ticks until it is cancelled; `ctx.cancel(name)` cancels one and returns `false` when nothing was pending. No decide handler may call them. The handler is a method of the `#[orewyn::handlers]` block, `#[orewyn::timer] fn timer(&mut self, ctx: &mut Ctx, name: &str)`, and it gets every timer that is due for the copy.

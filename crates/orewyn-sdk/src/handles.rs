@@ -33,6 +33,13 @@ impl PlayerHandle {
         Self { slot, generation }
     }
 
+    /// The handle as the host reads it in a list: the slot, then the generation.
+    #[cfg(orewyn_worlds)]
+    pub(crate) fn to_bytes(self) -> [u8; 8] {
+        let word = u64::from(self.slot) | u64::from(self.generation) << 32;
+        word.to_le_bytes()
+    }
+
     #[doc(hidden)]
     #[must_use]
     pub const fn to_wit(self) -> wit::PlayerHandle {
@@ -67,6 +74,12 @@ impl WorldHandle {
 }
 
 /// The player handles in `bytes`, 8 little-endian bytes each.
+/// `players` as the host reads them, 8 bytes each.
+#[cfg(orewyn_worlds)]
+pub(crate) fn pack_players(players: &[PlayerHandle]) -> alloc::vec::Vec<u8> {
+    players.iter().flat_map(|p| p.to_bytes()).collect()
+}
+
 pub(crate) fn players_in(bytes: &[u8]) -> impl Iterator<Item = PlayerHandle> {
     bytes.as_chunks::<8>().0.iter().map(|c| {
         let word = |b: &[u8]| b.try_into().map_or(0, u32::from_le_bytes);

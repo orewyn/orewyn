@@ -74,6 +74,7 @@ mod log_text;
 mod loot;
 mod made;
 mod many_mobs;
+mod many_players;
 mod menus;
 mod message_clicks;
 mod napping;
