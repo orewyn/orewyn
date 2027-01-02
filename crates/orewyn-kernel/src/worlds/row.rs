@@ -1,11 +1,13 @@
 //! The directory of worlds, and the row of one world in it.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use orewyn_contracts::contracts::Handle;
 
-use super::ClientRow;
+use super::{ClientRow, Sight};
 use crate::kernel::store::EntityId;
+use crate::kernel::tracking::rules::Rules;
 
 /// The worlds, and where the players are.
 #[derive(Debug, Clone, Default)]
@@ -14,6 +16,8 @@ pub(super) struct Directory {
     pub(super) player_world: imbl::OrdMap<EntityId, String>,
     /// What plugins can read about each player's client.
     pub(super) player_client: imbl::OrdMap<EntityId, ClientRow>,
+    /// Who plugins hid from whom, as the last tracking pass had it.
+    pub(super) sight: Arc<Rules<Sight>>,
 }
 
 /// One world in the directory.

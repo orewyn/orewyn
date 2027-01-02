@@ -36,7 +36,7 @@ impl State {
                 .boats
                 .get_mut(number)
                 .and_then(|boat| retag(boat.nbt_mut(), tag, add).then_some(boat.position)),
-            Home::Placed(_) => None,
+            Home::Placed(_) | Home::Fall(_) => None,
         };
         if let Some(at) = at {
             chunks.touch(chunk_at(at));

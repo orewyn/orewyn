@@ -24,9 +24,9 @@ pub(crate) fn write(
         ("set", [Value::Handle(p), Value::Bytes(b)]) => {
             return done(worlds.set_slots(shown, by, *p, stacks(b)?));
         }
-        ("give", [Value::Handle(p), Value::Bytes(b)]) => {
+        ("give" | "give-owned", [Value::Handle(p), Value::Bytes(b)]) => {
             let given = stacks(b)?.into_iter().filter_map(|s| s.1).collect();
-            (p, InventoryOp::Give(given))
+            (p, InventoryOp::Give(given, function == "give-owned"))
         }
         ("take", [Value::Handle(p), Value::Str(item), Value::U32(count)]) => {
             let item = kind(&data, item)?.id;

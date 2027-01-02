@@ -35,8 +35,8 @@ impl State {
                 size: size(player?),
             })
         });
-        // `ponytail:` falling blocks and the NPCs of plugins are not in the entity list, so
-        // no selector finds them. Upgrade path: one list of every entity.
+        // `ponytail:` the NPCs of plugins are not in the entity list, so no selector finds
+        // them. Upgrade path: one list of every entity.
         let others = self.entities.all.iter().map(|(&id, e)| Seen {
             id,
             kind: e.kind,

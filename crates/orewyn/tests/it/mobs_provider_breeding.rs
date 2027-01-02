@@ -2,6 +2,7 @@
 //! mule born. A horse and a cow, which the plugin names as mates with no baby, have none. Its
 //! sniffers drop an egg instead of a baby.
 
+use crate::common::scene;
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{EntityDataValue, InteractionHand};
 use orewyn::tools::testclient::{Other, TestClient};
@@ -17,7 +18,10 @@ const BABY: u8 = 16;
 const HEARTS: i8 = 18;
 
 async fn world() -> (Instance, TestClient) {
-    let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_herd"]);
+    let dir = scene::add(plugins::packages_of(&[
+        "orewyn_test_flat",
+        "orewyn_test_herd",
+    ]));
     let config = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\n\
         game-mode = \"survival\"\ngenerator = \"test:flat\"\nphysics = \"vanilla:physics\"\n\
         mobs = \"test:herd\"\nspawn = [0.5, 63.0, 0.5]\n";
@@ -29,9 +33,9 @@ async fn world() -> (Instance, TestClient) {
 /// Summons a horse and a mob of the type `other`, and feeds both. Returns what Ann has seen
 /// once both show hearts.
 async fn fed(instance: &Instance, ann: &mut TestClient, other: &str) -> Vec<Other> {
-    instance.command("give Ann golden_carrot 8");
-    instance.command("summon horse 2.5 63 1.5 {}");
-    instance.command(&format!("summon {other} 2.5 63 -0.5 {{}}"));
+    scene::give(instance, "Ann", "golden_carrot", 8);
+    scene::summon(instance, "horse", [2.5, 63.0, 1.5], "{}");
+    scene::summon(instance, other, [2.5, 63.0, -0.5], "{}");
     let mut seen = others_until(ann, |got| {
         !spawned(got, "horse").is_empty() && !spawned(got, other).is_empty()
     })
@@ -92,9 +96,9 @@ async fn a_pair_with_no_baby_of_the_plugin_has_none() {
 #[tokio::test]
 async fn two_sniffers_of_a_plugin_drop_an_egg_and_have_no_baby() {
     let (instance, mut ann) = world().await;
-    instance.command("give Ann torchflower_seeds 8");
-    instance.command("summon sniffer 2.5 63 1.5 {}");
-    instance.command("summon sniffer 2.5 63 -0.5 {}");
+    scene::give(&instance, "Ann", "torchflower_seeds", 8);
+    scene::summon(&instance, "sniffer", [2.5, 63.0, 1.5], "{}");
+    scene::summon(&instance, "sniffer", [2.5, 63.0, -0.5], "{}");
     let mut seen = others_until(&mut ann, |got| spawned(got, "sniffer").len() == 2).await;
     let parents = spawned(&seen, "sniffer");
     for &parent in &parents {

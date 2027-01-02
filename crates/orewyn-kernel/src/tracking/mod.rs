@@ -19,7 +19,7 @@ mod outbox;
 mod outline;
 mod placed;
 mod redescribed;
-mod rules;
+pub(crate) mod rules;
 mod scene;
 mod seats;
 mod source;
@@ -28,6 +28,8 @@ mod swings;
 mod tab_list;
 mod tab_overrides;
 mod waypoints;
+
+pub(crate) use source::air_metadata;
 
 use std::collections::BTreeMap;
 
@@ -100,13 +102,13 @@ impl Tracking {
     /// what it outlined.
     pub(crate) fn drop_plugin(&mut self, plugin: &str) {
         self.tab.drop_plugin(plugin);
-        self.hidden.rules.drop_plugin(plugin);
+        std::sync::Arc::make_mut(&mut self.hidden.rules).drop_plugin(plugin);
         self.outlines.drop_plugin(plugin);
     }
 
     /// Forgets the hidden and outlined NPCs and entities of a world that goes.
     pub(crate) fn unload(&mut self, world: &str) {
-        self.hidden.rules.unload(world);
+        std::sync::Arc::make_mut(&mut self.hidden.rules).unload(world);
         self.outlines.unload(world);
     }
 
@@ -123,6 +125,12 @@ impl Tracking {
     /// What clients know the block in the air `number` of `world` as.
     pub(crate) fn fall_id(&self, world: &str, number: u64) -> Option<EntityId> {
         self.falls.get(&(world.to_owned(), number)).copied()
+    }
+
+    /// The block in the air that clients know as `id`, and its world.
+    pub(crate) fn fall_world(&self, id: EntityId) -> Option<(String, u64)> {
+        let mut all = self.falls.iter();
+        all.find(|&(_, &of)| of == id).map(|(key, _)| key.clone())
     }
 
     /// The number of the block in the air of `world` that clients know as `target`.
@@ -225,6 +233,11 @@ impl Tracking {
     /// Tells those who see an entity, at the next pass, this data of it.
     pub(crate) fn redescribe(&mut self, id: EntityId, data: Vec<crate::model::Metadata>) {
         self.bodies.redescribed.push(id, data);
+    }
+
+    /// Shows a falling block or TNT anew at the next pass, as its spawn says how it looks.
+    pub(crate) fn respawn_fall(&mut self, world: &str, number: u64) {
+        self.falls.remove(&(world.to_owned(), number));
     }
 
     /// Shows the others, at the next pass, that an entity was hurt.

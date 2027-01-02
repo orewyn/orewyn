@@ -48,11 +48,11 @@ pub(crate) struct Faller {
     /// What the block that it is in keeps of its speed.
     slowed: Option<f64>,
     /// What the saved entity had that the kernel does not read.
-    nbt: Vec<u8>,
+    pub(crate) nbt: Vec<u8>,
 }
 
 impl Faller {
-    fn saved(&self) -> SavedFall {
+    pub(crate) fn saved(&self) -> SavedFall {
         SavedFall {
             state: self.state,
             position: self.position.into(),
@@ -165,6 +165,34 @@ impl Fallers {
     /// How many blocks are falling.
     pub(crate) fn len(&self) -> usize {
         self.all.len()
+    }
+
+    /// The number of the block in the air that clients know by `uuid`.
+    pub(crate) fn find(&self, world: &str, uuid: Uuid) -> Option<u64> {
+        self.all
+            .keys()
+            .copied()
+            .find(|&id| Self::uuid(world, id) == uuid)
+    }
+
+    pub(crate) fn get(&self, id: u64) -> Option<&Faller> {
+        self.all.get(&id)
+    }
+
+    /// Puts `new` onto the block `id`. Returns its chunks before and after, which have a
+    /// change to save.
+    pub(crate) fn load(&mut self, id: u64, new: &SavedFall) -> Option<[ChunkPos; 2]> {
+        let f = self.all.get_mut(&id)?;
+        let from = chunk_at(f.position);
+        f.state = new.state;
+        f.position = new.position.into();
+        f.velocity = new.motion.into();
+        f.fuse = new.fuse;
+        f.time = new.time;
+        f.gravity = Gravity::stored(&new.nbt);
+        f.nbt.clone_from(&new.nbt);
+        let to = self.moved(id, from).unwrap_or(from);
+        Some([from, to])
     }
 
     /// Every falling block with its number.

@@ -72,11 +72,8 @@ async fn started_known(world: &Path) -> (Instance, TestClient, i32) {
 /// Takes what Ann holds, and waits until that is done: a shutdown right after the command
 /// can drop it, and the saved Ann would then still hold it.
 async fn clear(instance: &Instance, ann: &mut TestClient) {
-    instance.command("clear Ann");
-    next(ann, |_| {
-        logs::has_line(&["Removed", "item(s) from player Ann"])
-    })
-    .await;
+    scene::take(instance, "Ann", "feather");
+    next(ann, |_| logs::has_line(&["Removed 1 item(s)"])).await;
 }
 
 /// Where the mob was last told to be.
@@ -141,17 +138,17 @@ async fn every_client_sees_the_looks_that_the_plugin_set_also_after_a_restart() 
     let world = dir.path().join("world");
     let (instance, mut ann) = started(&world).await;
     for (kind, x, y) in [
-        ("bat", -4.5, 65),
-        ("cat", -2.5, 63),
-        ("creeper", 1.5, 63),
-        ("fox", 3.5, 63),
-        ("pufferfish", 7.5, 63),
-        ("pig", 5.5, 63),
+        ("bat", -4.5, 65.0),
+        ("cat", -2.5, 63.0),
+        ("creeper", 1.5, 63.0),
+        ("fox", 3.5, 63.0),
+        ("pufferfish", 7.5, 63.0),
+        ("pig", 5.5, 63.0),
     ] {
-        instance.command(&format!("summon {kind} {x} {y} 2.5"));
+        scene::summon(&instance, kind, [x, y, 2.5], "");
     }
     let mut seen = next(&mut ann, |s| !spawned(s, "pig").is_empty()).await;
-    instance.command("give Ann feather");
+    scene::give(&instance, "Ann", "feather", 1);
     let before = seen.clone();
     seen.extend(next(&mut ann, |s| dressed(&[before.as_slice(), s].concat())).await);
     // A pig has no wolf's variant, so it keeps its own.
