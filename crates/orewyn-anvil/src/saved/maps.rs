@@ -23,7 +23,7 @@ const MARK: &str = "minecraft:map_post_processing";
 #[derive(Debug, Clone)]
 pub struct AnvilMaps {
     /// `None` where no world is saved: maps then live in memory alone.
-    folder: Option<PathBuf>,
+    folder: Option<WorldFolder>,
     data_version: i32,
     read_only: bool,
 }
@@ -32,8 +32,15 @@ impl AnvilMaps {
     /// The maps of the save in `folder`.
     #[must_use]
     pub fn new(folder: impl AsRef<Path>, data_version: i32) -> Self {
+        Self::of(WorldFolder::new(folder.as_ref()), data_version)
+    }
+
+    /// The maps of the save in `folder`, which name its worlds by dimension
+    /// ([`WorldFolder::with_worlds`]).
+    #[must_use]
+    pub const fn of(folder: WorldFolder, data_version: i32) -> Self {
         Self {
-            folder: Some(folder.as_ref().to_owned()),
+            folder: Some(folder),
             data_version,
             read_only: false,
         }
@@ -58,7 +65,7 @@ impl AnvilMaps {
 
     fn path(&self, file: &str) -> Option<PathBuf> {
         let folder = self.folder.as_ref()?;
-        Some(WorldFolder::new(folder).saved_path(file))
+        Some(folder.saved_path(file))
     }
 
     fn load(&self, id: i32) -> Result<Option<MapData>, AnvilError> {
@@ -66,7 +73,11 @@ impl AnvilMaps {
             return Ok(None);
         };
         let data = read_data(&path)?;
-        data.map(|d| file::decode(&path, &d)).transpose()
+        let mut map = data.map(|d| file::decode(&path, &d)).transpose()?;
+        if let (Some(map), Some(folder)) = (&mut map, &self.folder) {
+            map.dimension = folder.worlds.world(&map.dimension);
+        }
+        Ok(map)
     }
 
     /// The highest ID in use; -1 for a save without maps.
@@ -83,7 +94,8 @@ impl AnvilMaps {
 
     fn store(&self, id: i32, map: &MapData) -> Result<(), AnvilError> {
         let data = self.path(&format!("maps/{id}.dat"));
-        let Some((last, data)) = self.path(LAST).zip(data) else {
+        let paths = self.path(LAST).zip(data);
+        let Some(((last, data), folder)) = paths.zip(self.folder.as_ref()) else {
             return Ok(());
         };
         // The ID is used up first, so a failure never hands it out twice.
@@ -92,7 +104,9 @@ impl AnvilMaps {
             write_data(&last, self.data_version, values)?;
         }
         let old = read_data(&data)?;
-        write_data(&data, self.data_version, file::encode(map, old.as_ref()))
+        let dimension = folder.worlds.dimension(&map.dimension);
+        let values = file::encode(map, &dimension, old.as_ref());
+        write_data(&data, self.data_version, values)
     }
 }
 

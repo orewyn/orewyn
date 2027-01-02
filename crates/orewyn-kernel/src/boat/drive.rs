@@ -2,8 +2,9 @@
 
 use orewyn_shared::world::physics::{Aabb, Physics};
 
-use super::float::Sea;
+use super::float::{GRAVITY, Sea};
 use super::{HEIGHT, WIDTH};
+use crate::kernel::flight::Steered;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::chunk_at;
@@ -76,7 +77,15 @@ impl State {
         chunks.touch(from);
         chunks.touch(chunk_at(to.position));
         let was = boat.velocity;
+        let moved = Steered {
+            from: std::array::from_fn(|a| boat.position[a] - was[a]),
+            to: boat.position,
+            width: WIDTH,
+            height: HEIGHT,
+            gravity: boat.gravity.of(GRAVITY),
+        };
         chunks.boats.put(number, boat);
+        self.note_vehicle_floating(player, &moved);
         // Only a move that counts is a speed, which a spear reads.
         self.note_motion(player, [0.0; 3], was);
     }

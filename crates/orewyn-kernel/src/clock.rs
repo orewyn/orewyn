@@ -86,6 +86,14 @@ impl State {
         slot.map_or_else(|| world.to_owned(), |s| s.id.clone())
     }
 
+    /// The time of day of a world. Unlike [`State::time_of`], it copies no clock ID.
+    pub(crate) fn day_of(&mut self, world: &str) -> u64 {
+        let slot = self.commands.clocks.get(world);
+        let id = slot.map_or(world, |s| s.id.as_str());
+        let loaded = self.clocks.times.get(id).map(|time| time.day);
+        loaded.unwrap_or_else(|| self.time_of(world).day)
+    }
+
     /// The clock of a world, read from its save the first time.
     pub(crate) fn time_of(&mut self, world: &str) -> &mut WorldTime {
         let id = self.clock_id(world);

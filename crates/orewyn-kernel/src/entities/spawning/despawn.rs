@@ -6,14 +6,17 @@ use std::collections::BTreeMap;
 use orewyn_shared::world::spawning::{Fate, Watched};
 use orewyn_shared::world::ticks::TickRandom;
 
+use super::reach::Despawn;
 use super::{SALT, chunk_of, distance_sq};
 use crate::kernel::entities::Natural;
 use crate::kernel::tick::State;
 
 impl State {
-    pub(super) fn despawn(&mut self, players: &BTreeMap<String, Vec<[f64; 3]>>) {
-        let mut gone = Vec::new();
-        let mut kept = Vec::new();
+    pub(super) fn despawn(
+        &mut self,
+        players: &BTreeMap<String, Vec<[f64; 3]>>,
+        Despawn { gone, kept }: &mut Despawn,
+    ) {
         for id in self.entities.all.with(Role::Natural) {
             let Some(e) = self.entities.all.get(&id) else {
                 continue;
@@ -67,12 +70,12 @@ impl State {
                 Fate::Stays => kept.push((id, Natural { age, idle, ..mob })),
             }
         }
-        for (id, mob) in kept {
+        for (id, mob) in kept.drain(..) {
             if let Some(e) = self.entities.all.get_mut(&id) {
                 e.natural = Some(mob);
             }
         }
-        for id in gone {
+        for id in gone.drain(..) {
             self.remove_entity(id);
         }
     }

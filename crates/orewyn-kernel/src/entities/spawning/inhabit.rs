@@ -1,5 +1,6 @@
 //! Counts the inhabited time of the chunks that may spawn mobs, as vanilla does.
 
+use super::reach::Lists;
 use crate::kernel::tick::State;
 
 /// How often the time is counted. The local difficulty takes 3,600,000 ticks to grow, so
@@ -11,17 +12,19 @@ impl State {
         if !self.tick.is_multiple_of(EVERY) {
             return;
         }
-        let players = self.players_who_count();
+        let mut scratch = std::mem::take(&mut self.spawning);
+        self.players_who_count(&mut scratch.players);
         let worlds: Vec<String> = self.chunks.keys().cloned().collect();
+        let Lists { reach, chunks, .. } = &mut scratch.lists;
         for world in worlds {
-            let near = players
-                .get(&world)
-                .map(|feet| self.spawn_chunks(&world, feet));
-            if let Some(chunks) = self.chunks.get_mut(&world) {
-                chunks.inhabit(&near.unwrap_or_default(), EVERY);
+            let feet = scratch.players.get(&world).map_or(&[][..], Vec::as_slice);
+            self.spawn_chunks(&world, feet, reach, chunks);
+            if let Some(loaded) = self.chunks.get_mut(&world) {
+                loaded.inhabit(chunks, EVERY);
                 self.worlds
-                    .publish_inhabited(&world, chunks.inhabited_times());
+                    .publish_inhabited(&world, loaded.inhabited_times());
             }
         }
+        self.spawning = scratch;
     }
 }
