@@ -7,7 +7,7 @@ mod returns;
 mod run;
 mod tags;
 
-pub(crate) use run::FunctionState;
+pub(crate) use run::{FunctionState, Item, Then};
 
 use crate::model::command::Invocation;
 use crate::model::function::Arguments;

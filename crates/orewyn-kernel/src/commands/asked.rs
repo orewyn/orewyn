@@ -3,6 +3,7 @@
 //! ([ADR-0567](../../../../docs/adr/ADR-0567-a-plugin-runs-a-command.md)).
 
 mod ask;
+mod later;
 
 use std::collections::{BTreeMap, VecDeque};
 
@@ -14,6 +15,7 @@ use crate::kernel::plugin::HostMessage;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 pub use ask::{AskKind, Asked};
+pub(crate) use later::Later;
 
 /// The sender of the message that answers a tag.
 const FROM: &str = "host:commands/run";
@@ -202,6 +204,12 @@ impl State {
 
     /// Runs one line that a plugin asked for, within the bounds.
     pub(crate) fn run_asked(&mut self, ask: &Asked) {
+        let by = self.asked_source(ask);
+        self.run_bounded(ask, by);
+    }
+
+    /// [`Self::run_asked`] for a source made already.
+    fn run_bounded(&mut self, ask: &Asked, by: Source) {
         if self.asked.tick != self.tick {
             (self.asked.tick, self.asked.count) = (self.tick, 0);
             self.asked.calls.clear();
@@ -209,7 +217,10 @@ impl State {
         }
         let waiting = self.asked.waiting.get(&ask.plugin);
         let full = waiting.is_some_and(|w| w.len() >= MAX_RUNS as usize);
-        if self.asked.depth >= MAX_DEPTH || self.asked.count >= MAX_RUNS || full {
+        // A sequence may be set to run more commands than a tick of lines.
+        let sequence = self.functions.runner.as_ref().map_or(0, |r| r.most);
+        let most = MAX_RUNS.max(u32::try_from(sequence).unwrap_or(u32::MAX));
+        if self.asked.depth >= MAX_DEPTH || self.asked.count >= most || full {
             // Not answered, so that a plugin that asks again cannot go on for ever.
             if let Some(line) = logs::quote(&ask.plugin, Quote::Refusal, &ask.line) {
                 tracing::warn!(
@@ -223,7 +234,6 @@ impl State {
         self.asked.depth += 1;
         self.asked.count += 1;
         let before = std::mem::replace(&mut self.asked.by, ask.plugin.clone());
-        let by = self.asked_source(ask);
         if ask.kind == AskKind::Resolve {
             let answer = self.resolve_words(&by, ask);
             self.answer_asked(ask, RESOLVED, answer);
@@ -237,10 +247,7 @@ impl State {
         } else {
             let (result, said) = self.run_line(&by, ask);
             if ask.tag != 0 {
-                let words = [ask.tag, result.cast_unsigned(), ask.console];
-                let words = words.into_iter().flat_map(u32::to_le_bytes);
-                let payload = words.chain(said.into_bytes()).collect();
-                self.answer_asked(ask, FROM, payload);
+                self.answer_result(ask, FROM, result, said);
             }
         }
         self.asked.by = before;

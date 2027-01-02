@@ -6,6 +6,7 @@ use std::sync::Arc;
 use orewyn_shared::world::game_rules::MAX_COMMAND_SEQUENCE_LENGTH;
 
 use super::library::Library;
+use crate::kernel::commands::asked::Later;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::command::CommandSpec;
@@ -32,7 +33,7 @@ pub(crate) enum Then {
 
 /// One function that runs.
 #[derive(Debug, Clone)]
-pub(super) struct Frame {
+pub(crate) struct Frame {
     pub name: Arc<str>,
     pub lines: Arc<[String]>,
     pub next: usize,
@@ -42,14 +43,22 @@ pub(super) struct Frame {
     pub then: Then,
 }
 
+/// What the stack holds.
+#[derive(Debug)]
+pub(crate) enum Item {
+    Lines(Frame),
+    /// What a plugin's command asked for, which runs where it comes up.
+    Later(Box<Later>),
+}
+
 #[derive(Debug, Default)]
-pub(super) struct Runner {
-    pub stack: Vec<Frame>,
+pub(crate) struct Runner {
+    pub(super) stack: Vec<Item>,
     /// Calls of the command that runs, in the order they were made.
-    pub added: Vec<Frame>,
-    pub left: usize,
+    pub added: Vec<Item>,
+    pub(super) left: usize,
     pub most: usize,
-    pub calls: u32,
+    pub(super) calls: u32,
     pub halted: bool,
     /// Whether the command that runs returned from its function.
     pub returned: bool,
@@ -74,8 +83,9 @@ impl Runner {
             );
         }
         self.halted = true;
-        self.stack.clear();
-        self.added.clear();
+        // What waits as `Later` ends its line or does nothing.
+        self.stack.retain(|i| matches!(i, Item::Later(_)));
+        self.added.retain(|i| matches!(i, Item::Later(_)));
         false
     }
 }
@@ -84,7 +94,7 @@ impl Runner {
 #[derive(Debug, Default)]
 pub(crate) struct FunctionState {
     pub(super) library: Option<Arc<Library>>,
-    pub(super) runner: Option<Runner>,
+    pub(crate) runner: Option<Runner>,
     /// Whether the function of a test environment runs.
     pub(crate) in_environment: bool,
     /// Whether `minecraft:load` ran.
@@ -94,9 +104,9 @@ pub(crate) struct FunctionState {
     /// What the last command of `return run` answered: its value, or 0 for a failure.
     pub(crate) outcome: Option<i32>,
     /// Whether the calls made now are those of a line whose result a plugin asked for.
-    pub(super) asking: bool,
+    pub(crate) asking: bool,
     /// What those calls returned so far, added up.
-    pub(super) sum: Option<i32>,
+    pub(crate) sum: Option<i32>,
     /// How deep `execute if function` and `return run` are nested right now.
     pub(super) depth: u32,
     /// The commands of the level of the runner, built once.
@@ -190,11 +200,18 @@ impl State {
                 return;
             };
             Self::push_added(runner);
-            if runner.halted || runner.stack.len() <= base {
+            if runner.stack.len() <= base {
                 return;
             }
-            let Some(frame) = runner.stack.last_mut() else {
-                return;
+            let frame = match runner.stack.last_mut() {
+                Some(Item::Lines(frame)) => frame,
+                Some(Item::Later(_)) => {
+                    if let Some(Item::Later(later)) = runner.stack.pop() {
+                        self.run_later(*later);
+                    }
+                    continue;
+                }
+                None => return,
             };
             let Some(line) = frame.lines.get(frame.next).cloned() else {
                 self.end_frame();
@@ -220,16 +237,16 @@ impl State {
         let Some(runner) = self.functions.runner.as_mut() else {
             return;
         };
-        let Some(done) = runner.stack.pop() else {
+        let Some(Item::Lines(done)) = runner.stack.pop() else {
             return;
         };
-        let last = runner.stack.last().is_none_or(|f| f.call != done.call);
+        let last = !matches!(runner.stack.last(), Some(Item::Lines(f)) if f.call == done.call);
         if last && matches!(done.then, Then::Report { zero: true, .. }) {
             self.answer_call(&done.then, &done.name, 0);
         }
     }
 
-    pub(super) fn answer_call(&mut self, then: &Then, name: &str, value: i32) {
+    pub(crate) fn answer_call(&mut self, then: &Then, name: &str, value: i32) {
         match then {
             Then::Report { to, asked, .. } => {
                 if *asked {

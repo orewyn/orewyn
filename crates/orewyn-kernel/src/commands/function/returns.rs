@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use super::run::{MAX_DEPTH, Then};
+use super::run::{Item, MAX_DEPTH, Then};
 use crate::kernel::commands::Source;
 use crate::kernel::tick::State;
 
@@ -10,9 +10,15 @@ impl State {
     /// Pops the frames of the call on top and returns what they answer to.
     fn pop_call(&mut self) -> Option<(Then, Arc<str>, u32)> {
         let runner = self.functions.runner.as_mut()?;
-        let top = runner.stack.pop()?;
-        while runner.stack.last().is_some_and(|f| f.call == top.call) {
-            runner.stack.pop();
+        // Above it, what a plugin's command asked for stays.
+        let lines = |i: &Item| matches!(i, Item::Lines(_));
+        let mut at = runner.stack.iter().rposition(lines)?;
+        let Item::Lines(top) = runner.stack.remove(at) else {
+            return None;
+        };
+        while at > 0 && matches!(&runner.stack[at - 1], Item::Lines(f) if f.call == top.call) {
+            at -= 1;
+            runner.stack.remove(at);
         }
         Some((top.then, top.name, top.call))
     }
