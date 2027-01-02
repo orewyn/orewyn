@@ -446,6 +446,15 @@ What [ADR-0118](../adr/ADR-0118-ticks-cost-what-changed.md) and typed contract c
 
 The walking row was measured with the `metrics` feature, and both sides sent the same bytes. What is left of it is making, compressing and sending chunk packets.
 
+### A player who crosses a chunk border
+
+A crossing moves the tickets of one viewer. A chunk of the old view with no step left to take is not in the queue, so the distance to its nearest viewer is not worked out. With all chunks finished, one crossing in `orewyn-kernel` (release without LTO, 4-core Xeon, median of 200; the other players stand in distinct chunks nearby):
+
+| View distance | 1 player | 200 players before | 200 players after |
+|---|---|---|---|
+| 8 | 0.041 ms | 0.237 ms | 0.048 ms |
+| 16 | 0.171 ms | 0.693 ms | 0.181 ms |
+
 ### Containers that the tick reads
 
 A hopper reads containers in every tick in which it is not cooling down. Reading the saved bytes of a chest against taking its kept contents ([ADR-1518](../adr/ADR-1518-containers-are-decoded-once.md): a comparison of the bytes and a clone), release build, 4-core x86-64 cloud machine, mean of 100,000 reads:
