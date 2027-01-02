@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use orewyn_shared::world::physics::Aabb;
 
+use super::Shot;
 use super::bow::FLAGS;
-use super::{Shot, step::Blocks};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::MetadataValue;
@@ -33,7 +33,7 @@ impl State {
             min: here.map(|v| v - 0.06).into(),
             max: here.map(|v| v + 0.06).into(),
         };
-        let loose = physics.is_free(&Blocks(chunks), around);
+        let loose = physics.is_free(&chunks.near(), around);
         let Some(arrow) = &mut shot.arrow else {
             return;
         };

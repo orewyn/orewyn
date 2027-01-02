@@ -93,10 +93,7 @@ impl State {
             fluids: Fluids::None,
             through: Vec::new(),
         };
-        let sea = Sea {
-            chunks,
-            physics: &*physics,
-        };
+        let sea = Sea::new(chunks, &*physics);
         let hit = physics.trace(&sea, eyes.into(), end.into(), &what)?;
         let claimed = &chunks.ticks.claimed;
         let owner = claimed.owner(hit.state, BlockHook::HeldUse)?;

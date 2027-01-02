@@ -2,11 +2,12 @@ use std::sync::Arc;
 
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::BlockView;
+use orewyn_shared::world::physics::BlockReader;
 
 use super::mock::{Memory, Test};
 use super::{Pool, origin, providers, run, settings, world};
 
-/// What a hook reads through its view is what the world holds, also after the view has
+/// What a hook or physics reads through its view is what the world holds, also after the view has
 /// remembered another chunk or section, and outside the loaded and buildable world.
 #[test]
 fn a_near_view_reads_what_the_world_holds() {
@@ -37,6 +38,7 @@ fn a_near_view_reads_what_the_world_holds() {
             for z in columns {
                 let at = [x, y, z];
                 assert_eq!(near.state(at), w.state(at), "state at {at:?}");
+                assert_eq!(near.block(x, y, z), w.state(at), "block at {at:?}");
                 assert_eq!(near.light(at), w.light(at), "light at {at:?}");
                 assert_eq!(near.biome(at), w.biome(at), "biome at {at:?}");
             }

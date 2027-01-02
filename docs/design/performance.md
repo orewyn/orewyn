@@ -916,6 +916,17 @@ Neither is met yet. Measured on 4 cores of a 2.1 GHz x86-64 machine, the clients
 
 The other steps run on one thread. In `living` and `native_mobs`, what each mob needs was still gathered and applied on the tick thread (the senses of mobs are made on the workers since [ADR-1655](../adr/ADR-1655-mobs-sense-on-the-workers.md)). Numbers from before 2026-12-26 put all players and mobs in one world: the plugin that spreads them did not start.
 
+### Block reads of entity physics
+
+Mobs, projectiles, carts, boats, falling blocks and explosion rays read blocks through a view that keeps the last chunk section (`Near`). This did not make `living` measurably faster. Measured with `cargo bench -p orewyn --features metrics,testclient --bench mobs` (800 cows) with `tick.workers = 1`, 4 cores, three runs each way, milliseconds a tick:
+
+| World | `living` before | `living` after |
+|---|---|---|
+| View distance 2 | 2.39 to 2.55 | 2.40 to 2.56 |
+| View distance 16 | 2.43 to 3.17 | 2.47 to 2.81 |
+
+A `perf` profile of the run at view distance 16 shows that the search of the chunk map is a small part of the samples: about 0.5 % of the process is in the chunk map and about 5 % in all block reads. The largest symbols are `memcmp` (9 %), `memmove` (6 %), the entity table lookup (5 %) and the tag lookup (4 %).
+
 ### What mobs sense
 
 800 animals in a pen with `test:herd` on 1 and 4 workers, milliseconds a tick, one run each on 4 cores (`mobs` benchmark changed to set `tick.workers`), before and after [ADR-1655](../adr/ADR-1655-mobs-sense-on-the-workers.md):

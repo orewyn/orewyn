@@ -144,7 +144,7 @@ impl State {
         let mut blocked =
             !finite || squared(to.position, from) > TOO_FAST || camel::gets_nowhere(e, to.position);
         if let Some(physics) = chunks.providers.physics.as_deref().filter(|_| !blocked) {
-            let sea = Sea { chunks, physics };
+            let sea = Sea::new(chunks, physics);
             let size = [hull.width, hull.height];
             blocked = stopped(&sea, physics, size, [from, to.position], ground);
             supported = holds_up(&sea, physics, size, to.position);

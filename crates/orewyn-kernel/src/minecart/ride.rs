@@ -2,7 +2,7 @@
 //! vanilla's, so that the floating-point results are the same.
 
 use orewyn_shared::world::behaviour::{BlockView, Pos};
-use orewyn_shared::world::physics::{Aabb, BlockReader, Physics};
+use orewyn_shared::world::physics::{Aabb, Physics};
 
 use super::rail::{self, Kind, Rail};
 use super::{Cart, HEIGHT, WIDTH, block_of};
@@ -15,14 +15,6 @@ const SHORT: f64 = 1.0e-7;
 /// Vanilla's `0.95f` as a double.
 const AIR_DRAG: f64 = 0.95_f32 as f64;
 const SLOPE: f64 = 0.007_812_5;
-
-struct Blocks<'a>(&'a WorldChunks);
-
-impl BlockReader for Blocks<'_> {
-    fn block(&self, x: i32, y: i32, z: i32) -> Option<u32> {
-        self.0.state([x, y, z])
-    }
-}
 
 fn length(x: f64, z: f64) -> f64 {
     (x * x + z * z).sqrt()
@@ -40,7 +32,7 @@ impl Ride<'_> {
     fn travel(&self, cart: &mut Cart, motion: [f64; 3]) {
         let body = Aabb::of_entity(cart.position.into(), WIDTH, HEIGHT);
         let moved = self.physics.collide(
-            &Blocks(self.chunks),
+            &self.chunks.near(),
             body,
             motion.into(),
             0.0,

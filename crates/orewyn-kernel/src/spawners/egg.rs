@@ -145,10 +145,7 @@ impl State {
             fluids: Fluids::Sources,
             through: Vec::new(),
         };
-        let sea = Sea {
-            chunks,
-            physics: &*physics,
-        };
+        let sea = Sea::new(chunks, &*physics);
         let hit = physics.trace(&sea, eyes.into(), end.into(), &what)?;
         let pos = <[i32; 3]>::from(hit.pos);
         let name = chunks.block_name_at(pos)?;

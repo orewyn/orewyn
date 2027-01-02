@@ -7,7 +7,7 @@ mod lectern;
 mod sky;
 
 use crate::kernel::blocks::toucher::Toucher;
-use crate::kernel::projectiles::{Blocks, Flight, Hit};
+use crate::kernel::projectiles::{Flight, Hit};
 use std::collections::BTreeSet;
 use std::io;
 use std::sync::Arc;
@@ -176,7 +176,7 @@ impl Sim {
         let chunks = &mut self.chunks;
         let changed = &mut self.changed;
         self.shots.retain_mut(|shot| {
-            let hit = shot.advance(&Blocks(chunks), &*physics, &[]);
+            let hit = shot.advance(&chunks.near(), &*physics, &[]);
             if let Some(Hit::Block(struck)) = hit {
                 Editor::new(chunks, changed).struck(struck, shot.is_arrow());
                 return shot.is_arrow();

@@ -50,11 +50,7 @@ impl State {
         let (Some(registry), Some(state)) = (cells.registry(), cells.state(pos)) else {
             return;
         };
-        let level = super::surroundings::Cells {
-            chunks: cells,
-            registry,
-        }
-        .level(state);
+        let level = super::surroundings::Cells::new(cells, registry).level(state);
         let left = match level {
             Some(level @ 2..) => {
                 let level = (level - 1).to_string();

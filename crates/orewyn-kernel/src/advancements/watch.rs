@@ -114,7 +114,7 @@ impl State {
         let [x, y, z] = block_of(at);
         let spots = [[x, y, z], [x, y.saturating_add(1), z]];
         let loaded = self.loaded(player);
-        let now = spots.map(|p| loaded.0.and_then(|c| c.state(p)));
+        let now = spots.map(|p| loaded.near().and_then(|c| c.state(p)));
         let Some(watched) = self.advancements.get_mut(&player) else {
             return;
         };

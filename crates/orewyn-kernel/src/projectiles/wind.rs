@@ -2,9 +2,8 @@
 //! `BreezeWindCharge`.
 
 use orewyn_shared::world::ChunkPos;
-use orewyn_shared::world::physics::{Aabb, Physics};
+use orewyn_shared::world::physics::{Aabb, BlockReader, Physics};
 
-use super::step::Blocks;
 use super::{Hit, Shot, Struck, Thrown};
 use crate::kernel::explosion::BREEZE_CHARGE;
 use crate::kernel::melee::Projectile;
@@ -32,7 +31,7 @@ fn gust(kind: Thrown) -> (f32, f64, &'static str) {
 /// The way out of the face of a block that a flight with `velocity` met at `struck`: the axis
 /// along which a step back is free.
 fn normal(
-    blocks: &Blocks<'_>,
+    blocks: &dyn BlockReader,
     physics: &dyn Physics,
     struck: Struck,
     velocity: [f64; 3],
@@ -108,7 +107,7 @@ impl State {
             && let Some(chunks) = self.chunks.get(&world)
             && let Some(physics) = chunks.providers.physics.as_ref()
         {
-            let out = normal(&Blocks(chunks), &**physics, struck, shot.flight.velocity);
+            let out = normal(&chunks.near(), &**physics, struck, shot.flight.velocity);
             at = std::array::from_fn(|a| struck.point[a] + out[a] * OFF_FACE);
         }
         self.remove_entity(id);

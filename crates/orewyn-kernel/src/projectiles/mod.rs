@@ -65,7 +65,6 @@ pub(crate) use bow::Draw;
 pub use dispensed::is_projectile;
 pub use flight::Flight;
 pub(crate) use impact::Impacted;
-pub(crate) use step::Blocks;
 pub use struck::{Hit, Struck};
 pub(crate) use targets::mob_box;
 pub(crate) use thrown::Thrown;

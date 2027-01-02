@@ -57,7 +57,7 @@ pub(super) fn impact(
     let mut way = toward;
     way[1] += eyes;
     let length = way.iter().map(|v| v * v).sum::<f64>().sqrt();
-    let exposure = f64::from(seen(chunks, physics, blast.center, body));
+    let exposure = f64::from(seen(&chunks.near(), physics, blast.center, body));
     let strength = (1.0 - part) * exposure;
     let damage = f64::midpoint(strength * strength, strength) * 7.0 * far + 1.0;
     let push = if length < 1.0e-5 {

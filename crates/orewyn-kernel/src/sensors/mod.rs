@@ -140,7 +140,7 @@ impl State {
         let chunks = self.chunks.get(mob.world());
         let ground = Ground {
             physics: chunks.and_then(|c| c.providers.physics.as_deref()),
-            blocks: Loaded(chunks),
+            blocks: Loaded::new(chunks),
         };
         rules::in_range(rules::squared(feet, at), range, Some(shows))
             && ground.open(
@@ -173,15 +173,12 @@ impl State {
 
     fn sense(&self, batch: &SenseBatch, crowd: &Crowd) -> Vec<SenseAnswer> {
         let chunks = self.chunks.get(&batch.world);
-        let ground = Ground {
-            physics: chunks
-                .and_then(|c| c.providers.physics.as_deref())
-                .or_else(|| {
-                    let trusted = self.player_settings.physics.get(&batch.world);
-                    trusted.map(|p| &**p)
-                }),
-            blocks: Loaded(chunks),
-        };
+        let physics = chunks
+            .and_then(|c| c.providers.physics.as_deref())
+            .or_else(|| {
+                let trusted = self.player_settings.physics.get(&batch.world);
+                trusted.map(|p| &**p)
+            });
         let owned = &self.entities.owned;
         let answer = |query: &mut SenseQuery| {
             let key = EntityKey {
@@ -196,6 +193,11 @@ impl State {
                     mob: crowd.get(id)?,
                     plugin: &batch.plugin,
                     world: &batch.world,
+                };
+                // Each worker makes its own view of the blocks, one for each mob.
+                let ground = Ground {
+                    physics,
+                    blocks: Loaded::new(chunks),
                 };
                 Some(asker.senses(crowd, &ground, query))
             });

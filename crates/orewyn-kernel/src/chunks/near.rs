@@ -4,13 +4,15 @@ use std::cell::Cell;
 
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 use orewyn_shared::world::game_rules::GameRules;
+use orewyn_shared::world::physics::BlockReader;
 use orewyn_shared::world::{Chunk, ChunkPos, ChunkSection};
 
 use super::world::WorldChunks;
 
 /// The world as a [`BlockView`] that remembers the chunk and the chunk section of its last
-/// read. A hook reads around one block, so most reads are in that section: they search no chunk
-/// map and clone no `Arc`. The view borrows the world, so no chunk changes while it is held.
+/// read. A hook reads around one block, and physics around one body, so most reads are in that
+/// section: they search no chunk map and clone no `Arc`. The view borrows the world, so no chunk
+/// changes while it is held. Each thread makes its own.
 pub struct Near<'a> {
     world: &'a WorldChunks,
     last: Cell<Option<&'a Chunk>>,
@@ -19,7 +21,7 @@ pub struct Near<'a> {
 }
 
 impl WorldChunks {
-    /// A [`Near`] view of the world, for one hook.
+    /// A [`Near`] view of the world, for one hook or one body.
     #[must_use]
     pub fn near(&self) -> Near<'_> {
         Near {
@@ -83,6 +85,12 @@ pub(super) fn light_of(chunk: &Chunk, [x, y, z]: Pos) -> Option<(u8, u8)> {
     let sky = chunk.light_at(true, x, y, z);
     let block = chunk.light_at(false, x, y, z);
     (sky.is_some() || block.is_some()).then(|| (sky.unwrap_or_default(), block.unwrap_or_default()))
+}
+
+impl BlockReader for Near<'_> {
+    fn block(&self, x: i32, y: i32, z: i32) -> Option<u32> {
+        BlockView::state(self, [x, y, z])
+    }
 }
 
 impl BlockView for Near<'_> {

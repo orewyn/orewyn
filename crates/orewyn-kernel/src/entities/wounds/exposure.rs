@@ -61,7 +61,7 @@ impl State {
         let eyes = f64::from(living_eyes(e)?);
         let chunks = self.chunks.get(e.world())?;
         let registry = chunks.registry()?;
-        let cells = Cells { chunks, registry };
+        let cells = Cells::new(chunks, registry);
         Some((cells, e.position, [width, height, e.position[1] + eyes]))
     }
 

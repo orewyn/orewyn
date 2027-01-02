@@ -7,11 +7,10 @@
 use std::sync::Arc;
 
 use crate::model::{GameMode, Movement};
-use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::game_rules::{ELYTRA_MOVEMENT_CHECK, PLAYER_MOVEMENT_CHECK};
 use orewyn_shared::world::physics::{Aabb, BlockReader, Physics};
 
-use crate::kernel::chunks::WorldChunks;
+use crate::kernel::chunks::{Near, WorldChunks};
 use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -40,11 +39,22 @@ use pose::{HEIGHTS, pose};
 /// not loaded stops nothing, so a client that flies ahead of world generation
 /// is not set back
 /// ([ADR-0190](../../../docs/adr/ADR-0190-moves-into-unloaded-chunks-count.md)).
-pub(crate) struct Loaded<'a>(pub Option<&'a WorldChunks>);
+pub(crate) struct Loaded<'a>(Option<Near<'a>>);
+
+impl<'a> Loaded<'a> {
+    pub(crate) fn new(chunks: Option<&'a WorldChunks>) -> Self {
+        Self(chunks.map(WorldChunks::near))
+    }
+
+    /// The view that the blocks are read from, if the world has chunks.
+    pub(crate) fn near(&self) -> Option<&Near<'a>> {
+        self.0.as_ref()
+    }
+}
 
 impl BlockReader for Loaded<'_> {
     fn block(&self, x: i32, y: i32, z: i32) -> Option<u32> {
-        self.0?.full_entry(ChunkPos::of_block(x, z))?.block(x, y, z)
+        self.0.as_ref()?.block(x, y, z)
     }
 }
 
@@ -56,7 +66,7 @@ impl State {
     }
 
     pub(crate) fn loaded(&self, player: EntityId) -> Loaded<'_> {
-        Loaded(self.members.get(&player).and_then(|w| self.chunks.get(w)))
+        Loaded::new(self.members.get(&player).and_then(|w| self.chunks.get(w)))
     }
 
     /// Whether the game rules limit how far a player moves.

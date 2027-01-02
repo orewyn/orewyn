@@ -65,7 +65,7 @@ impl State {
             return None;
         }
         let registry = chunks.registry()?;
-        let cells = Cells { chunks, registry };
+        let cells = Cells::new(chunks, registry);
         let at = cells.around(e.position, width.into(), height.into());
         (!at.water && !at.powder_snow).then_some(())
     }

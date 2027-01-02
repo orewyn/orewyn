@@ -28,10 +28,7 @@ impl WorldChunks {
         let Some(physics) = self.providers.physics.clone() else {
             return false;
         };
-        let sea = Sea {
-            chunks: self,
-            physics: &*physics,
-        };
+        let sea = Sea::new(self, &*physics);
         let wet = |pos| physics.water_height(&sea, pos).is_some();
         let lift = if wet(front.into()) {
             1.0

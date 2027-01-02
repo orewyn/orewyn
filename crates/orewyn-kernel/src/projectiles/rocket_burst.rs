@@ -2,7 +2,6 @@
 
 use super::Shot;
 use super::rocket::Rocket;
-use super::step::Blocks;
 use crate::kernel::combat::{Cause, Source};
 use crate::kernel::melee::Blow;
 use crate::kernel::region::Position;
@@ -72,7 +71,7 @@ impl State {
         [0.0, half].into_iter().any(|up| {
             let to = [feet[0], feet[1] + up, feet[2]];
             physics
-                .clip(&Blocks(chunks), from.into(), to.into())
+                .clip(&chunks.near(), from.into(), to.into())
                 .is_none()
         })
     }

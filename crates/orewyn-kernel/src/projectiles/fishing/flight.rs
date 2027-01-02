@@ -7,7 +7,7 @@ use orewyn_shared::world::physics::{Aabb, Physics};
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::super::launch::{RADIANS, unit};
-use super::super::step::{Blocks, facing};
+use super::super::step::facing;
 use super::bite::float;
 use super::plugins::Pending;
 use super::{Bobber, Phase, border, water};
@@ -152,7 +152,7 @@ fn collide(
 ) {
     let body = Aabb::of_entity((*position).into(), SIZE, SIZE);
     let moved = physics.collide(
-        &Blocks(chunks),
+        &chunks.near(),
         body,
         (*velocity).into(),
         0.0,

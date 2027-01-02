@@ -77,7 +77,7 @@ impl State {
             .iter()
             .any(|(_, b)| Aabb::of_entity(b.position.into(), WIDTH, HEIGHT).intersects(&lid));
         let physics = chunks.providers.physics.as_deref();
-        !shulker && !boat && physics.is_none_or(|p| p.is_free(&Loaded(Some(chunks)), lid))
+        !shulker && !boat && physics.is_none_or(|p| p.is_free(&Loaded::new(Some(chunks)), lid))
     }
 
     /// The box that the lid of the shulker box at `pos` sweeps: half a block beyond the face
