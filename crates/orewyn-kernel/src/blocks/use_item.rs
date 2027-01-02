@@ -34,12 +34,15 @@ impl State {
         hotbar: u8,
     ) -> Result<(), String> {
         // A client sends this after a click that a plugin took to hold the item.
-        if self.block_hold_hand(player).is_some() || self.eat_claimed(player, used.hand) {
+        if self.block_hold_hand(player).is_some() {
             return Ok(());
         }
         if self.cooling_in(player, used.hand, hotbar) {
             // The client may have taken the item on its own.
             self.show_window(player);
+            return Ok(());
+        }
+        if self.eat_claimed(player, used.hand) {
             return Ok(());
         }
         // ponytail: the providers see only the main hand, as for placing.
