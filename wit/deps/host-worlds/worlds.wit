@@ -137,6 +137,11 @@ interface manage {
   /// rule `advance_time`.
   set-time: func(target: world-handle, day-time: u64) -> result<_, string>;
 
+  /// Runs the day for one tick at the rate of the world's clock; call it in each tick that
+  /// the day runs. A paused clock stands. Worlds that share a clock advance once. Players
+  /// hear the time once a second and count the day between, and no event is raised.
+  run-time: func(target: world-handle) -> result<_, string>;
+
   /// Sets the ticks of day time that the clock of a world counts for each tick, from 0.00001
   /// to 1000, as `/time rate` does. Worlds of one save share a clock.
   set-clock-rate: func(target: world-handle, rate: f32) -> result<_, string>;

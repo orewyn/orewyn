@@ -6,6 +6,17 @@ use crate::protocol::generated::types::CommandNode;
 
 use crate::tools::testclient::client::TestClient;
 
+/// What a client was told of the time.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct TimeTold {
+    /// The last `(game time, day time)`.
+    pub(crate) last: Option<(i64, i64)>,
+    /// How many updates came.
+    pub(crate) updates: u64,
+    /// The ticks of day time for each tick, as the last one says.
+    pub(crate) rate: f32,
+}
+
 /// The weather as a client was told it.
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 pub struct Sky {
@@ -34,7 +45,14 @@ impl TestClient {
     /// The last `(game time, day time)` that the instance sent.
     #[must_use]
     pub const fn time(&self) -> Option<(i64, i64)> {
-        self.time
+        self.time.last
+    }
+
+    /// How many time updates came, and the ticks of day time that the last one says the
+    /// client counts for each tick.
+    #[must_use]
+    pub const fn time_updates(&self) -> (u64, f32) {
+        (self.time.updates, self.time.rate)
     }
 
     /// The weather as the instance last told it.
