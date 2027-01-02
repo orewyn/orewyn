@@ -12,8 +12,6 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::permissions::operator::SELECTOR;
 
-pub(super) use select::size;
-
 impl State {
     /// What a name or a UUID means.
     fn named_entity(&self, word: &str) -> Vec<EntityId> {
