@@ -164,6 +164,7 @@ mod placed_entities;
 mod placed_with_data;
 mod placeholders;
 mod play;
+mod player_dimensions;
 mod players;
 mod plugin;
 mod plugin_world_settings;
