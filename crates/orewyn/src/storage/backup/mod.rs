@@ -10,7 +10,7 @@ mod share;
 
 pub use pin::pin;
 use pin::unpin;
-pub use restore::{Restored, restore};
+pub use restore::{Held, Restored, contents, put_back, restore};
 
 use std::io;
 use std::path::{Path, PathBuf};
