@@ -50,6 +50,54 @@ impl Scene {
         blocks::set(ctx, world, from, to, state)
     }
 
+    /// Breaks a block into its drops, at the end of the tick.
+    #[orewyn::command("scene destroy <in:world> <at:block_pos>")]
+    fn destroy(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        world: &str,
+        at: BlockPos,
+    ) -> Result<(), Error> {
+        let world = ctx.world(world)?;
+        ctx.break_naturally(world, at)
+    }
+
+    /// Answers with how many entities a selector finds; the command is refused for none.
+    #[orewyn::command("scene count <who:entities>")]
+    fn count(&mut self, ctx: &mut Ctx, command: &Command, who: &[Entity]) -> Result<(), Error> {
+        command.reply(ctx, &alloc::format!("Count: {}", who.len()));
+        Ok(())
+    }
+
+    /// Answers with a game rule's value, or with `block <x> <y> <z>` the state there.
+    #[orewyn::command("scene ask <in:world> <what:text>")]
+    fn ask(
+        &mut self,
+        ctx: &mut Ctx,
+        command: &Command,
+        world: &str,
+        what: &str,
+    ) -> Result<(), Error> {
+        let world = ctx.world(world)?;
+        let answer = world::ask(ctx, world, what)?;
+        command.reply(ctx, &answer);
+        Ok(())
+    }
+
+    #[orewyn::command("scene stuffed <in:world> <at:block_pos> <length:int(0..32767)>")]
+    fn stuffed(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        world: &str,
+        at: BlockPos,
+        length: i32,
+    ) -> Result<(), Error> {
+        let world = ctx.world(world)?;
+        blocks::stuffed(ctx, world, at, length)
+    }
+
     /// Lays an item on a block, which nobody picks up.
     #[orewyn::command("scene item <in:world> <at:block_pos> <item:text>")]
     fn item(

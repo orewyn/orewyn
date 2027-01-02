@@ -11,6 +11,7 @@ use super::{GROUND, earned, give_and_use, saved};
 use crate::common::building::{joined, plain, world};
 use crate::common::flat::{Flat, flat};
 use crate::common::inventory::Player;
+use crate::common::scene;
 use crate::common::vanilla::biomes;
 
 /// The flat world with the meadow biome everywhere.
@@ -63,7 +64,7 @@ async fn a_disc_in_a_jukebox_in_a_meadow_earns_sound_of_music() {
         biomes: biomes(),
     });
     let providers = WorldProviders::default().generator("test:flat", meadow);
-    let config = plain(&world("survival", 0.5, Some(&folder)));
+    let config = plain(&(scene::line() + &world("survival", 0.5, Some(&folder))));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)
         .await
         .unwrap();

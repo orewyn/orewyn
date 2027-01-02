@@ -42,6 +42,7 @@
         { "title": "The entities of each world split off with it", "status": "built" },
         { "title": "Worlds tick side by side", "status": "open" },
         { "title": "A player who stands still costs the tick less", "status": "built" },
+        { "title": "A tick without carts or acting blocks does not look at every player for them", "status": "built" },
         { "title": "The steps of an idle tick take a few microseconds", "status": "open" },
         { "title": "Full speed while land is generated for flying players", "status": "built" },
         { "title": "Terrain is made ahead of moving players", "status": "built" },
@@ -58,6 +59,8 @@
         { "title": "A mob that a plugin runs allocates about as much as a built-in one", "status": "built" },
         { "title": "A block change costs under 1 µs in the kernel", "status": "open" },
         { "title": "A block change passes over the updates of air", "status": "built" },
+        { "title": "A container that the tick reads is decoded once", "status": "built" },
+        { "title": "Container minecarts and chest boats are decoded once", "status": "open" },
         { "title": "Worlds from before 1.18", "status": "open" }
       ]
     },
@@ -224,6 +227,7 @@
         { "title": "Plugins decide what hoppers and droppers put into a composter they claim", "status": "built" },
         { "title": "Plugins decide what a lightning strike does to a block they claim", "status": "built" },
         { "title": "Plugins decide what powder snow loses to what it puts out", "status": "built" },
+        { "title": "Plugins make a lightning bolt harmless", "status": "built" },
         { "title": "Potions and effects", "status": "built" },
         { "title": "Wind charged, weaving, oozing and infested", "status": "built" },
         { "title": "Mobs keep fire, air and falls over a restart", "status": "built" },
@@ -319,7 +323,7 @@
         { "title": "Link certificate checks pass published test cases", "status": "built" },
         { "title": "An expired cluster CA opens no link", "status": "open" },
         { "title": "Revoke the certificate of one instance", "status": "built" },
-        { "title": "Restart guidance for service managers", "status": "open" }
+        { "title": "Restart guidance for service managers", "status": "built" }
       ]
     },
     {
@@ -346,6 +350,7 @@
         { "title": "A start keeps registries, tags and recipes in the prepared file", "status": "built" },
         { "title": "A start keeps what loot tables are made from in the prepared file", "status": "built" },
         { "title": "A start keeps spawn data, biomes and path rows in the prepared file", "status": "built" },
+        { "title": "An instance without plugins listens within 100 ms", "status": "built" },
         { "title": "A start keeps every vanilla table in the prepared file", "status": "open" },
         { "title": "Plugin settings in TOML or JSON", "status": "built" },
         { "title": "Plugin settings in YAML", "status": "built" },

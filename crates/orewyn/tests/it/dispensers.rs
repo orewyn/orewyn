@@ -9,7 +9,8 @@ mod shears;
 
 use crate::common;
 
-use common::building::{assert_blocks, joined, passes, start, state_of, world};
+use crate::common::scene::start;
+use common::building::{assert_blocks, joined, passes, state_of, world};
 use common::mobs::spawned;
 use common::worlds::{entity_kind, nothing_for, until, watch};
 use orewyn::tools::testclient::{Fought, Other, Seen, TestClient};
