@@ -40,6 +40,8 @@ pub struct ClientRow {
     pub abilities: Abilities,
     /// What the client said about itself.
     pub info: ClientInfo,
+    /// The chunks around the player that it is streamed.
+    pub view_distance: u32,
     /// The round trip of the last keep-alive in milliseconds; `None` before the first.
     pub latency: Option<u32>,
     /// The operator level, 0 for none.

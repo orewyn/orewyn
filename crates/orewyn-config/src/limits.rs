@@ -22,6 +22,8 @@ pub struct LimitsFile {
     pub shared_cache_mib: u32,
     /// The most memory that the view which a plugin keeps may alone hold.
     pub view_memory_mib: u32,
+    /// The most chunks of view distance that a plugin can give one player, 2 to 32.
+    pub view_distance: u32,
     /// A job of `host:jobs` over this is stopped.
     pub job_deadline_ms: u64,
     /// Traps within a minute that pause the plugin.
@@ -52,6 +54,7 @@ impl Default for LimitsFile {
             memory_mib: 64,
             shared_cache_mib: 256,
             view_memory_mib: 64,
+            view_distance: 16,
             job_deadline_ms: 10_000,
             traps_before_pause: 3,
             traps_before_disable: None,
@@ -78,6 +81,8 @@ pub struct PluginLimits {
     pub shared_cache_mib: u32,
     /// The most memory of a kept view, in MiB.
     pub view_memory_mib: u32,
+    /// The most view distance that a plugin can give a player.
+    pub view_distance: u32,
     /// A job over this is stopped.
     pub job_deadline: Duration,
     /// Traps within a minute that pause the plugin.
@@ -115,6 +120,20 @@ const MAX_JOB_DEADLINE_MS: u64 = 60_000;
 /// A handler that runs longer holds its plugin, and a stop of the instance, for too long.
 const MAX_HANG_DEADLINE_MS: u64 = 60_000;
 
+/// Checks what bounds the shares of one plugin.
+fn shares(f: &LimitsFile) -> Result<(), ConfigError> {
+    if f.shared_cache_mib > 4096 {
+        return Err(value("plugin-limits.shared-cache-mib", "must be 0 to 4096"));
+    }
+    if f.view_memory_mib == 0 || f.view_memory_mib > 4096 {
+        return Err(value("plugin-limits.view-memory-mib", "must be 1 to 4096"));
+    }
+    if !(2..=32).contains(&f.view_distance) {
+        return Err(value("plugin-limits.view-distance", "must be 2 to 32"));
+    }
+    Ok(())
+}
+
 pub(crate) fn limits(f: &LimitsFile) -> Result<PluginLimits, ConfigError> {
     if f.hard_deadline_ms >= HALF_TICK_MS || f.hard_deadline_ms == 0 {
         return Err(value(
@@ -137,12 +156,7 @@ pub(crate) fn limits(f: &LimitsFile) -> Result<PluginLimits, ConfigError> {
     if f.memory_mib == 0 || f.memory_mib > 4096 {
         return Err(value("plugin-limits.memory-mib", "must be 1 to 4096"));
     }
-    if f.shared_cache_mib > 4096 {
-        return Err(value("plugin-limits.shared-cache-mib", "must be 0 to 4096"));
-    }
-    if f.view_memory_mib == 0 || f.view_memory_mib > 4096 {
-        return Err(value("plugin-limits.view-memory-mib", "must be 1 to 4096"));
-    }
+    shares(f)?;
     if f.job_deadline_ms == 0 || f.job_deadline_ms > MAX_JOB_DEADLINE_MS {
         return Err(value("plugin-limits.job-deadline-ms", "must be 1 to 60000"));
     }
@@ -180,6 +194,7 @@ pub(crate) fn limits(f: &LimitsFile) -> Result<PluginLimits, ConfigError> {
         memory_mib: f.memory_mib,
         shared_cache_mib: f.shared_cache_mib,
         view_memory_mib: f.view_memory_mib,
+        view_distance: f.view_distance,
         job_deadline: Duration::from_millis(f.job_deadline_ms),
         traps_before_pause: f.traps_before_pause,
         entities: f.entities,

@@ -57,7 +57,7 @@ proptest! {
     fn counted_tickets_match_the_plan(moves in proptest::collection::vec(viewers(), 1..8)) {
         let mut w = generated();
         for at in moves {
-            w.set_viewers(&at);
+            w.set_viewers(&at, BTreeMap::new());
             let want = required(&w, &at);
             prop_assert_eq!(wanted(&w), want.clone());
             w.load(&Pool::single());

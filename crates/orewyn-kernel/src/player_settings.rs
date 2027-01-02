@@ -22,6 +22,8 @@ pub struct PlayerSettings {
     pub pinned_spawns: BTreeSet<String>,
     /// How many chunks away a player sees other players.
     pub view_distance: u32,
+    /// The most that a plugin can give one player.
+    pub view_distance_limit: u32,
     /// The physics of each world that checks moves.
     pub physics: BTreeMap<String, Arc<dyn Physics>>,
     /// Where players are kept between visits.
@@ -56,6 +58,7 @@ impl Default for PlayerSettings {
             hardcore: BTreeSet::new(),
             pinned_spawns: BTreeSet::new(),
             view_distance: 10,
+            view_distance_limit: 16,
             physics: BTreeMap::new(),
             store: None,
             maps: None,
