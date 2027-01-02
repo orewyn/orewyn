@@ -1,7 +1,7 @@
 //! The memory budgets of `docs/design/performance.md`, counted by the allocator, so they do
 //! not depend on the machine or its load: what the vanilla tables, the block states of
-//! features, the recipe files, the tags and a lit chunk keep, and what a change
-//! of one block allocates in a chunk that readers hold. When a change lowers a figure, lower
+//! features, the recipe files, the tags and a lit chunk keep, what a change
+//! of one block allocates in a chunk that readers hold, and what a start allocates. When a change lowers a figure, lower
 //! its budget.
 //!
 //! One test only: the counting allocator counts every thread.
@@ -21,6 +21,8 @@ use stats_alloc::{INSTRUMENTED_SYSTEM, Region, StatsAlloc};
 
 #[path = "memory_cost/packages.rs"]
 mod packages;
+#[path = "memory_cost/start.rs"]
+mod start;
 #[path = "memory_cost/tags.rs"]
 mod tags;
 
@@ -213,4 +215,13 @@ fn memory_stays_within_the_documented_budgets() {
         tags + readers <= 700_000,
         "{tags} bytes of tags and {readers} of their readers"
     );
+
+    let data = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla");
+    let [allocations, bytes] = start::of_a_start(&data).expect("an instance starts");
+    println!("a start allocates {bytes} bytes in {allocations} allocations");
+    assert!(
+        allocations <= 850_000,
+        "{allocations} allocations for a start"
+    );
+    assert!(bytes <= 90_000_000, "a start allocates {bytes} bytes");
 }

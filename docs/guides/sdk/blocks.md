@@ -178,7 +178,7 @@ fn cleaned(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> boo
 }
 ```
 
-The event `orewyn:world/lightning-strike` comes before the bolt, and a cancel of it leaves no bolt at all.
+The event `orewyn:world/lightning-strike` comes before the bolt, a cancel of it leaves no bolt at all, and `set_harmless(true)` leaves a bolt that lights no fire and hurts nothing.
 
 A block that claims `grow-tree` answers `ctx.grow_tree` of any plugin, and Orewyn grows no tree itself ([ADR-3159](../../adr/ADR-3159-grow-tree-is-a-hook-and-growth-answers.md)). Grow the tree yourself, and return `true` if something grew. The claim is apart from `bone-meal`, so claim both on a sapling that your plugin grows.
 
