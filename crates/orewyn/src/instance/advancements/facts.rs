@@ -3,7 +3,7 @@
 use orewyn_shared::world::BiomeRegistry;
 
 use crate::model::item::ItemData;
-use crate::model::{BlockDeed, Deed, DeedBlock, DeedItem, DeedVehicle, Doer, Whereabouts};
+use crate::model::{BlockDeed, Deed, DeedBlock, DeedItem, Doer, Whereabouts};
 use crate::vanilla::progress::{Fact, Id, Trigger, TriggerEvent};
 
 mod entity;
@@ -12,7 +12,7 @@ mod moves;
 mod stack;
 mod strikes;
 
-use entity::animals;
+use entity::{animals, vehicle};
 use stack::{held, inventory, item};
 
 /// The names of the slots of [`Doer::equipment`].
@@ -57,16 +57,6 @@ fn block(block: &DeedBlock) -> Fact {
         .iter()
         .map(|(k, v)| (k.clone(), Fact::Text(v.clone().into())));
     Fact::record([("id", id(&block.name)), ("state", Fact::record(state))])
-}
-
-/// The vehicle as a condition on `vehicle` and its `passenger` reads it.
-fn vehicle(vehicle: &DeedVehicle) -> Fact {
-    let riders = vehicle.passengers.iter();
-    let riders = riders.map(|kind| Fact::record([("type", id(kind))]));
-    Fact::record([
-        ("type", id(&vehicle.kind)),
-        ("passenger", Fact::List(riders.collect())),
-    ])
 }
 
 fn player(biomes: &BiomeRegistry, items: &ItemData, doer: &Doer) -> Fact {

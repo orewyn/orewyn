@@ -4,11 +4,13 @@ mod blow;
 mod entity;
 mod item;
 mod place;
+mod vehicle;
 
 pub use blow::DeedBlow;
 pub use entity::DeedEntity;
 pub use item::DeedItem;
 pub use place::{DeedBlock, Whereabouts};
+pub use vehicle::DeedVehicle;
 
 /// The player who did something.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -21,15 +23,6 @@ pub struct Doer {
     pub stepping_on: Option<(DeedBlock, Whereabouts)>,
     /// What the player sits on, `None` on their own feet.
     pub vehicle: Option<DeedVehicle>,
-}
-
-/// What a player sits on.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub struct DeedVehicle {
-    /// Its type, with its namespace.
-    pub kind: String,
-    /// The types of who sits on it, the player among them.
-    pub passengers: Vec<String>,
 }
 
 /// How a block was used.
