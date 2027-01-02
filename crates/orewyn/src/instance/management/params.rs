@@ -47,7 +47,9 @@ fn check(schema: Schema, value: &Value) -> Result<(), RpcError> {
     let (ok, what) = match schema {
         Schema::Bool => (value.is_boolean(), "a boolean"),
         Schema::Int => (value.is_i64(), "a number"),
-        Schema::String | Schema::Difficulty | Schema::GameMode => (value.is_string(), "a string"),
+        Schema::String | Schema::Difficulty | Schema::GameMode | Schema::LogLevel => {
+            (value.is_string(), "a string")
+        }
         Schema::Array(items) => match value.as_array() {
             Some(all) => return all.iter().try_for_each(|v| check(*items, v)),
             None => (false, "a json array"),
@@ -55,7 +57,7 @@ fn check(schema: Schema, value: &Value) -> Result<(), RpcError> {
         // Only fields of a component have these.
         Schema::RuleType | Schema::RuleValue | Schema::PluginState => (true, "a value"),
         // The handler reads the fields.
-        Schema::Component(_) => (value.is_object(), "a JSON object"),
+        Schema::Component(_) | Schema::Object => (value.is_object(), "a JSON object"),
     };
     if ok {
         Ok(())

@@ -23,6 +23,10 @@ pub(super) enum Schema {
     PluginState,
     /// The value of a game rule.
     RuleValue,
+    /// The lowest level of the lines of a log.
+    LogLevel,
+    /// An object whose names are not fixed.
+    Object,
     Array(&'static Self),
     Component(&'static Component),
 }
@@ -49,6 +53,13 @@ component!(PLUGIN, "orewyn:plugin", {
 });
 component!(PLUGIN_CHANGE, "orewyn:plugin_change", {
     "plugins": Schema::Array(&PLUGIN), "refused": Schema::String,
+});
+component!(LOG_FILTER, "orewyn:log_filter", {
+    "level": Schema::LogLevel, "plugin": Schema::String,
+});
+component!(LOG_LINE, "orewyn:log_line", {
+    "time": Schema::String, "level": Schema::LogLevel, "target": Schema::String,
+    "message": Schema::String, "attributes": Schema::Object,
 });
 component!(PLAYER, "player", { "id": Schema::String, "name": Schema::String });
 component!(VERSION, "version", { "name": Schema::String, "protocol": Schema::Int });
@@ -107,6 +118,11 @@ impl Components {
             Schema::PluginState => self.named_type("orewyn:plugin_state", &["on", "off", "paused"]),
             Schema::RuleType => json!({ "type": "string", "enum": ["integer", "boolean"] }),
             Schema::RuleValue => json!({ "type": ["boolean", "integer"] }),
+            Schema::LogLevel => self.named_type(
+                "orewyn:log_level",
+                &["error", "warn", "info", "debug", "trace"],
+            ),
+            Schema::Object => json!({ "type": "object" }),
             Schema::Array(items) => json!({ "type": "array", "items": self.refer(*items) }),
             Schema::Component(c) => {
                 if !self.0.contains_key(c.name) {

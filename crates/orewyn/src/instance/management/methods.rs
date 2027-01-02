@@ -9,12 +9,13 @@ use serde_json::Value;
 
 use super::Links;
 use super::lists::{self, Verb};
+use super::log;
 use super::method::Method;
 use super::params;
 use super::plugins;
 use super::schema::{
-    INCOMING_IP_BAN, IP_BAN, KICK_PLAYER, OPERATOR, PLAYER, PLUGIN, SERVER_STATE, SYSTEM_MESSAGE,
-    Schema, TYPED_RULE, UNTYPED_RULE, USER_BAN, discover,
+    INCOMING_IP_BAN, IP_BAN, KICK_PLAYER, LOG_FILTER, OPERATOR, PLAYER, PLUGIN, SERVER_STATE,
+    SYSTEM_MESSAGE, Schema, TYPED_RULE, UNTYPED_RULE, USER_BAN, discover,
 };
 use super::served::served;
 use super::{rules, server, settings};
@@ -23,6 +24,8 @@ use super::{rules, server, settings};
 const CALL_TIMEOUT: Duration = Duration::from_secs(10);
 /// Answered before the instance has started, as is [`DISCOVER`].
 const STATUS: &str = "minecraft:server/status";
+/// Following the log answers before the start too, to show how it goes.
+const LOG: &str = "orewyn:log/";
 /// Not in the table: vanilla does not list it either.
 const DISCOVER: &str = "minecraft:rpc.discover";
 
@@ -40,6 +43,12 @@ methods! {
     @orewyn "plugins" "List the plugins and whether they run"
         None => "plugins" PLUGINS,
         |links, _| Box::pin(async move { Ok(plugins::list(&links.access)) });
+    @orewyn "log/subscribe" "Follow the log from a lowest level, of all or of one plugin"
+        Some(("filter", LOG_FILTER)) => "subscribed" Schema::Bool,
+        |links, param| Box::pin(async move { log::subscribe(links, param) });
+    @orewyn "log/unsubscribe" "Stop following the log"
+        None => "unsubscribed" Schema::Bool,
+        |links, _| Box::pin(async move { Ok(log::unsubscribe(links)) });
     "server/status" "Get server status"
         None => "status" SERVER_STATE,
         |links, _| Box::pin(server::status(links));
@@ -210,7 +219,8 @@ pub(super) async fn run(links: &Links, call: Call) -> Result<Value, RpcError> {
         .find(|m| m.name == call.method)
         .ok_or_else(|| RpcError::method_not_found(&call.written))?;
     // As vanilla before its server exists: only the discovery, and the status.
-    if !links.control.started() && method.name != STATUS {
+    let early = method.name == STATUS || method.name.starts_with(LOG);
+    if !links.control.started() && !early {
         let data = format!(
             "Method cannot be dispatched pre server initialization: {}",
             call.written

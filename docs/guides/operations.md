@@ -224,8 +224,23 @@ Orewyn has its own methods, which vanilla does not, in the namespace `orewyn:`. 
 | Method | What it does |
 |---|---|
 | `orewyn:plugins` | Lists each plugin by ID with its `version`, its `state` (`on`, `off` or `paused`), the `reason` when it is not on, and the `permissions` that wait for approval |
+| `orewyn:log/subscribe` | Sends the log from now on. The parameter `filter` has the lowest `level` (`error`, `warn`, `info`, `debug` or `trace`) and, if you want one plugin only, `plugin`, its ID. A second call replaces the first |
+| `orewyn:log/unsubscribe` | Stops it; `false` if the client did not follow the log |
 
 `orewyn:notification/plugins/changed` comes when a plugin is turned on or off, reloaded, paused or resumed, and when a reload is refused. Its parameter has `plugins`, each one that changed as `orewyn:plugins` lists it, and `refused`, the reason of a refused reload. A reason has no secrets and no addresses; for a config file that does not parse, the log says more.
+
+Each line of a followed log is an `orewyn:notification/log/line` with `time`, `level`, `target`, `message` and `attributes`:
+
+```json
+{"jsonrpc":"2.0","method":"orewyn:notification/log/line","params":[{"time":"2027-01-02T07:07:10.238938Z","level":"info","target":"orewyn::plugin","message":"arena ready","attributes":{"plugin.id":"acme:arena"}}]}
+```
+
+- You get the lines that the [log](#logs-and-crash-reports) takes: `log.level`, `log-level` and `RUST_LOG` decide what is there, and `level` only narrows it. Secrets and addresses are removed as in the log files.
+- `plugin` keeps the lines whose `plugin.id` is that ID or below it, also lines that the instance writes about the plugin.
+- If you read too slowly, lines are left out and `orewyn:notification/log/dropped` says how many. A client that takes nothing for 10 seconds is disconnected.
+- A message or attribute longer than 4096 bytes is cut. The libraries' own lines about management connections are not sent.
+
+You can follow the log before the instance has started.
 
 As in vanilla, the listener opens before the worlds load. Until the instance has started, `server/status` answers `started: false`, `rpc.discover` answers, and every other method is refused with `Invalid Request`.
 

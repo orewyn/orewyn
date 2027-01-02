@@ -5,6 +5,7 @@
 use std::collections::BTreeMap;
 use std::io::IsTerminal as _;
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use opentelemetry_sdk::trace::SdkTracer;
 use tracing::Subscriber;
@@ -20,6 +21,7 @@ use crate::instance::otlp::Export;
 use crate::instance::redact::Redacted;
 
 mod file;
+pub(crate) mod follow;
 mod levels;
 pub(crate) mod logfmt;
 
@@ -61,6 +63,9 @@ where
 /// The levels of the log of this process, once [`init`] has started it.
 static LEVELS: OnceLock<levels::Levels> = OnceLock::new();
 
+/// `log.player-addresses` of the running log, for the lines that followers get.
+static ADDRESSES: AtomicBool = AtomicBool::new(false);
+
 /// Gives the running log new levels. `None` when [`init`] did not start it, and `false`
 /// when `RUST_LOG` wins over `level`.
 pub(crate) fn change(level: LogLevel, plugins: &BTreeMap<String, LogLevel>) -> Option<bool> {
@@ -94,6 +99,7 @@ pub fn init<W>(
     let addresses = settings.player_addresses;
     // A second start fails below, so the first levels are those in use.
     let _ = LEVELS.set(levels.clone());
+    ADDRESSES.store(addresses, Ordering::Relaxed);
     tracing_subscriber::registry()
         .with(
             tracing_subscriber::fmt::layer()
@@ -118,6 +124,7 @@ pub fn init<W>(
                 .map(|records| records.with_filter(levels.to_collector())),
         )
         .with(export.tracer().map(spans))
+        .with(follow::Feed.with_filter(levels))
         .init();
     if addresses {
         tracing::warn!("log.player-addresses is on: the log shows the addresses of players");

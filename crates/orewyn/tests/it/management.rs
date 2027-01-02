@@ -3,6 +3,7 @@
 
 pub(crate) mod access;
 mod lists;
+mod log;
 mod plugins;
 mod schema;
 mod settings;

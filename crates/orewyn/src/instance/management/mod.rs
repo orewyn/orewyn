@@ -7,6 +7,7 @@ mod control;
 pub(in crate::instance) mod fuzz;
 mod handshake;
 mod lists;
+mod log;
 #[macro_use]
 mod method;
 mod methods;
@@ -42,6 +43,7 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 use crate::instance::guard::Guard;
+use crate::instance::logging::follow::Follow;
 use crate::net::places::{Place, Places};
 pub(crate) use control::Control;
 use handshake::{Refusal, Rules};
@@ -71,6 +73,8 @@ pub(crate) struct Links {
     /// Whether players connect to this instance. A game instance has its
     /// players through a proxy, which holds the server list and their views.
     pub(crate) front: bool,
+    /// The log, as this client follows it; each connection sets its own.
+    pub(crate) follow: Follow,
 }
 
 /// What the listener needs, read before it starts.

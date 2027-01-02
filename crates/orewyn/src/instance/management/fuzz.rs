@@ -75,6 +75,7 @@ fn run(call: Call) {
         access: Arc::new(Access::default()),
         control,
         front: true,
+        follow: crate::instance::logging::follow::Follow::default(),
     };
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_time()
