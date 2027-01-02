@@ -424,6 +424,15 @@ Most of each of those ticks was not loading but random ticks, which read a block
 
 All chunks were sent 15 to 16 seconds after the join, before and after, at both view distances. With the mobs, the ticks are as long before as after the chunks have loaded: what is over 10 ms is the steady cost of the mobs and their drops, not the join.
 
+Since then the kernel asks for less in each tick: the blocks that entities are in are read through a view that keeps the last chunk section, the size of an entity type is found once, and crowding keeps one list of cells. The same join on a 4-core x86-64 cloud machine, release builds without link-time optimisation, 5 runs each, with 284 saved mobs that no plugin runs ([ADR-1536](../adr/ADR-1536-plugins-alone-run-the-mobs.md)):
+
+| Ticks after the client logs in | Median tick, before | Median tick, after | 99th percentile, before | 99th percentile, after | Ticks over 10 ms, before | Ticks over 10 ms, after |
+|---|---|---|---|---|---|---|
+| 121 to 720 | 6.6 to 7.0 ms | 6.2 to 6.4 ms | 8.2 to 9.0 ms | 7.8 to 8.3 ms | 0 to 2 of 600 | 0 to 1 of 600 |
+| 1 to 120 | 6.8 to 7.5 ms | 6.2 to 6.6 ms | 26 to 35 ms | 26 to 33 ms | 5 to 6 of 120 | 5 to 6 of 120 |
+
+The slow ticks right after a join are there without any saved entity too (4 to 5 of 120): they are the first scheduled block ticks and the first sight of the chunks, not the mobs.
+
 ### CPU and memory of the tick
 
 What [ADR-0118](../adr/ADR-0118-ticks-cost-what-changed.md) and typed contract calls changed. Release build with the system allocator, 4 cores, 20 TPS, view distance 10, `test:flat` where the row says world, one run of 200 to 240 ticks each. CPU is of the whole process for each 50 ms tick; memory is the peak.
