@@ -6,7 +6,7 @@ use orewyn_shared::world::{BiomeRegistry, BlockRegistry};
 
 use crate::config::Config;
 use crate::plugin::{Part, Parts};
-use crate::vanilla::blocks::{LeftOut, VanillaBlocks};
+use crate::vanilla::blocks::VanillaBlocks;
 use crate::vanilla::redstone::{RedstoneLive, Shape};
 
 /// `vanilla:blocks`, with `vanilla:redstone` unless `[plugins]` turns it off.
@@ -22,10 +22,6 @@ pub(super) fn vanilla(
     let _states = crate::instance::prepared::states(&config.data_dir)?;
     let vanilla = VanillaBlocks::from_tables(&dir, tags, tables)?.with_biomes(biomes);
     let parts = Parts::of(&config.plugins.toggles)?;
-    let vanilla = vanilla.without(LeftOut {
-        growth: !parts.on(Part::Growth),
-        copper: !parts.on(Part::Copper),
-    });
     if !parts.on(Part::Redstone) {
         return Ok(vanilla);
     }

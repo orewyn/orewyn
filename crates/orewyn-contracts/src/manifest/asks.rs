@@ -3,11 +3,14 @@
 use super::Manifest;
 
 impl Manifest {
-    /// Whether it claims blocks, items or crafting grids, so that it runs once for the instance
+    /// Whether it claims blocks, weather ticks, items or crafting grids, so that it runs once for the instance
     /// and the instance does not start without it.
     #[must_use]
     pub fn claims(&self) -> bool {
-        !self.blocks.is_empty() || !self.items.is_empty() || !self.crafting.is_empty()
+        !self.blocks.is_empty()
+            || self.weather_ticks
+            || !self.items.is_empty()
+            || !self.crafting.is_empty()
     }
 
     /// Whether some event needs the answer of this plugin (`closed = true`).

@@ -1,0 +1,29 @@
+//! The answers of the kernel to a management call.
+
+use super::{BanRecord, IpBanRecord, ManagedPlayer, OperatorRecord, PlayerRef, RuleState};
+use crate::model::Setting;
+
+/// What the kernel answers to a [`ManagementCall`](super::ManagementCall).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ManagementReply {
+    /// Players, by name: those online, or the whitelist.
+    Players(Vec<ManagedPlayer>),
+    /// The players that were kicked, as the call named them.
+    Kicked(Vec<PlayerRef>),
+    /// The operators, by name.
+    Operators(Vec<OperatorRecord>),
+    /// The banned players, by name.
+    Bans(Vec<BanRecord>),
+    /// The banned addresses.
+    IpBans(Vec<IpBanRecord>),
+    /// Whether the call did all it was asked.
+    Done(bool),
+    /// Game rules: all of them, or the one that a call changed.
+    Rules(Vec<RuleState>),
+    /// A setting with its value.
+    Setting(Setting),
+    /// The difficulty of the default world.
+    Difficulty(crate::model::Difficulty),
+    /// The call was refused, with why.
+    Refused(String),
+}

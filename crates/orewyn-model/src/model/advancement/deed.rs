@@ -82,10 +82,10 @@ pub enum Deed {
         /// Where in the overworld it left.
         start: Whereabouts,
     },
-    /// The player hit another player, or another player hit them.
+    /// The player hit a mob or another player, or another player hit them.
     Hit {
-        /// Whether the player struck the blow.
-        struck: bool,
+        /// What the player struck; `None` when the player was hit.
+        struck: Option<Box<DeedEntity>>,
         /// The damage before armour and effects.
         dealt: f32,
         /// What it cost in health and absorption.
@@ -190,6 +190,8 @@ pub enum Deed {
     ShearedEquipment(String, DeedItem),
     /// The player lay down in a bed.
     SleptInBed,
+    /// Sneaking, they made no vibration that a listener would have taken.
+    AvoidedVibration,
     /// Two animals that the player fed had a baby: their type, with its namespace.
     BredAnimals(String),
     /// They tamed this animal.

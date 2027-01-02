@@ -10,6 +10,7 @@ mod backup;
 mod beside;
 mod cluster;
 mod commands;
+mod config_watch;
 pub mod convert;
 mod crash;
 mod data_packs;

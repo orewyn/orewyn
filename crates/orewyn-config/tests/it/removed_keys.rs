@@ -62,6 +62,8 @@ fn each_survival_switch_is_refused_and_names_the_plugin_to_install() {
         ("portals", "portals"),
         ("loot", "loot"),
         ("fishing", "fishing"),
+        ("growth", "growth"),
+        ("copper", "copper"),
     ] {
         let text = format!("[plugins]\n\"vanilla:{part}\" = false\n");
         let why = Config::from_toml(&text).unwrap_err().to_string();

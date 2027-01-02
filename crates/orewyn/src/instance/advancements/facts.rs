@@ -18,6 +18,12 @@ use stack::{held, inventory, item};
 /// The names of the slots of [`Doer::equipment`].
 const SLOTS: [&str; 6] = ["mainhand", "offhand", "head", "chest", "legs", "feet"];
 
+/// The stacks of the six slots as a condition on `equipment` reads them.
+fn worn(items: &ItemData, equipment: &[Option<DeedItem>; 6]) -> Fact {
+    let slots = SLOTS.into_iter().zip(equipment);
+    Fact::record(slots.map(|(slot, stack)| (slot, held(items, stack.as_ref()))))
+}
+
 /// The identifier, or `Absent` for a name that is none.
 fn id(name: &str) -> Fact {
     Id::parse(name).map_or(Fact::Absent, Fact::Id)
@@ -54,10 +60,6 @@ fn block(block: &DeedBlock) -> Fact {
 }
 
 fn player(biomes: &BiomeRegistry, items: &ItemData, doer: &Doer) -> Fact {
-    let worn = SLOTS
-        .into_iter()
-        .zip(&doer.equipment)
-        .map(|(slot, stack)| (slot, held(items, stack.as_ref())));
     let stepping_on = doer.stepping_on.as_ref().map_or(Fact::Absent, |(on, at)| {
         place(biomes, at).with("block", block(on))
     });
@@ -65,7 +67,7 @@ fn player(biomes: &BiomeRegistry, items: &ItemData, doer: &Doer) -> Fact {
         ("type", id("minecraft:player")),
         ("location", place(biomes, &doer.at)),
         ("stepping_on", stepping_on),
-        ("equipment", Fact::record(worn)),
+        ("equipment", worn(items, &doer.equipment)),
     ])
 }
 
@@ -160,6 +162,7 @@ pub(super) fn events(
     match deed {
         Deed::Second => vec![event(Trigger::Tick), event(Trigger::Location)],
         Deed::SleptInBed => vec![event(Trigger::SleptInBed)],
+        Deed::AvoidedVibration => vec![event(Trigger::AvoidVibration)],
         Deed::BredAnimals(_) | Deed::TamedAnimal(_) => animals(biomes, data, &event, doer, deed),
         Deed::Enchanted { item, levels } => {
             vec![enchanted(

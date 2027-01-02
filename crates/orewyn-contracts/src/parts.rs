@@ -12,10 +12,6 @@ use crate::plugin::{PluginId, Toggles};
 pub enum Part {
     /// Circuits, pistons, hoppers and dispensers.
     Redstone,
-    /// Plants, leaves, grass, ice and snow, dripstone and bone meal.
-    Growth,
-    /// Copper that ages.
-    Copper,
     /// Vanilla commands that change a game, functions and command blocks.
     Commands,
 }
@@ -26,8 +22,6 @@ impl Part {
     pub const fn id(self) -> &'static str {
         match self {
             Self::Redstone => "vanilla:redstone",
-            Self::Growth => "vanilla:growth",
-            Self::Copper => "vanilla:copper",
             Self::Commands => "vanilla:commands",
         }
     }
@@ -36,7 +30,7 @@ impl Part {
         1 << (self as u32)
     }
 
-    const ALL: [Self; 4] = [Self::Redstone, Self::Growth, Self::Copper, Self::Commands];
+    const ALL: [Self; 2] = [Self::Redstone, Self::Commands];
 }
 
 /// Which parts are on. All are by default.

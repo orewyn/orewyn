@@ -1,6 +1,6 @@
 //! Chorus plants and flowers, which grow into trees on end stone.
 
-use orewyn_shared::world::behaviour::{Effect, Pos, Side};
+use orewyn_shared::world::behaviour::{Pos, Side};
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
 use super::name_at;
@@ -12,20 +12,8 @@ use crate::vanilla::worldgen::features::State;
 const PLANT: &str = "minecraft:chorus_plant";
 const FLOWER: &str = "minecraft:chorus_flower";
 const END_STONE: &str = "minecraft:end_stone";
-/// The level events of a flower that grows and one that dies.
-const GREW: i32 = 1033;
-const DIED: i32 = 1034;
-
 fn air(w: &World<'_>, pos: Pos) -> bool {
     w.get(pos) == w.data.air
-}
-
-/// Whether every horizontal neighbour of `pos` but the one on `from` is air.
-fn alone(w: &World<'_>, pos: Pos, from: Option<Side>) -> bool {
-    HORIZONTAL
-        .into_iter()
-        .filter(|&s| Some(s) != from)
-        .all(|s| air(w, s.from(pos)))
 }
 
 /// Whether a plant connects to the block on `side`.
@@ -101,82 +89,6 @@ impl ChorusFlower {
     }
 }
 
-/// How high the flower may still climb: whether it grows up, and whether end stone is near.
-fn climbs(w: &World<'_>, pos: Pos, random: &mut TickRandom) -> (bool, bool) {
-    let below = name_at(w, pos, Side::Down);
-    if below != PLANT {
-        return (below == END_STONE || air(w, Side::Down.from(pos)), false);
-    }
-    let (mut height, mut stone, mut at) = (1, false, Side::Down.from(pos));
-    for _ in 0..4 {
-        at = Side::Down.from(at);
-        match w.name(w.get(at)) {
-            PLANT => height += 1,
-            name => {
-                stone = name == END_STONE;
-                break;
-            }
-        }
-    }
-    let grows = height < 2 || height <= random.next_below(if stone { 5 } else { 4 });
-    (grows, stone)
-}
-
-/// The flower grows upward or sideways, or dies.
-fn grow(w: &World<'_>, pos: Pos, state: State, age: u32, random: &mut TickRandom) -> Reaction {
-    let flower = |age: u32| w.with(state, "age", &age.to_string());
-    let above = Side::Up.from(pos);
-    let (up, stone) = climbs(w, pos, random);
-    let mut blocks = Vec::new();
-    let mut grown = Vec::new();
-    if up && alone(w, above, None) && air(w, Side::Up.from(above)) {
-        grown.push(Side::Up);
-        blocks.push((above, flower(age)));
-    } else if age < 4 {
-        let tries = random.next_below(4) + u32::from(stone);
-        for _ in 0..tries {
-            let side = HORIZONTAL[random.next_below(4) as usize % 4];
-            let target = side.from(pos);
-            let free = air(w, target)
-                && air(w, Side::Down.from(target))
-                && alone(w, target, Some(side.opposite()));
-            if free && !grown.contains(&side) {
-                grown.push(side);
-                blocks.push((target, flower(age + 1)));
-            }
-        }
-    }
-    let (next, event) = if grown.is_empty() {
-        (Some(flower(5)), DIED)
-    } else {
-        (connected(w, pos, &grown), GREW)
-    };
-    blocks.extend(next.map(|s| (pos, s)));
-    Reaction {
-        blocks,
-        effects: vec![(pos, Effect::Level { event, data: 0 })],
-        ..Reaction::default()
-    }
-}
-
 impl Family for ChorusFlower {
     breaks_by_tick!();
-
-    fn ticks_randomly(&self) -> bool {
-        true
-    }
-
-    fn random_tick(
-        &self,
-        w: &World<'_>,
-        pos: Pos,
-        state: State,
-        random: &mut TickRandom,
-    ) -> Reaction {
-        let age: u32 = w.prop(state, "age").parse().unwrap_or(5);
-        if age >= 5 || !air(w, Side::Up.from(pos)) {
-            return Reaction::default();
-        }
-        grow(w, pos, state, age, random)
-    }
 }

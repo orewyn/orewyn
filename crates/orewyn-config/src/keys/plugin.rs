@@ -5,7 +5,7 @@ use crate::config::Key;
 pub(super) const KEYS: &[Key] = &[
     Key {
         name: "plugin-reload.enabled",
-        doc: "Look for changed, added and removed plugin files, and for changed toggles and permissions in the config file, while the instance runs, and apply them between two ticks. `false` loads plugins at start only.",
+        doc: "Look for changed, added and removed plugin files, and for changed toggles and permissions in the config file, while the instance runs, and apply them between two ticks. A changed setting or log level in the config file applies too. `false` loads plugins at start only and reads the config file at start only.",
     },
     Key {
         name: "plugin-reload.poll-ms",
