@@ -11,6 +11,7 @@ use crate::common::scene;
 use crate::displays::books::setup;
 
 mod commands;
+mod plugins;
 
 /// The stone that the sign is placed on, and the sign.
 pub(crate) const GROUND: [i32; 3] = [1, 62, 1];

@@ -276,6 +276,10 @@ Version 0.1.0; implemented by the host.
 - `clear-player-outline(viewer: Handle, player: Handle) -> ()`
 - `outline-player-for-all(player: Handle, color: String) -> ()`
 - `clear-player-outline-for-all(player: Handle) -> ()`
+- `disguise-player(viewer: Handle, player: Handle, kind: String, data: Vec<u8>) -> ()`
+- `clear-player-disguise(viewer: Handle, player: Handle) -> ()`
+- `disguise-player-for-all(player: Handle, kind: String, data: Vec<u8>) -> ()`
+- `clear-player-disguise-for-all(player: Handle) -> ()`
 
 ## `host:entities/any`
 
