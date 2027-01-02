@@ -4,7 +4,6 @@
 use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::{DispenseAnswer, Dispensed, Effect, Flags, Held, Pos, Side};
-use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::ticks::Reaction;
 
 use super::ask::ask;
@@ -13,16 +12,12 @@ use crate::kernel::blocks::effects::Cue;
 use crate::kernel::blocks::react::Reactor;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
-use crate::kernel::drops::Content;
 use crate::kernel::inventory::Holding;
 use crate::kernel::inventory::container::Kind;
 use crate::kernel::tick::State;
 use crate::model::SoundCategory;
 use crate::model::item::ItemEntity;
 use crate::model::item::{ContainerData, ItemData, ItemStack, Made};
-
-/// Half the width of an item entity, which is also half its height.
-const ITEM: f64 = 0.125;
 
 mod carts;
 mod loose;
@@ -214,29 +209,10 @@ impl Store for Running<'_> {
 
     fn pick_up(
         &mut self,
-        [min, max]: Area,
+        area: Area,
         take: &mut dyn FnMut(&mut Self, ItemStack) -> Option<ItemStack>,
     ) -> bool {
-        let area = Aabb {
-            min: min.into(),
-            max: max.into(),
-        };
-        let all = &mut self.state.entities.all;
-        let near = all.close(self.world, &area).into_iter();
-        let lying: Vec<_> = near
-            .filter_map(|id| Some((id, all.get(&id)?)))
-            .filter(|(_, e)| {
-                let [ex, ey, ez] = e.position;
-                let low = [ex - ITEM, ey, ez - ITEM];
-                let high = [ex + ITEM, ey + 2.0 * ITEM, ez + ITEM];
-                (0..3).all(|i| low[i] < max[i] && high[i] > min[i])
-            })
-            .filter_map(|(id, e)| match &e.loose.as_ref()?.content {
-                Content::Item(stack) => Some((id, stack.clone())),
-                Content::Orb(_) => None,
-            })
-            .collect();
-        for (id, stack) in lying {
+        for (id, stack) in self.lying_in(area) {
             let count = stack.count;
             match take(self, stack) {
                 None => {

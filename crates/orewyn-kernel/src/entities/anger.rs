@@ -63,24 +63,12 @@ impl State {
         let monster = self.monster_of(victim);
         let alerts = monster.is_none_or(|m| m.alerts);
         let range = monster.map_or(CALL[0], |m| m.follow_range);
-        let near = |at: [f64; 3]| {
-            (at[0] - position[0]).abs() <= range
-                && (at[1] - position[1]).abs() <= CALL[1]
-                && (at[2] - position[2]).abs() <= range
-        };
+        let reach = [range, CALL[1], range];
+        let near = |at: [f64; 3]| (0..3).all(|a| (at[a] - position[a]).abs() <= reach[a]);
+        let corner = |way: f64| std::array::from_fn::<_, 3, _>(|a| position[a] + way * reach[a]);
         let area = Aabb {
-            min: [
-                position[0] - range,
-                position[1] - CALL[1],
-                position[2] - range,
-            ]
-            .into(),
-            max: [
-                position[0] + range,
-                position[1] + CALL[1],
-                position[2] + range,
-            ]
-            .into(),
+            min: corner(-1.0).into(),
+            max: corner(1.0).into(),
         };
         let around = self.entities.all.close(&world, &area);
         let mut called: Vec<EntityId> = around
