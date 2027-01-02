@@ -11,6 +11,7 @@ impl Split for Staged {
             base,
             high,
             past,
+            called,
         } = self;
         // A part numbers what it spawns past its stock from the place of its world among
         // all of them, so it gets the whole order and what was taken so far.
@@ -20,6 +21,7 @@ impl Split for Staged {
             base: *base,
             high: *high,
             past: past.clone(),
+            called: *called,
         }
     }
 
@@ -30,9 +32,11 @@ impl Split for Staged {
             base: _base,
             high,
             past,
+            called,
         } = other;
         self.worlds.join(worlds);
         self.high = self.high.max(high);
+        self.called |= called;
         self.past.resize(self.past.len().max(past.len()), 0);
         for (mine, theirs) in self.past.iter_mut().zip(past) {
             *mine = (*mine).max(theirs);

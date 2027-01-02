@@ -8,10 +8,12 @@ use std::time::Instant;
 
 use crate::kernel::chunks::{Reports, WorldChunks};
 use crate::kernel::tick::State;
+use crate::model::Notice;
 use crate::model::pregen::Run;
 
 pub(crate) mod control;
 mod missing;
+mod tell;
 use missing::Missing;
 
 /// The chunks of a run in one request: 8 columns of a band. The order of their steps depends on
@@ -43,6 +45,8 @@ pub(crate) struct Active {
     time: SharedClock,
     /// Ticks since `done` last rose.
     idle: u64,
+    /// When the management clients were last told how far it is, and what.
+    told: Option<(Instant, u64)>,
 }
 
 impl Active {
@@ -55,6 +59,7 @@ impl Active {
             since: (time.now(), run.saved),
             time,
             idle: 0,
+            told: None,
         }
     }
 
@@ -153,7 +158,7 @@ impl State {
     }
 
     /// Reads the saved runs, the first time.
-    fn read_runs(&mut self) {
+    pub(crate) fn read_runs(&mut self) {
         if std::mem::replace(&mut self.pregeneration.read, true) {
             return;
         }
@@ -179,6 +184,7 @@ impl State {
         self.read_runs();
         let log = self.tick.is_multiple_of(LOG_EVERY);
         let mut stuck = false;
+        let notices = self.commands.access.notices();
         for (world, active) in &mut self.pregeneration.all {
             let Some(chunks) = self.chunks.get_mut(world) else {
                 continue;
@@ -197,6 +203,7 @@ impl State {
                     "Finished pregenerating {world}: {}",
                     active.progress()
                 );
+                notices.send(vec![active.ended(world, false)]);
             } else if active.idle >= STUCK && chunks.any_failed() {
                 tracing::error!(
                     minecraft.world.id = %world,
@@ -205,12 +212,17 @@ impl State {
                 active.withdraw(chunks);
                 active.run.paused = true;
                 stuck = true;
+                notices.send(vec![Notice::Pregenerating(active.row(world))]);
+                continue;
             } else if log {
                 tracing::info!(
                     target: "orewyn::console",
                     "Pregenerating {world}: {}",
                     active.progress()
                 );
+            }
+            if !active.finished() {
+                notices.send(active.news(world).into_iter().collect());
             }
         }
         if stuck {

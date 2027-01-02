@@ -5,7 +5,7 @@ mod between;
 mod finishing;
 mod kept;
 mod loads;
-mod mock;
+pub(crate) mod mock;
 mod near;
 mod offtick;
 mod packed;
@@ -32,7 +32,7 @@ use super::{Providers, Settings, WorldChunks};
 use crate::kernel::tick::pool::Pool;
 use mock::{Dark, Memory, Test};
 
-fn settings() -> Settings {
+pub(crate) fn settings() -> Settings {
     Settings {
         dimension_type: "minecraft:overworld".to_owned(),
         dimension: Dimension {
@@ -56,7 +56,7 @@ fn settings() -> Settings {
     }
 }
 
-fn world(p: Providers, s: Settings) -> WorldChunks {
+pub(crate) fn world(p: Providers, s: Settings) -> WorldChunks {
     let ctx = WorldCtx {
         world: "orewyn:world".to_owned(),
         seed: 7,
@@ -67,7 +67,7 @@ fn world(p: Providers, s: Settings) -> WorldChunks {
     WorldChunks::new(ctx, p, s)
 }
 
-fn providers(generator: &Arc<Test>, mem: &Arc<Memory>) -> Providers {
+pub(crate) fn providers(generator: &Arc<Test>, mem: &Arc<Memory>) -> Providers {
     Providers {
         spawning: None,
         mobs: None,

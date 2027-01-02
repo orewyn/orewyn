@@ -47,13 +47,27 @@ impl OfLoot {
     fn take(&self) -> Vec<LootMade> {
         std::mem::take(&mut *self.0.lock().unwrap_or_else(PoisonError::into_inner))
     }
+
+    fn is_empty(&self) -> bool {
+        let all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        all.is_empty()
+    }
 }
 
 impl State {
+    /// Whether a plugin has a map of loot to hear of.
+    pub(crate) fn tells_loot_maps(&self) -> bool {
+        let maps = self.inventories.maps.as_ref();
+        maps.is_some_and(|shelf| !shelf.of_loot.is_empty()) && self.watched(LOOT_MAP)
+    }
+
     /// The events of the maps that loot made.
     pub(crate) fn loot_map_events(&mut self) -> Vec<New> {
         let maps = self.inventories.maps.as_ref();
         let made = maps.map(|shelf| shelf.of_loot.take()).unwrap_or_default();
+        if !self.watched(LOOT_MAP) {
+            return Vec::new();
+        }
         made.into_iter()
             .map(|made| New {
                 event: LOOT_MAP.into(),

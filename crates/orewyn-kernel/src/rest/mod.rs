@@ -36,7 +36,7 @@ pub(crate) struct Rest {
     /// The tick of the next phantom spawn of each world.
     phantoms: BTreeMap<String, u64>,
     /// What waits for the plugins.
-    asked: Vec<ask::Asked>,
+    pub(crate) asked: Vec<ask::Asked>,
 }
 
 /// A player in a bed.
