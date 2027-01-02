@@ -71,47 +71,50 @@ impl Sections {
     }
 }
 
-/// Half the width and the height of the largest box that any step takes `entity` to have.
+/// Half the width and the height of the box that an entity has now, of the walker's or the
+/// one that is hit the larger.
 fn reach(entity: &Entity) -> (f64, f64) {
+    reach_of(entity, mob_size(entity))
+}
+
+/// [`reach`] of an entity whose [`mob_size`] is `hit`.
+fn reach_of(entity: &Entity, hit: Option<(f64, f64)>) -> (f64, f64) {
     let walker = entity.living.as_ref().map(|m| {
         let [height, ..] = m.build.heights;
         (f64::from(m.build.width), f64::from(height))
     });
-    let (width, height) = [walker, mob_size(entity)]
-        .into_iter()
-        .flatten()
-        .fold(LEAST, |a, b| (a.0.max(b.0), a.1.max(b.1)));
+    let (width, height) = larger([walker, hit], LEAST);
     (width / 2.0, height)
 }
 
+/// The largest width and the largest height of `sizes` and `least`.
+fn larger(sizes: [Option<(f64, f64)>; 2], least: (f64, f64)) -> (f64, f64) {
+    let sizes = sizes.into_iter().flatten();
+    sizes.fold(least, |a, b| (a.0.max(b.0), a.1.max(b.1)))
+}
+
 /// As [`reach`], for every box that a step takes `entity` to have: also that of its grown
-/// type, the one it spawned with and the one that a ray hits.
+/// type, the one it spawned with and the one that a ray hits. It runs for each entity that
+/// moved, so it looks up a size once.
 fn widest(entity: &Entity) -> (f64, f64) {
-    // `ponytail:` the lid of an open shulker may reach below its feet. Upgrade path: a box in
-    // place of a size.
-    if entity.peek().is_some_and(|peek| peek > 0) {
-        return (f64::INFINITY, f64::INFINITY);
-    }
-    let kind = entity.kind.info().map(|k| k.name);
-    let other = kind.and_then(|kind| {
-        if entity.loose.is_some() {
-            return None;
+    let hit = mob_size(entity);
+    let (half, height) = reach_of(entity, hit);
+    let kind = || entity.kind.info().map(|k| k.name);
+    let other = match hit {
+        // `ponytail:` the lid of an open shulker may reach below its feet. Upgrade path: a
+        // box in place of a size.
+        Some(_) if entity.peek().is_some_and(|peek| peek > 0) => {
+            return (f64::INFINITY, f64::INFINITY);
         }
-        if mob_size(entity).is_none() {
-            return target_size(kind, entity);
-        }
-        // Only a mob that is scaled down is smaller than its type.
-        let grown = (entity.scale() < 1.0).then(|| living_size(kind));
-        grown
-            .flatten()
-            .map(|(width, height, _)| (width.into(), height.into()))
-    });
+        // Only a young mob is smaller than its type.
+        Some(_) if entity.life.is_baby() => kind()
+            .and_then(living_size)
+            .map(|(width, height, _)| (width.into(), height.into())),
+        None if entity.loose.is_none() => kind().and_then(|k| target_size(k, entity)),
+        _ => None,
+    };
     let natural = entity.natural.map(|n| (n.width, n.height));
-    let (half, height) = reach(entity);
-    let (width, height) = [other, natural]
-        .into_iter()
-        .flatten()
-        .fold((half * 2.0, height), |a, b| (a.0.max(b.0), a.1.max(b.1)));
+    let (width, height) = larger([other, natural], (half * 2.0, height));
     (width / 2.0, height)
 }
 
