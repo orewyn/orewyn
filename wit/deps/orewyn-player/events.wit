@@ -114,6 +114,28 @@ interface events {
     reason: dismount-reason,
   }
 
+  /// Why a spectator stopped viewing through an entity.
+  enum spectate-end-reason {
+    /// The spectator sneaked.
+    sneak,
+    /// The spectator was teleported, or moved to another world.
+    teleport,
+    /// The spectator left spectator mode.
+    game-mode,
+    /// The target left the world of the spectator, or is hidden from it now.
+    target-left,
+    /// A command or a plugin gave the spectator its own view back.
+    stopped,
+    /// The spectator views through another target now.
+    switched,
+  }
+
+  record spectate-end {
+    /// The UUID of what the spectator viewed through.
+    target: string,
+    reason: spectate-end-reason,
+  }
+
   enum hand {
     main,
     off,
@@ -1009,6 +1031,10 @@ interface events {
     mount(ride),
     /// `orewyn:player/dismount`.
     dismount(dismount),
+    /// `orewyn:player/spectate-start`: the UUID of what the spectator now views through.
+    spectate-start(string),
+    /// `orewyn:player/spectate-end`.
+    spectate-end(spectate-end),
     /// `orewyn:player/settings`: the client sent its settings again.
     settings,
     /// `orewyn:player/push`.

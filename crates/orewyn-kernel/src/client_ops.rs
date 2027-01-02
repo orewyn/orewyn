@@ -2,7 +2,9 @@
 //! ([ADR-0089](../../../docs/adr/ADR-0089-host-clients-and-the-setback-rule.md)).
 
 use crate::model::particles::{ParticleData, VibrationTarget};
-use crate::model::{Abilities, DismountReason, GameMode, PlayerCommand, SoundFrom};
+use crate::model::{
+    Abilities, DismountReason, GameMode, PlayerCommand, SoundFrom, SpectateEndReason,
+};
 use uuid::Uuid;
 
 mod turn;
@@ -40,7 +42,7 @@ impl State {
             ClientOp::Disconnect(reason) => PlayerCommand::Disconnect(reason),
             ClientOp::Teleport { position, rotation } => {
                 // As vanilla: a teleport ends a spectator's view through an entity.
-                self.stop_camera(entity);
+                self.stop_camera(entity, SpectateEndReason::Teleport);
                 // As vanilla: a teleport takes a rider off its vehicle.
                 self.unseat_player(entity, DismountReason::Teleport);
                 // The kernel's position is the target from this tick on.
