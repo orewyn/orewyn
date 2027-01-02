@@ -64,7 +64,7 @@ Another part is not checked: the catalogue lists it, and a pack or plugin advanc
 | `recipe_unlocked` | A recipe new to the recipe book |
 | `recipe_crafted` | Taking a crafting result that the recipe book has. The ingredients are not known, so a condition on them is undecided. Taking the result of a smithing table tells its recipe |
 | `crafter_recipe_crafted` | The crafter block |
-| `consume_item`, `using_item` | Eating and using an item over time. A spyglass also tells the type of what the player looks at, `looking_at`: the first entity on the view within 100 blocks that no block hides. No other trigger tells it, and the ender dragon is one box, not its parts |
+| `consume_item`, `using_item` | Eating and using an item over time. `using_item` is told each tick of any such use: food, drink, a bow, crossbow or trident, a shield, a spyglass, a goat horn, a spear, a bundle or an item that a plugin holds in use. A spyglass also tells the type of what the player looks at, `looking_at`: the first entity on the view within 100 blocks that no block hides. No other trigger tells it, and the ender dragon is one box, not its parts |
 | `player_hurt_entity`, `entity_hurt_player` | A blow that hurts a player, by a swing, a projectile or anything else, told to the player and to a player who struck. With it: the damage type, the direct entity and the one behind it. Whether a shield blocked it is not known. A player's blow on a mob is not told |
 | `player_killed_entity` | A player killing a mob or another player, with the killing blow |
 | `entity_killed_player` | A player killed by another player, with the killing blow |
