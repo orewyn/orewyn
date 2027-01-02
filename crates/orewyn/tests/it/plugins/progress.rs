@@ -19,7 +19,7 @@ use orewyn::tools::testclient::{BookSeen, TestClient};
 use std::time::Duration;
 
 /// [`WORLD`] stored in the folder of `dir`, with a data pack of vanilla's advancements.
-fn with_vanillas_advancements(dir: &plugins::Dir) -> String {
+pub(super) fn with_vanillas_advancements(dir: &plugins::Dir) -> String {
     let folder = dir.path.join("world");
     vanilla_advancements(&folder);
     let path = folder.display().to_string();
@@ -99,7 +99,7 @@ async fn a_plugin_changes_advancements_and_statistics_and_shows_toasts() {
 }
 
 /// Uses the entity and gives what the client hears then.
-async fn trade(client: &mut TestClient, entity: i32, hand: InteractionHand) -> Told {
+pub(super) async fn trade(client: &mut TestClient, entity: i32, hand: InteractionHand) -> Told {
     client.use_entity(entity, hand).await.unwrap();
     heard(client, 1000).await
 }

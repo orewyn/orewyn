@@ -21,6 +21,8 @@ pub(super) enum Schema {
     GameMode,
     /// Whether a plugin runs.
     PluginState,
+    /// The weather of a world.
+    Weather,
     /// The value of a game rule.
     RuleValue,
     /// The lowest level of the lines of a log.
@@ -60,6 +62,12 @@ component!(LOG_FILTER, "orewyn:log_filter", {
 component!(LOG_LINE, "orewyn:log_line", {
     "time": Schema::String, "level": Schema::LogLevel, "target": Schema::String,
     "message": Schema::String, "attributes": Schema::Object,
+});
+component!(WORLD_TIME, "orewyn:world_time", { "game": Schema::Int, "day": Schema::Int });
+component!(WORLD, "orewyn:world", {
+    "id": Schema::String, "dimension": Schema::String, "players": Schema::Int,
+    "loadedChunks": Schema::Int, "time": WORLD_TIME, "weather": Schema::Weather,
+    "difficulty": Schema::Difficulty,
 });
 component!(BACKUP_END, "orewyn:backup_end", {
     "name": Schema::String, "failed": Schema::String,
@@ -122,6 +130,13 @@ component!(UNTYPED_RULE, "untyped_game_rule", {
     "key": Schema::String, "value": Schema::RuleValue,
 });
 
+component!(WORLD_RULE, "orewyn:world_game_rule", {
+    "world": Schema::String, "key": Schema::String, "value": Schema::RuleValue,
+});
+component!(WORLD_RULE_CHANGE, "orewyn:world_game_rule_change", {
+    "worlds": Schema::Array(&Schema::String), "gamerule": TYPED_RULE,
+});
+
 /// The types that the methods name, each once.
 #[derive(Default)]
 struct Components(BTreeMap<&'static str, Value>);
@@ -141,6 +156,7 @@ impl Components {
                 &["survival", "creative", "adventure", "spectator"],
             ),
             Schema::PluginState => self.named_type("orewyn:plugin_state", &["on", "off", "paused"]),
+            Schema::Weather => self.named_type("orewyn:weather", &["clear", "rain", "thunder"]),
             Schema::RuleType => json!({ "type": "string", "enum": ["integer", "boolean"] }),
             Schema::RuleValue => json!({ "type": ["boolean", "integer"] }),
             Schema::LogLevel => self.named_type(

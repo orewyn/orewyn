@@ -141,14 +141,6 @@ impl Statistics {
         self.counters.ptr_eq(&held.counters)
     }
 
-    /// Puts a counter back to zero.
-    pub fn reset(&mut self, kind: StatType, key: &str) {
-        let value = self.get(kind, key);
-        if value != 0 {
-            self.add(kind, key, value.saturating_neg());
-        }
-    }
-
     /// Whether there is no counter.
     #[must_use]
     pub fn is_empty(&self) -> bool {

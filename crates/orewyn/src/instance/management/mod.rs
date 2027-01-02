@@ -24,6 +24,7 @@ mod served;
 mod server;
 mod settings;
 mod tls;
+mod worlds;
 
 use crate::instance::admin::accept;
 use std::ffi::OsString;
@@ -47,7 +48,6 @@ use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
 use crate::instance::guard::Guard;
-use crate::instance::logging::follow::Follow;
 use crate::net::places::{Place, Places};
 pub(crate) use control::Control;
 use handshake::{Refusal, Rules};
@@ -77,7 +77,7 @@ pub(crate) struct Links {
     /// Whether players connect to this instance. A game instance has its
     /// players through a proxy, which holds the server list and their views.
     pub(crate) front: bool,
-    pub(crate) follow: Follow,
+    pub(crate) follow: crate::instance::logging::follow::Follow,
 }
 
 /// What the listener needs, read before it starts.

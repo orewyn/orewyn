@@ -57,12 +57,6 @@ impl State {
             self.set_position(player, old.moved(Some(lying(head)), None));
             forget(self.chunks.values_mut(), Mover::Entity(player));
         }
-        if let Some(statistics) = self.statistics.get(&player) {
-            statistics.lock().reset(
-                crate::model::statistics::StatType::Custom,
-                "minecraft:time_since_rest",
-            );
-        }
         let straw = self.name_of_block(world, head) == Some(STRAW);
         let slept = if straw {
             "sleep_in_straw_bed"
