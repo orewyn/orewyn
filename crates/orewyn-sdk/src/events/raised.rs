@@ -13,9 +13,9 @@ use super::{
     PlayerJump, PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMenuText, PlayerMenuTrade,
     PlayerMount, PlayerMove, PlayerPayload, PlayerPickupItem, PlayerPlaceBlock, PlayerPong,
     PlayerPortal, PlayerPush, PlayerResourcePack, PlayerRespawn, PlayerRespawnPoint,
-    PlayerSettings, PlayerSwapHands, PlayerSwing, PlayerSwitch, PlayerTeleport,
-    PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint, PlayerUseBucket,
-    PlayerUseItem, PlayerUseOnBlock, PlayerVehicleMove, PlayerWake, StatisticChange, StatusPing,
+    PlayerSettings, PlayerSwapHands, PlayerSwing, PlayerSwitch, PlayerTeleport, PlayerToggleFlight,
+    PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint, PlayerUseBucket, PlayerUseItem,
+    PlayerUseOnBlock, PlayerVehicleMove, PlayerWake, StatisticChange, StatusPing,
 };
 
 /// An event of one of the types that the SDK knows.
