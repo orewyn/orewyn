@@ -49,7 +49,7 @@ mod live;
 mod live_world;
 mod login;
 mod look;
-mod management;
+pub mod management;
 pub mod map;
 mod marks;
 pub mod memories;
@@ -184,9 +184,9 @@ pub use live_tags::{LiveTags, Tags};
 pub use login::{LoginDecision, LoginRequest};
 pub use look::{EntityLook, Hooked};
 pub use management::{
-    BanEdit, BanRecord, ClockReading, IpBanEdit, IpBanRecord, Kick, ListCall, ManagedPlayer,
-    ManagementCall, ManagementReply, Message, Notice, OperatorEdit, OperatorRecord, PlayerRef,
-    PluginState, PluginStatus, RuleData, RuleState, SeenWeather, SystemMessage, WorldStatus,
+    BanEdit, BanRecord, IpBanEdit, IpBanRecord, Kick, ListCall, ManagedPlayer, ManagementCall,
+    ManagementReply, Message, Notice, OperatorEdit, OperatorRecord, PlayerRef, PluginState,
+    PluginStatus, PregenerationArea, PregenerationCall, RuleData, RuleState, SystemMessage,
 };
 pub use marks::{SCRIPT_BARRIER, marked_tick, tick_mark};
 pub use menu::{

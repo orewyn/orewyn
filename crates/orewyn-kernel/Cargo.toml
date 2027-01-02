@@ -57,5 +57,9 @@ harness = false
 name = "split"
 harness = false
 
+[[bench]]
+name = "changed"
+harness = false
+
 [lints]
 workspace = true

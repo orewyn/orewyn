@@ -3,6 +3,7 @@
 //! The serialised names are those of the protocol.
 
 mod notice;
+mod pregeneration;
 mod reply;
 mod rules;
 mod world;
@@ -13,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 pub use notice::{Notice, PluginState, PluginStatus};
+pub use pregeneration::{PregenerationArea, PregenerationCall};
 pub use reply::ManagementReply;
 pub use rules::{RuleData, RuleState};
 pub use world::{ClockReading, SeenWeather, WorldStatus};
@@ -234,4 +236,6 @@ pub enum ManagementCall {
     Difficulty(Option<crate::model::Difficulty>),
     /// Give one world, and those that share its save, a difficulty.
     WorldDifficulty(String, crate::model::Difficulty),
+    /// The pre-generation runs.
+    Pregeneration(PregenerationCall),
 }

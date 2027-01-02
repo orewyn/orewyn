@@ -1,7 +1,8 @@
 //! `orewyn:worlds`: the loaded worlds and the game rules of each
 //! ([ADR-3748](../../../../../docs/adr/ADR-3748-game-rules-of-every-world-over-management.md)).
 
-use crate::model::{ManagementCall, ManagementReply, RuleState, WorldStatus};
+use crate::model::management::WorldStatus;
+use crate::model::{ManagementCall, ManagementReply, RuleState};
 use crate::net::jsonrpc::RpcError;
 use serde_json::{Value, json};
 

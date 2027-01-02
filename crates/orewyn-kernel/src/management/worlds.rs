@@ -1,6 +1,7 @@
 //! The loaded worlds and their game rules, for the management protocol.
 
-use crate::model::{ClockReading, ManagementReply, RuleState, SeenWeather, WorldStatus};
+use crate::model::management::{ClockReading, SeenWeather, WorldStatus};
+use crate::model::{ManagementReply, RuleState};
 use orewyn_shared::world::game_rules::{GameRule, RuleKind};
 
 use crate::kernel::chunks::WorldChunks;
