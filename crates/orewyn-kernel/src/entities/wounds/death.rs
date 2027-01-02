@@ -129,6 +129,7 @@ impl State {
         if let Some(killer) = killer
             && let Some(victim) = self.deed_entity(id)
         {
+            self.remember_kill(id, killer, &victim, last);
             self.kill_deeds(killer, victim, last);
         }
         self.release(id);
