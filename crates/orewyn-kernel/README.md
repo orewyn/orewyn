@@ -52,7 +52,7 @@ Mobs compute on the workers. The movement of living entities and the choices of 
 
 `explosion`, the one service for everything that explodes, and primed TNT, which `falling` moves and saves ([ADR-0271](../../docs/adr/ADR-0271-explosions.md), [design](../../docs/design/worlds.md#explosions-and-tnt)). Tests: `cargo test -p orewyn --test it explosions`.
 
-The sections of a loaded circuit that reaches a player's footprint are active, so it runs as a whole ([ADR-0281](../../docs/adr/ADR-0281-circuit-sections-are-active.md)). An entity is simulated while its chunk is `full` and in a footprint: each world marks those chunks once before the simulation and keeps the set as chunks come and go ([ADR-1641](../../docs/adr/ADR-1641-simulated-chunks-are-marked-once.md)).
+The sections of a loaded circuit that reaches a player's footprint are active, so it runs as a whole ([ADR-0281](../../docs/adr/ADR-0281-circuit-sections-are-active.md)). An entity is simulated while its chunk is `full` and in a footprint: each world marks those chunks before the simulation and keeps the set as chunks come and go ([ADR-1641](../../docs/adr/ADR-1641-simulated-chunks-are-marked-once.md)). When the footprints change, only the chunks of the sections that left or came are looked at ([ADR-3899](../../docs/adr/ADR-3899-the-simulated-chunks-follow-what-changed.md)).
 
 `beacons` ticks beacons and conduits ([ADR-0320](../../docs/adr/ADR-0320-beacons-and-conduits-are-sources-of-a-world.md)).
 
