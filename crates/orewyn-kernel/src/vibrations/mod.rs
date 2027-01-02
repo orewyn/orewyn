@@ -63,6 +63,16 @@ impl Vibrations {
         !self.ears.rooms.contains_key(world)
     }
 
+    /// Puts a listener of a test plugin into `world`.
+    #[cfg(test)]
+    pub(crate) fn listen(
+        &mut self,
+        world: &str,
+        listener: orewyn_shared::world::vibrations::Listener,
+    ) {
+        self.ears.set("test".to_owned(), world.to_owned(), listener);
+    }
+
     /// Forgets an entity that is gone.
     pub(crate) fn forget(&mut self, id: EntityId) {
         self.strides.remove(&id);

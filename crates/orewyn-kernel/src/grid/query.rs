@@ -41,7 +41,7 @@ impl SpatialGrid {
         };
         // A box wider than the grid is cheaper to answer from the cells.
         let columns = u64::from(high[0].abs_diff(low[0]));
-        if columns >= u64::try_from(self.cells.len()).unwrap_or(u64::MAX) {
+        if columns > u64::try_from(self.cells.len()).unwrap_or(u64::MAX) {
             self.cells.values().for_each(|c| scan(c));
             return;
         }
