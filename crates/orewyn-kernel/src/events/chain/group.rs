@@ -6,6 +6,7 @@ use orewyn_contracts::EventDef;
 
 use super::faults::{closed_cancels, unanswered};
 use super::{Chain, Driver, FaultKind};
+use crate::kernel::events::names::world_name;
 use crate::kernel::events::resolve::{Decided, resolve};
 use crate::kernel::events::state::{Applying, Event, Raised, Resolved, Work};
 
@@ -98,8 +99,8 @@ impl<D: Driver> Chain<'_, D> {
         let raised = self.driver.react(number, def, &items);
         for r in raised {
             let n = super::New {
-                event: r.event,
-                world: r.world,
+                event: r.event.into(),
+                world: world_name(&r.world),
                 body: crate::kernel::events::wire::Body::Custom(r.payload),
                 reply: None,
             };

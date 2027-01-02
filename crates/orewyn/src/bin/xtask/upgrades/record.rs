@@ -9,7 +9,7 @@ use serde_json::json;
 use super::fixture::{self, Era};
 use super::session::{self, RADIUS};
 use super::{Release, upgrade, world};
-use crate::files::{self, copy_dir};
+use crate::files::{self, copy_world};
 use crate::reference::server::Server;
 
 /// The fixed seed of every upgrade reference.
@@ -48,13 +48,6 @@ pub fn one(old: &Release, current: &Release, scratch: &Path, out: &Path) -> Resu
         serde_json::to_string_pretty(&manifest)? + "\n",
     )?;
     eprintln!("wrote {}", out.display());
-    Ok(())
-}
-
-/// Copies a world folder, without the lock of the server that wrote it.
-pub fn copy_world(from: &Path, to: &Path) -> Result<()> {
-    copy_dir(from, to)?;
-    let _ = fs::remove_file(to.join("session.lock"));
     Ok(())
 }
 

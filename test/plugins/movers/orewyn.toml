@@ -16,6 +16,8 @@ request = [
     "host:recipes/read",
     "host:log/write",
     "host:entities/write",
+    "host:players/read",
+    "host:progress/write",
 ]
 
 [plugin.blocks]

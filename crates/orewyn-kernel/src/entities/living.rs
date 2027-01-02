@@ -190,6 +190,7 @@ impl State {
             let (world, to) = (e.world().clone(), e.position);
             self.strode(&world, id, [from_x, from, from_z], to);
         }
+        self.mob_scratched(id, [from_x, from, from_z]);
         self.mob_fell(id, drop);
     }
 }

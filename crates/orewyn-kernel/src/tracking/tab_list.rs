@@ -7,8 +7,8 @@ use crate::model::{GameMode, PlayerCommand, TabEntry, TabListing, Text, Tracked}
 use uuid::Uuid;
 
 use super::hidden::Hidden;
-use super::nicknames::Nicknames;
 use super::outbox::Outbox;
+use super::profiles::Profiles;
 use super::scene::Player;
 use super::tab_overrides::{Headers, Overrides};
 use crate::kernel::store::EntityId;
@@ -85,14 +85,16 @@ impl TabList {
         viewer: EntityId,
         told: &Told,
         hidden: &Hidden,
-        nicknames: &Nicknames,
+        profiles: &Profiles,
     ) -> BTreeMap<EntityId, TabListing> {
         let roster = self.roster.iter();
         let seen = roster.filter(|(target, _)| !hidden.unlists(viewer, **target));
         let entries = seen.filter_map(|(&target, &(uuid, mode))| {
             let change = self.overrides.entry(viewer, target);
-            // The client has its own entry from the join, and keeps its account name.
-            let nick = (target != viewer).then(|| nicknames.get(target)).flatten();
+            // The client has its own entry from the join, and keeps its name and skin.
+            let other = (target != viewer).then_some(target);
+            let nick = other.and_then(|t| profiles.nickname(t));
+            let skin = other.and_then(|t| profiles.skin(t));
             let own_and_unchanged = target == viewer
                 && change == TabEntry::default()
                 && !told.entries.contains_key(&target);
@@ -101,6 +103,7 @@ impl TabList {
                 mode,
                 name: change.name,
                 nick: nick.map(str::to_owned),
+                skin: skin.cloned(),
                 order: change.order.unwrap_or(0),
                 listed: change.listed.unwrap_or(true),
             };
@@ -110,7 +113,7 @@ impl TabList {
     }
 
     /// The list as everyone sees it: without those that a plugin unlisted from everyone.
-    fn for_everyone(&self, hidden: &Hidden, nicknames: &Nicknames) -> Vec<TabListing> {
+    fn for_everyone(&self, hidden: &Hidden, profiles: &Profiles) -> Vec<TabListing> {
         let entries = self.roster.iter().filter_map(|(&target, &(uuid, mode))| {
             let change = self.overrides.entry_for_everyone(target);
             let listed = change.listed.unwrap_or(true) && !hidden.vanished(uuid);
@@ -118,7 +121,8 @@ impl TabList {
                 uuid,
                 mode,
                 name: change.name,
-                nick: nicknames.get(target).map(str::to_owned),
+                nick: profiles.nickname(target).map(str::to_owned),
+                skin: profiles.skin(target).cloned(),
                 order: change.order.unwrap_or(0),
                 listed,
             })
@@ -131,7 +135,7 @@ impl TabList {
         &self,
         me: &Player,
         told: &mut Told,
-        (hidden, nicknames): (&Hidden, &Nicknames),
+        (hidden, profiles): (&Hidden, &Profiles),
         out: &mut Outbox,
         commands: &mut Vec<(EntityId, PlayerCommand)>,
     ) {
@@ -146,7 +150,7 @@ impl TabList {
             told.vanished = vanished;
             commands.push((me.entity, PlayerCommand::Vanished(vanished)));
         }
-        let now = self.view(me.entity, told, hidden, nicknames);
+        let now = self.view(me.entity, told, hidden, profiles);
         let list = out.first(me.entity);
         for (e, entry) in &told.entries {
             if !now.contains_key(e) {
@@ -192,7 +196,7 @@ impl State {
             tab.published = tab.version;
             self.worlds.publish_sight(&self.tracking.hidden.rules);
             self.events
-                .list_players(tab.for_everyone(&self.tracking.hidden, &self.tracking.nicknames));
+                .list_players(tab.for_everyone(&self.tracking.hidden, &self.tracking.profiles));
         }
         let mut out = Outbox::default();
         let mut commands = Vec::new();
@@ -208,7 +212,7 @@ impl State {
             tab.tell(
                 me,
                 &mut told,
-                (&self.tracking.hidden, &self.tracking.nicknames),
+                (&self.tracking.hidden, &self.tracking.profiles),
                 &mut out,
                 &mut commands,
             );

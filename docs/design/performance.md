@@ -433,6 +433,15 @@ Since then the kernel asks for less in each tick: the blocks that entities are i
 
 The slow ticks right after a join are there without any saved entity too (4 to 5 of 120): they are the first scheduled block ticks and the first sight of the chunks, not the mobs.
 
+Two costs of those ticks are gone since: a chunk's `InhabitedTime` is found without reading the rest of its saved NBT, and a copy of a chunk shares its saved scheduled ticks. Measured on a slower 4-core x86-64 cloud machine, release builds without link-time optimisation, 5 joins each, on a world that vanilla saved with ticks frozen, right after `forceload`. The 120 ticks after the client logs in, medians of the 5 runs:
+
+| | 99th percentile | Ticks over 10 ms | Longest `inhabited` step | Longest `tick_view` step |
+|---|---|---|---|---|
+| Before | 16.5 ms | 87 | 1.2 ms | 2.5 ms |
+| After | 13.9 ms | 61 | under 0.1 ms | 1.1 ms |
+
+The median tick of that world is about 10 ms there, so the count over 10 ms swings widely between runs (33 to 97 after). The target of at most 1 of the 120 is not met.
+
 ### CPU and memory of the tick
 
 What [ADR-0118](../adr/ADR-0118-ticks-cost-what-changed.md) and typed contract calls changed. Release build with the system allocator, 4 cores, 20 TPS, view distance 10, `test:flat` where the row says world, one run of 200 to 240 ticks each. CPU is of the whole process for each 50 ms tick; memory is the peak.
@@ -620,10 +629,22 @@ What the measurements say:
 - Before, the chunks were 18 MB of 127 MB of heap. Fixed tables and what each worker copied were the rest, so memory grew with the core count and not with the world.
 - Of the 24 KB of the lit chunk, block states are 17.7 KB (eight chunk sections of a dozen states, 2 KiB each at vanilla's 4 bits, with their palettes), light 3 KB, the six heightmaps 1.8 KB and the fixed part of 24 chunk sections 1.2 KB. A section of one biome or one state holds nothing more than the fixed part. A heightmap keeps 9 bits a column in 288 bytes, and 16 bits only where a value is 512 or more, as in a tall dimension of a data pack.
 - A player costs about 40 KB of resident memory, almost none of it heap that stays: it is what the join allocates (4.8 MB in 543 allocations) and the allocator keeps.
-- The resident size under load is three times the heap in use. The difference is memory that the terrain and light steps allocate and free for each chunk (17 MB a chunk for terrain) and glibc keeps for each thread. The two environment variables in the table give most of it back, for about a tenth more CPU while chunks generate ([run guide](../guides/run.md#memory)). The lasting fix is for those steps to reuse their buffers.
+- When these figures were taken, the terrain step ran in the core and glibc kept what it freed for each thread. It is a plugin now (below).
 - Not measured: the memory of the vanilla server under the same load after these changes, and the heap of a world with entities, which do not exist yet.
 
 Since [ADR-0551](../adr/ADR-0551-entities-indexed-by-role.md) the steps of the tick for living mobs, loose items, projectiles, despawning, wounds, effects, ageing, anger, mob pickup and riders visit only the entities with that role. The effect on the tick time of a survival world is not measured yet.
+
+### What generator copies keep
+
+Each spare copy of a plugin generator holds its linear memory, about 22 MB resident for `fallow:world-gen`. Release builds of 5ef2a4f without and with [ADR-3895](../adr/ADR-3895-idle-spare-copies-are-dropped.md), `fallow:world-gen` of the same SDK, seed 1, view distance 8, one player at spawn, 289 chunks received, 4-core x86-64 Linux, one run each. "Made" is resident when the chunks have arrived, "rested" is resident 75 s later. Heap in use (`malloc_stats`) is 79 MB in every run.
+
+| `tick.workers` | Made, before | 20 s later, before | Made, after | Rested, after |
+|---|---|---|---|---|
+| 2 | 182 MB | 182 MB | 183 MB | 159 MB |
+| 4 | 233 MB | 233 MB | 228 MB | 160 MB |
+| 8 | 331 MB | 331 MB | 329 MB | 164 MB |
+
+Of the rested size, about 44 MB are pages of the binary. `MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072` takes 3 % off the size before the change.
 
 ### The items of loot
 
@@ -660,6 +681,7 @@ Since [ADR-0551](../adr/ADR-0551-entities-indexed-by-role.md) the steps of the t
   | 128, who walk | 1.0 ms | 2.4 ms |
   | 256, who walk | 3.8 ms | 6.6 ms |
 - `cargo bench -p orewyn --bench bystanders`: one player moves, one native plugin decides and reacts, and other plugins do not listen. A tick with 1, 64 and 1,024 such plugins took 30, 48 and 473 µs before the kernel had a table of who hears what, and 35, 35 and 36 µs with it ([ADR-0573](../adr/ADR-0573-one-table-says-which-plugin-hears-an-event.md); 4 shared cores, one run each).
+- A tick still copied the list of running plugins, which `host:instance` reads, and asked every plugin whether its pause had ended. The list is now shared, and a tick without a paused plugin asks none ([issue 339](https://github.com/orewyn/orewyn/issues/339)). In `--bench bystanders`, each tick has about 100 instructions less for each plugin that does not listen (callgrind; what is left is the save every `save-interval-ticks`). The median tick with 1,024 such plugins went from 248 to 339 µs to 237 to 264 µs, with 233 to 255 µs for one (three runs of each build in turn, 4 shared cores).
 - Float maths in a plugin costs no check for NaN values any more ([ADR-0570](../adr/ADR-0570-nan-bits-are-the-processors.md)). The terrain step of world generation as WebAssembly went from 13.7 to 9.3 ms a chunk (median of 18 rounds each).
 - Building a plugin for speed pays for heavy maths only: with `opt-level = 3` in place of `"s"` the terrain step went from 12.3 to 9.6 ms a chunk (median of 12 rounds each), and the two plugins of the table above that handle moves showed no clear difference (two runs each). The [generator guide](../guides/sdk/generators.md#build-and-test) says so.
 - The SDK gives a plugin a `memcmp` that compares eight bytes at a time ([issue 1571](https://github.com/orewyn/orewyn/issues/1571)). In a small WebAssembly module built as a plugin is (`opt-level = "s"`), 1,000 lookups in an ordered map with 1,000 block-like names went from 0.71 to 0.22 ms, and comparing equal ranges of 1 KiB from 1.25 to 0.18 µs each. Two ranges of four bytes that differ in the last one take about a seventh longer (6.6 to 7.5 ns).
@@ -731,6 +753,23 @@ A tick then reads only the entities that a step has work for: tracking takes tho
 | A host call for each block | 2,200 µs (1,871 to 3,246) | 0.5 µs (0.4 to 1.0) |
 
 The copy of the section is 19 to 33 times faster for reads that stay in one section, 29 times at the medians. A lone read costs about ten times what it did, as it copies 16 KiB: `ctx.blocks` is the call for positions that lie far apart. The load raised all times; the issue measured 0.4 ms for the old way on an idle machine.
+
+#### Allocations of a watched event
+
+An event carries its type and its world as shared names ([issue 340](https://github.com/orewyn/orewyn/issues/340)): a host event's type is a static string, a world's name is one shared copy, and the definition of the event is shared with the catalog. An event that no plugin decides about is not merged. `crates/orewyn-kernel/tests/events_alloc.rs` holds such an event to the box of its parts.
+
+`--bench load` and `cargo bench -p orewyn --features metrics --bench kernel_events` count allocations. A watched move is the allocations of a tick with the plugin less those of a tick with no plugin, for each of 100 players. A status ping is one of 2,000 in bursts of 50 with one native handler, with what the caller allocates. Release build without link-time optimisation, 4 shared cores, two runs that agree; "before" is `8b9dc6e`.
+
+| Allocations | Before | After |
+|---|---|---|
+| A move that a WebAssembly plugin reacts to | 6.7 | 3.6 |
+| A move that a WebAssembly plugin decides and answers with a message | 13.2 | 10.0 |
+| A status ping with 1 handler | 52 | 40 |
+| Each further handler of a status ping | 16.5 | 13.4 |
+
+The tick time of these rows did not change beyond the noise. What is left for a watched move is the box of the event and the two names that each plugin copy gets as owned strings, because the WIT records hold strings.
+
+The first targets of the issue, half the allocations and a quarter less tick time, were dropped ([issue 3706](https://github.com/orewyn/orewyn/issues/3706)). The allocations over target are a few microseconds of a 50 ms tick, so reaching them would not show in the tick time, and most of what is left of a move is the plugin contract.
 
 ### A walking player with vanilla physics
 

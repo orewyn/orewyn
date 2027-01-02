@@ -7,6 +7,7 @@ mod model;
 mod retry;
 mod value;
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, VecDeque};
 
 use orewyn_contracts::{DecisionKind, EventDef, FieldDef, MergeRule};
@@ -29,9 +30,9 @@ pub struct Decided {
 #[derive(Debug, Clone, Default)]
 pub struct Defaults {
     /// The default of a Value or Pipeline field.
-    pub one: BTreeMap<String, Datum>,
+    pub one: BTreeMap<Cow<'static, str>, Datum>,
     /// The default collection of a Set operations field.
-    pub many: BTreeMap<String, Vec<Datum>>,
+    pub many: BTreeMap<Cow<'static, str>, Vec<Datum>>,
 }
 
 /// What the inspector shows for one decision.
@@ -84,13 +85,16 @@ pub fn resolve(
     defaults: &Defaults,
 ) -> Resolution {
     let mut out = Resolution::default();
+    // Nothing touches a field, so there is nothing to merge.
+    if decided.is_empty() {
+        return out;
+    }
     let mut carried: BTreeMap<String, Datum> = BTreeMap::new();
-    let order: Vec<&FieldDef> = def
+    let order = def
         .stages
         .iter()
         .filter_map(|s| def.field(s))
-        .chain(def.fields.iter().filter(|f| !def.stages.contains(&f.name)))
-        .collect();
+        .chain(def.fields.iter().filter(|f| !def.stages.contains(&f.name)));
     for f in order {
         let mut live: Vec<(usize, &Decided)> = Vec::new();
         for (i, d) in decided
@@ -119,11 +123,13 @@ pub fn resolve(
             }
             continue;
         }
-        let base = carried.get(&f.name).or_else(|| defaults.one.get(&f.name));
+        let base = carried
+            .get(&f.name)
+            .or_else(|| defaults.one.get(f.name.as_str()));
         let r = match f.rule {
             MergeRule::Veto => lists::veto(f, &live),
             MergeRule::Value => value::value(f, &live, base),
-            MergeRule::SetOps => lists::set_ops_field(f, &live, defaults.many.get(&f.name)),
+            MergeRule::SetOps => lists::set_ops_field(f, &live, defaults.many.get(f.name.as_str())),
             MergeRule::Pipeline => lists::pipeline_field(f, &live, base),
         };
         finish(def, f, &live, r, &mut out, &mut carried);
