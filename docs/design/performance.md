@@ -784,6 +784,17 @@ CPU for each tick, whole instance:
 - Eight areas are not measured: the workers were still making terrain after four minutes, and meanwhile the median tick was 0.75 to 1.3 seconds. The measurement stops at 4 players.
 - Vanilla is not measured under this load.
 
+### The spawn cycle
+
+The spawn step keeps what it can from one tick to the next ([ADR-1519](../adr/ADR-1519-the-spawn-cycle-keeps-its-lists.md)). Measured with 8 players who stand at the spawn of a flat survival world on hard with `vanilla:physics` and view distance 8, release build with `metrics`, 4 cores, clients on the same machine, three runs of 400 ticks. The mobs of no plugin spawn there, so the figures are the step without new mobs.
+
+| µs a tick | Before | After |
+|---|---|---|
+| Step `spawning` | 566 to 584 | 238 to 263 |
+| Whole tick | 1,130 to 1,141 | 798 to 811 |
+
+A sample of the allocations in the step found none; the whole tick went from 456 to 288.
+
 ### Speedup per core
 
 `core:cores` runs eight flat survival worlds with two players and 100 cows each, and ten plugins of which two are heavy, on 1, 2 and 4 workers ([ADR-0579](../adr/ADR-0579-speedup-per-core-is-measured-per-step.md)). The targets for 4 cores are:

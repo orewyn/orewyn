@@ -58,6 +58,8 @@ pub(crate) struct State {
     pub(crate) trapped: crate::kernel::TrapSignal,
     /// Player positions and the sections of each world that are active.
     pub activity: crate::kernel::region::Activity,
+    /// What the spawn cycle keeps from one tick to the next.
+    pub spawning: crate::kernel::entities::spawning::Scratch,
     /// The partition: the world of each player entity.
     pub members: BTreeMap<EntityId, String>,
     /// The chunks of the worlds that load them.

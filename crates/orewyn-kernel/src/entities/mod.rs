@@ -61,7 +61,7 @@ mod shearing;
 mod shulker;
 pub mod sizes;
 mod snip;
-mod spawning;
+pub(crate) mod spawning;
 mod summon;
 mod sunburn;
 pub(crate) mod table;

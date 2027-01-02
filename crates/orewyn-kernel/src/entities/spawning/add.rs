@@ -25,6 +25,7 @@ impl State {
         let plugins: BTreeMap<&str, &[SpawnRule]> = self
             .slots
             .iter()
+            .filter(|s| !s.manifest.spawns.is_empty())
             .map(|s| (s.id().as_str(), s.manifest.spawns.as_slice()))
             .collect();
         plugins
