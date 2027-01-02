@@ -70,6 +70,17 @@ impl Cells<'_> {
         water && bottom < f64::from(pos[1]) + height
     }
 
+    /// The powder snow that a body of this size at `feet` is in.
+    pub(crate) fn powder_snow(&self, feet: [f64; 3], width: f64, height: f64) -> Vec<Pos> {
+        let body = Aabb::of_entity(feet.into(), width, height).shrunk(DEFLATE);
+        cells(body)
+            .filter(|&pos| {
+                let name = self.name(pos);
+                name.is_some_and(|(_, name)| name == "minecraft:powder_snow")
+            })
+            .collect()
+    }
+
     /// What a body with its feet at a point is in; the eyes and what lies over it are
     /// left out.
     pub(crate) fn around(&self, feet: [f64; 3], width: f64, height: f64) -> Surroundings {
