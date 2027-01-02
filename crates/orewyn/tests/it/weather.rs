@@ -4,6 +4,7 @@
 use crate::common;
 use crate::common::clock;
 use crate::common::clock::count_ticks;
+use crate::common::scene;
 
 use common::building::{joined, start, state, state_of, world};
 use common::holds::until_holds;
@@ -107,8 +108,9 @@ async fn one_who_moves_to_a_world_where_it_rains_is_told_of_the_rain() {
 pub(crate) async fn flat(biome: &str) -> Instance {
     logs::capture();
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
+    let scene = scene::line();
     let text = format!(
-        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n\
+        "{scene}bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n\
          [worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\ngame-mode = \"creative\"\n\
          generator = \"orewyn:flat\"\nlighting = \"vanilla:lighting\"\nspawn = [0.5, -60.0, 0.5]\n\
          preset = \"flat\"\nbiome = \"{biome}\"\n[worlds.\"orewyn:world\".flat]\n\

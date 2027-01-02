@@ -10,6 +10,7 @@ use orewyn_shared::world::packed;
 use crate::kernel::entities::Entity;
 use crate::kernel::entities::wounds::mob_size;
 use crate::kernel::events::wire::HitTarget;
+use crate::kernel::slot::port::Ask;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::block_of;
@@ -46,6 +47,14 @@ fn under([x, y, z]: [f64; 3]) -> Pos {
 }
 
 impl State {
+    pub(super) fn call_steps(&mut self, world: &str, steps: &[Step]) {
+        let Some(&Step { owner, hook, .. }) = steps.first() else {
+            return;
+        };
+        let steps = steps.iter().map(|s| s.footstep.clone()).collect();
+        self.lend(world, owner, Ask::Steps { hook, steps });
+    }
+
     /// The plugin that claims `hook` of the block that the feet at `at` are on.
     fn claimant(&self, world: &str, at: [f64; 3], hook: BlockHook) -> Option<(u16, Pos)> {
         let chunks = self.chunks.get(world)?;

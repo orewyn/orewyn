@@ -9,10 +9,11 @@ use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common::building::{
-    assert_blocks, dig, item, joined, passes, place, start, state, with_mobs, world,
+    assert_blocks, dig, item, joined, passes, place, state, with_mobs, world,
 };
 use crate::common::mobs::{dropped, removed as gone, spawned as mobs};
 use crate::common::scene;
+use crate::common::scene::start;
 use crate::common::worlds::{entity_kind, no_others_for, others, others_until, stays, watch};
 
 /// The falling blocks among them: entity ID, height and block state.
@@ -148,7 +149,7 @@ async fn a_block_in_the_air_is_saved_and_falls_on_after_a_restart() {
 
 /// The items that drop after `setup`, of which `count` are expected.
 async fn drops_of(setup: impl FnOnce(&Instance), count: usize) -> Vec<i32> {
-    let instance = scene::start(&world("creative", 0.5, None), "stone").await;
+    let instance = start(&world("creative", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     setup(&instance);
     let done = |got: &[Other]| fell(got) && dropped(got).len() >= count;
@@ -193,7 +194,7 @@ async fn suspicious_sand_breaks_without_a_drop() {
 #[tokio::test]
 async fn a_falling_anvil_kills_a_cow() {
     let config = with_mobs(&world("creative", 0.5, None));
-    let instance = scene::start(&config, "stone").await;
+    let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     // Walls, so that the cow stays where the anvil comes down.
     scene::fill(&instance, [2, 63, -1], [4, 64, 1], "glass");

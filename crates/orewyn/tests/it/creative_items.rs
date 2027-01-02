@@ -1,5 +1,6 @@
 //! What a creative player's item keeps once the instance has stored it.
 
+use crate::common::scene;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::SetCreativeModeSlot;
 use orewyn::tools::testclient::protocol::generated::types::{
@@ -102,13 +103,9 @@ async fn data_that_nests_too_deep_does_not_replace_a_stack() {
 
 #[tokio::test]
 async fn a_stack_with_too_much_data_to_keep_cannot_be_moved() {
-    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let instance = scene::start(&world("creative", 0.5, None), "stone").await;
     let mut ann = ann(&instance).await;
-    let long = "x".repeat(20_000);
-    instance.command(&format!(
-        "setblock 1 63 1 chest{{Items:[{{Slot:0b,id:\"minecraft:stick\",count:1,\
-         components:{{\"minecraft:custom_data\":{{a:\"{long}\",b:\"{long}\"}}}}}}]}}"
-    ));
+    scene::stuffed_chest(&instance, [1, 63, 1], 20_000);
     let chest = state_of("chest");
     ann.until(|p| p.client.block_at(1, 63, 1) == chest).await;
     ann.use_on([1, 63, 1]).await;

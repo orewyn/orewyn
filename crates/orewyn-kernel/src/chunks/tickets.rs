@@ -10,45 +10,11 @@ use std::sync::Arc;
 
 use orewyn_shared::world::{ChunkPos, Status};
 
+use super::ahead::{AFTER, PAST};
 use super::entry::Entry;
-use super::plan::{self, Pipeline};
+use super::plan;
+use super::shape::Shape;
 use super::world::WorldChunks;
-
-/// The chunks that a viewer at `(0, 0)` needs, and the status of each, in position order.
-pub(super) struct Shape(Vec<(ChunkPos, Status)>);
-
-impl Shape {
-    pub fn new(pipeline: &Pipeline, view_distance: u32) -> Self {
-        let view = i32::try_from(view_distance).unwrap_or(i32::MAX / 4);
-        let square = (-view..=view).flat_map(|z| (-view..=view).map(move |x| ChunkPos { x, z }));
-        Self(plan::required(pipeline, square).into_iter().collect())
-    }
-}
-
-/// How many viewers want a chunk, by the status that they want it at.
-#[derive(Default)]
-pub(super) struct Wants([u16; Status::ALL.len()]);
-
-impl Wants {
-    /// The highest status that a viewer wants, `None` with no viewer.
-    pub fn status(&self) -> Option<Status> {
-        let at = self.0.iter().rposition(|n| *n > 0)?;
-        Status::ALL.get(at).copied()
-    }
-
-    /// Viewers are distinct chunks within view distance of this one: at most 65 by 65 plus the
-    /// rings of the plan. A kind of ticket adds at most one for each chunk within its far
-    /// smaller radius. So the count cannot reach the limit of the type.
-    fn change(&mut self, status: Status, up: bool) {
-        if let Some(n) = self.0.get_mut(usize::from(status as u8)) {
-            *n = if up {
-                n.saturating_add(1)
-            } else {
-                n.saturating_sub(1)
-            };
-        }
-    }
-}
 
 impl WorldChunks {
     /// Moves the tickets to these viewers.
@@ -68,11 +34,13 @@ impl WorldChunks {
                 self.add_viewer(v);
             }
         }
-        for v in before {
+        for &v in &before {
             if self.viewers.binary_search(&v).is_err() {
                 self.remove_viewer(v);
             }
         }
+        // Last: what a viewer wants now is placed before what is only looked ahead at.
+        self.look_ahead(&before);
     }
 
     /// The chunks around a player that it holds tickets for.
@@ -83,6 +51,7 @@ impl WorldChunks {
 
     /// Moves the tickets of every viewer to a new view distance.
     pub(crate) fn set_view_distance(&mut self, view_distance: u32) {
+        self.forget_ahead();
         self.settings.view_distance = view_distance;
         self.view_changed = true;
         let before = Arc::clone(&self.shape);
@@ -117,17 +86,31 @@ impl WorldChunks {
         viewer: ChunkPos,
         shape: &Shape,
     ) -> Vec<(ChunkPos, Status)> {
-        for (offset, status) in &shape.0 {
+        self.count(viewer, shape, false)
+    }
+
+    /// [`Self::count_shape`], for a viewer that only looks ahead with `ahead`.
+    pub(super) fn count(
+        &mut self,
+        viewer: ChunkPos,
+        shape: &Shape,
+        ahead: bool,
+    ) -> Vec<(ChunkPos, Status)> {
+        for (offset, status) in shape.chunks() {
             let pos = at(viewer, *offset);
             let e = self.entries.entry(pos).or_insert_with(|| {
                 self.unloaded.push(pos);
                 Entry::default()
             });
-            e.wants.change(*status, true);
-            let near = distance(viewer, pos).min(e.queued.unwrap_or(u64::MAX));
+            if ahead {
+                e.wants.change_ahead(*status, true);
+            } else {
+                e.wants.change(*status, true);
+            }
+            let near = distance(viewer, pos).min(e.queued.map_or(u64::MAX, unmarked));
             queue(&mut self.behind, pos, e, near);
         }
-        let needed = shape.0.iter();
+        let needed = shape.chunks().iter();
         needed
             .map(|(offset, status)| (at(viewer, *offset), *status))
             .collect()
@@ -135,15 +118,24 @@ impl WorldChunks {
 
     /// Takes back what [`Self::add_shape`] counted.
     pub(super) fn remove_shape(&mut self, viewer: ChunkPos, shape: &Shape) {
+        self.uncount(viewer, shape, false);
+    }
+
+    /// [`Self::remove_shape`], for what [`Self::count`] counted.
+    pub(super) fn uncount(&mut self, viewer: ChunkPos, shape: &Shape, ahead: bool) {
         // Wanted until the last tick, so it stays `unload-delay` ticks from there.
         let due = self.tick.saturating_add(self.settings.unload_delay);
-        for (offset, status) in &shape.0 {
+        for (offset, status) in shape.chunks() {
             let pos = at(viewer, *offset);
             let Some(e) = self.entries.get_mut(&pos) else {
                 continue;
             };
-            e.wants.change(*status, false);
-            if e.queued == Some(distance(viewer, pos)) || !e.is_behind() {
+            if ahead {
+                e.wants.change_ahead(*status, false);
+            } else {
+                e.wants.change(*status, false);
+            }
+            if e.queued.map(unmarked) == Some(distance(viewer, pos)) || !e.is_behind() {
                 queue(&mut self.behind, pos, e, nearest(&self.viewers, pos));
             }
             if e.wants.status().is_none() {
@@ -201,7 +193,8 @@ impl WorldChunks {
     /// Puts a chunk that changed in the queue of the chunks with steps to take, or takes it out.
     pub(super) fn requeue(&mut self, pos: ChunkPos) {
         if let Some(e) = self.entries.get_mut(&pos) {
-            let near = e.queued.unwrap_or_else(|| nearest(&self.viewers, pos));
+            let near = e.queued.map(unmarked);
+            let near = near.unwrap_or_else(|| nearest(&self.viewers, pos));
             queue(&mut self.behind, pos, e, near);
         }
     }
@@ -210,7 +203,12 @@ impl WorldChunks {
 /// Keeps `behind`, the queue of the chunks with steps to take, in line with an entry: in it at
 /// the distance `near` while the chunk is below what is wanted, and out of it after that.
 fn queue(behind: &mut BTreeSet<(u64, ChunkPos)>, pos: ChunkPos, e: &mut Entry, near: u64) {
-    let place = e.is_behind().then_some(near);
+    // Marked once its next step is one that only the look ahead wants.
+    let status = e.chunk.as_ref().map_or(Status::Empty, |c| c.status);
+    let now = e.wants.now().is_some_and(|now| status < now);
+    let near = unmarked(near);
+    let mark = if now || near >= PAST { 0 } else { AFTER };
+    let place = e.is_behind().then(|| near + mark);
     if place == e.queued {
         return;
     }
@@ -221,6 +219,11 @@ fn queue(behind: &mut BTreeSet<(u64, ChunkPos)>, pos: ChunkPos, e: &mut Entry, n
         behind.insert((new, pos));
     }
     e.queued = place;
+}
+
+/// A place in the queue without the mark of the look ahead.
+fn unmarked(place: u64) -> u64 {
+    if place < PAST { place % AFTER } else { place }
 }
 
 /// The square of the distance between two chunks.

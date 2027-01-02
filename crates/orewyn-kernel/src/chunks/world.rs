@@ -13,8 +13,8 @@ use super::Providers;
 use super::entry::Entry;
 use super::plan::Pipeline;
 use super::settings::Settings;
+use super::shape::Shape;
 use super::template::Template;
-use super::tickets::Shape;
 use crate::kernel::boat::Boats;
 use crate::kernel::{falling::Fallers, minecart::Carts, tick::pool::Pool, ticks::WorldTicks};
 
@@ -29,10 +29,8 @@ pub struct Report {
     pub generated: Vec<ChunkPos>,
 }
 
-/// The chunks of one world.
-///
-/// The sets beside the chunks hold the ones that have work to do, so a tick costs what changed
-/// and not what is loaded.
+/// The chunks of one world. The sets beside them hold the ones that have work to do, so a
+/// tick costs what changed and not what is loaded.
 pub struct WorldChunks {
     pub(super) ctx: WorldCtx,
     pub(crate) providers: Providers,
@@ -50,6 +48,7 @@ pub struct WorldChunks {
     pub(super) viewers: Vec<ChunkPos>,
     /// What each viewer needs.
     pub(super) shape: Arc<Shape>,
+    pub(super) ahead: Vec<super::ahead::Moving>,
     /// The tickets that keep chunks with no viewer.
     pub(crate) kept: super::kept::Kept,
     /// Entries that storage has not been asked for yet.
@@ -66,8 +65,7 @@ pub struct WorldChunks {
     pub(super) generated: BTreeSet<ChunkPos>,
     /// Generated chunks that are `full` and have no animals or structure mobs yet.
     pub(crate) newborn: BTreeSet<ChunkPos>,
-    /// Chunks whose structure mobs have appeared. A read-only or temporary world generates a
-    /// chunk again after it unloads it, and its mobs are still there.
+    /// Chunks whose structure mobs have appeared: a chunk made again after it left has them.
     pub(crate) settled: BTreeSet<ChunkPos>,
     pub(super) inhabited: super::inhabited::Inhabited,
     /// The structures that the spawn cycle has read.
@@ -103,8 +101,7 @@ pub struct WorldChunks {
     pub(crate) stands: BTreeMap<[u8; 16], crate::kernel::placed::StandState>,
     /// The chunks whose stored entities the kernel has still to take up.
     pub(super) arrived: Vec<ChunkPos>,
-    /// The chunks whose entity list the kernel writes, each with the stored ones that it
-    /// does not run.
+    /// The chunks whose entity list the kernel writes, with the stored ones that it does not run.
     pub(super) populated: BTreeMap<ChunkPos, Vec<SavedEntity>>,
     /// Draws what vanilla draws from the random source of a level for explosions.
     pub(crate) blasts: orewyn_random::LegacyRandom,
@@ -152,6 +149,7 @@ impl WorldChunks {
             entries: BTreeMap::new(),
             stuck: BTreeSet::new(),
             viewers: Vec::new(),
+            ahead: Vec::new(),
             kept: super::kept::Kept::default(),
             unloaded: Vec::new(),
             behind: BTreeSet::new(),
@@ -217,9 +215,9 @@ impl WorldChunks {
         self.entries.is_empty()
     }
 
-    /// One tick. `viewers` are the chunks that players stand in; each holds the tickets of its
-    /// view square. Chunks are loaded, generated and lit beside the ticks, and saved there too,
-    /// if [`Settings::beside_ticks`] says so; otherwise all of it is so when this returns.
+    /// One tick. `viewers` are the chunks that players stand in, each with its view square of
+    /// tickets. With [`Settings::beside_ticks`] chunks are loaded, generated, lit and saved
+    /// beside the ticks; without it all of that is done when this returns.
     pub fn tick(&mut self, pool: &Pool, viewers: &[ChunkPos]) -> Report {
         let (mut report, gone) = self.advance_tick(pool, viewers);
         self.unload_and_save(pool, gone, &mut report);
@@ -235,6 +233,7 @@ impl WorldChunks {
     ) -> (Report, Vec<ChunkPos>) {
         self.tick += 1;
         self.set_viewers(viewers);
+        self.stop_looking();
         self.load(pool);
         self.advance(pool);
         self.collect_writes();

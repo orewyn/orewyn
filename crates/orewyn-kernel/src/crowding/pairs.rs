@@ -1,8 +1,6 @@
 //! Which bodies touch, how hard each pair pushes, and how many crowd each body, as
 //! `LivingEntity.pushEntities` and `Entity.push` of vanilla 26.4.1.
 
-use std::collections::BTreeMap;
-
 use orewyn_shared::world::physics::Aabb;
 
 use crate::kernel::store::EntityId;
@@ -48,7 +46,11 @@ pub(super) fn shove(bodies: &[Body]) -> Vec<Shove> {
     let mut near: Vec<usize> = Vec::new();
     for (a, one) in bodies.iter().enumerate() {
         near.clear();
-        near.extend(covered(&one.bounds).filter_map(|c| cells.get(&c)).flatten());
+        for cell in covered(&one.bounds) {
+            let from = cells.partition_point(|&(at, _)| at < cell);
+            let here = cells[from..].iter().take_while(|&&(at, _)| at == cell);
+            near.extend(here.map(|&(_, body)| body));
+        }
         near.sort_unstable();
         near.dedup();
         for &b in &near {
@@ -92,14 +94,14 @@ fn between(one: &Body, other: &Body) -> Option<[f64; 2]> {
     Some([x * scale, z * scale])
 }
 
-/// The bodies of each cell that any of them covers.
-fn lookup(bodies: &[Body]) -> BTreeMap<[i64; 3], Vec<usize>> {
-    let mut cells: BTreeMap<[i64; 3], Vec<usize>> = BTreeMap::new();
+/// Each cell that a body covers, with the body, in the order of the cells. One list, not a
+/// list for each cell, so that a tick allocates once.
+fn lookup(bodies: &[Body]) -> Vec<([i64; 3], usize)> {
+    let mut cells = Vec::with_capacity(bodies.len() * 2);
     for (i, body) in bodies.iter().enumerate() {
-        for cell in covered(&body.bounds) {
-            cells.entry(cell).or_default().push(i);
-        }
+        cells.extend(covered(&body.bounds).map(|cell| (cell, i)));
     }
+    cells.sort_unstable();
     cells
 }
 

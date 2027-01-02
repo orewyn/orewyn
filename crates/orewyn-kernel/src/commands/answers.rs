@@ -6,19 +6,30 @@
 use crate::kernel::slot::port::PluginCall;
 use std::collections::VecDeque;
 
+use orewyn_shared::world::game_rules::MAX_COMMAND_SEQUENCE_LENGTH;
+
 use super::asked::Asked;
 use crate::kernel::plugin::HostMessage;
 use crate::kernel::tick::State;
 
-/// The most plugin commands that the lines of a plugin run in a tick. Each is a call with a
-/// deadline of its own; one over this does not run.
-const MAX_CALLS: u32 = 64;
+/// The most that `max_command_sequence_length` counts for in the plugin commands that the
+/// lines of a plugin run in a tick.
+const MOST_CALLS: u32 = 1 << 20;
 
 /// The most answers that a plugin gets in a tick. Each is a call with a deadline of its own,
-/// so this bounds the time they take; the rest wait for the next ticks.
+/// so this bounds the time they take; the rest wait for the next ticks. Those of a function
+/// or `execute` that still runs do not wait: its next line may need them.
 const MAX_ANSWERS: u32 = 64;
 
 impl State {
+    /// Answers a line with its result and the last thing that it told its source.
+    pub(super) fn answer_result(&mut self, ask: &Asked, from: &str, result: i32, said: String) {
+        let words = [ask.tag, result.cast_unsigned(), ask.console];
+        let words = words.into_iter().flat_map(u32::to_le_bytes);
+        let payload = words.chain(said.into_bytes()).collect();
+        self.answer_asked(ask, from, payload);
+    }
+
     /// Gives the plugin the answer of a line or of words, or keeps it for a later tick.
     pub(super) fn answer_asked(&mut self, ask: &Asked, from: &str, payload: Vec<u8>) {
         let message = HostMessage {
@@ -26,6 +37,9 @@ impl State {
             seq: u64::from(ask.tag),
             payload,
         };
+        if self.functions.runner.is_some() {
+            return self.give_answer(&ask.plugin, message);
+        }
         // Behind those that wait already, so that they keep the order of their lines.
         if let Some(waiting) = self.asked.waiting.get_mut(&ask.plugin) {
             waiting.push_back(message);
@@ -44,16 +58,19 @@ impl State {
     ///
     /// What the sender is told when the share is spent: the first time only, so that
     /// thousands of lines do not each say it.
-    pub(super) fn charge_call(&mut self) -> Result<(), String> {
+    pub(super) fn charge_call(&mut self, world: &str) -> Result<(), String> {
         let Some(plugin) = self.asked.asker().map(str::to_owned) else {
             return Ok(());
         };
+        // As many as one sequence of commands may run, which a data pack reaches too.
+        let rule = self.rules_of(world).int(MAX_COMMAND_SEQUENCE_LENGTH);
+        let most = u32::try_from(rule).unwrap_or(0).min(MOST_CALLS);
         let calls = self.asked.calls.entry(plugin.clone()).or_default();
-        if *calls < MAX_CALLS {
+        if *calls < most {
             *calls += 1;
             return Ok(());
         }
-        if *calls > MAX_CALLS {
+        if *calls > most {
             return Err(String::new());
         }
         *calls += 1;

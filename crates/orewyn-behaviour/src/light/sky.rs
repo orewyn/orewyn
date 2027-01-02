@@ -47,16 +47,11 @@ pub fn open_cells(grid: &mut Grid<'_>) -> Open {
     for y in (1..=grid.top()).rev() {
         grid.ensure(y..=y);
         let layer = (y - 1) / 16;
-        let in_world = layer >= 1 && layer <= grid.sections;
-        let mut whole = true;
-        for (z, column) in columns.iter_mut().enumerate() {
-            let row = y * WIDTH + z;
-            if in_world {
-                *column = lit(grid, air, *column, [y, z]);
-            }
-            open.cells[row] = *column;
-            whole &= *column == grid.present[z];
+        if layer >= 1 && layer <= grid.sections {
+            lit(grid, air, &mut columns, y);
         }
+        open.cells[y * WIDTH..(y + 1) * WIDTH].copy_from_slice(&columns);
+        let whole = columns == grid.present;
         open.written = y;
         // Nothing opens again below a row where every column has closed.
         if columns.iter().all(|c| *c == 0) {
@@ -70,27 +65,35 @@ pub fn open_cells(grid: &mut Grid<'_>) -> Open {
     open
 }
 
-/// The columns of `column` that stay open through row `z` of layer `y`: no block dampens them
-/// and no face shape closes the gap to the block above.
-fn lit(grid: &Grid<'_>, air: &StateLight, column: u64, [y, z]: [usize; 2]) -> u64 {
-    let row = y * WIDTH + z;
+/// Closes the columns of `columns` that do not stay open through the layer `y`: a block dampens
+/// them or a face shape closes the gap to the block above.
+fn lit(grid: &Grid<'_>, air: &StateLight, columns: &mut [u64; WIDTH], y: usize) {
+    let first = y * WIDTH;
     let layer = (y - 1) / 16;
-    let mut column = column & grid.clear[row];
-    let shapes = grid.shaped[row] | grid.shaped[row + WIDTH];
-    let mut check = column & shapes & !grid.only_air[layer * WIDTH + z];
-    while check != 0 {
-        let x = check.trailing_zeros() as usize;
-        check &= check - 1;
-        let state = |row: usize| -> &StateLight {
-            if grid.shaped[row] & (1 << x) == 0 {
-                air
-            } else {
-                grid.state_at(row * 64 + x)
+    for (column, clear) in columns.iter_mut().zip(&grid.clear[first..first + WIDTH]) {
+        *column &= clear;
+    }
+    // Few grids have a face shape at all.
+    if !grid.has_shapes() {
+        return;
+    }
+    for (z, column) in columns.iter_mut().enumerate() {
+        let row = first + z;
+        let shapes = grid.shaped[row] | grid.shaped[row + WIDTH];
+        let mut check = *column & shapes & !grid.only_air[layer * WIDTH + z];
+        while check != 0 {
+            let x = check.trailing_zeros() as usize;
+            check &= check - 1;
+            let state = |row: usize| -> &StateLight {
+                if grid.shaped[row] & (1 << x) == 0 {
+                    air
+                } else {
+                    grid.state_at(row * 64 + x)
+                }
+            };
+            if state(row + WIDTH).occludes(state(row), DOWN) {
+                *column &= !(1 << x);
             }
-        };
-        if state(row + WIDTH).occludes(state(row), DOWN) {
-            column &= !(1 << x);
         }
     }
-    column
 }

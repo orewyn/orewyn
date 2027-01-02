@@ -75,7 +75,7 @@ fn pack(folder: &Path) {
 async fn destroy(instance: &Instance, watcher: &mut TestClient, block: &str) {
     scene::block(instance, [2, 63, 0], block);
     expect(watcher, [2, 63, 0], &format!("minecraft:{block}")).await;
-    instance.command("setblock 2 63 0 air destroy");
+    scene::destroy(instance, [2, 63, 0]);
 }
 
 fn dropped(s: &Seen) -> Option<i32> {

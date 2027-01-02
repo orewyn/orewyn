@@ -3,7 +3,8 @@
 
 use crate::common;
 
-use common::building::{joined, start, world};
+use crate::common::scene::start;
+use common::building::{joined, world};
 use common::mobs::spawned;
 use common::rcon;
 use common::worlds::watch;

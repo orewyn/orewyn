@@ -10,7 +10,8 @@ use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
-use common::building::{joined, passes, start, state};
+use crate::common::scene::start;
+use common::building::{joined, passes, state};
 use common::mobs::removed;
 use common::worlds::{no_others_for, watch};
 

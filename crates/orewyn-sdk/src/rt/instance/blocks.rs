@@ -57,6 +57,15 @@ forwarded! {
         who: &crate::events::HitTarget,
         fallen: f64,
     );
+    /// See [`BlockHandlers::doused`].
+    #[cfg(orewyn_blocks)]
+    fn doused(
+        ctx: &mut Ctx,
+        level: &mut crate::blocks::Level<'_>,
+        at: crate::BlockPos,
+        who: &crate::events::HitTarget,
+        may_interact: bool,
+    );
     /// See [`BlockHandlers::placed`].
     #[cfg(orewyn_blocks)]
     fn placed(
