@@ -455,6 +455,15 @@ What [ADR-0118](../adr/ADR-0118-ticks-cost-what-changed.md) and typed contract c
 
 The walking row was measured with the `metrics` feature, and both sides sent the same bytes. What is left of it is making, compressing and sending chunk packets.
 
+### A player who crosses a chunk border
+
+A crossing moves the tickets of one viewer. A chunk of the old view with no step left to take is not in the queue, so the distance to its nearest viewer is not worked out. With all chunks finished, one crossing in `orewyn-kernel` (release without LTO, 4-core Xeon, median of 200; the other players stand in distinct chunks nearby):
+
+| View distance | 1 player | 200 players before | 200 players after |
+|---|---|---|---|
+| 8 | 0.041 ms | 0.237 ms | 0.048 ms |
+| 16 | 0.171 ms | 0.693 ms | 0.181 ms |
+
 ### Containers that the tick reads
 
 A hopper reads containers in every tick in which it is not cooling down. Reading the saved bytes of a chest against taking its kept contents ([ADR-1518](../adr/ADR-1518-containers-are-decoded-once.md): a comparison of the bytes and a clone), release build, 4-core x86-64 cloud machine, mean of 100,000 reads:
@@ -969,6 +978,18 @@ Measured on the same 4-core machine, release build, seed 1, with `cargo test --r
 | Tick time, median / p99 | 0.06 / 58 ms at 1 player, 12 / 71 ms at 4, 44 / 167 ms at 16 |
 
 The demand passes what 4 cores make between 4 and 8 players who all fly: the packet and byte counts stop growing with the players at 16, and the tick is over its 50 ms at the 99th percentile. The median tick grows faster than linearly in that range (exponent 2.7). These figures are from before [ADR-0550](../adr/ADR-0550-chunks-are-made-beside-the-ticks.md): since then no tick waits for a chunk. The scenario has not been measured again.
+
+### The epoch clock in an instance that sleeps between ticks
+
+Measured for issue [343](https://github.com/orewyn/orewyn/issues/343) on 2027-01-02: the `load` benchmark with a pause of 50 ms before each tick (a change that is not committed), a query plugin called each tick, the median of the mean time in the plugin of three runs, 4 shared cores, release build. "Parks at once" is the clock before [ADR-0314](../adr/ADR-0314-the-epoch-clock-dozes-between-calls.md), "dozes" is the clock of that record, and "never parks" is the same clock with no limit on its quiet looks.
+
+| Players | Parks at once | Dozes | Never parks | Dozes, with no pause |
+|---|---|---|---|---|
+| 1 | 84 µs | 55 µs | 67 µs | 4.8 µs |
+| 32 | 88 µs | 66 µs | 77 µs | 8.8 µs |
+
+- The clock that dozes costs nothing that shows against one that never parks. The rest of the difference to a tick with no pause is not the clock: the benchmark does not say what it is.
+- With no plugin call the thread of the clock was not woken at all. With one call each 50 ms it was woken about 480 times a second and used about 2 ms of CPU a second, against 0.3 ms for the clock that parks at once.
 
 ## Scheduled ticks
 

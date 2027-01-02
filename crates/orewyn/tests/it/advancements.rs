@@ -3,6 +3,7 @@
 
 mod creatures;
 mod deeds;
+mod eating;
 mod falls;
 mod items;
 mod mobs;

@@ -11,6 +11,7 @@ mod leash;
 mod made;
 mod placed;
 mod riding;
+mod spawner_cart;
 
 use orewyn::entities::EntityData;
 use orewyn::prelude::*;
@@ -33,6 +34,7 @@ pub struct Stand {
     /// The third player, who sees the displays.
     displays: Option<Scene>,
     seen_in_query: bool,
+    spawner_cart: spawner_cart::Run,
 }
 
 fn said<T>(result: Result<T, Error>) -> String {
@@ -206,6 +208,20 @@ impl Stand {
     fn cart(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
         let world = ctx.world("orewyn:world")?;
         ctx.spawn_minecart(world, "minecart", [2.5, 63.0, 0.5])
+    }
+
+    #[orewyn::command("spawner-cart <what:string>")]
+    fn spawner_cart(&mut self, ctx: &mut Ctx, cmd: &Command, what: &str) -> Result<(), Error> {
+        self.spawner_cart.command(ctx, cmd, what)
+    }
+
+    #[orewyn::data_read]
+    fn data_read(
+        &mut self,
+        ctx: &mut Ctx,
+        reply: &orewyn::Answer<Vec<orewyn::nbt_data::Tag>>,
+    ) -> Result<(), Error> {
+        self.spawner_cart.read(ctx, reply)
     }
 
     #[orewyn::command("riding <who:entities>")]

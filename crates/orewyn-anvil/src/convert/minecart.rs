@@ -57,7 +57,9 @@ pub(crate) fn cart(nbt: &NbtCompound) -> Option<SavedCart> {
             speed: float(EXPLOSION_SPEED, 1.0),
             fall: entity.base.fall_distance.unwrap_or_default(),
         },
-        other @ (CartKind::Plain | CartKind::Chest | CartKind::Command) => other,
+        other @ (CartKind::Plain | CartKind::Chest | CartKind::Command | CartKind::Spawner) => {
+            other
+        }
     };
     Some(SavedCart {
         kind,
@@ -117,7 +119,7 @@ pub(crate) fn compound(cart: &SavedCart, what: &str) -> Result<NbtCompound, Anvi
             entity.extra.insert(FUSE, Nbt::Int(i32::from(fuse)));
             entity.base.fall_distance = Some(fall);
         }
-        CartKind::Plain | CartKind::Chest | CartKind::Command => {}
+        CartKind::Plain | CartKind::Chest | CartKind::Command | CartKind::Spawner => {}
     }
     Ok(entity.encode())
 }

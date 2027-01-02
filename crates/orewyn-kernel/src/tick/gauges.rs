@@ -1,6 +1,7 @@
 //! What the kernel publishes for operators after a tick and after a reload.
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use crate::kernel::entities::Role;
 use crate::kernel::routes::Routes;
@@ -38,16 +39,28 @@ impl State {
 }
 
 impl State {
-    /// Makes the table of the loaded plugins again.
+    /// Makes the tables of the loaded plugins again.
     pub(crate) fn route(&mut self) {
         // A kernel without plugins starts no thread for them.
         let threads = (!self.slots.is_empty())
             .then(|| self.pool.plugins())
             .flatten();
         let threads = threads.as_ref();
-        self.routes = Routes::build(&self.catalog, &mut self.slots, &mut self.store, threads);
+        let routes = Routes::build(&self.catalog, &mut self.slots, &mut self.store, threads);
+        self.routes = Arc::new(routes);
         for slot in &mut self.slots {
             slot.report_traps(&self.trapped);
+        }
+        self.route_claims();
+    }
+
+    /// Takes the claims of the plugins, and makes the table of each world again with them.
+    /// At once, so that no start is read with the numbers of the plugins before.
+    fn route_claims(&mut self) {
+        self.claims.update(&self.slots.iter());
+        self.worlds.set_composters_claimed(self.claims.composters());
+        for chunks in self.chunks.values_mut() {
+            self.claims.apply(chunks);
         }
     }
 }

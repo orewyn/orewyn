@@ -12,6 +12,7 @@ mod moves;
 mod stack;
 mod strikes;
 
+use entity::animals;
 use stack::{held, inventory, item};
 
 /// The names of the slots of [`Doer::equipment`].
@@ -120,6 +121,13 @@ fn block_use(
     event(trigger).with("location", location)
 }
 
+/// `event` with the item that was enchanted and what it cost.
+fn enchanted(data: &ItemData, event: TriggerEvent, stack: &DeedItem, levels: u8) -> TriggerEvent {
+    event
+        .with("item", item(data, stack))
+        .with("levels", Fact::Number(levels.into()))
+}
+
 /// The event of an item in use, with what the player sees through it.
 fn using(items: &ItemData, me: &Fact, used: &DeedItem, looking_at: Option<&str>) -> TriggerEvent {
     let seen = looking_at.map_or(Fact::Absent, |kind| Fact::record([("type", id(kind))]));
@@ -141,17 +149,15 @@ pub(super) fn events(
     match deed {
         Deed::Second => vec![event(Trigger::Tick), event(Trigger::Location)],
         Deed::SleptInBed => vec![event(Trigger::SleptInBed)],
-        Deed::BredAnimals(_) | Deed::TamedAnimal(_) => {
-            entity::animals(biomes, data, &event, doer, deed)
+        Deed::BredAnimals(_) | Deed::TamedAnimal(_) => animals(biomes, data, &event, doer, deed),
+        Deed::Enchanted { item, levels } => {
+            vec![enchanted(
+                data,
+                event(Trigger::EnchantedItem),
+                item,
+                *levels,
+            )]
         }
-        Deed::Enchanted {
-            item: enchanted,
-            levels,
-        } => vec![
-            event(Trigger::EnchantedItem)
-                .with("item", item(data, enchanted))
-                .with("levels", Fact::Number((*levels).into())),
-        ],
         Deed::BrewedPotion(potion) => one(Trigger::BrewedPotion, "potion", id(potion)),
         Deed::EffectsChanged(active) => one(Trigger::EffectsChanged, "effects", effects(active)),
         Deed::ShotCrossbow(crossbow) => one(Trigger::ShotCrossbow, "item", item(data, crossbow)),
@@ -205,7 +211,8 @@ pub(super) fn events(
         | Deed::Summoned(_)
         | Deed::LightningStrike { .. }
         | Deed::ChanneledLightning { .. } => strikes::events(biomes, data, &event, doer, deed),
-        Deed::FilledBucket(_)
+        Deed::ConsumedItem(_)
+        | Deed::FilledBucket(_)
         | Deed::Fished { .. }
         | Deed::Durability { .. }
         | Deed::ConstructBeacon(_)

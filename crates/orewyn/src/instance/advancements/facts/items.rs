@@ -14,6 +14,7 @@ pub(super) fn events(
 ) -> Vec<TriggerEvent> {
     let one = |trigger, key, fact| vec![event(trigger).with(key, fact)];
     match deed {
+        Deed::ConsumedItem(stack) => one(Trigger::ConsumeItem, "item", item(data, stack)),
         Deed::FilledBucket(stack) => one(Trigger::FilledBucket, "item", item(data, stack)),
         Deed::Fished { rod, item: caught } => {
             let hooked = event(Trigger::FishingRodHooked).with("rod", item(data, rod));
