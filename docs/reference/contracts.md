@@ -624,6 +624,7 @@ Version 0.3.0; implemented by the host.
 - `give-experience(player: Handle, points: u32) -> ()`
 - `add-experience(player: Handle, amount: i32, levels: bool) -> ()`
 - `add-effect(player: Handle, effect: String, amplifier: u32, duration: i32, particles: bool) -> ()`
+- `add-effect-from(player: Handle, effect: String, amplifier: u32, duration: i32, particles: bool, source: String) -> ()`
 - `remove-effect(player: Handle, effect: String) -> ()`
 - `clear-effects(player: Handle) -> ()`
 - `set-attribute(player: Handle, name: String, value: f64) -> ()`
