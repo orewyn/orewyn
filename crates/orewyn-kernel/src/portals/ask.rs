@@ -82,14 +82,14 @@ impl State {
         let portals = std::mem::take(&mut self.portals.asked)
             .into_iter()
             .map(|a| New {
-                event: PORTAL.to_owned(),
+                event: PORTAL.into(),
                 body: Body::Portal(PortalTravel {
                     player: self.handles.ensure(a.player),
                     portal: a.portal,
                     block: a.block,
                     to: a.to,
                 }),
-                world: a.world,
+                world: self.world_names.share(&a.world),
                 reply: None,
             });
         events.extend(portals);

@@ -24,19 +24,18 @@ fn of(core: &Core) -> Defaults {
                 ("online", Datum::Int(i64::from(v.online))),
                 ("max", Datum::Int(i64::from(v.max))),
             ] {
-                d.one.insert(field.to_owned(), value);
+                d.one.insert(field.into(), value);
             }
             if let Some(png) = &v.favicon {
-                d.one
-                    .insert("favicon".to_owned(), Datum::Bytes(png.clone()));
+                d.one.insert("favicon".into(), Datum::Bytes(png.clone()));
             }
             d.many.insert(
-                "sample".to_owned(),
+                "sample".into(),
                 v.sample.iter().cloned().map(Datum::Entry).collect(),
             );
         }
         Body::Portal(p) => {
-            d.one.insert("to".to_owned(), Datum::Str(p.to.clone()));
+            d.one.insert("to".into(), Datum::Str(p.to.clone()));
         }
         Body::Life(call) => of_life(call, &mut d),
         Body::Act(ActCall { act, .. }) => of_act(act, &mut d),
@@ -50,7 +49,7 @@ fn of(core: &Core) -> Defaults {
                 ("protection", c.protection),
                 ("absorption", c.absorption),
             ] {
-                d.one.insert(field.to_owned(), Datum::Int(value));
+                d.one.insert(field.into(), Datum::Int(value));
             }
         }
         Body::Build(BuildCall {
@@ -67,14 +66,14 @@ fn of(core: &Core) -> Defaults {
             };
             if let Some(e) = effect {
                 let amplifier = Datum::Int(i64::from(e.amplifier));
-                d.one.insert("amplifier".to_owned(), amplifier);
+                d.one.insert("amplifier".into(), amplifier);
                 let duration = Datum::Int(field_duration(e.duration));
-                d.one.insert("duration".to_owned(), duration);
+                d.one.insert("duration".into(), duration);
             }
         }
         Body::Join(_) => {
             for f in ["tab-header", "tab-footer"] {
-                d.one.insert(f.to_owned(), Datum::Text(Text::default()));
+                d.one.insert(f.into(), Datum::Text(Text::default()));
             }
         }
         _ => {}
@@ -87,15 +86,15 @@ fn of_drops(drops: &[(String, u32)], experience: u32, d: &mut Defaults) {
     let elements = drops
         .iter()
         .map(|(item, count)| Datum::Str(drop_element(item, *count)));
-    d.many.insert("drops".to_owned(), elements.collect());
+    d.many.insert("drops".into(), elements.collect());
     let points = Datum::Int(i64::from(experience));
-    d.one.insert("experience".to_owned(), points);
+    d.one.insert("experience".into(), points);
 }
 
 /// What the client sent or vanilla would do.
 fn of_act(act: &PlayerAct, d: &mut Defaults) {
-    let mut one = |field: &str, value| {
-        d.one.insert(field.to_owned(), value);
+    let mut one = |field: &'static str, value| {
+        d.one.insert(field.into(), value);
     };
     match act {
         PlayerAct::EditSign { lines, .. } => one("lines", Datum::Strings(lines.clone())),
@@ -122,7 +121,7 @@ fn of_life(call: &LifeCall, d: &mut Defaults) {
         }
         LifeCall::Respawn { to, .. } => ("to", Datum::Str(to.clone())),
     };
-    d.one.insert(field.to_owned(), value);
+    d.one.insert(field.into(), value);
 }
 
 impl State {

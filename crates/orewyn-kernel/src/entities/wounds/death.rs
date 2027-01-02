@@ -190,8 +190,8 @@ impl State {
                 };
                 self.melee.fallen.insert(seq, fallen);
                 Some(New {
-                    event: MOB_DEATH.to_owned(),
-                    world,
+                    event: MOB_DEATH.into(),
+                    world: self.world_names.share(&world),
                     body: Body::MobDeath(call),
                     reply: None,
                 })

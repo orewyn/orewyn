@@ -4,8 +4,7 @@ mod declared;
 mod run;
 
 use std::collections::BTreeMap;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, atomic::AtomicBool, atomic::Ordering};
 use std::thread::JoinHandle;
 
 use crate::model::{EdgeEvents, WorldSet};
@@ -211,6 +210,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         worlds: Arc::clone(&parts.worlds),
         activity: crate::kernel::region::Activity::new(parts.config.simulation_distance),
         members: BTreeMap::new(),
+        world_names: crate::kernel::events::WorldNames::default(),
         chunks: chunks::build(parts.chunk_worlds, &parts.worlds),
         templates: parts.templates,
         streams: BTreeMap::new(),

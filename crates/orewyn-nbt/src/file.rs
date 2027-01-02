@@ -19,10 +19,12 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 mod clone;
+mod find;
 pub mod gzip;
 mod read;
 mod write;
 
+pub use find::find_long;
 pub use read::{read, read_unnamed, unwrapped};
 pub use write::{element_type, is_wrapped, write, write_unnamed};
 

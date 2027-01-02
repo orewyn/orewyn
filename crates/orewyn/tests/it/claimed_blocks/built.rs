@@ -3,23 +3,36 @@
 //! core ([ADR-3055](../../../../../docs/adr/ADR-3055-plugins-build-mobs-of-blocks.md)).
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::TestClient;
+use orewyn::tools::testclient::{Seen, TestClient};
 
 use crate::common;
 use crate::golems::{built, only, settle};
 use common::building::{assert_blocks, joined, passes, place, providers, state_of, world};
+use common::folders::pack_meta;
 use common::plugins::{Dir, config, stage};
 use common::scene;
+use common::worlds::until;
 
 const MOVERS: &str = "id = \"test:movers\"\nversion = \"1.0.0\"\n\
      [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:entities/write\",\n\
-     \"host:inventory/read\", \"host:inventory/write\", \"host:recipes/read\", \"host:log/write\"]\n\
+     \"host:players/read\", \"host:progress/write\", \"host:inventory/read\", \"host:inventory/write\", \"host:recipes/read\", \"host:log/write\"]\n\
      [blocks]\n\"minecraft:carved_pumpkin\" = [\"build\"]\n";
+
+/// A data pack's own advancement for the allay that the plugin builds.
+const ADVANCEMENT: &str = r#"{"display":{"icon":{"id":"minecraft:stone"},"title":"Built",
+    "description":"Built"},"criteria":{"built":{"trigger":"minecraft:summoned_entity",
+    "conditions":{"entity":{"type":"minecraft:entity_properties","entity":"this",
+    "predicate":{"minecraft:entity_type":"minecraft:allay"}}}}}}"#;
 
 async fn start() -> (Dir, Instance, TestClient) {
     common::logs::capture();
     let dir = scene::add(stage(&[("orewyn_test_movers", &[MOVERS.to_owned()])]));
-    let config = config(&dir, &world("creative", 0.5, None));
+    let folder = dir.path.join("world");
+    pack_meta(&folder, "p");
+    let file = folder.join("datapacks/p/data/test/advancement/built.json");
+    std::fs::create_dir_all(file.parent().expect("a file has a folder")).unwrap();
+    std::fs::write(file, ADVANCEMENT).unwrap();
+    let config = config(&dir, &world("creative", 0.5, Some(&folder)));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
         .expect("instance starts");
@@ -59,6 +72,25 @@ async fn a_plugin_builds_its_pattern_in_place_of_the_golem_of_the_core() {
     passes(&mut ann, [2, 64, -2], "iron_block").await;
     place(&mut ann, "carved_pumpkin", [2, 64, -3], 1).await;
     built(&mut ann, "iron_golem", &[]).await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_data_pack_advancement_counts_the_mob_that_a_plugin_builds() {
+    let (_dir, instance, mut ann) = start().await;
+    scene::block(&instance, [2, 63, 0], "snow_block");
+    scene::block(&instance, [2, 64, 0], "snow_block");
+    passes(&mut ann, [2, 64, 0], "snow_block").await;
+    place(&mut ann, "carved_pumpkin", [2, 64, 0], 1).await;
+    let earned = |seen: &[Seen]| {
+        seen.iter().any(|s| {
+            matches!(s, Seen::Advancements { obtained, .. }
+                if obtained.iter().any(|(id, _)| id == "test:built"))
+        })
+    };
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let seen = until(&mut ann, read, earned).await;
+    assert!(earned(&seen), "{seen:?}");
     instance.shutdown().await;
 }
 

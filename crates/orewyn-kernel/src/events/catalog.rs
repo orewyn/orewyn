@@ -1,6 +1,7 @@
 //! The events that this instance knows: the host's and those that plugins define.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use orewyn_contracts::{EventDef, Manifest, PluginId, host_events};
 
@@ -8,7 +9,7 @@ use orewyn_contracts::{EventDef, Manifest, PluginId, host_events};
 #[derive(Debug, Clone, Default)]
 pub struct Catalog {
     numbers: BTreeMap<String, usize>,
-    defs: Vec<EventDef>,
+    defs: Vec<Arc<EventDef>>,
     definers: Vec<Option<PluginId>>,
 }
 
@@ -26,7 +27,10 @@ impl Catalog {
             }
         }
         let numbers = all.keys().cloned().zip(0..).collect();
-        let (defs, definers) = all.into_values().unzip();
+        let (defs, definers) = all
+            .into_values()
+            .map(|(def, definer)| (Arc::new(def), definer))
+            .unzip();
         Self {
             numbers,
             defs,
@@ -43,7 +47,12 @@ impl Catalog {
     /// The definition of an event.
     #[must_use]
     pub fn get(&self, event: &str) -> Option<&EventDef> {
-        self.defs.get(self.number(event)?)
+        self.defs.get(self.number(event)?).map(Arc::as_ref)
+    }
+
+    /// The definition of an event, to keep while the kernel is borrowed.
+    pub(crate) fn shared(&self, event: &str) -> Option<Arc<EventDef>> {
+        self.defs.get(self.number(event)?).map(Arc::clone)
     }
 
     /// The plugin that defines an event and runs its apply hook.
@@ -54,6 +63,6 @@ impl Catalog {
 
     /// Every event, in ID order.
     pub fn all(&self) -> impl Iterator<Item = &EventDef> {
-        self.defs.iter()
+        self.defs.iter().map(Arc::as_ref)
     }
 }
