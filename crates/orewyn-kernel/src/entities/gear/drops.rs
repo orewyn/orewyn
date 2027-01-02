@@ -64,8 +64,7 @@ impl State {
 
     /// The level of looting on what `player` holds.
     fn looting_of(&self, player: EntityId) -> u8 {
-        let inventory = self.inventories.players.get(&player);
-        let held = inventory.and_then(|i| i.shown(EquipmentSlot::MainHand));
+        let held = self.main_hand_of(player);
         let format = self.inventories.data.format.as_ref();
         let (Some(held), Some(format)) = (held, format) else {
             return 0;

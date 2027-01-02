@@ -176,7 +176,11 @@ fn lines(state: &AdvancementState) -> String {
 
 /// The counter that `kind` and `key` name, which must be one that clients know: a player's
 /// file does not grow with what a plugin makes up.
-fn statistic(worlds: &Worlds, kind: &str, key: &str) -> Result<(StatType, String), ContractError> {
+pub(super) fn statistic(
+    worlds: &Worlds,
+    kind: &str,
+    key: &str,
+) -> Result<(StatType, String), ContractError> {
     let kind = StatType::ALL.into_iter().find(|t| t.name() == kind);
     let kind = kind.ok_or_else(|| failed("no such kind of statistic"))?;
     let key = if key.contains(':') {

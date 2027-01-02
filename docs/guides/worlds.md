@@ -145,7 +145,8 @@ keep     = 10        # the oldest are removed
 - It does not hold the memory of plugins, which a restart loses too, whatever their [save hooks](sdk/reload.md) return ([ADR-0475](../adr/ADR-0475-backups-hold-only-what-a-restart-keeps.md)). A [service instance](clusters.md#back-up-the-service-instance) backs up its own storage.
 - Players play on while the files are written and copied. No chunk of the copied worlds is written after the backup's start until the copy is done: changes wait in memory, and a `pregenerate` run pauses. Other files, such as the data of a player who leaves, are written as usual, but the backup holds them as they were when it began. For that the tick stands for a moment, longer the more players the world has seen.
 - A `save-all`, a `server/save` or a plugin's save during a backup answers when the backup is done and everything is written, and the game goes on meanwhile. A `save-all` inside a function, a stop, or a plugin that saves one world, or unloads, copies or deletes a saved world, waits for the backup, and the game stands still for that time.
-- Each backup is a full copy, so the folder needs up to `keep` times the size of the worlds.
+- Each backup folder looks like a full copy. A file that holds the same bytes as in the backup before takes its space only once: the two are hard links to one file. So the folder needs about the size of the worlds, plus the files that changed between backups. On a disk without hard links each backup is a full copy, and the folder needs up to `keep` times the size of the worlds. To compare, each such file is read twice.
+- You can remove any backup, or copy its folder away, and the others stay whole. Do not change files in a backup, and do not run an instance on a backup folder: a write into a shared file changes it in each backup that holds it. Damage on the disk does the same, so keep a second copy on another disk.
 
 To copy the world folders with a tool of your own instead, run `save-off` and `save-all flush` first and `save-on` afterwards, as on a vanilla server. A chunk that unloads and a player who leaves are still written in between, so such a copy is not the pinned picture that `backup` takes.
 
@@ -155,7 +156,18 @@ To restore, stop the instance and run:
 orewyn restore <name> --config orewyn.toml
 ```
 
-Each world path, the saved-worlds folder and the database files get what the backup holds. What was there is renamed to `<path>.before-restore-<name>`, not removed; delete it once the world is as you want it. On Unix only the instance user can read a database in a backup, and a restored one. A world is found by its ID, so it may have another `path` than when the backup was made. A running instance on the same worlds is refused; a `slime` or `polar` world is one file with no lock, and nor does a database have one, so nothing can check them. A `path` that is a link is followed, but a link inside a world folder fails the backup.
+To bring back single worlds and keep the others as they are, name them:
+
+```sh
+orewyn restore <name> --config orewyn.toml --world orewyn:arena --world orewyn:lobby
+```
+
+- `--saved-worlds` adds the saved worlds of plugins, and `--database` the plugin database. Either also works without `--world`. With one of the three, nothing else is restored.
+- Worlds that share a folder, or whose folder is inside another's, are restored together. The command names them before it changes anything.
+- The player data is in the folder of the default world. A restore of that world also takes back inventories.
+- A world that the backup does not hold is refused, and so is a folder that now holds a world which it did not hold at the backup. Nothing is changed then ([ADR-3752](../adr/ADR-3752-a-restore-can-name-single-worlds.md)).
+
+Without these options, each world path, the saved-worlds folder and the database files get what the backup holds. What was there is renamed to `<path>.before-restore-<name>`, not removed; delete it once the world is as you want it. On Unix only the instance user can read a database in a backup, and a restored one. A world is found by its ID, so it may have another `path` than when the backup was made. A running instance on the same worlds is refused; a `slime` or `polar` world is one file with no lock, and nor does a database have one, so nothing can check them. A `path` that is a link is followed, but a link inside a world folder fails the backup.
 
 ## Hardcore worlds
 

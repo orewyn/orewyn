@@ -38,8 +38,6 @@ const DRAG: f64 = 0.98;
 /// `ponytail:` that of most blocks; things slide no further on ice. Upgrade path: the
 /// friction of the block below, from the physics provider.
 const FRICTION: f64 = 0.6;
-/// How far an orb is drawn to a player.
-const DRAW: f64 = 8.0;
 /// The least motion that the physics did not allow, which counts as a collision.
 const BLOCKED: f64 = 1.0e-7;
 
@@ -117,8 +115,8 @@ impl State {
             return;
         }
         if !stands {
+            self.draw_orbs(&active);
             for &id in &active {
-                self.draw_orb(id);
                 self.step_loose(id);
             }
             self.merge_drops(&active);
@@ -179,35 +177,6 @@ impl State {
             self.remove_entity(id);
         } else if self.scorch(id) {
             self.destroy_loose(id);
-        }
-    }
-
-    /// Pulls an orb towards the nearest player within reach.
-    fn draw_orb(&mut self, id: EntityId) {
-        let Some(e) = self.entities.all.get(&id) else {
-            return;
-        };
-        if !matches!(e.loose.as_ref().map(|l| &l.content), Some(Content::Orb(_))) {
-            return;
-        }
-        let towards = self
-            .collectors(e.world())
-            .map(|(_, _, [x, y, z])| {
-                let d = [
-                    x - e.position[0],
-                    y + super::EYES / 2.0 - e.position[1],
-                    z - e.position[2],
-                ];
-                (d.iter().map(|v| v * v).sum::<f64>().sqrt(), d)
-            })
-            .filter(|(far, _)| *far < DRAW && *far > 0.0)
-            .min_by(|a, b| a.0.total_cmp(&b.0));
-        let Some((far, d)) = towards else { return };
-        let pull = (1.0 - far / DRAW).powi(2) * 0.1 / far;
-        if let Some(e) = self.entities.all.get_mut(&id) {
-            for (v, d) in e.velocity.iter_mut().zip(d) {
-                *v += d * pull;
-            }
         }
     }
 

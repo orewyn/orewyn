@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 
 use anyhow::{Context as _, bail};
+use orewyn::instance::Parts;
 
 /// What the command line asks for.
 #[derive(Default)]
@@ -16,6 +17,7 @@ pub(crate) struct Args {
     pub(crate) full: bool,
     pub(crate) upgrade: Option<String>,
     pub(crate) restore: Option<String>,
+    pub(crate) parts: Parts,
 }
 
 /// `--config <file>`, `--check-plugins` and `--metrics-out <file>`.
@@ -41,8 +43,14 @@ pub(crate) fn parse_args() -> anyhow::Result<Args> {
             "--world" if upgrade => {
                 out.upgrade = Some(args.next().context("--world needs a world ID")?);
             }
+            "--world" if out.restore.is_some() => {
+                let id = args.next().context("--world needs a world ID")?;
+                out.parts.worlds.push(id);
+            }
+            "--saved-worlds" if out.restore.is_some() => out.parts.saved_worlds = true,
+            "--database" if out.restore.is_some() => out.parts.database = true,
             _ => bail!(
-                "usage: orewyn [--config <file>] [--check-plugins] [--metrics-out <file>] [--record <file>]\n       orewyn replay <file> [--config <file>] [--full]\n       orewyn upgrade [--config <file>] --world <id>\n       orewyn compile [--config <file>]\n       orewyn restore <backup> [--config <file>]\n       orewyn import <vanilla server folder> [--config <file>]\n       orewyn extract-data [--config <file>] [--java <path>] [--accept-eula]"
+                "usage: orewyn [--config <file>] [--check-plugins] [--metrics-out <file>] [--record <file>]\n       orewyn replay <file> [--config <file>] [--full]\n       orewyn upgrade [--config <file>] --world <id>\n       orewyn compile [--config <file>]\n       orewyn restore <backup> [--config <file>] [--world <id>]... [--saved-worlds] [--database]\n       orewyn import <vanilla server folder> [--config <file>]\n       orewyn extract-data [--config <file>] [--java <path>] [--accept-eula]"
             ),
         }
     }

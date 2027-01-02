@@ -3,6 +3,8 @@
 use std::io;
 use std::path::Path;
 
+use super::share;
+
 /// The folder inside a source that holds its pinned files.
 pub(super) const PINNED: &str = "orewyn-snapshot";
 
@@ -10,6 +12,26 @@ pub(super) const PINNED: &str = "orewyn-snapshot";
 pub(super) fn holds_chunks(file: &Path) -> bool {
     let kind = file.extension().and_then(|e| e.to_str());
     kind.is_some_and(|e| ["mca", "mcc", "linear", "slime", "polar"].contains(&e))
+}
+
+/// Puts the world at `from` into a backup at `to`, sharing what `before` holds too. Where the
+/// world is pinned, only its chunk files are read from the world itself.
+pub(super) fn world(from: &Path, to: &Path, before: Option<&Path>) -> io::Result<()> {
+    let put = |file: &Path, into: &Path| {
+        let old = before.map(|before| share::beside(before, to, into));
+        share::file(file, into, old.as_deref())
+    };
+    let pinned = from.join(PINNED);
+    if !pinned.is_dir() {
+        return each(from, to, &put);
+    }
+    each(from, to, &|file, into| {
+        if holds_chunks(file) {
+            put(file, into)?;
+        }
+        Ok(())
+    })?;
+    each(&pinned, to, &put)
 }
 
 /// Copies `from` to `to`, which may not exist yet, without what is pinned in it.

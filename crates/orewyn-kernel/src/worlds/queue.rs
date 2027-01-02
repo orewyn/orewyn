@@ -38,6 +38,8 @@ pub(super) struct Queue {
     pub(super) http_last: u64,
     /// The NPCs that each plugin has or asked for.
     pub(super) npcs: BTreeSet<NpcKey>,
+    /// The chat suggestion words of each plugin, by player.
+    pub(super) chat_words: super::chat_words::ChatWords,
     /// The entities that each plugin has or asked for.
     pub(super) entities: owned::Owned,
     /// What handlers have sent, by plugin.
