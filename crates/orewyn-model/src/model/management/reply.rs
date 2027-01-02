@@ -24,6 +24,8 @@ pub enum ManagementReply {
     Setting(Setting),
     /// The difficulty of the default world.
     Difficulty(crate::model::Difficulty),
+    /// The pre-generation runs, by world.
+    Pregeneration(Vec<crate::model::operations::RunProgress>),
     /// The call was refused, with why.
     Refused(String),
 }
