@@ -23,13 +23,7 @@ const MAX_ANSWERS: u32 = 64;
 
 impl State {
     /// Answers a line with its result and the last thing that it told its source.
-    pub(super) fn answer_result(
-        &mut self,
-        ask: &Asked,
-        from: &str,
-        result: i32,
-        said: String,
-    ) {
+    pub(super) fn answer_result(&mut self, ask: &Asked, from: &str, result: i32, said: String) {
         let words = [ask.tag, result.cast_unsigned(), ask.console];
         let words = words.into_iter().flat_map(u32::to_le_bytes);
         let payload = words.chain(said.into_bytes()).collect();

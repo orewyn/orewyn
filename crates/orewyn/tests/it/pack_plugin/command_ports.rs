@@ -12,6 +12,7 @@ use orewyn::tools::testclient::{Seen, TestClient};
 use super::{put, started_with};
 use crate::block_based_tests::{pack, wired};
 use crate::common::answers::seen_until;
+use crate::common::clock::ticks_pass;
 use crate::common::folders::pack_meta;
 use crate::common::worlds::{message, until};
 
@@ -105,7 +106,8 @@ async fn functions_that_run_through_a_plugin_go_as_far_as_the_sequence_limit() {
     let at = |text: &str| order.iter().position(|s| *s == message(text));
     assert!(at("[Ann] next") < at("[Ann] last"), "{order:?}");
 
-    instance.command("gamerule max_command_sequence_length 200");
+    scene::gamerule(&instance, "max_command_sequence_length", 200);
+    ticks_pass(&instance, 2).await;
     for (name, text) in [("deep", "down"), ("back", "back"), ("waited", "waited")] {
         let times = count(&mut ann, &format!("function t:{name}"), text).await;
         assert!((60..200).contains(&times), "{name}: {times}");

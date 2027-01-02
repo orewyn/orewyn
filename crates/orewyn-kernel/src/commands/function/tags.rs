@@ -3,7 +3,8 @@
 use std::sync::Arc;
 
 use super::library::{Library, Ready};
-use super::run::{Frame, Item, Then};
+use super::run::{Frame, Then};
+use super::runner::Item;
 use crate::kernel::commands::block_arg::full_id;
 use crate::kernel::commands::{Heard, Source};
 use crate::kernel::store::EntityId;
@@ -135,14 +136,14 @@ impl State {
             // ([ADR-3566](../../../../../docs/adr/ADR-3566-a-function-keeps-the-denials-of-the-player-who-calls-it.md)).
             source.given = source.given.map(|given| given.max(level));
             source.heard = Heard::Nothing;
-            runner.added.push(Item::Lines(Frame {
+            runner.added.push(Item::Lines(Box::new(Frame {
                 name,
                 lines,
                 next: 0,
                 call,
                 source,
                 then,
-            }));
+            })));
         }
     }
 

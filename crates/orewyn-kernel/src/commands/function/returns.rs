@@ -2,7 +2,8 @@
 
 use std::sync::Arc;
 
-use super::run::{Item, MAX_DEPTH, Then};
+use super::run::{MAX_DEPTH, Then};
+use super::runner::Item;
 use crate::kernel::commands::Source;
 use crate::kernel::tick::State;
 

@@ -107,7 +107,7 @@ impl State {
         if matches!(ask.kind, AskKind::Line | AskKind::Function) {
             self.start_line(&ask, &by, asking, returns.then_some(calls));
         } else {
-            self.run_bounded(&ask, by);
+            self.run_bounded(&ask, &by);
             if returns {
                 self.settle_return(calls, None);
             }
@@ -154,7 +154,11 @@ impl State {
         };
         self.functions.asking = was_asking;
         self.forget_wanted_name();
-        let own = self.functions.outcome.take().or((!ran).then_some(0));
+        let own = self
+            .functions
+            .outcome
+            .take()
+            .or_else(|| (!ran).then_some(0));
         self.functions.outcome = before;
         self.asked.by = by_before;
         self.asked.depth = depth;
