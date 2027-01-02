@@ -39,7 +39,7 @@ pub(crate) struct Hull {
 pub(crate) struct Riding {
     /// The riders of each vehicle, the one who steers first.
     riders: BTreeMap<EntityId, Vec<EntityId>>,
-    seats: BTreeMap<EntityId, EntityId>,
+    seats: crate::kernel::tracked::Tracked<EntityId>,
     hulls: BTreeMap<EntityId, Hull>,
     /// The type ID and the UUID of each vehicle that a player got on.
     labels: BTreeMap<EntityId, (&'static str, Uuid)>,
@@ -54,6 +54,16 @@ pub(crate) struct Riding {
 }
 
 impl Riding {
+    /// The players whose row was handed out to be changed.
+    pub(crate) fn take_touched(&mut self, into: &mut BTreeSet<EntityId>) {
+        self.seats.take_touched(into);
+    }
+
+    /// Everyone who sits on something.
+    pub(crate) fn seated(&self) -> impl Iterator<Item = EntityId> + '_ {
+        self.seats.keys().copied()
+    }
+
     /// The riders of a vehicle, in seat order.
     pub(crate) fn riders(&self, vehicle: EntityId) -> &[EntityId] {
         self.riders.get(&vehicle).map_or(&[], Vec::as_slice)

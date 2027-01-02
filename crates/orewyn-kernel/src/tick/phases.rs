@@ -42,8 +42,7 @@ impl State {
         for step in rest {
             self.apply_step(step);
         }
-        self.publish_stances();
-        self.publish_inventories();
+        self.publish_players();
         self.update_active();
     }
 

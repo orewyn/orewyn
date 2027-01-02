@@ -196,13 +196,23 @@ impl Worlds {
         }
     }
 
+    /// The players whose rows were set since the last call.
+    pub(crate) fn take_touched(&self, into: &mut std::collections::BTreeSet<EntityId>) {
+        if let Ok(mut d) = self.dir.write() {
+            into.append(&mut d.touched);
+        }
+    }
+
     /// Sets a player's client row, when the kernel applies a change.
     pub(crate) fn set_client(&self, entity: EntityId, f: impl FnOnce(&mut ClientRow)) {
-        if let Ok(mut d) = self.dir.write()
-            && let Some(row) = d.player_client.get_mut(&entity)
-        {
+        let Ok(mut dir) = self.dir.write() else {
+            return;
+        };
+        let d = &mut *dir;
+        if let Some(row) = d.player_client.get_mut(&entity) {
             let before = (row.statistics.clone(), row.advancements.clone());
             f(row);
+            d.touched.insert(entity);
             if before != (row.statistics.clone(), row.advancements.clone()) {
                 self.watch_progress(entity, row);
             }

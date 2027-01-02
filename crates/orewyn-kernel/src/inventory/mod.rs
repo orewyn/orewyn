@@ -169,7 +169,7 @@ impl Inventory {
 pub(crate) struct Inventories {
     pub data: Arc<ItemData>,
     pub maps: Option<Arc<crate::kernel::maps::MapShelf>>,
-    pub players: BTreeMap<EntityId, Inventory>,
+    pub players: crate::kernel::tracked::Tracked<Inventory>,
     pub furnaces: Furnaces,
     pub stands: Stands,
     /// The campfires with food that still cooks.

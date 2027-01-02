@@ -198,8 +198,7 @@ impl State {
         if raised.is_empty() {
             return;
         }
-        self.publish_stances();
-        self.publish_inventories();
+        self.publish_touched_players();
         let left = self.run_chain(raised);
         self.deferred.extend(left);
         self.apply_ops();

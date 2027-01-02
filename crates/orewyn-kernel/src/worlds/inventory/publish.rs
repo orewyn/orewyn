@@ -18,42 +18,45 @@ fn same<'a>(row: &Carried, selected: u8, now: impl Iterator<Item = (u8, &'a Item
             .eq(now.map(|(i, s)| (i, s.kind.id, s.count, s.damage, &s.components)))
 }
 
-/// Replaces the row of a player, if it changed.
+/// Replaces the row of a player, if it changed, and says whether it did.
 fn update<'a>(
     carried: &mut Writer<'_, Snapshot>,
     entity: EntityId,
     selected: u8,
     held: impl Iterator<Item = (u8, &'a ItemStack)> + Clone,
-) {
+) -> bool {
     if carried
         .get(&entity)
         .is_some_and(|row| same(row, selected, held.clone()))
     {
-        return;
+        return false;
     }
     let slots = held.map(|(i, s)| (i, s.clone())).collect();
     carried.insert(entity, Carried { slots, selected });
+    true
 }
 
 impl Worlds {
     /// Brings what plugins read of inventories up to date, and forgets players who left.
+    /// Returns whether anything changed.
     pub(crate) fn publish_carried<'a, I>(
         &self,
         players: impl Iterator<Item = (EntityId, u8, I)> + Clone,
-    ) where
+    ) -> bool
+    where
         I: Iterator<Item = (u8, &'a ItemStack)> + Clone,
     {
         let Ok(mut carried) = self.carried.write() else {
-            return;
+            return false;
         };
-        let mut here = 0;
+        let (mut here, mut changed) = (0, false);
         for (entity, selected, held) in players.clone() {
             here += 1;
-            update(&mut carried, entity, selected, held);
+            changed |= update(&mut carried, entity, selected, held);
         }
         // Every player above has a row now, so a longer table holds some who left.
         if carried.len() == here {
-            return;
+            return changed;
         }
         let mut left: std::collections::BTreeSet<EntityId> = carried.keys().copied().collect();
         for (entity, ..) in players {
@@ -62,6 +65,16 @@ impl Worlds {
         for gone in left {
             carried.remove(&gone);
             self.publish_menu(gone, None);
+        }
+        true
+    }
+
+    /// Forgets the rows of one player who left.
+    pub(crate) fn forget_carried(&self, entity: EntityId) {
+        if let Ok(mut carried) = self.carried.write()
+            && carried.remove(&entity).is_some()
+        {
+            self.publish_menu(entity, None);
         }
     }
 

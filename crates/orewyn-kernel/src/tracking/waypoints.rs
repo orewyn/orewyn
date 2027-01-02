@@ -7,8 +7,6 @@
 //! is looked at whole. Upgrade path: a table for each world, when the players of many worlds
 //! make it large.
 
-use std::collections::BTreeMap;
-
 use crate::model::{
     PlayerWaypoint, Tracked, WaypointChange, WaypointIcon, WaypointOp, WaypointTarget,
 };
@@ -28,7 +26,7 @@ use crate::kernel::tick::State;
 pub(super) struct Waypoints {
     told: roster::Roster,
     /// The icons that differ from the default.
-    icons: BTreeMap<EntityId, WaypointIcon>,
+    icons: crate::kernel::tracked::Tracked<WaypointIcon>,
 }
 
 /// Takes a waypoint off a client's bar.
@@ -39,6 +37,13 @@ fn untrack(uuid: uuid::Uuid) -> Tracked {
         icon: WaypointIcon::default(),
         target: WaypointTarget::Empty,
     }))
+}
+
+impl Waypoints {
+    /// The players whose row was handed out to be changed.
+    pub(crate) fn take_touched(&mut self, into: &mut std::collections::BTreeSet<EntityId>) {
+        self.icons.take_touched(into);
+    }
 }
 
 impl State {

@@ -60,6 +60,13 @@ impl Stepper {
         self.state.intake.script = Some(taken.collect());
     }
 
+    /// Applies what arrived since the last tick, as an instance does while it waits for the
+    /// next one.
+    // test surface: a benchmark times what one action costs between two ticks.
+    pub fn take_in(&mut self) {
+        self.state.next_point();
+    }
+
     /// Runs one tick as fast as it goes and returns what the tick recorded.
     pub fn step(&mut self) -> Option<TickRecord> {
         // What the recording took since the last tick.
