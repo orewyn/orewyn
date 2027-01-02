@@ -3,7 +3,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+mod covers;
+
 use super::{Book, Brewing, ContainerFormat, Cut, ItemStack, Made, SpecialRecipe};
+pub(super) use covers::covers;
 
 /// The items that one place of a recipe takes, by registry ID.
 pub type Ingredient = BTreeSet<i32>;
@@ -93,8 +96,8 @@ pub struct Recipes {
     pub brewing: Brewing,
     /// The recipes that the recipe book shows.
     pub book: Book,
-    /// The recipes that read components.
-    pub special: Vec<Arc<dyn SpecialRecipe>>,
+    /// The recipes that read components, each with its ID.
+    pub special: Vec<(Arc<str>, Arc<dyn SpecialRecipe>)>,
     /// The grindstone; `None` where no storage reads components.
     pub grinding: Option<Arc<dyn super::Grinding>>,
     /// The loom; `None` where no storage reads components.
@@ -118,8 +121,23 @@ impl Recipes {
         let ids: Vec<Option<i32>> = grid.iter().map(|s| s.map(|s| s.kind.id)).collect();
         match self.craft(&ids, width) {
             Some(made) => Some(made.clone().into()),
-            None => self.special.iter().find_map(|r| r.craft(grid, width)),
+            None => self.special.iter().find_map(|(_, r)| r.craft(grid, width)),
         }
+    }
+
+    /// The ID of the special recipe by which the crafting grid makes something of these,
+    /// where [`Recipes::make`] finds no plain one.
+    #[must_use]
+    pub fn special_by(&self, grid: &[Option<&ItemStack>], width: usize) -> Option<Arc<str>> {
+        let ids: Vec<Option<i32>> = grid.iter().map(|s| s.map(|s| s.kind.id)).collect();
+        if self.craft(&ids, width).is_some() {
+            return None;
+        }
+        let made = self
+            .special
+            .iter()
+            .find(|(_, r)| r.craft(grid, width).is_some());
+        made.map(|(name, _)| Arc::clone(name))
     }
 
     /// What the smithing table makes of its template, base and addition.
@@ -205,45 +223,5 @@ fn find<'a>(
         .find(|r| covers(&r.ingredients, &items))
         .map(|r| &r.result)
 }
-/// Whether each item takes one ingredient and none is left: a matching of items to
-/// ingredients, in polynomial time, as a plugin's ingredients are untrusted.
-pub(super) fn covers(ingredients: &[Ingredient], items: &[i32]) -> bool {
-    /// Gives `item` an ingredient, moving others that can take another one.
-    fn place(
-        ingredients: &[Ingredient],
-        items: &[i32],
-        item: usize,
-        owner: &mut [Option<usize>],
-        seen: &mut [bool],
-    ) -> bool {
-        let Some(id) = items.get(item) else {
-            return false;
-        };
-        for (i, ingredient) in ingredients.iter().enumerate() {
-            if !ingredient.contains(id) || seen.get(i) != Some(&false) {
-                continue;
-            }
-            if let Some(s) = seen.get_mut(i) {
-                *s = true;
-            }
-            let free = match owner.get(i).copied().flatten() {
-                None => true,
-                Some(other) => place(ingredients, items, other, owner, seen),
-            };
-            if free {
-                if let Some(o) = owner.get_mut(i) {
-                    *o = Some(item);
-                }
-                return true;
-            }
-        }
-        false
-    }
-    let n = ingredients.len();
-    let mut owner = vec![None; n];
-    n == items.len()
-        && (0..n).all(|item| place(ingredients, items, item, &mut owner, &mut vec![false; n]))
-}
-
 #[cfg(test)]
 mod tests;

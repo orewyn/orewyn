@@ -43,6 +43,7 @@
         { "title": "Ticks with the saved mobs of a vanilla world stay under 10 ms", "status": "built" },
         { "title": "The first ticks after a join stay under 10 ms", "status": "open" },
         { "title": "The entities of each world split off with it", "status": "built" },
+        { "title": "Mobs sense on the workers", "status": "built" },
         { "title": "Worlds tick side by side", "status": "open" },
         { "title": "A player who stands still costs the tick less", "status": "built" },
         { "title": "A border crossing costs about the same however many players there are", "status": "built" },
@@ -91,9 +92,10 @@
         { "title": "Plugins seat riders on minecarts", "status": "built" },
         { "title": "Mobs kept in their boat and minecart seats over a save", "status": "built" },
         { "title": "Players back in their seat after they join again", "status": "open" },
-        { "title": "Seats and dismount spots as in vanilla", "status": "open" },
+        { "title": "Seats and dismount spots as in vanilla", "status": "built" },
         { "title": "Hovering vehicles sent away as in vanilla", "status": "open" },
         { "title": "Fall damage of a ridden mount and its riders", "status": "built" },
+        { "title": "Kick of a player who hovers in a boat or on a mount", "status": "built" },
         { "title": "Camels that sit and dash", "status": "built" }
       ]
     },
@@ -273,6 +275,7 @@
         { "title": "A plugin takes the name of any command and lists the commands of a sender", "status": "built" },
         { "title": "A plugin runs lines as other entities, at their place and from their eyes", "status": "built" },
         { "title": "Plugins run command blocks and command block minecarts", "status": "built" },
+        { "title": "Plugins run spawner minecarts", "status": "built" },
         { "title": "Plugins take /title, /recipe, /dialog, /test, /function and /return", "status": "built" },
         { "title": "Data packs run in full through a plugin that takes /function and /execute", "status": "built" },
         { "title": "The versions an instance runs, from /version, which plugins may replace", "status": "built" },

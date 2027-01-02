@@ -93,9 +93,9 @@ impl State {
         let (at, chunk, id) = (
             block_of(cart.position),
             chunk_at(cart.position),
-            // Vanilla gives no command block with a broken command block minecart.
+            // Vanilla gives no command block or spawner with a broken cart of one.
             match cart.kind {
-                CartKind::Command => "minecraft:minecart",
+                CartKind::Command | CartKind::Spawner => "minecraft:minecart",
                 kind => kind.id(),
             },
         );

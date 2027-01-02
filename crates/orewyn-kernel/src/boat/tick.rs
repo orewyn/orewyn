@@ -12,8 +12,6 @@ use orewyn_shared::world::SavedLeash;
 
 /// Ticks under water until a boat throws its riders off.
 const DROWNS_AFTER: u32 = 60;
-/// Where a rider's feet are below its seat.
-const SEAT_DROP: f64 = 0.6;
 
 impl State {
     pub(crate) fn tick_boats(&mut self) {
@@ -111,7 +109,7 @@ impl State {
         let Some(boat) = self.chunks.get(world).and_then(|c| c.boats.get(number)) else {
             return;
         };
-        let (kind, position, yaw) = (boat.kind, boat.position, boat.yaw);
+        let position = boat.position;
         if riders.is_empty() {
             return;
         }
@@ -121,12 +119,11 @@ impl State {
             height: HEIGHT,
         };
         self.entities.riding.moored(id, hull);
-        for (seat, &rider) in riders.iter().enumerate() {
+        for &rider in &riders {
             if drowned >= DROWNS_AFTER {
                 self.get_off(rider, DismountReason::Submerged);
             } else {
-                let mob = !self.members.contains_key(&rider);
-                let seat = seat_of(kind, position, yaw, seat, riders.len(), mob);
+                let seat = self.seat_feet(id, rider, hull);
                 self.carry(rider, seat);
             }
         }
@@ -163,39 +160,6 @@ impl State {
             self.strand(rider);
         }
     }
-}
-
-/// Where the feet of the rider in `seat` of `aboard` riders are.
-fn seat_of(
-    kind: orewyn_shared::world::BoatKind,
-    [x, y, z]: [f64; 3],
-    yaw: f32,
-    seat: usize,
-    aboard: usize,
-    mob: bool,
-) -> [f64; 3] {
-    let lift = if kind.is_raft() {
-        HEIGHT * f64::from(0.888_888_9_f32)
-    } else {
-        HEIGHT / 3.0
-    };
-    // ponytail: every mob sits a little ahead, as animals do in a shared boat, and none is
-    // lowered by the height of its own seat.
-    let ahead = if mob && aboard > 1 { 0.2 } else { 0.0 };
-    let drop = if mob { 0.0 } else { SEAT_DROP };
-    let along = ahead
-        + f64::from(match (aboard, seat) {
-            (2.., 0) => 0.2_f32,
-            (2.., _) => -0.6,
-            _ if kind.has_chest() => 0.15,
-            _ => 0.0,
-        });
-    let yaw = f64::from(yaw).to_radians();
-    [
-        x - along * yaw.sin(),
-        y + lift - drop,
-        z + along * yaw.cos(),
-    ]
 }
 
 impl Boat {
