@@ -1,22 +1,16 @@
 //! `latest.log` and the rotated files beside it.
-//!
-//! `ponytail:` a line is written on the thread that logs it, as to standard
-//! output. A disk that stalls stalls that thread. Upgrade path: a writer
-//! thread behind a bounded queue.
 
 use std::fs::{File, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, PoisonError};
 
 use time::{Date, OffsetDateTime};
-use tracing_subscriber::fmt::MakeWriter;
 
 const LATEST: &str = "latest.log";
 
 /// The log files of one directory.
-#[derive(Debug, Clone)]
-pub(super) struct LogFiles(Arc<Mutex<State>>);
+#[derive(Debug)]
+pub(super) struct LogFiles(State);
 
 #[derive(Debug)]
 struct State {
@@ -42,7 +36,7 @@ impl LogFiles {
             Ok(at) if meta.len() > 0 => OffsetDateTime::from(at).date(),
             _ => today(),
         };
-        Ok(Self(Arc::new(Mutex::new(State {
+        Ok(Self(State {
             dir: dir.to_owned(),
             max_size,
             max_files,
@@ -50,7 +44,7 @@ impl LogFiles {
             size: meta.len(),
             day,
             failed: false,
-        }))))
+        }))
     }
 }
 
@@ -148,14 +142,6 @@ fn rotated(dir: &Path) -> io::Result<Vec<(String, u32)>> {
     Ok(found)
 }
 
-impl<'a> MakeWriter<'a> for LogFiles {
-    type Writer = Self;
-
-    fn make_writer(&'a self) -> Self {
-        self.clone()
-    }
-}
-
 impl Write for LogFiles {
     /// Never fails: the console has the line, and the instance runs on.
     #[allow(
@@ -163,7 +149,7 @@ impl Write for LogFiles {
         reason = "the log itself cannot say that it failed"
     )]
     fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
-        let mut state = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let state = &mut self.0;
         match state.append(today(), buf) {
             Ok(()) => state.failed = false,
             Err(e) if !state.failed => {

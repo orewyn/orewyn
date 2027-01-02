@@ -4,11 +4,14 @@
 use crate::common::clock;
 use crate::common::clock::count_ticks;
 use crate::common::movement::PATIENCE;
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::Duration;
 
 use orewyn::config::Config;
-use orewyn::instance::{CrashReporter, Instance};
+use orewyn::config::LogSettings;
+use orewyn::instance::otlp::Export;
+use orewyn::instance::{CrashReporter, Instance, logging};
 use orewyn::kernel::{PluginFault, PluginInstance, TickInput, TickOutput, TrapSignal};
 use orewyn::plugin::host::{NativeContext, NativePlugin};
 use orewyn::tools::testclient::TestClient;
@@ -66,6 +69,45 @@ impl PluginInstance for Broken {
     fn report_traps(&mut self, _: &TrapSignal) {}
 }
 
+/// How long [`SlowTerminal`] takes one line: over the second that the watchdog waits for the
+/// tick and the two that it then gives its caller, so that only a flush gets the next line out.
+const SLOW_LINE: Duration = Duration::from_secs(4);
+
+/// A terminal that stalls on the line that says so.
+struct SlowTerminal;
+
+impl std::io::Write for SlowTerminal {
+    fn write(&mut self, line: &[u8]) -> std::io::Result<usize> {
+        if line.windows(6).any(|part| part == b"stalls") {
+            clock::blocking::sleep(SLOW_LINE);
+        }
+        Ok(line.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+/// Starts the log of the process with files in `dir`.
+fn start_slow_log(dir: &Path) -> logging::FlushOnDrop {
+    let settings = LogSettings {
+        dir: Some(dir.join("logs")),
+        // One file that holds every line.
+        max_size: 64 << 20,
+        max_files: 1,
+        ..LogSettings::default()
+    };
+    let (plugins, export) = (BTreeMap::new(), Export::default());
+    logging::init(&settings, &plugins, &export, || SlowTerminal).unwrap()
+}
+
+/// Leaves a line queued behind one that stalls, which the files must still get.
+fn queue_lines() {
+    tracing::info!("the terminal stalls here");
+    tracing::info!("the last line before the end");
+}
+
 /// Runs an instance as the binary does, until the watchdog ends the process.
 async fn run_until_ended(dir: &Path, fail: Fail) {
     let file = write_config(dir, &dir.join("crash-reports"));
@@ -80,6 +122,8 @@ async fn run_until_ended(dir: &Path, fail: Fail) {
     let config = Config::load(&file).unwrap();
     let crashes = CrashReporter::new(&config);
     crashes.install();
+    // The process ends from outside, so nothing drops this and flushes for it.
+    let _log = start_slow_log(dir);
     let instance = Instance::start_with(&config, vec![Box::new(Broken(fail))])
         .await
         .inspect(count_ticks)
@@ -91,6 +135,7 @@ async fn run_until_ended(dir: &Path, fail: Fail) {
     player.login("Dee", |_, _| {}).await.unwrap();
     player.configure(None).await.unwrap();
     player.join().await.unwrap();
+    queue_lines();
     let mut ping = TestClient::connect(instance.local_addr()).await.unwrap();
     let _ = ping.status().await;
     // The watchdog ends the process from outside. The long limit only ends a hang.
@@ -120,6 +165,8 @@ async fn ended_with_a_report(name: &str, fail: Fail) -> Option<Ended> {
         .find(|n| Path::new(n).extension().is_some_and(|e| e == "txt"))
         .expect("a report");
     let players = std::fs::read_dir(dir.path().join("world/players/data"));
+    let log = std::fs::read_to_string(dir.path().join("logs/latest.log")).unwrap();
+    assert!(log.contains("the last line before the end"), "{log}");
     Some(Ended {
         report: std::fs::read_to_string(out.join(report)).unwrap(),
         saved_players: players.map_or(0, Iterator::count),
