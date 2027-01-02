@@ -1,24 +1,17 @@
-//! What the block hooks take from the growth rules.
+//! What the block hooks take from the families of blocks.
 
 use crate::vanilla::worldgen::features::flag;
 use orewyn_shared::world::behaviour::{BlockView, Effect, Lid, Pos, Side};
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
-use super::families::growth::{self, Cx, Dice};
-use super::families::{self, eyeblossom, fluid};
+use super::families::{self, fluid};
 use super::family::family;
-use super::{VanillaBlocks, sounds};
+use super::{VanillaBlocks, sounds, weather};
 
 impl VanillaBlocks {
     /// Whether random ticks matter to a state.
     pub(super) fn has_random_ticks(&self, state: u32) -> bool {
-        self.data.states.has(state, flag::LAVA)
-            || family(&self.world(&Nowhere), state).ticks_randomly()
-            || self.lit_ore(state)
-            || (self.known(state) && eyeblossom::potted(&self.world(&Nowhere), state))
-            || self
-                .growth(&Nowhere, [0, 0, 0], state)
-                .is_some_and(|(rules, cx)| rules.ticks(&cx.w, state))
+        self.lit_ore(state)
     }
 
     pub(super) fn effect_of_change(&self, old: u32, new: u32) -> Option<Effect> {
@@ -36,29 +29,6 @@ impl VanillaBlocks {
         let w = self.world(&Nowhere);
         self.known(state)
             .then(|| sounds::lid(&w, &self.data.sounds, state, open))?
-    }
-
-    /// The growth rules of a state, and what they read.
-    pub(super) fn growth<'a>(
-        &'a self,
-        view: &'a dyn BlockView,
-        pos: Pos,
-        state: u32,
-    ) -> Option<(&'static dyn growth::Growth, Cx<'a>)> {
-        if state as usize >= self.data.states.len() {
-            return None;
-        }
-        let cx = self.cx(view, pos, state);
-        Some((growth::rules(&cx.w, state)?, cx))
-    }
-
-    /// What the growth rules read of the block at `pos`.
-    pub(super) fn cx<'a>(&'a self, view: &'a dyn BlockView, pos: Pos, state: u32) -> Cx<'a> {
-        Cx {
-            w: self.world(view),
-            pos,
-            state,
-        }
     }
 
     /// The fluid of a state, which does not depend on the world.
@@ -86,21 +56,6 @@ impl VanillaBlocks {
         fluid::tick(&self.world(view), pos, state)
     }
 
-    /// The random tick of a plant that grows, or else of the block's family.
-    pub(super) fn grow_or_age(
-        &self,
-        view: &dyn BlockView,
-        pos: Pos,
-        state: u32,
-        random: &mut TickRandom,
-    ) -> Reaction {
-        if let Some((rules, cx)) = self.growth(view, pos, state) {
-            return rules.random(cx, &mut Dice(random));
-        }
-        let w = self.world(view);
-        family(&w, state).random_tick(&w, pos, state, random)
-    }
-
     /// Whether the state is redstone ore that a touch lit, which a random tick puts out.
     pub(super) fn lit_ore(&self, state: u32) -> bool {
         let states = &self.data.states;
@@ -116,6 +71,34 @@ impl VanillaBlocks {
             blocks: vec![(pos, dark)],
             ..Reaction::default()
         }
+    }
+
+    pub(super) fn random_ticked(&self, view: &dyn BlockView, pos: Pos, state: u32) -> Reaction {
+        if self.lit_ore(state) {
+            return self.put_out(view, pos, state);
+        }
+        Reaction::default()
+    }
+
+    pub(super) fn scheduled_ticked(
+        &self,
+        view: &dyn BlockView,
+        pos: Pos,
+        state: u32,
+        random: &mut TickRandom,
+    ) -> Reaction {
+        let w = self.world(view);
+        family(&w, state).scheduled_tick(&w, pos, state, random)
+    }
+
+    /// Ice and snow form and cauldrons fill.
+    pub(super) fn weathered(
+        &self,
+        view: &dyn BlockView,
+        top: Pos,
+        random: &mut TickRandom,
+    ) -> Reaction {
+        weather::tick(&self.world(view), top, random)
     }
 
     /// Whether the registry has the state.
@@ -175,7 +158,6 @@ impl VanillaBlocks {
         if !w.data.states.has(next, flag::AIR)
             && rules.breaks_unsupported()
             && !rules.survives(&w, pos, next)
-            && !growth::breaks_later(&w, next)
         {
             return w.data.air;
         }

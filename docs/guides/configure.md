@@ -178,7 +178,7 @@ approve-all-permissions = false
 permissions = { approved = ["host:players/read"] }
 ```
 
-The same table [turns off parts of vanilla survival](plugins.md#turn-off-parts-of-vanilla-survival), such as `"vanilla:growth" = false`, for an instance that runs no survival game.
+The same table [turns off parts of vanilla survival](plugins.md#turn-off-parts-of-vanilla-survival), such as `"vanilla:redstone" = false`, for an instance that runs no survival game.
 
 A plugin's own settings are not in `orewyn.toml`. Each plugin has a folder, `<plugins.dir>/<namespace>.<name>/`, whose `config.toml` holds the values it reads. The plugin's defaults are written there, and a change reaches the plugin with no restart. See the [plugin guide](plugins.md).
 

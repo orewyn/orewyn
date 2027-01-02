@@ -282,7 +282,7 @@ The living entities of `reports/spawn.json` that have a mind. Rows: 6 done in Fa
 
 ## Blocks
 
-The block classes of `reports/block_classes.json`. Rows: 59 done in Fallow, 26 open in Fallow, 49 done in Orewyn.
+The block classes of `reports/block_classes.json`. Rows: 60 done in Fallow, 25 open in Fallow, 49 done in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -292,7 +292,7 @@ The block classes of `reports/block_classes.json`. Rows: 59 done in Fallow, 26 o
 | `AnvilBlock` | Orewyn | done | `crates/orewyn/tests/it/falling/mod.rs`, and the use in Fallow `plugins/fallow-crafting` |
 | `AttachedStemBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/stem.rs` |
 | `SaplingBlock`, `MangrovePropaguleBlock`, `AzaleaBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/tree.rs` and Fallow `plugins/fallow-growth/src/rules/bonemeal` |
-| `SugarCaneBlock`, `BambooStalkBlock`, `BambooSaplingBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/column.rs` and Fallow `plugins/fallow-growth/src/rules/bamboo.rs` and `crates/orewyn/tests/it/vanilla/blocks/growth/columns.rs` |
+| `SugarCaneBlock`, `BambooStalkBlock`, `BambooSaplingBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/column.rs` and Fallow `plugins/fallow-growth/src/rules/bamboo.rs` and `crates/orewyn/tests/it/vanilla/blocks/support.rs` |
 | `BannerBlock`, `WallBannerBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/torches_and_signs.json` and `crates/orewyn/tests/it/block_drops/kept.rs`; marking one on a map is item behaviour |
 | `BarrelBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/chests.json` and `crates/orewyn/tests/it/commands_block_data.rs` |
 | `CoralBlock`, `CoralPlantBlock`, `CoralFanBlock`, `CoralWallFanBlock`, `BaseCoralPlantBlock`, `BaseCoralFanBlock`, `BaseCoralWallFanBlock` | Fallow | done | `crates/orewyn/tests/vanilla/blocks/cases/coral.json`; the core runs it |
@@ -343,16 +343,16 @@ The block classes of `reports/block_classes.json`. Rows: 59 done in Fallow, 26 o
 | `DoorBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/doors.json` and `crates/orewyn/tests/vanilla/redstone/cases/doors_read_both_halves.json`; by hand and by signal |
 | `TallGrassBlock`, `FlowerBlock`, `DoublePlantBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/double_plants.json` and `crates/orewyn/tests/vanilla/blocks/cases/plants.json`; bone meal: Fallow `plugins/fallow-growth` |
 | `DragonEggBlock` | Fallow | done | Fallow `plugins/fallow-block-uses`; it falls in the core: `crates/orewyn/tests/vanilla/blocks/cases/falling.json` |
-| `DriedGhastBlock` | Fallow | done | `crates/orewyn/tests/vanilla/blocks/cases/hives_statues_ghasts.json`; the core runs it |
+| `DriedGhastBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/ghast.rs` |
 | `EnchantingTableBlock` | Fallow | done | Fallow `plugins/fallow-crafting/tests/it/enchanting.rs` |
 | `EndPortalBlock`, `EndGatewayBlock` | Orewyn | done | `crates/orewyn/tests/it/end_world/gateways.rs`; travel through an end portal and the exit of a new gateway: Fallow `plugins/fallow-portals` |
 | `EndPortalFrameBlock` | Fallow | done | Fallow `plugins/fallow-portals/tests/it/throw.rs` |
-| `EyeblossomBlock` | Fallow | done | `crates/orewyn/tests/it/eyeblossoms.rs` and `crates/orewyn/tests/it/vanilla/blocks/eyeblossoms.rs` |
-| `FarmlandBlock` | Fallow | open: [fallow#548](https://github.com/orewyn/fallow/issues/548) | Grows moist and is trampled by players, not by mobs |
+| `EyeblossomBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/eyeblossom.rs` |
+| `FarmlandBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/growth.rs` and `crates/orewyn/tests/it/vanilla/blocks/support.rs` |
 | `FenceBlock`, `IronBarsBlock`, `StainedGlassPaneBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/fences_and_panes.json` |
 | `FenceGateBlock`, `TrapDoorBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/gates_and_trapdoors.json` and `crates/orewyn/tests/vanilla/blocks/cases/openings.json`; by hand. Signals are in the circuit cases |
 | `FireBlock` | Fallow | done | Fallow `plugins/fallow-fire` |
-| `FlowerPotBlock` | Fallow | done | Fallow `plugins/fallow-block-uses`; a potted eyeblossom turns in the core: `crates/orewyn/tests/vanilla/blocks/cases/eyeblossoms.json` |
+| `FlowerPotBlock` | Fallow | done | Fallow `plugins/fallow-block-uses`; Fallow `plugins/fallow-growth` turns a potted eyeblossom |
 | `SnifferEggBlock`, `FrogspawnBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/eggs.rs` and Fallow `plugins/fallow-growth/tests/it/eggs.rs` |
 | `GrassBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/bonemeal` |
 | `GrindstoneBlock` | Fallow | done | Fallow `plugins/fallow-crafting/tests/it/grind.rs` |
@@ -366,9 +366,9 @@ The block classes of `reports/block_classes.json`. Rows: 59 done in Fallow, 26 o
 | `JigsawBlock` | Orewyn | done | `crates/orewyn/tests/it/jigsaw_blocks.rs` |
 | `JukeboxBlock` | Orewyn | done | `crates/orewyn/tests/it/jukeboxes.rs` |
 | `KelpBlock`, `TwistingVinesBlock`, `WeepingVinesBlock` | Fallow | open: [fallow#546](https://github.com/orewyn/fallow/issues/546) | Grows; shears do not stop the tip |
-| `KelpPlantBlock`, `TwistingVinesPlantBlock`, `WeepingVinesPlantBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/plants.rs` and `crates/orewyn/tests/it/vanilla/blocks/growth/columns.rs` |
+| `KelpPlantBlock`, `TwistingVinesPlantBlock`, `WeepingVinesPlantBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/plants.rs` and `crates/orewyn/tests/it/vanilla/blocks/support.rs` |
 | `LayeredCauldronBlock` | Fallow | open: [fallow#624](https://github.com/orewyn/fallow/issues/624) | Fallow runs the clicks. Orewyn keeps the block, the filling by weather and drip and putting out who burns: `crates/orewyn/tests/it/environment/inside.rs` and `crates/orewyn/tests/it/weather.rs` |
-| `LeavesBlock`, `MangroveLeavesBlock`, `TintedParticleLeavesBlock`, `UntintedParticleLeavesBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/decay.rs` and `crates/orewyn/tests/it/vanilla/blocks/growth/spread.rs` |
+| `LeavesBlock`, `MangroveLeavesBlock`, `TintedParticleLeavesBlock`, `UntintedParticleLeavesBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/decay.rs` |
 | `LecternBlock` | Orewyn | done | `crates/orewyn/tests/it/displays/lecterns.rs` and `crates/orewyn/tests/vanilla/redstone/cases/lectern_pages.json` |
 | `LightBlock` | Fallow | done | Fallow `plugins/fallow-operator-tools/src/tools.rs`, Fallow `plugins/fallow-operator-tools/tests/it/instance.rs`. The rule of the core: `crates/orewyn/tests/it/game_master_blocks.rs` |
 | `LightningRodBlock`, `WeatheringLightningRodBlock` | Fallow | done | `crates/orewyn/tests/vanilla/lightning/cases/targets.json` and `crates/orewyn/tests/it/storms.rs`; ageing: Fallow `plugins/fallow-copper` |
@@ -376,7 +376,7 @@ The block classes of `reports/block_classes.json`. Rows: 59 done in Fallow, 26 o
 | `LiquidBlock` | Orewyn | done | `crates/orewyn/tests/it/fluids.rs` and `crates/orewyn/tests/vanilla/blocks/cases/water.json` and `crates/orewyn/tests/vanilla/blocks/cases/lava.json` |
 | `LoomBlock` | Fallow | done | Fallow `plugins/fallow-crafting/tests/it/loom.rs` |
 | `PistonBaseBlock`, `MovingPistonBlock` | Fallow | open: [fallow#551](https://github.com/orewyn/fallow/issues/551) | Pushes blocks, mobs and items, not carts, boats or falling blocks; a moving block is not broken by hand |
-| `MyceliumBlock`, `NyliumBlock`, `MushroomBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/spread.rs` and `crates/orewyn/tests/it/vanilla/blocks/growth/spread.rs` |
+| `MyceliumBlock`, `NyliumBlock`, `MushroomBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/spread.rs` |
 | `NetherPortalBlock` | Fallow | open: [fallow#550](https://github.com/orewyn/fallow/issues/550) | Lit and put out by `fallow-portals`; no zombified piglins come out of it |
 | `SnowyBlock`, `NetherrackBlock`, `RootedDirtBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/grass.json` and `crates/orewyn/tests/it/tools_by_hand.rs`; bone meal: Fallow `plugins/fallow-growth`. Paths, tilling and uprooting are Fallow's: fallow#624 |
 | `NoteBlock` | Fallow | open: [fallow#552](https://github.com/orewyn/fallow/issues/552) | Tunes and plays; the sound of a custom head is missing |
@@ -413,7 +413,7 @@ The block classes of `reports/block_classes.json`. Rows: 59 done in Fallow, 26 o
 | `TrialSpawnerBlock` | Fallow | open: [fallow#553](https://github.com/orewyn/fallow/issues/553) | Fights run in Fallow `plugins/fallow-trials`; a spawn egg does not set its mob |
 | `TurtleEggBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/eggs.rs` and Fallow `plugins/fallow-growth/tests/it/eggs.rs` |
 | `VaultBlock` | Fallow | open: [fallow#289](https://github.com/orewyn/fallow/issues/289) |  |
-| `VineBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/vine.rs` and `crates/orewyn/tests/it/vanilla/blocks/growth/columns.rs` |
+| `VineBlock` | Fallow | done | Fallow `plugins/fallow-growth/src/rules/vine.rs` |
 | `WallBlock` | Orewyn | done | `crates/orewyn/tests/vanilla/blocks/cases/walls.json` |
 | `WaterloggedTransparentBlock` | Orewyn | done | `crates/orewyn/tests/it/tools_by_hand.rs` and `crates/orewyn/tests/vanilla/blocks/cases/plain.json` |
 | `WeatheringCopperFullBlock`, `WeatheringCopperSlabBlock`, `WeatheringCopperStairBlock`, `WeatheringCopperGrateBlock`, `WeatheringCopperBarsBlock`, `WeatheringCopperChainBlock`, `WeatheringLanternBlock`, `WeatheringCopperDoorBlock`, `WeatheringCopperTrapDoorBlock`, `WeatheringCopperGolemStatueBlock` | Fallow | done | Fallow `plugins/fallow-copper/tests/it/instance.rs` |
@@ -423,7 +423,7 @@ The block classes of `reports/block_classes.json`. Rows: 59 done in Fallow, 26 o
 
 ## Items
 
-The registry `minecraft:item`. Rows: 126 done in Fallow, 85 open in Fallow, 139 done in Orewyn.
+The registry `minecraft:item`. Rows: 127 done in Fallow, 84 open in Fallow, 139 done in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -630,7 +630,7 @@ The registry `minecraft:item`. Rows: 126 done in Fallow, 85 open in Fallow, 139 
 | `end_rod` | Orewyn | done | Places its block: see the row of `EndRodBlock` |
 | `ender_chest` | Orewyn | done | Places its block: see the row of `EnderChestBlock` |
 | `closed_eyeblossom`, `open_eyeblossom` | Fallow | done | Places its block: see the row of `EyeblossomBlock` |
-| `farmland` | Fallow | open: [fallow#548](https://github.com/orewyn/fallow/issues/548) | Places its block: see the row of `FarmlandBlock` |
+| `farmland` | Fallow | done | Places its block: see the row of `FarmlandBlock` |
 | `acacia_fence`, `bamboo_fence`, `birch_fence`, `cherry_fence`, `crimson_fence`, `dark_oak_fence`, `jungle_fence`, `mangrove_fence`, `nether_brick_fence`, `oak_fence`, `pale_oak_fence`, `poplar_fence`, `spruce_fence`, `warped_fence` | Orewyn | done | Places its block: see the row of `FenceBlock` |
 | `acacia_fence_gate`, `bamboo_fence_gate`, `birch_fence_gate`, `cherry_fence_gate`, `crimson_fence_gate`, `dark_oak_fence_gate`, `jungle_fence_gate`, `mangrove_fence_gate`, `oak_fence_gate`, `pale_oak_fence_gate`, `poplar_fence_gate`, `spruce_fence_gate`, `warped_fence_gate` | Orewyn | done | Places its block: see the row of `FenceGateBlock` |
 | `firefly_bush` | Orewyn | done | Places its block: see the row of `FireflyBushBlock` |

@@ -72,7 +72,6 @@ mod environment_hazards;
 mod experience_bottles;
 mod explosions;
 mod extract_data;
-mod eyeblossoms;
 mod falling;
 mod fishing;
 mod flat_world;

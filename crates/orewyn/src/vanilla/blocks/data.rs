@@ -69,8 +69,6 @@ pub struct Data {
     pub(crate) sounds: Sounds,
     /// The family of each state.
     pub(crate) families: ByState,
-    /// The growth rules of each state.
-    pub(crate) growth: ByState,
 }
 
 impl Data {
@@ -114,7 +112,6 @@ impl Data {
         Ok(Self {
             light,
             families: families::by_state(&states),
-            growth: families::growth::by_state(&states),
             holds: Holds::new(&states, &blocks),
             shapes,
             outlines,
@@ -138,15 +135,6 @@ impl Data {
     #[cfg(feature = "instance")]
     pub(crate) fn map_colors(&self, state: u32) -> [u8; 2] {
         self.rows.get(state as usize).map_or([0; 2], |r| r.4)
-    }
-
-    /// Whether light gets from a block of `above` into the top of a block of `below`: their
-    /// faces leave a gap and `above` does not take all of it.
-    pub(crate) fn lets_light_in(&self, below: u32, above: u32) -> bool {
-        const UP: usize = 1;
-        let lower = self.light.get(self.light.class(below));
-        let upper = self.light.get(self.light.class(above));
-        !lower.occludes(upper, UP) && upper.dampening < 15
     }
 
     /// What a state takes from an explosion's ray; `None` for air.
