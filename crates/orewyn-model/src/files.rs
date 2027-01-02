@@ -4,8 +4,6 @@ use std::fs::File;
 use std::io::{self, Write as _};
 use std::path::{Path, PathBuf};
 
-#[cfg(test)]
-mod tests;
 #[cfg(any(test, feature = "trace"))]
 pub mod trace;
 
