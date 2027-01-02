@@ -10,7 +10,7 @@ use orewyn_shared::world::behaviour::{BlockView, Pos};
 use orewyn_shared::world::physics::{Aabb, BlockReader, Physics};
 
 use super::{CONTENT, Content, Loose};
-use crate::kernel::chunks::WorldChunks;
+use crate::kernel::chunks::{Near, WorldChunks};
 use crate::kernel::entities::Entity;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -43,7 +43,9 @@ const DRAW: f64 = 8.0;
 /// The least motion that the physics did not allow, which counts as a collision.
 const BLOCKED: f64 = 1.0e-7;
 
-struct Blocks<'a>(&'a WorldChunks);
+/// The blocks around one entity. It moves within a section or two, so a view that keeps the
+/// last one saves a search of the chunk map for each read.
+struct Blocks<'a>(Near<'a>);
 
 impl BlockReader for Blocks<'_> {
     fn block(&self, x: i32, y: i32, z: i32) -> Option<u32> {
@@ -60,9 +62,9 @@ pub(crate) fn block_of([x, y, z]: [f64; 3]) -> Pos {
 }
 
 /// What the currents add to the velocity of a loose entity where it is.
-fn drift(e: &mut Entity, size: f64, chunks: &WorldChunks, physics: &dyn Physics) {
+fn drift(e: &mut Entity, size: f64, blocks: &Blocks<'_>, physics: &dyn Physics) {
     let body = Aabb::of_entity(e.position.into(), size, size);
-    let push = <[f64; 3]>::from(physics.current(&Blocks(chunks), body, e.velocity.into()));
+    let push = <[f64; 3]>::from(physics.current(blocks, body, e.velocity.into()));
     e.velocity = std::array::from_fn(|a| e.velocity[a] + push[a]);
 }
 
@@ -76,7 +78,8 @@ fn fly(e: &mut Entity, orb: bool, chunks: &WorldChunks, physics: &dyn Physics) {
         state.filter(|&s| chunks.is_water(s)).map(|_| 0.99)
     };
     let size = if orb { ORB } else { ITEM };
-    drift(e, size, chunks, physics);
+    let blocks = Blocks(chunks.near());
+    drift(e, size, &blocks, physics);
     if let Some(drag) = fluid {
         // A fluid holds things back and lets them rise slowly.
         let [x, y, z] = e.velocity;
@@ -85,13 +88,8 @@ fn fly(e: &mut Entity, orb: bool, chunks: &WorldChunks, physics: &dyn Physics) {
         e.velocity[1] -= if orb { ORB_GRAVITY } else { ITEM_GRAVITY };
     }
     let body = Aabb::of_entity(e.position.into(), size, size);
-    let moved = <[f64; 3]>::from(physics.collide(
-        &Blocks(chunks),
-        body,
-        e.velocity.into(),
-        0.0,
-        e.on_ground,
-    ));
+    let moved =
+        <[f64; 3]>::from(physics.collide(&blocks, body, e.velocity.into(), 0.0, e.on_ground));
     let falling = e.velocity[1] < 0.0;
     e.on_ground = false;
     let axes = e.position.iter_mut().zip(&mut e.velocity).zip(moved);
@@ -110,7 +108,7 @@ fn fly(e: &mut Entity, orb: bool, chunks: &WorldChunks, physics: &dyn Physics) {
     ];
     // As vanilla, an item looks for currents again at the end of its tick, an orb does not.
     if !orb {
-        drift(e, size, chunks, physics);
+        drift(e, size, &blocks, physics);
     }
 }
 

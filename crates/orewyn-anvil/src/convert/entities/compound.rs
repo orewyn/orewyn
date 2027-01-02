@@ -34,7 +34,7 @@ pub(crate) fn read(nbt: &NbtCompound) -> Option<SavedEntity> {
             item: encode_to_vec(item.stack.as_ref()?),
             value: 0,
             age: item.age.unwrap_or_default().into(),
-            delay: u32::try_from(item.pickup_delay.unwrap_or_default()).unwrap_or_default(),
+            delay: item.pickup_delay.unwrap_or_default().into(),
             owner: owner(nbt),
         }),
         Family::ExperienceOrb(orb) => Some(SavedLoose {
@@ -177,7 +177,6 @@ pub(super) fn stored(mut bytes: &[u8], what: &str) -> Result<NbtCompound, AnvilE
 
 /// Writes what an item or an orb holds into its family.
 fn hold(entity: &mut Entity, loose: &SavedLoose, new: bool, what: &str) -> Result<(), AnvilError> {
-    let ticks = |v: u32| i16::try_from(v).unwrap_or(i16::MAX);
     let age = i16::try_from(loose.age).unwrap_or(i16::MAX);
     if loose.item.is_empty() {
         if !matches!(entity.family, Family::ExperienceOrb(_)) {
@@ -198,7 +197,8 @@ fn hold(entity: &mut Entity, loose: &SavedLoose, new: bool, what: &str) -> Resul
     if let Family::Item(item) = &mut entity.family {
         item.stack = Some(stored(&loose.item, what)?);
         keep(&mut item.age, age, new);
-        keep(&mut item.pickup_delay, ticks(loose.delay), new);
+        let delay = i16::try_from(loose.delay).unwrap_or(i16::MAX);
+        keep(&mut item.pickup_delay, delay, new);
         if let Some(owner) = loose.owner {
             let (parts, _) = owner.as_chunks::<4>();
             item.owner = Some(std::array::from_fn(|i| i32::from_be_bytes(parts[i])));

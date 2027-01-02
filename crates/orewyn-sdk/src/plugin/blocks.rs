@@ -74,6 +74,20 @@ pub trait BlockHandlers: CompostHandlers + StationHandlers + StrikeHandlers {
     ) {
     }
 
+    /// Claimed powder snow put out `who`, a burning player, mob or arrow
+    /// (`#[orewyn::doused]`). The core melts nothing. `may_interact` says whether the one who
+    /// burned can change the block.
+    #[cfg(orewyn_blocks)]
+    fn doused(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        _who: &crate::events::HitTarget,
+        _may_interact: bool,
+    ) {
+    }
+
     /// A claimed block was set where `old` was (`#[orewyn::placed]`).
     #[cfg(orewyn_blocks)]
     fn placed(

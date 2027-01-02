@@ -114,6 +114,7 @@ A call holds at most 256 starts of one hook. When more wait, the host calls agai
 | `moving-tick` | `#[orewyn::moving_tick]` | |
 | `step-on` | `#[orewyn::stepped_on]` | `who: &HitTarget, sneaking: bool` |
 | `fall-on` | `#[orewyn::fallen_on]` | `who: &HitTarget, fallen: f64` |
+| `douse` | `#[orewyn::doused]` ([powder snow](#powder-snow-that-puts-a-fire-out)) | `who: &HitTarget, may_interact: bool` |
 | `block-entity-tick` | `#[orewyn::block_entity_tick]` ([block entities](#block-entities)) | |
 | `dispense` | `#[orewyn::dispensed]`, returns `Option<ItemCost>` ([dispensers](#dispensers)) | `facing: u8, item: &str` |
 | `compost` | `#[orewyn::composted]`, returns `true` if the item went in ([composters](#composters)) | `item: &str` |
@@ -124,6 +125,23 @@ A call holds at most 256 starts of one hook. When more wait, the host calls agai
 The hooks `smelt`, `brew`, `enchant`, `smith`, `forge`, `grind`, `weave`, `chart`, `beacon` and `conduit` are the [station blocks](#station-blocks). `loot` is for [containers with a loot table](#containers-with-a-loot-table).
 
 A block that claims `bone-meal` hears bone meal from every source: a hand that `use` did not take, a dispenser and `ctx.bone_meal` of any plugin. The core has no rule for bone meal: on a block that no plugin claims it does nothing and is kept. `true` uses up one bone meal of a hand or dispenser and shows the particles; `false` leaves the item and nothing happens. Only the main hand gives bone meal.
+
+### Powder snow that puts a fire out
+
+Claim `douse` of `minecraft:powder_snow` to hear which burning player, mob or arrow the snow put out, in the tick in which the fire goes out. The core puts out the fire and freezes the body, and melts nothing while a plugin holds the claim ([ADR-3681](../../adr/ADR-3681-plugins-melt-powder-snow.md)). Without a claim, the snow under a burning player or arrow melts, and a burning mob leaves it. Only powder snow puts anything out, so a `douse` claim of another block is never called.
+
+`may_interact` says whether who was burning may change the block: a player by the protection of the world, a mob or an arrow while `mob_griefing` is on. The plugin keeps to it:
+
+```rust,ignore
+#[orewyn::doused]
+fn melt(&mut self, _ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos, _who: &HitTarget, may_interact: bool) {
+    if may_interact {
+        let _ = level.set(at, self.air);
+    }
+}
+```
+
+A body that is in two blocks of powder snow is told once for each.
 
 ### Composters
 

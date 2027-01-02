@@ -65,7 +65,7 @@ impl State {
         lying
             .into_iter()
             .filter_map(|id| Some((id, self.entities.all.get(&id)?)))
-            .filter(|(_, e)| e.loose.as_ref().is_some_and(|l| l.delay == 0))
+            .filter(|(_, e)| e.loose.as_ref().is_some_and(|l| l.delay <= 0))
             .filter(|(_, e)| {
                 let [ix, iy, iz] = e.position;
                 (ix - x).abs() < side && (iz - z).abs() < side && iy < y + height && iy + ITEM.1 > y
