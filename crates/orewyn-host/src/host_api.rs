@@ -189,7 +189,7 @@ fn stored(
         "host:maps/write" => host_maps::call(worlds, by, function, args),
         "host:access/read" | "host:access/write" => host_access::call(worlds, by, function, args),
         "host:tests/run" => crate::plugin::host::host_tests::call(worlds, by, function, args),
-        _ => host_players::moderate(worlds, by, contract, function, args),
+        _ => crate::plugin::host::host_bulk::call(worlds, by, contract, function, args),
     }
 }
 

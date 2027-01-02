@@ -5,6 +5,7 @@ pub mod data;
 mod equipment;
 mod fireballs;
 mod gear;
+mod loader;
 mod shears;
 
 use crate::common;

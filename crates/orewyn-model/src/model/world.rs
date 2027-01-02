@@ -81,6 +81,8 @@ pub enum PlayerCommand {
     },
     /// Plugin links of the pause menu as label and URL; `None`: the config's.
     ServerLinks(Option<Vec<(String, String)>>),
+    /// Every word that plugins add to the chat suggestions of the player.
+    ChatWords(Vec<String>),
     /// A plugin's resource pack to offer or take away.
     ResourcePack(super::PackCommand),
     /// What a fight does to the player's own entity.
@@ -207,12 +209,7 @@ pub enum PlayerCommand {
     /// The items of this group, an item's name, cannot be used for so many ticks.
     Cooldown(String, u32),
     /// Stops sounds: those of a name, of a category, both or all.
-    StopSound {
-        /// The sound, or every one.
-        name: Option<String>,
-        /// The category, or every one.
-        category: Option<crate::model::SoundCategory>,
-    },
+    StopSound(crate::model::Stopped),
     /// Shows many particles with options.
     Particles(crate::model::particles::ParticleBatch),
     /// Shows one packet of particles of one kind.

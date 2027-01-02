@@ -72,7 +72,7 @@ pub use crate::npcs::{Npc, NpcAnimation};
 #[cfg(orewyn_worlds)]
 pub use crate::players::{OnlinePlayer, RespawnPoint, StatusEffect, Vitals};
 pub use crate::plugin::{Handlers, Plugin};
-pub use crate::progress::{Advancement, Frame, StatKind};
+pub use crate::progress::{Advancement, Frame, StatKind, StatisticAdd};
 pub use crate::random::Random;
 pub use crate::registry::{BiomeClimate, BlockProperties, ItemProperties, TagRegistry};
 pub use crate::resource_packs::ResourcePack;

@@ -6,7 +6,8 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::command::Invocation;
 use crate::model::{
-    NamedSound, PlayerCommand, SoundCategory, SoundFrom, full_id, hash_bytes, is_sound_name,
+    NamedSound, PlayerCommand, SoundCategory, SoundFrom, Stopped, full_id, hash_bytes,
+    is_sound_name,
 };
 
 /// How far a sound of volume 1 is heard, in blocks.
@@ -109,10 +110,10 @@ pub(super) fn stopsound(st: &mut State, by: &Source, i: &Invocation) {
     if who.is_empty() {
         return;
     }
-    let command = PlayerCommand::StopSound {
+    let command = PlayerCommand::StopSound(Stopped {
         name: name.clone(),
         category,
-    };
+    });
     for player in who {
         st.send_command(player, command.clone());
     }

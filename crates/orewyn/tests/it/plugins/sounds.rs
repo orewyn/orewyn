@@ -10,10 +10,7 @@ use common::worlds::{TWO_WORLDS, join, message, nothing_for};
 use orewyn::tools::testclient::Seen;
 
 fn stopped(name: Option<&str>, category: Option<&str>) -> Seen {
-    Seen::SoundStopped {
-        name: name.map(str::to_owned),
-        category: category.map(str::to_owned),
-    }
+    Seen::SoundStopped(name.map(str::to_owned), category.map(str::to_owned))
 }
 
 #[tokio::test]

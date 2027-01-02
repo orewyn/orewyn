@@ -2,7 +2,7 @@
 //! bars, the sidebar, teams, particles, sounds, block effects, teleports, game modes, abilities and pings.
 
 use crate::protocol::generated::play::Clientbound;
-use crate::protocol::generated::types::{BossEventOperation, ServerLink};
+use crate::protocol::generated::types::{BossEventOperation, ChatCompletionAction, ServerLink};
 use crate::protocol::{Either, IdOr, Nbt, TextComponent};
 
 use crate::tools::testclient::markup::markup;
@@ -77,6 +77,9 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
         ),
         Clientbound::StoreCookie(c) => Seen::Cookie(c.key.to_string(), c.payload.to_vec()),
         Clientbound::ServerLinks(l) => Seen::ServerLinks(l.links.iter().map(link).collect()),
+        Clientbound::CustomChatCompletions(c) if c.action == ChatCompletionAction::Set => {
+            Seen::ChatWords(c.entries.iter().map(ToString::to_string).collect())
+        }
         Clientbound::ResourcePackPush(p) => Seen::Pack(PackShown::Push {
             id: p.id,
             url: p.url.as_str().to_owned(),
@@ -194,10 +197,10 @@ fn sound(packet: &Clientbound) -> Option<Seen> {
                 seed: s.seed,
             }
         }
-        Clientbound::StopSound(s) => Seen::SoundStopped {
-            name: s.name.as_ref().map(ToString::to_string),
-            category: s.source.map(|c| format!("{c:?}")),
-        },
+        Clientbound::StopSound(s) => Seen::SoundStopped(
+            s.name.as_ref().map(ToString::to_string),
+            s.source.map(|c| format!("{c:?}")),
+        ),
         _ => return None,
     })
 }

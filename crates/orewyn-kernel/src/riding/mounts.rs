@@ -2,9 +2,10 @@
 //! ([ADR-0736](../../../../docs/adr/ADR-0736-the-provider-of-mobs-says-how-they-are-ridden.md)).
 //! The client of the rider who steers moves a mount; the kernel checks each move.
 
-use orewyn_shared::world::mobs::{FASTEST, Mount, NativeMobs};
+use orewyn_shared::world::mobs::{FASTEST, Mount};
 use orewyn_shared::world::physics::{Aabb, Physics};
 
+use super::grown::grown_mount;
 use super::reins::Reins;
 use crate::kernel::boat::drive::{TOO_FAST, WRONG, squared};
 use crate::kernel::boat::float::Sea;
@@ -17,18 +18,6 @@ use crate::model::{AttributeState, DismountReason, PlayerCommand, Steering};
 
 /// How far below its feet a mount finds its floor.
 const FLOOR: f64 = 0.1;
-
-/// How players ride `e` once it is grown, as the provider `mobs` of its world says.
-pub(crate) fn grown_mount(e: &Entity, mobs: Option<&dyn NativeMobs>) -> Option<Mount> {
-    if e.owner.is_some() || e.steered {
-        return None;
-    }
-    let mut mount = mobs?.mount(e.kind.info()?.name)?;
-    if let Some(own) = e.attributes {
-        (mount.speed, mount.jump) = (own.speed, own.jump);
-    }
-    Some(mount)
-}
 
 impl State {
     /// How players ride `mob`: nothing for one that no provider makes a mount, or a baby.

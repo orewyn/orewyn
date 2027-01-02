@@ -172,6 +172,19 @@ interface level {
   /// `orewyn:block/behaviour` answers it; it fails in other calls.
   can-change: func(target: world-handle, at: u64) -> result<bool, string>;
 
+  /// Asks what the claim `dispense` of the block at `at` does with `item` of a dispenser that
+  /// faces `facing` (down, up, north, south, west, east, as 0 to 5), as the core's dispenser
+  /// asks ([ADR-4071](../../../docs/adr/ADR-4071-a-plugin-asks-what-a-claim-does-to-its-dispenser.md)).
+  /// `dispense-answered` of `orewyn:block/behaviour` gets the answer after this call, in the
+  /// same tick. A call asks at most 256 questions, and answers lead to at most 8 more in a
+  /// row. A question of a station may not ask.
+  ask-dispense: func(target: world-handle, at: u64, facing: u8, item: string) -> result<_, string>;
+
+  /// Builds of the head `head` at the empty `at` as a dispenser does: the claim `build` of the
+  /// head is asked first, then the core. `build-answered` of `orewyn:block/behaviour` gets
+  /// the answer after this call, in the same tick, with the limits of `ask-dispense`.
+  ask-build: func(target: world-handle, at: u64, head: u32) -> result<_, string>;
+
   /// The moving block at `at`.
   get-moving: func(target: world-handle, at: u64) -> result<option<moving>, string>;
 
