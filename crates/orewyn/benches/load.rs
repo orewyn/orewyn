@@ -17,6 +17,8 @@
 )]
 
 mod common;
+#[path = "load/posts.rs"]
+mod posts;
 #[path = "load/stand.rs"]
 mod stand;
 #[path = "load/steps.rs"]
@@ -216,6 +218,7 @@ fn locator_bar(label: &str, players: usize, between: fn(&Headless, &mut [Fed], u
 }
 
 fn main() {
+    posts::rows();
     steps::rows();
     stand::rows();
     println!("the locator bar:");

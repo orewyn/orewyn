@@ -16,6 +16,8 @@ pub(super) struct Directory {
     pub(super) player_world: imbl::OrdMap<EntityId, String>,
     /// What plugins can read about each player's client.
     pub(super) player_client: imbl::OrdMap<EntityId, ClientRow>,
+    /// The players whose rows were set since the last publication.
+    pub(super) touched: std::collections::BTreeSet<EntityId>,
     /// Who plugins hid from whom, as the last tracking pass had it.
     pub(super) sight: Arc<Rules<Sight>>,
 }

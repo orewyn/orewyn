@@ -8,8 +8,8 @@ pub(crate) mod intake;
 mod names;
 mod phases;
 pub mod pool;
+mod publish;
 mod raise;
-mod stances;
 mod views;
 pub(crate) mod world;
 
@@ -88,7 +88,7 @@ pub(crate) struct State {
     /// What plugins are told of statistics and advancements.
     pub news: crate::kernel::plugin_progress::News,
     /// The pose of each player.
-    pub bodies: BTreeMap<EntityId, crate::kernel::tracking::Body>,
+    pub bodies: crate::kernel::store::Noted<crate::kernel::tracking::Body>,
     /// What each client knows about the other players.
     pub tracking: crate::kernel::tracking::Tracking,
     /// The listeners of plugins and the vibrations on their way to them.
@@ -204,7 +204,7 @@ impl State {
         self.timed("begin", Self::begin_tick);
         self.tick += 1;
         self.stats.set_tick(self.tick);
-        self.worlds.set_timer_tick(self.tick);
+        self.enter_tick();
         self.timed("added_keys", Self::apply_added_keys);
         self.timed("intake", |st| st.take_sent_in(usize::MAX));
         tracing::info_span!("minecraft.tick.prepare")

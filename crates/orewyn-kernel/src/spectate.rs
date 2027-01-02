@@ -2,8 +2,6 @@
 //! ([ADR-0323](../../../docs/adr/ADR-0323-spectator-camera.md)). Plugins hear when a view begins
 //! and why it ends ([ADR-3736](../../../docs/adr/ADR-3736-plugins-hear-spectator-views.md)).
 
-use std::collections::BTreeMap;
-
 use uuid::Uuid;
 
 use crate::kernel::events::wire::{Teleport, TeleportCause};
@@ -41,7 +39,7 @@ pub(crate) struct Camera {
 }
 
 /// The spectators that view through an entity, by their own entity.
-pub(crate) type Cameras = BTreeMap<EntityId, Camera>;
+pub(crate) type Cameras = crate::kernel::store::Noted<Camera>;
 
 /// Where a camera target is now.
 pub(crate) struct Spot {

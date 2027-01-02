@@ -17,6 +17,10 @@ const MOST: usize = 1024;
 pub(crate) struct Cooldowns(BTreeMap<String, u64>);
 
 impl Cooldowns {
+    pub(crate) fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
     fn cooling(&self, group: &str, tick: u64) -> bool {
         self.0.get(group).is_some_and(|&until| tick < until)
     }
@@ -86,5 +90,12 @@ impl State {
     pub(crate) fn cooldowns_of(&self, player: EntityId) -> Vec<(String, u32)> {
         let fighter = self.melee.fighters.get(&player);
         fighter.map_or_else(Vec::new, |f| f.cooldowns.left(self.tick))
+    }
+}
+
+impl crate::kernel::melee::Melee {
+    /// Notes those with a cooldown, of which a new tick leaves less.
+    pub(crate) fn note_cooling(&mut self) {
+        self.fighters.note(|f| !f.cooldowns.is_empty());
     }
 }

@@ -3,6 +3,7 @@
 
 use crate::kernel::item_flow::Cause;
 use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use crate::model::PlayerCommand;
@@ -160,10 +161,23 @@ impl State {
     }
 
     /// Lets plugins read what each player carries, as it is now.
-    pub(crate) fn publish_inventories(&self) {
+    pub(crate) fn publish_inventories(&self) -> bool {
         let players = &self.inventories.players;
         let rows = players.iter().map(|(entity, i)| row(*entity, i));
-        self.worlds.publish_carried(rows);
+        self.worlds.publish_carried(rows)
+    }
+
+    /// The same for those of `players`, and forgets those of them who left.
+    pub(crate) fn publish_inventories_of(&self, players: &BTreeSet<EntityId>) {
+        for &entity in players {
+            match self.inventories.players.get(&entity) {
+                Some(inventory) => {
+                    let (entity, selected, held) = row(entity, inventory);
+                    self.worlds.publish_carried_of(entity, selected, held);
+                }
+                None => self.worlds.forget_carried(entity),
+            }
+        }
     }
 
     /// The same for one player, after a change in the middle of a tick.

@@ -93,6 +93,11 @@ fn world_of(ids: &BTreeMap<(String, u64), EntityId>, id: EntityId) -> Option<(St
 }
 
 impl Tracking {
+    /// The players whose row of the locator bar was handed out to be changed.
+    pub(crate) fn take_touched(&mut self, into: &mut std::collections::BTreeSet<EntityId>) {
+        self.waypoints.take_touched(into);
+    }
+
     /// Forgets what a stopped plugin changed of what clients see.
     pub(crate) fn drop_plugin(&mut self, plugin: &str) {
         self.tab.drop_plugin(plugin);

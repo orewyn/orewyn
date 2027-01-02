@@ -108,7 +108,7 @@ impl Default for Fighter {
 /// The fighters and the hits that wait for the plugins.
 #[derive(Debug, Default)]
 pub(crate) struct Melee {
-    pub(crate) fighters: BTreeMap<EntityId, Fighter>,
+    pub(crate) fighters: crate::kernel::store::Noted<Fighter>,
     /// Hits that a plugin watches: they are decided in the next tick.
     pub(crate) asked: Vec<Blow>,
     /// Deaths of mobs that a plugin watches, raised in the next tick: who, by whom and how.

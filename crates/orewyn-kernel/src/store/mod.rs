@@ -10,6 +10,10 @@ mod staged;
 mod view;
 mod write;
 
+mod noted;
+
+pub(crate) use noted::Noted;
+
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
