@@ -1,5 +1,5 @@
 //! A player file names the dimensions of its save as vanilla does, and the player is back where
-//! the file says ([ADR-3761](../../../../docs/adr/ADR-3761-a-player-file-names-the-dimensions-of-its-save.md)).
+//! the file says ([ADR-3761](../../../../../docs/adr/ADR-3761-a-player-file-names-the-dimensions-of-its-save.md)).
 
 use std::path::{Path, PathBuf};
 
