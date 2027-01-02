@@ -77,7 +77,8 @@
         { "title": "A block change passes over the updates of air", "status": "built" },
         { "title": "A container that the tick reads is decoded once", "status": "built" },
         { "title": "Container minecarts and chest boats are decoded once", "status": "open" },
-        { "title": "Worlds from before 1.18", "status": "open" }
+        { "title": "Worlds from before 1.18", "status": "open" },
+        { "title": "A day that a plugin runs is told to clients once a second", "status": "built" }
       ]
     },
     {
@@ -215,6 +216,7 @@
         { "title": "Advancements for a player's blows on mobs, by hand, with a mace or with a projectile", "status": "built" },
         { "title": "Advancements for blows that a shield blocks", "status": "built" },
         { "title": "Advancement for the mobs that one spear charge hits", "status": "built" },
+        { "title": "Advancements for getting on a vehicle and for riding far over lava", "status": "built" },
         { "title": "Gestures of the mobs that plugins run", "status": "built" },
         { "title": "Angry bees, lying cats, active creakings and angry wardens of plugin mobs", "status": "built" },
         { "title": "Names kept on boats and minecarts", "status": "built" },
@@ -254,7 +256,7 @@
         { "title": "Shulker bullets that follow and lift", "status": "built" },
         { "title": "Ice balls that plugin mobs throw", "status": "built" },
         { "title": "Arrows and blasts take down shulker bullets", "status": "built" },
-        { "title": "Blocks that answer a projectile, such as TNT, candles and bells", "status": "built" },
+        { "title": "Food effects, tool clicks and projectile hits on blocks left to plugins", "status": "built" },
         { "title": "Plugins decide what a projectile does to a block they claim", "status": "built" },
         { "title": "Plugins decide what hoppers and droppers put into a composter they claim", "status": "built" },
         { "title": "Plugins decide what a lightning strike does to a block they claim", "status": "built" },

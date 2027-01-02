@@ -8,7 +8,7 @@ use std::sync::Arc;
 use criterion::{Criterion, criterion_group, criterion_main};
 use orewyn_kernel::{Providers, Settings, WorldChunks};
 use orewyn_shared::world::behaviour::{
-    BlockBehaviour, BlockView, Builds, Placed, Placement, Pos, Side, Stamps, TakesHits, Traits,
+    BlockBehaviour, BlockView, Builds, Placed, Placement, Pos, Side, Stamps, Traits,
 };
 use orewyn_shared::world::provider::WorldCtx;
 use orewyn_shared::world::{BlockRegistry, Dimension, Formats, Preset, Strategy};
@@ -21,7 +21,6 @@ struct Stone;
 
 impl Builds for Stone {}
 impl Stamps for Stone {}
-impl TakesHits for Stone {}
 impl orewyn_shared::world::behaviour::Weathers for Stone {}
 
 impl BlockBehaviour for Stone {

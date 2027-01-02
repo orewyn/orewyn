@@ -45,7 +45,6 @@ pub(super) fn facts(components: &[u8]) -> ItemFacts {
     });
     ItemFacts {
         water_potion: potion == Some(WATER),
-        ..ItemFacts::default()
     }
 }
 

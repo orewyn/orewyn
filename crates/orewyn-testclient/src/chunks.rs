@@ -147,7 +147,9 @@ impl TestClient {
             Clientbound::Commands(c) => self.learn_commands(c),
             Clientbound::SetTime(t) => {
                 let day = t.clocks.first().map_or(0, |c| c.state.total_ticks.0);
-                self.time = Some((t.game_time, day));
+                let rate = t.clocks.first().map_or(0.0, |c| c.state.rate);
+                self.time.updates += 1;
+                (self.time.last, self.time.rate) = (Some((t.game_time, day)), rate);
             }
             Clientbound::InitializeBorder(b) => self.border = Some(b.clone()),
             Clientbound::TickingState(t) => self.ticking.0 = Some((t.tick_rate, t.frozen)),

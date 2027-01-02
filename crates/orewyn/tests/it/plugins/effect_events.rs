@@ -83,7 +83,7 @@ async fn hears(ann: &mut Player, wanted: impl Fn(&str) -> bool) {
         .await;
 }
 
-/// Food and the command raise it, and a removal tells what the player had.
+/// A drink and the command raise it, and a removal tells what the player had.
 #[tokio::test]
 async fn a_plugin_hears_of_effects_that_come_and_go() {
     let (instance, client, _dir) = ann_with("test:effects-see").await;
@@ -94,11 +94,12 @@ async fn a_plugin_hears_of_effects_that_come_and_go() {
     scene::cure(&instance, "Ann", "speed");
     hears(&mut ann, |m| m.starts_with("effect remove speed 1 ")).await;
 
-    scene::give(&instance, "Ann", "golden_apple", 1);
+    let drink = "potion[potion_contents={potion:\"minecraft:regeneration\"}]";
+    scene::give(&instance, "Ann", drink, 1);
     ann.until(|p| p.own.at(36).is_some()).await;
     let hand = InteractionHand::MainHand;
     ann.client.use_item(hand, (0.0, 0.0), 1).await.unwrap();
-    hears(&mut ann, |m| m == "effect add regeneration 1 100").await;
+    hears(&mut ann, |m| m == "effect add regeneration 0 900").await;
     instance.shutdown().await;
 }
 
