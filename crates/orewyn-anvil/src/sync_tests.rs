@@ -38,7 +38,10 @@ fn a_chunk_file_of_its_own_is_synced_before_it_replaces_the_old_one() {
     region
         .write_chunk(0, 0, &nbt, Compression::None, 1)
         .unwrap();
-    assert_eq!(take(), durable(&dir.path().join("c.0.0.mcc")));
+    let mut expected = durable(&dir.path().join("c.0.0.mcc"));
+    let synced = Step::SyncData(dir.path().join("r.0.0.mca"));
+    expected.extend([synced.clone(), synced]);
+    assert_eq!(take(), expected);
 }
 
 #[test]

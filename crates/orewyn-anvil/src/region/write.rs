@@ -5,23 +5,13 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::io::{Seek, SeekFrom, Write};
 
-use super::{ChunkData, ENTRIES, EXTERNAL, RegionFile, SECTOR_BYTES, slot};
+use super::{ChunkData, ENTRIES, EXTERNAL, RegionFile, SECTOR_BYTES, StagedChunk, slot};
 use crate::compression::Compression;
 use crate::error::AnvilError;
 use orewyn_storage::file::write_atomic;
 
 /// A chunk of this many sectors or more goes to a `.mcc` file.
 const MAX_INLINE_SECTORS: usize = 256;
-
-/// A chunk whose data is written and whose header entry is not.
-struct Staged {
-    index: usize,
-    location: u32,
-    /// The sectors of the data that the header points at now.
-    old: Option<(usize, usize)>,
-    /// The chunk's position, if its new data is in the region file.
-    inline_at: Option<(i32, i32)>,
-}
 
 impl RegionFile {
     /// Writes the chunk at `(x, z)`: `nbt` is the uncompressed named-root NBT.
@@ -73,30 +63,85 @@ impl RegionFile {
         compression: Compression,
         timestamp: u32,
     ) -> Result<(), AnvilError> {
+        let mut staged = Vec::new();
+        self.stage_packed(chunks, compression, timestamp, &mut staged)?;
+        self.commit(staged)
+    }
+
+    /// Writes the data of chunks to free sectors, without pointing the header at it. A chunk
+    /// that is listed twice gets its last data.
+    pub(crate) fn stage_packed(
+        &mut self,
+        chunks: &[ChunkData<'_>],
+        compression: Compression,
+        timestamp: u32,
+        staged: &mut Vec<StagedChunk>,
+    ) -> Result<(), AnvilError> {
         let mut latest = BTreeMap::new();
         for &(x, z, data) in chunks {
             latest.insert(slot(x, z)?, (x, z, data));
         }
-        let mut staged = Vec::with_capacity(latest.len());
         for (i, (x, z, data)) in latest {
-            staged.push(self.stage(i, (x, z), data, compression)?);
+            staged.push(self.stage(i, (x, z), data, compression, timestamp)?);
+        }
+        Ok(())
+    }
+
+    /// Notes the removal of the chunk at `(x, z)`, if stored.
+    pub(crate) fn stage_delete(
+        &self,
+        x: i32,
+        z: i32,
+        staged: &mut Vec<StagedChunk>,
+    ) -> Result<(), AnvilError> {
+        let index = slot(x, z)?;
+        if self.locations.get(index).is_some_and(|l| *l != 0) {
+            staged.push(StagedChunk {
+                index,
+                position: (x, z),
+                location: 0,
+                timestamp: 0,
+                old: self.valid_entry(index),
+                inline: true,
+            });
+        }
+        Ok(())
+    }
+
+    /// Points the header at what was staged, with two syncs for all of it: one before, so that
+    /// the data is on disk, and one after.
+    pub(crate) fn commit(&mut self, staged: Vec<StagedChunk>) -> Result<(), AnvilError> {
+        if staged.is_empty() {
+            return Ok(());
         }
         self.sync()?;
         for chunk in &staged {
-            self.set_entry(chunk.index, chunk.location, timestamp)?;
+            self.set_entry(chunk.index, chunk.location, chunk.timestamp)?;
         }
         self.sync()?;
         // Old sectors are free only once no header entry on disk points at them.
         for chunk in staged {
             if let Some((offset, count)) = chunk.old {
                 self.sectors.free(offset, count);
-                if let Some((x, z)) = chunk.inline_at {
+                if chunk.inline {
                     // The chunk may have been external before.
+                    let (x, z) = chunk.position;
                     let _ = fs::remove_file(self.external_path(x, z));
                 }
             }
         }
         Ok(())
+    }
+
+    /// Frees the sectors of staged chunks that no header entry will point at.
+    pub(crate) fn discard(&mut self, staged: Vec<StagedChunk>) {
+        for chunk in staged {
+            let offset = usize::try_from(chunk.location >> 8).unwrap_or(0);
+            let count = usize::try_from(chunk.location & 0xFF).unwrap_or(0);
+            if count > 0 {
+                self.sectors.free(offset, count);
+            }
+        }
     }
 
     /// Writes a chunk's data to free sectors, without pointing the header at it.
@@ -106,7 +151,8 @@ impl RegionFile {
         (x, z): (i32, i32),
         payload: &[u8],
         compression: Compression,
-    ) -> Result<Staged, AnvilError> {
+        timestamp: u32,
+    ) -> Result<StagedChunk, AnvilError> {
         let sectors = (payload.len() + 5).div_ceil(SECTOR_BYTES);
         let external = sectors >= MAX_INLINE_SECTORS;
         let mut buffer = std::mem::take(&mut self.buffer);
@@ -133,11 +179,13 @@ impl RegionFile {
         let location = u32::try_from(offset << 8 | count).map_err(|_| {
             AnvilError::corrupt(self.chunk_name(x, z), "the region file is too large")
         })?;
-        Ok(Staged {
+        Ok(StagedChunk {
             index,
+            position: (x, z),
             location,
+            timestamp,
             old,
-            inline_at: (!external).then_some((x, z)),
+            inline: !external,
         })
     }
 
@@ -147,15 +195,9 @@ impl RegionFile {
     ///
     /// Fails if the coordinates are outside the region or the header write fails.
     pub fn delete_chunk(&mut self, x: i32, z: i32) -> Result<(), AnvilError> {
-        let i = slot(x, z)?;
-        let old = self.valid_entry(i);
-        self.set_entry(i, 0, 0)?;
-        self.sync()?;
-        if let Some((o, c)) = old {
-            self.sectors.free(o, c);
-        }
-        let _ = fs::remove_file(self.external_path(x, z));
-        Ok(())
+        let mut staged = Vec::new();
+        self.stage_delete(x, z, &mut staged)?;
+        self.commit(staged)
     }
 
     /// Pads a new or short file to the two header sectors.
@@ -194,6 +236,9 @@ impl RegionFile {
     fn sync(&self) -> Result<(), AnvilError> {
         self.file
             .sync_data()
-            .map_err(|e| AnvilError::io(&self.path, e))
+            .map_err(|e| AnvilError::io(&self.path, e))?;
+        #[cfg(test)]
+        orewyn_storage::trace::record(orewyn_storage::trace::Step::SyncData(self.path.clone()));
+        Ok(())
     }
 }

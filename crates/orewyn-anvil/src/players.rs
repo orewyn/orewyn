@@ -7,8 +7,8 @@
 use crate::model::full_health;
 use crate::model::item::{ItemTable, RecipeBook};
 use crate::model::{
-    BlockPlace, EffectInstance, Experience, RespawnPoint, SavedAttribute, SavedExposure, SavedFood,
-    SavedItems, Shoulders, WaypointIcon,
+    BlockPlace, EffectInstance, Experience, RespawnPoint, RootVehicle, SavedAttribute,
+    SavedExposure, SavedFood, SavedItems, Shoulders, WaypointIcon,
 };
 use crate::wire::{Nbt, NbtCompound};
 use uuid::Uuid;
@@ -67,6 +67,8 @@ pub struct PlayerData {
     pub shoulders: Shoulders,
     /// The attributes that were changed.
     pub attributes: Vec<SavedAttribute>,
+    /// The vehicle that left with the player.
+    pub root_vehicle: Option<RootVehicle>,
 }
 
 mod attributes;
@@ -77,6 +79,7 @@ pub(crate) mod last_death;
 mod plugin_data;
 mod post_effects;
 pub(crate) mod respawn;
+mod root_vehicle;
 mod shoulders;
 mod tags;
 
@@ -147,6 +150,7 @@ fn read(root: &NbtCompound, table: &ItemTable) -> Option<PlayerData> {
         exposure: read_exposure(root),
         shoulders: shoulders::read(root),
         attributes: attributes::read(root),
+        root_vehicle: root_vehicle::read(root),
     })
 }
 
@@ -238,6 +242,7 @@ fn write(root: &mut NbtCompound, data: &PlayerData, data_version: i32) {
     write_tags(root, &data.tags);
     post_effects::write(root, &data.post_effects);
     attributes::write(root, &data.attributes);
+    root_vehicle::write(root, data.root_vehicle.as_ref());
 }
 
 #[cfg(test)]

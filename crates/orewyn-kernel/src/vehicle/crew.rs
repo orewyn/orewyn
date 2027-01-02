@@ -10,6 +10,8 @@ pub(crate) struct Crew {
     pub boarding: Vec<SavedEntity>,
     /// Those that sit in it, as the last save found them.
     pub seated: Vec<SavedEntity>,
+    /// A player file keeps the vehicle, so its chunk leaves it out, as in vanilla.
+    pub carried: bool,
 }
 
 impl Crew {
@@ -18,6 +20,7 @@ impl Crew {
         Self {
             boarding: riders.to_vec(),
             seated: Vec::new(),
+            carried: false,
         }
     }
 

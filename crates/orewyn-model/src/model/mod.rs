@@ -196,7 +196,8 @@ pub use menu::{
 pub use movement::Movement;
 pub use npc::{Npc, NpcForm, NpcLook, SignedSkin};
 pub use player_data::{
-    BlockPlace, RespawnPoint, SavedExposure, SavedFood, SavedItems, SavedPlayer, Shoulders,
+    BlockPlace, RespawnPoint, RootVehicle, SavedExposure, SavedFood, SavedItems, SavedPlayer,
+    Shoulders,
 };
 pub use png::{PngError, check_png_64x64};
 pub use profile::{ConnectionInfo, PlayerProfile};
