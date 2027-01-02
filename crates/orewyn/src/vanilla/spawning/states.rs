@@ -1,9 +1,11 @@
 //! What each block state is to the cycle: the facts of `reports/spawn.json`, with the block
 //! tags of the world's packs on top.
 
-use orewyn_datapack::RegistryTags;
+use std::collections::BTreeMap;
+
+use orewyn_datapack::{RegistryTags, Tag};
 use orewyn_shared::world::BlockRegistry;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use super::types::Kind;
 
@@ -27,7 +29,7 @@ const ROOM: u8 = 16;
 const SUFFOCATES: u8 = 32;
 
 /// A block state in no block tag.
-#[derive(Deserialize)]
+#[derive(Debug, PartialEq, Deserialize, Serialize)]
 pub(super) struct RawBlock {
     on: String,
     /// The types that it endangers.
@@ -35,7 +37,6 @@ pub(super) struct RawBlock {
     flags: u8,
 }
 
-/// The members of each block tag, by block name.
 /// The bits of the types that `test` takes.
 fn bits(kinds: &[Kind], test: impl Fn(&Kind) -> bool) -> u128 {
     let taken = kinds.iter().filter(|k| test(k));
@@ -53,14 +54,42 @@ struct Named {
     immune: u128,
 }
 
-impl Named {
-    fn of(name: &str, tags: &RegistryTags, kinds: &[Kind], burnable: u128) -> Self {
-        let is_in = |tag: &str| tags.contains(tag, name);
+/// What [`Named`] asks of the tags, each looked up once, not once for each block.
+struct Asked<'a> {
+    suffocates: Option<&'a Tag>,
+    no_room: Option<&'a Tag>,
+    fire: Option<&'a Tag>,
+    /// The types of each immunity tag.
+    immune: Vec<(&'a Tag, u128)>,
+    burnable: u128,
+}
+
+impl<'a> Asked<'a> {
+    fn new(tags: &'a RegistryTags, kinds: &[Kind]) -> Self {
+        let mut immune = BTreeMap::<&str, u128>::new();
+        for kind in kinds {
+            *immune.entry(&kind.immune).or_default() |= kind.bit;
+        }
+        let immune = immune.into_iter();
         Self {
-            suffocates: is_in("causes_suffocation"),
-            no_room: is_in("prevent_mob_spawning_inside"),
-            burning: if is_in("fire") { burnable } else { 0 },
-            immune: bits(kinds, |k| is_in(&k.immune)),
+            suffocates: tags.get("causes_suffocation"),
+            no_room: tags.get("prevent_mob_spawning_inside"),
+            fire: tags.get("fire"),
+            immune: immune
+                .filter_map(|(tag, types)| Some((tags.get(tag)?, types)))
+                .collect(),
+            burnable: bits(kinds, |k| !k.fire_immune),
+        }
+    }
+
+    fn of(&self, name: &str) -> Named {
+        let is_in = |tag: Option<&Tag>| tag.is_some_and(|t| t.contains(name));
+        let immune = self.immune.iter().filter(|(tag, _)| tag.contains(name));
+        Named {
+            suffocates: is_in(self.suffocates),
+            no_room: is_in(self.no_room),
+            burning: if is_in(self.fire) { self.burnable } else { 0 },
+            immune: immune.fold(0, |set, (_, types)| set | types),
         }
     }
 }
@@ -79,13 +108,13 @@ pub(super) fn tagged(
         .iter()
         .map(|b| Some((set(&b.on)?, set(&b.hurts)?, b.flags)))
         .collect::<Option<Vec<_>>>()?;
-    let burnable = bits(kinds, |k| !k.fire_immune);
     let all = bits(kinds, |_| true);
     // The tags name blocks, so each block is looked up once for all of its states.
+    let asked = Asked::new(tags, kinds);
     let named = blocks
         .block_names()
         .iter()
-        .map(|name| Named::of(name, tags, kinds, burnable))
+        .map(|name| asked.of(name))
         .collect::<Vec<_>>();
     states
         .iter()

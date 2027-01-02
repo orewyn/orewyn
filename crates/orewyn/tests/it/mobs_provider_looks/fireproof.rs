@@ -1,5 +1,6 @@
 //! The fire immune types of vanilla in lava, with the health that `test:herd` gives them.
 
+use crate::common::scene;
 use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::Other;
 
@@ -26,10 +27,15 @@ const TYPES: [&str; 12] = [
 async fn the_fire_immune_types_of_vanilla_do_not_burn_in_lava() {
     let dir = tempfile::tempdir().unwrap();
     let (instance, mut ann) = started(&dir.path().join("world")).await;
-    instance.command("summon cow -5.5 63 8.5 {NoAI:1b}");
+    scene::summon(&instance, "cow", [-5.5, 63.0, 8.5], "{NoAI:1b}");
     for (i, kind) in TYPES.iter().enumerate() {
         let x = i * 2;
-        instance.command(&format!("summon {kind} {x}.5 63 8.5 {{NoAI:1b}}"));
+        scene::summon(
+            &instance,
+            kind,
+            [f64::from(u8::try_from(x).unwrap()) + 0.5, 63.0, 8.5],
+            "{NoAI:1b}",
+        );
     }
     let mut seen = next(&mut ann, |s| {
         !spawned(s, "cow").is_empty() && TYPES.iter().all(|kind| !spawned(s, kind).is_empty())
@@ -37,7 +43,7 @@ async fn the_fire_immune_types_of_vanilla_do_not_burn_in_lava() {
     .await;
     let cow = spawned(&seen, "cow")[0];
     // Their chunks are loaded once the mobs are seen. The cow shows that the lava burns.
-    instance.command("fill -8 63 6 24 63 12 lava");
+    scene::fill(&instance, [-8, 63, 6], [24, 63, 12], "lava");
     seen.extend(others_until(&mut ann, |got| got.contains(&Other::Damaged(cow))).await);
     assert!(seen.contains(&Other::Damaged(cow)), "{seen:#?}");
     let immune = TYPES.map(|kind| spawned(&seen, kind)[0]);

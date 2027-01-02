@@ -4,6 +4,7 @@
 
 use orewyn_datapack::Tags;
 use orewyn_shared::world::BlockRegistry;
+use orewyn_shared::world::paths::{PathReport, PathRow};
 
 use super::tags::PathTags;
 use super::{PathBlock, PathType};
@@ -22,20 +23,11 @@ pub enum PathStatesError {
     NoKind(usize),
 }
 
-/// Path type, top, air, land, water, dry and solid.
-type Row = (String, f64, bool, bool, bool, bool, bool);
-
-#[derive(serde::Deserialize)]
-struct Report {
-    kinds: Vec<Row>,
-    states: Vec<usize>,
-}
-
 /// The [`PathBlock`] of every block state.
 #[derive(Debug, Clone)]
 pub struct PathStates(Vec<PathBlock>);
 
-fn block_of(row: &Row) -> Result<PathBlock, PathStatesError> {
+fn block_of(row: &PathRow) -> Result<PathBlock, PathStatesError> {
     let (ref name, top, air, land, water, dry, solid) = *row;
     let kind = PathType::named(name).ok_or_else(|| PathStatesError::Type(name.clone()))?;
     Ok(PathBlock {
@@ -61,7 +53,19 @@ impl PathStates {
         blocks: &BlockRegistry,
         tags: &Tags,
     ) -> Result<Self, PathStatesError> {
-        let report: Report = serde_json::from_str(json)?;
+        Self::new(&serde_json::from_str(json)?, blocks, tags)
+    }
+
+    /// Like [`from_report`](Self::from_report), with the report parsed before.
+    ///
+    /// # Errors
+    ///
+    /// The report names a path type or a kind that is not known.
+    pub fn new(
+        report: &PathReport,
+        blocks: &BlockRegistry,
+        tags: &Tags,
+    ) -> Result<Self, PathStatesError> {
         let kinds = report
             .kinds
             .iter()

@@ -4,6 +4,8 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use orewyn_shared::world::paths::PathReport;
+
 use crate::config::{EventSettings, PluginSettings};
 use crate::kernel::EventSettings as KernelEvents;
 use crate::kernel::events::inspector::InspectorSettings;
@@ -11,10 +13,13 @@ use crate::plugin::{Band, Manifest, PluginId, Report, Resolved, conflict_report}
 
 use crate::plugin::host::error::BootError;
 
+/// Gives the path report of the vanilla data, or says why it cannot.
+pub type PathSource = Box<dyn Fn() -> Result<PathReport, String> + Send + Sync>;
+
 /// What the path data is made from.
 pub struct PathData {
-    /// The path report of the vanilla data.
-    pub report: std::path::PathBuf,
+    /// The path report of the vanilla data, which is asked for only when somebody walks.
+    pub report: PathSource,
     /// The block states that the report numbers.
     pub blocks: Arc<orewyn_shared::world::BlockRegistry>,
     /// The tags of vanilla with those of the world's packs.
@@ -22,16 +27,15 @@ pub struct PathData {
 }
 
 impl PathData {
-    /// The report that `cargo xtask extract-data` wrote in `data_dir`.
+    /// The report of `report` with `blocks` and `content`.
     #[must_use]
     pub fn new(
-        data_dir: &std::path::Path,
+        report: PathSource,
         blocks: &Arc<orewyn_shared::world::BlockRegistry>,
         content: &Arc<orewyn_datapack::Content>,
     ) -> Self {
-        let version = data_dir.join(crate::version::VERSION_NAME);
         Self {
-            report: version.join("reports/path.json"),
+            report,
             blocks: Arc::clone(blocks),
             content: Arc::clone(content),
         }

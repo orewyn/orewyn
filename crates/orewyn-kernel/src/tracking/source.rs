@@ -2,13 +2,12 @@
 
 use std::sync::Arc;
 
-use crate::model::{EntityLook, Metadata, MetadataValue, Npc, Stance};
+use crate::model::{AppearanceFormat, EntityLook, Metadata, MetadataValue, Npc, Stance};
 use orewyn_shared::world::ChunkPos;
 use uuid::Uuid;
 
-use crate::kernel::entities::Gravity;
 use crate::kernel::entity_tracking::EntityKind;
-use crate::kernel::falling::Faller;
+use crate::kernel::falling::{Faller, Fallers};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -19,12 +18,10 @@ const FUSE_INDEX: u8 = 8;
 pub(super) enum Source {
     Player(Uuid, Stance),
     Npc(Uuid, Npc),
-    /// A falling block: its state and gravity.
-    Fall(Uuid, u32, Gravity),
     /// A boat or a minecart.
     Vehicle(Uuid, &'static str, Vec<Metadata>),
-    /// Primed TNT: its fuse and gravity.
-    Tnt(Uuid, u16, Gravity),
+    /// A falling block or primed TNT of a world, by number.
+    InAir(String, u64),
     Entity,
     /// A placed entity of the chunk at this position, by UUID.
     Placed(String, ChunkPos, [u8; 16]),
@@ -32,12 +29,8 @@ pub(super) enum Source {
 
 impl Source {
     /// The entity type and the source of a falling block, or of primed TNT when it has a fuse.
-    pub(super) fn in_the_air(uuid: Uuid, faller: &Faller) -> (&'static str, Self) {
-        let gravity = faller.gravity;
-        match faller.fuse {
-            Some(fuse) => ("tnt", Self::Tnt(uuid, fuse, gravity)),
-            None => ("falling_block", Self::Fall(uuid, faller.state, gravity)),
-        }
+    pub(super) fn in_the_air(world: &str, id: u64, faller: &Faller) -> (&'static str, Self) {
+        (kind_of(faller), Self::InAir(world.to_owned(), id))
     }
 
     pub(super) fn stance(&self) -> Option<Stance> {
@@ -47,11 +40,7 @@ impl Source {
                 sneaking: npc.sneaking,
                 ..Stance::default()
             }),
-            Self::Fall(..)
-            | Self::Tnt(..)
-            | Self::Vehicle(..)
-            | Self::Entity
-            | Self::Placed(..) => None,
+            Self::InAir(..) | Self::Vehicle(..) | Self::Entity | Self::Placed(..) => None,
         }
     }
 }
@@ -63,19 +52,7 @@ impl State {
         Some(match source {
             Source::Player(uuid, _) => (*uuid, EntityLook::Player(stance)),
             Source::Npc(uuid, npc) => (*uuid, EntityLook::Npc(Arc::clone(&npc.look), stance)),
-            Source::Fall(uuid, state, gravity) => {
-                let kind = EntityKind::by_name("falling_block")?.0;
-                let data = i32::try_from(*state).ok()?;
-                let metadata = gravity.told().into_iter().collect();
-                (
-                    *uuid,
-                    EntityLook::Object {
-                        kind,
-                        data,
-                        metadata,
-                    },
-                )
-            }
+            Source::InAir(world, number) => self.air_look(world, *number)?,
             Source::Vehicle(uuid, kind, metadata) => {
                 let look = EntityLook::Object {
                     kind: EntityKind::by_name(kind.strip_prefix("minecraft:")?)?.0,
@@ -85,19 +62,6 @@ impl State {
                 (*uuid, look)
             }
             Source::Placed(world, chunk, uuid) => self.placed_look(world, *chunk, *uuid)?,
-            Source::Tnt(uuid, fuse, gravity) => {
-                let kind = EntityKind::by_name("tnt")?.0;
-                let mut metadata = vec![(FUSE_INDEX, MetadataValue::Int(i32::from(*fuse)))];
-                metadata.extend(gravity.told());
-                (
-                    *uuid,
-                    EntityLook::Object {
-                        kind,
-                        data: 0,
-                        metadata,
-                    },
-                )
-            }
             Source::Entity => {
                 let e = self.entities.all.get(&id)?;
                 let (kind, metadata) = (e.kind.0, e.metadata.clone());
@@ -116,5 +80,45 @@ impl State {
                 (e.uuid, look)
             }
         })
+    }
+}
+
+fn kind_of(faller: &Faller) -> &'static str {
+    match faller.fuse {
+        Some(_) => "tnt",
+        None => "falling_block",
+    }
+}
+
+/// What the data of a block in the air says of its looks, such as a name or no gravity.
+pub(crate) fn air_metadata(
+    faller: &Faller,
+    format: Option<&dyn AppearanceFormat>,
+) -> Vec<Metadata> {
+    match format.filter(|_| !faller.nbt.is_empty()) {
+        Some(format) => format.appearance(kind_of(faller), &faller.nbt),
+        None => faller.gravity.told().into_iter().collect(),
+    }
+}
+
+impl State {
+    fn air_look(&self, world: &str, number: u64) -> Option<(Uuid, EntityLook)> {
+        let faller = self.chunks.get(world)?.falls.get(number)?;
+        let format = self.player_settings.items.format.as_deref();
+        let format = format.map(|f| -> &dyn AppearanceFormat { f });
+        let mut metadata = air_metadata(faller, format);
+        let data = match faller.fuse {
+            Some(fuse) => {
+                metadata.insert(0, (FUSE_INDEX, MetadataValue::Int(i32::from(fuse))));
+                0
+            }
+            None => i32::try_from(faller.state).ok()?,
+        };
+        let look = EntityLook::Object {
+            kind: EntityKind::by_name(kind_of(faller))?.0,
+            data,
+            metadata,
+        };
+        Some((Fallers::uuid(world, number), look))
     }
 }

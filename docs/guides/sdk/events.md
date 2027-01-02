@@ -1361,7 +1361,7 @@ The instance does the rest for each command:
 | `<x:block>` (a block state, such as `oak_stairs[facing=east]`) | `&str` or `String` |
 | `<x:world>` (a world ID) | `&str` or `String` |
 | `<x:entity>`, `<x:entities>` (a name, a UUID or a selector) | `orewyn::cmd::Entity`; `&[Entity]` or `Vec<Entity>` |
-| `<x:offline_player>` (a player's name, online or not) | `orewyn::cmd::Profile` |
+| `<x:offline_player>` (a player's name, online or not, or a [selector](../commands.md#selectors) of players) | `orewyn::cmd::Profile` for one player; `&[Profile]` or `Vec<Profile>` for all that a selector finds |
 | `<x:score_holder>`, `<x:score_holders>` (as vanilla: a name that need not be a player, a UUID or a [selector](../commands.md#selectors); `*` for everyone with a score, `score_holders` only) | `&str` or `String`; `&[String]` or `Vec<String>`. The names under which the [scoreboard](data.md#the-scoreboard) keeps them |
 | `<x:block_pos>` | `BlockPos` |
 | `<x:column_pos>`, `<x:vec2>` (`x z`) | `[i32; 2]`, `[f64; 2]` |

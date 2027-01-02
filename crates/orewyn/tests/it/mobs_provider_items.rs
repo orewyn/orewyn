@@ -7,6 +7,7 @@ mod golem;
 
 use crate::common::clock;
 use crate::common::clock::InGame;
+use crate::common::scene;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -26,7 +27,10 @@ const HEAD: u8 = 5;
 const HELD: usize = 36;
 
 async fn world() -> (Instance, TestClient) {
-    let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_herd"]);
+    let dir = scene::add(plugins::packages_of(&[
+        "orewyn_test_flat",
+        "orewyn_test_herd",
+    ]));
     let config = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\n\
                   game-mode = \"survival\"\ngenerator = \"test:flat\"\n\
                   physics = \"vanilla:physics\"\nmobs = \"test:herd\"\nspawn = [0.5, 63.0, 0.5]\n";
@@ -85,7 +89,7 @@ fn holds(screen: &Screen, name: &str, count: i32) -> bool {
 #[tokio::test]
 async fn a_goat_summoned_without_data_wears_the_gear_of_its_rules() {
     let (instance, mut ann) = world().await;
-    instance.command("summon goat 1.5 63 0.5");
+    scene::summon(&instance, "goat", [1.5, 63.0, 0.5], "");
 
     let helmet = Some(Some(item("iron_helmet")));
     others_until(&mut ann, |got| {
@@ -98,15 +102,15 @@ async fn a_goat_summoned_without_data_wears_the_gear_of_its_rules() {
 #[tokio::test]
 async fn a_goat_takes_an_emerald_holds_it_and_throws_it() {
     let (instance, mut ann) = world().await;
-    instance.command("give Ann emerald");
+    scene::give(&instance, "Ann", "emerald", 1);
     window(&mut ann, |s| holds(s, "emerald", 1)).await;
     // Down, so that the emerald stays where Ann stands, and then she leaves it.
     ann.look(0.0, 90.0).await.unwrap();
     dig(&mut ann, PlayerActionKind::DropItem, [0, 0, 0], 1).await;
     let mut seen = others_until(&mut ann, |got| !dropped(got).is_empty()).await;
-    instance.command("tp Ann 0.5 63 8.5");
+    scene::teleport(&instance, "Ann", [0.5, 63.0, 8.5]);
     // With data, the goat gets no helmet.
-    instance.command("summon goat 0.5 63 0.5 {}");
+    scene::summon(&instance, "goat", [0.5, 63.0, 0.5], "{}");
     let emerald = Some(Some(item("emerald")));
     seen.extend(
         others_until(&mut ann, |got| {
@@ -127,7 +131,7 @@ async fn a_goat_takes_an_emerald_holds_it_and_throws_it() {
 #[tokio::test]
 async fn a_goat_spawns_with_a_helmet_and_answers_clicks() {
     let (instance, mut ann) = world().await;
-    instance.command("summon goat 1.5 63 0.5");
+    scene::summon(&instance, "goat", [1.5, 63.0, 0.5], "");
     let helmet = Some(Some(item("iron_helmet")));
     let seen = others_until(&mut ann, |got| {
         goat(got).is_some_and(|g| worn(got, g, HEAD) == helmet)
@@ -135,23 +139,23 @@ async fn a_goat_spawns_with_a_helmet_and_answers_clicks() {
     .await;
     let goat = goat(&seen).unwrap();
 
-    instance.command("give Ann carrot 2");
+    scene::give(&instance, "Ann", "carrot", 2);
     window(&mut ann, |s| holds(s, "carrot", 2)).await;
     ann.use_entity(goat, InteractionHand::MainHand)
         .await
         .unwrap();
     window(&mut ann, |s| holds(s, "carrot", 1)).await;
 
-    instance.command("clear Ann");
-    instance.command("give Ann glass_bottle");
+    scene::clear(&instance, "Ann");
+    scene::give(&instance, "Ann", "glass_bottle", 1);
     window(&mut ann, |s| holds(s, "glass_bottle", 1)).await;
     ann.use_entity(goat, InteractionHand::MainHand)
         .await
         .unwrap();
     window(&mut ann, |s| holds(s, "honey_bottle", 1)).await;
 
-    instance.command("clear Ann");
-    instance.command("give Ann stick");
+    scene::clear(&instance, "Ann");
+    scene::give(&instance, "Ann", "stick", 1);
     window(&mut ann, |s| holds(s, "stick", 1)).await;
     ann.use_entity(goat, InteractionHand::MainHand)
         .await
@@ -168,10 +172,10 @@ async fn a_goat_spawns_with_a_helmet_and_answers_clicks() {
 #[tokio::test]
 async fn a_goat_with_no_ai_answers_a_click() {
     let (instance, mut ann) = world().await;
-    instance.command("summon goat 1.5 63 0.5 {NoAI:1b}");
+    scene::summon(&instance, "goat", [1.5, 63.0, 0.5], "{NoAI:1b}");
     let seen = others_until(&mut ann, |got| goat(got).is_some()).await;
     let goat = goat(&seen).unwrap();
-    instance.command("give Ann carrot 2");
+    scene::give(&instance, "Ann", "carrot", 2);
     window(&mut ann, |s| holds(s, "carrot", 2)).await;
     ann.use_entity(goat, InteractionHand::MainHand)
         .await

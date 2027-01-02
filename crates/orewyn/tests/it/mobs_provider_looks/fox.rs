@@ -1,5 +1,6 @@
 //! The poses that the plugin has a fox take, and the food that it uses up.
 
+use crate::common::scene;
 use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::{Other, TestClient};
 
@@ -14,8 +15,8 @@ const MAIN_HAND: u8 = 0;
 
 /// Puts the item, alone, into the hand of Ann.
 fn hand(instance: &orewyn::instance::Instance, name: &str) {
-    instance.command("clear Ann");
-    instance.command(&format!("give Ann {name}"));
+    scene::clear(instance, "Ann");
+    scene::stack(instance, "Ann", name);
 }
 
 /// Reads on until the fox shows exactly these flags.
@@ -44,8 +45,11 @@ fn held(seen: &[Other], fox: i32) -> Option<Option<i32>> {
 async fn a_fox_takes_each_pose_and_uses_up_its_berries_one_by_one() {
     let dir = tempfile::tempdir().unwrap();
     let (instance, mut ann) = started(&dir.path().join("world")).await;
-    instance.command(
-        "summon fox 0.5 63 2.5 {equipment:{mainhand:{id:\"minecraft:sweet_berries\",count:2}}}",
+    scene::summon(
+        &instance,
+        "fox",
+        [0.5, 63.0, 2.5],
+        "{equipment:{mainhand:{id:\"minecraft:sweet_berries\",count:2}}}",
     );
     let berries = Some(Some(item("sweet_berries")));
     let seen = others_until(&mut ann, |got| {
