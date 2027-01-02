@@ -167,7 +167,7 @@ A block that claims `bone-meal` hears bone meal from every source: a hand that `
 
 ### Powder snow that puts a fire out
 
-Claim `douse` of `minecraft:powder_snow` to hear which burning player, mob or arrow the snow put out, in the tick in which the fire goes out. The core puts out the fire and freezes the body, and melts nothing while a plugin holds the claim ([ADR-3681](../../adr/ADR-3681-plugins-melt-powder-snow.md)). Without a claim, the snow under a burning player or arrow melts, and a burning mob leaves it. Only powder snow puts anything out, so a `douse` claim of another block is never called.
+Claim `douse` of `minecraft:powder_snow` to hear which burning player, mob or arrow the snow put out, in the tick in which the fire goes out. The core puts out the fire and freezes the body, and leaves the snow where it is, with or without a claim: only a plugin melts it ([ADR-3681](../../adr/ADR-3681-plugins-melt-powder-snow.md)). Only powder snow puts anything out, so a `douse` claim of another block is never called.
 
 `may_interact` says whether who was burning may change the block: a player by the protection of the world, a mob or an arrow while `mob_griefing` is on. The plugin keeps to it:
 

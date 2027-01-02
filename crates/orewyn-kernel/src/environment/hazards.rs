@@ -4,7 +4,6 @@ use orewyn_shared::world::physics::Aabb;
 
 use crate::model::{EquipmentSlot, SavedExposure};
 
-use crate::kernel::blocks::write::Editor;
 use crate::kernel::combat::{Exposure, Surroundings};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -30,9 +29,9 @@ impl Cells<'_> {
 }
 
 impl State {
-    /// Takes away, without drops, the powder snow that a burning player is in, as vanilla does; not
-    /// where the player may not change blocks. Snow that a plugin claims is the plugin's.
-    pub(super) fn melt_powder_snow(&mut self, player: EntityId) {
+    /// Tells who claims the powder snow that put a burning player out, and whether the
+    /// player may change it.
+    pub(super) fn doused_player(&mut self, player: EntityId) {
         let Some(p) = self.activity.positions.get(&player) else {
             return;
         };
@@ -40,18 +39,13 @@ impl State {
         let Some(cells_of) = self.cells_of(player) else {
             return;
         };
-        for pos in cells_of.powder_snow([p.x, p.y, p.z], WIDTH, height) {
+        let snow = cells_of.powder_snow([p.x, p.y, p.z], WIDTH, height);
+        let Some(world) = self.members.get(&player).cloned() else {
+            return;
+        };
+        for pos in snow {
             let may = self.may_change_all(player, [pos]).is_ok();
-            let Some(world) = self.members.get(&player).cloned() else {
-                return;
-            };
-            if self.doused(&world, pos, player, may) || !may {
-                continue;
-            }
-            if let Some(chunks) = self.chunks.get_mut(&world) {
-                let changed = self.blocks.changed.entry(world).or_default();
-                Editor::new(chunks, changed).remove_broken(pos);
-            }
+            self.doused(&world, pos, player, may);
         }
     }
 

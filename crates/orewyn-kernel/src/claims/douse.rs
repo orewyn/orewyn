@@ -38,29 +38,22 @@ impl State {
         self.lend(world, owner, Ask::Douses(bodies));
     }
 
-    /// Notes that the powder snow at `pos` put out `id`, if a plugin claims it. Whether one
-    /// does, so that the core leaves the block to it.
-    pub(crate) fn doused(
-        &mut self,
-        world: &str,
-        pos: Pos,
-        id: EntityId,
-        may_interact: bool,
-    ) -> bool {
+    /// Notes that the powder snow at `pos` put out `id`, if a plugin claims it.
+    pub(crate) fn doused(&mut self, world: &str, pos: Pos, id: EntityId, may_interact: bool) {
         let Some(chunks) = self.chunks.get(world) else {
-            return false;
+            return;
         };
         let claimed = &chunks.ticks.claimed;
         let owner = BlockView::state(chunks, pos).and_then(|s| claimed.owner(s, BlockHook::Douse));
         let Some(owner) = owner else {
-            return false;
+            return;
         };
         let who = if self.members.contains_key(&id) {
             HitTarget::Player(self.handles.ensure(id))
         } else if let Some(entity) = self.spawned_target(world, id) {
             HitTarget::Entity(entity)
         } else {
-            return true;
+            return;
         };
         let doused = Doused {
             at: packed::block(pos.into()),
@@ -70,7 +63,6 @@ impl State {
         if let Some(chunks) = self.chunks.get_mut(world) {
             chunks.ticks.claimed.douses.push(Douse { owner, doused });
         }
-        true
     }
 
     /// Gives the plugins those that their blocks put out, in the tick in which it happened.
