@@ -191,10 +191,9 @@ pub trait BlockHandlers: AskHandlers + CompostHandlers + StationHandlers + Strik
         None
     }
 
-    /// A dispenser that faces the claimed block at `at` gives out `item`
-    /// (`#[orewyn::dispensed]`). `facing` is the way it faces: down, up, north, south, west,
-    /// east. Return what the block does with the item, or `None` to let the dispenser go on as
-    /// for any block.
+    /// A dispenser that faces the claimed block at `at` gives out `item` (`#[orewyn::dispensed]`).
+    /// `facing` is the way it faces: down, up, north, south, west, east. Return what the block
+    /// does with the item, or `None` to let the dispenser go on as for any block.
     #[cfg(orewyn_blocks)]
     fn dispensed(
         &mut self,
