@@ -60,7 +60,14 @@ async fn every_method_and_notification_of_vanilla_is_served_as_vanillas() {
             "orewyn:notification/log/dropped",
             "orewyn:notification/log/line",
             "orewyn:notification/plugins/changed",
-            "orewyn:plugins"
+            "orewyn:notification/pregeneration/ended",
+            "orewyn:notification/pregeneration/progress",
+            "orewyn:plugins",
+            "orewyn:pregeneration",
+            "orewyn:pregeneration/cancel",
+            "orewyn:pregeneration/pause",
+            "orewyn:pregeneration/resume",
+            "orewyn:pregeneration/start",
         ]
     );
     for (name, schema) in ours["components"]["schemas"].as_object().unwrap() {

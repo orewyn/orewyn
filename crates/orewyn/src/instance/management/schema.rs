@@ -61,6 +61,17 @@ component!(LOG_LINE, "orewyn:log_line", {
     "time": Schema::String, "level": Schema::LogLevel, "target": Schema::String,
     "message": Schema::String, "attributes": Schema::Object,
 });
+component!(PREGENERATION_RUN, "orewyn:pregeneration_run", {
+    "world": Schema::String, "done": Schema::Int, "total": Schema::Int,
+    "missing": Schema::Int, "paused": Schema::Bool,
+});
+component!(PREGENERATION_END, "orewyn:pregeneration_end", {
+    "run": PREGENERATION_RUN, "cancelled": Schema::Bool,
+});
+component!(PREGENERATION_START, "orewyn:pregeneration_start", {
+    "world": Schema::String, "radius": Schema::Int, "x": Schema::Int, "z": Schema::Int,
+    "border": Schema::Bool,
+});
 component!(PLAYER, "player", { "id": Schema::String, "name": Schema::String });
 component!(VERSION, "version", { "name": Schema::String, "protocol": Schema::Int });
 component!(SERVER_STATE, "server_state", {

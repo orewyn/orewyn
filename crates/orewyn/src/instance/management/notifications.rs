@@ -8,7 +8,8 @@ use serde_json::{Value, json};
 use super::plugins;
 use super::rules;
 use super::schema::{
-    IP_BAN, LOG_LINE, OPERATOR, PLAYER, PLUGIN_CHANGE, SERVER_STATE, Schema, TYPED_RULE, USER_BAN,
+    IP_BAN, LOG_LINE, OPERATOR, PLAYER, PLUGIN_CHANGE, PREGENERATION_END, PREGENERATION_RUN,
+    SERVER_STATE, Schema, TYPED_RULE, USER_BAN,
 };
 
 /// One notification.
@@ -68,6 +69,11 @@ notifications! {
         Some(("line", LOG_LINE));
     @orewyn LOG_DROPPED "log/dropped" "Lines were left out, because the client read too slowly"
         Some(("lines", Schema::Int));
+    @orewyn PREGENERATING "pregeneration/progress"
+        "A pre-generation run is further. At most once every 5 seconds for a run"
+        Some(("run", PREGENERATION_RUN));
+    @orewyn PREGENERATED "pregeneration/ended" "A pre-generation run is finished or cancelled"
+        Some(("end", PREGENERATION_END));
 }
 
 fn notification(kind: &Notification, params: &[Value]) -> Value {
@@ -114,6 +120,11 @@ pub(super) fn message(notice: &Notice) -> Option<Value> {
         Notice::Plugins { plugins, refused } => (
             PLUGINS_CHANGED,
             Some(plugins::change(plugins, refused.as_deref())),
+        ),
+        Notice::Pregenerating(run) => (PREGENERATING, Some(json!(run))),
+        Notice::Pregenerated { run, cancelled } => (
+            PREGENERATED,
+            Some(json!({ "run": run, "cancelled": cancelled })),
         ),
     };
     Some(notification(&kind, value.as_slice()))
