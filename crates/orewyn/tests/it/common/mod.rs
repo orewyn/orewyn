@@ -50,6 +50,7 @@ pub mod answers;
 pub mod barrier;
 pub mod beds;
 pub mod building;
+pub mod chunk_views;
 pub mod clicks;
 pub mod clients;
 pub mod clock;

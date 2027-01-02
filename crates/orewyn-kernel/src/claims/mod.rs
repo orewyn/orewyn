@@ -28,6 +28,7 @@ mod table;
 mod take_back;
 mod updates;
 mod uses;
+mod visit;
 
 pub use build::KeepOut;
 pub use calls::ClaimedBlocks;

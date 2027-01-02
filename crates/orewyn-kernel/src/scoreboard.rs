@@ -5,6 +5,7 @@ use crate::model::PlayerCommand;
 use crate::model::board::BoardCommand;
 use crate::model::scoreboard::{ScoreChange, ScoreboardUpdate, TeamChange};
 use orewyn_contracts::logs::{self, Quote};
+use std::sync::Arc;
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -31,7 +32,7 @@ impl State {
 
     /// Starts with the scoreboard of the save.
     pub(crate) fn load_saved_scoreboard(&mut self) {
-        let saved = std::mem::take(&mut self.player_settings.saved_scoreboard);
+        let saved = std::mem::take(&mut Arc::make_mut(&mut self.player_settings).saved_scoreboard);
         self.worlds.load_scoreboard(saved);
     }
 

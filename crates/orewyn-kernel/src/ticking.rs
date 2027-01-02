@@ -4,6 +4,7 @@
 
 pub use crate::kernel::instance_facts::operations::{InstanceOp, StartArea};
 use std::collections::BTreeMap;
+use std::sync::Arc;
 use std::time::Duration;
 
 use crate::model::PlayerCommand;
@@ -90,7 +91,7 @@ impl TickSettings {
 }
 
 /// The ticks of the instance, and what each client was told of them.
-#[derive(Debug, Default)]
+#[derive(Debug, Clone, Default)]
 pub(crate) struct Ticking {
     pub(crate) set: TickSettings,
     /// Whether the game stands still in this tick.
@@ -121,7 +122,7 @@ impl Ticking {
 impl State {
     /// Applies what a plugin asked for.
     pub(crate) fn change_ticks(&mut self, change: TickChange) {
-        self.ticking.set.apply(change);
+        Arc::make_mut(&mut self.ticking).set.apply(change);
         if let TickChange::Step(_) = change {
             let step = PlayerCommand::Time(TimeShown::Step(self.ticking.set.step));
             let players: Vec<EntityId> = self.players.values().copied().collect();
@@ -133,7 +134,8 @@ impl State {
 
     /// Decides whether the game runs in this tick.
     pub(crate) fn start_game_tick(&mut self) {
-        self.ticking.stands = !self.ticking.set.take();
+        let ticking = Arc::make_mut(&mut self.ticking);
+        ticking.stands = !ticking.set.take();
     }
 
     /// Tells each player the rate and whether the game stands still, when that changed or the
@@ -141,7 +143,7 @@ impl State {
     pub(crate) fn show_ticking(&mut self) {
         let (rate, frozen) = (self.ticking.set.rate, self.ticking.set.stands());
         let normal = rate.to_bits() == NORMAL_RATE.to_bits() && !frozen;
-        self.ticking
+        Arc::make_mut(&mut self.ticking)
             .told
             .retain(|player, _| self.members.contains_key(player));
         let due: Vec<(EntityId, String)> = self
@@ -158,7 +160,7 @@ impl State {
                 player,
                 PlayerCommand::Time(TimeShown::Ticking { rate, frozen }),
             );
-            self.ticking
+            Arc::make_mut(&mut self.ticking)
                 .told
                 .insert(player, (world, rate.to_bits(), frozen));
         }

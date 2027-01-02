@@ -1,4 +1,4 @@
-//! A blow, as advancements look at it.
+//! A blow that a deed is about.
 
 /// What a blow that hurt or killed was made of.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

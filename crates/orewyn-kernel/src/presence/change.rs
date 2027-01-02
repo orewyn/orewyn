@@ -1,6 +1,6 @@
 //! What a connected client says about its player.
 
-use crate::model::{ClientChange, DismountReason};
+use crate::model::{ClientChange, DismountReason, HeldKeys};
 
 use crate::kernel::events::wire::{Change, WakeReason};
 use crate::kernel::store::EntityId;
@@ -15,17 +15,11 @@ impl State {
             }
             ClientChange::Info(info) => {
                 self.worlds.set_client(entity, |r| r.info = info);
+                self.settle_view(entity);
                 self.report(entity, Change::Settings);
             }
             ClientChange::Flying(f) => self.ask_flight(entity, f),
-            ClientChange::Sneaking(on) => {
-                if on {
-                    self.get_off(entity, DismountReason::Sneak);
-                }
-                if std::mem::replace(&mut self.body(entity).stance.sneaking, on) != on {
-                    self.report(entity, Change::Sneak(on));
-                }
-            }
+            ClientChange::Keys(keys) => self.hold_keys(entity, keys),
             ClientChange::Sprinting(on) => {
                 if std::mem::replace(&mut self.body(entity).stance.sprinting, on) != on {
                     self.report(entity, Change::Sprint(on));
@@ -35,8 +29,22 @@ impl State {
             ClientChange::Gliding => self.ask_glide(entity),
             ClientChange::Paddling { left, right } => self.paddle_boat(entity, [left, right]),
             ClientChange::VehicleInventory => self.open_vehicle_inventory(entity),
-            ClientChange::Pushing(on) => self.body(entity).pushing = on,
             ClientChange::RidingJump(charged) => self.dash(entity, charged),
+        }
+    }
+
+    /// Sneak leaves a vehicle, and forward is what a rider pushes a sitting mount with.
+    fn hold_keys(&mut self, entity: EntityId, keys: HeldKeys) {
+        if keys.sneak {
+            self.get_off(entity, DismountReason::Sneak);
+        }
+        self.body(entity).pushing = keys.forward;
+        if std::mem::replace(&mut self.body(entity).stance.sneaking, keys.sneak) != keys.sneak {
+            self.report(entity, Change::Sneak(keys.sneak));
+        }
+        if self.worlds.with_row(entity, |r| r.keys != keys) == Some(true) {
+            self.worlds.set_client(entity, |r| r.keys = keys);
+            self.report(entity, Change::Input(keys));
         }
     }
 

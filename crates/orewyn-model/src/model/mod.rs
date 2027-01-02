@@ -62,6 +62,8 @@ pub mod packed_chunk;
 pub mod particles;
 pub mod permission;
 mod player_data;
+mod player_store;
+pub use player_store::PlayerStore;
 mod plugin_folder;
 pub mod window;
 
@@ -123,7 +125,7 @@ mod resource_pack;
 pub use action::{Acted, ClientAction, CommandSuggest, CreativeItem, CustomClick, SignCommand};
 pub use advancement::{
     AdvancementCommand, AdvancementDisplay, AdvancementFrame, AdvancementNode, AdvancementScreen,
-    BlockDeed, Deed, DeedBlock, DeedBlow, DeedItem, Doer, Whereabouts,
+    BlockDeed, Deed, DeedBlock, DeedBlow, DeedEntity, DeedItem, Doer, Whereabouts,
 };
 pub use attribute::{
     ATTRIBUTES, AttributeKind, AttributesRead, SavedAttribute, loaded_attributes, saved_attributes,
@@ -134,7 +136,7 @@ pub use chat::{
 };
 pub use chunk_change::ChunkChange;
 pub use client::{Abilities, GameMode};
-pub use client_info::{ClientChange, ClientInfo, Steering};
+pub use client_info::{ClientChange, ClientInfo, HeldKeys, Steering};
 pub use combat::{CombatCommand, DeathMessage, Hurt};
 pub use command_block::{CommandBlockMode, CommandHolder, CommandSet};
 pub use criteria::AdvancementCriteria;
@@ -194,8 +196,7 @@ pub use menu::{
 pub use movement::Movement;
 pub use npc::{Npc, NpcForm, NpcLook, SignedSkin};
 pub use player_data::{
-    BlockPlace, PlayerStore, RespawnPoint, SavedExposure, SavedFood, SavedItems, SavedPlayer,
-    Shoulders,
+    BlockPlace, RespawnPoint, SavedExposure, SavedFood, SavedItems, SavedPlayer, Shoulders,
 };
 pub use png::{PngError, check_png_64x64};
 pub use profile::{ConnectionInfo, PlayerProfile};

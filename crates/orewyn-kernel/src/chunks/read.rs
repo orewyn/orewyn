@@ -12,6 +12,23 @@ use crate::model::packed_chunk::PackedChunk;
 type Found = Result<Vec<Option<Arc<Chunk>>>, String>;
 
 impl WorldChunks {
+    /// Whether the generator's new chunks come with animals.
+    pub(crate) fn has_animals(&self) -> bool {
+        self.pipeline.animals
+    }
+
+    /// How many chunks are in memory.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
+
+    /// Whether no chunk is in memory.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
     /// The chunk at `pos` if it is at `full`.
     #[must_use]
     pub fn full(&self, pos: ChunkPos) -> Option<Arc<Chunk>> {

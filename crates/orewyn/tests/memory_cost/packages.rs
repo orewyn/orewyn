@@ -39,6 +39,7 @@ fn headless(dir: &Path, cache: &Path) -> anyhow::Result<Headless> {
         memory_mib: 64,
         shared_cache_mib: 16,
         view_memory_mib: 64,
+        view_distance: 16,
         traps_before_pause: 3,
         entities: 1000,
     };

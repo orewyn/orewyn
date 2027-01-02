@@ -47,10 +47,10 @@ fn finished_to(w: &WorldChunks) -> i32 {
 #[test]
 fn a_viewer_that_crosses_a_border_wants_the_next_columns_below_full() {
     let mut w = made(true);
-    w.set_viewers(&[at(0)]);
+    w.set_viewers(&[at(0)], std::collections::BTreeMap::new());
     // A viewer that has not moved looks nowhere: the view and the margin that light reads.
     assert_eq!(finished_to(&w), VIEW + 1);
-    w.set_viewers(&[at(1)]);
+    w.set_viewers(&[at(1)], std::collections::BTreeMap::new());
     assert_eq!(finished_to(&w), 1 + VIEW + 2);
     assert_eq!(wanted(&w, 1 + VIEW), Some(Status::Full));
     assert_eq!(wanted(&w, 1 + VIEW + 1), Some(Status::Features));
@@ -60,8 +60,8 @@ fn a_viewer_that_crosses_a_border_wants_the_next_columns_below_full() {
 #[test]
 fn what_only_the_look_ahead_wants_is_queued_after_all_the_rest() {
     let mut w = made(true);
-    w.set_viewers(&[at(0)]);
-    w.set_viewers(&[at(1)]);
+    w.set_viewers(&[at(0)], std::collections::BTreeMap::new());
+    w.set_viewers(&[at(1)], std::collections::BTreeMap::new());
     w.load(&Pool::single());
     let queued = |w: &WorldChunks, x| w.entries.get(&at(x)).and_then(|e| e.queued);
     let far = at(1 + VIEW + 2);
@@ -78,7 +78,7 @@ fn what_only_the_look_ahead_wants_is_queued_after_all_the_rest() {
     w.requeue(far);
     assert!(queued(&w, far.x) >= Some(AFTER));
     // The viewer gets there: the column moves up in the queue.
-    w.set_viewers(&[at(2)]);
+    w.set_viewers(&[at(2)], std::collections::BTreeMap::new());
     assert!(queued(&w, far.x) < Some(AFTER));
 }
 
@@ -99,22 +99,22 @@ fn the_look_ahead_ends_for_a_viewer_that_stands_leaves_or_jumps() {
     assert!(ahead(&w) < Some(Status::Features));
 
     let mut w = made(true);
-    w.set_viewers(&[at(0)]);
-    w.set_viewers(&[at(1)]);
-    w.set_viewers(&[]);
+    w.set_viewers(&[at(0)], std::collections::BTreeMap::new());
+    w.set_viewers(&[at(1)], std::collections::BTreeMap::new());
+    w.set_viewers(&[], std::collections::BTreeMap::new());
     assert!(w.entries.values().all(|e| e.wants.status().is_none()));
 
     let mut w = made(true);
-    w.set_viewers(&[at(0)]);
-    w.set_viewers(&[at(5)]);
+    w.set_viewers(&[at(0)], std::collections::BTreeMap::new());
+    w.set_viewers(&[at(5)], std::collections::BTreeMap::new());
     assert_eq!(finished_to(&w), 5 + VIEW + 1);
 }
 
 #[test]
 fn nothing_is_looked_ahead_at_where_the_steps_run_in_the_tick() {
     let mut w = made(false);
-    w.set_viewers(&[at(0)]);
-    w.set_viewers(&[at(1)]);
+    w.set_viewers(&[at(0)], std::collections::BTreeMap::new());
+    w.set_viewers(&[at(1)], std::collections::BTreeMap::new());
     assert_eq!(finished_to(&w), 1 + VIEW + 1);
 }
 
@@ -147,12 +147,12 @@ fn second_viewer_missing(walks: bool) -> usize {
             ..settings()
         },
     );
-    w.set_viewers(&[at(i32::from(!walks))]);
+    w.set_viewers(&[at(i32::from(!walks))], std::collections::BTreeMap::new());
     busy(&mut w);
-    w.set_viewers(&[at(1)]);
+    w.set_viewers(&[at(1)], std::collections::BTreeMap::new());
     busy(&mut w);
     let second = 1 + 2 * VIEW + 4;
-    w.set_viewers(&[at(1), at(second)]);
+    w.set_viewers(&[at(1), at(second)], std::collections::BTreeMap::new());
     busy(&mut w);
     let square = super::super::writes::square(at(second), VIEW);
     square.filter(|p| w.full(*p).is_none()).count()
@@ -168,9 +168,9 @@ fn what_is_ahead_of_one_viewer_holds_up_no_other() {
 fn a_walk_that_holds_up_nothing_leaves_the_look_ahead_to_idle_threads() {
     let mut w = made(true);
     let far = at(1 + VIEW + 2);
-    w.set_viewers(&[at(0)]);
+    w.set_viewers(&[at(0)], std::collections::BTreeMap::new());
     busy(&mut w);
-    w.set_viewers(&[at(1)]);
+    w.set_viewers(&[at(1)], std::collections::BTreeMap::new());
     busy(&mut w);
     assert!(w.get(far).is_none_or(|c| c.status < Status::Features));
 }

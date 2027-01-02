@@ -88,9 +88,9 @@ pub use build::{
     BREAK_FIELDS, BlockDrop, BlockUpdate, PLACE_FIELDS, PlayerBreakBlock, PlayerPlaceBlock,
 };
 pub use change::{
-    GameModeCause, PlayerGameMode, PlayerJump, PlayerPush, PlayerSettings, PlayerSwapHands,
-    PlayerTeleport, PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint,
-    TeleportCause,
+    GameModeCause, PlayerGameMode, PlayerInput, PlayerJump, PlayerPush, PlayerSettings,
+    PlayerSwapHands, PlayerTeleport, PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak,
+    PlayerToggleSprint, TeleportCause,
 };
 pub use chat::{CHAT_FIELDS, PlayerChat};
 pub use command::{

@@ -18,6 +18,15 @@ fn mode(mode: GameMode) -> pe::GameModeKind {
 
 pub(super) fn change_to_wit(call: &ChangeCall) -> wit::Body {
     let change = match &call.change {
+        Change::Input(k) => pe::PlayerChange::Input(pe::HeldKeys {
+            forward: k.forward,
+            backward: k.backward,
+            left: k.left,
+            right: k.right,
+            jump: k.jump,
+            sneak: k.sneak,
+            sprint: k.sprint,
+        }),
         Change::Sneak(on) => pe::PlayerChange::Sneak(*on),
         Change::Sprint(on) => pe::PlayerChange::Sprint(*on),
         Change::Glide(on) => pe::PlayerChange::Glide(*on),
