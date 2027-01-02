@@ -186,3 +186,23 @@ fn many_watchers_anywhere_see_exactly_what_is_in_range() {
     }
     assert!(pairs > 100, "the case tests something: {pairs}");
 }
+
+/// What is kept for each watcher by its place is found for every viewer of the tick, also
+/// after the watchers before it changed.
+#[test]
+fn each_viewer_has_its_place_among_the_watchers() {
+    let items = [entity(1, "item", [0.0; 3])];
+    let mut tracker = Tracker::default();
+    // Watcher 100 is too far to see the item in the first tick, and gone in the second.
+    let far = watcher(100, [500.0, 0.0, 0.0]);
+    let near = [watcher(101, [0.0; 3]), watcher(102, [1.0, 0.0, 0.0])];
+    for watchers in [vec![far, near[0], near[1]], near.to_vec()] {
+        let report = tracker.tick(&items, &watchers);
+        for entry in report.entries() {
+            let placed = report.places(entry).iter();
+            let placed: Vec<_> = placed.map(|&p| watchers[p as usize].id).collect();
+            assert_eq!(placed, report.viewers(entry));
+            assert_eq!(report.viewers(entry), ids(&[101, 102]));
+        }
+    }
+}
