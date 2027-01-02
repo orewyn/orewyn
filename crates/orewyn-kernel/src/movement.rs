@@ -4,7 +4,6 @@
 //! A world with a physics provider checks each move: too fast, or into a
 //! block. A refused move sets the client back to the last accepted position.
 
-use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use crate::model::{GameMode, Movement};
@@ -30,13 +29,12 @@ const MAX_SQUARED: (f64, f64) = (100.0, 300.0);
 const WRONG_SQUARED: f64 = 0.0625;
 
 mod budget;
+mod moves;
 mod pose;
 
+pub(crate) use moves::Moves;
 pub(crate) use pose::eye_height;
 use pose::{HEIGHTS, pose};
-
-/// The moves of each player since the tick began.
-pub(crate) type Moves = BTreeMap<EntityId, budget::TickMoves>;
 
 /// The blocks of the loaded chunks of a world. As in vanilla, a chunk that is
 /// not loaded stops nothing, so a client that flies ahead of world generation
@@ -109,6 +107,7 @@ impl State {
         let limited = self.checks_speed(player, body.stance.gliding);
         let moves = self
             .moves
+            .checked
             .entry(player)
             .or_insert_with(|| budget::TickMoves::new(from));
         moves.count += 1;

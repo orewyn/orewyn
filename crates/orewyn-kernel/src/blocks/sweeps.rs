@@ -1,8 +1,12 @@
 //! The way that entities went since blocks last looked at them, so that the blocks on it hear
 //! of them too, as vanilla's `checkInsideBlocks` does.
 //!
-//! `ponytail:` one straight line from the last look to this one, where vanilla follows each
-//! move axis by axis. Upgrade path: note the moves where they are made.
+//! A player goes from the last look through each place that its moves took it to
+//! ([ADR-4016](../../../../docs/adr/ADR-4016-sweeps-follow-each-move-of-a-player.md)).
+//!
+//! `ponytail:` one straight line for each move, where vanilla follows a move axis by axis,
+//! and one line from the last look for everything else. Upgrade path: note those moves where
+//! they are made.
 
 use std::collections::BTreeMap;
 
@@ -13,6 +17,7 @@ use super::toucher::Toucher;
 use super::touchers::Of;
 use super::write::Editor;
 use crate::kernel::chunks::WorldChunks;
+use crate::kernel::movement::Moves;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use orewyn_shared::world::behaviour::BlockView as _;
@@ -64,6 +69,7 @@ fn looks_again(block: &str) -> bool {
 pub(super) fn note_passed(
     editor: &mut Editor<'_>,
     boxes: &[(Toucher, Of)],
+    moves: &Moves,
     last: &Corners,
     watched: bool,
 ) -> Corners {
@@ -71,11 +77,14 @@ pub(super) fn note_passed(
     for (t, of) in boxes {
         let mover = of.mover();
         now.insert(mover, t.min);
-        let Some(back) = last.get(&mover).and_then(|&from| way_back(from, t.min)) else {
+        let Some(&from) = last.get(&mover) else {
             continue;
         };
-        let t = Toucher { back, ..*t };
-        for pos in passed(t.min, t.max, back) {
+        let way = match of {
+            Of::Player(id) => moves.way(*id),
+            _ => &[],
+        };
+        for (pos, t) in legs(*t, from, way) {
             let state = editor.chunks.state(pos);
             let Some(state) = state.filter(|&s| editor.touches(s)) else {
                 continue;
@@ -92,6 +101,28 @@ pub(super) fn note_passed(
         }
     }
     now
+}
+
+/// The blocks that `t` passed through from the corner `from`, by way of the places of the
+/// feet in `way`, but is no longer in. Each comes with the box on the leg that passed it.
+fn legs(t: Toucher, from: [f64; 3], way: &[[f64; 3]]) -> impl Iterator<Item = (Pos, Toucher)> {
+    let size: [f64; 3] = std::array::from_fn(|a| t.max[a] - t.min[a]);
+    let corner = move |&[x, y, z]: &[f64; 3]| [x - size[0] / 2.0, y, z - size[2] / 2.0];
+    let ends = way.iter().map(corner).chain([t.min]);
+    let mut from = from;
+    let there: Vec<Pos> = blocks_in(t.min, t.max).collect();
+    let legs = ends.filter_map(move |min| {
+        let back = way_back(std::mem::replace(&mut from, min), min)?;
+        let max = std::array::from_fn(|a| min[a] + size[a]);
+        Some(Toucher {
+            min,
+            max,
+            back,
+            ..t
+        })
+    });
+    let found = legs.flat_map(|t| passed(t.min, t.max, t.back).map(move |pos| (pos, t)));
+    found.filter(move |(pos, _)| !there.contains(pos))
 }
 
 /// The way from `to` back to `from`, if it is one to sweep.
@@ -137,7 +168,7 @@ pub(crate) fn passed(min: [f64; 3], max: [f64; 3], back: [f64; 3]) -> impl Itera
 
 #[cfg(test)]
 mod tests {
-    use super::{passed, way_back};
+    use super::{Toucher, legs, passed, way_back};
 
     #[test]
     fn a_fast_box_passes_the_blocks_between() {
@@ -153,6 +184,16 @@ mod tests {
         let both_ways = [[0, 0, 1], [1, 0, 0], [1, 0, 2], [2, 0, 1]];
         assert!(both_ways.iter().all(|p| found.contains(p)));
         assert!(![[0, 0, 2], [2, 0, 0]].iter().any(|p| found.contains(p)));
+    }
+
+    #[test]
+    fn a_way_goes_through_the_places_between() {
+        // Two moves in one tick: north of the block, then east past it.
+        let t = Toucher::living([5.0, 0.0, 2.0], true);
+        let way = [[1.5, 0.0, 2.5], [5.5, 0.0, 2.5]];
+        let found: Vec<_> = legs(t, [5.0, 0.0, 4.0], &way).map(|(p, _)| p).collect();
+        assert!(found.contains(&[3, 0, 2]));
+        assert!(!found.contains(&[5, 0, 2]));
     }
 
     #[test]

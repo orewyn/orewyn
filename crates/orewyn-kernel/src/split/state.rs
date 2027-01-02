@@ -49,6 +49,7 @@ impl State {
             fakes,
             changes,
             actions,
+            moves,
             acts,
             entity_acts,
             news,
@@ -76,7 +77,6 @@ impl State {
             // Of the worlds, and of no step that runs for one: they split with the whole.
             worlds: _,
             templates: _,
-            moves: _,
             reads: _,
             charts: _,
             paths: _,
@@ -162,6 +162,7 @@ impl State {
             fakes: fakes.split(part),
             changes: changes.split(part),
             actions: actions.split(part),
+            moves: moves.split(part),
             acts: acts.split(part),
             entity_acts: entity_acts.split(part),
             news: news.split(part),
