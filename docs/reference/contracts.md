@@ -127,6 +127,7 @@ Version 0.1.0; implemented by the host.
 - `client-info(player: Handle) -> String`
 - `latency(player: Handle) -> i32`
 - `stance(player: Handle) -> stance-row`
+- `held-keys(player: Handle) -> keys-row`
 - `rotation(player: Handle) -> (f32, f32)`
 - `riding(player: Handle) -> String`
 - `operator-level(player: Handle) -> u32`

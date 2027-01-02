@@ -35,6 +35,19 @@ struct StanceRow {
     using_item: bool,
 }
 
+#[allow(clippy::struct_excessive_bools, reason = "the fields of a WIT record")]
+#[derive(ComponentType, Lift, Lower)]
+#[component(record)]
+struct KeysRow {
+    forward: bool,
+    backward: bool,
+    left: bool,
+    right: bool,
+    jump: bool,
+    sneak: bool,
+    sprint: bool,
+}
+
 /// The numbers of `host:clients/read` and `manage`.
 pub(super) fn client(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     Some(match import.function {
@@ -50,6 +63,23 @@ pub(super) fn client(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                         instabuild: a.instabuild,
                         fly_speed: a.fly_speed,
                         walk_speed: a.walk_speed,
+                    }
+                })
+                .map_err(failed)
+        }),
+        "held-keys" => import.answer(|call, (p,): (Id,)| {
+            let (worlds, _) = call.by();
+            worlds
+                .with_client(handle(p), |row| {
+                    let k = row.keys;
+                    KeysRow {
+                        forward: k.forward,
+                        backward: k.backward,
+                        left: k.left,
+                        right: k.right,
+                        jump: k.jump,
+                        sneak: k.sneak,
+                        sprint: k.sprint,
                     }
                 })
                 .map_err(failed)

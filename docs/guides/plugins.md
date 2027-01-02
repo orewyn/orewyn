@@ -323,7 +323,7 @@ The instance refuses `worlds` and `scope` in a plugin's table (`the plugin now r
 | `host:players/read` | `host:players/read` | `online`: every player who is online with the handle, name, UUID, world, position and rotation, as the last tick left them, ordered by name; decide may call it |
 | `host:players/message` | `host:players/message` | `send` a plain system message (not chat) to a player, for a plugin that calls the contract itself; `Ctx::tell` of the SDK needs `host:display/write` |
 | `host:schedule/timers` | `host:schedule/timers` | Named [timers](sdk/events.md#timers), once or repeating; the host keeps them across a reload and a trap, not across a restart; at most 1024 pending for each plugin and world; decide cannot call it |
-| `host:clients/read` | `host:clients/read` | `game-mode`, `abilities`, `client-info` (brand, registered channels (at most 128 identifiers of at most 128 bytes), client settings, the signed skin of the join), `operator-level` (1 to 4 from `ops.json`, 0 for none) `latency` (keep-alive round trip) and `stance` (sneaking, sprinting, swimming, gliding) of a player; decide may call them |
+| `host:clients/read` | `host:clients/read` | `game-mode`, `abilities`, `client-info` (brand, registered channels (at most 128 identifiers of at most 128 bytes), client settings, the signed skin of the join), `operator-level` (1 to 4 from `ops.json`, 0 for none) `latency` (keep-alive round trip) and `stance` (sneaking, sprinting, swimming, gliding) and `held-keys` (the movement keys) of a player; decide may call them |
 | `orewyn:player/container-click` | none | A click on a slot of the player's inventory (`window` 0) or of an open container (`block`). Cancel it and no item moves. To keep a container shut, cancel its `container-open` |
 | `orewyn:player/container-open`, `container-craft`, `container-drag` | none | A container opens, a click takes what a grid or a station made (`item`, `count`, `all`), or a drag over slots ends. Cancel it and nothing opens or moves |
 | `orewyn:player/container-close` | none | A container screen closed (`window`, `block`); react only |
@@ -344,6 +344,7 @@ The instance refuses `worlds` and `scope` in a plugin's table (`the plugin now r
 | `orewyn:player/consume-item` | none | A player has finished eating or drinking. Cancel it and the item and the food bar stay as they were |
 | `orewyn:player/damage-item` | none | An item is about to lose durability, or with `breaks` to break. Cancel it and the item stays as it is |
 | `orewyn:player/effect-change` | none | A player is about to get or lose a status effect (`action`). Cancel it and the effects stay as they are; `amplifier` and `duration` change what the player gets |
+| `orewyn:player/input` | none | A player presses or releases a movement key; react only |
 | `orewyn:player/toggle-sneak`, `toggle-sprint`, `jump`, `settings` | none | A player starts or stops sneaking or sprinting, jumps, or changes the client's settings; react only |
 | `orewyn:player/push` | none | The server gives a player's own client a velocity, such as knockback, an explosion or a launch, before the moves that it explains; react only |
 | `orewyn:player/toggle-glide`, `toggle-flight`, `swap-hands` | none | A player starts or stops gliding or flying, or trades the items of its hands. Cancel it and nothing changes; a landing cannot be cancelled |
