@@ -2,6 +2,7 @@
 //! queue to a writer of its own. A client that does not read is disconnected.
 
 use crate::clock;
+use crate::instance::logging::follow::{Follower, quietly};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -106,7 +107,10 @@ where
     let mut notices = links.access.notices().subscribe();
     let (mut sink, mut source) = socket.split();
     let (queue, mut waiting) = mpsc::channel::<Message>(QUEUE);
-    let writer = tokio::spawn(async move {
+    let mut log = Follower::new();
+    let mut links = links;
+    links.follow = log.handle();
+    let writer = tokio::spawn(quietly(async move {
         while let Some(message) = waiting.recv().await {
             let sent = tokio::time::timeout(WRITE_TIMEOUT, sink.send(message)).await;
             if !matches!(sent, Ok(Ok(()))) {
@@ -114,13 +118,13 @@ where
             }
         }
         let _ = tokio::time::timeout(WRITE_TIMEOUT, sink.close()).await;
-    });
+    }));
     let clock = Arc::clone(&links.control.clock);
     let mut ping = clock::ticks(PING);
     let mut heard = clock.now();
     loop {
         let next = tokio::select! {
-            m = source.next() => m,
+            m = quietly(source.next()) => m,
             _ = ping.tick() => {
                 if clock.since(heard) >= SILENCE {
                     break;
@@ -141,6 +145,13 @@ where
                 break;
             }
             () = queue.closed() => break,
+            told = log.next() => {
+                let message = Message::text(notifications::log(told).to_string());
+                if queue.send_timeout(message, WRITE_TIMEOUT).await.is_err() {
+                    break;
+                }
+                continue;
+            }
             change = notices.recv() => {
                 if !tell(&links, &queue, change).await {
                     break;

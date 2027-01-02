@@ -72,6 +72,7 @@ impl Listeners {
                     access,
                     control: shared,
                     front,
+                    follow: crate::instance::logging::follow::Follow::default(),
                 },
                 stop.clone(),
                 tasks.clone(),
