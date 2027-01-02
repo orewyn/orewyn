@@ -25,8 +25,7 @@ async fn a_plugin_hears_of_a_strike_on_its_copper_which_stays_weathered() {
 /// `test:crops` marks the scheduled tick that ends the pulse with gold.
 #[tokio::test]
 async fn a_struck_rod_takes_power_and_a_tick_without_vanilla_redstone() {
-    let dir =
-        claiming("lightning_rod", "\"scheduled-tick\"").toggle("vanilla:redstone", false);
+    let dir = claiming("lightning_rod", "\"scheduled-tick\"").toggle("vanilla:redstone", false);
     let instance = start_plugins(&dir, &world("creative", 0.5, None)).await;
     let mut ann = joined(&instance, "Ann").await;
     set(&instance, AT, "lightning_rod");
