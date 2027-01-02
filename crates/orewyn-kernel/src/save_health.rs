@@ -53,6 +53,8 @@ impl SaveStats {
 pub(crate) struct SaveHealth {
     /// The backup that is asked for or running.
     pub(crate) backups: crate::kernel::backup::Backups,
+    /// The full saves that are asked for and under way.
+    pub(crate) saves: crate::kernel::saving::FullSaves,
     /// Something went wrong since the last warning.
     trouble: bool,
     warned_at: Option<u64>,
@@ -141,6 +143,12 @@ impl State {
                 n => Some(format!("{n} chunks of world {world}")),
             })
             .collect();
+        unsaved.extend(self.unsaved_besides_chunks(other));
+        unsaved
+    }
+
+    /// [`Self::unsaved`] for all that is not a chunk.
+    pub(crate) fn unsaved_besides_chunks(&self, other: Vec<String>) -> Vec<String> {
         let mut players = self.health.players.clone();
         if let Some(store) = &self.player_settings.store {
             players.extend(store.unwritten());
@@ -149,7 +157,8 @@ impl State {
             players.extend(advancements.unwritten());
         }
         let players = players.into_iter();
-        unsaved.extend(players.map(|uuid| format!("the data of player {uuid}")));
+        let players = players.map(|uuid| format!("the data of player {uuid}"));
+        let mut unsaved: Vec<String> = players.collect();
         unsaved.extend(other);
         unsaved
     }

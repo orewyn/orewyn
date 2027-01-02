@@ -34,8 +34,9 @@ pub(super) struct Entry {
     /// Rises with each change; a save records the version that it wrote.
     pub version: u64,
     pub saved: u64,
-    /// The writer holds it: it is neither written again nor unloaded until that is done.
-    pub saving: bool,
+    /// The writes of it that the writer holds: while there are any, only a snapshot writes it
+    /// again, and it stays in memory.
+    pub saving: u8,
     /// The `leaves_at` for which it went to the writer as a leaving chunk.
     pub left: Option<u64>,
     pub reported: bool,
