@@ -27,6 +27,7 @@ pub(super) fn events(
                 .with("to", id(to)),
         ],
         Deed::NetherTravel { start } => vec![from(Trigger::NetherTravel, start)],
+        Deed::RodeInLava { start } => vec![from(Trigger::RideEntityInLava, start)],
         Deed::Fell { start } => vec![from(Trigger::FallFromHeight, start)],
         Deed::FellAfterExplosion { impact, cause } => vec![
             from(Trigger::FallAfterExplosion, impact)
