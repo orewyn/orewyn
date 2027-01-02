@@ -52,8 +52,8 @@ async fn a_pack_makes_a_mob_undead() {
     // Healing hurts the undead: a dose of the second level takes more than a pig has.
     scene::effect(&instance, "@e[type=pig]", "minecraft:instant_health", 1, 1);
     seen(&mut ann, 2_000).await;
-    let said = answer(&mut ann, "execute if entity @e[type=pig]").await;
-    assert_eq!(said, "Test failed");
+    let said = answer(&mut ann, "scene count @e[type=pig]").await;
+    assert!(said.contains("No entity was found"), "{said}");
     instance.shutdown().await;
 }
 
@@ -91,8 +91,8 @@ async fn a_pack_block_that_mobs_may_not_spawn_inside_stops_natural_spawns() {
     let (instance, mut ann, _folder) = tagged("creative", tag, r#""minecraft:air""#).await;
     scene::time(&instance, 18_000);
     seen(&mut ann, 4_000).await;
-    let said = answer(&mut ann, "execute if entity @e[type=!player]").await;
-    assert_eq!(said, "Test failed");
+    let said = answer(&mut ann, "scene count @e[type=!player]").await;
+    assert!(said.contains("No entity was found"), "{said}");
     instance.shutdown().await;
 }
 

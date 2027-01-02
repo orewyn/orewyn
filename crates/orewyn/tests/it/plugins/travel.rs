@@ -2,6 +2,7 @@
 //! instance, and reads the cookie there at login. And the `transfer` command.
 
 use crate::common;
+use crate::common::scene;
 
 use common::answers::{hears_all, up_to_now};
 use common::clients::only;
@@ -42,7 +43,7 @@ async fn a_cookie_goes_with_a_transferred_player_and_is_read_at_login() {
 
 #[tokio::test]
 async fn the_transfer_command_sends_the_players_it_names() {
-    let instance = common::start("online-mode = false").await;
+    let instance = common::start(&(scene::line() + "online-mode = false")).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     let (mut bob, _) = join(&instance, "Bob").await;
     up_to_now(&instance, &mut ann).await;

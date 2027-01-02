@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::Pos;
 
-use super::tickets::Shape;
+use super::shape::Shape;
 use super::world::WorldChunks;
 use super::writes::square;
 use crate::model::tickets::{Ticket, TicketKind};

@@ -423,7 +423,7 @@ The block classes of `reports/block_classes.json`. Rows: 59 done in Fallow, 26 o
 
 ## Items
 
-The registry `minecraft:item`. Rows: 125 done in Fallow, 86 open in Fallow, 139 done in Orewyn.
+The registry `minecraft:item`. Rows: 126 done in Fallow, 85 open in Fallow, 139 done in Orewyn.
 
 | Entry | Owner | State | Evidence or reason |
 |---|---|---|---|
@@ -505,7 +505,7 @@ The registry `minecraft:item`. Rows: 125 done in Fallow, 86 open in Fallow, 139 
 | `glow_berries`, `sweet_berries` | Fallow | done | Eaten, planted (`crates/orewyn/tests/vanilla/blocks/cases/plants.json`), composted; foxes eat them and breed: Fallow `plugins/fallow-mobs/src/animals/fox.rs`, Fallow `plugins/fallow-mobs/tests/it/foxes.rs` |
 | `chorus_fruit` | Fallow | open: [fallow#617](https://github.com/orewyn/fallow/issues/617) | Eaten and smelted into popped chorus fruit. Missing: the random teleport and the one second cooldown (`crates/orewyn-kernel/src/combat/foods.rs`) |
 | `suspicious_stew` | Fallow | open: [fallow#619](https://github.com/orewyn/fallow/issues/619) | Eaten, leaves the bowl. Missing: the effects of `suspicious_stew_effects` are not given (`crates/orewyn-kernel/src/combat/foods.rs`) |
-| `potion` | Fallow | open: [fallow#580](https://github.com/orewyn/fallow/issues/580) | Drunk, brewed, fills cauldrons, makes mud from a dispenser: `crates/orewyn/tests/it/brewing.rs` and `crates/orewyn/tests/it/dispensers.rs`. Missing: a water bottle used by hand on dirt makes no mud. The death effects of potions work: `crates/orewyn/tests/it/potions/deaths.rs` |
+| `potion` | Fallow | done | Drunk, brewed, fills cauldrons (`crates/orewyn/tests/it/brewing.rs`). A water bottle makes mud by hand and dispenser: Fallow `plugins/fallow-block-uses/src/mud.rs`, Fallow `plugins/fallow-block-uses/tests/it/mud.rs`. The death effects of potions work: `crates/orewyn/tests/it/potions/deaths.rs` |
 | `ominous_bottle` | Fallow | open: [fallow#620](https://github.com/orewyn/fallow/issues/620) | Vanilla drinks it for bad omen. Missing: it cannot be drunk, as no plugin claims it; raids are fallow#315 |
 | `wheat` | Fallow | open: [fallow#695](https://github.com/orewyn/fallow/issues/695) | Composted, crafted, breeds cows, sheep and goats (Fallow `plugins/fallow-mobs/src/animals.rs`). Missing: feeding horses, donkeys and mules; llamas are fallow#273 |
 | `wheat_seeds`, `beetroot_seeds`, `melon_seeds`, `pumpkin_seeds`, `pitcher_pod` | Fallow | open: [fallow#294](https://github.com/orewyn/fallow/issues/294) | Planted (`crates/orewyn/tests/vanilla/blocks/cases/plants.json`), composted, breed chickens (Fallow `plugins/fallow-mobs/src/animals.rs`). Missing: taming parrots |
