@@ -2,6 +2,7 @@
 
 mod access;
 mod lists;
+mod pregeneration;
 mod settings;
 
 use crate::model::{
@@ -54,6 +55,7 @@ impl State {
                 self.set_difficulty(&world, difficulty);
                 ManagementReply::Difficulty(self.difficulty_of(&world))
             }
+            ManagementCall::Pregeneration(call) => self.manage_pregeneration(call),
         }
     }
 
