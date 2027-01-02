@@ -165,6 +165,7 @@
         { "title": "Tracking and the spatial grid", "status": "built" },
         { "title": "Finding what is near without reading every entity", "status": "built" },
         { "title": "Entities that nobody is near cost the tick nothing", "status": "built" },
+        { "title": "The spawn cycle prepares only what changed", "status": "built" },
         { "title": "Scheduled ticks and water that flows allocate far less", "status": "built" },
         { "title": "A watched event shares its names, and allocates less", "status": "built" },
         { "title": "Armour stands, item frames and paintings", "status": "built" },
