@@ -37,7 +37,10 @@ fn note(s: &Seen) -> bool {
 
 fn hits() -> usize {
     let lines = logs::lines();
-    lines.iter().filter(|l| l.contains("crops felt a hit")).count()
+    lines
+        .iter()
+        .filter(|l| l.contains("crops felt a hit"))
+        .count()
 }
 
 #[tokio::test]

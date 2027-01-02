@@ -1,4 +1,5 @@
-//! What a plugin does when a projectile or a lightning bolt hits a block that it claims.
+//! What a plugin does when a projectile, a lightning bolt or a player hits a block that it
+//! claims.
 //! `#[orewyn::handlers]` writes this trait next to [`Handlers`](super::Handlers).
 
 #[cfg(orewyn_blocks)]
@@ -31,5 +32,18 @@ pub trait StrikeHandlers {
         _at: crate::BlockPos,
     ) -> bool {
         false
+    }
+
+    /// A player hits the claimed block at `at` (`#[orewyn::hit_block]`): the start of a dig
+    /// that the instance accepts, in survival or adventure mode. The block is still there,
+    /// also when the hit then breaks it at once.
+    #[cfg(orewyn_blocks)]
+    fn hit_block(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+        _player: crate::handles::PlayerHandle,
+    ) {
     }
 }

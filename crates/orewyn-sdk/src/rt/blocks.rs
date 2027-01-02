@@ -29,7 +29,7 @@ pub use compost::compost;
 pub use douse::douses;
 pub use held::{held_ends, held_steps, hold_use};
 pub use steps::{fall_ons, step_ons};
-pub use strike::projectile_hit;
+pub use strike::{hit_block, projectile_hit};
 pub use weather::weather_ticks;
 
 static SECTIONS: Single<BTreeMap<WorldHandle, Sections>> = Single::new();
@@ -196,18 +196,6 @@ pub fn use_block(
     with_level(world, seed, |inst, ctx, level| {
         inst.use_block(ctx, level, pos(at), used, item)
             .map(wit_cost)
-    })
-}
-
-/// `hit-block` of the behaviour export.
-///
-/// # Errors
-///
-/// When the plugin has not been initialised.
-pub fn hit_block(world: WitWorld, seed: u64, at: u64, player: WitPlayer) -> Result<(), String> {
-    let player = PlayerHandle::from_wit(player);
-    with_level(world, seed, |inst, ctx, level| {
-        inst.hit_block(ctx, level, pos(at), player);
     })
 }
 
