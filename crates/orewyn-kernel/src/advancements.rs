@@ -9,6 +9,7 @@ use uuid::Uuid;
 use crate::kernel::Shared;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::tick::world::Held;
 use crate::kernel::vehicle::block_of;
 use crate::model::item::ItemStack;
 use crate::model::{BlockDeed, Deed, DeedBlock, DeedItem, Doer, PlayerAdvancements, Whereabouts};
@@ -19,6 +20,8 @@ mod rewards;
 mod riding;
 mod smoke;
 mod strikes;
+#[cfg(test)]
+mod tests;
 mod told;
 mod watch;
 
@@ -110,8 +113,17 @@ impl State {
     }
 
     /// Tells the player's advancements of a deed, and pays what it completed. A player
-    /// without advancements costs one lookup.
+    /// without advancements costs a few lookups. The part of a world does not hold those of
+    /// a player elsewhere, so their deed waits until the step ends.
     pub(crate) fn deed(&mut self, player: EntityId, deed: impl FnOnce() -> Deed) {
+        match self.world_without(player) {
+            Some(world) => self.at_step_end(&world, Held::Deed(player, Box::new(deed()))),
+            None => self.tell_deed(player, deed),
+        }
+    }
+
+    /// [`Self::deed`] for a player whose tables are here.
+    pub(crate) fn tell_deed(&mut self, player: EntityId, deed: impl FnOnce() -> Deed) {
         if !self.advancements.contains_key(&player) {
             return;
         }

@@ -321,6 +321,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-dispensing"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-entities"
 version = "0.0.2"
 dependencies = [

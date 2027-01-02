@@ -645,6 +645,13 @@ What the measurements say:
 
 Since [ADR-0551](../adr/ADR-0551-entities-indexed-by-role.md) the steps of the tick for living mobs, loose items, projectiles, despawning, wounds, effects, ageing, anger, mob pickup and riders visit only the entities with that role. The effect on the tick time of a survival world is not measured yet.
 
+Each player who can pick something up asks the entity index for the loose entities in reach, and an orb finds the players near it the same way, so the step `drops` costs what lies near players and not items times players. `cargo bench -p orewyn --features metrics --bench pickup` holds 1,000 items that no player reaches. Release builds on a 4-core x86-64 cloud machine, one run each:
+
+| Step `drops` | 1 player | 50 players | 50 against 1 |
+|---|---|---|---|
+| A search of all players for each item | 586 µs | 1,920 µs | 3.28 |
+| A search of the index for each player | 654 µs | 683 µs | 1.04 |
+
 ### What generator copies keep
 
 Each spare copy of a plugin generator holds its linear memory, about 22 MB resident for `fallow:world-gen`. Release builds of 5ef2a4f without and with [ADR-3895](../adr/ADR-3895-idle-spare-copies-are-dropped.md), `fallow:world-gen` of the same SDK, seed 1, view distance 8, one player at spawn, 289 chunks received, 4-core x86-64 Linux, one run each. "Made" is resident when the chunks have arrived, "rested" is resident 75 s later. Heap in use (`malloc_stats`) is 79 MB in every run.

@@ -12,7 +12,7 @@ use crate::model::EquipmentSlot;
 use crate::model::item::ItemStack;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 /// One player as they stood before the steps.
 #[derive(Debug, PartialEq)]
@@ -40,6 +40,14 @@ impl State {
         });
         let glances = Arc::new(glances.collect());
         Arc::make_mut(&mut self.roster).glances = glances;
+    }
+
+    /// The world of this part, when `player` is online in a world that it does not hold.
+    pub(crate) fn world_without(&self, player: EntityId) -> Option<String> {
+        if self.members.contains_key(&player) || !self.roster.has(player) {
+            return None;
+        }
+        self.chunks.keys().next().cloned()
     }
 
     /// What the player holds in the main hand.
