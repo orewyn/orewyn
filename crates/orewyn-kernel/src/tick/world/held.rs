@@ -5,6 +5,7 @@
 
 use uuid::Uuid;
 
+use crate::kernel::melee::Blow;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::EntityKey;
@@ -28,6 +29,8 @@ pub(crate) enum Held {
     ForgetScores(String),
     /// An entity that its plugin no longer has.
     ForgetEntity(EntityKey),
+    /// A blow on a player or mob of another world.
+    Strike(Box<Blow>),
 }
 
 impl State {
@@ -86,6 +89,7 @@ impl State {
             }
             Held::ForgetScores(holder) => self.end_scores(holder),
             Held::ForgetEntity(key) => self.worlds.forget_entities(|k| *k == key),
+            Held::Strike(blow) => self.strike(*blow),
         }
     }
 }

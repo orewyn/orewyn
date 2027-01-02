@@ -1,5 +1,6 @@
 //! Players are entities while they are connected.
 
+mod away;
 mod change;
 mod join;
 pub(crate) mod roster;

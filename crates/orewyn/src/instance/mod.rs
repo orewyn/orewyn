@@ -63,7 +63,7 @@ mod world_preset;
 mod world_providers;
 
 pub use crate::plugin::Report;
-pub use backup::restore_backup;
+pub use backup::{Parts, restore_backup, restore_parts};
 pub use cluster::{
     Claim, Delivery, Outbox, Proxy, Service, ServiceStorage, WriteId, open_service_storage,
     protocol,

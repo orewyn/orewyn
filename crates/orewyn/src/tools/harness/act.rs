@@ -54,6 +54,7 @@ pub async fn act(
             let hand = InteractionHand::MainHand;
             client.use_item(hand, (yaw, pitch), sequence).await
         }
+        Action::ReleaseItem => client.release_use_item(sequence).await,
         Action::Swing => client.swing().await,
         Action::StartDig(x, y, z) => client.dig(dig, [x, y, z], BlockFace::Up, sequence).await,
         Action::FinishDig(x, y, z) => client.dig(finish, [x, y, z], BlockFace::Up, sequence).await,
