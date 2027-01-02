@@ -22,8 +22,9 @@ pub(crate) struct PlayState {
         crate::kernel::store::EntityId,
         std::collections::VecDeque<crate::model::PlayerCommand>,
     >,
-    /// The players who float, and for how many ticks.
-    pub(crate) floating: std::collections::BTreeMap<crate::kernel::store::EntityId, u32>,
+    /// The players who float, and for how long.
+    pub(crate) floating:
+        std::collections::BTreeMap<crate::kernel::store::EntityId, crate::kernel::flight::Float>,
 }
 
 impl State {
