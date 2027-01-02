@@ -150,6 +150,7 @@
       "items": [
         { "title": "Tracking and the spatial grid", "status": "built" },
         { "title": "Finding what is near without reading every entity", "status": "built" },
+        { "title": "Hoppers, spawners, boats and lightning look only at what is near", "status": "built" },
         { "title": "Entities that nobody is near cost the tick nothing", "status": "built" },
         { "title": "Scheduled ticks and water that flows allocate far less", "status": "built" },
         { "title": "Armour stands, item frames and paintings", "status": "built" },

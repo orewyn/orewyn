@@ -749,6 +749,7 @@ CPU for each tick, whole instance:
 - A cow costs about 7 µs a tick.
 - A cow whose mind is in a plugin, through `orewyn:mobs/api`, costs about 14 µs a tick at 800 cows, against 10 µs built in, in a later run of both on the same kind of machine ([ADR-1771](../adr/ADR-1771-the-built-in-mobs-do-not-cross-the-contract.md)).
 - A cow whose mind is in a plugin allocates 11.6 times a tick, against 10.9 built in, at 800 cows with no client that sees them ([ADR-3181](../adr/ADR-3181-a-mob-s-block-question-allocates-nothing.md)). The step `native_mobs` takes 7.1 ms against 2.5 ms, on 4 cores, one run: `cargo bench -p orewyn --features metrics,testclient --bench mobs`.
+- A hopper looks only at the entities around it, not at all of its world ([ADR-1640](../adr/ADR-1640-searches-by-another-box-ask-what-is-close.md)). With 800 cows and 400 empty hoppers in `world:pen`, the step `hoppers` takes 1.3 to 1.5 ms a tick against 4.0 to 4.4 ms before, in two runs of each on 4 cores. The other steps stay within the spread of the runs, except `contacts`, which takes about 0.03 ms more.
 - Eight areas are not measured: the workers were still making terrain after four minutes, and meanwhile the median tick was 0.75 to 1.3 seconds. The measurement stops at 4 players.
 - Vanilla is not measured under this load.
 
