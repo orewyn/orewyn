@@ -75,7 +75,11 @@
         { "title": "Movement checks", "status": "built" },
         { "title": "Plugins list and message the players online", "status": "built" },
         { "title": "Plugins ask which players are listed to a viewer", "status": "built" },
-        { "title": "Riding mounts, boats and minecarts", "status": "open" },
+        { "title": "Riding mounts and boats, with checked moves", "status": "built" },
+        { "title": "Plugins seat riders on minecarts", "status": "built" },
+        { "title": "Riders kept in their seats over a save", "status": "open" },
+        { "title": "Seats and dismount spots as in vanilla", "status": "open" },
+        { "title": "Hovering vehicles sent away as in vanilla", "status": "open" },
         { "title": "Fall damage of a ridden mount and its riders", "status": "built" },
         { "title": "Camels that sit and dash", "status": "built" }
       ]
