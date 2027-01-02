@@ -89,7 +89,7 @@ impl State {
                 key,
                 value,
                 add,
-            } => return self.change_statistic(entity, kind, &key, value, add),
+            } => return self.change_statistic(entity, kind, key, value, add),
             ClientOp::Advancement {
                 id,
                 criterion,
