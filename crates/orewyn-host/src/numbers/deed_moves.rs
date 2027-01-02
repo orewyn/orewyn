@@ -75,6 +75,10 @@ pub(super) fn moves(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
             }
             ask(call, w, EntityDeed::CloudRadius { uuid, radius })
         }),
+        "restart-spawner" => import.answer(|call, (w, uuid): (Id, String)| {
+            let uuid = named(&uuid)?;
+            ask(call, w, EntityDeed::RestartSpawner(uuid))
+        }),
         "push-cart" => import.answer(|call, (w, uuid, x, y, z): (Id, String, f64, f64, f64)| {
             let uuid = named(&uuid)?;
             let velocity = velocity([x, y, z])?;

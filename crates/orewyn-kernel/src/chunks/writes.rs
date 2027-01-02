@@ -15,7 +15,7 @@ use crate::model::lighting::Lighting;
 const SECTION: usize = 4096;
 
 /// The chunks within `radius` of `pos`, in x then z order.
-pub(super) fn square(pos: ChunkPos, radius: i32) -> impl Iterator<Item = ChunkPos> {
+pub(crate) fn square(pos: ChunkPos, radius: i32) -> impl Iterator<Item = ChunkPos> {
     (-radius..=radius).flat_map(move |dx| {
         (-radius..=radius).map(move |dz| ChunkPos {
             x: pos.x.saturating_add(dx),

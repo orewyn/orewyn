@@ -2,7 +2,11 @@
 
 use std::collections::BTreeSet;
 
+use orewyn_shared::world::BiomeRegistry;
+
+use super::entity::described;
 use super::{distance, id};
+use crate::model::item::ItemData;
 use crate::model::{Deed, DeedBlow, Doer};
 use crate::vanilla::progress::{Fact, Trigger, TriggerEvent};
 
@@ -101,6 +105,8 @@ fn lightning(
 
 /// The events of a blow, a kill, a built creature or a bolt.
 pub(super) fn events(
+    biomes: &BiomeRegistry,
+    items: &ItemData,
     event: &impl Fn(Trigger) -> TriggerEvent,
     doer: &Doer,
     deed: &Deed,
@@ -112,9 +118,9 @@ pub(super) fn events(
             taken,
             blow,
         } => vec![hit(event, *struck, (*dealt, *taken), blow)],
-        Deed::Killed { kind, blow } => vec![
+        Deed::Killed { victim, blow } => vec![
             event(Trigger::PlayerKilledEntity)
-                .with("entity", entity(kind))
+                .with("entity", described(biomes, items, doer, victim))
                 .with("killing_blow", damage_source(blow)),
         ],
         Deed::KilledByPlayer(blow) => vec![

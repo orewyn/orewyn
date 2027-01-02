@@ -98,6 +98,7 @@ impl State {
         self.entities.riding.dismount(entity);
         self.forget_spread(entity);
         self.rules.forget_player(entity);
+        self.play.views.forget(entity);
         self.entities.drops.forget(entity);
         self.acts.forget(entity);
         if let Some(world) = self.members.remove(&entity) {

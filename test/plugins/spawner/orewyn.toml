@@ -6,7 +6,7 @@ version = "0.0.1"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:blocks/behaviour", "host:blocks/read", "host:entities/read", "host:entities/write", "host:log/write"]
+request = ["host:blocks/behaviour", "host:blocks/read", "host:entities/read", "host:entities/write", "host:log/write", "host:blocks/write", "host:nbt/read", "host:nbt/write", "host:players/read", "host:worlds/read", "host:display/write"]
 
 [plugin.blocks]
 "minecraft:spawner" = ["block-entity-tick"]

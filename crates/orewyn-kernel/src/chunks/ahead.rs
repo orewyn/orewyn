@@ -6,10 +6,10 @@
 //! Their steps come after every other step, and never fill more threads than stand idle.
 
 use std::collections::BTreeSet;
-use std::sync::Arc;
 
 use orewyn_shared::world::{ChunkPos, Status};
 
+use super::shape::Shape;
 use super::world::WorldChunks;
 
 /// Added to the distance of a chunk in the queue of steps while only the look ahead wants its
@@ -30,6 +30,7 @@ pub(super) const KEEP: u64 = 200;
 pub(super) struct Moving {
     at: ChunkPos,
     to: ChunkPos,
+    radius: u32,
     until: u64,
 }
 
@@ -58,10 +59,18 @@ impl WorldChunks {
         let mut moving = Vec::new();
         for &at in &self.viewers {
             if before.binary_search(&at).is_ok() {
-                moving.extend(self.ahead.iter().find(|m| m.at == at).copied());
+                let radius = self.radius_at(at);
+                let had = self.ahead.iter().find(|m| m.at == at);
+                moving.extend(had.map(|&m| Moving { radius, ..m }));
             } else if let Some(to) = left.iter().find_map(|&from| next(from, at)) {
                 let until = self.tick.saturating_add(KEEP);
-                moving.push(Moving { at, to, until });
+                let radius = self.radius_at(at);
+                moving.push(Moving {
+                    at,
+                    to,
+                    radius,
+                    until,
+                });
             }
         }
         self.want_ahead(moving);
@@ -78,21 +87,30 @@ impl WorldChunks {
     }
 
     fn want_ahead(&mut self, moving: Vec<Moving>) {
-        let targets = |m: &[Moving]| m.iter().map(|m| m.to).collect::<BTreeSet<ChunkPos>>();
+        let targets = |m: &[Moving]| {
+            let all = m.iter().map(|m| (m.to, m.radius));
+            all.collect::<BTreeSet<(ChunkPos, u32)>>()
+        };
         let (had, now) = (targets(&self.ahead), targets(&moving));
         self.ahead = moving;
         if had == now {
             return;
         }
-        let shape = Arc::new(self.shape.capped(self.pipeline.generated()));
         // The new tickets first: a chunk that both hold never looks unwanted.
-        for &to in now.difference(&had) {
+        for &(to, radius) in now.difference(&had) {
+            let shape = self.capped_shape(radius);
             let needed = self.count(to, &shape, true);
             self.place(needed);
         }
-        for &to in had.difference(&now) {
+        for &(to, radius) in had.difference(&now) {
+            let shape = self.capped_shape(radius);
             self.uncount(to, &shape, true);
         }
+    }
+
+    fn capped_shape(&mut self, radius: u32) -> Shape {
+        let shape = self.shape_of(radius);
+        shape.capped(self.pipeline.generated())
     }
 
     /// Takes back every look ahead, as before a change of the view distance.

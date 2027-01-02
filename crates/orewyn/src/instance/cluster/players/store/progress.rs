@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 use super::super::PlayerHolds;
 use super::MAX_DATA;
-use crate::instance::advancements::AdvancementFiles;
+use crate::instance::advancements::{AdvancementFiles, Text};
 use crate::model::statistics::Statistics;
 use crate::storage::anvil::{ProgressFile, WorldFolder, progress_text, with_progress_text};
 
@@ -86,9 +86,10 @@ impl AdvancementFiles for PlayerHolds {
         Ok(text.transpose().map_err(|e| e.to_string())?.flatten())
     }
 
-    fn write(&self, uuid: Uuid, json: &str) -> Result<(), String> {
+    // At once: it only changes memory, and must not come after the player is given up.
+    fn write(&self, uuid: Uuid, json: Text) -> Result<(), String> {
         self.replace(uuid, |before| {
-            with_progress_text(before, uuid, ProgressFile::Advancements, json)
+            with_progress_text(before, uuid, ProgressFile::Advancements, &json())
                 .map_err(|e| e.to_string())
         })
     }

@@ -22,6 +22,8 @@ pub enum Fought {
     Consumed,
     /// A totem of undying saved this entity.
     Totem(i32),
+    /// The spawner of a spawner minecart, the entity, drew its next delay.
+    SpawnerRestarted(i32),
     /// The client's own inventory slot was set, to an item of this ID or to nothing.
     Slot {
         /// The index in the player's inventory.
@@ -85,6 +87,7 @@ pub enum Fought {
 const DEATH_ANIMATION: i8 = 3;
 const IMMEDIATE_RESPAWN: u8 = 11;
 const USE_FINISHED: i8 = 9;
+const SPAWNER_RESTARTED: i8 = 1;
 const TOTEM_ANIMATION: i8 = 35;
 
 /// `key(argument,argument)` of a translated component.
@@ -142,6 +145,9 @@ fn fought(packet: &Clientbound) -> Option<Fought> {
         Clientbound::EntityEvent(e) if e.event_id == USE_FINISHED => Fought::Consumed,
         Clientbound::EntityEvent(e) if e.event_id == DEATH_ANIMATION => Fought::Fell(e.entity_id),
         Clientbound::EntityEvent(e) if e.event_id == TOTEM_ANIMATION => Fought::Totem(e.entity_id),
+        Clientbound::EntityEvent(e) if e.event_id == SPAWNER_RESTARTED => {
+            Fought::SpawnerRestarted(e.entity_id)
+        }
         Clientbound::SetPlayerInventory(s) => Fought::Slot {
             slot: s.slot.0,
             item: match &s.item {

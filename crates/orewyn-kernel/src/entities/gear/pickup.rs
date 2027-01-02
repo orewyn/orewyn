@@ -36,12 +36,9 @@ impl State {
             .filter(|(_, e)| !e.wounds.is_dying() && self.simulates(e))
             .map(|(id, e)| (id, e.world().clone()))
             .collect();
-        let takers: Vec<EntityId> = may
-            .into_iter()
-            .filter(|(_, world)| self.rules_of(world).bool(MOB_GRIEFING))
-            .map(|(id, _)| id)
-            .collect();
-        for id in takers {
+        let mut takers = may;
+        takers.retain(|(_, world)| self.rules_of(world).bool(MOB_GRIEFING));
+        for (id, _) in takers {
             for item in self.items_in_reach(id) {
                 self.take_gear(id, item);
             }
