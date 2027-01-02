@@ -9,10 +9,25 @@ use crate::kernel::combat::{Exposure, Surroundings};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
-use super::surroundings::{DEFLATE, WIDTH, cells};
+use super::surroundings::{Cells, DEFLATE, WIDTH, cells};
 
 /// The least sideways move in a berry bush that scratches.
 const STIRS: f64 = 0.003;
+
+impl Cells<'_> {
+    /// Whether a move scratches: sideways, and into a grown sweet berry bush.
+    pub(crate) fn thorns(&self, [from, to]: [[f64; 3]; 2], width: f64, height: f64) -> bool {
+        if (to[0] - from[0]).abs() < STIRS && (to[2] - from[2]).abs() < STIRS {
+            return false;
+        }
+        let body = Aabb::of_entity(to.into(), width, height).shrunk(DEFLATE);
+        cells(body).any(|pos| {
+            self.name(pos).is_some_and(|(state, name)| {
+                name == "minecraft:sweet_berry_bush" && self.property(state, "age") != Some("0")
+            })
+        })
+    }
+}
 
 impl State {
     /// Takes away, without drops, the powder snow that a burning player is in, as vanilla does; not
@@ -74,19 +89,9 @@ impl State {
 
     /// A move inside a grown sweet berry bush scratches.
     pub(crate) fn scratched(&mut self, player: EntityId, from: [f64; 3], to: [f64; 3]) {
-        if (to[0] - from[0]).abs() < STIRS && (to[2] - from[2]).abs() < STIRS {
-            return;
-        }
         let height = self.player_height(player);
-        let body = Aabb::of_entity(to.into(), WIDTH, height).shrunk(DEFLATE);
-        let bushed = self.cells_of(player).is_some_and(|c| {
-            cells(body).any(|pos| {
-                c.name(pos).is_some_and(|(state, name)| {
-                    name == "minecraft:sweet_berry_bush" && c.property(state, "age") != Some("0")
-                })
-            })
-        });
-        if bushed {
+        let cells = self.cells_of(player);
+        if cells.is_some_and(|c| c.thorns([from, to], WIDTH, height)) {
             self.harm(player, "sweet_berry_bush", 1.0);
         }
     }
