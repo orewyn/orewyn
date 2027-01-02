@@ -72,6 +72,8 @@ pub struct Grid<'a> {
     pub present: [u64; WIDTH],
     /// The layers whose masks are written.
     filled: Vec<bool>,
+    /// The [`flag`] bits of the masks that hold a bit: the other masks are all zero.
+    written: u8,
 }
 
 /// The offset in bits and rows of the chunk in slot `(dx + 1) + (dz + 1) * 3`.
@@ -131,6 +133,7 @@ impl<'a> Grid<'a> {
             only_air: vec![0; layers * WIDTH],
             present: [0; WIDTH],
             filled: vec![false; layers],
+            written: 0,
         };
         for slot in 0..9 {
             grid.place_chunk(slot);
@@ -148,6 +151,12 @@ impl<'a> Grid<'a> {
                 }
             }
         }
+    }
+
+    /// Whether a block of the masks that are written has a face shape.
+    #[must_use]
+    pub fn has_shapes(&self) -> bool {
+        self.written & flag::SHAPED != 0
     }
 
     /// The highest `y` of the grid that is not wall.
@@ -185,14 +194,19 @@ impl Drop for Grid<'_> {
         let rows: Vec<_> = layers
             .map(|(layer, _)| (layer * 16 + 1) * WIDTH..(layer * 16 + 17) * WIDTH)
             .collect();
-        for mask in [
+        for (n, mask) in [
             &mut self.plain,
             &mut self.odd,
             &mut self.shaped,
             &mut self.clear,
-        ] {
-            for rows in &rows {
-                mask[rows.clone()].fill(0);
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            if self.written >> n & 1 == 1 {
+                for rows in &rows {
+                    mask[rows.clone()].fill(0);
+                }
             }
             scratch::give(std::mem::take(mask), 0..0);
         }
