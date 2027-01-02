@@ -40,7 +40,7 @@ spawn = [0.5, 100.0, 0.5]
 - The core generates no vanilla terrain: that is the plugin `fallow:world-gen` ([ADR-0564](../adr/ADR-0564-the-core-does-not-generate-vanilla-terrain.md)). A config that names `vanilla:overworld`, `vanilla:nether` or `vanilla:end` stops the start.
 - The `[worlds]` table also has `view-distance` (10), `save-interval` (6000 ticks) and `unload-delay` (600 ticks). Chunks are generated and lit on threads beside the ticks, `generation-threads` in the `[tick]` table (as many as the cores): set fewer when the instance shares the machine or its container has a CPU quota. The full list is in the [config reference](../reference/config.md).
 - A world with `physics` checks every move and sets the player back when it goes too fast or into a block ([ADR-0150](../adr/ADR-0150-movement-validation-behind-the-movement-event.md)). Chunks that are still loading stop nothing, so a player who flies ahead of world generation is not set back ([ADR-0190](../adr/ADR-0190-moves-into-unloaded-chunks-count.md)).
-- When `vanilla:anvil` stores the default world, its folder also keeps each player's position, rotation and game mode in `players/data/`.
+- When `vanilla:anvil` stores the default world, its folder also keeps each player's position, rotation and game mode in `players/data/`. A player in a world that shares this `path` is saved with vanilla's dimension name, such as `minecraft:the_nether`, so a player is in the same place when you open the folder in vanilla, and back again. Vanilla does not know the other worlds of the instance and puts a player who left in one of them in its overworld ([ADR-3761](../adr/ADR-3761-a-player-file-names-the-dimensions-of-its-save.md)).
 - A world has one provider of each contract. If two plugins provide the same contract in one world, the start stops and the message names both plugins, the world and the contract.
 - A world ID is `namespace:name`, and it is the dimension name that the client sees. The `minecraft` namespace is reserved.
 - With no world table the instance has one world, `orewyn:world`, the flat world above. If `worlds/world` already holds a world that was made another way, such as a vanilla overworld, the start stops: install `fallow:world-gen` and name it as the `generator` of the world. For a void world write `[worlds."orewyn:world"]` with no keys; its spawn point is `[0.5, 64.0, 0.5]`.
@@ -309,6 +309,12 @@ The originals of every changed file are in `<world>/upgrade-backup/<DataVersion>
 ## Move players
 
 A plugin moves a player with `host:worlds/manage`: `move-player` to the spawn point of a world, `move-player-to` to a position in it, which may be the world the player is in. The client gets `respawn` with the new dimension name, its position at the new spawn point, the spawn point, and level chunks load start, so it leaves the loading screen at once ([ADR-0032](../adr/ADR-0032-respawn-sequence-for-a-world-change.md)). A move never disconnects a player. A move raises `orewyn:world/player-left` in the old world and `orewyn:world/player-entered` in the new one.
+
+### Move with no loading screen
+
+`move-player-seamlessly` (`ctx.move_player_seamlessly(player, world, position)` in the SDK) moves a player as `move-player-to` does, but sends no `respawn`, so the client shows no loading screen ([ADR-3253](../adr/ADR-3253-plugins-change-worlds-with-no-loading-screen.md)). The client gets the chunks and entities of the new world in place of the old ones. It works best where both worlds look alike around the position that you give.
+
+To a world of another dimension type, such as the Nether, the screen shows as on any move. The client keeps the dimension name of the world that it last loaded, so what names a world by it, such as a lodestone compass or the debug screen, means that name until the next `respawn`.
 
 A world change shows in the client after the tick in which the plugin asked for it. A temporary world and its copies start at the end of the tick that created it.
 

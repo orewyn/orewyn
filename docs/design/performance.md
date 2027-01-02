@@ -446,6 +446,18 @@ What [ADR-0118](../adr/ADR-0118-ticks-cost-what-changed.md) and typed contract c
 
 The walking row was measured with the `metrics` feature, and both sides sent the same bytes. What is left of it is making, compressing and sending chunk packets.
 
+### Containers that the tick reads
+
+A hopper reads containers in every tick in which it is not cooling down. Reading the saved bytes of a chest against taking its kept contents ([ADR-1518](../adr/ADR-1518-containers-are-decoded-once.md): a comparison of the bytes and a clone), release build, 4-core x86-64 cloud machine, mean of 100,000 reads:
+
+| Stacks | Bytes | Decoded each time | Kept |
+|---|---|---|---|
+| 0 | 37 | 0.37 µs | 0.01 µs |
+| 5 | 252 | 3.3 µs | 0.12 µs |
+| 27 | 1,198 | 17 µs | 0.68 µs |
+
+100 empty hoppers under 100 empty chests used 217 ms of CPU in 10 s before and 206 ms after, whole process, one run each, which is within what one run can tell apart.
+
 ### The start of an instance
 
 One void world, no plugin, release build of 4a4ef3d, 4-core x86-64 cloud machine, files in the page cache. The instance listens after 703 ms (median of nine starts) and uses 700 ms of processor time, so it runs on one thread. The instructions up to the start of the plugin host, under callgrind (5.27 G in all; the rows do not overlap):
@@ -536,6 +548,16 @@ The spawn cycle, the biomes and the path report are in the file too ([issue 2987
 | Instructions of the block data (`blocks::Data::from_tables`) | 81 M | 53 M |
 | Instructions of the load (`running::load::load`) | 1.66 G | 1.31 G |
 | Time until the instance listens (median of 15 starts, three sittings) | 165 to 167 ms | 126 to 128 ms |
+
+Each table used to read the whole file of 4.4 MB for its one section, about 20 times in a start, and the start looked at every vanilla loot and advancement file for those that the filter of a data pack hides. Now a read takes the header and its section, and the folders are walked only when a pack has a filter ([issue 2782](https://github.com/orewyn/orewyn/issues/2782)). Release builds of 5ef2a4f without and with the change, one persistent world, no plugin directory, on a 4-core x86-64 cloud machine at 2.3 GHz. So a start without plugins listens within 100 ms.
+
+| | Before | After | Budget |
+|---|---|---|---|
+| Time until the instance listens (median of 15 starts, three sittings) | 105 to 107 ms | 89 to 93 ms | 100 ms, by hand |
+| Bytes that a start allocates | 164.7 MB | 80.2 MB | 90 MB |
+| Allocations of a start | 837,789 | 828,301 | 850,000 |
+
+The time depends on the machine, so no test holds it ([ADR-0208](../adr/ADR-0208-performance-does-not-block-merges.md)). `crates/orewyn/tests/memory_cost.rs` holds what a start allocates, which grows when a start parses a vanilla file again or reads more of the prepared file than it needs.
 
 What a format can save, on the same files (median of seven, one thread; "tree" is a generic tree of values, so a typed table is cheaper):
 
@@ -638,6 +660,7 @@ Since [ADR-0551](../adr/ADR-0551-entities-indexed-by-role.md) the steps of the t
   | 128, who walk | 1.0 ms | 2.4 ms |
   | 256, who walk | 3.8 ms | 6.6 ms |
 - `cargo bench -p orewyn --bench bystanders`: one player moves, one native plugin decides and reacts, and other plugins do not listen. A tick with 1, 64 and 1,024 such plugins took 30, 48 and 473 µs before the kernel had a table of who hears what, and 35, 35 and 36 µs with it ([ADR-0573](../adr/ADR-0573-one-table-says-which-plugin-hears-an-event.md); 4 shared cores, one run each).
+- A tick still copied the list of running plugins, which `host:instance` reads, and asked every plugin whether its pause had ended. The list is now shared, and a tick without a paused plugin asks none ([issue 339](https://github.com/orewyn/orewyn/issues/339)). In `--bench bystanders`, each tick has about 100 instructions less for each plugin that does not listen (callgrind; what is left is the save every `save-interval-ticks`). The median tick with 1,024 such plugins went from 248 to 339 µs to 237 to 264 µs, with 233 to 255 µs for one (three runs of each build in turn, 4 shared cores).
 - Float maths in a plugin costs no check for NaN values any more ([ADR-0570](../adr/ADR-0570-nan-bits-are-the-processors.md)). The terrain step of world generation as WebAssembly went from 13.7 to 9.3 ms a chunk (median of 18 rounds each).
 - Building a plugin for speed pays for heavy maths only: with `opt-level = 3` in place of `"s"` the terrain step went from 12.3 to 9.6 ms a chunk (median of 12 rounds each), and the two plugins of the table above that handle moves showed no clear difference (two runs each). The [generator guide](../guides/sdk/generators.md#build-and-test) says so.
 - The SDK gives a plugin a `memcmp` that compares eight bytes at a time ([issue 1571](https://github.com/orewyn/orewyn/issues/1571)). In a small WebAssembly module built as a plugin is (`opt-level = "s"`), 1,000 lookups in an ordered map with 1,000 block-like names went from 0.71 to 0.22 ms, and comparing equal ranges of 1 KiB from 1.25 to 0.18 µs each. Two ranges of four bytes that differ in the last one take about a seventh longer (6.6 to 7.5 ns).
