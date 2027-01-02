@@ -152,6 +152,8 @@ pub struct ConfigFile {
     pub tick: crate::config::regions::TickFile,
     /// The metrics endpoint.
     pub metrics: MetricsFile,
+    /// The health listener.
+    pub health: crate::config::health::HealthFile,
     /// Pushing telemetry to a collector.
     pub otlp: crate::config::otlp::OtlpFile,
     /// What a player is shown while joining.
@@ -236,6 +238,7 @@ impl Default for ConfigFile {
             regions: crate::config::regions::RegionsFile::default(),
             tick: crate::config::regions::TickFile::default(),
             metrics: MetricsFile::default(),
+            health: crate::config::health::HealthFile::default(),
             otlp: crate::config::otlp::OtlpFile::default(),
             join: crate::config::join::JoinFile::default(),
             rcon: RconFile::default(),

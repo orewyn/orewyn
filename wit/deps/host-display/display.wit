@@ -53,6 +53,17 @@ interface write {
   /// start with what is typed. An answer for another plugin's command, or a second one, is dropped.
   suggest: func(ticket: u32, words: string) -> result<_, string>;
 
+  /// Tilts the player's screen as a hit does, and changes nothing else: no health, no
+  /// damage event, no sound. `direction` is where the hit seems to come from, in degrees
+  /// clockwise from where the player looks: 0 ahead, 90 the right, 180 behind. It must
+  /// be finite.
+  hurt-tilt: func(player: player-handle, direction: f32) -> result<_, string>;
+
+  /// Plays the totem animation and its sound with `item`, such as
+  /// `minecraft:nether_star`, and saves nobody: the player holds the same as before, and
+  /// others see nothing. It fails for an item that the instance does not know.
+  totem: func(player: player-handle, item: string) -> result<_, string>;
+
   /// Text above the hotbar.
   action-bar: func(player: player-handle, text: list<u8>) -> result<_, string>;
 

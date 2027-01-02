@@ -77,7 +77,7 @@ Another part is not checked: the catalogue lists it, and a pack or plugin advanc
 | `levitation` | Each tick of a player with levitation, with the way and the time since it started |
 | `kill_mob_near_sculk_catalyst`, `spear_mobs` | Telling advancements of mobs |
 | `shot_crossbow` | Shooting a loaded crossbow |
-| `effects_changed` | A status effect that the player got, kept longer or lost, told with those it has then. Its source is not known, so a condition on it is undecided |
+| `effects_changed` | A status effect that the player got, kept longer or lost, told with those it has then. Its source is the one that a plugin named with `add-effect-from`; any other change has none |
 | `channeled_lightning`, `lightning_strike` | A bolt that a trident called, and a bolt that goes out near the player |
 | `fishing_rod_hooked` | Reeling in a fishing rod with a catch, or with an item on the bobber. Which entity the bobber hung on is not told, so a condition on it is undecided |
 | `target_hit` | A player's projectile hitting a target block, with the signal of the hit and the way from the player |

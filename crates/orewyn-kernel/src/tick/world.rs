@@ -1,6 +1,7 @@
 //! The steps of a tick that move the worlds: what stands still while the
 //! instance is paused, between the events and the plugin systems.
 
+use crate::kernel::handles;
 use crate::kernel::step_times;
 use crate::kernel::tick::State;
 
@@ -75,6 +76,10 @@ impl State {
     }
 
     fn simulate(&mut self) {
+        // Once for the tick, however many worlds tick their blocks.
+        if !self.blocks.stand {
+            self.stats.pace().take_block_step();
+        }
         self.mark_simulated();
         for &(name, step, _) in self.due(Self::CROSSING) {
             self.step(name, step);
@@ -166,8 +171,10 @@ impl State {
     /// A step whose changes of the store wait until it ends, before any plugin hears of it.
     fn world_step(&mut self, name: &'static str, work: fn(&mut Self)) {
         self.next_point();
+        // What appeared since the last step gets its handle before this one.
+        self.store.issue_handles(&self.handles);
         self.staged.begin(&self.store);
-        self.timed(name, work);
+        handles::sealed(true, || self.timed(name, work));
         self.staged.apply(&mut self.store, &self.handles);
         self.post_raised();
     }

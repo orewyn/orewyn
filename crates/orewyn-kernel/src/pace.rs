@@ -74,8 +74,8 @@ impl Pace {
         !self.frozen.load(Ordering::SeqCst) || self.has_block_steps()
     }
 
-    /// Takes the step that runs now, if one waits. Only as the blocks start: until then
-    /// [`Pace::has_block_steps`] says that it waits.
+    /// Takes the step that runs now, if one waits. Only as the worlds start to tick: until
+    /// then [`Pace::has_block_steps`] says that it waits.
     pub(crate) fn take_block_step(&self) {
         let _ = self
             .block_steps

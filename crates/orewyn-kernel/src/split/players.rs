@@ -48,6 +48,8 @@ pub(crate) struct PlayerTables {
     pub(super) news: News,
     pub(super) play: PlayState,
     pub(super) sends: BTreeMap<EntityId, Sends>,
+    /// The function rewards that wait.
+    pub(super) rewards: Vec<(EntityId, String)>,
 }
 
 impl State {
@@ -73,6 +75,7 @@ impl State {
             news,
             play,
             sends,
+            rewards,
         } = tables;
         self.players.append(&mut players);
         self.clients.join(clients);
@@ -93,5 +96,6 @@ impl State {
         self.news.join(news);
         self.play.join(play);
         self.sends.join(sends);
+        self.functions.rewards.join(rewards);
     }
 }

@@ -68,15 +68,18 @@ impl State {
             entities,
             npcs,
             projectiles,
+            // The rest of what the steps write.
+            staged,
+            vibrations,
+            functions,
+            pending_events,
             // Of the worlds, and of no step that runs for one: they split with the whole.
             worlds: _,
-            staged: _,
             templates: _,
             moves: _,
             reads: _,
             charts: _,
             paths: _,
-            vibrations: _,
             // Shared by every part, and read only.
             roster: _,
             // Of the instance: they stay.
@@ -92,7 +95,6 @@ impl State {
             trapped: _,
             reload: _,
             parked: _,
-            pending_events: _,
             data_load: _,
             pending_joins: _,
             player_settings: _,
@@ -119,7 +121,6 @@ impl State {
             consoles: _,
             asked: _,
             lookups: _,
-            functions: _,
             locating: _,
             placements: _,
             held: _,
@@ -163,6 +164,7 @@ impl State {
             news: news.split(part),
             play: play.split(part),
             sends: sends.split(part),
+            rewards: functions.rewards.split(part),
         };
         let worlds = WorldTables {
             chunks: chunks.split(part),
@@ -174,6 +176,9 @@ impl State {
             rules: rules.split(part),
             borders: borders.split(part),
             weather: weather.split(part),
+            staged: staged.split(part),
+            vibrations: vibrations.split(part),
+            pending_events: pending_events.split(part),
         };
         entity_tables.entities.all = std::mem::take(&mut part.entities);
         (players, worlds, entity_tables)
@@ -185,6 +190,8 @@ impl State {
     pub(crate) fn round_trip_split(&mut self) {
         let mut worlds: BTreeSet<String> = self.worlds.list().into_iter().collect();
         worlds.extend(self.members.values().chain(self.chunks.keys()).cloned());
+        // An event of a world that just unloaded keeps its place too.
+        worlds.extend(self.pending_events.iter().map(|e| e.world.clone()));
         let mut part = self.part(worlds, 0, 1);
         let (players, worlds, entities) = self.split_tables(&mut part);
         self.join_players(players);

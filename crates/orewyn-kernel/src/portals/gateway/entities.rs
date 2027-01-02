@@ -1,5 +1,6 @@
 //! Entities that are no player go through end gateways. Ender pearls go with the shots.
 
+use crate::kernel::blocks::sweeps::{Mover, forget};
 use std::collections::BTreeSet;
 
 use orewyn_shared::world::behaviour::Pos;
@@ -71,6 +72,7 @@ impl State {
         if let Some(e) = self.entities.all.get_mut(&id) {
             e.position = position;
             e.velocity = [0.0; 3];
+            forget(self.chunks.values_mut(), Mover::Entity(id));
             // It may be in another region now, which queries see.
             self.store.touch_layout();
         }

@@ -5,6 +5,7 @@ use crate::kernel::melee::Melee;
 use crate::kernel::store::EntityId;
 
 mod entities;
+mod steps;
 mod worlds;
 
 /// A player in world `a`, one in `b`, and one in no world.

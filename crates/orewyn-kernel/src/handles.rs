@@ -1,5 +1,6 @@
 //! Host handles: what plugins hold instead of entity IDs.
 
+use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::sync::{Arc, RwLock};
 
@@ -12,6 +13,20 @@ const DEAD: Handle = Handle {
     slot: u32::MAX,
     generation: 0,
 };
+
+thread_local! {
+    static SEALED: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Runs `work`. While it is `sealed`, a debug build stops when this thread issues a new
+/// handle: a step of a world only looks them up, because the order of new handles would
+/// depend on which world runs first.
+pub(crate) fn sealed<T>(sealed: bool, work: impl FnOnce() -> T) -> T {
+    let before = SEALED.replace(sealed);
+    let out = work();
+    SEALED.set(before);
+    out
+}
 
 /// What a handle refers to.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -39,6 +54,10 @@ impl Table {
     }
 
     fn issue(&mut self, target: Target) -> Handle {
+        debug_assert!(
+            !SEALED.get(),
+            "a step of a world issued a handle for {target:?}"
+        );
         let slot = self.free.pop().unwrap_or_else(|| {
             self.slots.push((0, None));
             u32::try_from(self.slots.len().saturating_sub(1)).unwrap_or(u32::MAX)

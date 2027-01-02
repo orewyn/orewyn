@@ -14,7 +14,6 @@ pub(in crate::convert) fn lightning_to_wit(call: &LightningCall) -> pe::Lightnin
             LightningCause::Weather => pe::LightningCause::Weather,
             LightningCause::Channeling => pe::LightningCause::Channeling,
             LightningCause::Command => pe::LightningCause::Command,
-            LightningCause::Trap => pe::LightningCause::Trap,
         },
     }
 }
