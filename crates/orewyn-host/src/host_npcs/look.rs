@@ -47,7 +47,7 @@ fn kind_of(name: &str) -> Result<(Option<u16>, &str), ContractError> {
 }
 
 /// The form that one call of `look` asks for.
-pub(super) fn form(worlds: &Worlds, kind: &str, data: &[u8]) -> Result<NpcForm, ContractError> {
+pub(crate) fn form(worlds: &Worlds, kind: &str, data: &[u8]) -> Result<NpcForm, ContractError> {
     if data.len() > MAX_DATA {
         return Err(failed(format!("at most {MAX_DATA} bytes of NPC look")));
     }

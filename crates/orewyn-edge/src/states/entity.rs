@@ -60,6 +60,7 @@ pub(super) fn data(
 }
 
 /// What an `add_entity` packet says.
+#[derive(Clone)]
 pub(super) struct Added {
     pub id: i32,
     pub uuid: Uuid,
