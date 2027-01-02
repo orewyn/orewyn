@@ -101,6 +101,7 @@ use crate::kernel::tick::pool::Pace;
 pub(crate) struct Paces {
     pub living: Pace,
     pub minds: Pace,
+    pub sight: Pace,
 }
 
 /// Every such entity, and what changed about the rides.

@@ -3,26 +3,22 @@
 //! ([ADR-0379](../../../docs/adr/ADR-0379-plugins-change-progress.md),
 //! [ADR-0821](../../../docs/adr/ADR-0821-plugins-give-and-take-recipes.md)).
 
+mod toast;
+
 use crate::plugin::host::host_worlds::done;
 use std::fmt::Write as _;
 
 use crate::kernel::{ClientOp, ClientRow, Sender, Worlds};
 use crate::model::statistics::StatType;
-use crate::model::{
-    AdvancementCommand, AdvancementCriteria, AdvancementDisplay, AdvancementFrame, AdvancementNode,
-    AdvancementScreen, AdvancementState, DeedItem, PlayerCommand,
-};
+use crate::model::{AdvancementState, Deed, DeedItem};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_api::{bad, failed};
-use crate::plugin::host::host_entities::any::uuid;
+use crate::plugin::host::host_entities::{any::uuid, living_kind};
 use crate::plugin::host::host_items;
+use toast::toast;
 
-/// The advancement that a toast is shown as, and taken away again.
-const TOAST: &str = "orewyn:toast";
 /// The largest stack of an item.
 const MAX_COUNT: u8 = 99;
-/// The longest title of a toast, in bytes.
-const MAX_TITLE: usize = 256;
 
 /// Answers one call; the player handle is the first argument of every function.
 pub(crate) fn call(
@@ -96,8 +92,9 @@ pub(crate) fn call(
             })
         }
         ("host:progress/write", "used-ender-eye", [Value::S32(x), Value::S32(z)]) => {
-            send(ClientOp::EnderEye([*x, *z]))
+            send(told(Deed::UsedEnderEye { target: [*x, *z] }))
         }
+        ("host:progress/write", "summoned-entity", [Value::Str(kind)]) => send(summoned(kind)?),
         (
             "host:progress/write",
             "villager-trade" | "sheared-equipment",
@@ -110,6 +107,16 @@ pub(crate) fn call(
         }
         _ => Err(bad(function)),
     }
+}
+
+/// A mob of the type `kind` that was built near the player.
+fn summoned(kind: &str) -> Result<ClientOp, ContractError> {
+    let kind = format!("minecraft:{}", living_kind(kind)?);
+    Ok(told(Deed::Summoned(kind)))
+}
+
+fn told(deed: Deed) -> ClientOp {
+    ClientOp::Deed(Box::new(deed))
 }
 
 /// How many recipes `name` a give, or else a take, would change for the player of `row`.
@@ -191,55 +198,4 @@ fn statistic(worlds: &Worlds, kind: &str, key: &str) -> Result<(StatType, String
         return Err(failed(format!("no statistic `{}` of `{key}`", kind.name())));
     }
     Ok((kind, key))
-}
-
-/// The screen changes of a toast: an advancement that appears done, and goes again.
-fn toast(
-    worlds: &Worlds,
-    icon: &str,
-    title: &str,
-    frame: &str,
-) -> Result<[PlayerCommand; 2], ContractError> {
-    let frame = match frame {
-        "task" => AdvancementFrame::Task,
-        "goal" => AdvancementFrame::Goal,
-        "challenge" => AdvancementFrame::Challenge,
-        _ => return Err(failed("a frame is `task`, `goal` or `challenge`")),
-    };
-    if title.len() > MAX_TITLE {
-        return Err(failed(format!("a title is at most {MAX_TITLE} bytes")));
-    }
-    let items = worlds.item_data().map_err(failed)?;
-    let item = host_items::kind(&items, icon)?;
-    let text = |t: &str| serde_json::json!({ "text": t });
-    let node = AdvancementNode {
-        id: TOAST.to_owned(),
-        parent: None,
-        display: Some(AdvancementDisplay {
-            title: text(title),
-            description: text(""),
-            icon: (item.id, 1),
-            frame,
-            background: None,
-            show_toast: true,
-            hidden: true,
-        }),
-        requirements: vec![vec![TOAST.to_owned()]],
-        position: (0.0, 0.0),
-    };
-    let screen = |screen| PlayerCommand::Advancements(Box::new(AdvancementCommand::Screen(screen)));
-    Ok([
-        screen(AdvancementScreen {
-            added: vec![node],
-            progress: vec![AdvancementCriteria {
-                id: TOAST.to_owned(),
-                criteria: vec![(TOAST.to_owned(), Some(0))],
-            }],
-            ..AdvancementScreen::default()
-        }),
-        screen(AdvancementScreen {
-            removed: vec![TOAST.to_owned()],
-            ..AdvancementScreen::default()
-        }),
-    ])
 }

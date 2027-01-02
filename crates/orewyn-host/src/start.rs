@@ -76,6 +76,8 @@ pub(crate) struct Env<'a> {
     pub(crate) born: Option<&'a Arc<Worlds>>,
     pub(crate) state_max: usize,
     pub(crate) services: &'a Arc<crate::plugin::host::HostServices>,
+    /// The linked components, which all plugins of a package share.
+    pub(crate) links: linker::Links,
 }
 
 /// Links the component for one plugin ID: the code that every copy shares.
@@ -85,14 +87,19 @@ pub(crate) fn code(
     manifest: &Arc<Manifest>,
     traps: Arc<Traps>,
 ) -> Result<Arc<Shared>, String> {
-    let linker = linker::build(
-        env.engine.engine(),
-        component,
-        manifest,
-        env.registry,
-        env.worlds,
-        env.services,
-    )?;
+    let engine = env.engine.engine();
+    let pre = env.links.of(engine, component, manifest, || {
+        linker::build(
+            engine,
+            component,
+            manifest,
+            env.registry,
+            env.worlds,
+            env.services,
+        )?
+        .instantiate_pre(component)
+        .map_err(|e| format!("instantiating: {e}"))
+    })?;
     if !has_state(env.engine, component) {
         let plugin = manifest.id.clone();
         in_turn(move || {
@@ -106,7 +113,7 @@ pub(crate) fn code(
         engine: env.engine.engine().clone(),
         commit: env.services.commit,
         component: component.clone(),
-        linker,
+        pre,
         manifest: Arc::clone(manifest),
         limits: limits_of(env, manifest),
         telemetry: Arc::clone(&env.services.telemetry),

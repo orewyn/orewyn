@@ -12,6 +12,7 @@ use wasmtime::component::Component;
 
 use crate::plugin::host::discover::Package;
 use crate::plugin::host::engine::HostEngine;
+use crate::plugin::host::linker::Links;
 use crate::plugin::host::native::{NativeContext, NativePlugin};
 use crate::plugin::host::start::{Env, Provider};
 
@@ -86,6 +87,7 @@ pub fn load(
     let mut failed: Vec<(PluginId, String)> = Vec::new();
     let mut providers = BTreeMap::new();
     let env = &Env {
+        links: Links::default(),
         engine,
         limits,
         raised: src.raised,
@@ -96,8 +98,7 @@ pub fn load(
         services: &src.services,
     };
     let (manifests, origins) = (src.manifests, src.origins);
-    let cores = || std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
-    let threads = std::num::NonZero::new(src.threads).map_or_else(cores, std::num::NonZero::get);
+    let threads = threads(src.threads);
     turns::run(
         &waits,
         threads,
@@ -160,6 +161,12 @@ pub fn load(
         failed,
         providers,
     }
+}
+
+/// `plugins.threads`, where 0 is as many as there are cores.
+fn threads(configured: usize) -> usize {
+    let cores = || std::thread::available_parallelism().map_or(1, std::num::NonZero::get);
+    std::num::NonZero::new(configured).map_or_else(cores, std::num::NonZero::get)
 }
 
 fn drop_failed(

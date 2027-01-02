@@ -5,14 +5,12 @@
 
 use super::Hull;
 use crate::kernel::entities::Entity;
+use crate::kernel::entities::Role;
 use crate::kernel::events::wire::Change;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{DismountReason, GameMode, Hand};
 use orewyn_shared::world::physics::Aabb;
-
-/// Where a rider's feet are below the top of the mob.
-const SEAT_DROP: f64 = 0.6;
 
 impl State {
     /// The box of an entity as its riders need it. An entity that does not live counts as a
@@ -22,7 +20,7 @@ impl State {
         if e.wounds.is_dying() {
             return None;
         }
-        let (width, height, _) = e.size_now().unwrap_or_default();
+        let (width, height) = e.posed_size().unwrap_or_default();
         Some(Hull {
             position: e.position,
             width: f64::from(width),
@@ -109,18 +107,31 @@ impl State {
                 match hull.filter(|_| sits) {
                     Some(hull) => {
                         self.entities.riding.moored(vehicle, hull);
-                        let [x, y, z] = hull.position;
-                        let mob = self.entities.all.contains_key(&rider);
-                        let drop = if mob { 0.0 } else { SEAT_DROP };
-                        let seat = self.seat_height(vehicle, hull);
-                        self.carry(rider, [x, y + seat - drop, z]);
+                        let seat = self.seat_feet(vehicle, rider, hull);
+                        self.carry(rider, seat);
                     }
                     None => self.strand(rider),
                 }
             }
         }
+        self.carry_passengers();
         self.hold_seated();
         self.tick_dashes();
+    }
+
+    /// Takes along the entities that ride an entity.
+    fn carry_passengers(&mut self) {
+        for vehicle in self.entities.all.with(Role::Ridden) {
+            let Some(hull) = self.hull_of(vehicle) else {
+                continue;
+            };
+            let entity = self.entities.all.get(&vehicle);
+            let riders = entity.map_or_else(Vec::new, |e| e.riders.clone());
+            for rider in riders {
+                let seat = self.seat_feet(vehicle, rider, hull);
+                self.carry(rider, seat);
+            }
+        }
     }
 
     /// Takes the players off a mob that goes.

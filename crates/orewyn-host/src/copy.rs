@@ -107,8 +107,8 @@ impl Copy {
     fn arm_new(shared: &Arc<Shared>, mut store: Store<Ctx>) -> Result<Self, String> {
         let _running = arm(&mut store, shared);
         let instance = shared
-            .linker
-            .instantiate(&mut store, &shared.component)
+            .pre
+            .instantiate(&mut store)
             .map_err(|e| format!("instantiating: {e}"))?;
         let entry = Plugin::new(&mut store, &instance).map_err(|e| no_entry(shared, &e))?;
         Ok(Self {

@@ -90,6 +90,14 @@ fn craft(ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> Result<(), Error
     level.set_container(at, &used)
 }
 
+/// Tells the advancements of the players near the allay at `feet` that it was built.
+fn tell_near(ctx: &mut Ctx, world: WorldHandle, feet: [f64; 3]) -> Result<(), Error> {
+    for player in ctx.players_near(world, feet, 5.0)? {
+        ctx.raise_summoned_entity(player.handle, "allay")?;
+    }
+    Ok(())
+}
+
 /// Builds the allay where the head at `at` has two blocks of snow below it or east of it;
 /// whether it did, or kept the player from it.
 fn allay(ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> Result<bool, Error> {
@@ -118,6 +126,10 @@ fn allay(ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> Result<bool, Err
         f64::from(at.z) + 0.5,
     ];
     ctx.summon(level.world(), "minecraft:allay", feet, 0.0, None)?;
+    // The allay stands whether or not anyone can be told of it.
+    if let Err(e) = tell_near(ctx, level.world(), feet) {
+        ctx.warn(e.message());
+    }
     Ok(true)
 }
 

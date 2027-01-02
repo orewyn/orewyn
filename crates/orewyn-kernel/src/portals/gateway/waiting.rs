@@ -74,9 +74,9 @@ impl State {
         std::mem::take(&mut self.portals.entries)
             .into_iter()
             .map(|((world, gateway), traveller)| New {
-                event: GATEWAY.to_owned(),
+                event: GATEWAY.into(),
                 body: Body::Gateway(GatewayCall { gateway, traveller }),
-                world,
+                world: self.world_names.share(&world),
                 reply: None,
             })
             .collect()
