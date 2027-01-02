@@ -57,8 +57,8 @@ impl Part {
                     delay: 3,
                     priority: TickPriority::High,
                 };
-                chunk.ticks.blocks = vec![tick("minecraft:sand")];
-                chunk.ticks.fluids = vec![tick("minecraft:water")];
+                chunk.ticks.make_mut().blocks = vec![tick("minecraft:sand")];
+                chunk.ticks.make_mut().fluids = vec![tick("minecraft:water")];
             }
             // Not `noise` or `surface`: vanilla has no name for them, and Anvil has them made again.
             Self::PartialChunks => chunk.status = Status::Features,

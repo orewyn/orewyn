@@ -182,6 +182,8 @@ fn entity(e: pe::CommandEntity) -> Entity {
         uuid: Uuid::sent(&e.uuid),
         kind: e.kind,
         position: [x, y, z].into(),
+        world: e.world,
+        rotation: [e.rotation.0, e.rotation.1].into(),
         player: e.player.map(PlayerHandle::from_wit),
     }
 }
@@ -222,6 +224,7 @@ fn command_call(call: pe::CommandCall) -> CommandCall {
         world: source.world,
         position: [x, y, z].into(),
         rotation: [source.rotation.0, source.rotation.1].into(),
+        eyes: source.eyes,
         level: source.level,
         origin: Origin(source.origin),
         heard: match source.heard {

@@ -50,7 +50,7 @@ async fn a_picked_block_keeps_its_data_when_placed() {
     let mut player = Player::new(joined(&instance, "Ann").await);
     for (block, kept) in [
         (
-            r#"furnace{Items:[{Slot:0b,id:"minecraft:raw_iron",count:3}],cooking_total_time:123s}"#,
+            r#"furnace{Items:[{Slot:0b,id:"minecraft:raw_iron",count:3}],cooking_total_time:123}"#,
             "cooking_total_time",
         ),
         (
