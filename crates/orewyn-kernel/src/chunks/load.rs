@@ -144,7 +144,7 @@ impl WorldChunks {
 
     /// A chunk that no storage holds: empty for the generator and the lighting to finish, and
     /// finished already in a void world, so that a write reaches it at once.
-    fn ungenerated(&self, pos: ChunkPos) -> Chunk {
+    pub(super) fn ungenerated(&self, pos: ChunkPos) -> Chunk {
         let mut chunk = self.empty_chunk(pos);
         if self.providers.generator.is_none() && self.providers.lighting.is_none() {
             chunk.light = default_light(chunk.dimension).into();

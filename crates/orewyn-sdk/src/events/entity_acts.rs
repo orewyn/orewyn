@@ -54,8 +54,7 @@ pub struct PlayerShearEntity {
     pub drops: Vec<BlockDrop>,
 }
 
-/// `orewyn:player/fish`: a line is about to be cast, to get a bite, to be reeled in or to lose
-/// its bite.
+/// `orewyn:player/fish`: a line is about to be cast or reeled in.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlayerFish {
     /// The player.
