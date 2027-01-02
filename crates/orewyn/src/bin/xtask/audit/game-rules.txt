@@ -35,7 +35,7 @@ random_tick_speed | Orewyn | done | `crates/orewyn/tests/it/game_rules.rs`
 respawn_radius spectators_generate_chunks | Orewyn | done | `crates/orewyn/tests/it/spawning/spread.rs`
 show_advancement_messages | Orewyn | done | `crates/orewyn/tests/it/advancements.rs`
 spawn_mobs spawn_monsters | Orewyn | done | `crates/orewyn/tests/it/spawning.rs`
-spawn_phantoms | Fallow | done | `crates/orewyn/tests/it/spawning/phantoms.rs`
+spawn_phantoms | Fallow | done | Fallow `plugins/fallow-mobs/src/phantoms.rs`
 spawn_wandering_traders | Fallow | fallow#246 |
 spawn_wardens | Fallow | fallow#261 |
 spawner_blocks_work | Fallow | done | `crates/orewyn/tests/it/spawning/plugin_spawner.rs`

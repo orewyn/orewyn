@@ -32,14 +32,6 @@ impl WorldChunks {
         }
     }
 
-    /// The inhabited time of a loaded chunk, 0 for any other, as vanilla.
-    pub(crate) fn inhabited_time(&self, pos: ChunkPos) -> u64 {
-        let counted = self.inhabited.times.get(&pos).copied();
-        counted
-            .or_else(|| self.full_entry(pos).map(|c| c.inhabited_time()))
-            .unwrap_or(0)
-    }
-
     pub(crate) fn inhabited_times(&self) -> Times {
         self.inhabited.times.clone()
     }
