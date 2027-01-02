@@ -31,8 +31,13 @@ impl WorldChunks {
 }
 
 impl<'a> Near<'a> {
+    /// The world that the view reads.
+    pub(super) fn world(&self) -> &'a WorldChunks {
+        self.world
+    }
+
     /// The `full` chunk of the block column of `x` and `z`.
-    fn chunk(&self, x: i32, z: i32) -> Option<&'a Chunk> {
+    pub(super) fn chunk(&self, x: i32, z: i32) -> Option<&'a Chunk> {
         let pos = ChunkPos::of_block(x, z);
         match self.last.get() {
             Some(last) if last.pos == pos => Some(last),
