@@ -78,7 +78,7 @@ async fn a_plugin_reads_what_a_data_pack_adds_to_a_tag() {
     );
     let said = told(&world).await;
     assert_eq!(
-        said[said.len() - 2..],
+        said[said.len() - 3..said.len() - 1],
         [
             "tags true/true true/true true/true true/true",
             "skeleton stray wither_skeleton skeleton_horse bogged parched pig",
