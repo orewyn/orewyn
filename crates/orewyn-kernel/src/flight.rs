@@ -3,8 +3,12 @@
 //! ([riding](../../../docs/design/riding.md#floating)).
 
 use crate::model::{Effect, GameMode, Message, Movement};
+use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::BlockView;
+use orewyn_shared::world::physics::Aabb;
 
+use crate::kernel::entities::Entity;
+use crate::kernel::projectiles::mob_box;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::ClientOp;
@@ -50,13 +54,20 @@ fn allowed(gravity: f64) -> Option<f64> {
     (gravity >= NO_GRAVITY).then(|| ticks.ceil())
 }
 
+/// Whether a player can stand on this mob, as on a block. Boats are apart.
+fn is_solid(e: &Entity) -> bool {
+    let name = e.kind.info().map(|k| k.name);
+    name == Some("shulker") || (name == Some("happy_ghast") && !e.life.is_baby())
+}
+
 impl State {
-    /// Notes whether a move leaves its player floating in the air.
+    /// Notes whether a move leaves its player floating in the air, judged by the blocks and
+    /// entities that the instance holds.
     pub(crate) fn note_floating(&mut self, player: EntityId, from: [f64; 3], m: &Movement) {
         let Some(to) = m.position else {
             return;
         };
-        let floats = to[1] - from[1] >= FALLS && !m.on_ground && self.floats(player, to);
+        let floats = to[1] - from[1] >= FALLS && self.floats(player, to);
         self.keep_floating(player, floats.then_some(ALLOWED), false);
     }
 
@@ -101,8 +112,31 @@ impl State {
         if self.body(player).stance.gliding || self.living(player).has(Effect::Levitation) {
             return false;
         }
-        let size = [WIDTH, self.player_height(player)];
-        self.physics_of(player).is_some() && self.air_around(player, at, size)
+        let base = self.attribute_base(player, "scale", 1.0);
+        let scale = self.attribute(player, "scale", base).total();
+        let size = [WIDTH * scale, self.player_height(player) * scale];
+        self.physics_of(player).is_some()
+            && self.air_around(player, at, size)
+            && !self.stands_on_entity(player, at, size[0])
+    }
+
+    /// Whether the top of a solid entity is just below the feet of a player at `at`.
+    fn stands_on_entity(&mut self, player: EntityId, [x, y, z]: [f64; 3], width: f64) -> bool {
+        let Some(world) = self.members.get(&player).cloned() else {
+            return false;
+        };
+        let half = width / 2.0 + MARGIN;
+        let area = Aabb {
+            min: [x - half, y - BELOW, z - half].into(),
+            max: [x + half, y + MARGIN, z + half].into(),
+        };
+        // An entity that moves up may be a little above where the client has it.
+        let holds = |top: Aabb| top.intersects(&area) && top.max.y <= y + BELOW;
+        self.boat_boxes(&world).any(|(_, b)| holds(b))
+            || self.entities.all.near(&world, &area).iter().any(|id| {
+                let solid = self.entities.all.get(id).filter(|e| is_solid(e));
+                solid.and_then(mob_box).is_some_and(holds)
+            })
     }
 
     /// Whether every block around and just below the body is loaded air.
@@ -116,11 +150,13 @@ impl State {
             reason = "a block coordinate; saturates"
         )]
         let span = |low: f64, high: f64| (low.floor() as i32)..=(high.floor() as i32);
-        let air = |pos| {
-            let name = cells
-                .chunks
-                .state(pos)
-                .and_then(|s| cells.registry.block_name(s));
+        let air = |pos: [i32; 3]| {
+            let Some(state) = cells.chunks.state(pos) else {
+                // Above and below the build height of a loaded chunk there is only air.
+                let chunk = ChunkPos::of_block(pos[0], pos[2]);
+                return cells.chunks.full_entry(chunk).is_some();
+            };
+            let name = cells.registry.block_name(state);
             name.is_some_and(|n| n.ends_with("air") && !n.ends_with("stairs"))
         };
         span(x - around, x + around).all(|bx| {

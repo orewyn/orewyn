@@ -4,6 +4,7 @@
 
 mod camel;
 mod falls;
+mod footing;
 mod hover;
 mod outfit;
 mod taming;
