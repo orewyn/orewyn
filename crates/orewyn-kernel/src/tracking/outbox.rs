@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::model::Tracked;
+use crate::model::{EquipmentSlot, Tracked};
 
 use super::scene::Scene;
 use crate::kernel::entity_tracking::Tracker;
@@ -23,6 +23,31 @@ impl Outbox {
 
     pub(super) fn then(&mut self, client: EntityId, what: Tracked) {
         self.then.entry(client).or_default().push(what);
+    }
+
+    /// Whether `client` is told this tick that `id` came into view.
+    pub(super) fn spawns(&self, client: EntityId, id: EntityId) -> bool {
+        let mut then = self.then.get(&client).into_iter().flatten();
+        then.any(|t| matches!(t, Tracked::Spawn(s) if s.id == id.0))
+    }
+
+    /// Takes the slots that are `taken` out of what `client` is told that `id` holds and wears.
+    pub(super) fn withhold(
+        &mut self,
+        client: EntityId,
+        id: EntityId,
+        taken: impl Fn(EquipmentSlot) -> bool,
+    ) {
+        let Some(then) = self.then.get_mut(&client) else {
+            return;
+        };
+        then.retain_mut(|t| match t {
+            Tracked::Equipment { id: of, slots } if *of == id.0 => {
+                slots.retain(|&(slot, _)| !taken(slot));
+                !slots.is_empty()
+            }
+            _ => true,
+        });
     }
 
     /// Tells each viewer of `id` what `what` makes, if `id` is in `scene`.
