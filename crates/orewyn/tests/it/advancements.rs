@@ -19,8 +19,9 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Seen, TestClient};
 
 use crate::common::answers::up_to_now;
-use crate::common::building::{joined, start, world};
+use crate::common::building::{joined, world};
 use crate::common::inventory::Player;
+use crate::common::scene::start;
 use crate::common::worlds::join;
 
 const GROUND: [i32; 3] = [2, 62, 0];

@@ -7,14 +7,16 @@ use crate::model::Steering;
 use crate::model::{BlockPlace, Text, WorldInfo};
 use crate::protocol::generated::play::clientbound::{
     CustomPayload, GameEvent, Login, MoveVehicle, Ping, PlayerPosition, PostEffects, Respawn,
-    SetDefaultSpawnPosition, SystemChat, TabList,
+    SystemChat, TabList,
 };
 use crate::protocol::generated::types::{
-    GameType, GlobalPos, PlayerSpawnInfo, PositionMoveRotation, RespawnData, Vec3d,
+    GameType, GlobalPos, PlayerSpawnInfo, PositionMoveRotation, Vec3d,
 };
 use crate::protocol::{Identifier, PrefixedVec, RestBytes, VarInt, marker};
 
+mod spawn;
 mod text;
+pub(crate) use spawn::default_spawn;
 pub(crate) use text::{component, node, translatable};
 
 use super::dimension::dimension_type;
@@ -111,21 +113,6 @@ async fn load_start(io: &mut Io<marker::Play>) -> Result<(), EdgeError> {
     .await
 }
 
-async fn default_spawn(io: &mut Io<marker::Play>, world: &WorldInfo) -> Result<(), EdgeError> {
-    io.send(&SetDefaultSpawnPosition {
-        respawn: RespawnData {
-            pos: GlobalPos {
-                dimension: identifier(&world.id)?,
-                // ponytail: the block of the spawn point; no terrain reads it before 0.1.0.
-                pos: position([world.spawn.0, world.spawn.1, world.spawn.2].map(block))?,
-            },
-            yaw: world.rotation[0],
-            pitch: world.rotation[1],
-        },
-    })
-    .await
-}
-
 /// Puts the player at a place, standing still, as the next teleport to confirm.
 pub(crate) async fn teleport_to(
     io: &mut Io<marker::Play>,
@@ -159,7 +146,7 @@ pub(crate) async fn arrive(
     teleports: &mut i32,
 ) -> Result<(), EdgeError> {
     load_start(io).await?;
-    default_spawn(io, world).await?;
+    default_spawn(io, world, &world.id).await?;
     teleport_to(io, world.spawn.into(), world.rotation, teleports).await
 }
 
@@ -180,7 +167,7 @@ pub(crate) async fn respawn(
     // The order of a vanilla dimension change (ADR-0032): respawn, the player's
     // position, the spawn point, then level chunks load start.
     teleport_to(io, world.spawn.into(), world.rotation, teleports).await?;
-    default_spawn(io, world).await?;
+    default_spawn(io, world, &world.id).await?;
     load_start(io).await
 }
 

@@ -1,7 +1,7 @@
 //! What a plugin that claims blocks is called for.
 
 use super::{Answer, ClickAt, HeldCall, Lent, Question, Strike, StrikeOutcome};
-use crate::kernel::claims::Footstep;
+use crate::kernel::claims::{Doused, Footstep};
 use crate::kernel::plugin::PluginFault;
 use orewyn_contracts::BlockHook;
 use orewyn_contracts::contracts::Handle;
@@ -35,6 +35,18 @@ pub trait ClaimedBlocks {
         hook: BlockHook,
         seed: u64,
         steps: &[Footstep],
+    ) -> Result<(), PluginFault>;
+
+    /// Calls `douses` with the burning bodies that the claimed blocks of one world put out.
+    ///
+    /// # Errors
+    ///
+    /// A trap, the plugin's error, or no behaviour.
+    fn block_douses(
+        &mut self,
+        level: &Lent,
+        seed: u64,
+        doused: &[Doused],
     ) -> Result<(), PluginFault>;
 
     /// A player right-clicks a claimed block; what the use costs, if the plugin took it.

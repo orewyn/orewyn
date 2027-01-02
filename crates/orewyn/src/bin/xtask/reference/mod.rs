@@ -8,7 +8,8 @@
 //! differ between the runs depend on vanilla's load order, and the manifest
 //! lists them. `--preset` records an
 //! overworld of another world preset (`preset.rs`). Nothing it writes is committed (ADR-0011). `--entities` records
-//! entity and POI files instead (`entities.rs`).
+//! entity and POI files instead (`entities.rs`). `--places` records squares of chunks that
+//! it names instead, to measure on (`plan.rs`).
 
 mod animals;
 mod dimension;
@@ -61,6 +62,7 @@ pub fn run(args: &[String]) -> Result<()> {
     }
     let (sets, seeds) = selection(args)?;
     let quick = args.iter().any(|a| a == "--quick");
+    let places = flag_value(args, "--places").map(plan::places).transpose()?;
     let data_format = data_format(&vanilla)?;
     let base = Config {
         java,
@@ -89,7 +91,13 @@ pub fn run(args: &[String]) -> Result<()> {
                 dir: dir("reverse"),
                 ..forward.clone()
             };
-            record_one(&forward, &reverse, &vanilla, &version, quick)?;
+            record_one(
+                &forward,
+                &reverse,
+                &vanilla,
+                &version,
+                (quick, places.as_deref()),
+            )?;
         }
     }
     if set.is_none() && preset.is_none() {
@@ -136,7 +144,7 @@ fn record_one(
     reverse: &Config,
     vanilla: &Path,
     version: &str,
-    quick: bool,
+    (quick, places): (bool, Option<&[plan::Batch]>),
 ) -> Result<()> {
     eprintln!(
         "{} {}: finding the spawn point",
@@ -144,7 +152,10 @@ fn record_one(
         forward.seed
     );
     let spawn = run::probe_spawn(forward)?;
-    let batches = plan::batches(forward.seed, spawn, quick);
+    let batches = places.map_or_else(
+        || plan::batches(forward.seed, spawn, quick),
+        <[plan::Batch]>::to_vec,
+    );
     let reversed: Vec<_> = batches.iter().rev().copied().collect();
     eprintln!("{} {}: forward run", forward.set.name(), forward.seed);
     let a = run::generate(forward, &batches)?;

@@ -71,10 +71,11 @@ pub(super) const fn if_full(command: &PlayerCommand) -> IfFull {
         | C::Ping(_)
         | C::Payload { .. }
         | C::Respawn(_)
+        | C::MoveSeamlessly(_)
         | C::Revive { .. }
         | C::Suggestions { .. }
         | C::BlockScreen(_)
-        | C::TestStatus { .. }
+        | C::TestStatus(..)
         | C::ResourcePack(_)
         | C::Kick(_)
         | C::Disconnect(_)

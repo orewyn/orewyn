@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::kernel::{
-    Answer, ClaimedBlocks, ClickAt, Footstep, HeldCall, Lent, PluginFault, PluginInstance,
+    Answer, ClaimedBlocks, ClickAt, Doused, Footstep, HeldCall, Lent, PluginFault, PluginInstance,
     Question, Strike, StrikeOutcome, TickInput, TickOutput, TrapSignal,
 };
 use orewyn::plugin::BlockHook;
@@ -79,6 +79,10 @@ impl ClaimedBlocks for Sleeper {
         _: u64,
         _: &[Footstep],
     ) -> Result<(), PluginFault> {
+        Ok(())
+    }
+
+    fn block_douses(&mut self, _: &Lent, _: u64, _: &[Doused]) -> Result<(), PluginFault> {
         Ok(())
     }
 

@@ -128,10 +128,10 @@ impl State {
                 return active.clone();
             }
         }
-        match (&data.format, nbt) {
-            (Some(format), Some(nbt)) => format.read(&data.table, nbt),
-            _ => ContainerData::default(),
-        }
+        let chunks = self.chunks.get(world);
+        chunks
+            .and_then(|c| c.parsed_container(data, pos))
+            .map_or_else(ContainerData::default, |p| p.data.clone())
     }
 
     /// Writes the contents into the block entity, so the next save of the chunk keeps them.

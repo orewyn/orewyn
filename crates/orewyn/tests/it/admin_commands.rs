@@ -4,6 +4,7 @@
 mod argument_forms;
 mod version;
 
+use crate::common::scene;
 use std::path::Path;
 
 use orewyn::tools::testclient::Seen;
@@ -69,7 +70,8 @@ async fn setidletimeout_sets_the_minutes_that_the_management_protocol_reads() {
 /// Returns whether Ann was switched and the mode that Bob joins in.
 async fn default_creative(force: bool) -> (bool, u8) {
     let lists = Lists::new(&format!("admin-mode-{force}"));
-    let keys = format!("force-gamemode = {force}\n{}{CONFIG}", lists.toml());
+    let scene = scene::line();
+    let keys = format!("{scene}force-gamemode = {force}\n{}{CONFIG}", lists.toml());
     let (instance, _) = started(&keys, "").await;
     let (mut ann, mode) = joined(&instance, "Ann").await;
     assert_ne!(mode, CREATIVE);
