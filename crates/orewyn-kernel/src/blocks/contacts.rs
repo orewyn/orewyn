@@ -3,8 +3,8 @@
 //! they run, as vanilla's ask where entities are then.
 //!
 //! `ponytail:` players, mobs, item entities, experience orbs, minecarts, falling blocks and arrows
-//! only, each where it is at the end of the tick and not along its path. Mobs have the size of an
-//! adult. Upgrade path: the entity sizes and movement of the entity framework (milestone 0.3.0).
+//! only, each where it is at the end of the tick and not along its path. Upgrade path: sweep each
+//! box from where the last look found it (#3716).
 
 use std::collections::BTreeMap;
 

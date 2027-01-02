@@ -4,8 +4,6 @@
 //! the block provider's to say.
 //!
 //! Water and lava currents carry primed TNT and no falling block, as in vanilla.
-//!
-//! `ponytail:` a falling block moves only down. Upgrade path: the entity framework of 0.3.0.
 
 mod ended;
 mod saved;
@@ -32,7 +30,7 @@ use crate::kernel::vehicle::{block_of, chunk_at};
 pub(crate) struct Faller {
     pub state: u32,
     pub position: [f64; 3],
-    /// Blocks per tick. A falling block moves sideways only when an explosion pushed it.
+    /// Blocks per tick. A falling block moves sideways only when something pushed it.
     pub velocity: [f64; 3],
     /// Ticks until primed TNT explodes; `None` for a falling block.
     pub fuse: Option<u16>,
