@@ -4,15 +4,13 @@
 //! ([ADR-0269](../../../../docs/adr/ADR-0269-status-effects-are-synced-by-difference.md)).
 //! The rules are [`crate::kernel::combat`]'s.
 
-use std::collections::BTreeMap;
-
 use crate::kernel::combat::{EffectAction, Living};
 use crate::kernel::hunger::Exertion;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{
     AttributeKind, AttributeState, CombatCommand, Deed, Effect, EffectCommand, EffectInstance,
-    EffectLook, INFINITE, PlayerCommand,
+    EffectLook, PlayerCommand,
 };
 
 mod asked;
@@ -21,32 +19,8 @@ pub(crate) use attributes::modifiers as attribute_modifiers;
 mod attributes;
 
 /// Vanilla sends a running effect again this often, so a client's count stays true.
-const RESEND: i32 = 600;
-
-/// What the clients know about the effects of one player.
-#[derive(Debug, Default)]
-pub(crate) struct Shown {
-    effects: BTreeMap<Effect, EffectInstance>,
-    absorption: f32,
-}
-
-impl Shown {
-    /// Whether the client has to be told about `now`.
-    fn stale(&self, now: &EffectInstance) -> bool {
-        let Some(known) = self.effects.get(&now.effect) else {
-            return true;
-        };
-        let flags = |e: &EffectInstance| (e.amplifier, e.ambient, e.particles, e.icon);
-        // The client counts down itself: only a jump is news.
-        let jumped = if now.duration == INFINITE || known.duration == INFINITE {
-            now.duration != known.duration
-        } else {
-            now.duration > known.duration || known.duration - now.duration > 1
-        };
-        let due = now.duration != known.duration && now.duration % RESEND == 0;
-        flags(now) != flags(known) || jumped || due
-    }
-}
+mod shown;
+pub(crate) use shown::Shown;
 
 /// What others see of the effects.
 pub(crate) fn look(living: &Living) -> EffectLook {
@@ -68,17 +42,34 @@ pub(crate) fn look(living: &Living) -> EffectLook {
 impl State {
     /// One tick of the effects of every player that lives.
     pub(crate) fn tick_status_effects(&mut self) {
-        let players: Vec<EntityId> = self.players.values().copied().collect();
+        // Nothing is allocated where no player has anything to do.
+        let players: Vec<EntityId> = self
+            .players
+            .values()
+            .copied()
+            .filter(|&p| !self.deaths.is_dead(p) && !self.effects_idle(p))
+            .collect();
         for player in players {
-            if self.deaths.is_dead(player) {
-                continue;
-            }
             // Before the tick, so that a new effect starts with its whole duration, and
             // after it, so that one that ends is gone at once.
             self.sync_effects(player);
             self.run_effects(player);
             self.sync_effects(player);
         }
+    }
+
+    /// Whether a tick of the effects would change nothing: the player has none, no client
+    /// was told of one, and nothing is left over its maximum.
+    fn effects_idle(&self, player: EntityId) -> bool {
+        let fighter = self.melee.fighters.get(&player);
+        let body = self.bodies.get(&player);
+        fighter.zip(body).is_some_and(|(fighter, body)| {
+            let living = &fighter.living;
+            fighter.shown.holds_nothing_of(living)
+                && living.absorption == 0.0
+                && living.health <= living.max_health()
+                && body.stance.effects == EffectLook::default()
+        })
     }
 
     fn run_effects(&mut self, player: EntityId) {
@@ -119,30 +110,17 @@ impl State {
 
     /// As [`Self::sync_effects`], where what is new is from an entity of the type `source`.
     fn sync_effects_from(&mut self, player: EntityId, source: Option<&str>) {
-        let sprinting = self.body(player).stance.sprinting;
+        let stance = self.body(player).stance;
         let (living, shown) = self.living_and_shown(player);
-        let now: BTreeMap<Effect, EffectInstance> = living
-            .effects
-            .iter()
-            .map(|e| (e.effect, e.clone()))
-            .collect();
-        let mut news: Vec<EffectCommand> = shown
-            .effects
-            .keys()
-            .filter(|e| !now.contains_key(e))
-            .map(|&e| EffectCommand::Hide(e))
-            .collect();
-        let new = now.values().filter(|e| shown.stale(e));
-        news.extend(new.map(|e| EffectCommand::Show(e.clone())));
+        if shown.holds_nothing_of(living) && stance.effects == EffectLook::default() {
+            return;
+        }
+        let (mut news, levels) = shown.tell(&living.effects);
         // Vanilla tells the advancements whenever it tells the client of an effect.
         let changed_effects = !news.is_empty();
-        let changed = attributes::changed(&shown.effects, &now);
-        let mut states = attributes::states(living, &changed, sprinting);
-        if living.absorption.to_bits() != shown.absorption.to_bits() {
-            shown.absorption = living.absorption;
-            news.push(EffectCommand::Absorption(living.absorption));
-        }
-        shown.effects = now;
+        let changed = attributes::changed(levels);
+        let mut states = attributes::states(living, &changed, stance.sprinting);
+        news.extend(shown.absorption(living.absorption));
         let look = look(living);
         if changed_effects {
             self.effects_deed(player, source);
