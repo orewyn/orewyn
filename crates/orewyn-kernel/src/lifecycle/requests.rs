@@ -107,6 +107,7 @@ impl State {
                 Op::Run(line) => lines.push(line),
                 Op::Test(ask) => self.test_asked(ask),
                 op @ (Op::ServerLinks { .. } | Op::ResourcePack { .. }) => self.apply_offer(op),
+                Op::ChatWords(player) => self.chat_words_changed(player),
                 Op::Npc { key, npc } => self.apply_npc(key, npc),
                 Op::NpcChange { key, change } => self.change_npc(&key, change),
                 Op::Map(ask) => self.apply_map(ask),

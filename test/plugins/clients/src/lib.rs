@@ -10,6 +10,7 @@ mod building;
 mod builds;
 mod changes;
 mod chat;
+mod chat_words;
 mod combat;
 mod commands;
 mod dialog;
@@ -51,6 +52,7 @@ use building::{
 use builds::Builds;
 use changes::{SeeChanges, SeeKeys, StopChanges};
 use chat::{Chat, Held};
+use chat_words::{Channels, Emotes};
 use combat::{Pacifist, Sturdy};
 use commands::Commands;
 use dialog::Form;
@@ -539,6 +541,8 @@ orewyn::export!(
     Pacifist,
     Sturdy,
     Links,
+    Emotes,
+    Channels,
     TabList,
     KeepItems,
     SeeItems,

@@ -1,9 +1,9 @@
 //! Tickets: which chunks the viewers of a world want, and to which status.
 //!
-//! What one viewer needs has the same shape wherever the viewer stands, so the shape is worked
-//! out once ([`Shape`]). Each chunk counts the viewers that want it at each status, and only a
-//! viewer that enters or leaves a chunk column changes counts. A tick in which nobody crosses a
-//! chunk border costs nothing here ([ADR-0118](../../../../docs/adr/ADR-0118-ticks-cost-what-changed.md)).
+//! What one viewer needs has the same shape wherever the viewer stands ([`Shape`]). Each chunk
+//! counts the viewers that want it at each status, and a viewer that moves changes only the
+//! counts at the edges of its view ([ADR-3901](../../../../docs/adr/ADR-3901-a-crossing-changes-only-the-edges-of-a-view.md)).
+//! A tick in which nobody crosses a chunk border costs nothing here ([ADR-0118](../../../../docs/adr/ADR-0118-ticks-cost-what-changed.md)).
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -36,82 +36,8 @@ impl WorldChunks {
             if self.radii.other.contains_key(&viewer) {
                 continue;
             }
-            self.add_shape(viewer, &after);
-            self.remove_shape(viewer, &before);
-        }
-    }
-
-    /// Counts the chunks of `shape` around `viewer` as wanted, as one request.
-    pub(super) fn add_shape(&mut self, viewer: ChunkPos, shape: &Shape) {
-        let needed = self.count_shape(viewer, shape);
-        self.place(needed);
-    }
-
-    /// [`Self::add_shape`] without the request: returns what has to be placed.
-    pub(super) fn count_shape(
-        &mut self,
-        viewer: ChunkPos,
-        shape: &Shape,
-    ) -> Vec<(ChunkPos, Status)> {
-        self.count(viewer, shape, false)
-    }
-
-    /// [`Self::count_shape`], for a viewer that only looks ahead with `ahead`.
-    pub(super) fn count(
-        &mut self,
-        viewer: ChunkPos,
-        shape: &Shape,
-        ahead: bool,
-    ) -> Vec<(ChunkPos, Status)> {
-        for (offset, status) in shape.chunks() {
-            let pos = at(viewer, *offset);
-            let e = self.entries.entry(pos).or_insert_with(|| {
-                self.unloaded.push(pos);
-                Entry::default()
-            });
-            if ahead {
-                e.wants.change_ahead(*status, true);
-            } else {
-                e.wants.change(*status, true);
-            }
-            let near = distance(viewer, pos).min(e.queued.map_or(u64::MAX, unmarked));
-            queue(&mut self.behind, pos, e, near);
-        }
-        let needed = shape.chunks().iter();
-        needed
-            .map(|(offset, status)| (at(viewer, *offset), *status))
-            .collect()
-    }
-
-    /// Takes back what [`Self::add_shape`] counted.
-    pub(super) fn remove_shape(&mut self, viewer: ChunkPos, shape: &Shape) {
-        self.uncount(viewer, shape, false);
-    }
-
-    /// [`Self::remove_shape`], for what [`Self::count`] counted.
-    pub(super) fn uncount(&mut self, viewer: ChunkPos, shape: &Shape, ahead: bool) {
-        // Wanted until the last tick, so it stays `unload-delay` ticks from there.
-        let due = self.tick.saturating_add(self.settings.unload_delay);
-        for (offset, status) in shape.chunks() {
-            let pos = at(viewer, *offset);
-            let Some(e) = self.entries.get_mut(&pos) else {
-                continue;
-            };
-            if ahead {
-                e.wants.change_ahead(*status, false);
-            } else {
-                e.wants.change(*status, false);
-            }
-            if e.queued.map(unmarked) == Some(distance(viewer, pos)) || !e.is_behind() {
-                // Only a chunk that stays queued needs the search through all viewers.
-                let near = e.is_behind().then(|| nearest(&self.viewers, pos));
-                queue(&mut self.behind, pos, e, near.unwrap_or_default());
-            }
-            if e.wants.status().is_none() {
-                e.leaves_at = due;
-                self.leaving.insert((due, pos));
-            }
-            self.displace(pos);
+            let after = [(viewer, Shape::clone(&after))];
+            self.retarget(&after, &[(viewer, Shape::clone(&before))], false);
         }
     }
 
@@ -171,7 +97,12 @@ impl WorldChunks {
 
 /// Keeps `behind`, the queue of the chunks with steps to take, in line with an entry: in it at
 /// the distance `near` while the chunk is below what is wanted, and out of it after that.
-fn queue(behind: &mut BTreeSet<(u64, ChunkPos)>, pos: ChunkPos, e: &mut Entry, near: u64) {
+pub(super) fn queue(
+    behind: &mut BTreeSet<(u64, ChunkPos)>,
+    pos: ChunkPos,
+    e: &mut Entry,
+    near: u64,
+) {
     // Marked once its next step is one that only the look ahead wants.
     let status = e.chunk.as_ref().map_or(Status::Empty, |c| c.status);
     let now = e.wants.now().is_some_and(|now| status < now);
@@ -191,24 +122,17 @@ fn queue(behind: &mut BTreeSet<(u64, ChunkPos)>, pos: ChunkPos, e: &mut Entry, n
 }
 
 /// A place in the queue without the mark of the look ahead.
-fn unmarked(place: u64) -> u64 {
+pub(super) fn unmarked(place: u64) -> u64 {
     if place < PAST { place % AFTER } else { place }
 }
 
 /// The square of the distance between two chunks.
-fn distance(a: ChunkPos, b: ChunkPos) -> u64 {
+pub(super) fn distance(a: ChunkPos, b: ChunkPos) -> u64 {
     let (dx, dz) = (u64::from(a.x.abs_diff(b.x)), u64::from(a.z.abs_diff(b.z)));
     (dx * dx).saturating_add(dz * dz)
 }
 
 /// The square of the distance to the nearest viewer.
-fn nearest(viewers: &[ChunkPos], pos: ChunkPos) -> u64 {
+pub(super) fn nearest(viewers: &[ChunkPos], pos: ChunkPos) -> u64 {
     viewers.iter().map(|v| distance(*v, pos)).min().unwrap_or(0)
-}
-
-fn at(viewer: ChunkPos, offset: ChunkPos) -> ChunkPos {
-    ChunkPos {
-        x: viewer.x.saturating_add(offset.x),
-        z: viewer.z.saturating_add(offset.z),
-    }
 }

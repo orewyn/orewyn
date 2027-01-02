@@ -120,10 +120,7 @@ async fn playsound_reaches_who_hears_it_and_stopsound_stops_it() {
     assert_eq!(got, [(name.clone(), (2.5, 70.0, 0.5), 0.25)]);
     let said = console.run(&format!("stopsound Bob * {pling}")).await;
     assert_eq!(said, format!("Stopped sound '{name}'"));
-    let stopped = Seen::SoundStopped {
-        name: Some(name),
-        category: None,
-    };
+    let stopped = Seen::SoundStopped(Some(name), None);
     let done = |got: &[Seen]| got.contains(&stopped);
     let got = all_of(&instance, &mut bob, done).await;
     assert_eq!(got, std::slice::from_ref(&stopped));

@@ -110,6 +110,7 @@ impl State {
         self.drop_profiles(id.as_str());
         self.charts.drop_plugin(id.as_str());
         self.drop_links(id.as_str());
+        self.drop_chat_words(id.as_str());
         self.drop_packs(id.as_str());
         self.drop_fakes(id.as_str());
         self.drop_views_of(id.as_str());

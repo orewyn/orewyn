@@ -1,5 +1,7 @@
 //! Tickets counted viewer by viewer give what the plan gives for all viewers at once.
 
+mod retarget;
+
 use std::collections::BTreeMap;
 
 use orewyn_shared::world::{ChunkPos, Status};
