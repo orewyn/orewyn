@@ -14,9 +14,7 @@ use orewyn_shared::world::game_rules::{
 
 use crate::model::{CombatCommand, DeathMessage, Effects, Experience, GameMode, PlayerCommand};
 
-use crate::kernel::combat::{
-    CombatData, DamageKind, DamageType, Source, death_experience, death_message,
-};
+use crate::kernel::combat::{CombatData, DamageType, Source, death_experience, death_message};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -28,6 +26,7 @@ mod respawn;
 mod saved;
 mod slayer;
 mod split;
+mod told;
 
 pub(crate) use ask::DEATH;
 pub(crate) use saved::Saving;
@@ -157,46 +156,13 @@ impl State {
         );
         let shown = rules.bool(SHOW_DEATH_MESSAGES);
         if shown {
-            let dead = self.player_name(player);
-            let told: Vec<EntityId> = (self.players.values().copied())
-                .filter(|&other| self.worlds.tells_death(&dead, &self.player_name(other)))
-                .collect();
-            for other in told {
-                let told = CombatCommand::Announce(message.clone());
-                self.send_command(other, PlayerCommand::Combat(told));
-            }
+            self.tell_death(player, &world, &message);
         }
         let died = CombatCommand::Died {
             message: shown.then_some(message),
             immediate: rules.bool(IMMEDIATE_RESPAWN),
         };
         self.send_command(player, PlayerCommand::Combat(died));
-    }
-
-    /// Tells the owner of a tamed mob that it died, wherever they are, as vanilla does.
-    pub(crate) fn mourn(&mut self, mob: EntityId, kind: DamageKind, killer: Option<EntityId>) {
-        let Some(e) = self.entities.all.get(&mob) else {
-            return;
-        };
-        let Some(tame) = e.tame else {
-            return;
-        };
-        let world = e.world().clone();
-        let shown = self.rules_of(&world).bool(SHOW_DEATH_MESSAGES);
-        let owner = self.roster.entity(uuid::Uuid::from_bytes(tame.owner));
-        let Some(owner) = owner.filter(|_| shown) else {
-            return;
-        };
-        let Some(data) = self.player_settings.combat.clone() else {
-            return;
-        };
-        let Some(kind) = data.damage_type(kind) else {
-            return;
-        };
-        let killer = self.slayer(killer);
-        let message = message_of(&data, kind, self.entity_name(mob), killer.as_ref());
-        let told = CombatCommand::Announce(message);
-        self.send_command(owner, PlayerCommand::Combat(told));
     }
 
     /// Throws what a dead player carried and drops its experience, unless the world keeps

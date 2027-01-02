@@ -60,6 +60,45 @@ Block states exist once the worlds do, not when the plugin starts: ask `ctx.bloc
 
 A call that runs past its deadline traps as any call does, and what it set stays. Nothing is resent: the starts of that call are lost.
 
+## Weather ticks
+
+A plugin can decide what rain, snow and cold leave on blocks: ice, snow layers, filled cauldrons ([ADR-3980](../../adr/ADR-3980-plugins-do-what-the-weather-leaves-on-blocks.md)). The claim is for whole worlds, not for a block, because snow falls on any block:
+
+```toml
+[[plugin]]
+id = "acme:winter"
+version = "0.1.0"
+weather-ticks = true
+
+[plugin.permissions]
+request = ["host:blocks/behaviour", "host:blocks/read", "host:blocks/write", "host:log/write"]
+```
+
+One plugin holds the claim, in every world. Two stop the start with a message that names both. The plugin needs the `block-plugin` feature.
+
+The instance picks the columns as vanilla does: each chunk within the simulation distance gets one with one chance in 48, `random_tick_speed` times a tick. It gives the plugin those of each world in calls of at most 256, all in the same tick. The SDK runs your handler once for each column:
+
+```rust,ignore
+use orewyn::blocks::{Falls, Level};
+use orewyn::prelude::*;
+
+#[orewyn::handlers(id = "acme:winter")]
+impl Winter {
+    #[orewyn::weather_tick]
+    fn weather(&mut self, _ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos, falls: Falls) {
+        if falls == Falls::Snow && level.get(at) == Some(self.air) {
+            let _ = level.set(at, self.snow);
+        }
+    }
+}
+```
+
+- `at` is the first free block above everything that blocks motion or holds a fluid, so the ground or the water is the block below it.
+- `falls` is `Rain`, `Snow` or `Nothing`. Columns come in dry weather too, because water freezes without rain. The temperature of a biome is in `host:registry/read.biome-climate`.
+- The level reads and changes blocks as in every block hook. Use [`level.change`](#changes-that-other-plugins-can-cancel) for ice and snow, so that others can watch and cancel them.
+- A claimed tick costs what the handler does. With 1,089 chunks simulated and `random_tick_speed` 3, a tick had 67 columns: picking them took 0.09 ms, and the call of a test plugin that reads and sets the block under each took 1.5 ms (median, release build, 4 cores). Without a claim nothing changes.
+- While a plugin holds the claim, the instance forms no ice or snow and fills no cauldron, also when the plugin fails. Rain still puts out fire and wets farmland.
+
 ## Hooks of your own blocks
 
 The blocks of the core react to a change before it returns. The hooks of your own claimed blocks run after your running hook returns, unless you make the change in order. Vanilla runs them inside the change, and a circuit can depend on that.

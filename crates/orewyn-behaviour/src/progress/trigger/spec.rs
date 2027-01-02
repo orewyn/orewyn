@@ -21,6 +21,8 @@ pub enum Kind {
     State,
     /// A number or a `min`/`max` range.
     Range,
+    /// A number that the fact must reach.
+    Least,
     /// A distance predicate.
     Distance,
     /// A location predicate.

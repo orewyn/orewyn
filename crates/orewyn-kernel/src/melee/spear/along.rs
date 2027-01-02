@@ -98,12 +98,6 @@ impl State {
         met
     }
 
-    /// The players of one world.
-    pub(super) fn players_of(&self, world: &str) -> Vec<EntityId> {
-        let here = |p: &EntityId| self.members.get(p).is_some_and(|w| w == world);
-        self.players.values().copied().filter(here).collect()
-    }
-
     /// A player or mob that was met, as a living entity.
     pub(super) fn victim(&mut self, target: EntityId) -> Option<Living> {
         match self.mob_at(target) {

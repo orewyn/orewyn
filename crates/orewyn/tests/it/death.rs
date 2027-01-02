@@ -13,6 +13,7 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Dropped, Fought, Other, Seen, TestClient};
 
 mod grid;
+mod worlds;
 
 struct Fight {
     instance: Instance,

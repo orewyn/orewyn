@@ -177,3 +177,25 @@ pub fn block_conflicts(plugins: &[&Manifest]) -> Result<(), GraphError> {
     }
     Ok(())
 }
+
+/// Fails if two plugins claim the weather ticks, which one plugin holds for all worlds. The
+/// result does not depend on the order of `plugins`.
+///
+/// # Errors
+///
+/// The first two in plugin-ID order that claim them.
+pub fn weather_conflicts(plugins: &[&Manifest]) -> Result<(), GraphError> {
+    let mut claimants: Vec<&PluginId> = plugins
+        .iter()
+        .filter(|m| m.weather_ticks)
+        .map(|m| &m.id)
+        .collect();
+    claimants.sort();
+    match claimants.as_slice() {
+        [first, second, ..] => Err(GraphError::WeatherConflict {
+            first: (*first).clone(),
+            second: (*second).clone(),
+        }),
+        _ => Ok(()),
+    }
+}

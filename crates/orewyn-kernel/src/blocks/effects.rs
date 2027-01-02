@@ -12,6 +12,7 @@ use orewyn_shared::world::ticks::TickRandom;
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::tick::world::Held;
 
 /// How far a level event or a block event carries.
 const EVENT_RANGE: f64 = 64.0;
@@ -113,23 +114,27 @@ impl State {
                 }
             );
             let everywhere = global && opens;
+            let effect = WorldEffect {
+                pos: cue.pos,
+                at: cue.at,
+                effect: cue.effect,
+                global: everywhere,
+                lasts: cue.lasts,
+            };
             let listeners: Vec<EntityId> = if everywhere {
-                self.players.values().copied().collect()
+                self.players_of(world)
             } else {
                 let near = here.iter().filter(|(_, at)| cue.carries_to(**at));
                 near.map(|(e, _)| *e).collect()
             };
             for player in listeners {
                 if !self.left_out(player, cue.except) {
-                    let effect = WorldEffect {
-                        pos: cue.pos,
-                        at: cue.at,
-                        effect: cue.effect,
-                        global: everywhere,
-                        lasts: cue.lasts,
-                    };
                     self.send_command(player, PlayerCommand::Effect(effect));
                 }
+            }
+            if everywhere {
+                let except = cue.except;
+                self.at_step_end(world, Held::Heard { effect, except });
             }
         }
     }
