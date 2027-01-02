@@ -1,5 +1,5 @@
 //! What the first light of a chunk costs, on seed 1 terrain in three places
-//! ([performance](../../../../docs/design/performance.md#lighting-chunk-packets-and-region-files)).
+//! ([performance](../../../../../docs/design/performance.md#lighting-chunk-packets-and-region-files)).
 //! The chunks are written to `target/light-<place>.bin`, which
 //! `crates/orewyn/java/LightBench.java` lights with the vanilla engine.
 
@@ -73,7 +73,7 @@ fn initial_light_cost() {
             })
             .min()
             .unwrap();
-        let micros = best.as_secs_f64() * 1e6 / inner.len() as f64;
+        let micros = best.as_secs_f64() * 1e6 / f64::from(u32::try_from(inner.len()).unwrap());
         eprintln!("light, {name}: {micros:.1} us for each chunk");
     }
 }
