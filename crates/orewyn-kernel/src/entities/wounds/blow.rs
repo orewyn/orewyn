@@ -172,11 +172,7 @@ impl State {
             } else {
                 e.wounds.panic
             },
-            attacked: if blow.attacker.is_some() {
-                ATTACKED
-            } else {
-                e.wounds.attacked
-            },
+            attacked: blow.attacker.map_or(e.wounds.attacked, |_| ATTACKED),
             credit: if by_player { CREDIT } else { e.wounds.credit },
             by: blow.attacker.filter(|_| by_player).or(e.wounds.by),
             foe: blow.attacker.or(e.wounds.foe),
@@ -185,6 +181,7 @@ impl State {
             exposure: e.wounds.exposure,
             effects: mob.living.effects.clone(),
             absorption: mob.living.absorption,
+            slain: None,
         };
         if !asked {
             show(e, &mob.living);

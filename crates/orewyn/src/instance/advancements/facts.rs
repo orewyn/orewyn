@@ -11,6 +11,7 @@ mod items;
 mod moves;
 mod stack;
 mod strikes;
+mod told;
 
 use entity::{animals, vehicle};
 use stack::{held, inventory, item};
@@ -228,6 +229,7 @@ pub(super) fn events(
         | Deed::Summoned(_)
         | Deed::LightningStrike { .. }
         | Deed::ChanneledLightning { .. } => strikes::events(biomes, data, &event, doer, deed),
+        Deed::Told(_) => told::events(biomes, data, &event, doer, deed),
         Deed::ConsumedItem(_)
         | Deed::FilledBucket(_)
         | Deed::Fished { .. }

@@ -136,6 +136,29 @@ ctx.send_message_for_all("A new match is open")?;
 
 The three `send` calls also need `host:display/write`. The list holds the players of this instance only ([ADR-2898](../../adr/ADR-2898-plugins-list-the-players-who-are-online.md)).
 
+## Turn a player
+
+`ctx.turn(player, yaw, pitch)` turns a player where it is. It needs `host:clients/manage`. The player keeps walking, falling or gliding, stays on its vehicle, and no [`orewyn:player/teleport`](events.md) is raised. Use it instead of `ctx.teleport`, which also sets the position and stops a moving player for a moment.
+
+Each angle is a number of degrees that replaces the angle, or `Angle::By` that adds to it. The pitch stays within -90 and 90.
+
+```rust
+use orewyn::Uuid;
+use orewyn::clients::{Anchor, Angle};
+use orewyn::prelude::*;
+
+fn show(ctx: &mut Ctx, player: PlayerHandle, guide: Uuid) -> Result<(), Error> {
+    // A quarter turn to the right, and level.
+    ctx.turn(player, Angle::By(90.0), 0.0)?;
+    // At a point, as `/rotate … facing`.
+    ctx.look_at(player, Anchor::Eyes, [0.5, 70.0, 0.5])?;
+    // At the eyes of a player or an entity of the same world.
+    ctx.look_at_entity(player, Anchor::Eyes, guide, Anchor::Eyes)
+}
+```
+
+For a point or an entity, the client works out the angles from where it is, so the look is right while the player moves. `ctx.turn_any` turns any other entity ([any entity](#any-entity)).
+
 ## View distance
 
 `ctx.set_view_distance(player, chunks)` gives one player a view distance of its own, 2 to 32 chunks, and `ctx.clear_view_distance(player)` takes it back (permission `host:clients/manage`). The client gets the new distance at once: chunks beyond it are unloaded for that player, and new ones are sent.
@@ -1887,6 +1910,31 @@ fn mark(ctx: &mut Ctx, seeker: PlayerHandle, hider: PlayerHandle, world: WorldHa
 `..._for_all` also covers those who join later, and a call for one viewer makes an exception to it. A rule lasts until the plugin ends it or stops; among plugins the last call wins.
 
 The glowing effect, the stance and the team of the entity stay. The client takes the colour of an outline from the team, so the colour of the name changes with it; the prefix and suffix that a plugin's team gives stay. A client has one colour for each name, so an NPC with the name of a player shares it. A viewer gets no outline of what is hidden from it, and nobody is outlined for itself.
+
+## Other gear on a player
+
+A plugin shows chosen viewers other items in a player's hands and armour slots than the player has: team armour, a disguise, or no armour at all ([ADR-3727](../../adr/ADR-3727-plugins-show-viewers-other-gear-on-a-player.md)).
+
+```rust
+use orewyn::prelude::*;
+
+/// The enemy sees a red block on the player's head and no chestplate.
+fn disguise(ctx: &mut Ctx, enemy: PlayerHandle, player: PlayerHandle) -> Result<(), Error> {
+    let worn = [
+        (EquipmentSlot::Head, Some(Item::new("red_wool"))),
+        (EquipmentSlot::Chest, None),
+    ];
+    ctx.show_player_gear(enemy, player, &worn)
+}
+```
+
+| What | Calls | Permission |
+|---|---|---|
+| A player's gear | `show_player_gear`, `clear_player_gear`, `show_player_gear_for_all`, `clear_player_gear_for_all` | `host:display/write` |
+
+The slots are the main hand, off hand, feet, legs, chest and head. A slot with `None` shows as empty, and a slot that a call leaves out keeps what the plugin said of it before. `clear_player_gear` shows one viewer the real items again, in all slots. `..._for_all` also covers those who join later, and a call for one viewer makes an exception to it. A rule lasts, also across reconnects, until the plugin clears it or stops; among plugins the last call for a slot wins.
+
+Only what viewers see changes. The inventory, the armour value and what the player itself sees stay. The viewer's client never gets the real item of a covered slot. A plugin dresses at most 4096 players.
 
 ## Disguises
 

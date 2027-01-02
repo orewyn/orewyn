@@ -1,42 +1,20 @@
 //! What players do, as the kernel tells their advancements.
 
 mod blow;
+mod doer;
 mod entity;
 mod item;
 mod place;
+mod told;
 mod vehicle;
 
 pub use blow::DeedBlow;
+pub use doer::{BlockDeed, Doer};
 pub use entity::DeedEntity;
 pub use item::DeedItem;
 pub use place::{DeedBlock, Whereabouts};
+pub use told::ToldDeed;
 pub use vehicle::DeedVehicle;
-
-/// The player who did something.
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
-pub struct Doer {
-    /// Where the player is.
-    pub at: Whereabouts,
-    /// The stacks in the main hand, off hand, head, chest, legs and feet.
-    pub equipment: [Option<DeedItem>; 6],
-    /// The block that the player stands on, `None` in the air.
-    pub stepping_on: Option<(DeedBlock, Whereabouts)>,
-    /// What the player sits on, `None` on their own feet.
-    pub vehicle: Option<DeedVehicle>,
-}
-
-/// How a block was used.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub enum BlockDeed {
-    /// The player placed it.
-    Placed,
-    /// The player used an item on it.
-    ItemUsedOn,
-    /// The player used it, with an item or without.
-    Used,
-    /// The player used it, not using the item.
-    UsedWithoutItem,
-}
 
 /// Something that a player did or that happened to them.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -199,6 +177,8 @@ pub enum Deed {
     },
     /// They sheared this gear off a mob of this type, with its namespace.
     ShearedEquipment(String, DeedItem),
+    /// What a plugin tells of.
+    Told(ToldDeed),
     /// The player, or someone beside them, got on a vehicle or mob.
     StartedRiding,
     /// The player rides through lava.

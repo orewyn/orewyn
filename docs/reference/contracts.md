@@ -109,6 +109,9 @@ Version 0.1.0; implemented by the host.
 
 - `kick(player: Handle, reason: Vec<u8>) -> ()`
 - `teleport(player: Handle, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> ()`
+- `turn(player: Handle, yaw: f32, add_yaw: bool, pitch: f32, add_pitch: bool) -> ()`
+- `look-at(player: Handle, from_eyes: bool, x: f64, y: f64, z: f64) -> ()`
+- `look-at-entity(player: Handle, from_eyes: bool, target: String, eyes: bool) -> ()`
 - `set-camera(player: Handle, target: String) -> ()`
 - `reset-camera(player: Handle) -> ()`
 - `set-view-distance(player: Handle, chunks: u32) -> ()`
@@ -276,6 +279,10 @@ Version 0.1.0; implemented by the host.
 - `clear-player-outline(viewer: Handle, player: Handle) -> ()`
 - `outline-player-for-all(player: Handle, color: String) -> ()`
 - `clear-player-outline-for-all(player: Handle) -> ()`
+- `show-player-gear(viewer: Handle, player: Handle, items: Vec<u8>) -> ()`
+- `show-player-gear-for-all(player: Handle, items: Vec<u8>) -> ()`
+- `clear-player-gear(viewer: Handle, player: Handle) -> ()`
+- `clear-player-gear-for-all(player: Handle) -> ()`
 - `disguise-player(viewer: Handle, player: Handle, kind: String, data: Vec<u8>) -> ()`
 - `clear-player-disguise(viewer: Handle, player: Handle) -> ()`
 - `disguise-player-for-all(player: Handle, kind: String, data: Vec<u8>) -> ()`
@@ -746,6 +753,12 @@ Version 0.1.0; implemented by the host.
 - `villager-trade(player: Handle, villager: String, item: Vec<u8>) -> ()`
 - `sheared-equipment(player: Handle, mob: String, item: Vec<u8>) -> ()`
 - `summoned-entity(player: Handle, kind: String) -> ()`
+- `hero-of-the-village(player: Handle) -> ()`
+- `voluntary-exile(player: Handle) -> ()`
+- `cured-zombie-villager(player: Handle, zombie: String, villager: String) -> ()`
+- `bee-nest-destroyed(player: Handle, state: String, tool: Vec<u8>, bees: u32) -> ()`
+- `kill-mob-near-sculk-catalyst(player: Handle, mob: String) -> ()`
+- `crafter-recipe-crafted(player: Handle, recipe: String, ingredients: Vec<u8>) -> ()`
 - `toast(player: Handle, icon: String, title: String, frame: String) -> ()`
 
 ## `host:rays/query`
